@@ -1,7 +1,7 @@
 # build_nltha_vv_register.py — NLTHA step-by-step V&V register generator
 
 **Python source:** [tools/build_nltha_vv_register.py](../../../tools/build_nltha_vv_register.py)
-**Current Git blob SHA:** 7a5e8146801088a967a93edeecbaf468d314fd82 (recompute with `git hash-object` after edits)
+**Current Git blob SHA:** 8e60eacaa9f3c84e1305984bd298db759cfd53a1 (recompute with `git hash-object` after edits)
 **Review status:** Source written and covered by `tests/test_nltha_vv_register.py`. Container run only; no native building run.
 
 ## What it implements
@@ -15,3 +15,5 @@ The run evidence is container unit tests. Skipped tests (tkinter-dependent GUI t
 
 ## How to use
 `python tools/build_nltha_vv_register.py` regenerates the register. Add `--run` after changing a mapped module, then commit the register and the run evidence together. To add a step's test or module, edit the `STEPS` table.
+
+Step S09 includes the exploratory run tab and its configuration and command tests. The recorded run evidence refers to the commit named in the evidence file. [Run tab guide](../components/nonlinear_time_history/headless_run_tab.py.md)
