@@ -423,6 +423,17 @@ WALL_REINFORCEMENT_LAYOUT = {
 }
 
 
+# FALLBACK WALL / BOUNDARY REINFORCEMENT (user instruction, 2026-12-11): where no project schedule exists, take 25 mm bars at
+# 200 mm centres in both directions, two curtains. Not a project drawing; boundary-zone lengths are NOT defined by it.
+WALL_FALLBACK_D25_S200_LAYOUT = {
+    "source": "User instruction in Claude session 2026-12-11 (fallback when no schedule is available)",
+    "vertical_bar_diameter_mm": 25.0, "horizontal_bar_diameter_mm": 25.0,
+    "vertical_spacing_mm": 200.0, "horizontal_spacing_mm": 200.0,
+    "curtains": 2, "clear_cover_each_face_mm": 25.0,
+    "cover_definition": "clear distance from concrete face to outermost bar surface",
+    "steel_grade": "not stated; takes the run's wall steel card", "steel_fy_MPa": None,
+}
+
 def wall_reinforcement_ratios(thickness_mm, layout=None):
     """Return gross-section web reinforcement ratios for a two-curtain wall.
 

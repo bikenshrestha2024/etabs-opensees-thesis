@@ -42,3 +42,22 @@ class Lot2(unittest.TestCase):
         self.assertTrue(out["active"])
         self.assertFalse(self.lot["active"])
         self.assertTrue(all(a["parameters"]["weight_reviewed"] for a in out["assignments"].values()))
+
+@unittest.skipUnless(os.path.exists(MODEL), "V138 model data not in this checkout")
+class MatchedStiffness(unittest.TestCase):
+    def test_default_unchanged_and_matched_lowers_zeta(self):
+        from components.sections import fvd_screening_from_model as fs
+        m = json.load(open(MODEL, encoding="utf-8"))
+        base = fs.screen_linear_fvd(m, period_s=1.8214)
+        same = fs.screen_linear_fvd(m, period_s=1.8214, matched_periods_s=None)
+        self.assertEqual(base["directions"]["X"]["Cd_per_diagonal_kN_s_m"], same["directions"]["X"]["Cd_per_diagonal_kN_s_m"])
+        self.assertEqual(base["directions"]["X"]["ei_scale"], 1.0)
+        matched = fs.screen_linear_fvd(m, period_s=1.8214, matched_periods_s={"X": 1.5})
+        d = matched["directions"]["X"]
+        self.assertGreater(d["ei_scale"], 1.0)
+        self.assertAlmostEqual(d["analytic_cantilever_T1_s"] / 1.5, d["ei_scale"] ** 0.5, places=6)
+        self.assertLess(d["zeta_max_first_mode"], base["directions"]["X"]["zeta_max_first_mode"])
+        self.assertEqual(matched["directions"]["Y"]["ei_scale"], 1.0)
+        with self.assertRaises(ValueError):
+            fs.screen_linear_fvd(m, period_s=1.8214, matched_periods_s={"X": -1.0})
+
