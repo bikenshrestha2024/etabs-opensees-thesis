@@ -31,7 +31,7 @@ Claude Code, Codex, ChatGPT, Gemini, GitHub Copilot and DeepSeek all edit this r
 - Baseline YX stall near 2.48 s is not yet localised; see the failed-step localisation note above. Native Windows/ETABS checks stay PENDING.
 - Wall boundary-zone lengths, FVD temperature/fatigue data, brace grade and full-record runs need user data.
 
-- Restart from a saved state is not available: OpenSees `restore` fails on this model (see `docs/validation/20261211_OPENSEES_DATABASE_RESTART_FEASIBILITY.md`). Do not repeat that test; per-step solver cost is the next lever.
+- Restart from a saved state is not available: OpenSees `restore` fails on this model (see `docs/validation/20261211_OPENSEES_DATABASE_RESTART_FEASIBILITY.md`). Do not repeat that test; per-step cost is measured (`docs/validation/20261211_NLTHA_PER_STEP_SOLVER_COST_PROFILE.md`): single-threaded, element state update dominates; per-element-type timing is the next lever.
 
 ## Publisher text-and-data-mining notices
 

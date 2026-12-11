@@ -664,5 +664,6 @@ Date,Editor,Model,Title,Path
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package and full-run config,engineering/agent_edits/20261211_review_package.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package rebuilt,engineering/agent_edits/20261211_review_package_v2.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. SOFTWARE_ONLY,Seven-PDF upload set integration,engineering/agent_edits/20261211_seven_pdf_upload_set.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Per-step solver cost profile,engineering/agent_edits/20261211_solver_cost_profile.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: FVD device display and consistency check in the OpenSees Studio viewport,engineering/agent_edits/20261211_studio_fvd_display_and_check.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: NLTHA workflow hub and interlinks,engineering/agent_edits/20261211_workflow_hub.md
