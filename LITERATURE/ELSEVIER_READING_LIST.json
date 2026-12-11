@@ -159,6 +159,23 @@
    "Topic": "Reinforcing steel"
   },
   {
+   "Access_note": "open access, CC BY-NC-ND 4.0 printed on page 1; PDF redistribution follows that licence, kept as a private upload",
+   "Action": "READ FULL TEXT (implementation candidate)",
+   "Authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.engstruct.2021.112105",
+   "Date": "2021-03-31",
+   "ID": "L173",
+   "Journal": "Engineering Structures 236, 112105",
+   "Needed_for": "MVLEM3D_PARENT_ELEMENT_VALIDATION | five non-planar walls (one T-shaped, four U-shaped); same defaults thickMod 0.63 and Poisson 0.25 as L047; effective shear …",
+   "Priority": "HIGH",
+   "Reading_note": "2026-12-11 private upload 1-s2.0-S0141029621002558-main.pdf, SHA-256 579e89103cba6b9ad4c7d934ba15ac587d3caa99408f434d28a5653425745f45 (17 pages, text layer); DOI, title and authors read from page 1; pages 1-2 viewed as images and the full text extracted with pdftotext; targeted passages read: eleme…",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2021.112105",
+   "Title": "Three-dimensional model for nonlinear analysis of slender flanged reinforced concrete walls",
+   "Topic": "Shear Wall; Nonplanar"
+  },
+  {
    "Access_note": "Publisher PDF; private upload; do not commit",
    "Action": "READ FULL TEXT",
    "Authors": "Varum H; Dumaru R; Furtado A; Barbosa AR; Gautam D; Rodrigues H",
@@ -374,7 +391,7 @@
    "Journal": "Engineering Structures",
    "Needed_for": "E_SFI_MVLEM3D; formulation and validation read; element inputs nu 0.25 and ThickMod 0.63 not found in the extracted text",
    "Priority": "LOW",
-   "Reading_note": "Re-supplied 2026-12-03; Table 2 (TUC), Table 3 (box walls SD-06-00/45) and Table 1 (convergence rates 40.2/45.3/87.4 percent) stored (kolozvari2023.*) and exposed by kolozvari_validation_specimens.py; runtimes not stored (machine dependent)",
+   "Reading_note": "Re-supplied 2026-12-03; Table 2 (TUC), Table 3 (box walls SD-06-00/45) and Table 1 (convergence rates 40.2/45.3/87.4 percent) stored (kolozvari2023.*) and exposed by kolozvari_validation_specimens.py; runtimes not stored (machine dependent) | 2026-12-11 additional upload 1-s2.0-S014102962301115X-ma…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2023.116700",
    "Title": "Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls",
    "Topic": "RC walls"
@@ -442,7 +459,7 @@
    "Journal": "Computers & Structures 196 246-262",
    "Needed_for": "FSAM_CONCRETECM_STEELMPF_FORMULATION",
    "Priority": "LOW",
-   "Reading_note": "private uploads: kolozvari2018_2 and _3.pdf | kolozvari2018.pdf",
+   "Reading_note": "private uploads: kolozvari2018_2 and _3.pdf | kolozvari2018.pdf | 2026-12-11 additional upload b307db44-1-s2.0-S0045794917303693-am.pdf, SHA-256 eefadce71f543122bc37e8ae49bbce5967567828388ec1813b748fb0c5915a3c (43 pages, author accepted manuscript, Elsevier user license); title and authors matched …",
    "ScienceDirect_link": "https://doi.org/10.1016/j.compstruc.2017.10.010",
    "Title": "New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns",
    "Topic": "Shear Wall; Material Calibration"

@@ -13,3 +13,9 @@ It points at the outrigger/cap-truss brace zone and its column and beam joints a
 
 ## Next test
 Re-run the baseline with the brace steel made effectively elastic (`brace.fy_mpa` very large) and again with fy 379.5 MPa. If the stall near 2.5 s disappears when the braces cannot yield, the brace law is the cause and the remedy is the brace model (law, hardening, tolerance), not the walls. See [consistency audit](20261211_CONSISTENCY_AUDIT.md) row 9 and the [hub](../00_NLTHA_WORKFLOW_HUB.md).
+
+## Update: XY replay and brace-elastic YX test (2026-12-11)
+
+- XY replay, failed steps at 2.57, 2.59 and 2.61 s (Newton rc -3): the top-25 unbalanced nodes are the same set each time, at z = 11.4 m (10 nodes, vertical unbalance -215.0 kN), z = 7.6 m (9 nodes, -202.5 kN) and z = 91.2 m (6 nodes, -198.0 kN). The vertical residual does not grow with time and the horizontal part is 8-30 kN.
+- Brace-elastic YX test (`brace.fy_mpa` 1000, no FVD change): Newton still fails at 2.48 s, 2.49 s and 2.51 s, with the same node set (11.4 m: 10, 7.6 m: 9, 91.2 m: 6) and the same -215.0 kN vertical unbalance. So the Steel01 brace yield law is not the cause of the stall. The process had stopped at t = 2.52 s with no result files, so the run did not finish; why it stopped was not checked.
+- Not yet explained: a constant vertical residual of -215 kN at the storey-3 and cap-truss nodes. Brace forces and strains at these nodes were not captured, so a load, mass or constraint path at these nodes is the next place to look.
