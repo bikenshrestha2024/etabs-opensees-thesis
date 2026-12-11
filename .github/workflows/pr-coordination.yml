@@ -1,8 +1,9 @@
 name: Open PR coordination
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited, closed, ready_for_review, converted_to_draft]
+  workflow_run:
+    workflows: [PR coordination signal]
+    types: [completed]
   push:
     branches: [main]
   schedule:
