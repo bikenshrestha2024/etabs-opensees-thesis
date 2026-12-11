@@ -6,4 +6,4 @@ Follow the recorded ETABS–OpenSees decisions, locate the existing implementati
 
 Use the task template with the shared handoff and output locations. For literature-based nonlinear values and NLTHA, follow the dedicated source rules. [DeepSeek task template](TASK_TEMPLATE.md) · [Shared handoff and output locations](../README.md) · [Literature and NLTHA rules](../../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md)
 
-**Multi-agent coordination (all tools):** read `engineering/agent_edits/HANDOFF.md` and the newest rows of `engineering/agent_edits/INDEX.md` before editing, claim your files on the board, record your edit, and run `python tools/build_agent_edit_index.py`. Do not duplicate work another tool has claimed or finished.
+Before editing or resuming work, follow the [shared handoff protocol](../../engineering/agent_edits/HANDOFF.md).

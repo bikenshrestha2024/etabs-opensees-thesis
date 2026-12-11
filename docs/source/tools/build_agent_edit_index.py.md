@@ -7,4 +7,4 @@ python tools/build_agent_edit_index.py          # rewrite the index
 python tools/build_agent_edit_index.py --check  # exit 1 if the committed index is out of date
 ```
 
-Output has no timestamps, so it is reproducible. The companion file [HANDOFF.md](../../../engineering/agent_edits/HANDOFF.md) is the hand-written board for claims and open items. An index row is a pointer, not evidence that a change was correct or that any engineering gate passed.
+Output has no timestamps, so it is reproducible. The [shared handoff protocol](../../../engineering/agent_edits/HANDOFF.md) points to live GitHub claims and PRs. Use the index to find edit records and their evidence.

@@ -19,6 +19,16 @@ Which engineering and code-review responsibilities apply?
 ## TASK
 What was changed? Link the issue and exact affected files.
 
+## Shared handoff
+
+Follow the [shared handoff protocol](../engineering/agent_edits/HANDOFF.md).
+
+- Work item and owner/tool
+- Base SHA reviewed on `main`
+- File scope and canonical owner
+- Overlap check with related issue or PR links
+- Handoff record, verification and next action or blocker
+
 ## FORMAT
 | Verification | Result | Evidence |
 |---|---|---|

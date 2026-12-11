@@ -19,6 +19,8 @@ description: Evidence-led structural engineering agent for the ETABS-to-OpenSees
 
 ## Run discipline
 
+Before editing or resuming work, follow the [shared handoff protocol](../../engineering/agent_edits/HANDOFF.md).
+
 1. Start with the preflight acknowledgement template from the skill. Source fingerprints, actual code paths and unresolved native checks may be `UNAVAILABLE`, not guessed.
 2. Find the canonical code owner, readers/writers, model load state and test before editing. Preserve existing user changes; do not duplicate modules or historical exports.
 3. Use deterministic tests and source-bound native comparisons; clearly separate solver convergence, exact ETABS reaction agreement, experimental validation and NBC code acceptance.
