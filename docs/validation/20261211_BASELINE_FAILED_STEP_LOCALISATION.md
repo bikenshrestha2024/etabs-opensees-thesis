@@ -25,3 +25,16 @@ Re-run the baseline with the brace steel made effectively elastic (`brace.fy_mpa
 A short run (`scratchpad/ok_unbal`, no failure) read `nodeUnbalance` at an ACCEPTED gravity step (load factor 0.05). The same nodes rank first (335, 332, 310, 307, 235 at z = 11.4 and 7.6 m, and the cap-truss nodes) with vertical value -10.75 kN, which is 0.05 times -215.0 kN. So `nodeUnbalance` here returns the applied nodal gravity load at the nodes that carry the largest applied loads. The identical -215.0, -202.5 and -198.0 kN at the failed steps are therefore the full applied loads of the storey-3 and cap-truss nodes, not evidence of a load, mass or constraint fault. The statements above that this "points at a load, mass or constraint path" are withdrawn. The failed-step location is still unknown.
 
 Next diagnostic (`scratchpad/stall3/wrap3.py`, YX run replayed from t = 0): at each failed analyze call from t = 2.0 s, rank nodes by displacement change and by unbalance change against the last accepted step.
+
+## Forced-iteration probe at the 2.48 s failure (no culprit found)
+
+Method: the YX baseline was replayed from t = 0 with the runner unchanged. At the first failed `analyze` (accepted time 2.48 s, rc = -3, as before) the wrapper ran one step from the last accepted state with `test FixedNumIter 5`, so the non-converged state could be read (OpenSees reverts the model after a normal failure; an earlier version of this probe compared two identical states and gave all zeros). Result file kept locally; not committed.
+
+| Ranking | What it shows | Reading |
+|---|---|---|
+| Largest displacement change over the probe step | 16 nodes at x = 12 m, y = 9 m (plan centre), z from 38 to 95 m, no elements attached, Y change 1.5 to 3.5 mm growing with height | These are diaphragm-type nodes that carry the global sway. A smooth rise with height is overall motion, not a local failure. |
+| Largest unbalance change | 8.7 (units as returned by `nodeUnbalance`, components -2.69 and -8.28) at the same nodes as before: corner and edge nodes at z = 91.2, 11.4 and 7.6 m; every one has a CorotTruss attached | Identical values at many nodes mean the readout equals mass times the ground-acceleration change, not an element residual. |
+
+Conclusion: this probe does **not** identify a culprit element. Neither readout is a member-level residual. The one recurring feature is that the heavily loaded nodes at 7.6, 11.4 and 91.2 m each have a CorotTruss (tags 103767 to 103854) attached, which is a location, not a cause.
+
+Next check, not yet run: rank all 14,262 elements by the change in their own resisting force (`eleResponse force`) and by section deformation between the accepted state and the probe state, in the same replay (about 75 minutes).
