@@ -16,6 +16,8 @@ What this does and does not show:
 - It does not show the cause inside the damper. Candidates, none tested: the `ViscousDamper` material's internal iteration at the very large Cd (about 7e5 kN s/m) with dt 0.01 s; the series stiffness K; the "assumed verified" theoretical Cd being unrealistically stiff. A standalone single-element check I tried was inconclusive (the harness recorded zero force) and proves nothing.
 - The 0.5 s run only reached 0.19 mm of damper stroke, so these runs are the first to load the dampers, and they fail early in the strong motion (the record peaks near 4.7 s).
 
+Roof displacement before the failure (figure 4 of the review package, `TO_BE_REVIEWED/visuals/fig4_fvd_10s_roof_before_failure.png`): both orientations are smooth to about 2 s (peaks 17 mm XY, 31 mm YX), then fall by about 60 mm (XY) and 80 mm (YX) in the last 0.4 s before the solver fails. This is a fast one-sided excursion, not obviously a numerical blow-up, so a real strong-motion pulse loading the dampers is possible; the damper force at that moment was not recorded because the device history is only written on accepted steps that completed.
+
 Next steps, in order of cost:
 1. Reproduce on one damper plus a rigid-mass model with the Kobe velocity history, to see whether the material itself diverges (minutes, not hours).
 2. If so, test smaller dt (0.005, 0.0025) and the material's tolerance arguments, or a documented reduced-Cd sensitivity (the literature optimum is a theoretical value, not a buildable device).

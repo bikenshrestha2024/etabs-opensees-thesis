@@ -1,3 +1,5 @@
 # Review package builder (2026-12-11)
 
 `python tools/build_review_package.py --out TO_BE_REVIEWED --scratch <run scratch dir>` copies every item to be reviewed into `TO_BE_REVIEWED/files/` and writes `REVIEW_INDEX.xlsx` (hyperlinks to the copies), `.docx` and `.json`. Each row records what, how, where, when, why, whose, values and review points, plus a PENDING decision and comment column. Nothing is marked approved. Results are exploratory only. Hub: [00_NLTHA_WORKFLOW_HUB.md](../00_NLTHA_WORKFLOW_HUB.md).
+
+Layout (rebuilt 2026-12-11): numbered folders per topic (`01_FVD_dampers` to `07_Governance`), `visuals/` (6 PNG figures), `index.html` dashboard, `REVIEW_INDEX.xlsx` (sheets: Review index with hyperlinks, FVD devices, Run results, Open items, Figures), `REVIEW_INDEX.docx` (with figures) and `REVIEW_INDEX.json`.
