@@ -24,3 +24,20 @@ Next steps, in order of cost:
 3. Let the runner revert to the last committed state on a non-finite response so that subdivision can act.
 
 Hub: [workflow hub](../00_NLTHA_WORKFLOW_HUB.md).
+
+## Single-damper reproduction (2026-12-11): the failure did NOT reproduce
+Tool: `tools/repro_single_damper.py` (SDOF with T1 2.4 s, assumed modal mass 20,000 kN s2/m, one `ViscousDamper` `twoNodeLink` with the lot-2 X values K 467,993 kN/m, Cd 734,889 kN s/m, alpha 1; same Newmark 0.5/0.25, Newton, NormDispIncr 1e-6 with 40 iterations, dt 0.01 s, full Kobe X record, 10 s).
+
+| Case | Result |
+|---|---|
+| N = 1, 4, 8 parallel copies, Cd x1 | OK, 10 s, no non-finite value |
+| N = 8, 20, 50; Cd x1, x10, x100; K x1, x10 (18 combinations) | all OK |
+| N = 8, record x3, x10, x30 | all OK; force scales linearly |
+| Independent solution (scipy Radau, 0.5 ms) of the same linear Maxwell + SDOF | peak force 159.5 MN against 173.5 MN in OpenSees (+9 %) for N = 8 Cd x1; 156.8 against 159.8 MN (+2 %) for N = 20; 245.8 against 289.7 MN (+18 %) for N = 8 Cd x10. The gap is the 0.01 s step against 0.5 ms, not instability. |
+
+Reading:
+- The `ViscousDamper` material is numerically robust in this setting and agrees with an independent solution. **The single damper is not the cause by itself.** My earlier candidates (large Cd, dt 0.01 s) are not supported.
+- The SDOF is a stand-in only (assumed mass and period, parallel scaling), so it excludes only an intrinsic material instability. It does not model the 3D coupling to walls, braces and the outrigger.
+- Peak forces of 100 to 300 MN appear in this SDOF because the stand-in mass is attached to the whole lot with no brace flexibility. They are not predictions for the building.
+
+Revised next test (running): the same building model **without dampers** to 3 s, XY and YX (`base3_XY`, `base3_YX`). If it also fails near 2.5 s, the cause is the walls or frames, and the dampers only show it first. If it passes, the cause is the damper coupling to the 3D model.
