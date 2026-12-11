@@ -5788,6 +5788,231 @@ for _k, _v, _u, _loc, _m in (
 ):
     _add("kamgar2019." + _k, _v, _u, _K9, _9P + _loc, _DP + _m)
 
+
+# ------------------------------------------------------------------ Task 13 (2026-12-09): L130-L148, nineteen papers on Nepal hazard and Gorkha ground motion, tall-building SSI, outrigger-soil interaction, collapse risk and PBEE methods
+# REFERENCE ONLY (SOURCE_CHECKED). No value is a model default and no default changed; each paper stays its own source. None of these is an NBC 105:2025 value.
+# Reading depth is PARTLY READ for every paper (abstract, introduction, selected methods/results and conclusions as text; tables and figures mostly not read), so only numbers printed in the
+# parts actually read are stored. Provenance classes are as in Task 11. Edit ledger: engineering/agent_edits/20261209_literature_L130_L148_hazard_ssi_risk_upload.md.
+
+# ---- L131 Parajuli, Bhusal and Paudel 2021, Arab J Geosci 14:2090, doi:10.1007/s12517-021-08475-4 (abstract and introduction read)
+_P1 = "L131"
+_P1P = "Parajuli et al. 2021 "
+for _k, _v, _u, _loc, _m in (
+        ("pga.hard_min", 0.12, "g", "Abstract", "PGA range over Nepal, hard soil, lowest (475-year level is not stated in the abstract)"),
+        ("pga.hard_max", 0.52, "g", "Abstract", "PGA range, hard soil, highest"),
+        ("pga.medium_min", 0.22, "g", "Abstract", "PGA range, medium soil, lowest"),
+        ("pga.medium_max", 0.55, "g", "Abstract", "PGA range, medium soil, highest"),
+        ("pga.soft_min", 0.25, "g", "Abstract", "PGA range, soft soil, lowest"),
+        ("pga.soft_max", 0.59, "g", "Abstract", "PGA range, soft soil, highest"),
+        ("sa.max_soft", 1.24, "g", "Abstract", "maximum spectral acceleration, soft soil, for natural periods of 0.15-0.25 s"),
+        ("sa.max_medium", 1.21, "g", "Abstract", "maximum spectral acceleration, medium soil"),
+        ("sa.max_hard", 1.07, "g", "Abstract", "maximum spectral acceleration, hard soil"),
+        ("sa.plateau_t_min", 0.15, "s", "Abstract", "start of the natural-period band of the maximum spectral acceleration"),
+        ("sa.plateau_t_max", 0.25, "s", "Abstract", "end of the natural-period band of the maximum spectral acceleration"),
+        ("zones.count", 5.0, "1", "Abstract", "seismic zones into which Nepal is divided"),
+):
+    _add("parajuli2021." + _k, _v, _u, _P1, _P1P + _loc, _DP + _m)
+
+# ---- L133 Ram and Wang 2013, Earthq Eng Eng Vib 12:577-586, doi:10.1007/s11803-013-0191-z (abstract and introduction read)
+_R3 = "L133"
+_R3P = "Ram and Wang 2013 "
+for _k, _v, _u, _loc, _m in (
+        ("zones.count", 23.0, "1", "Abstract", "seismic source zones delineated for Nepal and surroundings"),
+        ("catalogue.start", 1255.0, "1", "Abstract", "first year of the earthquake catalogue"),
+        ("catalogue.end", 2011.0, "1", "Abstract", "last year of the earthquake catalogue"),
+        ("pga63.min", 0.07, "g", "Abstract", "bedrock PGA, 63 % in 50 years, lowest"),
+        ("pga63.max", 0.16, "g", "Abstract", "bedrock PGA, 63 % in 50 years, highest"),
+        ("pga10.min", 0.21, "g", "Abstract", "bedrock PGA, 10 % in 50 years, lowest"),
+        ("pga10.max", 0.62, "g", "Abstract", "bedrock PGA, 10 % in 50 years, highest"),
+        ("pga2.min", 0.38, "g", "Abstract", "bedrock PGA, 2 % in 50 years, lowest"),
+        ("pga2.max", 1.1, "g", "Abstract", "bedrock PGA, 2 % in 50 years, highest"),
+):
+    _add("ram2013." + _k, _v, _u, _R3, _R3P + _loc, _DP + _m)
+
+# ---- L130 Shen, Yang, Xu and Yang 2022, Nat Hazards 112:2853-2871, doi:10.1007/s11069-022-05291-1 (abstract and introduction read)
+_S0 = "L130"
+_S0P = "Shen et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("sim.period_min", 2.0, "s", "Abstract", "shortest simulated period of the spectral-element ground motion"),
+        ("sim.period_max", 20.0, "s", "Abstract", "longest simulated period"),
+        ("basin.amp_f_min", 0.2, "Hz", "Abstract", "lower end of the horizontal amplification band in the Kathmandu valley (absent in the vertical component)"),
+        ("basin.amp_f_max", 0.4, "Hz", "Abstract", "upper end of the horizontal amplification band"),
+        ("event.mw", 7.8, "1", "Abstract", "moment magnitude of the 2015 Gorkha earthquake as printed by this paper (L148 gives 7.9)"),
+):
+    _add("shen2022." + _k, _v, _u, _S0, _S0P + _loc, _DP + _m)
+
+# ---- L132 Basu, Podili, Raghukanth and Srinagesh 2022, Nat Hazards 116:2091-2134, doi:10.1007/s11069-022-05755-4 (abstract and introduction read)
+_B2 = "L132"
+_B2P = "Basu et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("params.count", 21.0, "1", "Abstract", "ground motion parameters analysed for the mainshock and five major aftershocks"),
+        ("aftershocks.major", 5.0, "1", "Abstract", "major aftershocks analysed with the mainshock"),
+        ("aftershocks.mw_gt5", 30.0, "1", "Introduction", "aftershocks of Mw above 5 in the three weeks around the mainshock"),
+        ("aftershocks.mw_gt6", 5.0, "1", "Introduction", "aftershocks of Mw above 6"),
+        ("event.mw", 7.9, "1", "Introduction", "mainshock moment magnitude as printed by this paper"),
+):
+    _add("basu2022." + _k, _v, _u, _B2, _B2P + _loc, _DP + _m)
+
+# ---- L148 Kubo, Dhakal, Suzuki and Kunugi 2016, Earth Planets Space 68:16, doi:10.1186/s40623-016-0393-5 (abstract and introduction read)
+_KB = "L148"
+_KBP = "Kubo et al. 2016 "
+for _k, _v, _u, _loc, _m in (
+        ("m0", 7.5e20, "N*m", "Abstract", "estimated seismic moment of the 2015 Gorkha earthquake"),
+        ("mw", 7.9, "1", "Abstract", "moment magnitude"),
+        ("slip_max", 7.3, "m", "Abstract", "maximum slip"),
+        ("duration", 50.0, "s", "Abstract", "total source duration, approximately"),
+        ("longperiod_limit", 4.0, "s", "Abstract", "ground motions simulated for periods longer than this"),
+        ("observed_period_min", 4.0, "s", "Abstract", "predominant period of the strong motions observed in the Kathmandu basin, lower end"),
+        ("observed_period_max", 5.0, "s", "Abstract", "predominant period of the observed motions, upper end"),
+):
+    _add("kubo2016." + _k, _v, _u, _KB, _KBP + _loc, _DP + _m)
+
+# ---- L143 Varum, Dumaru, Furtado, Barbosa, Gautam and Rodrigues 2018, book chapter 3, doi:10.1016/B978-0-12-812808-4.00003-1 (introduction read)
+_VR = "L143"
+_VRP = "Varum et al. 2018 "
+for _k, _v, _u, _loc, _m in (
+        ("event.mw", 7.8, "1", "Sect. 3.1", "mainshock moment magnitude, 25 April 2015"),
+        ("event.aftershock_mw_min", 6.5, "1", "Sect. 3.1", "several aftershocks above this magnitude"),
+        ("event.may12_mw", 7.3, "1", "Sect. 3.1", "strongest aftershock, 12 May 2015"),
+        ("loss.casualties", 8790.0, "1", "Sect. 3.1", "casualties"),
+        ("loss.injured", 22000.0, "1", "Sect. 3.1", "injured"),
+        ("loss.collapsed", 498852.0, "1", "Sect. 3.1", "residential buildings collapsed (government of Nepal figure)"),
+        ("loss.partly_damaged", 256697.0, "1", "Sect. 3.1", "residential buildings partly damaged"),
+):
+    _add("varum2018." + _k, _v, _u, _VR, _VRP + _loc, _DP + _m)
+_add("varum2018.loss.collapsed_share", 498852.0 / (498852.0 + 256697.0), "1", _VR, _VRP + "Sect. 3.1 (arithmetic)", _DF + "collapsed / (collapsed + partly damaged) residential buildings = 66 %")
+
+# ---- L139 Budak, Sucuoglu and Celik 2023, Bull Earthq Eng 21:375-395, doi:10.1007/s10518-022-01527-4 (abstract, conclusions and the hazard-curve passage read; design tables not read)
+_BU = "L139"
+_BUP = "Budak et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.height", 253.0, "m", "Title and abstract", "height of the RC core-wall building in Istanbul"),
+        ("rp.wind", 50.0, "1", "Abstract", "wind return period of the serviceability check, years"),
+        ("rp.sle", 43.0, "1", "Abstract", "earthquake return period of the serviceability check, years"),
+        ("rp.mce", 2475.0, "1", "Abstract", "earthquake return period of the safety check, years"),
+        ("overstrength.x", 5.8, "1", "Sect. 10", "ratio of MCE to SLE base shear demand, X direction"),
+        ("overstrength.y", 4.6, "1", "Sect. 10", "ratio of MCE to SLE base shear demand, Y direction"),
+        ("collapse.partial_rp", 12000.0, "1", "Sect. 9", "return period of the mean partial-collapse motion, years"),
+        ("collapse.near_rp", 27000.0, "1", "Sect. 9", "return period of the mean near-collapse motion, years"),
+        ("collapse.partial_rate", 8e-5, "1", "Sect. 10", "annual frequency of the mean partial-collapse motion (1/12000)"),
+        ("collapse.near_rate", 4e-5, "1", "Sect. 10", "annual frequency of the mean near-collapse motion (1/27000)"),
+        ("collapse.mce_rate", 4e-4, "1", "Sect. 10", "annual frequency of the MCE target (1/2475)"),
+):
+    _add("budak2022." + _k, _v, _u, _BU, _BUP + _loc, _DP + _m)
+_add("budak2022.abstract.collapse_rate", 8e-5, "1", _BU, _BUP + "Abstract", _DD + "the abstract calls 8e-5 the annual frequency of incipient collapse while Sect. 10 assigns 8e-5 to partial collapse and 4e-5 to near collapse")
+
+# ---- L140 Odabasi, Kohrangi and Bazzurro 2021, Bull Earthq Eng 19:6545-6571, doi:10.1007/s10518-021-01188-9 (abstract and introduction read)
+_OD = "L140"
+_ODP = "Odabasi et al. 2021 "
+for _k, _v, _u, _loc, _m in (
+        ("cases", 25.0, "1", "Abstract", "building-and-site cases (5 archetypes x 5 sites)"),
+        ("p_collapse_2475", 0.10, "1", "Abstract", "average collapse probability at the 2 % in 50 years intensity"),
+        ("mafc_min", 0.1e-4, "1", "Abstract", "lowest mean annual rate of collapse"),
+        ("mafc_max", 6.1e-4, "1", "Abstract", "highest mean annual rate of collapse"),
+        ("mafc_mean", 1.7e-4, "1", "Abstract", "average mean annual rate of collapse"),
+        ("mafc_tolerable", 2.0e-4, "1", "Abstract", "tolerable collapse rate attributed to the FEMA Building Seismic Safety Council"),
+        ("share_above_tolerable", 0.36, "1", "Abstract", "share of the cases above the tolerable rate"),
+):
+    _add("odabasi2021." + _k, _v, _u, _OD, _ODP + _loc, _DP + _m)
+
+# ---- L142 Azzam, Eltaly, Elsobky and El-shenrawy 2026, Water Science 40:36, doi:10.1007/s44533-026-00035-7 (abstract, model description, results passage and conclusions read; open access CC BY-NC-ND)
+_AZ = "L142"
+_AZP = "Azzam et al. 2026 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 20.0, "1", "Sect. numerical model", "storeys of the RC building with core shear walls and outrigger belt"),
+        ("concrete.fc", 50.0, "MPa", "Table 1", "concrete compressive strength"),
+        ("concrete.ft", 5.0, "MPa", "Table 1", "concrete tensile strength"),
+        ("concrete.E", 30.0, "GPa", "Table 1", "concrete elastic modulus"),
+        ("concrete.nu", 0.2, "1", "Table 1", "concrete Poisson ratio"),
+        ("steel.fy", 500.0, "MPa", "Table 1", "reinforcement yield strength"),
+        ("steel.E", 200.0, "GPa", "Table 1", "steel elastic modulus"),
+        ("soil.E50_over_cu_min", 250.0, "1", "Sect. soil parameters", "Es = 250 to 400 cu used to choose the secant modulus"),
+        ("soil.E50_over_cu_max", 400.0, "1", "Sect. soil parameters", "upper end of Es/cu"),
+        ("soil.nu_clay", 0.49, "1", "Sect. soil parameters", "undrained Poisson ratio of the clay"),
+        ("soil.r_interface", 0.7, "1", "Sect. soil parameters", "interface reduction factor, clay-concrete"),
+        ("soil.gwl", -20.0, "m", "Sect. soil parameters", "ground-water level"),
+        ("soil.gamma_medium1", 16.0, "kN/m3", "Sect. soil parameters", "clay unit weight, medium 1 (printed as kN/m2)"),
+        ("soil.gamma_medium2", 17.0, "kN/m3", "Sect. soil parameters", "clay unit weight, medium 2 (printed as kN/m2)"),
+        ("soil.gamma_stiff", 18.5, "kN/m3", "Sect. soil parameters", "clay unit weight, stiff clay (printed as kN/m2)"),
+        ("load.base_shear_coeff", 0.0985, "1", "Table 6 and text", "equivalent static base shear coefficient Fb = 0.0985 W; the analysis is static, not time history"),
+        ("drift.top_no_outrigger", 0.23, "m", "Results, Cu 40", "top drift without outrigger"),
+        ("drift.top_1_level", 0.166, "m", "Results, Cu 40", "top drift with one outrigger level"),
+        ("drift.top_2_levels", 0.119, "m", "Results, Cu 40", "top drift with two outrigger levels"),
+        ("drift.top_3_levels", 0.109, "m", "Results, Cu 40", "top drift with three outrigger levels"),
+        ("drift.red_1_level", 0.28, "1", "Results, Cu 40", "printed reduction with one level"),
+        ("drift.red_2_levels", 0.48, "1", "Results, Cu 40", "printed reduction with two levels"),
+        ("drift.red_3_levels", 0.53, "1", "Results and abstract", "printed reduction with three levels (abstract: up to 53 % on stiff clay, cu 40 kN/m2)"),
+        ("drift.red_single_third", 0.28, "1", "Conclusion 1, cu 80", "single-level outrigger at 1/3 H, drift reduction"),
+        ("drift.red_single_twothirds", 0.21, "1", "Conclusion 1, cu 80", "single-level outrigger at 2/3 H, drift reduction"),
+        ("drift.red_single_top", 0.039, "1", "Conclusion 1, cu 80", "single-level outrigger at the top (1 H), drift reduction"),
+        ("found.settlement_increase", 0.10, "1", "Conclusion 3, cu 40", "increase in total settlement with the outrigger"),
+        ("found.horizontal_increase", 0.30, "1", "Conclusion 8, cu 40", "increase in horizontal displacement at foundation level"),
+        ("found.pile_normal_increase", 0.35, "1", "Conclusion 7, cu 40", "increase in pile normal load"),
+        ("found.pile_shear_increase", 0.79, "1", "Conclusion 7, cu 40", "increase in pile horizontal shear"),
+):
+    _add("azzam2026." + _k, _v, _u, _AZ, _AZP + _loc, _DP + _m)
+_add("azzam2026.drift.check_1_level", (0.23 - 0.166) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.166)/0.23 = 27.8 %, reproduces the printed 28 %")
+_add("azzam2026.drift.check_2_levels", (0.23 - 0.119) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.119)/0.23 = 48.3 %, reproduces the printed 48 %")
+_add("azzam2026.drift.check_3_levels", (0.23 - 0.109) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.109)/0.23 = 52.6 %, reproduces the printed 53 %")
+
+# ---- L141 Hasan, Hore, Al Alim and Hore 2024, Arab J Geosci 18:10, doi:10.1007/s12517-024-12155-4 (abstract read)
+_HS = "L141"
+_HSP = "Hasan et al. 2024 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 42.0, "1", "Abstract", "storeys of the Dhaka tall building on a pile-mat foundation"),
+        ("bldg.basements", 4.0, "1", "Abstract", "basement levels"),
+):
+    _add("hasan2024." + _k, _v, _u, _HS, _HSP + _loc, _DP + _m)
+
+# ---- L144 Dorrinia, Pahlavan, Shamekhi Amiri and Sirjani 2025, Iran J Sci Technol Trans Civ Eng 50:647-666, doi:10.1007/s40996-025-01837-y (abstract and introduction read)
+_DO = "L144"
+_DOP = "Dorrinia et al. 2025 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 33.0, "1", "Abstract", "storeys of the RC frame-core building with pile-raft foundation (Babolsar)"),
+        ("records.per_level", 8.0, "1", "Sect. ground motions", "records per hazard level"),
+        ("rp.low", 72.0, "1", "Sect. ground motions", "lower hazard-level return period, years"),
+        ("rp.design", 475.0, "1", "Sect. ground motions", "design hazard-level return period, years"),
+):
+    _add("dorrinia2025." + _k, _v, _u, _DO, _DOP + _loc, _DP + _m)
+
+# ---- methods papers: counts printed in the abstracts only
+_add("lyu2023.bldg.storeys", 24.0, "1", "L134", "Lyu et al. 2023 Abstract", _DP + "storeys of the RC shear-wall application structure")
+_add("lyu2023.bldg.dofs", 280000.0, "1", "L134", "Lyu et al. 2023 Abstract", _DP + "degrees of freedom of the application structure, nearly")
+_add("li2020.params.count", 22.0, "1", "L135", "Li et al. 2020 Abstract", _DP + "modelling uncertainty parameters screened with the tornado diagram")
+_add("li2020.params.critical", 10.0, "1", "L135", "Li et al. 2020 Abstract", _DP + "critical parameters kept after the sensitivity screening")
+_add("cantagallo2024.im.count", 8.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "scalar intensity measures compared for sufficiency")
+_add("cantagallo2024.records.sets", 2.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "sets of ground motion records")
+_add("cantagallo2024.records.pairs", 20.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "record pairs in each set")
+_add("donaire2026.frame.storeys", 6.0, "1", "L145", "Donaire-Avila et al. 2026 Abstract", _DP + "storeys of the RC bare frame under earthquake sequences")
+
+
+# ---- L149 Koketsu, Miyake, Okumura and Suzuki 2024, Earth Planets Space 76:75, doi:10.1186/s40623-024-02018-3 (abstract, source-model construction and conclusions read; open access CC BY)
+# Lengths printed in km, areas in km2, velocities in km/s and density in g/cm3 are stored in the registry's canonical m, m2 (via m), m/s and kg/m3.
+_KK = "L149"
+_KKP = "Koketsu et al. 2024 "
+for _k, _v, _u, _loc, _m in (
+        ("scenario.m0", 15.9e20, "N*m", "Sect. source model, Eq. 1", "scenario-earthquake seismic moment from the crustal area-moment scaling"),
+        ("scenario.mw", 8.1, "1", "Sect. source model", "moment magnitude of the scenario earthquake"),
+        ("scenario.length", 220000.0, "m", "Sect. source model", "rupture length (printed 220 km)"),
+        ("scenario.width", 64000.0, "m", "Sect. source model", "rupture width (printed 64 km)"),
+        ("scenario.area", 14080.0e6, "m2", "Sect. source model", "rupture area (printed 14,080 km2)"),
+        ("scenario.rake", 90.0, "1", "Sect. source model", "rake in degrees, pure reverse faulting"),
+        ("scenario.mu", 33000.0, "MPa", "Table 2", "rigidity (printed 33 GPa)"),
+        ("scenario.stress_drop", 2.3, "MPa", "Table 2", "average stress drop"),
+        ("scenario.slip_avg", 3.4, "m", "Table 2", "average slip"),
+        ("scenario.beta", 3500.0, "m/s", "Table 2", "S-wave velocity of the source medium (printed 3.5 km/s)"),
+        ("scenario.rho", 2700.0, "kg/m3", "Table 2", "density (printed 2.7 g/cm3)"),
+        ("scenario.fmax", 6.0, "Hz", "Table 2", "high-frequency limit of the simulation"),
+        ("bedrock.vs_eng", 440.0, "m/s", "Sect. velocity model", "S-wave velocity of the engineering bedrock layer (printed 0.44 km/s)"),
+        ("bedrock.vs_basement", 2900.0, "m/s", "Sect. velocity model", "S-wave velocity of the basement layer (printed 2.9 km/s)"),
+        ("gorkha.m0", 7.4e20, "N*m", "Sect. source model", "seismic moment this paper assumes for the 2015 Gorkha earthquake (after Kobayashi et al. 2016)"),
+        ("gorkha.mw", 7.8, "1", "Sect. source model", "moment magnitude this paper assumes for the 2015 Gorkha earthquake"),
+        ("gorkha.area", 9600.0e6, "m2", "Sect. source model", "Gorkha rupture area taken as 120 km x 80 km"),
+        ("scaling.coefficient", 1.035e-10, "1", "Eq. 1", "S[km2] = 1.035e-10 * M0[N*m]^(2/3), crustal-earthquake scaling in SI-based units"),
+):
+    _add("koketsu2024." + _k, _v, _u, _KK, _KKP + _loc, _DP + _m)
+_add("koketsu2024.gorkha.m0_vs_kubo", 7.4e20, "N*m", _KK, _KKP + "Sect. source model vs L148", _DD + "this paper adopts Gorkha M0 7.4e20 N*m (Mw 7.8) while Kubo et al. 2016 (L148) estimate 7.5e20 N*m (Mw 7.9); both stay as printed")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
