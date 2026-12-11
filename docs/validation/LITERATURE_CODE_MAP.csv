@@ -123,7 +123,7 @@ L108,MASTER,10.1061/(asce)st.1943-541x.0001345,,UNKNOWN,CITED_IN_CODE,components
 L109,MASTER,10.1016/j.engstruct.2012.07.036,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Numerical simulation for steel brace members incorporating a fatigue model
 L110,MASTER,10.1016/j.engstruct.2018.10.038,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Experimental and numerical cyclic response of RC walls with openings
 L111,MASTER,10.1061/(asce)st.1943-541x.0002122,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Impact of Axial Load on the Seismic Response of Rectangular Walls
-L112,MASTER,10.14359/51686161,,UNKNOWN,CITED_IN_CODE,components/validation/literature_component_mapping.py,,ID;REF-tag,Reinforced Concrete Coupling Beams—Part II: Modeling
+L112,MASTER,10.14359/51686161,,UNKNOWN,CITED_IN_CODE,components/model/assembly.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Reinforced Concrete Coupling Beams—Part II: Modeling
 L113,MASTER,10.1193/101717eqs215dp,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Testing of 17 Identical Ductile Reinforced Concrete Beams with Various Loading Protocols and Boundary Conditions
 L114,MASTER,10.1007/s10518-019-00570-y,,UNKNOWN,CITED_IN_CODE,components/sections/modelling_validation_literature.py,,ID;REF-tag,Nonlinear dynamic response of a tall building to near-fault pulse-like ground motions
 L115,MASTER,10.1007/s10518-017-0233-4,,UNKNOWN,CITED_IN_CODE,components/sections/brace_lot_plan.py;components/sections/damped_outrigger_analysis.py;components/sections/modelling_validation_literature.py;components/sections/verified_source_values.py,,ID;REF-tag,Reliability-based optimal design of nonlinear viscous dampers for the seismic protection of structural systems
@@ -191,3 +191,5 @@ L176,MASTER,10.1016/j.istruc.2026.112144,,UNKNOWN,UNIMPLEMENTED,,,,Experimental 
 L177,MASTER,10.1016/j.jobe.2025.113647,,UNKNOWN,UNIMPLEMENTED,,,,Experimental study on integrated negative stiffness outriggers for high-rise buildings
 L178,MASTER,10.1016/j.jobe.2026.116658,,UNKNOWN,UNIMPLEMENTED,,,,Investigating the effect of outriggers on the minimum weight design of real-scale high-rise buildings with semi-rigid connections
 L179,MASTER,10.1016/j.engstruct.2024.119083,,UNKNOWN,UNIMPLEMENTED,,,,Shaking table test and control effect analysis of structure with negative stiffness damped outrigger
+L180,MASTER,10.1016/j.engstruct.2014.07.014,,UNKNOWN,UNIMPLEMENTED,,,,Effective stiffness of reinforced concrete coupling beams
+L181,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Behavior of Short Coupling Beams with Different Reinforcement Layouts

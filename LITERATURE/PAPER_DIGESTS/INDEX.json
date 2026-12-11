@@ -168,5 +168,39 @@
   "Title": "Investigating the effect of outriggers on the minimum weight design of real-scale high-rise buildings with semi-rigid connections",
   "Topic": "Outrigger optimisation; steel frames",
   "Year": "2026"
+ },
+ {
+  "Authors": "Ngoc Son Vu; Bing Li; Katrin Beyer",
+  "Code_use": "none; no value from this paper is registered in code yet",
+  "DOI": "10.1016/j.engstruct.2014.07.014",
+  "File": "L180_digest.md",
+  "ID": "L180",
+  "Journal": "Engineering Structures 76, 371-382",
+  "Licence_note": "Elsevier copyright notice (all rights reserved); no text and data mining or AI-training clause was found in the extracted text; the PDF is a private upload and is not in the repository, so only a location pointer list is held here",
+  "Pages": "12",
+  "Read_basis": "text of all 12 pages read in the session; Eq. (30), Eq. (31) and Tables 4 and 5 read from the rendered pages and reproduced to the paper's own tabulated predictions; derivation sections 2 to 4 skimmed; figures not checked; NOT read in full",
+  "Read_status": "NOT_READ_IN_FULL",
+  "SHA256": "0a09bed523fd24044671c143d649d8a1a893ea714afa963c5143ab8071135a59",
+  "Thesis_relevance": "HIGH",
+  "Title": "Effective stiffness of reinforced concrete coupling beams",
+  "Topic": "RC coupling beam effective stiffness; conventional and diagonal reinforcement; low aspect ratio",
+  "Year": "2014"
+ },
+ {
+  "Authors": "Luciano Galano; Andrea Vignoli",
+  "Code_use": "none; no value from this paper is registered in code yet",
+  "DOI": "",
+  "File": "L181_digest.md",
+  "ID": "L181",
+  "Journal": "ACI Structural Journal 97(6), 876-885 (Title no. 97-S89)",
+  "Licence_note": "ACI copyright notice (all rights reserved, copies need permission); no text and data mining or AI-training clause was found; the PDF is a private upload and is not in the repository, so only a location pointer list is held here",
+  "Pages": "10",
+  "Read_basis": "text of all 10 pages read in the session including Tables 1 and 2 and the Conclusions; figures not checked; NOT read in full",
+  "Read_status": "NOT_READ_IN_FULL",
+  "SHA256": "413c7c06866f3afbc07895b08b91ec3609abd4a2c3b34c531c2cd9dc30abd66b",
+  "Thesis_relevance": "HIGH",
+  "Title": "Seismic Behavior of Short Coupling Beams with Different Reinforcement Layouts",
+  "Topic": "Short RC coupling beams, shear span to depth 0.75; conventional, diagonal and rhombic layouts",
+  "Year": "2000"
  }
 ]

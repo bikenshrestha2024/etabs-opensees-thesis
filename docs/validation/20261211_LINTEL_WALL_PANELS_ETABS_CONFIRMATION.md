@@ -37,3 +37,21 @@ The L112 PDF was supplied and its text read (digest `LITERATURE/PAPER_DIGESTS/L1
 | Residual strength after strength loss | 0.3 Vn | text after Fig. 4 | tested beams 2.4 and 3.33 |
 
 Open before any model change: the reinforcement type of the lintels (diagonal or conventional), the lintel reinforcement quantities, the opening schedule, and whether a coupling-beam representation connected to the pier panels (moment hinges or a shear hinge with slip/extension springs, as in the paper's Fig. 5) is accepted as the model hypothesis. The change would be in `components/model/assembly.py` (shell loop, `SHEAR WALL` branch) behind a default-off option, and each comparison run needs about 80 minutes to reach 2.5 s.
+
+## Update: low aspect ratio coupling-beam literature (L180, L181) and the stiffness bracket
+
+Two further papers were supplied and read (digests `L180_digest.md`, `L181_digest.md`; figures not checked; both added to the master index with pointer-only notes).
+
+**L180, Vu, Li and Beyer (2014), Engineering Structures 76, 371-382.** Effective stiffness ratio kappa = Ie/Ig in percent (equivalent flexural stiffness that reproduces the combined flexural and shear drift) with l/d the aspect ratio, rho in percent and fc' in MPa:
+- Conventional, Eq. (30): kappa = 0.67 (1.8 l/d + 0.4 (l/d)^2) (0.9 + 0.7 rho_v + 1.1 rho_s) (0.5 + 11/fc').
+- Diagonal, Eq. (31): kappa = 0.65 (1.6 + 0.9 l/d) (0.4 + 1.7 rho_sd) (0.7 + 14/fc').
+- Both equations were re-evaluated here against the paper's own tabulated predictions (Paulay B311 5.16 against 5.15; Binney B395 4.00 against 4.01) before use.
+- Tested beams with l/d 1.0 to 1.5 (Table 5, diagonal) show kappa_exp of 1.2 to 4.1 percent (CB-2A 1.24, D30 2.60, Galano P05 to P12 3.2 to 3.5, B395 4.07).
+- For the lintels (l/d = 1.33; reinforcement unknown) the equations give kappa of 2.9 to 4.7 percent for a conventional layout (rho_v 0.5 to 0.9, rho_s 0.5 to 1.0, fc' 30 to 40 MPa) and 2.4 to 6.3 percent for a diagonal layout (rho_sd 0.5 to 1.5, fc' 30 to 40 MPa). These ranges are scenario values, not lintel data.
+- Definition caution: for the same Naish specimens Table 5 gives kappa_exp 7.2 percent (CB24F) while L112 gives about 12 percent at yield, so L180 and L112 stiffnesses are not interchangeable. The 0.15 EcIg from L112 is the upper end for l/d 2.4; at l/d 1.0 to 1.5 the literature value is several times lower.
+
+**L181, Galano and Vignoli (2000), ACI Structural Journal 97(6), 876-885.** 400 x 150 mm beams, shear span to depth 0.75 (clear span to depth 1.5), rho_l 0.524 percent, concrete 40 to 54 MPa. Monotonic Table 2: conventional (P01) yield rotation 8.42e-3, ultimate 50.89e-3 rad, ductility 6.04; diagonal (P05, P10) ultimate 65.41e-3 and 62.04e-3 rad, ductility 7.77 and 8.00; rhombic (P13) 83.63e-3 rad, ductility 9.31. The conventional layout failed abruptly by stirrup failure shortly after yield; diagonal layouts kept strength to larger rotation. No effective-stiffness ratio or hinge model is given.
+
+**Reinforcement type (adopted as literature default, not lintel data).** The user's instruction was to take the layout from the literature. A web extract of ACI 318-19 states that coupling beams with ln/h below 2 are to carry two intersecting groups of diagonal bars (the code text and its shear-stress condition were not checked here), and the tests above favour diagonal layouts at this aspect ratio, so the diagonal case is the primary scenario and the conventional case the alternative.
+
+**Consequence for the replays.** The elastic-lintel candidate scales shell E (membrane and shear together), which matches the L180 equivalent-stiffness definition better than the L112 flexural value. The L112-based 0.15 factor is therefore the stiff bracket and about 0.04 the literature value for l/d 1.0 to 1.5. The replay at 0.15 is running; the 0.30 replay was stopped and replaced by one at 0.04. These are diagnostic runs of a model hypothesis: they have no yield or capacity limit, are not ETABS equivalence and are not an acceptance model.

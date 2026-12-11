@@ -159,6 +159,23 @@
    "Topic": "FVD; Connections"
   },
   {
+   "Access_note": "Publisher article; private upload; redistribution rights unverified.",
+   "Action": "READ FULL TEXT (implementation candidate)",
+   "Authors": "Ngoc Son Vu; Bing Li; Katrin Beyer",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.engstruct.2014.07.014",
+   "Date": "2014",
+   "ID": "L180",
+   "Journal": "Engineering Structures 76, 371-382",
+   "Needed_for": "COUPLING_BEAM_REFERENCE | Effective stiffness of conventional and diagonally reinforced coupling beams, including l/d 1.0 to 1.5 tests; candidate values for th…",
+   "Priority": "HIGH",
+   "Reading_note": "READ_PARTIAL | Text of all 12 pages read including Eq. (30), Eq. (31), Tables 4 and 5; derivations skimmed; figures not checked. See LITERATURE/PAPER_DIGESTS/L180_digest.md.",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2014.07.014",
+   "Title": "Effective stiffness of reinforced concrete coupling beams",
+   "Topic": "RC coupling beam; effective stiffness"
+  },
+  {
    "Access_note": "publisher PDF distribution rights unverified",
    "Action": "READ FULL TEXT (implementation candidate)",
    "Authors": "Matías Birrell; Rodrigo Astroza; José I. Restrepo; Koorosh Loftizadeh; Rodrigo Carreño; Ramiro Bazáez; Francisco Hernández",
