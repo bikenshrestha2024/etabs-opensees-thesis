@@ -17,3 +17,8 @@
 
 - Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Based on `f4c2dc6ecf6325158d6cff912cbef17e155da420`.
 - The [Open PR coordination workflow](../../.github/workflows/pr-coordination.yml) checks every open PR for shared paths and missing commits from `main`. The [source guide](../../docs/source/tools/audit_pr_coordination.py.md) documents status behavior, refresh triggers, and verification.
+
+## PR activity trigger
+
+- Follow-up by OpenAI Codex desktop. Exact model identifier unknown.
+- The initial audit passed on a main push. GitHub's default public-repository event policy blocked the PR activity run. The [unprivileged signal](../../.github/workflows/pr-coordination-signal.yml) now triggers the [audit on main](../../.github/workflows/pr-coordination.yml) through its completion event. [GitHub run annotation](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/48804490360)

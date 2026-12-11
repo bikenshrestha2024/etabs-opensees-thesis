@@ -2,6 +2,8 @@
 
 The [Open PR coordination workflow](../../../.github/workflows/pr-coordination.yml) runs this script on PR activity and pushes to `main`. It also refreshes hourly for changes to stacked PR targets and supports manual runs from Actions.
 
+The [PR coordination signal](../../../.github/workflows/pr-coordination-signal.yml) listens for PR activity with an unprivileged token. Its completion starts the audit workflow on `main`, which rebuilds the report from the repository API. The signal has no checkout or artifact handoff. If GitHub delays a fork run for approval or skips a run on a conflicted PR, the next scheduled audit still includes that PR.
+
 - File overlap uses GitHub's changed-file list for each open PR against its own target branch, including draft PRs and both sides of a rename. A shared path is a reason to check scope during review.
 - Branch freshness uses GitHub's compare API to count commits on the captured `main` SHA that are missing from the PR head. This applies to stacked PRs too.
 - The `coordination/open-prs` commit status describes the findings and links to the workflow runs. The latest completed run's summary lists the PRs, their targets, the missing commit counts, and up to ten paths per overlapping pair. Heads shared by several PRs receive one combined status.
