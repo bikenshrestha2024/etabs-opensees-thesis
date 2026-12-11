@@ -115,7 +115,7 @@ def main():
             p = d.add_paragraph(); p.add_run(lab + ": ").bold = True; p.add_run(r.get(k) or "")
         p = d.add_paragraph(); p.add_run("Decision: PENDING    Comment: ").bold = True
     d.save(out/"REVIEW_INDEX.docx")
-    (out/"README.md").write_text("# TO_BE_REVIEWED\n\nOpen `REVIEW_INDEX.xlsx` (hyperlinked), `REVIEW_INDEX.docx` or `REVIEW_INDEX.json`. Copies are in `files/`. Fill Decision and Comment; set nothing as approved on anyone's behalf.\n", encoding="utf-8")
+    (out/"README.md").write_text("# TO_BE_REVIEWED\n\nOpen `REVIEW_INDEX.xlsx` (hyperlinked), `REVIEW_INDEX.docx` or `REVIEW_INDEX.json`. Copies are in `files/`. Fill Decision and Comment; set nothing as approved on anyone's behalf.\n\nBack to the [NLTHA workflow hub](../docs/00_NLTHA_WORKFLOW_HUB.md). Builder: [guide](../docs/validation/20261211_REVIEW_PACKAGE.md).\n", encoding="utf-8")
     print(len(index), "rows;", sum(1 for r in index if not r.get("file")), "missing")
 
 if __name__ == "__main__": main()

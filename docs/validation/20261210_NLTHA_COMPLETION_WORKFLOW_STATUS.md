@@ -20,15 +20,15 @@ The comparison window (screenshot 2026-12-10, "ETABS comparison - verified sourc
 | Modal (ULS) | OpenSees Y1 2.4012 s, X 1.7049 s; ETABS 2.427 s and 1.763 s; UX 91.7 %, UY 91.3 % | Periods within 3.3 % | ETABS native modal table must be saved to compare mass participation |
 | ESM | X V = 29,849.6 kN; Y V = 26,450.7 kN | Comparison only (H = 95 m, NBC 105 3.2.1) | Soil class and Vs,30 not verified. Aw flag stays False until `ESM_Aw_Review.json` is written by the named reviewer. |
 | MRSM | Scaled to ESM shear, drift 0.51 % X, 0.74 % Y against 2.5 % | Software PASS | No ETABS response to compare (this screen) |
-| FVD study | R1 Tan 2014 (storey 3) then R2 Malik and Kolay 2023; `check-lot`, `check-order` enforced; damper values literature only | Tooling and tests | Cd null: needs a linear alpha = 1 run. No NLTHA run yet. |
-| NLTHA | Container: 2 to 10 steps only; about 33 h per orientation at dt 0.005 s | None | Full Kobe XY and YX on Windows, X-only first-step failure unresolved |
+| FVD study | R1 Tan 2014 (storey 3) then R2 Malik and Kolay 2023; `check-lot`, `check-order` enforced; damper values literature only. Lot 2 candidate built ([proposal](../../engineering/proposals/fvd_tan2014_lot2_storey3/README.md)) | Tooling, tests, 0.5 s exploratory run with the lot assumed verified | Capacity/stroke unchecked; independent sign-off pending. |
+| NLTHA | Container 0.5 s smoke, 5 of 8 events, XY+YX ([results](20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md)); X-only 0.5 s completed | TRUNCATED_DIAGNOSTIC only | Full Kobe XY and YX on Windows; first-step failure not reproduced |
 
 ## 3. Run order on your Windows machine
 
 1. ETABS: run and save all cases in the source EDB (section 1), then `Auto compare with source ETABS`.
 2. Gravity: rebuild with `--comparison-preset ETABS_ELASTIC_GRAVITY_COMPARISON`, then `python tools\etabs_comparison_ablation.py`. Judge by the maximum nodal residual, not the total.
 3. `python -m components.gravity.native_reference_select --project "D:\Thesis Opensees\ETABS 12-10-2026"` (may refuse a working-copy identity; the refusal is informative).
-4. `python tools/run_nltha_headless.py preflight <model folder>`, then a 0.05 s trial, then `plan`, then `run` (see the 2026-12-02 runbook, steps 1 to 5).
+4. (Or use the tab "Exploratory full run (headless)".) `python tools/run_nltha_headless.py preflight <model folder>`, then a 0.05 s trial, then `plan`, then `run` (see the 2026-12-02 runbook, steps 1 to 5).
 5. Linear alpha = 1 run to fix Cd, then R1, `fvd_study.py record`, then R2.
 6. M0 to M6 comparison with `33_COMPARE_OUTRIGGERS.py` once full-record summaries exist; G00 to G10 review before any acceptance wording.
 

@@ -29,3 +29,5 @@ A working solver, passed Python unit test or created evidence ZIP does **not** e
 
 ## Architecture goal
 ETABS integrated model today, independent OpenSees model later, and benchmark specimens should ultimately use a single canonical OpenSees numerical core. See [boundaries](rules/MODULE_BOUNDARIES.md). This is a planned migration, not a claim that standalone building analysis already works.
+
+**NLTHA run path:** [workflow hub](../docs/00_NLTHA_WORKFLOW_HUB.md).
