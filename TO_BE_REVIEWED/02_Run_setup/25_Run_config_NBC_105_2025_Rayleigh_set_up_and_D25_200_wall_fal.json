@@ -24,8 +24,7 @@
   "wall.rho_y": 0.00818123
  },
  "diagnostic_excitation": "XY",
- "inherent_damping_ratio": 0.05,
- "inherent_damping_five_percent": true,
+ "inherent_damping_ratio": 0.025,
  "variant_id": "M0",
  "pair_id": "Kobe",
  "convergence_tolerance": 1e-06,

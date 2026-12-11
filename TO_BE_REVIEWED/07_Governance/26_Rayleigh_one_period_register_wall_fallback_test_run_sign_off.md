@@ -2,19 +2,21 @@
 
 All of this is exploratory. Nothing here is design acceptance or calibration.
 
-## 1. Rayleigh damping as the NBC 105:2025 route is read in this repo
-The NBC 105:2025 text itself was not available to me (web search found only secondary mentions), so this rests on the repo's own citations: [`docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md`](../../docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md) (sections 9.3.1.5, 9.3.2.2, 9.3.2.4) and `damping_regions.py` (section 8.1.1: 5 % only on an explicit opt-in). Please check the clause wording against your copy of the code.
+## 1. Rayleigh damping as NBC 105:2025 asks (corrected)
+The NBC 105:2025 PDF you supplied was read directly in an earlier session; its clauses are recorded in [`docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md`](../../docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md). That map says: **8.1.1.5** for the elastic case linear viscous damping is not above 5 %; **9.3.1.5** hysteretic energy dissipation of the elements is part of the damping treatment; **9.3.2.4** time step no larger than the record step and the smallest of T1/100, Tn and 0.01 s. I could not open the PDF in this container, so the clause text below is the earlier session's reading.
+
+**Correction.** My first version of the config used 5 % inherent damping and called it the NBC reading. That was wrong: 5 % is the *cap for the elastic case*, and in a nonlinear analysis the elements already dissipate hysteretically (9.3.1.5), so a full 5 % Rayleigh adds to that. The config now uses **2.5 %** (PEER TBI / LATBSDC practice, inside the 5 % cap), the repo default, without the five-percent opt-in.
 
 | Point | Previous run | NBC-aligned config |
 |---|---|---|
-| Reference modes | mode 1 and mode 20 chosen silently, status "EXPLORATORY_UNREVIEWED_FIRST_LAST_MODE_DAMPING" | explicit `damping_reference_modes [1, 20]`: T = 2.0055 s and 0.1400 s. Mode 20 sits inside the Tn90 range (X 0.1683 s at mode 9, Y 0.1362 s at mode 63), so the second target is at about Tn90 and is written to an audit file. |
-| Damping ratio | 2.5 % (PEER TBI / LATBSDC default) | 5 % with `inherent_damping_five_percent: true`, the repo's NBC 8.1.1 reading |
+| Reference modes | mode 1 and mode 20 chosen silently, status "EXPLORATORY_UNREVIEWED_FIRST_LAST_MODE_DAMPING" | explicit `damping_reference_modes [1, 20]`: T = 2.0055 s and 0.1400 s; mode 20 sits inside the Tn90 range (X 0.1683 s at mode 9, Y 0.1362 s at mode 63) and the choice is written to an audit file |
+| Damping ratio | 2.5 % | 2.5 % (at or below the 5 % cap of 8.1.1.5; hysteresis counted per 9.3.1.5) |
 | Hysteretic dissipation, no double count (9.3.1.5) | structural-only Rayleigh, 112 braces incl. the 20 FVD excluded | unchanged |
-| Time step (9.3.2.4) | 0.01 s | 0.01 s; audit: within the code bound (0.01 s) |
-| Record fitting window (9.3.2.2b) | not audited | X 0.168-2.673 s, Y 0.136-3.752 s |
-| T1, Tn90 evidence | none | `nbc105_2025_design_evidence`: T1x 1.4289, T1y 2.0055, Tn90x 0.1683, Tn90y 0.1362 s (initial nonlinear modal audit of the run model) |
+| Time step (9.3.2.4) | 0.01 s | 0.01 s; audit: within the code bound |
+| Record fitting window (9.3.2.2) | not audited | X 0.168-2.673 s, Y 0.136-3.752 s |
+| T1, Tn90 evidence | none | `nbc105_2025_design_evidence`: T1x 1.4289, T1y 2.0055, Tn90x 0.1683, Tn90y 0.1362 s |
 
-Config: [`RunConfig_KOBE_FULL_NBC105_RAYLEIGH_D25_WALL_20261211.json`](../../engineering/run_configs/RunConfig_KOBE_FULL_NBC105_RAYLEIGH_D25_WALL_20261211.json). `plan` accepts it. It has not been run. The ratio changes results (5 % against 2.5 %), so do not compare it with the 2.5 % runs. The THESIS_NLTHA gates (SeismoMatch evidence, reviewed device exclusion) are still not met.
+Config: [`RunConfig_KOBE_FULL_NBC105_RAYLEIGH_D25_WALL_20261211.json`](../../engineering/run_configs/RunConfig_KOBE_FULL_NBC105_RAYLEIGH_D25_WALL_20261211.json). `plan` accepts it; not run. The THESIS_NLTHA gates (SeismoMatch evidence, reviewed device exclusion) are still not met. Because the ratio equals the earlier runs (2.5 %), results stay comparable with them apart from the wall rho change.
 
 ## 2. One period register (fix of the period inconsistency)
 The three periods are different quantities of different model states. Adopted convention, used everywhere from now on:

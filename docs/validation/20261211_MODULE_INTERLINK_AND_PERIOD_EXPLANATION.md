@@ -22,7 +22,7 @@ So the 2.4012 s is the Y Rayleigh period of the linear gross-shell model, 2.0055
 
 ## Findings that need you
 - ESM is not code-eligible for this building (NBC 105 §3.2.1: H 95 m, T1 above 0.5 s, irregular), as the ESM files themselves state; it serves only as the MRSM scaling reference.
-- The NBC 105:2025 PDF named in the ESM files (source_pdf) cannot be fetched from this session (host not allowed). Put the PDF in the repo or allow the host if you want me to verify the Rayleigh and damping clauses.
+- The NBC 105:2025 PDF is not in this container (private copy, not committed by repo policy). The clause readings used here come from the earlier direct reading recorded in `docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md`; re-attach the PDF if you want me to re-verify any clause.
 - Native ETABS equivalence (44 extra restrained wall-mesh points, 76 exported against 32 physical supports) is still NOT_VERIFIED in the modal, MRSM and gravity results.
 
 Back to the [workflow hub](../00_NLTHA_WORKFLOW_HUB.md).
