@@ -653,6 +653,7 @@ Date,Editor,Model,Title,Path
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: consistency audit,engineering/agent_edits/20261211_consistency_audit.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: damping option and brace-grade basis,engineering/agent_edits/20261211_damping_and_brace_grade_decisions.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. SOFTWARE_ONLY,Eight-PDF upload set and paper digests,engineering/agent_edits/20261211_eight_pdf_upload_set_and_paper_digests.md
+2026-12-11,UNKNOWN,"Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user (""do it"", lintel panels as main suspected cause)",Elastic lintel candidate switch (default off),engineering/agent_edits/20261211_elastic_lintel_candidate.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11,Elsevier / ScienceDirect reading list,engineering/agent_edits/20261211_elsevier_reading_list.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Element-force ranking past 2.48 s and recovery behaviour (interim),engineering/agent_edits/20261211_failed_step_element_ranking.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11,Failed-step forced-iteration probe,engineering/agent_edits/20261211_failed_step_forced_iteration_probe.md

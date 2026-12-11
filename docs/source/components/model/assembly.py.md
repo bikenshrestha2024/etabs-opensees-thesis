@@ -158,3 +158,7 @@ The export story ledger captures elevations once and uses bounded operation-loca
 ## Publishing model data and storey files
 
 `prepare_complete_export` reconciles the storey-weight ledger before writing the model JSON and the two storey CSVs. If reconciliation fails, the complete-export report captures the error and traceback with `elastic_assembled` set to `false`. The failed manifest omits the previous storey files from selection by setting their references to `null`. The preceding model JSON and storey CSVs stay available on disk, and generated analysis entries stop at the blocked report. Correct the source export or mass allocation and rerun assembly to publish a new set at the existing paths.
+
+## Elastic lintel candidate (default off)
+
+`lintel_elastic_candidate_factors()` reads `OPENSEES_LINTEL_ELASTIC_FACTOR` (a factor in (0, 1], for example 0.15, the full-scale effective bending stiffness of L112, Naish et al. 2013). When set, the 100 ETABS wall objects listed in `engineering/model_candidates/lintel_wall_objects.json` (the 1.5 m tall pieces above openings, bays W21, W22, W37, W42) are built as `ShellMITC4` with an `ElasticMembranePlateSection` whose E is multiplied by the factor, instead of `E_SFI_MVLEM_3D` panels. Nodes, mass and weight paths are unchanged. This is a model-hypothesis test only: there is no nonlinear coupling-beam capacity, and lintel ln/h = 1.33 is outside the range tested in L112. It is not ETABS equivalence and not an acceptance model.

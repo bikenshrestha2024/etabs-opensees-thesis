@@ -1380,6 +1380,30 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     return manifest,report
 
 
+def lintel_elastic_candidate_factors():
+    """Return {ETABS wall object id: stiffness factor} for the elastic lintel candidate.
+
+    [REF docs/source/components/model/assembly.py.md]
+    Default OFF. Set OPENSEES_LINTEL_ELASTIC_FACTOR (for example 0.15, the full-scale
+    effective bending stiffness of L112, Naish et al. 2013) to model the 1.5 m lintel wall
+    objects listed in engineering/model_candidates/lintel_wall_objects.json as ELASTIC
+    shells (E and in-plane stiffness scaled by the factor) instead of E_SFI_MVLEM_3D
+    panels. A model-hypothesis candidate: no nonlinear coupling-beam capacity, not ETABS
+    equivalence and not an acceptance model.
+    """
+    raw=os.environ.get('OPENSEES_LINTEL_ELASTIC_FACTOR','').strip()
+    if not raw: return {}
+    factor=float(raw)
+    if not 0.0<factor<=1.0: raise ValueError('OPENSEES_LINTEL_ELASTIC_FACTOR must be in (0, 1]')
+    name=Path('engineering')/'model_candidates'/'lintel_wall_objects.json'
+    override=os.environ.get('OPENSEES_LINTEL_OBJECTS_JSON','').strip()
+    here=Path(__file__).resolve()
+    path=next((q for q in ([Path(override)] if override else [])+[b/name for b in (here,*here.parents)]+[Path.cwd()/name] if q.is_file()),None)
+    if path is None: raise FileNotFoundError('lintel_wall_objects.json not found; set OPENSEES_LINTEL_OBJECTS_JSON')
+    ids=[str(o['id']) for o in json.loads(path.read_text(encoding='utf-8'))['objects']]
+    return {i:factor for i in ids}
+
+
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
     """Rebuild gravity only from unfactored loads; seismic mass stays unchanged. [REF docs/source/components/model/assembly.py.md (source not stated in repo; physics rule to be sourced)]"""
     from OpenSees_Storey_Gravity_V131 import classify
@@ -1721,12 +1745,15 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops.beamIntegration('Lobatto',tag,sec,5)
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
+    lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
+    if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
     for shell_index,e in enumerate(data['shells']):
         tag+=1; p=e['properties']; key=p['property']
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
             nodes=e['nodes'], property=key)
-        if mode=='nonlinear' and e['category']=='SHEAR WALL' and not research_elastic_walls:
+        lintel_factor=lintel_factors.get(str(e['object'])) if e['category']=='SHEAR WALL' else None
+        if mode=='nonlinear' and e['category']=='SHEAR WALL' and not research_elastic_walls and lintel_factor is None:
             fsam=int(research_wall['property_tags'][key] if research_profile=='LITERATURE_BUILDING_NL_V161' else research_wall['tags']['fsam_web'] if research else cfg['nonlinear_wall_fsam_tags'][key]); width=math.dist(data['nodes'][str(e['nodes'][0])],data['nodes'][str(e['nodes'][1])])
             fibers=int(cfg.get('wall_macro_fibers',5))
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
@@ -1743,9 +1770,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
+            if lintel_factor is not None: section_key=(key,'LINTEL_ELASTIC',lintel_factor); element_labels[tag]['lintel_elastic_candidate_factor']=lintel_factor
             if section_key not in used_sections:
                 sec=500000+len(used_sections); used_sections[section_key]=sec
-                if shell_override:
+                if lintel_factor is not None:
+                    ops.section('ElasticMembranePlateSection',sec,p['E']*lintel_factor,p['nu'],p['thickness'],0.)
+                elif shell_override:
                     from components.model.linear_shell_stiffness import (
                         section_command, layered_elastic_candidate_command)
                     if shell_override.get('status')=='ELASTIC_COMPONENT_CANDIDATE_NOT_ETABS_EQUIVALENCE':

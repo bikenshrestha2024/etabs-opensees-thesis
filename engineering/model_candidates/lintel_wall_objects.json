@@ -1,0 +1,506 @@
+{
+ "purpose": "ETABS wall object ids of the 1.5 m tall lintel wall pieces above openings (bays W21, W22, W37, W42; 25 storeys), read from the user's ETABS Assignment export; model-hypothesis candidate list, not an ETABS equivalence claim",
+ "source_table": "Wall Object Connectivity / Point Object Connectivity",
+ "objects": [
+  {
+   "id": "450",
+   "story": "Story25",
+   "bay": "W21"
+  },
+  {
+   "id": "573",
+   "story": "Story25",
+   "bay": "W22"
+  },
+  {
+   "id": "698",
+   "story": "Story25",
+   "bay": "W37"
+  },
+  {
+   "id": "823",
+   "story": "Story25",
+   "bay": "W42"
+  },
+  {
+   "id": "451",
+   "story": "Story24",
+   "bay": "W21"
+  },
+  {
+   "id": "574",
+   "story": "Story24",
+   "bay": "W22"
+  },
+  {
+   "id": "699",
+   "story": "Story24",
+   "bay": "W37"
+  },
+  {
+   "id": "824",
+   "story": "Story24",
+   "bay": "W42"
+  },
+  {
+   "id": "452",
+   "story": "Story23",
+   "bay": "W21"
+  },
+  {
+   "id": "575",
+   "story": "Story23",
+   "bay": "W22"
+  },
+  {
+   "id": "700",
+   "story": "Story23",
+   "bay": "W37"
+  },
+  {
+   "id": "825",
+   "story": "Story23",
+   "bay": "W42"
+  },
+  {
+   "id": "453",
+   "story": "Story22",
+   "bay": "W21"
+  },
+  {
+   "id": "576",
+   "story": "Story22",
+   "bay": "W22"
+  },
+  {
+   "id": "701",
+   "story": "Story22",
+   "bay": "W37"
+  },
+  {
+   "id": "826",
+   "story": "Story22",
+   "bay": "W42"
+  },
+  {
+   "id": "454",
+   "story": "Story21",
+   "bay": "W21"
+  },
+  {
+   "id": "577",
+   "story": "Story21",
+   "bay": "W22"
+  },
+  {
+   "id": "702",
+   "story": "Story21",
+   "bay": "W37"
+  },
+  {
+   "id": "827",
+   "story": "Story21",
+   "bay": "W42"
+  },
+  {
+   "id": "455",
+   "story": "Story20",
+   "bay": "W21"
+  },
+  {
+   "id": "578",
+   "story": "Story20",
+   "bay": "W22"
+  },
+  {
+   "id": "703",
+   "story": "Story20",
+   "bay": "W37"
+  },
+  {
+   "id": "828",
+   "story": "Story20",
+   "bay": "W42"
+  },
+  {
+   "id": "456",
+   "story": "Story19",
+   "bay": "W21"
+  },
+  {
+   "id": "579",
+   "story": "Story19",
+   "bay": "W22"
+  },
+  {
+   "id": "704",
+   "story": "Story19",
+   "bay": "W37"
+  },
+  {
+   "id": "829",
+   "story": "Story19",
+   "bay": "W42"
+  },
+  {
+   "id": "457",
+   "story": "Story18",
+   "bay": "W21"
+  },
+  {
+   "id": "580",
+   "story": "Story18",
+   "bay": "W22"
+  },
+  {
+   "id": "705",
+   "story": "Story18",
+   "bay": "W37"
+  },
+  {
+   "id": "830",
+   "story": "Story18",
+   "bay": "W42"
+  },
+  {
+   "id": "458",
+   "story": "Story17",
+   "bay": "W21"
+  },
+  {
+   "id": "581",
+   "story": "Story17",
+   "bay": "W22"
+  },
+  {
+   "id": "706",
+   "story": "Story17",
+   "bay": "W37"
+  },
+  {
+   "id": "831",
+   "story": "Story17",
+   "bay": "W42"
+  },
+  {
+   "id": "459",
+   "story": "Story16",
+   "bay": "W21"
+  },
+  {
+   "id": "582",
+   "story": "Story16",
+   "bay": "W22"
+  },
+  {
+   "id": "707",
+   "story": "Story16",
+   "bay": "W37"
+  },
+  {
+   "id": "832",
+   "story": "Story16",
+   "bay": "W42"
+  },
+  {
+   "id": "460",
+   "story": "Story15",
+   "bay": "W21"
+  },
+  {
+   "id": "583",
+   "story": "Story15",
+   "bay": "W22"
+  },
+  {
+   "id": "708",
+   "story": "Story15",
+   "bay": "W37"
+  },
+  {
+   "id": "833",
+   "story": "Story15",
+   "bay": "W42"
+  },
+  {
+   "id": "461",
+   "story": "Story14",
+   "bay": "W21"
+  },
+  {
+   "id": "584",
+   "story": "Story14",
+   "bay": "W22"
+  },
+  {
+   "id": "709",
+   "story": "Story14",
+   "bay": "W37"
+  },
+  {
+   "id": "834",
+   "story": "Story14",
+   "bay": "W42"
+  },
+  {
+   "id": "462",
+   "story": "Story13",
+   "bay": "W21"
+  },
+  {
+   "id": "585",
+   "story": "Story13",
+   "bay": "W22"
+  },
+  {
+   "id": "710",
+   "story": "Story13",
+   "bay": "W37"
+  },
+  {
+   "id": "835",
+   "story": "Story13",
+   "bay": "W42"
+  },
+  {
+   "id": "463",
+   "story": "Story12",
+   "bay": "W21"
+  },
+  {
+   "id": "586",
+   "story": "Story12",
+   "bay": "W22"
+  },
+  {
+   "id": "711",
+   "story": "Story12",
+   "bay": "W37"
+  },
+  {
+   "id": "836",
+   "story": "Story12",
+   "bay": "W42"
+  },
+  {
+   "id": "464",
+   "story": "Story11",
+   "bay": "W21"
+  },
+  {
+   "id": "587",
+   "story": "Story11",
+   "bay": "W22"
+  },
+  {
+   "id": "712",
+   "story": "Story11",
+   "bay": "W37"
+  },
+  {
+   "id": "837",
+   "story": "Story11",
+   "bay": "W42"
+  },
+  {
+   "id": "465",
+   "story": "Story10",
+   "bay": "W21"
+  },
+  {
+   "id": "588",
+   "story": "Story10",
+   "bay": "W22"
+  },
+  {
+   "id": "713",
+   "story": "Story10",
+   "bay": "W37"
+  },
+  {
+   "id": "838",
+   "story": "Story10",
+   "bay": "W42"
+  },
+  {
+   "id": "466",
+   "story": "Story9",
+   "bay": "W21"
+  },
+  {
+   "id": "589",
+   "story": "Story9",
+   "bay": "W22"
+  },
+  {
+   "id": "714",
+   "story": "Story9",
+   "bay": "W37"
+  },
+  {
+   "id": "839",
+   "story": "Story9",
+   "bay": "W42"
+  },
+  {
+   "id": "467",
+   "story": "Story8",
+   "bay": "W21"
+  },
+  {
+   "id": "590",
+   "story": "Story8",
+   "bay": "W22"
+  },
+  {
+   "id": "715",
+   "story": "Story8",
+   "bay": "W37"
+  },
+  {
+   "id": "840",
+   "story": "Story8",
+   "bay": "W42"
+  },
+  {
+   "id": "468",
+   "story": "Story7",
+   "bay": "W21"
+  },
+  {
+   "id": "591",
+   "story": "Story7",
+   "bay": "W22"
+  },
+  {
+   "id": "716",
+   "story": "Story7",
+   "bay": "W37"
+  },
+  {
+   "id": "841",
+   "story": "Story7",
+   "bay": "W42"
+  },
+  {
+   "id": "469",
+   "story": "Story6",
+   "bay": "W21"
+  },
+  {
+   "id": "592",
+   "story": "Story6",
+   "bay": "W22"
+  },
+  {
+   "id": "717",
+   "story": "Story6",
+   "bay": "W37"
+  },
+  {
+   "id": "842",
+   "story": "Story6",
+   "bay": "W42"
+  },
+  {
+   "id": "470",
+   "story": "Story5",
+   "bay": "W21"
+  },
+  {
+   "id": "593",
+   "story": "Story5",
+   "bay": "W22"
+  },
+  {
+   "id": "718",
+   "story": "Story5",
+   "bay": "W37"
+  },
+  {
+   "id": "843",
+   "story": "Story5",
+   "bay": "W42"
+  },
+  {
+   "id": "471",
+   "story": "Story4",
+   "bay": "W21"
+  },
+  {
+   "id": "594",
+   "story": "Story4",
+   "bay": "W22"
+  },
+  {
+   "id": "719",
+   "story": "Story4",
+   "bay": "W37"
+  },
+  {
+   "id": "844",
+   "story": "Story4",
+   "bay": "W42"
+  },
+  {
+   "id": "472",
+   "story": "Story3",
+   "bay": "W21"
+  },
+  {
+   "id": "595",
+   "story": "Story3",
+   "bay": "W22"
+  },
+  {
+   "id": "720",
+   "story": "Story3",
+   "bay": "W37"
+  },
+  {
+   "id": "845",
+   "story": "Story3",
+   "bay": "W42"
+  },
+  {
+   "id": "473",
+   "story": "Story2",
+   "bay": "W21"
+  },
+  {
+   "id": "596",
+   "story": "Story2",
+   "bay": "W22"
+  },
+  {
+   "id": "721",
+   "story": "Story2",
+   "bay": "W37"
+  },
+  {
+   "id": "846",
+   "story": "Story2",
+   "bay": "W42"
+  },
+  {
+   "id": "351",
+   "story": "Story1",
+   "bay": "W21"
+  },
+  {
+   "id": "474",
+   "story": "Story1",
+   "bay": "W22"
+  },
+  {
+   "id": "597",
+   "story": "Story1",
+   "bay": "W37"
+  },
+  {
+   "id": "722",
+   "story": "Story1",
+   "bay": "W42"
+  }
+ ]
+}
