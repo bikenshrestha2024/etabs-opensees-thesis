@@ -7,7 +7,7 @@ Year: 2025
 Topic: Damped outriggers; negative stiffness; experiment
 Thesis_relevance: LOW
 Read_status: NOT_READ_IN_FULL
-Read_basis: abstract, conclusions and, for L018, Sections 1 to 5 were read in the session from a private copy; NOT read in full; no content is reproduced here
+Read_basis: prose of Sections 1 to 7 read in the session from a private copy; equations and figures not checked; NOT read in full; no content is reproduced here
 Pages: 17
 SHA256: c53e966b015bcbcfbcc0dfd50d0da4ab58ad5e84223cefadaf6108dcaf2e7d25
 Licence_note: the publisher notice reserves text and data mining and AI training rights; the PDF is a private upload and is not in the repository; this digest therefore holds metadata and a topic pointer only

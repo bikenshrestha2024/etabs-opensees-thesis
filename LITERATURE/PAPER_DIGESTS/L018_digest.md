@@ -7,7 +7,7 @@ Year: 2026
 Topic: BRB outrigger; fragility; wind and seismic
 Thesis_relevance: HIGH
 Read_status: NOT_READ_IN_FULL
-Read_basis: abstract, conclusions and, for L018, Sections 1 to 5 were read in the session from a private copy; NOT read in full; no content is reproduced here
+Read_basis: Sections 1 to 5 prose read in the session from a private copy; appendix not read; equations, figures and tables not checked; NOT read in full; no content is reproduced here
 Pages: 21
 SHA256: 274d1c2a6e85f86de34c71037068a52d39fcac2bea417c9c455d939ccd19da2f
 Licence_note: the publisher notice reserves text and data mining and AI training rights; the PDF is a private upload and is not in the repository; this digest therefore holds metadata and a topic pointer only

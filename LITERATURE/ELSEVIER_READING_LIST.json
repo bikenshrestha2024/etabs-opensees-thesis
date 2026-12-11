@@ -34,7 +34,7 @@
    "Journal": "Structures",
    "Needed_for": "BRB_OUTRIGGER",
    "Priority": "HIGH",
-   "Reading_note": "2026-12-11 private upload d98055ea-Optimal-design-of-damped-outrigger-systems-under-wind-and-seism_2026_Structu.pdf, SHA-256 274d1c2a6e85f86de34c71037068a52d39fcac2bea417c9c455d939ccd19da2f (21 pages); DOI matched on page 1; text extracted with pdftotext; the conclusions (Section 7) read; abstract …",
+   "Reading_note": "2026-12-11 private upload d98055ea-Optimal-design-of-damped-outrigger-systems-under-wind-and-seism_2026_Structu.pdf, SHA-256 274d1c2a6e85f86de34c71037068a52d39fcac2bea417c9c455d939ccd19da2f (21 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 5 and the conclusion…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112348",
    "Title": "Optimal design of damped-outrigger systems under wind and seismic loads in tall buildings",
    "Topic": "Damped outriggers"
@@ -68,7 +68,7 @@
    "Journal": "Structures",
    "Needed_for": "SUBSTRUCTURE_CONCEPT",
    "Priority": "HIGH",
-   "Reading_note": "2026-12-11 private upload 577f3826-A-novel-damped-substructure-outrigger--DSO--system-for-seismic-r_2026_Struct.pdf, SHA-256 28151ec4b86e18856fe8057b43cc1162bcc5cb51d17fc05b6532fbc8fc948a13 (13 pages); DOI matched on page 1; text extracted with pdftotext; abstract and conclusions read; NOT read in …",
+   "Reading_note": "2026-12-11 private upload 577f3826-A-novel-damped-substructure-outrigger--DSO--system-for-seismic-r_2026_Struct.pdf, SHA-256 28151ec4b86e18856fe8057b43cc1162bcc5cb51d17fc05b6532fbc8fc948a13 (13 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 6 read 2026-12-11; e…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112056",
    "Title": "A novel damped substructure outrigger (DSO) system for seismic response control of high-rise buildings",
    "Topic": "Damped outriggers"
@@ -85,7 +85,7 @@
    "Journal": "Structures",
    "Needed_for": "REVIEW",
    "Priority": "HIGH",
-   "Reading_note": "2026-12-11 private upload afb9b0cc-A-systematic-review-on-seismic-resilience-in-high-rise-structure_2025_Struct.pdf, SHA-256 61001fb69ffbc8375057cd1a4009a8ea10011f50fadb42867072c9780ed95951 (37 pages); DOI matched on page 1; text extracted with pdftotext; abstract read only; NOT read in full; diges…",
+   "Reading_note": "2026-12-11 private upload afb9b0cc-A-systematic-review-on-seismic-resilience-in-high-rise-structure_2025_Struct.pdf, SHA-256 61001fb69ffbc8375057cd1a4009a8ea10011f50fadb42867072c9780ed95951 (37 pages); DOI matched on page 1; text extracted with pdftotext; abstract, introduction, method, outrigger s…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2025.110753",
    "Title": "A systematic review on seismic resilience in high-rise structures to enhance outrigger systems",
    "Topic": "Damped outriggers"
@@ -204,7 +204,7 @@
    "Journal": "Journal of Building Engineering 111, 113647",
    "Needed_for": "BACKGROUND_ONLY | Alternative to the thesis FVD outrigger (L019, L026 family). Background only; nothing is applied to the building.",
    "Priority": "MEDIUM",
-   "Reading_note": "2026-12-11 private upload 88196452-Experimental-study-on-integrated-negative-stiffness-_2025_Journal-of-Buildin.pdf, SHA-256 c53e966b015bcbcfbcc0dfd50d0da4ab58ad5e84223cefadaf6108dcaf2e7d25 (17 pages); DOI matched on page 1; text extracted with pdftotext; abstract and the conclusions read; NOT read…",
+   "Reading_note": "2026-12-11 private upload 88196452-Experimental-study-on-integrated-negative-stiffness-_2025_Journal-of-Buildin.pdf, SHA-256 c53e966b015bcbcfbcc0dfd50d0da4ab58ad5e84223cefadaf6108dcaf2e7d25 (17 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 7 read 2026-12-11; e…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2025.113647",
    "Title": "Experimental study on integrated negative stiffness outriggers for high-rise buildings",
    "Topic": "Damped outriggers; negative stiffness; experiment"
@@ -221,7 +221,7 @@
    "Journal": "Structures 90, 112144",
    "Needed_for": "BACKGROUND_ONLY | Different device (lead viscoelastic) and a stochastic method; background only. Not an FVD source.",
    "Priority": "MEDIUM",
-   "Reading_note": "2026-12-11 private upload ca656180-Experimental-investigation-and-probability-density-evolution-of-th_2026_Stru.pdf, SHA-256 2dd50b06fbd716b9d736ac6cbeefb3145c402a5270b957c4a2b034b3a154ec41 (23 pages); DOI matched on page 1; text extracted with pdftotext; abstract read and the first-page metadata c…",
+   "Reading_note": "2026-12-11 private upload ca656180-Experimental-investigation-and-probability-density-evolution-of-th_2026_Stru.pdf, SHA-256 2dd50b06fbd716b9d736ac6cbeefb3145c402a5270b957c4a2b034b3a154ec41 (23 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 6 and conclusions re…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112144",
    "Title": "Experimental investigation and probability density evolution of the hybrid outrigger-lead viscoelastic damping substructure system",
    "Topic": "Damped outriggers; viscoelastic damper test; stochastic response"
@@ -255,7 +255,7 @@
    "Journal": "Journal of Building Engineering 128, 116658",
    "Needed_for": "BACKGROUND_ONLY | Steel frames, no dampers, no NLTHA: out of scope for the RC core thesis building; listed so the supplied file is accounted for.",
    "Priority": "MEDIUM",
-   "Reading_note": "2026-12-11 private upload c597d7e2-Investigating-the-effect-of-outriggers-on-the-minimum-wei_2026_Journal-of-Bu.pdf, SHA-256 89964f8403617329323560269f75a95cc61736be607b8422c818081d44934a74 (25 pages); DOI matched on page 1; text extracted with pdftotext; abstract and conclusions read; NOT read in …",
+   "Reading_note": "2026-12-11 private upload c597d7e2-Investigating-the-effect-of-outriggers-on-the-minimum-wei_2026_Journal-of-Bu.pdf, SHA-256 89964f8403617329323560269f75a95cc61736be607b8422c818081d44934a74 (25 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 8 read 2026-12-11; e…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2026.116658",
    "Title": "Investigating the effect of outriggers on the minimum weight design of real-scale high-rise buildings with semi-rigid connections",
    "Topic": "Outrigger optimisation; steel frames"
