@@ -8,7 +8,7 @@ Everything for one full NLTHA run, in order. All runs through the headless route
 | 1 | Where things stand and the Windows order | [status](validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md) · [six-stage guide](00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md) |
 | 2 | Why the GUI gate refuses; headless route | [first exploratory run](validation/20261210_FIRST_FULL_NLTHA_EXPLORATORY_RUN.md) · tab "Exploratory full run (headless)" ([guide](source/components/nonlinear_time_history/headless_run_tab.py.md)) · `tools/run_nltha_headless.py` |
 | 3 | FVD lot 2 (Tan 2014) with braces | [proposal](../engineering/proposals/fvd_tan2014_lot2_storey3/README.md) · [module guide](source/components/sections/fvd_lot2_setup.py.md) |
-| 4 | 0.5 s checks, baseline, all events, XY+YX | [smoke results](validation/20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md) · [FVD lot 2 result](validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md) |
+| 4 | 0.5 s checks, baseline, all events, XY+YX | [smoke results](validation/20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md) · [FVD lot 2 result](validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md) · [0 to 10 s FVD failure](validation/20261211_FVD_LOT2_10S_KOBE_FAILURE.md) |
 | 5 | Full-record config (Kobe, FVD lot 2) | [RunConfig](../engineering/run_configs/RunConfig_KOBE_FULL_FVD_LOT2_EXPLORATORY_20261211.json) · [2026-12-02 runbook](validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md) |
 | 6 | Human review of every item | [TO_BE_REVIEWED](../TO_BE_REVIEWED/README.md) (xlsx, docx, json) · [builder](validation/20261211_REVIEW_PACKAGE.md) |
 
