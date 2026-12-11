@@ -62,3 +62,18 @@ Element ranking (accepted sub-steps 2.47 to 2.527 s, top 30 by absolute force ch
 Over 2.51 to 2.52 s the force norm of 110473 rose from 746 to about 2,900 and of 110469 from 471 to about 2,600, then swung between about 1,200 and 3,200 across sub-steps. Earlier (2.40 to 2.48 s) the largest changes were base wall panels and base columns (base shear) and mid-height panels 114153 to 114156 and 114161 to 114162; those are not the panels active in the failing sub-steps.
 
 Reading: a column of wall panels at x = 15 to 16 m, y = 12 m, z = 48 to 63 m (about storeys 13 to 17) shows the largest and most repeated force changes while Newton is failing. This is a lead from force changes only. Section stress/strain state, the yielding or cracking mechanism and a causal link to the non-convergence are NOT established. Hypotheses (isolated-panel replay with other algorithms, convergence test or linear solver; smooth steel law as a test only) are not yet run. The recorder `wrap6.py` that saves node displacements and forces of these panels is prepared but not committed; comparison runs (default recovery to 3.0 s, and `BISECTION_FIRST`) were still running when this note was written, so no fix is claimed. No runner, material or solver setting was changed.
+
+## Final result of the replay to 2.56 s (2026-12-11)
+
+The YX baseline replay (Kobe RSN1120, dt = 0.01 s, runner unchanged, default `EARLY_ALTERNATIVES` recovery, 1e-6 `NormDispIncr`) **completed** the 2.56 s target (`TRUNCATED_DIAGNOSTIC` of the 40.94 s record; not an accepted result): 23 failed attempts, 14 bisections, 270 accepted steps, 11,390 s wall time. Every failure was recovered by line search, Krylov-Newton or bisection (smallest dt 0.0003125 s); no step was accepted with a relaxed tolerance or a nonzero return code.
+
+Culprit ranking (34 snapshots, t >= 2.5 s, top 30 elements by absolute force change per accepted sub-step): the ten most frequent elements are 110471, 110470, 110469, 110472, 110474, 110473, 110475 (x = 15 to 16 m, y = 12 m, z = 51.7 to 63.1 m) and 110317, 110319, 110316 (x = 9 to 10 m, y = 6 m, z = 40 to 48 m). Mapped to ETABS objects through `OpenSees_ID_Lookup.html`, 285 of the 450 top-30 slots in that window (63 %) belong to the 100 lintel wall objects (bays W21, W22, W37, W42) although those are about 6 % of the 3,400 panels. Largest single-step force-norm changes were 5,400 to 6,100 with up to 4.6 times the previous force. Association, not proof: the stress/strain state of those panels and the effect of replacing them are tested by the elastic-lintel replays (`OPENSEES_LINTEL_ELASTIC_FACTOR`, see the [ETABS confirmation note](20261211_LINTEL_WALL_PANELS_ETABS_CONFIRMATION.md)); results pending.
+
+## Literature leads for ln/h below 2 (found by web search, none read, no value used)
+
+- Beyer and Li (2014): analytical effective-stiffness equations for conventionally and diagonally reinforced coupling beams as functions of aspect ratio and reinforcement ratios.
+- A 2024 University of British Columbia thesis with a database of 51 tested diagonally reinforced coupling beams: rotation capacity of low aspect ratio beams depends on the diagonal reinforcement ratio.
+- University of Kansas reports SM 138 and SM 143: chord rotation capacity and modifications to ASCE 41-17 / ACI 369.1-17 stiffness and deformation parameters for diagonally reinforced beams.
+- ACI paper DOI 10.14359/9633: fifteen short coupling beams, shear span to depth 0.75, monotonic and cyclic tests.
+- ASCE 41-17 Table 10-19 (plastic hinge a, b by aspect ratio and detailing): needs the standard itself; web extracts were garbled.
+Each needs the full text and the lintel reinforcement type before any value is used.
