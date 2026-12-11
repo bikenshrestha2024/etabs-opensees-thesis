@@ -7,7 +7,7 @@ Year: 2025
 Topic: Damped outriggers; RC shear wall; controlled rocking
 Thesis_relevance: MEDIUM
 Read_status: NOT_READ_IN_FULL
-Read_basis: text extracted with pdftotext; Sections 1 to 4.2 read (design of the prototype, nonlinear model, ground motions, displacement, drift and shear results); Section 4.3 onward, figures and tables other than the ones quoted not read; NOT read in full
+Read_basis: text extracted with pdftotext; Sections 1 to 5 read in the session, including the shear-stress and axial-strain comparisons in Sections 4.3 and 4.4 and the conclusions; figures not checked; NOT read in full
 Pages: 14
 SHA256: 44d5a165c1e28219454aa24175dd0996a096cfd9e57dc9a2154245796c6f40c5
 Licence_note: open access, CC BY-NC printed on the paper; the PDF is a private upload and is not in the repository

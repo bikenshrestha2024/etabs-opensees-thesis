@@ -7,7 +7,7 @@ Year: 2021
 Topic: MVLEM-3D wall element; validation
 Thesis_relevance: MEDIUM
 Read_status: NOT_READ_IN_FULL
-Read_basis: text extracted with pdftotext; Sections 1 to 7, the opening of Section 8 and the conclusions read; figures, Tables 2 and 3 data, and the detailed comparisons of Sections 8.2 to 8.4 not read
+Read_basis: text extracted with pdftotext; Sections 1 to 9 read in the session, including the comparisons with the five tests in Sections 8.2, 8.3 and the conclusions; tables and figures not checked; NOT read in full
 Pages: 17
 SHA256: 579e89103cba6b9ad4c7d934ba15ac587d3caa99408f434d28a5653425745f45
 Licence_note: open access, CC BY-NC-ND printed on page 1; the PDF is a private upload and is not in the repository
