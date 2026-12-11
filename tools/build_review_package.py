@@ -84,10 +84,22 @@ def rows(sc):
      dict(id="16", group="FVD", src="engineering/proposals/fvd_tan2014_lot2_storey3/README.md", name="FVD lot 2 proposal README",
           what="Caution and your sign-off steps for the candidate lot.", how="Claude.", where="Repo engineering/proposals.", when="2026-12-10", why="Explain what must be checked before signing.",
           whose="Claude.", values="See README table.", check="Capacity, stroke, temperature, fatigue."),
+     dict(id="17", group="Code", src="components/nonlinear_time_history/headless_run_tab.py", name="Headless exploratory run tab (code)", what="Tk tab and pure helpers that run preflight, plan and run of tools/run_nltha_headless.py.", how="Written and tested by Claude in this session.", where="Repo components/nonlinear_time_history/headless_run_tab.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="7 tests in tests/test_headless_run_tab.py", check="Never sets approval; labels results EXPLORATORY."),
+     dict(id="18", group="Code", src="components/sections/fvd_lot2_setup.py", name="FVD lot 2 setup (code)", what="Builds the Tan 2014 candidate lot and the sign-off function.", how="Written and tested by Claude in this session.", where="Repo components/sections/fvd_lot2_setup.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="4 tests in tests/test_fvd_lot2_setup.py", check="sign_off_lot2 refuses placeholder reviewer names."),
+     dict(id="19", group="Code", src="tools/build_review_package.py", name="Review package builder (code)", what="Generates this folder, xlsx, docx, json, html and figures.", how="Written and tested by Claude in this session.", where="Repo tools/build_review_package.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="Reproducible from the scratch run folder.", check="Row metadata is hand-written in rows(); check wording."),
+     dict(id="20", group="Code", src="tools/build_literature_gap_plan.py", name="Literature gap plan builder (code)", what="Classifies the 45 uncited references.", how="Written and tested by Claude in this session.", where="Repo tools/build_literature_gap_plan.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="Reads master index and code map only.", check="Classification rules are keyword based."),
+     dict(id="21", group="Code", src="components/validation/etabs_comparison.py", name="ETABS comparison window (code, column widths)", what="Fixes the truncated ETABS_DATA_NOT_LOADED status column.", how="Written and tested by Claude in this session.", where="Repo components/validation/etabs_comparison.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="tests/test_comparison_missing_native_status.py", check="Status semantics unchanged."),
+     dict(id="22", group="Code", src="tests/test_fvd_lot2_setup.py", name="FVD lot 2 tests", what="Mechanics tests with the V138 worked-example model data.", how="Written and tested by Claude in this session.", where="Repo tests/test_fvd_lot2_setup.py.", when=D,
+          why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="The reviewer string 'Test Person' tests mechanics only.", check="Not an engineering sign-off."),
     ]
 
 FOLDERS = {"FVD": "01_FVD_dampers", "Run setup": "02_Run_setup", "Results": "03_Results", "Materials": "04_Materials_and_sections",
-           "Records": "05_Ground_motion", "Literature": "06_Literature", "Governance": "07_Governance"}
+           "Records": "05_Ground_motion", "Literature": "06_Literature", "Governance": "07_Governance", "Code": "08_Code_and_tests"}
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:16]
 
@@ -150,6 +162,15 @@ def figures(out, sc):
         fig, ax = plt.subplots(figsize=(5.6, 3.4)); ax.barh(list(cnt), list(cnt.values()), color="#4c78a8"); ax.set_title("Uncited literature (45 of 185) by class")
         for i, x in enumerate(cnt.values()): ax.text(x+0.3, i, str(x), va="center")
         fig.tight_layout(); fig.savefig(v/"fig6_literature_gap_classes.png", dpi=130); plt.close(fig); made.append("fig6_literature_gap_classes.png")
+    stages = [("ETABS results saved", "OPEN"), ("Gravity (768 kN residual)", "OPEN"), ("Modal / ESM / MRSM", "DONE"), ("Literature values", "DONE"),
+              ("FVD lot 2 candidate", "DONE"), ("0.5 s smoke, 5 of 8 events", "DONE"), ("FVD 0.5 s", "DONE"), ("FVD 0-10 s", "FAILED"), ("Full record (Windows)", "OPEN"), ("Production gate", "OPEN")]
+    cc = {"DONE": "#2ca02c", "OPEN": "#9e9e9e", "FAILED": "#d62728"}
+    fig, ax = plt.subplots(figsize=(11, 2.6))
+    for i, (n, s) in enumerate(stages):
+        ax.add_patch(plt.Rectangle((i*1.1, 0), 1.0, 1, color=cc[s])); ax.text(i*1.1+0.5, 0.55, n, ha="center", va="center", color="white", fontsize=6.5, wrap=True)
+        ax.text(i*1.1+0.5, 0.15, s, ha="center", va="center", color="white", fontsize=7, weight="bold")
+    ax.set_xlim(0, 11.2); ax.set_ylim(0, 1.2); ax.axis("off"); ax.set_title("NLTHA workflow status (exploratory; none is engineering acceptance)", fontsize=9)
+    fig.tight_layout(); fig.savefig(v/"fig7_workflow_status.png", dpi=130); plt.close(fig); made.append("fig7_workflow_status.png")
     return made
 
 def main():
