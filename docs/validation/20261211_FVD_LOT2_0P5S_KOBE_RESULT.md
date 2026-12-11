@@ -28,9 +28,9 @@ Source: `Device_Accepted_Step_History.csv` and `Device_Demand_Summary.csv` of ea
 | Maxwell energy residual | at most 2.3e-7 kN m | same order |
 
 Reading:
-- The dampers barely moved in this window. The 0.5 s start of the record is before the strong motion, so velocities are about 0.5 mm/s against the roughly 0.1 m/s that the theoretical Cd was sized for. **This run does not test the damper at design demand.** My earlier remark about tens of MN per diagonal applies at that design velocity, not here.
+- The dampers barely moved in this window. The first 0.5 s of the X record peaks at only 0.006 g (the record peaks at about 0.27 g near 4.7 s), so velocities are about 0.5 mm/s against the roughly 0.1 m/s that the theoretical Cd was sized for. **This run does not test the damper at design demand.** My earlier remark about tens of MN per diagonal applies at that design velocity, not here.
 - Force is mostly spring-like: F is about K x u (468,000 kN/m x 0.19 mm is about 87 kN against 75 kN recorded), well below Cd x v (about 400 kN). That fits a Maxwell element (damper in series with the brace stiffness) at very low frequency content.
 - Signed force-velocity work is positive for all 20 devices (energy absorbed), and the model energy residual is negligible.
 - Sign and axis convention is `UNVERIFIED`, `energy_sign_approved` is false, and all histories are `DEMAND_ONLY` (no qualification). Fatigue was not requested.
 
-Conclusion: the FVD elements are wired, finite and energetically consistent. Nothing yet shows damper performance. That needs the strong-motion part of the record (a full run, or a window around the peak, for example 6 to 14 s).
+Conclusion: the FVD elements are wired, finite and energetically consistent. Nothing yet shows damper performance. That needs the strong-motion part of the record (a full run, or a window around the peak, for example 2 to 10 s).
