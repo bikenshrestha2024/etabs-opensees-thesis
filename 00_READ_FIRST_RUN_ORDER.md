@@ -2,6 +2,7 @@
 
 Run **`01_MAIN_GUI.py`** from the complete checkout. Historical names may be dispatched with `python tools/run_workflow.py OLD_FILENAME.py`.
 For individual tools, use the [current launcher index](docs/programs/00_PROGRAM_INDEX.md).
+For a full NLTHA run, use the [NLTHA workflow hub](docs/00_NLTHA_WORKFLOW_HUB.md); items needing review are in [TO_BE_REVIEWED](TO_BE_REVIEWED/README.md).
 Keep the package intact, including `components/`, runtime facades and source guides.
 
 The [engineering dependency map](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md)

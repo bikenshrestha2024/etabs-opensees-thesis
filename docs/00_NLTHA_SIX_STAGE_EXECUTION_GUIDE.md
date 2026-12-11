@@ -42,4 +42,4 @@ The 12-step verification and validation register, with per-step tests, clauses, 
 
 ## Status update (2026-12-10)
 
-See [validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md](validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md) for the current stage table and run order.
+One-page hub: [00_NLTHA_WORKFLOW_HUB.md](00_NLTHA_WORKFLOW_HUB.md). See [validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md](validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md) for the current stage table and run order.
