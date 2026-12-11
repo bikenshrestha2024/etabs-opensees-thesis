@@ -11,3 +11,8 @@ Finding: L023's abstract and its Section 6 describe different case-study buildin
 
 Status wording stays "NOT read in full" for all six. These six carry a rights-reserved text-and-data-mining notice, so their digests remain metadata only. No code value changed.
 Files: master index PDF_inventory notes, six digests, regenerated indexes and lists.
+
+## Follow-up (same day)
+- Read after the first note: L178 Section 9; L018 appendix (member-size tables, listed only); L175 Sections 4.3 to 5; L173 Sections 8.2, 8.3 and 9; most of L023 Sections 4.3 to 5 and 8.8 to 11.
+- L023 holds off-topic material (offshore wind turbines, yachts, biology) and figures it calls self-designed or conceptual; the index says to use it as background only.
+- The user said they will cite the papers themselves. The committed digests for the six rights-reserved papers stay metadata-only; this is the repo-publication rule, not a limit on reading.
