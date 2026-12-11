@@ -22,3 +22,4 @@ Known inconsistencies and their status: [consistency audit](validation/20261211_
 
 - [FVD/BRB capacity and qualification screen](validation/20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md)
 - [Gravity / ESM / MRSM / modal interlink and period explanation](validation/20261211_MODULE_INTERLINK_AND_PERIOD_EXPLANATION.md)
+- [Baseline failed-step localisation (outrigger brace zone)](validation/20261211_BASELINE_FAILED_STEP_LOCALISATION.md)
