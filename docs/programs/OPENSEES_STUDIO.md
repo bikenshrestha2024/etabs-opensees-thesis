@@ -40,6 +40,10 @@ The viewport is for inspection. Its displayed line and shell objects have no
 substitute material properties, analysis cases, or fabricated results. The
 source-bound analysis windows handle solver operations and evidence. [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
 
+## FVD device overrides in the viewport
+
+If the selected assembly folder contains `OpenSees_Element_Overrides_V125.json`, selecting a diagonal with an FVD entry shows its Cd, K, alpha, review flag and citation, and the window title reports the device count and whether the saved overrides are consistent with the assembled model (every device is a BRACE diagonal, Cd, K and alpha positive, alpha at most 1, active files reviewed). The viewport draws the device as a line; the damper force-velocity response comes from the thesis analysis windows. [Source guide](../source/components/ui/opensees_studio_fvd.py.md)
+
 ## Set up the attached Studio viewport
 
 Use the referenced Studio source checkout and a separate Python 3.12

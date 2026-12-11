@@ -28,6 +28,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio.py](opensees_studio.py)
 - [opensees_studio_case.py](opensees_studio_case.py)
 - [opensees_studio_module.py](opensees_studio_module.py)
+- [opensees_studio_fvd.py](opensees_studio_fvd.py)
 - [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
 - [output_folder.py](output_folder.py)

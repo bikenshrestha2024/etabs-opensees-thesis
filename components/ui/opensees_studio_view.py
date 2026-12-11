@@ -100,8 +100,17 @@ def _case_window(case, thesis_python=None):
     from app.viewport import Viewport
 
     project, records, masters, slave_masters = _viewport_model(case.payload)
+    from components.ui.opensees_studio_fvd import check_fvd_integration, describe_fvd, load_fvd_overrides
+    try:
+        fvd_overrides = load_fvd_overrides(case.root)
+    except (OSError, ValueError):
+        fvd_overrides = {}
+    fvd_check = check_fvd_integration(case.payload, fvd_overrides) if fvd_overrides else None
     window = QMainWindow()
-    window.setWindowTitle(f"OpenSees Studio | Read-only assembly | {case.root.name}")
+    suffix = ""
+    if fvd_check is not None:
+        suffix = f" | FVD overrides: {fvd_check['devices']} ({'consistent' if fvd_check['ok'] else 'PROBLEMS: ' + str(len(fvd_check['problems']))})"
+    window.setWindowTitle(f"OpenSees Studio | Read-only assembly | {case.root.name}{suffix}")
     window.resize(1420, 880)
     viewport = Viewport()
     viewport.setAcceptDrops(False)
@@ -184,6 +193,9 @@ def _case_window(case, thesis_python=None):
         elif len(element_tags) == 1 and not node_tags:
             tag = next(iter(element_tags))
             values = {"OpenSees element tag": tag, "Saved assignment (kN–m–s)": records[tag]}
+            fvd = describe_fvd(records[tag], fvd_overrides)
+            if fvd is not None:
+                values["FVD device override"] = fvd
         else:
             details.setPlainText("Select one node or element to inspect its saved assignments.\n\n"
                                  "Restraint markers show saved model flags or diaphragm master restraints.\n"
