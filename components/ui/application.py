@@ -2737,6 +2737,38 @@ class App:
         from components.model.readiness_dashboard_gui import launch
         return launch(self.root, folder)
 
+    def _open_opensees_studio(self, *, select_project=False):
+        """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
+        project = None
+        if select_project:
+            project = filedialog.askopenfilename(
+                parent=self.root, title="Select an OpenSees Studio project",
+                filetypes=[("OpenSees Studio projects", "*.ospj")],
+            )
+            if not project:
+                return
+
+        try:
+            from components.ui.opensees_studio import launch
+
+            process = launch(project)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("OpenSees Studio", str(exc), parent=self.root)
+            return
+
+        def check_exit():
+            status = process.poll()
+            if status is None:
+                self.root.after(500, check_exit)
+            elif status:
+                details = f"OpenSees Studio exited with code {status}."
+                log = os.environ.get("OPENSEES_STARTUP_LOG")
+                if log:
+                    details += f"\nStartup log: {log}"
+                messagebox.showerror("OpenSees Studio", details, parent=self.root)
+
+        self.root.after(500, check_exit)
+
     def _open_material_values(self):
         from OpenSees_Results_UI_V127 import library_window
         return library_window(self.root,self.out.get())
@@ -4060,7 +4092,14 @@ def main():
     menu=tk.Menu(root,tearoff=False)
     menu.add_command(label='Nonlinear performance objectives / acceptance',command=lambda:app._launch_selected_tool('components.validation.nonlinear_performance'))
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
-    existing.add_cascade(label='Performance assessment',menu=menu);root.config(menu=existing)
+    existing.add_cascade(label='Performance assessment',menu=menu)
+    studio_menu = tk.Menu(root, tearoff=False)
+    studio_menu.add_command(label="Launch Studio", command=app._open_opensees_studio)
+    studio_menu.add_command(
+        label="Open Studio project…", command=lambda: app._open_opensees_studio(select_project=True),
+    )
+    existing.add_cascade(label="OpenSees Studio", menu=studio_menu)
+    root.config(menu=existing)
     if __import__('os').environ.get('OPENSEES_STARTUP_SMOKE')=='1':root.after(1500,root.destroy)
     root.mainloop()
 if __name__=="__main__": main()

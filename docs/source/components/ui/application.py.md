@@ -123,3 +123,9 @@ The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elas
 ## 2026-12-08 — research component results destination
 
 The workbench's saved component graphs action validates the selected export and passes it to Module 14 as the owner of new baseline runs. A blank selection or missing default placeholder uses the standalone repository diagnostics location. Current and archived saved results can still be selected in the viewer. [Module 14 guide](../../../programs/08_COMPONENT_RESULTS.md)
+
+## OpenSees Studio menu
+
+Use **OpenSees Studio → Launch Studio** to open the modeling workspace or **OpenSees Studio → Open Studio project…** to select a local `.ospj` file. A cancelled picker returns to the workbench. The menu delegates to the Studio launcher and checks the child process through Tk's event loop. Launch errors and unsuccessful exits appear in a dialog.
+
+The Studio owns its own project files. These menu actions require only the Studio setup and use no ETABS case selection or engineering evidence. [Studio launcher source guide](opensees_studio.py.md)

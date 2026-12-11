@@ -1,0 +1,7 @@
+# opensees_studio.py source guide
+
+The [launcher](../../../../components/ui/opensees_studio.py) starts the external OpenSees Studio desktop GUI for the thesis workbench menu and `python -m components.ui.opensees_studio`. It forwards an optional existing `.ospj` file using Studio's `--open` argument. The workbench launches Studio as a child process with its own application working directory. User-initiated project saves and results are owned by Studio.
+
+Executable mode uses `OPENSEES_STUDIO_EXE` or the standard per-user Windows installation. Source mode requires both `OPENSEES_STUDIO_ROOT` and `OPENSEES_STUDIO_PYTHON` and runs Studio's `app.main` with the configured interpreter. Choose one mode. The launcher uses the local installation and requires only the Python standard library. Studio handles its own dependencies, project units, and modeling rules. [Setup and usage](../../../programs/OPENSEES_STUDIO.md) · [Reference entry point](https://github.com/bikenshrestha2024/OpenSeesStudio/blob/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de/app/main.py)
+
+Verify command dispatch for both install modes, paths containing spaces, existing `.ospj` project handling, and configuration or startup failures. Validate the packaged executable on Windows with a Studio project. Engineering interpretation of any model remains subject to independent source and numerical checks. [Thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-11T00:51:42Z",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "branch": "codex/opensees-studio-module",
+  "base_sha": "191a2d3641a3117620333bcf0604b47a4fbd86e2",
+  "studio_reference_sha": "42eb01ce39c7b7a99cf3a4555bf946abf52ec4de",
+  "task": "Open the upstream OpenSees Studio desktop GUI and its native projects from the thesis workbench and CLI.",
+  "prior_source_search": "Checked workbench actions, workflow registry, program index, GitHub open PRs and issues, and the independent numbered Verification Studio.",
+  "edited_paths": [
+    "README.md",
+    "components/ui/README.md",
+    "components/ui/application.py",
+    "components/ui/opensees_studio.py",
+    "docs/programs/00_PROGRAM_INDEX.md",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/application.py.md",
+    "docs/source/components/ui/opensees_studio.py.md",
+    "docs/source/tests/test_opensees_studio.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_main_launcher_workflow_layout.py",
+    "tests/test_opensees_studio.py"
+  ],
+  "tests": [
+    "71 focused launcher, layout, component catalog and workflow registry tests passed with 38 subtests.",
+    "Strict active repository navigation, component catalog, documentation coverage and reference-tag checks passed.",
+    "Both Tk menu commands opened native Qt windows under Linux Xvfb. The loaded upstream 6storey_frame.ospj file was byte-identical after the check.",
+    "The pinned upstream GUI suite and built-in solver self-test passed in an isolated Linux environment."
+  ],
+  "model_source_identity": "UNAVAILABLE. No ETABS case, EDB, or source workbook participates in this launcher.",
+  "physical_model_impact": "Preserved 32 physical supports, 44 shear-wall mesh points, full 1.0D + 1.0L gravity, and NBC 105:2025 Table 5-1 seismic weight.",
+  "native_windows_packaged_launcher": "NOT_RUN",
+  "thesis_engineering_acceptance": "NOT_VERIFIED"
+}

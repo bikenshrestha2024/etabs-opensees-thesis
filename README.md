@@ -2,6 +2,7 @@
 
 Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the workbench.
 
+- Use the **OpenSees Studio** menu to open the original 3D desktop modeler or an existing `.ospj` project. [OpenSees Studio setup and usage](docs/programs/OPENSEES_STUDIO.md)
 - For setup, analysis prerequisites and current launchers, use the [workflow start page](00_READ_FIRST_RUN_ORDER.md) and [program index](docs/programs/00_PROGRAM_INDEX.md).
 - For saved commands that use older filenames, use [launcher compatibility](launchers/README.md).
 - For source files and project conventions, use the [engineering navigation](engineering/README_START_HERE.md), [component index](components/README.md), [organization guide](docs/00_REPOSITORY_ORGANIZATION.md), [thesis knowledge base](KNOWLEDGE_BASE/README.md) and [Excel workbook index](excel/README.md).

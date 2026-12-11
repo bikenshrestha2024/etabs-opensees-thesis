@@ -5,6 +5,7 @@ No ETABS/COM/OpenSees imports or GUI display required.
 """
 import ast
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -78,6 +79,53 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         for short_tab in ('1. Import','2. Model','3. Gravity / NBC',
                           '4. Linear','5. Nonlinear','6. Materials','7. Results'):
             self.assertIn(short_tab,self.code)
+
+    def test_opensees_studio_launch_is_independent_of_etabs_selection(self):
+        self.assertIn('existing.add_cascade(label="OpenSees Studio", menu=studio_menu)', self.code)
+        method = next(node for node in ast.walk(self.tree)
+                      if isinstance(node, ast.FunctionDef) and node.name == "_open_opensees_studio")
+        picker = Mock()
+        messages = Mock()
+        studio = Mock()
+        app = Mock(spec=["root"])
+        app.root = Mock()
+        namespace = {"filedialog": picker, "messagebox": messages, "os": os}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(SRC), "exec"), namespace)
+        open_studio = namespace[method.name]
+
+        with patch.dict(sys.modules, {"components.ui.opensees_studio": studio}):
+            picker.askopenfilename.return_value = ""
+            open_studio(app, select_project=True)
+            studio.launch.assert_not_called()
+
+            picker.askopenfilename.return_value = "Project folder/Model.ospj"
+            worker = studio.launch.return_value
+            worker.poll.side_effect = [None, 0]
+            open_studio(app, select_project=True)
+            studio.launch.assert_called_once_with("Project folder/Model.ospj")
+            picker.askopenfilename.assert_called_with(
+                parent=app.root, title="Select an OpenSees Studio project",
+                filetypes=[("OpenSees Studio projects", "*.ospj")],
+            )
+            app.root.after.call_args.args[1]()
+            app.root.after.call_args.args[1]()
+            messages.showerror.assert_not_called()
+
+            worker.poll.side_effect = [3]
+            open_studio(app)
+            with patch.dict(os.environ, {"OPENSEES_STARTUP_LOG": "startup.log"}):
+                app.root.after.call_args.args[1]()
+            messages.showerror.assert_called_with(
+                "OpenSees Studio", "OpenSees Studio exited with code 3.\nStartup log: startup.log",
+                parent=app.root,
+            )
+
+            studio.launch.side_effect = OSError("Studio is unavailable")
+            open_studio(app)
+            studio.launch.assert_called_with(None)
+            messages.showerror.assert_called_with(
+                "OpenSees Studio", "Studio is unavailable", parent=app.root,
+            )
 
     def test_all_module_audit_and_elastic_shortcuts_reuse_owners(self):
         self.assertIn("command=self._open_all_module_file_audit",self.code)

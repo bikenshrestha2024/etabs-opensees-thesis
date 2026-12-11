@@ -87,6 +87,7 @@ verified_source_values,components/sections/verified_source_values.py,NEW_WITH_JU
 verified_values_register_tool,tools/build_verified_values_register.py,NEW_WITH_JUSTIFICATION,"Generates the verified-values register and checks each value against its repo consumer",UNIT_TESTED_NOT_PROJECT_VERIFIED
 source_purity,components/nonlinear_time_history/source_purity.py,NEW_WITH_JUSTIFICATION,"Per-component literature source ledger and single-source gate for NLTHA material assignment",UNIT_TESTED_NATIVE_FULL_BUILDING_PENDING
 verification_studio,tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py,EXISTING,"Independent B01–B12 benchmark owner for numbered launcher 35",COMPONENT_BENCHMARK_TESTED
+opensees_studio,components/ui/opensees_studio.py,NEW_WITH_JUSTIFICATION,Optional process launcher for the upstream OpenSees Studio desktop modeler and native OSPJ projects,WINDOWS_INSTALLER_CHECK_PENDING
 ground_motion_provenance,tools/verify_original_matched_pairs.py,EXISTING,"Original and matched waveform lineage audit owner for numbered launcher 36",SOFTWARE_TESTED_SOURCE_DATA_PENDING
 thesis_delivery_workbook,tools/build_thesis_delivery_workbook.py,NEW_WITH_JUSTIFICATION,Build the private Excel inventory using saved Stage 38 status and existing source registers,UNIT_TESTED_NOT_PROJECT_VERIFIED
 steel_calibration_results,components/validation/steel_calibration_results.py,NEW_WITH_JUSTIFICATION,"Shared Steel02 completion artifact names and hash-checked saved result reader for the CLI and workbench",UNIT_TESTED_NOT_PROJECT_VERIFIED
