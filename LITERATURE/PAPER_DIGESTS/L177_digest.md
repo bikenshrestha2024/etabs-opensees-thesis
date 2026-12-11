@@ -7,23 +7,19 @@ Year: 2025
 Topic: Damped outriggers; negative stiffness; experiment
 Thesis_relevance: LOW
 Read_status: NOT_READ_IN_FULL
-Read_basis: text extracted with pdftotext; abstract and the conclusions read; NOT read in full
+Read_basis: abstract, conclusions and, for L018, Sections 1 to 5 were read in the session from a private copy; NOT read in full; no content is reproduced here
 Pages: 17
 SHA256: c53e966b015bcbcfbcc0dfd50d0da4ab58ad5e84223cefadaf6108dcaf2e7d25
-Licence_note: licence not checked in the extracted text; the PDF is a private upload and is not in the repository
+Licence_note: the publisher notice reserves text and data mining and AI training rights; the PDF is a private upload and is not in the repository; this digest therefore holds metadata and a topic pointer only
 Code_use: none; no value from this paper is registered in code
 
 # L177 digest
 
-## What the paper does (paraphrase)
-Proposes an integrated negative stiffness outrigger (INSO) with negative stiffness devices on both sides of the outrigger truss plus conventional viscous dampers. Feasibility is tested dynamically on a conceptual prototype and quasi-statically on a 1:8 scaled substructure; simplified formulae for initial negative stiffness and transition displacement are given.
+## Topic
+Negative-stiffness outrigger concept with prototype tests; background only.
 
-## Numbers taken from the text I read
-Initial-stiffness formula error negligible; transition-displacement formula error 2 to 20 percent, falling as spring pre-compression rises; spring pre-compression ratio above 0.25 recommended; hysteresis is an inverse S shape (conclusions).
-
-## Why it matters for this thesis
-Alternative to the thesis FVD outrigger (L019, L026 family). Background only; nothing is applied to the building.
+## Content
+Not summarised in this repository because of the publisher notice above. Open the paper through the DOI link and read it directly.
 
 ## Not verified
-Device test tables and the simplified formulae were not read.
-Verify any number against the paper (DOI link https://doi.org/10.1016/j.jobe.2025.113647) before citing it.
+Nothing from this paper is registered in code.

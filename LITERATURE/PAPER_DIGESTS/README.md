@@ -13,6 +13,7 @@ Plain-text summaries of supplied papers, written so that any reader can use them
 3. The PDFs are private uploads and are not in the repository. The `SHA256` identifies the copy that was read.
 4. `Code_use: none` means no value from the paper is registered in code. Registering a literature value follows `../../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md`.
 5. Do not mark a paper as read in full unless every page was read; update `Read_basis` and the master index together.
-6. Run `python tools/build_paper_digest_index.py` after editing a digest.
+6. Where a paper's publisher notice reserves text and data mining or AI training rights (L018, L021, L023, L176, L177, L178 among the supplied files), its digest holds metadata and a topic pointer only, and its numbers must be read from the paper.
+7. Run `python tools/build_paper_digest_index.py` after editing a digest.
 
 See also the [Elsevier reading list](../ELSEVIER_READING_LIST.html) and the [master index](../MASTER_LITERATURE_INDEX.csv).

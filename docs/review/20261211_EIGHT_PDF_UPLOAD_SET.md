@@ -11,6 +11,8 @@
 | Effect of outriggers on minimum weight design with semi-rigid connections (2026) | NEW L178 | 10.1016/j.jobe.2026.116658 | index row, digest |
 | Influence of seismic force reduction factors for wall and outrigger systems (2026) | L020 (third copy) | 10.1016/j.istruc.2025.110897 | note only |
 
-- Each DOI, title and authors were checked on the first page. Text was extracted with pdftotext; abstracts were read for all, conclusions for L018, L021, L175 (start), L177 and L178. No paper was read in full, so every new or updated digest says `NOT_READ_IN_FULL`.
-- L018 is the useful one for the BRB lot: elevation ratio 0.5 to 0.8, BRB stiffness 1 to 3 times the column axial stiffness, CPDR above 200 as the fatigue measure. Nothing is registered in code and no model value changed.
+- Each DOI, title and authors were checked on the first page. Text was extracted with pdftotext; abstracts were read for all; L018 Sections 1 to 5 and L175 Sections 1 to 4.2 were read in the session. No paper was read in full, so every new or updated digest says `NOT_READ_IN_FULL`.
+- L018 is the useful one for the BRB lot (outrigger elevation, BRB stiffness and BRB fatigue measure); read it through its DOI. Nothing is registered in code and no model value changed.
 - Digests for any reader (person, Claude, Codex, ChatGPT, Gemini, DeepSeek): `LITERATURE/PAPER_DIGESTS/`.
+
+- Six of the eight papers (L018, L021, L023, L176, L177, L178) carry a publisher notice reserving text and data mining and AI training rights, so their digests hold metadata and a topic pointer only. L175 (CC BY-NC) and L020 (CC BY) are open access.
