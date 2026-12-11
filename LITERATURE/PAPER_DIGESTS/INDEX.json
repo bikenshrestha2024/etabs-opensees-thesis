@@ -51,6 +51,23 @@
   "Year": "2025"
  },
  {
+  "Authors": "David Naish; Andy Fry; Ron Klemencic; John Wallace",
+  "Code_use": "none; no value from this paper is registered in code yet",
+  "DOI": "10.14359/51686161",
+  "File": "L112_digest.md",
+  "ID": "L112",
+  "Journal": "ACI Structural Journal 110(6), 1067-1076",
+  "Licence_note": "ACI copyright notice (all rights reserved, copies need permission); no TDM or AI-training clause was found in the text; the PDF is a private upload and is not in the repository, so only a pointer list of locations is held here",
+  "Pages": "10",
+  "Read_basis": "text of all 10 pages read in the session from a private copy, including Tables 1, 3, 4 and 5 and Eq. (1); figures not checked; Part I (the companion test paper) not read; NOT read in full",
+  "Read_status": "NOT_READ_IN_FULL",
+  "SHA256": "c04dca4a1dc71eb2218d26758a734be35e1e359f240771cc2b76135de745c8f8",
+  "Thesis_relevance": "HIGH",
+  "Title": "Reinforced Concrete Coupling Beams—Part II: Modeling",
+  "Topic": "RC coupling beam modelling; effective stiffness; plastic rotation; fragility",
+  "Year": "2013"
+ },
+ {
   "Authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace",
   "Code_use": "none; no value from this paper is registered in code",
   "DOI": "10.1016/j.engstruct.2021.112105",
