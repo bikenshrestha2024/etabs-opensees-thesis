@@ -6090,6 +6090,91 @@ for _pre, _src, _auth, _rows in _X:
         _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
 _add("dedomenico2021.alpha.vs_kiral", 0.5, "1", "L158", "De Domenico and Hajirasouliha 2021 Sect. 2 vs L159", _DD + "L158 gives 0.1 to 0.5 for commercial devices while L159 quotes 0.3 to 2; both stay as printed and the thesis damper card keeps its own single source")
 
+
+# ------------------------------------------------------------------ Task 15 (2026-12-09): NLTHA minimum-data survey from the deeper read of L139, L150, L152-L155
+# REFERENCE ONLY (SOURCE_CHECKED). Damping, anchor modes, record count, slab stiffness and integration values printed in the passages read; no model default changed.
+# Ledger: engineering/agent_edits/20261209_nltha_minimum_data_priority.md. Gravity and damping-basis differences are kept as DOCUMENTED_DISCREPANCY.
+_N = (
+    ("budak2022.", "L139", "Budak et al. 2023 ", (
+        ("damping.target", 0.025, "1", "Sect. 4 (NTHA)", "Rayleigh damping ratio set at the first and fifth modes of the 253 m core-wall building"),
+        ("damping.mode_a", 1.0, "1", "Sect. 4 (NTHA)", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 5.0, "1", "Sect. 4 (NTHA)", "second Rayleigh anchor mode"),
+        ("damping.sle_spectrum", 0.025, "1", "Sect. 3 (SLE spectrum)", "viscous damping ratio of the serviceability spectrum, because little cracking is expected"),
+        ("records.pairs", 18.0, "1", "Sect. 4 (NTHA)", "ground-motion pairs scaled to the MCE spectrum (ASCE 7-16 scaling on the geometric mean)"),
+    )),
+    ("deng2026.", "L154", "Deng and Henry 2026 ", (
+        ("damping.target", 0.03, "1", "Sect. 2.1", "tangent-stiffness Rayleigh damping ratio for tall RC walls, citing CTBUH 2008 and Gilles and McClure 2012"),
+    )),
+    ("zapata2025.", "L153", "Zapata et al. 2025 ", (
+        ("damping.target", 0.025, "1", "Sect. 3.1", "Rayleigh damping ratio at the first and third modes, proportional to the initial stiffness"),
+        ("damping.mode_a", 1.0, "1", "Sect. 3.1", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 3.0, "1", "Sect. 3.1", "second Rayleigh anchor mode"),
+        ("newmark.beta", 0.25, "1", "Sect. 3.1", "Newmark beta of the integration scheme"),
+        ("newmark.gamma", 0.5, "1", "Sect. 3.1", "Newmark gamma of the integration scheme"),
+        ("gravity.live_factor", 0.25, "1", "Sect. 3.1", "live-load factor in the gravity combination 1.0 D + 0.25 L"),
+        ("slab.ig_ls10", 0.10, "1", "Sect. 3.3", "slab inertia as a share of gross inertia, validation case (label printed LS10)"),
+        ("slab.ig_ls25", 0.24, "1", "Sect. 3.3", "slab inertia share printed as 24 percent in the text while the case is labelled LS25"),
+        ("slab.ig_ls40", 0.40, "1", "Sect. 3.3", "slab inertia share, validation case LS40"),
+        ("slab.ig_ls50", 0.50, "1", "Table 3", "linear slab with 50 percent of gross inertia"),
+        ("slab.ig_ls100", 1.0, "1", "Table 3", "linear slab with the full gross inertia"),
+    )),
+    ("tsai2025.", "L152", "Tsai et al. 2025 ", (
+        ("damping.pre_sim", 0.05, "1", "Sect. shaking-table test", "Rayleigh damping ratio of the blind prediction model"),
+        ("damping.post_sim", 0.02, "1", "Sect. shaking-table test", "ratio after the post-simulation, which improved the fit"),
+    )),
+    ("navarro2024.", "L155", "Navarro Carranza et al. 2024 ", (
+        ("psi.min", 0.17, "1", "Table 2", "lowest calibrated equivalent slenderness factor over the 23 walls"),
+        ("psi.max", 1.79, "1", "Table 2", "highest calibrated equivalent slenderness factor"),
+        ("gauge_length", 203.2, "mm", "Sect. 4.2.4", "reference gauge length of the monotonic bar tests (8 inches) used by the fracture model"),
+    )),
+)
+for _pre, _src, _auth, _rows in _N:
+    for _k, _v, _u, _loc, _m in _rows:
+        _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
+_add("zapata2025.damping.basis_vs_sun", 0.025, "1", "L153", "Zapata et al. 2025 Sect. 3.1 vs L150 Sect. 3.3", _DD + "L153 builds Rayleigh damping on the initial stiffness while L150 and L154 use the tangent stiffness; the ratio 0.025 agrees, the stiffness basis does not")
+_add("zapata2025.gravity.vs_thesis", 0.25, "1", "L153", "Zapata et al. 2025 Sect. 3.1", _DD + "L153 uses 1.0 D + 0.25 L; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this factor is not transferred")
+
+
+# ------------------------------------------------------------------ Task 16 (2026-12-09): FVD exponent bracket and example exponent (full read of L115 and L116)
+# REFERENCE ONLY (SOURCE_CHECKED). The bracket 0.3 to 1.0 is the user's thesis bracket; L115 printed the two end cases it compares.
+_add("altieri2018.alpha.low", 0.3, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "lower velocity exponent compared in the reliability-based design")
+_add("altieri2018.alpha.high", 1.0, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "linear damper, the upper case compared")
+_add("altieri2018.force_reduction.alpha03_vs_1", 0.30, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "reduction of the sum of damper forces for alpha 0.3 against alpha 1")
+_add("altieri2018.target_pf", 0.10, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "target failure probability in 50 years for that reduction")
+_add("tan2014.position.example", 0.51, "1", "L116", "Tan et al. 2014 Sect. 5.3, Table 2", _DP + "outrigger position ratio (alpha, height of the damped outrigger over the building height) of the worked example; NOT a damper velocity exponent")
+for _p, _c, _z in ((0, 0.47, 0.93), (0.5, 0.23, 0.27), (1, 0.16, 0.17), (2, 0.10, 0.09), (4, 0.06, 0.05)):
+    _k = str(_p).replace(".", "_")
+    _add(f"tan2014.table2.p{_k}.c_opt", _c, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"optimal non-dimensional damping coefficient of the first mode, core-to-column stiffness ratio p = {_p}, position 0.51")
+    _add(f"tan2014.table2.p{_k}.zeta_max", _z, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"maximum first-mode modal damping ratio, p = {_p}, position 0.51")
+
+
+# ------------------------------------------------------------------ Task 17 (2026-12-09): Baker 2007 pulse classification (L164, read in full)
+# REFERENCE ONLY (SOURCE_CHECKED). The wavelet extraction is not coded; these are the printed coefficients, thresholds and counts.
+_B7 = (
+    ("logit.c0", -23.3, "1", "Eq. 3", "constant of the logistic pulse indicator"),
+    ("logit.c_pgv", 14.6, "1", "Eq. 3", "coefficient of the PGV ratio (residual over original record) in the pulse indicator"),
+    ("logit.c_energy", 20.5, "1", "Eq. 3", "coefficient of the energy ratio in the pulse indicator"),
+    ("pulse_threshold", 0.85, "1", "Classification section", "records with a pulse indicator above this are classified as pulses"),
+    ("nonpulse_threshold", 0.15, "1", "Classification section", "records with a pulse indicator below this are classified as non-pulses"),
+    ("pgv_min", 300.0, "mm/s", "Exclusion of Ground Motions with PGV < 30 cm/sec", "peak ground velocity floor, printed as 30 cm/s and held as 300 mm/s"),
+    ("early.t_orig_pct", 0.20, "1", "Exclusion of Late-Arriving Pulses", "share of the original record's cumulative squared velocity used for the early-pulse test"),
+    ("early.t_pulse_pct", 0.10, "1", "Exclusion of Late-Arriving Pulses", "share of the extracted pulse's cumulative squared velocity used for the early-pulse test"),
+    ("pulse_coefficients", 10.0, "1", "Extraction of the Velocity Pulse", "wavelet coefficients kept in the extracted pulse (Daubechies order 4 mother wavelet)"),
+    ("training.records", 398.0, "1", "Determination of the Significance", "fault-normal NGA records (Mw above 5.5, within 30 km) classified manually"),
+    ("training.pulse", 124.0, "1", "Determination of the Significance", "manual classification: potentially pulse-like"),
+    ("training.nonpulse", 190.0, "1", "Determination of the Significance", "manual classification: non-pulse-like"),
+    ("training.ambiguous", 84.0, "1", "Determination of the Significance", "manual classification: ambiguous"),
+    ("agreement", 0.88, "1", "Determination of the Significance", "share of manually classified pulse or non-pulse records that the automatic rule classified the same way"),
+    ("ambiguous_share", 0.11, "1", "Determination of the Significance", "share of those records the rule called ambiguous"),
+    ("misclassified", 0.01, "1", "Determination of the Significance", "share the rule misclassified (two missed pulses)"),
+    ("nga.pulses_found", 91.0, "1", "Exclusion of Ground Motions with PGV < 30 cm/sec; Table 1", "fault-normal NGA components meeting all three criteria out of about 3500 recordings"),
+    ("tp.c0", -5.78, "1", "Eq. 5", "intercept of E[ln Tp] = c0 + c_mw Mw"),
+    ("tp.c_mw", 1.02, "1", "Eq. 5", "magnitude coefficient of E[ln Tp]"),
+    ("tp.sigma_ln", 0.55, "1", "Observed Pulses as a Function of Seismological Parameters", "standard deviation of ln Tp about Eq. 5 (0.70 when Tp is taken from the velocity-spectrum peak)"),
+)
+for _k, _val, _u, _loc, _m in _B7:
+    _add("baker2007." + _k, _val, _u, "L164", "Baker 2007 " + _loc, _DP + _m)
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

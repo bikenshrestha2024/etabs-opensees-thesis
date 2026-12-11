@@ -2,6 +2,8 @@
 
 All paths are relative to excel/. SHA256 values below are prefixes; full hashes and previous paths are in WORKBOOK_CATALOG.json.
 
+To verify local workbook bytes or check which Git LFS payloads are available, see the [catalog audit](README.md#verify-the-local-workbook-catalog).
+
 | Workbook | Size (MiB) | SHA256 prefix | Kind |
 |---|---:|---|---|
 | [historical/Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx](<historical/Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx>) | 0.025 | `fe932f6959c2` | HISTORICAL_WORKBOOK |

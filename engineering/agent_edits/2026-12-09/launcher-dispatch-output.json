@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T14:19:41Z",
+  "baseline": "76335e75a350df7c7b685accb3074ea1597116e0",
+  "branch": "fix/20261209-launcher-dispatch-output",
+  "target_folder": "launchers",
+  "review_scope": "Launcher navigation guide, registry enumeration and historical dispatch, and optional console and process evidence publication.",
+  "findings": [
+    "The dispatcher preserved launcher identity, working directory and exit status but offered no standard per-attempt console log or receipt. Its opt-in --output-root mode now writes those files to 01_LOGS and 02_RESULTS inside a fresh LAUNCHER_DISPATCH diagnostics case.",
+    "The dispatcher now recovers a child option separator when argparse consumes it. Output flags and other arguments following the module still reach that module unchanged, including when the prefix contains a historical launcher name or its own separator.",
+    "The process receipt retains the selected launcher and child exit code when available. Startup failures, nonzero exits and receipt-write failures remain identifiable. A zero child exit leaves solver status unassessed in the diagnostics case. Module reports retain their existing owner."
+  ],
+  "verification": "The three initial managed dispatch regressions failed before implementation. The final focused suite passed 96 tests and 86 subtests. Strict repository numbering and navigation passed. The live CLI enumerated all 36 registry entries and ran the folder audit through its historical name from a temporary working directory, with a hyphen-prefixed argument. Its three module artifacts stayed under the selected export, and the separate diagnostics case passed the shared layout audit.",
+  "physical_model_preflight": "Read-first contract checked. The output change preserves 32 physical foundation supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Verification used synthetic subprocesses and a solver-free folder audit. No native ETABS/OpenSees model acceptance was assessed."
+}

@@ -205,6 +205,16 @@ class ManifestTests(unittest.TestCase):
         run.assert_not_called()
         self.assertEqual(old_manifest.read_text(encoding="utf-8"), "prior run evidence")
 
+    def test_standalone_template_placeholder_is_refused_before_reservation(self):
+        from components.inputs import export_mirror
+
+        config = {**self.config, "output_dir": "EDIT_ME_OUTPUT_FOLDER"}
+        self.config_path.write_text(json.dumps(config), encoding="utf-8")
+        with patch.object(export_mirror, "require_unlinked_export_path") as resolve:
+            with self.assertRaisesRegex(ValueError, "Set output_dir.*--output-root"):
+                hl.run(self.config_path, seconds_per_step=1)
+        resolve.assert_not_called()
+
     def test_configured_model_hash_is_preserved_as_a_preflight_requirement(self):
         from components.nonlinear_time_history import building_exploratory
 
@@ -226,6 +236,79 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(result["call_status"], "RAISED")
         self.assertEqual(result["error"], "RuntimeError: native failure")
         self.assertEqual(result["completion_status_per_case"], [])
+
+    def test_managed_cli_publishes_fresh_runs_with_auditable_status(self):
+        import contextlib
+        import io
+
+        from components.nonlinear_time_history import building_exploratory
+        from tools.audit_output_layout import audit_run_layout
+
+        export = self.out
+        export.mkdir()
+        config = {key: value for key, value in self.config.items() if key != "output_dir"}
+        self.config_path.write_text(json.dumps(config), encoding="utf-8")
+        args = ["run", str(self.config_path), "--output-root", str(export), "--seconds-per-step", "1"]
+        for gate, expected in (("TRUNCATED_DIAGNOSTIC", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"),
+                               ("FULL_DURATION_NUMERIC_SCREEN", "COMPLETED_SOLVER_ONLY")):
+            cases = [{"orientation": direction, "completion_gate": {"status": gate}}
+                     for direction in ("XY", "YX")]
+            printed = io.StringIO()
+            with (patch.object(building_exploratory, "run", return_value={"cases": cases}) as solver,
+                  contextlib.redirect_stdout(printed)):
+                self.assertEqual(hl.main(args), 0)
+            manifest = json.loads(printed.getvalue())
+            directory = Path(manifest["managed_run"])
+            output = directory / "02_RESULTS"
+            self.assertEqual(directory.parent, export / "09_SOFTWARE_DIAGNOSTICS/RUNS/ULS/HEADLESS_NLTHA")
+            self.assertEqual(solver.call_args.args[0]["output_dir"], str(output))
+            self.assertEqual(json.loads((output / hl.MANIFEST_NAME).read_text(encoding="utf-8")), manifest)
+            self.assertTrue(audit_run_layout(directory)["ok"])
+            case = json.loads((directory / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_text(encoding="utf-8"))
+            self.assertEqual(case["solver_status"], expected)
+            self.assertEqual(case["structural_acceptance"], "NOT_VERIFIED")
+            self.assertEqual(case["model_sha256"], manifest["model_data_sha256"])
+        self.assertEqual(len(list(directory.parent.iterdir())), 2)
+
+    def test_managed_failure_keeps_evidence_and_retry_uses_new_run(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        self.out.mkdir()
+        with patch.object(building_exploratory, "run", side_effect=RuntimeError("native failure")):
+            with self.assertRaisesRegex(SystemExit, "native failure"):
+                hl.run(self.config_path, seconds_per_step=1, output_root=self.out)
+        parent = self.out / "09_SOFTWARE_DIAGNOSTICS/RUNS/ULS/HEADLESS_NLTHA"
+        failed, = parent.iterdir()
+        case_path = failed / "00_INPUT_SOURCE/CASE_MANIFEST.json"
+        old = case_path.read_bytes()
+        self.assertEqual(json.loads(old)["solver_status"], "FAILED")
+        self.assertEqual(json.loads((failed / "02_RESULTS" / hl.MANIFEST_NAME).read_bytes())["call_status"], "RAISED")
+        with patch.object(building_exploratory, "run", return_value={"cases": []}):
+            retry = hl.run(self.config_path, seconds_per_step=1, output_root=self.out)
+        retry_case = Path(retry["managed_run"]) / "00_INPUT_SOURCE/CASE_MANIFEST.json"
+        self.assertEqual(json.loads(retry_case.read_bytes())["solver_status"], "INCOMPLETE")
+        self.assertEqual(case_path.read_bytes(), old)
+
+    def test_managed_receipt_write_failure_leaves_an_incomplete_case(self):
+        from components.inputs import output_contract
+        from components.nonlinear_time_history import building_exploratory
+
+        self.out.mkdir()
+        original_write = output_contract.atomic_json
+
+        def fail_receipt(path, data, **options):
+            if path.name == hl.MANIFEST_NAME:
+                raise OSError("receipt write failed")
+            return original_write(path, data, **options)
+
+        with (patch.object(building_exploratory, "run", return_value={"cases": []}),
+              patch.object(output_contract, "atomic_json", side_effect=fail_receipt)):
+            with self.assertRaisesRegex(OSError, "receipt write failed"):
+                hl.run(self.config_path, seconds_per_step=1, output_root=self.out)
+        case_path, = self.out.glob("09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json")
+        case = json.loads(case_path.read_bytes())
+        self.assertEqual(case["solver_status"], "INCOMPLETE")
+        self.assertIn("receipt write failed", case["message"])
 
 
 if __name__ == "__main__":

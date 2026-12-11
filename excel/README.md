@@ -16,6 +16,37 @@ SHA256. `SOURCE_REGISTRY.json` binds approved source roles to the exact source
 EDB hash and workbook hash, without publishing machine-specific paths.
 Machine-specific overrides remain in ignored `project_sources.private.json`.
 
+## Verify the local workbook catalog
+
+Run the audit from the repository. It checks the catalog against the files in
+`excel/` and reconciles the registered source roles with the catalog hashes.
+
+```text
+python tools/audit_excel_catalog.py
+python tools/audit_excel_catalog.py --validate-files --output-root "<existing-export-root>"
+```
+
+The first command prints JSON. The second adds read-only XLSX/XLSM integrity
+and saved formula-cache checks and publishes a fresh run under
+`09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/EXCEL_CATALOG_AUDIT/<run-id>/`.
+Open `02_RESULTS/Workbook_Catalog_Audit.json` or, with openpyxl installed,
+the report in `03_EXCEL/Workbook_Catalog_Audit.xlsx`. Managed publication
+requires openpyxl and an export outside the audited `excel/` tree.
+
+| Exit code | Audit result |
+| --- | --- |
+| `0` | All workbook payloads match the catalog and requested checks passed. |
+| `1` | An entry, payload, registry role or requested file check needs review. |
+| `2` | One or more catalogued Git LFS pointers match their expected identities and still need the workbook payload. |
+
+The report lists repeated catalog hashes so historical and source paths remain
+traceable. Formula-cache counts describe the values saved in the workbook.
+Formula correctness, EDB matching and engineering acceptance require independent
+review. When a workflow requires recalculated values, keep the recalculated
+copy and its provenance separate from the catalogued original. [Catalog audit guide](../docs/source/tools/audit_excel_catalog.py.md)
+
+## Obtain the full ETABS workbook
+
 The full ETABS export is 530,969,448 bytes and is stored byte-for-byte through
 Git LFS. After cloning, run:
 
@@ -38,6 +69,8 @@ GUI never treats a pointer as a legitimate XLSX. Manual Git commands are
 optional. Use `01_MAIN_GUI.py` to open the canonical workbench.
 [GitHub's ordinary file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
 requires LFS for a file this large.
+
+## Restore earlier workbook paths
 
 Historical source snapshots retain their original path strings and frozen
 review ledgers. New active code uses this folder. If an old snapshot needs
