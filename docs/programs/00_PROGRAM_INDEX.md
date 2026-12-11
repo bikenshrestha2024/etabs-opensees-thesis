@@ -1,6 +1,8 @@
 # 00 — Numbered program index
 
-The root launchers run from 01 through 36. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
+The root launchers run from 01 through 37. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
+
+Module 37 **OpenSees Studio** opens an assembled ETABS export in Studio's viewport and links the existing thesis analysis windows to that case. Module 35 **Verification Studio** runs the B01–B12 thesis benchmarks. [OpenSees Studio setup and usage](OPENSEES_STUDIO.md)
 
 For commands that need a saved console log and process receipt, use the [launcher diagnostics option](../../launchers/README.md#save-a-launcher-log-and-receipt).
 
@@ -44,6 +46,7 @@ In the workbench, select an export and choose **Export operation timings**. Open
 | 34 | [`34_THESIS_EVIDENCE_DASHBOARD.py`](../../34_THESIS_EVIDENCE_DASHBOARD.py) | [Guide](37_THESIS_EVIDENCE_DASHBOARD.md) | Inspect evidence status and hashes; does not approve results |
 | 35 | [`35_VERIFICATION_STUDIO.py`](../../35_VERIFICATION_STUDIO.py) | [Guide](35_VERIFICATION_STUDIO.md) | Run independent B01–B12 verification benchmarks |
 | 36 | [`36_GROUND_MOTION_PROVENANCE.py`](../../36_GROUND_MOTION_PROVENANCE.py) | [Guide](36_GROUND_MOTION_PROVENANCE.md) | Audit original and matched waveform provenance |
+| 37 | [`37_OPENSEES_STUDIO.py`](../../37_OPENSEES_STUDIO.py) | [Guide](OPENSEES_STUDIO.md) | Inspect converted models in Studio and open the case's existing analysis and results tools |
 
 The [workflow registry](../../components/shared/workflow_registry.py) owns the live numbering. See the [engineering dependency map](../review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) and [repository audit](../../tools/audit_active_repository.py). Native engineering acceptance is separate.
 

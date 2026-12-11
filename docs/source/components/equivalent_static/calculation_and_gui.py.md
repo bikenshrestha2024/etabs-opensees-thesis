@@ -180,3 +180,7 @@ Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `re
 ## 2026-12-05 — linked Excel source-state preflight
 
 The linked ESM action uses the existing source-state guard before source/workbook/engine selection and refuses a busy action before showing dialogs. Recheck the state after file selection before the Aw lookup and worker start. Known incompatible ULS/SLS sources and combined Both selection are blocked; the existing guard's behavior for an unknown source state is unchanged. Explicit research-reference workflows, original workbook copies, physical model, period arithmetic and response-spectrum settings remain unchanged. Isolated Python replay of the transcribed prefix: baseline 1/3 passed, proposed 3/3 passed. Production regression extracts the actual callback with mocked source selection. Native ETABS/Windows execution not verified. This completes the identified missing source-state guard from historical #15/#20, not native ESM acceptance.
+
+## Module 37 case binding
+
+`ESMGui` accepts an explicit `export_dir` from the Studio workbench. If the directory disappears during startup, opening the controls fails before selecting a different case. The numbered ESM launcher retains its positional folder behavior. [Module 37 guide](../../../programs/OPENSEES_STUDIO.md)

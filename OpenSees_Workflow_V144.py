@@ -380,6 +380,7 @@ def launcher_index_text():
         "F": "Production nonlinear analysis",
         "G": "Results and thesis evidence",
         "H": "Independent verification and provenance",
+        "I": "OpenSees Studio case workbench",
     }
     lines = ["Launcher numbers are navigation labels, not mandatory analysis prerequisites.",
              "Run the desired file from the complete repository, or use tools/run_workflow.py."]
