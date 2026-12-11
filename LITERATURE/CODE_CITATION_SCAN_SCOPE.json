@@ -1,10 +1,10 @@
 {
   "source": "LITERATURE/tools/audit_source_citations.py",
   "method": "git ls-files",
-  "files_scanned": 2434,
-  "reference_occurrences_with_category_expansion": 3574,
-  "distinct_reference_strings": 679,
-  "unmatched_doi_count": 58,
+  "files_scanned": 2619,
+  "reference_occurrences_with_category_expansion": 3729,
+  "distinct_reference_strings": 715,
+  "unmatched_doi_count": 57,
   "errors": [],
   "limitations": "DOI and URL regex only; author-year references without DOI require human review. Archived/generated files excluded."
 }

@@ -23,3 +23,8 @@
 - Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Based on `fd34f1b28b4dcc8dd369b7d60fbf8dda47d4d813` on `main`.
 - Reconciled the supplementary records against publisher, proceedings and standards sources. Completed journal issue details, clarified the BIS editions and added links to the official source routes.
 - L078 remains the canonical 2016 IS 13920 reference. L104 resolves to L078 in the master index and the pending list tracks the work once. The full-edition review remains pending.
+
+## Citation provenance inventory refresh
+
+- Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Verified against `4cdbe491023fa63f282b1075465efab69abe87ac` on `main`.
+- Regenerated the citation inventories from tracked repository source. Citation rows retain their references and source locations. The public inventory omits copy-level file details and private collaboration-session links.

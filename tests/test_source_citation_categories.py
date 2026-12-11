@@ -35,16 +35,19 @@ class CitationCategoryTests(unittest.TestCase):
             (lib / "MASTER_LITERATURE_INDEX.csv").write_text(
                 "ID,DOI,Title\nL999," + doi + ",Fixture\n", encoding="utf-8")
             url_a = "https://" + "example.invalid/a"
-            url_b = "https://" + "example.invalid/b"
+            url_b = "https://" + "example.invalid/b.pdf"
+            private_session = "https://" + "claude.ai/code/session_" + "fixture"
+            copy_details = " supplied-paper.pdf " + "a" * 64
             lines = ["brace damping " + doi + " " + url_a + " " + url_a,
-                     "plain " + url_b, "no citations here"]
+                     "plain " + url_b, "no citations here", doi + copy_details,
+                     doi + " " + private_session]
             source = root / "notes.md"
             source.write_text("\n".join(lines), encoding="utf-8")
             with patch.object(audit, "ROOT", root), patch.object(audit, "LIB", lib), \
                  patch.object(audit, "tracked", return_value=([source], "fixture")), \
                  patch.object(audit, "_line_categories", wraps=audit._line_categories) as match:
                 outputs, manifest = audit.generate()
-            self.assertEqual(match.call_count, 2)
+            self.assertEqual(match.call_count, 4)
             rows = list(csv.reader(io.StringIO(
                 outputs["LITERATURE/CODE_CITATION_OCCURRENCES.csv"])))[1:]
             self.assertEqual(rows, [
@@ -53,8 +56,12 @@ class CitationCategoryTests(unittest.TestCase):
                 ["FVD", "notes.md", "1", "URL", url_a, "", "", lines[0]],
                 ["BRB", "notes.md", "1", "URL", url_a, "", "", lines[0]],
                 ["OpenSees_Methods", "notes.md", "2", "URL", url_b, "", "", lines[1]],
+                ["OpenSees_Methods", "notes.md", "4", "DOI", doi, "L999", "Fixture",
+                 "[Copy metadata omitted]"],
+                ["OpenSees_Methods", "notes.md", "5", "DOI", doi, "L999", "Fixture",
+                 "[Copy metadata omitted]"],
             ])
-            self.assertEqual(manifest["reference_occurrences_with_category_expansion"], 5)
+            self.assertEqual(manifest["reference_occurrences_with_category_expansion"], 7)
             self.assertEqual(manifest["distinct_reference_strings"], 3)
             self.assertEqual(manifest["unmatched_doi_count"], 0)
             self.assertEqual(manifest["errors"], [])
