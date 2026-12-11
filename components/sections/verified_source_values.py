@@ -6013,6 +6013,83 @@ for _k, _v, _u, _loc, _m in (
     _add("koketsu2024." + _k, _v, _u, _KK, _KKP + _loc, _DP + _m)
 _add("koketsu2024.gorkha.m0_vs_kubo", 7.4e20, "N*m", _KK, _KKP + "Sect. source model vs L148", _DD + "this paper adopts Gorkha M0 7.4e20 N*m (Mw 7.8) while Kubo et al. 2016 (L148) estimate 7.5e20 N*m (Mw 7.9); both stay as printed")
 
+
+# ------------------------------------------------------------------ Task 14 (2026-12-09): L150-L163, fourteen papers on wall and frame modelling validation, Rayleigh damping, viscous dampers and record selection
+# REFERENCE ONLY (SOURCE_CHECKED). No value is a model default; each paper stays its own source. Reading depth: L150, L157, L158, L159 PARTLY READ (abstract plus the passages named in the index row); the rest abstract-level.
+# Edit ledger: engineering/agent_edits/20261209_literature_L150_L163_wall_damping_damper_upload.md.
+_X = (
+    # prefix, source, (key, printed value, unit, locator, meaning)
+    ("sun2023.", "L150", "Sun et al. 2023 ", (
+        ("bldg.storeys", 10.0, "1", "Abstract", "storeys of the E-Defense 2015 full-scale RC test building"),
+        ("damping.target", 0.025, "1", "Sect. 3.3", "damping ratio set at the two anchor modes of the Rayleigh model"),
+        ("damping.asce7_cap", 0.025, "1", "Sect. 3.3", "ASCE 7-16 limit on inherent damping in the significant modes, as quoted by the paper"),
+        ("damping.measured_wall", 0.025, "1", "Sect. 3.3", "identified average damping ratio of the first three modes, wall direction"),
+        ("damping.measured_frame", 0.016, "1", "Sect. 3.3", "identified average damping ratio of the first three modes, frame direction"),
+        ("damping.mode_a", 1.0, "1", "Sect. 3.3", "first Rayleigh anchor mode (1st translational, frame direction)"),
+        ("damping.mode_b", 9.0, "1", "Sect. 3.3", "second Rayleigh anchor mode (3rd translational, wall direction)"),
+        ("drift.max_frame", 0.029, "1", "Abstract", "maximum inter-storey drift of the test under JMA-Kobe 100 percent, frame direction"),
+        ("drift.wall_error", 0.148, "1", "Conclusion 1", "average error of the peak inter-storey drift in the wall direction, JMA-Kobe 100 percent"),
+    )),
+    ("janevski2023.", "L151", "Janevski et al. 2023 ", (
+        ("bldg.storeys", 10.0, "1", "Abstract", "storeys of the same E-Defense test building"),
+        ("drift.wall_calc", 0.019, "1", "Abstract", "calculated maximum drift, wall direction, strongest test"),
+        ("drift.wall_meas", 0.015, "1", "Abstract", "measured maximum drift, wall direction"),
+        ("drift.frame_calc", 0.029, "1", "Abstract", "calculated maximum drift, frame direction"),
+        ("drift.frame_meas", 0.031, "1", "Abstract", "measured maximum drift, frame direction"),
+        ("acc.wall_calc", 13.8, "m/s2", "Abstract", "calculated maximum acceleration, wall direction"),
+        ("acc.wall_meas", 13.5, "m/s2", "Abstract", "measured maximum acceleration, wall direction"),
+        ("acc.frame_calc", 15.8, "m/s2", "Abstract", "calculated maximum acceleration, frame direction"),
+        ("acc.frame_meas", 19.0, "m/s2", "Abstract", "measured maximum acceleration, frame direction"),
+        ("joint.yield_rot_factor", 0.55, "1", "Abstract", "average reduction of the scissors-model yield rotation for substandard joints, as a share of the standard value"),
+        ("joint.strength_factor", 0.30, "1", "Abstract", "average reduction of the near-collapse joint strength, as a share of the standard value"),
+    )),
+    ("tsai2025.", "L152", "Tsai et al. 2025 ", (
+        ("eq.mw", 6.3, "1", "Abstract", "moment magnitude of the 29 May 2008 Olfus earthquake used in the challenge step"),
+        ("bldg.storeys", 4.0, "1", "Abstract", "storeys of the Icelandic RC wall building assessed"),
+        ("shake.levels", 9.0, "1", "Abstract", "intensity levels of the U-shaped wall shaking-table test"),
+    )),
+    ("zapata2025.", "L153", "Zapata et al. 2025 ", (
+        ("slab.factor_min", 1.1, "1", "Abstract", "lowest factor by which models without slabs misjudge deformation capacity and shear capacity"),
+        ("slab.factor_max", 2.0, "1", "Abstract", "highest such factor"),
+        ("wall.thickness_min", 80.0, "mm", "Abstract", "lowest wall thickness of thin RC wall buildings"),
+        ("wall.thickness_max", 150.0, "mm", "Abstract", "highest wall thickness"),
+        ("bldg.low_storeys", 5.0, "1", "Abstract", "storeys of the low-rise Colombian building"),
+        ("bldg.mid_storeys", 15.0, "1", "Abstract", "storeys of the mid-rise Colombian building"),
+    )),
+    ("navarro2024.", "L155", "Navarro Carranza et al. 2024 ", (
+        ("tests.count", 23.0, "1", "Abstract", "RC wall cyclic tests used to validate the bar-fracture model"),
+    )),
+    ("gremer2022.", "L157", "Gremer et al. 2022 ", (
+        ("modal_mass.threshold", 0.95, "1", "Conclusions", "cumulative effective modal mass share used to choose the second Rayleigh anchor mode"),
+    )),
+    ("dedomenico2021.", "L158", "De Domenico and Hajirasouliha 2021 ", (
+        ("alpha.comm_min", 0.1, "1", "Sect. 2", "lowest velocity exponent of commercially available nonlinear viscous dampers"),
+        ("alpha.comm_max", 0.5, "1", "Sect. 2", "highest velocity exponent of commercially available devices"),
+        ("alpha.linear", 1.0, "1", "Sect. 2", "exponent of an ideal linear viscous damper"),
+        ("frames.low", 3.0, "1", "Abstract", "storeys of the smallest steel frame"),
+        ("frames.mid", 7.0, "1", "Abstract", "storeys of the middle steel frame"),
+        ("frames.high", 12.0, "1", "Abstract", "storeys of the tallest steel frame"),
+    )),
+    ("kiral2024.", "L159", "Kiral et al. 2024 ", (
+        ("alpha.min", 0.3, "1", "Sect. 2", "lowest velocity exponent the paper quotes (its Ref. 34)"),
+        ("alpha.max", 2.0, "1", "Sect. 2", "highest velocity exponent the paper quotes"),
+        ("period.fixed", 0.84, "s", "Sect. 4", "fundamental period of the fixed bridge system"),
+        ("period.isolated", 1.06, "s", "Sect. 4", "fundamental period of the isolated bridge system"),
+    )),
+    ("pant2016.", "L160", "Pant and Maharjan 2016 ", (
+        ("records.min", 7.0, "1", "Abstract", "number of time histories found sufficient for isolation displacement demand"),
+        ("records.subset_min", 7.0, "1", "Abstract", "smallest record subset studied"),
+        ("records.subset_max", 14.0, "1", "Abstract", "largest record subset studied"),
+    )),
+    ("mehmood2020.", "L162", "Mehmood et al. 2020 ", (
+        ("bldg.storeys", 44.0, "1", "Abstract", "storeys of the RC core-wall building used to verify the modal decomposition method"),
+    )),
+)
+for _pre, _src, _auth, _rows in _X:
+    for _k, _v, _u, _loc, _m in _rows:
+        _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
+_add("dedomenico2021.alpha.vs_kiral", 0.5, "1", "L158", "De Domenico and Hajirasouliha 2021 Sect. 2 vs L159", _DD + "L158 gives 0.1 to 0.5 for commercial devices while L159 quotes 0.3 to 2; both stay as printed and the thesis damper card keeps its own single source")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
