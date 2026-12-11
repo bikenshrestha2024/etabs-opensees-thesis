@@ -255,7 +255,7 @@
    "Journal": "Journal of Building Engineering 128, 116658",
    "Needed_for": "BACKGROUND_ONLY | Steel frames, no dampers, no NLTHA: out of scope for the RC core thesis building; listed so the supplied file is accounted for.",
    "Priority": "MEDIUM",
-   "Reading_note": "2026-12-11 private upload c597d7e2-Investigating-the-effect-of-outriggers-on-the-minimum-wei_2026_Journal-of-Bu.pdf, SHA-256 89964f8403617329323560269f75a95cc61736be607b8422c818081d44934a74 (25 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 8 read 2026-12-11; e…",
+   "Reading_note": "2026-12-11 private upload c597d7e2-Investigating-the-effect-of-outriggers-on-the-minimum-wei_2026_Journal-of-Bu.pdf, SHA-256 89964f8403617329323560269f75a95cc61736be607b8422c818081d44934a74 (25 pages); DOI matched on page 1; text extracted with pdftotext; prose of Sections 1 to 9 read 2026-12-11; e…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2026.116658",
    "Title": "Investigating the effect of outriggers on the minimum weight design of real-scale high-rise buildings with semi-rigid connections",
    "Topic": "Outrigger optimisation; steel frames"

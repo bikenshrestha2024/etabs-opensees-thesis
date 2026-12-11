@@ -7,7 +7,7 @@ Year: 2025
 Topic: Outrigger review; viscous dampers
 Thesis_relevance: LOW
 Read_status: NOT_READ_IN_FULL
-Read_basis: abstract, introduction, review method, outrigger-section prose, case-study Sections 6 to 8 and conclusion read; the middle thematic review sections (4.3 to 4.13, 5, 9 to 11) were not read line by line; figures and tables not checked; NOT read in full; no content is reproduced here
+Read_basis: nearly all prose read in the session from a private copy, except parts of Sections 4.9, 4.10, 8.7 to 8.9 and 9.1 to 9.3; figures and tables not checked; NOT read in full; no content is reproduced here
 Pages: 37
 SHA256: 61001fb69ffbc8375057cd1a4009a8ea10011f50fadb42867072c9780ed95951
 Licence_note: the publisher notice reserves text and data mining and AI training rights; the PDF is a private upload and is not in the repository; this digest therefore holds metadata and a topic pointer only
