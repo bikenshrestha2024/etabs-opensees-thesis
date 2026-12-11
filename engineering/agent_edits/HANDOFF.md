@@ -27,6 +27,7 @@ For reader sessions, use the current GitHub revision or a supplied, commit-pinne
 
 - For the baseline YX stall and pending native verification, start with the [failed-step localisation note](../../docs/validation/20261211_BASELINE_FAILED_STEP_LOCALISATION.md).
 - Before repeating a restart or timing diagnostic, read the [OpenSees database-restart feasibility report](../../docs/validation/20261211_OPENSEES_DATABASE_RESTART_FEASIBILITY.md) and the [solver-cost profile](../../docs/validation/20261211_NLTHA_PER_STEP_SOLVER_COST_PROFILE.md). The profile identifies element-state updates as the main measured cost and records per-element-type timing as the next check.
+- The failing wall panels are the 100 lintel-type wall objects above openings (bays W21, W22, W37, W42), see the [ETABS confirmation note](../../docs/validation/20261211_LINTEL_WALL_PANELS_ETABS_CONFIRMATION.md). Coupling-beam values from L112 (Naish et al. 2013) are NOT applied: the PDF is needed.
 - Wall boundary-zone lengths, FVD temperature and fatigue data, brace grade, and full-record runs remain [open evidence items](../../docs/00_THESIS_ACCEPTANCE_GATES.md).
 
 ## Publisher text-and-data-mining notices

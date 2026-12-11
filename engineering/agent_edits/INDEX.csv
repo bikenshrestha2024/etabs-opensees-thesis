@@ -657,6 +657,7 @@ Date,Editor,Model,Title,Path
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Element-force ranking past 2.48 s and recovery behaviour (interim),engineering/agent_edits/20261211_failed_step_element_ranking.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11,Failed-step forced-iteration probe,engineering/agent_edits/20261211_failed_step_forced_iteration_probe.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: FVD lot 2 0.5 s result,engineering/agent_edits/20261211_fvd_lot2_result.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Failing wall panels traced to lintel wall objects in the ETABS export,engineering/agent_edits/20261211_lintel_wall_panels_etabs_confirmation.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: literature gap plan,engineering/agent_edits/20261211_literature_gap_plan.md
 2026-12-11,UNKNOWN,"Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: Codex, ChatGPT, Gemini and Copilot also edit this repository; one",Multi-agent coordination board and edit index,engineering/agent_edits/20261211_multi_agent_coordination.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,"Edit record 2026-12-11: NBC Rayleigh config, period register, wall fallback, test-run sign-off",engineering/agent_edits/20261211_nbc_rayleigh_period_register_wall_fallback_signed_lot.md

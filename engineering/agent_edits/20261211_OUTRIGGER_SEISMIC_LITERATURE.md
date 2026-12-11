@@ -27,4 +27,4 @@
 ## Citation provenance inventory refresh
 
 - Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Verified against `4cdbe491023fa63f282b1075465efab69abe87ac` on `main`.
-- Regenerated the citation inventories from tracked repository source. Citation rows retain their references and source locations. The public context column omits snippets containing copy-level file details.
+- Regenerated the citation inventories from tracked repository source. Citation rows retain their references and source locations. The public inventory omits copy-level file details and private collaboration-session links.

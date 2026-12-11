@@ -27,6 +27,7 @@ EXCLUDE = (
     "excel/historical/", "Worked_Example_", "Verification_V",
 )
 URL_RE = re.compile(r"https?://[^\s\"'<>\\\[\]]+", re.I)
+PRIVATE_SESSION_RE = re.compile(r"https?://(?:www\.)?(?:claude\.ai/code/session_|chatgpt\.com/c/)", re.I)
 DOI_RE = re.compile(r"10\.\d{4,9}/[A-Za-z0-9._;()/:+%-]+", re.I)
 COPY_METADATA_RE = re.compile(
     r"\b[0-9a-f]{64}\b|\b(?:sha(?:-?256)?|fingerprint)[\s:=-]+[0-9a-f]{12,}\b"
@@ -100,7 +101,7 @@ def csv_text(head, rows):
 
 def published_context(line: str) -> str:
     """Keep copy-level file details out of the public citation inventory."""
-    if COPY_METADATA_RE.search(URL_RE.sub("", line)):
+    if PRIVATE_SESSION_RE.search(line) or COPY_METADATA_RE.search(URL_RE.sub("", line)):
         return "[Copy metadata omitted]"
     return line.strip()[:180].rstrip()
 
@@ -127,7 +128,7 @@ def generate():
                 items.add(("DOI", canonical(match)))
             for match in URL_RE.findall(line):
                 url = match.rstrip(".,;:)]}")
-                if "doi.org/" not in url.lower():
+                if "doi.org/" not in url.lower() and not PRIVATE_SESSION_RE.match(url):
                     items.add(("URL", url))
             if not items:
                 continue
