@@ -1,0 +1,118 @@
+{
+  "status": "RESEARCH_TEMPLATE_UNCALIBRATED",
+  "project_materials_calibrated": false,
+  "source_model_scope": "EXISTING_ETABS_DERIVED_OPENSEES_EXPORT",
+  "frame_sections": {
+    "350*350*16 SHS": {
+      "source_section": "350*350*16 SHS",
+      "solver_section_name": "SHS_350x350x16_STEEL_FIBER",
+      "solver_section_tag": 701,
+      "member_count": 112,
+      "categories": [
+        "BRACE"
+      ],
+      "research_template": null,
+      "assignment_status": "ILLUSTRATIVE_SECTION_NOT_PROJECT_REINFORCEMENT"
+    },
+    "Beam 600*800": {
+      "source_section": "Beam 600*800",
+      "solver_section_name": "RC_BEAM_600x800_FIBER",
+      "solver_section_tag": 611,
+      "member_count": 3300,
+      "categories": [
+        "BEAM"
+      ],
+      "research_template": {
+        "width_mm": 600.0,
+        "depth_mm": 800.0,
+        "cover_mm": 25.0,
+        "tie_diameter_mm": 12.0,
+        "bar_diameter_mm": 16.0,
+        "bars_per_side": 4,
+        "cover_fc_mpa": 35.0,
+        "core_fcc_mpa": 44.1,
+        "fy_rebar_mpa": 550.0,
+        "E0_mpa": 200000.0
+      },
+      "assignment_status": "ILLUSTRATIVE_SECTION_NOT_PROJECT_REINFORCEMENT"
+    },
+    "Col 1100*1100": {
+      "source_section": "Col 1100*1100",
+      "solver_section_name": "RC_COLUMN_1100x1100_FIBER",
+      "solver_section_tag": 621,
+      "member_count": 300,
+      "categories": [
+        "COLUMN"
+      ],
+      "research_template": {
+        "width_mm": 1100.0,
+        "depth_mm": 1100.0,
+        "cover_mm": 40.0,
+        "tie_diameter_mm": 12.0,
+        "bar_diameter_mm": 25.0,
+        "bars_per_side": 5,
+        "cover_fc_mpa": 35.0,
+        "core_fcc_mpa": 44.1,
+        "fy_rebar_mpa": 550.0,
+        "E0_mpa": 200000.0
+      },
+      "assignment_status": "ILLUSTRATIVE_SECTION_NOT_PROJECT_REINFORCEMENT"
+    },
+    "Col 1250*1250": {
+      "source_section": "Col 1250*1250",
+      "solver_section_name": "RC_COLUMN_1250x1250_FIBER",
+      "solver_section_tag": 631,
+      "member_count": 150,
+      "categories": [
+        "COLUMN"
+      ],
+      "research_template": {
+        "width_mm": 1250.0,
+        "depth_mm": 1250.0,
+        "cover_mm": 40.0,
+        "tie_diameter_mm": 12.0,
+        "bar_diameter_mm": 25.0,
+        "bars_per_side": 5,
+        "cover_fc_mpa": 35.0,
+        "core_fcc_mpa": 44.1,
+        "fy_rebar_mpa": 550.0,
+        "E0_mpa": 200000.0
+      },
+      "assignment_status": "ILLUSTRATIVE_SECTION_NOT_PROJECT_REINFORCEMENT"
+    }
+  },
+  "wall_properties": {
+    "Wall 600": {
+      "thickness_m": 0.6,
+      "source_concrete": "M45",
+      "source_property": "Wall 600",
+      "panel_count": 3400
+    }
+  },
+  "adopted_literature_formulations": [
+    {
+      "id": "R01",
+      "model": "ConcreteCM/SteelMPF/FSAM",
+      "url": "https://peer.berkeley.edu/publications/2015-12",
+      "role": "Specimen-derived research baseline; not source building reinforcement"
+    },
+    {
+      "id": "R02",
+      "model": "E_SFI_MVLEM_3D",
+      "url": "https://doi.org/10.1016/j.engstruct.2023.116700",
+      "role": "Nonlinear wall shear-flexure model; not building acceptance"
+    },
+    {
+      "id": "OpenSees",
+      "model": "forceBeamColumn/Fiber",
+      "url": "https://opensees.github.io/OpenSeesDocumentation/",
+      "role": "Frame nonlinear section and integration formulation"
+    }
+  ],
+  "warnings": [
+    "Actual ETABS M45 concrete properties may not match M35/Fe550 illustrative frame fiber cards.",
+    "Source walls require their own verified reinforcement and FSAM orientation/region mapping.",
+    "A paper's measured specimen constants do not establish actual 25-storey member calibration.",
+    "All native E-SFI material, wall openings, damping, connection and support transfers remain review gates."
+  ]
+}

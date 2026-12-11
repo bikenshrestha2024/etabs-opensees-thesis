@@ -1,0 +1,31 @@
+{
+ "model_folder": "EDIT_ME_COPY_OF_RUN_FOLDER_WITH_FVD_LOT2_OVERRIDES",
+ "output_dir": "EDIT_ME_NEW_EMPTY_OUTPUT_FOLDER",
+ "x_path": "Input_Records_V141/RSN1120_KOBE_TAK000/X.txt",
+ "y_path": "Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt",
+ "dt_s": 0.01,
+ "scale": 1.0,
+ "orientations": [
+  "XY",
+  "YX"
+ ],
+ "limit_state": "ULS",
+ "tracked_frame_tag": 100001,
+ "tracked_element_tags": [],
+ "nonlinear_walls": true,
+ "material_basis": "PEER_2015_12_SINGLE_SOURCE",
+ "steelmpf_transition": "PEER_APPENDIX_EXACT",
+ "gravity_system": "UmfPack",
+ "transient_system": "UmfPack",
+ "material_overrides": {
+  "brace.fy_mpa": 345.0,
+  "brace.b": 0.01
+ },
+ "diagnostic_excitation": "XY",
+ "inherent_damping_ratio": 0.025,
+ "inherent_damping_five_percent": false,
+ "variant_id": "M0",
+ "pair_id": "Kobe",
+ "convergence_tolerance": 1e-06,
+ "final_relaxed_tolerance": null
+}
