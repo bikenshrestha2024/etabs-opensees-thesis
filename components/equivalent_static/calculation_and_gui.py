@@ -660,11 +660,15 @@ class RayleighReferenceMismatch(ValueError):
 
 class ESMGui:
     """Build the Tk window for NBC 105 equivalent-static analysis and wire its inputs to the calculators. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
-    def __init__(self,root):
+    def __init__(self, root, *, export_dir=None):
+        if export_dir is None:
+            export_dir=Path(sys.argv[1]) if len(sys.argv)>1 and Path(sys.argv[1]).is_dir() else Path(r"D:\Thesis Opensees\Etabs Nodes Export")
+        else:
+            export_dir = Path(export_dir).expanduser()
+            if not export_dir.is_dir():
+                raise NotADirectoryError(f"Selected ESM export folder is unavailable at {export_dir}.")
         self.root=root; root.title("NBC 105:2025 — Earthquake Analysis — Equivalent Static Method")
-        self.export_dir=None  # initialized after locating the selected export
         self.esm_module=tk.StringVar(value="OpenSees Direct Equivalent Static")
-        export_dir=Path(sys.argv[1]) if len(sys.argv)>1 and Path(sys.argv[1]).is_dir() else Path(r"D:\Thesis Opensees\Etabs Nodes Export")
         self.export_dir=export_dir
         from components.inputs.project_workbooks import source_limit_state
         detected_state,detected_note=source_limit_state(export_dir)
@@ -2249,7 +2253,9 @@ class ESMGui:
                     result["wall_aw_source_classification"]={
                         axis: getattr(self,'_aw_sync_evidence',{}).get(axis,{}).get(
                             'status','USER_OR_IMPORTED_UNVERIFIED') for axis in ('X','Y')}
-                    result["wall_aw_code_accepted"]=False
+                    from components.equivalent_static.aw_review import evaluate as _aw_review
+                    result["wall_aw_code_accepted"],result["wall_aw_review"]=_aw_review(
+                        float(self.awx.get()),float(self.awy.get()),H,getattr(self,"export_dir",None))
                     if self.excel_direct_reference:
                         result['excel_method_direct_reference']=self.excel_direct_reference
                         result['diagnostic_only']=True

@@ -24,6 +24,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [load_review.py](load_review.py)
 - [mesh_cases.py](mesh_cases.py)
 - [native_edges.py](native_edges.py)
+- [native_reference_select.py](native_reference_select.py)
 - [output_ownership.py](output_ownership.py)
 - [reaction_case_registry.py](reaction_case_registry.py)
 - [slab_self_weight_audit.py](slab_self_weight_audit.py)

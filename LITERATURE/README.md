@@ -130,3 +130,7 @@ The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by
 ### Recorded reading evidence — 2026-12-05
 
 The pinned 105-entry index (including L105 NBC 105:2025) contains 25 prose full-text assertions, 20 inherited/structured reading markers, 55 entries pending without full-read evidence and five pending scope-only. These are catalog classifications, not independently established full-text reads. The generated 60-entry pending list retains exactly the existing IDs and order. The classifier excludes known immediate negation and table/equation locators; it is not a natural-language proof of reading. No model values or engineering gates are changed. See [classifier guide](../docs/source/tools/build_remaining_literature_list.py.md).
+
+Elsevier/ScienceDirect reading list (26 papers, priority, read status, code usage, DOI links): [ELSEVIER_READING_LIST.html](ELSEVIER_READING_LIST.html) (searchable), [CSV](ELSEVIER_READING_LIST.csv), built by `tools/build_elsevier_reading_list.py` ([guide](../docs/source/tools/build_elsevier_reading_list.py.md)); an Excel copy is made with `--xlsx`.
+
+Plain-text paper digests readable by any assistant or person (Claude, Codex, ChatGPT, Gemini, DeepSeek and others): [PAPER_DIGESTS](PAPER_DIGESTS/README.md), with a machine-readable [CSV](PAPER_DIGESTS/INDEX.csv) and [JSON](PAPER_DIGESTS/INDEX.json) index built by `tools/build_paper_digest_index.py` ([guide](../docs/source/tools/build_paper_digest_index.py.md)).

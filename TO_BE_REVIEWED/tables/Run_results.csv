@@ -1,0 +1,13 @@
+﻿event,run,orientations,status,note
+Kobe,0.5 s baseline,"XY, YX",finished,"51 states, 0 failed"
+Northridge,0.5 s baseline,"XY, YX",finished,51 states
+Hector Mine,0.5 s baseline,"XY, YX",finished,51 states
+Kocaeli,0.5 s baseline,"XY, YX",finished,101 states (dt 0.005)
+Chi-Chi,0.5 s baseline,"XY, YX",finished,101 states (dt 0.005)
+Landers,0.5 s baseline,"XY, YX",not finished,container restart
+Gorkha,0.5 s baseline,"XY, YX",not finished,container restart; needs processing review
+Loma Prieta,0.5 s baseline,"XY, YX",not runnable,paired records differ in sample count
+Kobe,"0.5 s baseline, orientation XY, both components",XY,finished,51 states; NOT an X-only excitation test
+Kobe,0.5 s FVD lot 2 (assumed verified),"XY, YX",finished,"51 states, 0 failed, max force 74.9 / 59.8 kN"
+Kobe,0-10 s FVD lot 2,XY,FAILED at 2.58 s,"20 FVD elements non-finite, nodes finite"
+Kobe,0-10 s FVD lot 2,YX,FAILED at 2.50 s,same

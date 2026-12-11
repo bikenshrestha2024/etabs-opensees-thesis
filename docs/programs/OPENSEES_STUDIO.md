@@ -1,0 +1,90 @@
+# 37 — OpenSees Studio
+
+Run [`37_OPENSEES_STUDIO.py`](../../37_OPENSEES_STUDIO.py) as its own module,
+then select the saved export folder for your ETABS conversion. The **Model**
+tab in Module 01 also opens Module 37 with the current export selected. Module
+35 runs the independent B01–B12 benchmarks. [Verification Studio](35_VERIFICATION_STUDIO.md)
+
+```sh
+python 37_OPENSEES_STUDIO.py
+python 37_OPENSEES_STUDIO.py --export "path/to/saved-export"
+```
+
+## Open a converted case
+
+1. Complete the normal ETABS export and OpenSees assembly, or select an
+   existing assembled model directory. Module 37 reads the saved model,
+   validates its configuration fingerprint, and shows its assembly identity.
+   Select an explicit rebuilt model to inspect that version of the assembly.
+2. Choose **View converted model in Studio**. The attached Studio viewport
+   shows the assembled node tags, frame segments, floor and wall shell cells,
+   saved restraint flags, and generated diaphragm masters. Select a node or
+   element in the viewport or by OpenSees tag to inspect its saved assignments.
+3. In Studio, choose **Thesis analyses and results** to return to Module 37
+   with the same export path and assembly fingerprint. Open the existing
+   Gravity, Modal, ESM, MRSM, Linear Time History or Nonlinear Time History
+   window for that case. Each analysis window retains its inputs, readiness
+   gates and output ownership. Select a saved result using its stage tools.
+
+**Find saved runs for this model…** lists runs whose case manifest records the
+selected assembly SHA-256. For existing results with legacy or script-only
+provenance, open the stage folder or the native analysis window and check that
+run's case identity before using it. A shared stage folder can contain results
+for several model versions.
+
+The viewer converts coordinates from metres to millimetres for Studio's
+viewport. The assignment inspector displays saved source numbers in the
+thesis kN–m–s conventions. Saved restraint flags refer to the selected
+assembly. The gravity analysis applies its own explicit support-case policy.
+The viewport is for inspection. Its displayed line and shell objects have no
+substitute material properties, analysis cases, or fabricated results. The
+source-bound analysis windows handle solver operations and evidence. [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
+
+## FVD device overrides in the viewport
+
+If the selected assembly folder contains `OpenSees_Element_Overrides_V125.json`, selecting a diagonal with an FVD entry shows its Cd, K, alpha, review flag and citation, and the window title reports the device count and whether the saved overrides are consistent with the assembled model (every device is a BRACE diagonal, Cd, K and alpha positive, alpha at most 1, active files reviewed). The viewport draws the device as a line; the damper force-velocity response comes from the thesis analysis windows. [Source guide](../source/components/ui/opensees_studio_fvd.py.md)
+
+## Set up the attached Studio viewport
+
+Use the referenced Studio source checkout and a separate Python 3.12
+environment prepared using Studio's development instructions. Set
+`OPENSEES_STUDIO_ROOT` to the folder containing `app/main.py` and
+`OPENSEES_STUDIO_PYTHON` to that environment's Python executable. Clear
+`OPENSEES_STUDIO_EXE` when using source mode. Launch Module 37 from the shell
+or IDE that has these settings. [Studio source at the reference revision](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#development--packaging)
+
+In PowerShell, set the paths for your prepared Studio environment.
+
+```powershell
+$env:OPENSEES_STUDIO_ROOT = 'C:\Engineering\OpenSeesStudio'
+$env:OPENSEES_STUDIO_PYTHON = 'C:\Engineering\OpenSeesStudio\.venv\Scripts\python.exe'
+Remove-Item Env:OPENSEES_STUDIO_EXE -ErrorAction SilentlyContinue
+python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export'
+```
+
+If a case fails to open, first check its model/configuration match and the
+assembly report. A completed older assembly can be available for viewport
+inspection even when its stage launchers are unavailable. The stage controls
+report the available case context. Reopen the case after rebuilding to use its
+new fingerprint. [Case reader contract](../source/components/ui/opensees_studio_case.py.md)
+
+## Work on native Studio projects
+
+Module 37 can also launch the full Studio editor or open an existing `.ospj`
+project. The standard Windows installer is detected at
+`%LOCALAPPDATA%\Programs\OpenSees Studio\OpenSeesStudio.exe`. For a custom
+installation, set `OPENSEES_STUDIO_EXE` to the full executable path. The same
+commands support source mode. [Upstream Windows release](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha)
+
+```sh
+python -m components.ui.opensees_studio
+python -m components.ui.opensees_studio "path/to/model.ospj"
+```
+
+For compatible Tcl files in the native editor, use **File → Import Tcl** and
+review Studio's import log. Its importer supports a subset of model commands.
+Studio's internal units are kN, mm, tonne and seconds. Use the attached case
+viewport for direct inspection of a thesis assembly. [Studio Tcl import](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#script-console--tcl-import)
+
+Studio is an alpha release for noncommercial research and education. Case
+files are read locally. [Studio license](https://github.com/bikenshrestha2024/OpenSeesStudio/blob/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de/LICENSE.txt) · [Studio disclaimer](https://github.com/bikenshrestha2024/OpenSeesStudio/blob/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de/DISCLAIMER.md)

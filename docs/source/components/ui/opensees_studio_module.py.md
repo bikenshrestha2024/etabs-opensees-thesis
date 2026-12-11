@@ -1,0 +1,11 @@
+# OpenSees Studio workbench controller
+
+The controller opens a standalone Tk window or a child of the thesis workbench. It selects a saved ETABS export, reads its assembly and configuration fingerprints, and shows the converted node, frame segment and shell panel counts. The launcher's optional `--model-sha256` lets a returning Studio viewport reopen the same saved model. The controller verifies the selected case again before dispatching a view, analysis, or evidence action. [Controller](../../../../components/ui/opensees_studio_module.py) · [Case loader](opensees_studio_case.py.md)
+
+**View converted model in Studio** opens the local read-only viewport for the selected model digest. **Start Studio** and **Open Studio project…** open independent native Studio sessions. **Assembly report** and **Load conversion audit** open the saved local evidence. Source file hashing and saved-run discovery use a worker thread, while Tk owns window updates. Opened windows keep their selected source if the workbench switches folders.
+
+The six analysis shortcuts open the existing Gravity, Modal, ESM, MRSM and linear/nonlinear time-history controls. Generated builder binding uses the case's export manifest, and ESM receives the exact case folder as an explicit constructor argument. The analysis tools retain their own input and execution gates. View-only exports disable analysis controls. [Program guide](../../../programs/OPENSEES_STUDIO.md) · [Analysis navigation](../../../programs/00_PROGRAM_INDEX.md)
+
+**Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Find saved runs for this model…** searches manifested runs in the owning export and requires the assembled-model SHA-256. It displays the solver status recorded by the analysis tool. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence. The controller preserves result file locations.
+
+Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

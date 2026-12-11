@@ -17,6 +17,8 @@
 | L027 | Location/damping optimization | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 | L029 | Far-field FVD placement | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 
+The [M0–M6 literature synthesis](../20261211_OUTRIGGER_SEISMIC_SYNTHESIS.md) brings together nine recent studies on wall demands, alternative devices, connection design and shaking-table evidence.
+
 ## Newly verified code-cited works (2026-11-12)
 
 | ID | Thesis use | Metadata |

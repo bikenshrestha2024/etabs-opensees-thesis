@@ -6,3 +6,5 @@ Before suggesting or applying ANY edit, read `AGENTS.md`, `engineering/rules/REA
 Follow `AGENTS.md` and the single canonical `engineering/rules/CORE_RULES.md`. Search existing code, tests, decision register and work-order index before creating files. Maintain scientific source traceability, unit/sign conventions and original ETABS EDB read-only. Preserve active launcher compatibility. Architectural goal: shared ETABS-free OpenSees engine, ETABS optional adapter; not yet implemented. Mark native Windows/ETABS checks PENDING unless executed. Track actual code editor/provider when known, never infer attribution from commit author.
 
 For literature-based nonlinear values and NLTHA runs also follow `engineering/rules/LITERATURE_VALUES_AND_NLTHA.md` and `.agents/skills/literature-values-nltha/SKILL.md`.
+
+Before editing or resuming work, follow the [shared handoff protocol](../engineering/agent_edits/HANDOFF.md).

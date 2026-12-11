@@ -275,7 +275,7 @@
       "id": "S05",
       "literature": [
         {
-          "authors": "Kolozvari; Orakcal; Wallace",
+          "authors": "Kristijan Kolozvari; Kutay Orakcal; John Wallace",
           "doi": "none recorded",
           "id": "L006",
           "role": "FSAM formulation for RC walls and columns.",
@@ -624,7 +624,8 @@
         "components/nonlinear_time_history/first_step_transition.py",
         "components/nonlinear_time_history/full_record_gate.py",
         "components/nonlinear_time_history/failure_evidence.py",
-        "components/nonlinear_time_history/soil_c_run_matrix.py"
+        "components/nonlinear_time_history/soil_c_run_matrix.py",
+        "components/nonlinear_time_history/headless_run_tab.py"
       ],
       "next_step": "Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output. Use tools/run_nltha_headless.py preflight, plan and run as in docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md.",
       "open_items": [
@@ -639,7 +640,8 @@
         "tests/verify_failure_evidence.py",
         "tests/verify_soil_c_run_matrix.py",
         "tests/test_integrated_research_nltha_upgrade.py",
-        "tests/verify_soil_c_case_completion.py"
+        "tests/verify_soil_c_case_completion.py",
+        "tests/test_headless_run_tab.py"
       ],
       "title": "Transient integration and full-record completion",
       "verified": "The step clock, first-step transition, full-record completion gate and failure evidence are tested; the 112-config run matrix is generated, never executed here."

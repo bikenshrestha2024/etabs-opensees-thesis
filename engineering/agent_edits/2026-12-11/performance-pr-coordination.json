@@ -1,0 +1,385 @@
+{
+  "date": "2026-12-11",
+  "editor": "OpenAI ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Performance evidence reconciliation and NLTHA profile handoff",
+  "classification": "EVIDENCE_ONLY_NO_NEW_BENCHMARK",
+  "branch": "perf/20261206-workbook-same-open-evidence",
+  "base_sha": "4cdbe491023fa63f282b1075465efab69abe87ac",
+  "previous_head": "a3609b2e242b5e835b2f95d9f8c0843864c347cf",
+  "prior_checkpoint": {
+    "path": "engineering/agent_edits/2026-12-10/performance-pr-reconciliation.json",
+    "blob": "142a084f8f9dc75e19a7f0b7752cb92382396c0f"
+  },
+  "pr": 523,
+  "changed_paths": [
+    "engineering/agent_edits/2026-12-06/workbook-same-open-profile.json",
+    "engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json",
+    "engineering/agent_edits/2026-12-08/workbook-publication-handle-probe.json",
+    "engineering/agent_edits/2026-12-10/performance-pr-reconciliation.json",
+    "engineering/agent_edits/2026-12-11/performance-pr-coordination.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "production_changes": [],
+  "reconciliation": {
+    "main_commits_since_previous_base": 82,
+    "open_pr_count": 20,
+    "other_pr_file_inventories_checked": 19,
+    "selected_path_overlap": false,
+    "main_compare_file_count": 263,
+    "prior_blobs": [
+      {
+        "path": "engineering/agent_edits/2026-12-06/workbook-same-open-profile.json",
+        "sha": "24c18d2c92e7f1dc6fd15d9943df09c3d2a5a654"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json",
+        "sha": "ab93dc748ec62232a4d45e285499868c00490ed5"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-08/workbook-publication-handle-probe.json",
+        "sha": "1e4b0fa9dc99065f318c89280e60279151a8316c"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-10/performance-pr-reconciliation.json",
+        "sha": "142a084f8f9dc75e19a7f0b7752cb92382396c0f"
+      }
+    ],
+    "old_pr523_ci": {
+      "passed": 2,
+      "failed": 1,
+      "failed_run": 48577893228,
+      "reason": "test_component_readme_catalog missing sections FVD navigation"
+    },
+    "pr670": {
+      "head": "0c969dc0dd02e3681d039dbf93d635106e195502",
+      "behind": 82,
+      "passed": 2,
+      "failed": 3,
+      "action": "not edited in this bounded iteration"
+    },
+    "pr681": {
+      "head": "be4cdf44611072d52578adaf789a845aa49b062d",
+      "behind": 89,
+      "passed": 5,
+      "action": "not merged; current base and engineering review required"
+    },
+    "pr688": {
+      "state": "MERGED_BY_CONCURRENT_EDITOR",
+      "merge_commit": "4cdbe491023fa63f282b1075465efab69abe87ac"
+    },
+    "concurrent_followup": {
+      "from": "24c0f2757f33560116723dc2f2869fcf7873c653",
+      "to": "4cdbe491023fa63f282b1075465efab69abe87ac",
+      "commits": 4,
+      "merged_pr": 688,
+      "changed_files": 16,
+      "selected_path_overlap": false,
+      "existing_edit_record_index_fields_unchanged": true
+    }
+  },
+  "preflight": {
+    "read_first": [
+      "AGENTS.md",
+      "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md",
+      ".agents/skills/etabs-opensees-read-first/SKILL.md",
+      "engineering/agent_edits/HANDOFF.md",
+      "engineering/rules/CORE_RULES.md",
+      "engineering/rules/ENGINEERING_GATES.md",
+      "engineering/rules/PROVENANCE.md",
+      "engineering/rules/AI_ATTRIBUTION.md",
+      "engineering/migration/README.md",
+      "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+      "LITERATURE/CITATION_AND_PDF_POLICY.md",
+      "docs/source/tools/build_agent_edit_index.py.md"
+    ],
+    "canonical_registry": "engineering/registry/CANONICAL_MODULES.csv",
+    "source_model_identity": "UNAVAILABLE",
+    "physical_supports": 32,
+    "mesh_transfer": 44,
+    "gravity": "100% DL + LL + assigned roof live",
+    "seismic": "NBC 105:2025 Table 5-1 separately",
+    "wall_policy": "reviewed two 12 m X walls",
+    "plugins": "skills listing empty"
+  },
+  "main_ci": {
+    "head": "4cdbe491023fa63f282b1075465efab69abe87ac",
+    "passed": 4,
+    "failed": 0,
+    "pending": 4,
+    "runs": [
+      {
+        "id": 48807223025,
+        "name": "Public model output disclosure boundary",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48807223006,
+        "name": "Headless pytest suite",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 48807223140,
+        "name": "Repository compilation and navigation",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 48807223095,
+        "name": "Integrated tracked-tree, dependency and output review",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 48807223135,
+        "name": "NLTHA Python quality checks",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 48807223139,
+        "name": "Pinned repository source discovery and semantic review queue",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48807223077,
+        "name": "Literature citation provenance audit",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48807223073,
+        "name": "Open PR coordination",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "review": {
+    "semantic_run": 48806097182,
+    "ast_errors": 0,
+    "risk_pattern_queue": 797,
+    "duplicate_blob_groups": 360,
+    "semantic_review": "NOT_VERIFIED",
+    "source_review_attestation_issue_count": 0,
+    "integrated_run": 48806097222,
+    "legacy_ref_baseline_count": 0,
+    "citation_run": 48806097376,
+    "unmatched_dois": 57,
+    "citation_inventory_changed": true,
+    "scientific_placeholder_count_documented": 17,
+    "attestations_changed": false
+  },
+  "benchmark": {
+    "new_experiment": false,
+    "reason": "Current-base PR reconciliation and native solver profile handoff; avoid duplicating current profile and FVD fixes.",
+    "before_median_s": null,
+    "after_median_s": null,
+    "variability": null,
+    "peak_memory": null,
+    "equivalence": "NOT_RUN; no production change",
+    "repo_reported_profile": {
+      "source": "docs/validation/20261211_NLTHA_PER_STEP_SOLVER_COST_PROFILE.md",
+      "scope": "Existing Linux early-step diagnostic; not executed by this agent, not A/B production acceptance.",
+      "real_config_wall_time_s_range": [
+        11.1,
+        11.9
+      ],
+      "iterations": 2,
+      "approx_state_update_residual_share": 0.66,
+      "approx_tangent_share": 0.26,
+      "approx_overhead_share": 0.08,
+      "per_element_type_timing": "not measured"
+    },
+    "restart_report": "docs/validation/20261211_OPENSEES_DATABASE_RESTART_FEASIBILITY.md",
+    "failed_step_report": "docs/validation/20261211_BASELINE_FAILED_STEP_LOCALISATION.md"
+  },
+  "coverage": {
+    "status": "Historical measured evidence retained. Current main CI verified. New operation/native results not measured.",
+    "areas": [
+      {
+        "area": "NLTHA",
+        "owner": "components/nonlinear_time_history/runner_and_gui.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/modules01-26-duration-reconciliation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "Current main solver-cost profile inspected; early baseline YX 11.1–11.9 s/step, approximately 66% element state update/residual; failed-step cause not localized; database restore failed; no new native run"
+      },
+      {
+        "area": "Concrete materials",
+        "owner": "components/sections/concrete_grade.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/concrete-grade-interval.json",
+        "implementation": "PR670_OPEN_NOT_MERGED",
+        "exact_head_ci": "PR670_2_OF_5_PASSED_ON_OLD_BASE",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "Historical Mander synthetic kernel 2.416x; pending current-base reconciliation and imported regression CI; concrete register and generator consulted; no material change"
+      },
+      {
+        "area": "Shear walls",
+        "owner": "components/nonlinear_time_history/wall_boundary_mapping.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/wall-boundary-ordered-sweep.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native FSAM confinement pending"
+      },
+      {
+        "area": "ETABS API/import/export",
+        "owner": "src/etabs_adapter/bridge.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/etabs-native-table-stream-hash.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native COM timing pending"
+      },
+      {
+        "area": "Model assembly",
+        "owner": "components/model/assembly.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-04/original-object-mass-coordinate-reuse.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "PRs 654 and 655 open; no duplicate assembly edits; full assembly profiling pending"
+      },
+      {
+        "area": "Modal",
+        "owner": "components/modal/analysis.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-04/original-object-mass-coordinate-reuse.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "Prior coordinate reuse; native floor mass/inertia and full modal timing pending"
+      },
+      {
+        "area": "Gravity",
+        "owner": "components/gravity/solver_stack.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/modules01-26-six-dof-reconciliation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "prior synthetic median 0.149182 -> 0.118888 ms; same-source six-DOF native pending; newer saved evidence MESH_04 199.862445 kN, MESH_08 200.461753 kN, MESH_16 200.611460 kN max vertical residual reported by separate author; not replayed or matched"
+      },
+      {
+        "area": "ESM/MRSM",
+        "owner": "components/equivalent_static/calculation_and_gui.py; components/response_spectrum/model_analysis.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/mrsm-floor-shear-masses.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "prior operation benchmark only"
+      },
+      {
+        "area": "LTHA",
+        "owner": "24_LINEAR_TIME_HISTORY.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/streamed-history-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "Historical streamed history evidence; full native records pending"
+      },
+      {
+        "area": "FVD/BRB",
+        "owner": "11_NATIVE_DEVICE_BENCHMARK.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-04/maxwell-integrate-exact.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "Canonical GRAVITY_M_S2 import/use, required REF tags and sections navigation now present on main; PR 681 remains stale; inactive candidate and source transfer gates retained"
+      },
+      {
+        "area": "Excel",
+        "owner": "components/inputs/etabs_excel_selection.py; components/inputs/etabs_table_bundle.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json",
+        "implementation": "CURRENT_OWNER_BLOB_UNCHANGED; CURSOR_CANDIDATE_REJECTED",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "same-open prior checkpoint preserved; cursor reuse rejected; full schema/import not profiled"
+      },
+      {
+        "area": "GUI",
+        "owner": "01_MAIN_GUI.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/grouped-history-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "PR 365 merged; real Windows responsiveness pending"
+      },
+      {
+        "area": "Results/reporting",
+        "owner": "components/gravity/workbook_publishing.py; 14_COMPONENT_RESULTS.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/module14-package-followup.json",
+        "implementation": "CURRENT_PUBLISHER_RETAINED; NO_PRODUCTION_EDIT",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "300.822 -> 306.933 ms; peak +2580 B; candidate rejected. Stage38 streamed digests already implemented separately."
+      },
+      {
+        "area": "Validation",
+        "owner": "components/validation/etabs_beam_force_shards.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/beam-audit-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native force parity pending"
+      },
+      {
+        "area": "Shared services",
+        "owner": "components/shared/response_recorders.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/recorder-field-union.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "PRIOR_MAIN_8_OF_8_PASSED; LATEST_MAIN_STATUS_RECORDED_SEPARATELY; CANDIDATE_NOT_TESTED",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "this rejected recorder closure probe; keep current source"
+      }
+    ]
+  },
+  "index_verification": {
+    "generator": "tools/build_agent_edit_index.py",
+    "base_rows": 669,
+    "proposed_rows": 674,
+    "method": "Connector-side equivalent deterministic CSV/Markdown generation from committed base index plus exact added JSON records; base CSV and Markdown both round-trip byte-for-byte; actual Python generator test required in fresh CI.",
+    "local_python_generator": "NOT_RUN; GitHub DNS inaccessible from container",
+    "concurrent_base_check": "Four new main commits merged PR 688; changed existing indexed Markdown record but its parsed Date/Editor/Model/Title/Path remained identical; base index blobs unchanged; candidate index output retained."
+  },
+  "tests": {
+    "current_main": "Prior exact main 24c0f275 8/8 push workflows passed; newer main 4cdbe491 CI checked separately; see main_ci",
+    "new_branch": "PENDING exact-head CI including tests.test_agent_coordination; no local checkout"
+  },
+  "native": "NOT_VERIFIED; Windows ETABS/OpenSees runtime and EDB/workbook unavailable; no full-duration histories executed here",
+  "next": "Verify #523 exact-head CI and current base, including generated indexes; then reconcile #670 separately, coordinate #681 and #654/#655. For NLTHA use current element-state-update cost evidence and compare per-element force/deformation diagnostics at stalled step; do not change solver algorithm/tolerance, model, or restart material history.",
+  "main_ci_prior_snapshot": {
+    "head": "24c0f2757f33560116723dc2f2869fcf7873c653",
+    "passed": 8,
+    "failed": 0,
+    "run_ids": [
+      48806097171,
+      48806097319,
+      48806097182,
+      48806097376,
+      48806097200,
+      48806097205,
+      48806097222,
+      48806097220
+    ]
+  }
+}

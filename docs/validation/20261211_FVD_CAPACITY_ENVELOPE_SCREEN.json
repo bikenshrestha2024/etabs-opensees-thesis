@@ -1,0 +1,605 @@
+{
+ "scope": "literature envelope screen, not a qualification",
+ "rows": [
+  {
+   "device": "FRAME:1370",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00018519324533288552,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1371",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00014331236040786906,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1372",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00012567275205827564,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1373",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00015284736822140268,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1378",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00015241460910043892,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1379",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00012488364818348248,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1380",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00014461405583277107,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1381",
+   "Cd_kN_s_m": 734888.6650584039,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 14697.773301168078,
+     "catalogue_750kN_devices_in_parallel": 20
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 36744.43325292019,
+     "catalogue_750kN_devices_in_parallel": 49
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 73488.86650584039,
+     "catalogue_750kN_devices_in_parallel": 98
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 146977.73301168077,
+     "catalogue_750kN_devices_in_parallel": 196
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.0001860052582199858,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1384",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.000156987356642366,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1385",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00011679118883947706,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1386",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 8.75844635912629e-05,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1387",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00010077163266988497,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1388",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 9.848649003569161e-05,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1389",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 8.6799083655259e-05,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1390",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00012052236514527564,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1391",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.0001597428167718164,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1420",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00012739256422247754,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1421",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 9.80972016665261e-05,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1422",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00010215686056573581,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  },
+  {
+   "device": "FRAME:1423",
+   "Cd_kN_s_m": 658870.2046643497,
+   "envelope": [
+    {
+     "velocity_m_s": 0.02,
+     "force_kN": 13177.404093286994,
+     "catalogue_750kN_devices_in_parallel": 18
+    },
+    {
+     "velocity_m_s": 0.05,
+     "force_kN": 32943.51023321749,
+     "catalogue_750kN_devices_in_parallel": 44
+    },
+    {
+     "velocity_m_s": 0.1,
+     "force_kN": 65887.02046643497,
+     "catalogue_750kN_devices_in_parallel": 88
+    },
+    {
+     "velocity_m_s": 0.2,
+     "force_kN": 131774.04093286995,
+     "catalogue_750kN_devices_in_parallel": 176
+    }
+   ],
+   "stroke_check": "WITHIN_CATALOGUE_STROKE",
+   "peak_disp_m_in_run": 0.00013037694065277543,
+   "temperature_effect": "MISSING_NO_SOURCE_IN_REPO",
+   "fatigue_wear_life": "MISSING_NO_SOURCE_IN_REPO"
+  }
+ ]
+}

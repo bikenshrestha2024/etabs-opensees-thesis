@@ -39,3 +39,7 @@ Only an actual solver run with calibrated inputs and preserved logs can advance 
 ## Integrated register (2026-12-02)
 
 The 12-step verification and validation register, with per-step tests, clauses, literature, open items and recorded test runs, is [validation/20261202_NLTHA_VV_REGISTER.md](validation/20261202_NLTHA_VV_REGISTER.md). It extends this guide and the hand-written gap register; it does not replace them.
+
+## Status update (2026-12-10)
+
+One-page hub: [00_NLTHA_WORKFLOW_HUB.md](00_NLTHA_WORKFLOW_HUB.md). See [validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md](validation/20261210_NLTHA_COMPLETION_WORKFLOW_STATUS.md) for the current stage table and run order.

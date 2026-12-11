@@ -1,0 +1,675 @@
+Date,Editor,Model,Title,Path
+2026-11-10,OpenAI Codex desktop,UNKNOWN,excel-launcher-main-publication,engineering/agent_edits/2026-11-10/excel-launcher-main-publication.json
+2026-11-10,OpenAI Codex desktop,UNKNOWN,primary-gravity-seismic-inputs,engineering/agent_edits/2026-11-10/primary-gravity-seismic-inputs.json
+2026-11-12,ChatGPT / GPT-6 via authenticated GitHub integration,UNKNOWN,Agent change provenance — 2026-11-12 implementation audit,engineering/agent_edits/20261112_CHATGPT_IMPLEMENTATION_AUDIT.md
+2026-11-12,ChatGPT (GPT-6) through authenticated GitHub connector,UNKNOWN,2026-11-12 — Knowledge architecture and responsive readiness GUI,engineering/agent_edits/20261112_CHATGPT_KNOWLEDGE_UI.md
+2026-11-12,ChatGPT (OpenAI GPT-6) through GitHub connector,UNKNOWN,Agent edit provenance — 2026-11-12,engineering/agent_edits/20261112_CHATGPT_READINESS_REVIEW.md
+2026-11-12,ChatGPT / GPT-6 via authenticated GitHub integration,UNKNOWN,2026-11-12 gravity GUI and load-path forensic audit,engineering/agent_edits/20261112_GRAVITY_GUI_EVIDENCE_REVIEW.md
+2026-11-12,ChatGPT/GPT-6 via authenticated GitHub connector,UNKNOWN,2026-11-12 — NBC load case purpose and profile audit,engineering/agent_edits/20261112_NBC_SEISMIC_GRAVITY_PURPOSE.md
+2026-11-12,ChatGPT,UNKNOWN,Numbered thesis review gateway — 2026-11-12,engineering/agent_edits/20261112_NUMBERED_REVIEW_GATEWAY.md
+2026-11-13,ChatGPT,UNKNOWN,2026-11-13 — Source-version gate and coordinated thesis runbook,engineering/agent_edits/20261113_IS16700_AMENDMENT_AND_COORDINATED_RUNBOOK.md
+2026-11-13,UNKNOWN,UNKNOWN,2026-11-13 main GUI workflow navigation,engineering/agent_edits/20261113_main_launcher_workflow_navigation.md
+2026-11-15,ChatGPT GPT-6 GitHub connector and local Python AST inspection,UNKNOWN,Freeze reviewed mesh and gravity numerical gates and current full-tree source review counts,engineering/agent_edits/2026-11-15/active-source-semantic-ci-accepted.json
+2026-11-15,"ChatGPT GPT-6 GitHub connector, local Python source analysis",UNKNOWN,active-source-semantic-contracts,engineering/agent_edits/2026-11-15/active-source-semantic-contracts.json
+2026-11-15,ChatGPT GPT-6 using GitHub connector,UNKNOWN,Safe root file reduction; relocate seven historical research notes without modifying original blobs,engineering/agent_edits/2026-11-15/archive-seven-historical-research-notes.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,"Archive three unconsumed historical release/engineering notes, fix README newline formatting",engineering/agent_edits/2026-11-15/archive-three-release-design-notes.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Consolidated tracked-file classification and gravity 76/97 sensitivity comparison fail-closed evidence checks,engineering/agent_edits/2026-11-15/coverage-gravity-reaction-review.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,dual-gravity-source-only-fixture-ci,engineering/agent_edits/2026-11-15/dual-gravity-source-only-fixture-ci.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Source-root compatibility across exec-loaded historical facades; full tree facade contract register,engineering/agent_edits/2026-11-15/exec-facade-source-root-semantic-review.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Six additional confirmed facade-sensitive project root lookups in existing active model/input/modal/GUI modules,engineering/agent_edits/2026-11-15/extended-exec-facade-semantic-review.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,Existing ETABS categorized export mirror: fail-closed whole-batch preflight; selected-root symlink rejection; tests and source guide,engineering/agent_edits/2026-11-15/fail-closed-export-mirror-preflight.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,Close CI-evidence status in consolidated gravity and tracked index review ledger,engineering/agent_edits/2026-11-15/gravity-coverage-ci-verified.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,integrated-audit-output-layout,engineering/agent_edits/2026-11-15/integrated-audit-output-layout.json
+2026-11-15,ChatGPT GPT-6 through GitHub connector,UNKNOWN,Coordinated active benchmark contract and full tracked Git-index archive provenance checks,engineering/agent_edits/2026-11-15/integrated-benchmark-and-archive-provenance.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,Freeze observed GitHub Actions acceptance status of integrated audit and update consolidated defect ledger,engineering/agent_edits/2026-11-15/integrated-ci-evidence-v31.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Freeze CI-verified static repository and benchmark gates; add root audit navigation,engineering/agent_edits/2026-11-15/integrated-followup-ci-evidence.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,integrated-repository-audit-v31,engineering/agent_edits/2026-11-15/integrated-repository-audit-v31.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,integrated-review-followup-v31,engineering/agent_edits/2026-11-15/integrated-review-followup-v31.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,Fix legacy-analysis output folder auditor following symlinked result tree,engineering/agent_edits/2026-11-15/legacy-results-symlink-audit.json
+2026-11-15,ChatGPT GPT-6 via GitHub connector,UNKNOWN,Read-only analysis case manifest inspection refuses symlinked parent stages before path resolution,engineering/agent_edits/2026-11-15/manifest-symlink-ancestry-review.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Coordinated provenance and output-path hardening for 4/8/16 mesh staging and disk audit,engineering/agent_edits/2026-11-15/mesh-source-identity-and-output-audit.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Output forensic snapshot preflight and source SHA consistency,engineering/agent_edits/2026-11-15/organized-results-source-hash-preflight.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,output-integrity-ci-accepted,engineering/agent_edits/2026-11-15/output-integrity-ci-accepted.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,Active repository function-level semantic review queue and gravity registry immutable saved-result identity,engineering/agent_edits/2026-11-15/semantic-unit-coverage-gravity-integrity.json
+2026-11-15,ChatGPT GPT-6 GitHub connector,UNKNOWN,"Correct stage index output navigation handling of linked root, linked legacy results and unsafe linked ESM latest pointer",engineering/agent_edits/2026-11-15/stage-index-linked-pointers-review.json
+2026-11-15,ChatGPT GPT-6 (GitHub connector),UNKNOWN,Stage output migration auditor reports symlinked canonical input folders and manifest files rather than silently omitting them,engineering/agent_edits/2026-11-15/stage-migration-linked-evidence-audit.json
+2026-11-15,ChatGPT (OpenAI); model family GPT-6,UNKNOWN,V24 editor provenance,engineering/agent_edits/20261115_CHATGPT_V24_SOURCE_GATES.md
+2026-11-15,"ChatGPT/OpenAI GPT-6, connected GitHub repository API. No native ETABS/Windows desktop/OpenSees runtime was used",UNKNOWN,V25 source editor attribution,engineering/agent_edits/20261115_CHATGPT_V25_REVIEW.md
+2026-11-15,"ChatGPT / OpenAI GPT-6 using connected GitHub source fetch/update API and GitHub Actions; no local Windows ETABS v23, OpenSeesPy/XARA native",UNKNOWN,Editor attribution — V26 failure-state evidence,engineering/agent_edits/20261115_CHATGPT_V26_SOURCE_AUDIT.md
+2026-11-15,ChatGPT (OpenAI GPT-6); tools: connected GitHub content API and GitHub Actions status inspection. Changes: `components/inputs/output_contrac,UNKNOWN,V27 editor attribution,engineering/agent_edits/20261115_CHATGPT_V27_OUTPUT_CONTRACT.md
+2026-11-15,ChatGPT,UNKNOWN,V28 edit attribution,engineering/agent_edits/20261115_CHATGPT_V28_SAVED_DRIFT_GATES.md
+2026-11-15,ChatGPT,UNKNOWN,V29 source edit attribution,engineering/agent_edits/20261115_CHATGPT_V29_SOURCE_IDENTITY_AND_V135.md
+2026-11-15,ChatGPT GPT-6 using connected GitHub source API and GitHub Actions status,UNKNOWN,V30 edit attribution,engineering/agent_edits/20261115_CHATGPT_V30_NUMERICAL_GATES.md
+2026-11-15,"GPT-6, GitHub connector, public code only. User source attachments inspected locally and omitted from commits",UNKNOWN,2026-11-15 agent record — area output explorer and ETABS brace release diagnostics,engineering/agent_edits/20261115_area_brace_diagnostic_review.md
+2026-11-15,"ChatGPT GPT-6 via connected GitHub, 2026-11-15",UNKNOWN,"Agent source edit — export organization, thesis member roles, workflow discovery",engineering/agent_edits/20261115_export_classification_workflow_evidence.md
+2026-11-15,ChatGPT (OpenAI GPT-6),UNKNOWN,Agent change record — 2026-11-15,engineering/agent_edits/20261115_gravity_equilibrium_report_integrity.md
+2026-11-15,UNKNOWN,UNKNOWN,20261115_gravity_full_source_reaction_evidence,engineering/agent_edits/20261115_gravity_full_source_reaction_evidence.json
+2026-11-15,ChatGPT / GPT-6 (tool access via connected GitHub),UNKNOWN,Agent source change record,engineering/agent_edits/20261115_gravity_loadpath_tag_integrity.md
+2026-11-15,"ChatGPT (GPT-6), GitHub connector",UNKNOWN,Agent record — integrated import graph,engineering/agent_edits/20261115_integrated_import_graph_from_import.md
+2026-11-15,ChatGPT / GPT-6; connected GitHub source and CI artifacts,UNKNOWN,2026-11-15 agent change record — modal count semantics,engineering/agent_edits/20261115_modal_count_numeric_preflight.md
+2026-11-15,UNKNOWN,UNKNOWN,20261115_provisional_hinged_outrigger_assumption,engineering/agent_edits/20261115_provisional_hinged_outrigger_assumption.json
+2026-11-15,UNKNOWN,UNKNOWN,Agent edit — unified 3D member-prefix filter (15 November 2026),engineering/agent_edits/20261115_unified_3d_member_prefix_selector.md
+2026-11-15,UNKNOWN,UNKNOWN,Agent edit — V135 run-owned report tables,engineering/agent_edits/20261115_v135_current_run_output_evidence.md
+2026-11-16,Codex,UNKNOWN,Repository audit and regression fixes,engineering/agent_edits/20261116_integrated_review_checkpoint.md
+2026-11-16,CLAUDE,UNKNOWN,Matt Pocock engineering skills setup,engineering/agent_edits/20261116_matt_pocock_skills_setup.md
+2026-11-16,OpenAI Codex desktop. Exact model identifier: UNKNOWN,UNKNOWN,Thesis repository maintenance audit,engineering/agent_edits/20261116_repository_maintenance_audit.md
+2026-11-17,OpenAI Codex desktop,GPT-6,Correct completed elastic brace messages and quadratic slab Excel node-path paging; forward assembly progress,engineering/agent_edits/2026-11-17/brace-status-mesh-export-performance.json
+2026-11-18,Codex,UNKNOWN,Gravity support comparison workbook export,engineering/agent_edits/20261118_gravity_comparison_excel.md
+2026-11-18,Codex,UNKNOWN,Soil C recorded-history completion audit,engineering/agent_edits/20261118_soil_c_recorded_history.md
+2026-11-20,Claude,UNKNOWN,ETABS ingestion hardening (Task 3),engineering/agent_edits/20261120_etabs_ingest_guards.md
+2026-11-20,Claude,UNKNOWN,Headless pytest configuration and CI job (follow-up Task 3),engineering/agent_edits/20261120_headless_pytest_ci.md
+2026-11-20,Claude,UNKNOWN,Literature-to-code map and damped-outrigger gap register (follow-up Task 4),engineering/agent_edits/20261120_literature_code_map.md
+2026-11-20,"Codex. Base: `5cfc420` (GitHub main, PR #124)",UNKNOWN,Native MRSM results and nonlinear readiness,engineering/agent_edits/20261120_native_mrsm_nltha_readiness.md
+2026-11-20,Claude,UNKNOWN,NLTHA approval binding and stale runtime-copy guard (follow-up Tasks 1 and 2),engineering/agent_edits/20261120_nltha_binding_runtime_guard.md
+2026-11-20,Claude,UNKNOWN,NLTHA readiness diagnosis and bound draft (Tasks 1 and 2),engineering/agent_edits/20261120_nltha_readiness_gate.md
+2026-11-21,Claude Code. Model label: UNKNOWN (not recorded),UNKNOWN,"Fix wave: failed-case accounting in run-log analyser, doc accuracy (2026-11-21)",engineering/agent_edits/20261121_fix_wave_failed_case_accounting.md
+2026-11-21,UNKNOWN,UNKNOWN (not available to the agent),"2026-11-21 slice: gate parameters, run-log analysis, output-folder standard",engineering/agent_edits/20261121_gate_parameters_and_run_analysis.md
+2026-11-21,Claude,UNKNOWN,Gate raises on unreviewed nonlinear parameters for approved manifests,engineering/agent_edits/20261121_gate_parameters_not_reviewed.md
+2026-11-21,"Claude Code (model label UNKNOWN). Branch `feat/gravity-reaction-rayleigh-review`, created from `feat/nbc105-clauses-1-3-annexc` at 99d3cfa.",UNKNOWN,Gravity support-reaction distribution and Rayleigh period review,engineering/agent_edits/20261121_gravity_reaction_rayleigh_review.md
+2026-11-21,Claude,UNKNOWN,NBC 105:2025 clause 5 period module and call-site routing,engineering/agent_edits/20261121_nbc105_clause5.md
+2026-11-21,Claude,UNKNOWN,"NBC 105:2025 clauses 1-3, Annex C and g = 9.81",engineering/agent_edits/20261121_nbc105_clauses_1_3_annexc.md
+2026-11-21,Claude,UNKNOWN,NBC 105:2025 normative-unit register,engineering/agent_edits/20261121_nbc105_normative_register.md
+2026-11-21,Claude,UNKNOWN,"NBC 105:2025 package, clause 4 audit and project declarations",engineering/agent_edits/20261121_nbc105_package_clause4.md
+2026-11-21,Claude,UNKNOWN,Uniform output-folder standard and read-only layout audit,engineering/agent_edits/20261121_output_layout_audit.md
+2026-11-21,Claude Code (model label UNKNOWN). Branch `feat/joint-reaction-rayleigh-fix`. It was created from `feat/wall-mesh-refinement-option` (4cbc8e,UNKNOWN,"Opt-in ETABS rigid end zones, ETABS comparison preset and solved reaction ablation",engineering/agent_edits/20261121_rigid_end_zones_comparison_preset.md
+2026-11-21,Claude,UNKNOWN,Run-log analyser and V115 preliminary LTHA findings,engineering/agent_edits/20261121_run_log_analyser.md
+2026-11-21,"Claude Code (model label UNKNOWN). Branch `feat/joint-reaction-rayleigh-fix`, on top of 3c63a30. Not pushed",UNKNOWN,Selectable storey seismic-weight convention and solved Rayleigh/eigen switches,engineering/agent_edits/20261121_storey_mass_convention_rayleigh_switches.md
+2026-11-21,"Claude Code (model label UNKNOWN). Branch `feat/wall-mesh-refinement-option`, from `feat/gravity-reaction-rayleigh-review` at 1d76ce0. Not p",UNKNOWN,Opt-in wall mesh limit and shell mesh-quality audit,engineering/agent_edits/20261121_wall_mesh_refinement_option.md
+2026-11-22,ChatGPT,UNKNOWN,Agent change log — PEER 2015/12 direct literature input,engineering/agent_edits/20261122_DIRECT_PEER_SOURCE_ADOPTION.md
+2026-11-22,OpenAI GPT-6 via connected GitHub app,UNKNOWN,"2026-11-22 — modal source mass, NLTHA readiness UX and output scope",engineering/agent_edits/20261122_MODAL_MASS_NLTHA_READINESS_UX.md
+2026-11-22,ChatGPT,UNKNOWN,2026-11-22 — Priority P0: exactly one complete existing-building NLTHA case,engineering/agent_edits/20261122_NLTHA_ONE_COMPLETE_RUN_EVIDENCE_GATE.md
+2026-11-22,ChatGPT,UNKNOWN,2026-11-22 — NLTHA source-mapped acceptance and reference-framework integration record,engineering/agent_edits/20261122_NLTHA_REFERENCE_ACCEPTANCE_TRACE.md
+2026-11-22,ChatGPT GPT-6 via installed GitHub connector,UNKNOWN,2026-11-22 — Stage38 triple-pass engineering integration,engineering/agent_edits/20261122_NLTHA_TRIPLE_PASS_INTEGRATION.md
+2026-11-23,ChatGPT,UNKNOWN,2026-11-23 — all-module ETABS → OpenSees handoff audit and runner SHA gate,engineering/agent_edits/20261123_CROSS_MODULE_HANDOFF_REVIEW.md
+2026-11-23,"ChatGPT GPT-6, using connected GitHub repository actions",UNKNOWN,2026-11-23 — ESM split-output evidence discovery,engineering/agent_edits/20261123_ESM_CANONICAL_LEGACY_GITHUB_CONNECTOR.md
+2026-11-23,OpenAI ChatGPT GPT-6 using connected GitHub and installed Superpowers skill guidance. Actual model user: not inferred from Git commit metada,UNKNOWN,2026-11-23 — actual OpenSees solver support reaction tag integration,engineering/agent_edits/20261123_MRSM_NLTHA_ACTUAL_SUPPORT_REACTION_RECORDER.md
+2026-11-23,ChatGPT GPT-6 through connected GitHub and Superpowers installed skill guidance; not ETABS/OpenSees native solver,UNKNOWN,2026-11-23 — MRSM source-verified reopen / shared ledger provenance,engineering/agent_edits/20261123_MRSM_REOPEN_PROVENANCE.md
+2026-11-23,"ChatGPT GPT-6 using the connected GitHub plugin and Superpowers planning, debugging, TDD and verification skills. No Codex/Claude/ETABS Wind",UNKNOWN,2026-11-23 — NLTHA dashboard/current-run binding consistency,engineering/agent_edits/20261123_NLTHA_DASHBOARD_SOURCE_BINDING.md
+2026-11-23,ChatGPT,UNKNOWN,Agent edit and source handoff — 23 November 2026,engineering/agent_edits/20261123_POSTCONVERSION_ID_WORKFLOW_HANDOFF.md
+2026-11-23,ChatGPT via GitHub connector (current conversation),UNKNOWN,2026-11-23 initial signed P-Delta provenance and support-selection correction,engineering/agent_edits/20261123_initial_pdelta_support_profile_audit.md
+2026-11-24,"ChatGPT via GitHub connector. Base c20bbb62b712ceb42682762571d3d61f9dc89813. Headless pytest reported 1902 passed, 2 failed, 5 skipped. Fail",UNKNOWN,NLTHA integration CI follow-up,engineering/agent_edits/20261124_NLTHA_CATALOG_CI_FOLLOWUP.md
+2026-11-24,ChatGPT via GitHub. Base main 0f56ce28b2afd0c177aca4440e2d3570e24a4694; test-only commit 9a773a911b862b1b576184158c3ee3cb7d6fd5e9. Read-firs,UNKNOWN,Full-domain transient retry guard and import status clarification,engineering/agent_edits/20261124_NLTHA_GLOBAL_RETRY_GUARD.md
+2026-11-24,UNKNOWN,UNKNOWN,NLTHA recovery correction — 2026-11-24,engineering/agent_edits/20261124_NLTHA_RECOVERY_AND_PARTIAL_HISTORY.md
+2026-11-24,ChatGPT via connected GitHub plugin,UNKNOWN,2026-11-24 — Area V116 missing instantiation evidence guidance,engineering/agent_edits/20261124_area_instantiation_evidence_guidance.md
+2026-11-24,ChatGPT via installed GitHub connector,UNKNOWN,2026-11-24 compact manifested run-output edit,engineering/agent_edits/20261124_compact_manifested_run_output_review.md
+2026-11-24,ChatGPT via connected GitHub plugin,UNKNOWN,2026-11-24 — cross-module output stage call-review extension,engineering/agent_edits/20261124_cross_stage_writer_api_inventory.md
+2026-11-24,ChatGPT via connected GitHub connector,UNKNOWN,V126 mapping tree and 3D source preview: 2026-11-24,engineering/agent_edits/20261124_mapping_browser_partial_tree_root_cause.md
+2026-11-24,ChatGPT,UNKNOWN,2026-11-24 — Modal and time-history script fingerprint integration,engineering/agent_edits/20261124_modal_script_sha_output.md
+2026-11-24,"Claude Code (claude.ai session), model Claude Sonnet 5.5 (self-reported, not forensic proof)",UNKNOWN,2026-11-24 — NBC 105:2025 printed-source verifier,engineering/agent_edits/20261124_nbc105_source_pdf_verifier.md
+2026-11-24,"Claude Code (claude.ai session), model Claude Sonnet 5.5 (self-reported, not forensic proof)",UNKNOWN,2026-11-24 — ref-tag baseline shrink for `snapshot_failed_step`,engineering/agent_edits/20261124_ref_tag_baseline_snapshot_failed_step.md
+2026-11-24,"Claude Code (claude.ai session), model Claude Sonnet 5.5 (self-reported, not forensic proof)",UNKNOWN,2026-11-24 — opt-in final relaxed tolerance + failure-report print safety,engineering/agent_edits/20261124_relaxed_final_tolerance_and_safe_failure_print.md
+2026-11-25,Codex,UNKNOWN,Bind exploratory tolerance to each batch job,engineering/agent_edits/20261125_BATCH_NLTHA_CONVERGENCE.md
+2026-11-25,ChatGPT via GitHub connector. Base main 56f45472efb77a23a1f8ec88310c28eb8dbdfb98. Remote identical to previous review; ten baseline CI workf,UNKNOWN,User-directed exploratory tolerance default,engineering/agent_edits/20261125_DEFAULT_EXPLORATORY_TOLERANCE.md
+2026-11-25,Codex,UNKNOWN,"Gravity, Linear, and Nonlinear case evidence",engineering/agent_edits/20261125_GRAVITY_LINEAR_EVIDENCE.md
+2026-11-25,Codex,UNKNOWN,Gravity and NBC workspace and saved evidence,engineering/agent_edits/20261125_GRAVITY_NBC_WORKSPACE.md
+2026-11-25,Codex,UNKNOWN,Import and Model evidence handoff,engineering/agent_edits/20261125_IMPORT_MODEL_EVIDENCE.md
+2026-11-25,ChatGPT via GitHub connector. Baseline main 9493fa705edc7b0a1327f8ca4afc27ea086d0253; five commits since d672d1cb8246b4503f699dfaba8bb5a1083,UNKNOWN,Post-Claude NLTHA integration review — 2026-11-25,engineering/agent_edits/20261125_POST_CLAUDE_NLTHA_INTEGRATION.md
+2026-11-25,Codex,UNKNOWN,Apply a shared convergence default to building NLTHA,engineering/agent_edits/20261125_SHARED_NLTHA_TOLERANCE.md
+2026-11-25,ChatGPT via GitHub connector. Base: 35479e0ec0ac6901b6afecc151712d34400209f4,UNKNOWN,Stage 3–5 navigation and manifest handoff,engineering/agent_edits/20261125_STAGE_345_ELASTIC_NAVIGATION.md
+2026-11-25,UNKNOWN,"UNKNOWN (Claude Sonnet 5.5 per session header, not verifiable)",2026-11-25 NLTHA literature note and clear-beam trial,engineering/agent_edits/20261125_nltha_literature_note_and_clearbeam_trial.md
+2026-11-26,ChatGPT,UNKNOWN,01.py launch and selected case boundary,engineering/agent_edits/20261126_01_LAUNCHER_CASE_BOUNDARY.md
+2026-11-26,ChatGPT using GitHub connector. Base: 0b6391fd811f33afedd5b9616cbcf0a9d1d99a88,UNKNOWN,All-module inventory and navigation,engineering/agent_edits/20261126_ALL_MODULE_FILE_INVENTORY.md
+2026-11-26,ChatGPT,UNKNOWN,All-module embedded evidence audit,engineering/agent_edits/20261126_EMBEDDED_EVIDENCE_FORMULA_CACHE_AUDIT.md
+2026-11-26,UNKNOWN,UNKNOWN,Gravity workbook and archive identity,engineering/agent_edits/20261126_GRAVITY_EVIDENCE_ARCHIVE_IDENTITY.md
+2026-11-26,UNKNOWN,UNKNOWN,Gravity solver-to-index input provenance,engineering/agent_edits/20261126_GRAVITY_SOLVER_INPUT_PROVENANCE.md
+2026-11-26,ChatGPT,UNKNOWN,History reference reset,engineering/agent_edits/20261126_HISTORY_REFERENCE_RESET.md
+2026-11-26,ChatGPT,UNKNOWN,Manifest role handoff,engineering/agent_edits/20261126_MANIFEST_ROLE_HANDOFF.md
+2026-11-26,UNKNOWN,UNKNOWN,Saved MRSM report identity,engineering/agent_edits/20261126_MRSM_REPORT_STATE_IDENTITY.md
+2026-11-26,UNKNOWN,UNKNOWN (not recorded). Engineering validation: unit tests only; real OpenSeesPy 3.8 Linux gravity/eigen runs for the cited ablation JSON fi,"Integration of gravity/Rayleigh review, wall-mesh option and NBC 105 normative register into main",engineering/agent_edits/20261126_integration_to_main.md
+2026-11-26,Claude,UNKNOWN,NBC 105:2025 owner rulings follow-up (2026-11-26),engineering/agent_edits/20261126_nbc105_owner_rulings.md
+2026-11-27,OpenAI ChatGPT,GPT-6.2,Extend existing native gravity evidence export; no physics changes,engineering/agent_edits/2026-11-27/native-analytical-mesh.json
+2026-11-27,"OpenAI ChatGPT (GPT-6.2). Base: b02d0d71a3d3eb6a74d5d9c8a5569dc99f736bf6. Read-first contract, canonical input owner, source guide, existing",UNKNOWN,Actual split-workbook inspection and gravity picker gate — 2026-11-27,engineering/agent_edits/20261127_ACTUAL_SPLIT_WORKBOOK_AUDIT.md
+2026-11-27,"OpenAI ChatGPT (GPT-6.2). Base: `7401aebc8fa7ed9579910d0b5e55b93445105a86`, main",UNKNOWN,First-lot ETABS reference import,engineering/agent_edits/20261127_FIRST_LOT_REFERENCE.md
+2026-11-27,OpenAI ChatGPT (GPT-6.2). Base 62228b72b124d105f8cfe6170d2c7cc9bcd9a9ac. Prior FIRST LOT,UNKNOWN,First- and second-lot ETABS reference integration,engineering/agent_edits/20261127_FIRST_SECOND_LOT_REFERENCE.md
+2026-11-27,OpenAI ChatGPT (GPT-6.2). Base commit `3ea8b60b53f4af9e3ab30127aed5fea3e6277ddc`,UNKNOWN,Four-lot ETABS reference import,engineering/agent_edits/20261127_FOUR_LOT_REFERENCE.md
+2026-11-27,OpenAI ChatGPT (GPT-6.2); main baseline 7fc8359139d5c7ccb21c48bf095aa3b3d7d9afeb. Existing mandatory read-first physical and load-purpose ru,UNKNOWN,Seven engineering acceptance gates — follow-up (2026-11-27),engineering/agent_edits/20261127_SEVEN_GATE_FOLLOWUP.md
+2026-11-27,"OpenAI ChatGPT (GPT-6.2). Base cc024bd341b3ad3311b0d07e7e718b5c31194a05. Read-first project contract and existing offline reaction reader, s",UNKNOWN,Third-lot actual workbook review — 2026-11-27,engineering/agent_edits/20261127_THIRD_LOT_ACTUAL_WORKBOOK_AUDIT.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,"Beam-force shard audit, 2026-11-28",engineering/agent_edits/20261128_BEAM_FORCE_SHARDS_AUDIT.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,"Lot-wise analysis Excel picker, 2026-11-28",engineering/agent_edits/20261128_LOT_WISE_ANALYSIS_PICKER.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,"NBC clause calculator: prefill, stale-result fix, hints (2026-11-28)",engineering/agent_edits/20261128_NBC_CLAUSE_DIALOG_PREFILL.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,NBC project site file (2026-11-28),engineering/agent_edits/20261128_NBC_PROJECT_SITE_FILE.md
+2026-11-28,Claude,UNKNOWN,Readiness window: apply PEER research material in place (2026-11-28),engineering/agent_edits/20261128_NLTHA_PEER_APPLY_BUTTON.md
+2026-11-28,Claude,UNKNOWN,NLTHA readiness: auto-create unapproved draft on Run (2026-11-28),engineering/agent_edits/20261128_NLTHA_READINESS_AUTO_DRAFT.md
+2026-11-28,Claude,UNKNOWN,NLTHA readiness reference map (2026-11-28),engineering/agent_edits/20261128_NLTHA_REFERENCE_MAP.md
+2026-11-28,Claude,UNKNOWN,Readiness window layout (2026-11-28),engineering/agent_edits/20261128_READINESS_WINDOW_LAYOUT.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5, session recorded in commit trailer). Base/head SHA: see the commit. Branch: main (requested expli",UNKNOWN,"Six-lot ETABS consistency audit, 2026-11-28",engineering/agent_edits/20261128_SIX_LOT_CONSISTENCY_AUDIT.md
+2026-11-28,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,"V125 assembly-warning disposition register, 2026-11-28",engineering/agent_edits/20261128_V125_WARNING_DISPOSITION.md
+2026-11-29,ChatGPT,GPT-6.2,BRB component boundary and pinned inventory,engineering/agent_edits/2026-11-29/brb-driver-boundaries.json
+2026-11-29,ChatGPT,GPT-6.2,"Combined integration candidate for PRs 277, 278 and 279",engineering/agent_edits/2026-11-29/integrate-nltha-component-boundaries.json
+2026-11-29,OpenAI Codex desktop,UNKNOWN,"Source-bound native ETABS mesh, scoped raw tables and result-independent workbench evidence",engineering/agent_edits/2026-11-29/native-gravity-readiness-replay.json
+2026-11-29,ChatGPT,GPT-6.2,Consolidate standalone NLTHA launcher selection and fix frame/Toplevel close binding,engineering/agent_edits/2026-11-29/nltha-launcher-selection.json
+2026-11-29,ChatGPT,GPT-6.2,EXTEND existing canonical digest consolidation #282; preserve green integration PR #280 by using a stacked review branch,engineering/agent_edits/2026-11-29/nltha-shared-source-digest.json
+2026-11-29,ChatGPT,GPT-6.2,Reject preexisting selected staging destination symlinks,engineering/agent_edits/2026-11-29/nltha-staging-link-isolation.json
+2026-11-29,ChatGPT,GPT-6.2,Reject exploratory discovery-only evidence hint in readiness GUI validation,engineering/agent_edits/2026-11-29/readiness-evidence-hint.json
+2026-11-29,OpenAI ChatGPT,UNKNOWN,EXTEND existing Stage 36 read-only matrix audit,engineering/agent_edits/2026-11-29/soil-c-matrix-identity.json
+2026-11-29,ChatGPT,GPT-6.2,Restrict Stage 36 duplicate detection to registered waveform hashes; stream SHA256 calculation; preserve cumulative review checkpoint,engineering/agent_edits/2026-11-29/soil-c-source-discovery.json
+2026-11-29,ChatGPT,GPT-6.2,Require same complete source/requested/achieved physical duration before coarse/fine NLTHA convergence comparison,engineering/agent_edits/2026-11-29/timestep-duration-identity.json
+2026-11-29,ChatGPT,GPT-6.2,Reject inconsistent XY/YX record duration in matched M0–M6 comparison,engineering/agent_edits/2026-11-29/variant-orientation-duration.json
+2026-11-29,ChatGPT,GPT-6.2,Reject nonfinite wall geometry diagnostic tolerances and derived norms,engineering/agent_edits/2026-11-29/wall-geometry-numeric-boundary.json
+2026-11-29,ChatGPT,GPT-6.2,Protect wall-validation evidence from stale or concurrent output reuse,engineering/agent_edits/2026-11-29/wall-run-isolation.json
+2026-11-29,OpenAI Codex desktop,UNKNOWN,windows-launchers-and-evidence,engineering/agent_edits/2026-11-29/windows-launchers-and-evidence.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,"EXTEND current Rayleigh, centered irregularity, signed initial P-Delta paths",engineering/agent_edits/2026-11-30/auxiliary-load-purpose.json
+2026-11-30,OpenAI Codex desktop,UNKNOWN,Accept the native repeated directed parent-edge row pattern in the assignment geometry audit,engineering/agent_edits/2026-11-30/gravity-edge-parent-rows.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,Extend shared transient runtime and both standard history runners,engineering/agent_edits/2026-11-30/history-endpoint-integrity.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,"EXTEND existing category owner, ESM writer and storey gravity reporting",engineering/agent_edits/2026-11-30/independent-story-load-classification.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,"Extend existing MRSM producer, saved numerical output gate and both report readers",engineering/agent_edits/2026-11-30/mrsm-deformation-provenance.json
+2026-11-30,OpenAI Codex desktop,UNKNOWN,"['Early Stage 13 rejection of explicitly declared mixed structural systems under the current scalar solver', 'Read-only audit of 18 common g",engineering/agent_edits/2026-11-30/mrsm-system-rows-and-common-gravity.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,Strict explicit seismic load basis; full gravity unchanged,engineering/agent_edits/2026-11-30/nbc-load-purpose-firewall.json
+2026-11-30,OpenAI Codex desktop,UNKNOWN,Archive the first rejected transient interval for each orientation,engineering/agent_edits/2026-11-30/nltha-first-rejected-interval.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,EXTEND existing discovery and integrated attestation gates; no new scanner,engineering/agent_edits/2026-11-30/pinned-review-source-integrity.json
+2026-11-30,"Claude Code (claude-sonnet-5-5), self-reported",Saved_Project_V156 export REBUILT on a copy with current code (g = 9.81). The committed export was stale (built with g = 9.80665) and the no,Reproduce NLTHA on current main with a rebuilt model; run a small test record to completion. Evidence only; no source change,engineering/agent_edits/2026-11-30/small_record_nltha_attempt.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,Existing source-node lookup and bidirectional identity audit; three prior verified support function attestations,engineering/agent_edits/2026-11-30/source-point-identity-review.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,EXTEND Stage 38 independent saved-history verifier,engineering/agent_edits/2026-11-30/stage38-recorded-step-integrity.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,"EXTEND existing floor mass operator, common diaphragm validation for both reference comparisons; no new module",engineering/agent_edits/2026-11-30/story-mass-conservation.json
+2026-11-30,OpenAI ChatGPT,UNKNOWN,EXTEND canonical support-case owner; source and runtime identity validation only,engineering/agent_edits/2026-11-30/support-identity-consistency.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND the shared accepted-row validator; normalize four legacy references; keep all original validation,engineering/agent_edits/2026-12-01/accepted-history-float-validation.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing V135 action-basis reuse and case-local mapping lookup; normalize nine public mapping docstrings,engineering/agent_edits/2026-12-01/action-basis-and-solver-tag-index.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND display-only existing mesh edge builder with per-call validated coordinate reuse; normalize public docstrings,engineering/agent_edits/2026-12-01/assembled-mesh-coordinate-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing audit geometry reuse; normalize all public-function docstrings in owner; enforce existing citation ratchet,engineering/agent_edits/2026-12-01/audit-geometry-and-ref-ratchet.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing audit and documentation owners; no new production owner,engineering/agent_edits/2026-12-01/audit-performance-and-documentation.json
+2026-12-01,ChatGPT,UNKNOWN,Beam-shard completeness kernel only,engineering/agent_edits/2026-12-01/beam-shard-coverage-index.json
+2026-12-01,ChatGPT,UNKNOWN,Header-only text classification,engineering/agent_edits/2026-12-01/bounded-motion-header-read.json
+2026-12-01,Claude Code (controller plus three implementer subagents and three reviewer subagents),"Claude Sonnet 5.5 (controller); implementer and reviewer subagents were requested by tier name only, exact model IDs not recorded","EXTEND existing audit-tool owners only; no new production owner; performance-only, output byte-identical",engineering/agent_edits/2026-12-01/claude-audit-tool-hotspot-sweep.json
+2026-12-01,Claude Code (controller plus implementer and reviewer subagents),Claude Sonnet 5.5 (subagents; exact IDs not recorded),Two parts. (1) Opt-out per-sidecar fsync in components/shared/timing.py through a keyword-only durable flag on atomic_json. (2) Verified REF,engineering/agent_edits/2026-12-01/claude-phase2-durability-and-doc-pilot.json
+2026-12-01,Claude Code (subagent executing documentation batch B1 of wave B),Claude Sonnet 5.5 (subagent; exact ID not recorded),"Documentation only. Docstrings and [REF] tags for 25 files under components/validation (batch B1), 25 module guides extended, ref-tag baseli",engineering/agent_edits/2026-12-01/claude-wave-b-B1.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing V135 design-check inventory; index exact member identity and normalize ten public docstrings,engineering/agent_edits/2026-12-01/design-inventory-index.json
+2026-12-01,ChatGPT,GPT-6.2,Remove quadratic accepted-history rescans in explicitly append-only production energy recording; retain default mutable history compatibilit,engineering/agent_edits/2026-12-01/energy-history-running-peak.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing copy-only ESM report formatter and normalize public docstrings,engineering/agent_edits/2026-12-01/esm-review-workbook-styles.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing storey allocation owner and three existing consumers,engineering/agent_edits/2026-12-01/exact-storey-allocation-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing response recorder; fixed-schema roof curve export and seven docstrings,engineering/agent_edits/2026-12-01/fixed-schema-roof-curves.json
+2026-12-01,ChatGPT,UNKNOWN,Floor-edge peak history reporting kernel only,engineering/agent_edits/2026-12-01/floor-edge-drift-keys.json
+2026-12-01,ChatGPT,UNKNOWN,Transcribed gravity force selection and pagination kernels only,engineering/agent_edits/2026-12-01/gravity-critical-action-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,Read GUI filter controls once per synchronous refresh; preserve ordered source rows and totals; normalize existing reference exception,engineering/agent_edits/2026-12-01/gravity-filter-control-snapshot.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing saved Fz-only interface recovery; preserve full checks and exact cut arithmetic; normalize public source references,engineering/agent_edits/2026-12-01/gravity-interface-geometry-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,"EXTEND existing saved response inventory, exact raw-elevation grouping and four-space comments/docstrings; append fresh prior allocation ben",engineering/agent_edits/2026-12-01/gravity-response-level-index.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing gravity ledger with case-local bounded cache of exact existing elevation predicate,engineering/agent_edits/2026-12-01/gravity-storey-elevation-lookup.json
+2026-12-01,ChatGPT,UNKNOWN,"Complete manually transcribed floor_snapshot function, synthetic only",engineering/agent_edits/2026-12-01/history-floor-binary-search.json
+2026-12-01,ChatGPT,GPT-6.2,"EXTEND existing shared transient metadata hashing, normalize six public docstrings",engineering/agent_edits/2026-12-01/history-metadata-stream-hash.json
+2026-12-01,ChatGPT,UNKNOWN,Manually transcribed coherent master-drift row selection and independent X/Y displacement profile kernels,engineering/agent_edits/2026-12-01/history-profile-channel-keys.json
+2026-12-01,ChatGPT,UNKNOWN,"Actual local filesystem benchmark of transcribed candidate discovery and sort, two selectors per timing sample",engineering/agent_edits/2026-12-01/history-run-name-prefilter.json
+2026-12-01,ChatGPT,UNKNOWN,Transcribed LFRS geometry-width kernels only,engineering/agent_edits/2026-12-01/lfrs-extent-point-reuse.json
+2026-12-01,UNKNOWN,UNKNOWN,LTHA finite accepted-history drift summary only,engineering/agent_edits/2026-12-01/linear-drift-extrema.json
+2026-12-01,ChatGPT,GPT-6.2,"EXTEND read-only modal response-node selection; remove redundant dictionary lookup, document existing mode export",engineering/agent_edits/2026-12-01/modal-node-coordinate-reuse.json
+2026-12-01,ChatGPT,UNKNOWN,MRSM eccentric torque source-property kernel only,engineering/agent_edits/2026-12-01/mrsm-eccentricity-properties.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing MRSM geometry membership preparation; preserve existing force and torque arithmetic and native query order,engineering/agent_edits/2026-12-01/mrsm-floor-membership-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,"Batch independent SDOF periods, keep original scalar recurrence and public validation",engineering/agent_edits/2026-12-01/newmark-period-batching.json
+2026-12-01,ChatGPT,UNKNOWN,Reconcile prior optimization with newer main; preserve concurrent documentation and reference-ratchet changes,engineering/agent_edits/2026-12-01/pr-329-integration.json
+2026-12-01,ChatGPT,UNKNOWN,Reconcile prior optimization with newer main; preserve concurrent documentation and reference-ratchet changes,engineering/agent_edits/2026-12-01/pr-332-integration.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND case-local immutable device geometry preparation; preserve shared live sample implementation and legacy API,engineering/agent_edits/2026-12-01/prepared-device-recorder.json
+2026-12-01,ChatGPT,UNKNOWN,Manually transcribed time increment checking loop only,engineering/agent_edits/2026-12-01/record-increment-tolerance.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND two existing derived workbook formatters; preserve presentation and values; update documentation and remaining citation queue,engineering/agent_edits/2026-12-01/report-column-and-style-reuse.json
+2026-12-01,ChatGPT,UNKNOWN,Manually transcribed category accumulation loops only; excludes finalization and hanging-node checks,engineering/agent_edits/2026-12-01/shell-category-accumulator.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND saved six-component interface cut candidate filtering and normalize existing tagged docstrings,engineering/agent_edits/2026-12-01/six-dof-interface-candidate-filter.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND source node identity report; retain original validation and collision predicates,engineering/agent_edits/2026-12-01/source-identity-conflict-scan.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND shared timing owner; exclude previously ignored descendants before traversal; preserve snapshot semantics and citation ratchet,engineering/agent_edits/2026-12-01/timing-snapshot-pruning.json
+2026-12-01,ChatGPT,GPT-6.2,EXTEND existing V135 report coverage counting; no physical calculation changed,engineering/agent_edits/2026-12-01/v135-coverage-counts.json
+2026-12-01,ChatGPT,UNKNOWN,"Manually transcribed validated aggregation kernels, not whole public function",engineering/agent_edits/2026-12-01/variant-baseline-aggregation.json
+2026-12-01,ChatGPT,GPT-6.2,Reuse converted wall ordinates per plane without changing opening predicates; normalize three public REF docstrings,engineering/agent_edits/2026-12-01/wall-opening-geometry-reuse.json
+2026-12-01,ChatGPT,GPT-6.2,Reuse exact shared-node conversion within immutable wall geometry audit; retain every per-panel validation,engineering/agent_edits/2026-12-01/wall-preflight-coordinate-cache.json
+2026-12-01,ChatGPT,GPT-6.2,"EXTEND shared derived-workbook presentation; reuse style objects, preserve existing traversal and data",engineering/agent_edits/2026-12-01/workbook-style-reuse.json
+2026-12-01,"Anthropic Claude (Claude Code, Sonnet 5.5; self-reported, see commit trailer)",UNKNOWN,"NBC 105:2025 conformance audit and two small additions, 2026-12-01",engineering/agent_edits/20261201_nbc105_conformance_audit.md
+2026-12-02,Claude,UNKNOWN,"Add canonical literature-values and NLTHA rules and skills for Claude, Codex, ChatGPT, Copilot and DeepSeek entry points",engineering/agent_edits/2026-12-02/agent_instruction_literature_rules.json
+2026-12-02,ChatGPT,GPT-6.2,"EXTEND canonical register, synchronized authored text and bibliography; no constitutive parameter or solver changes",engineering/agent_edits/2026-12-02/concrete-literature-consistency.json
+2026-12-02,ChatGPT,GPT-6.2,Existing canonical CQC kernel; invariant damping factors only,engineering/agent_edits/2026-12-02/cqc-invariant-damping.json
+2026-12-02,ChatGPT,GPT-6.2,Canonical raw native table CSV fingerprint; no change to COM queries or native values,engineering/agent_edits/2026-12-02/etabs-native-table-stream-hash.json
+2026-12-02,ChatGPT,GPT-6.2,EXTEND existing gravity/Excel report generator; case-local display metadata reuse,engineering/agent_edits/2026-12-02/gravity-node-path-metadata.json
+2026-12-02,OpenAI ChatGPT,UNKNOWN,Existing shared LTHA/NLTHA stdout parser; ordinary built-in str prefix guard only,engineering/agent_edits/2026-12-02/history-status-prefix.json
+2026-12-02,ChatGPT,GPT-6.2,Existing LTHA sampling owner; prepare story keys and static metadata,engineering/agent_edits/2026-12-02/ltha-story-channel-preparation.json
+2026-12-02,ChatGPT,GPT-6.2,Existing modal CSV exporter; one-mode buffer and atomic publication,engineering/agent_edits/2026-12-02/modal-mode-shape-streaming.json
+2026-12-02,ChatGPT,UNKNOWN,"Manually transcribed old/new MRSM edge geometry and drift kernels, mocked nodeDisp",engineering/agent_edits/2026-12-02/mrsm-edge-geometry.json
+2026-12-02,ChatGPT,UNKNOWN,Executed local manually transcribed modal floor-force sum kernels with mock eigenvector lookup,engineering/agent_edits/2026-12-02/mrsm-floor-shear-masses.json
+2026-12-02,Claude,UNKNOWN,"Refresh literature README (94 works), status register, topic guides, start-here table and canonical module registry for the verified-values ",engineering/agent_edits/2026-12-02/navigation_and_status_refresh.json
+2026-12-02,OpenAI ChatGPT,UNKNOWN,Existing batched spectrum diagnostic; invariant coefficients only,engineering/agent_edits/2026-12-02/newmark-invariant-coefficients.json
+2026-12-02,ChatGPT,UNKNOWN,Executed local transcribed playback visibility kernels with actual headless Tcl StringVars; five selections per timing including new metadat,engineering/agent_edits/2026-12-02/playback-filter-metadata.json
+2026-12-02,ChatGPT,UNKNOWN,Manually transcribed ordered field-discovery kernel; separate complete in-memory CSV differential checks,engineering/agent_edits/2026-12-02/recorder-field-union.json
+2026-12-02,ChatGPT,UNKNOWN,"Complete manually transcribed reference-equilibrium function, synthetic inputs",engineering/agent_edits/2026-12-02/reference-reaction-accumulators.json
+2026-12-02,ChatGPT,UNKNOWN,"Executed transcribed original and candidate storey mass loops, including elevation preparation and lower boundary selection",engineering/agent_edits/2026-12-02/storey-mass-elevation-reuse.json
+2026-12-02,ChatGPT,GPT-6.2,Canonical wall partition geometry only; sorted sweep,engineering/agent_edits/2026-12-02/wall-boundary-ordered-sweep.json
+2026-12-03,UNKNOWN,UNKNOWN,Isolate beam-force hot-path patch from draft PR #373; no other draft changes imported,engineering/agent_edits/2026-12-03/beam-audit-isolation.json
+2026-12-03,UNKNOWN,UNKNOWN,Optimize repeated category classification in source citation inventory,engineering/agent_edits/2026-12-03/citation-category-reuse.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,Comparison-only fib MC2010 peak strain interpolation,engineering/agent_edits/2026-12-03/concrete-grade-interval.json
+2026-12-03,UNKNOWN,UNKNOWN,Reconcile older documentation branch without replacing newer full-text notes or source IDs,engineering/agent_edits/2026-12-03/concrete-literature-reconciliation.json
+2026-12-03,UNKNOWN,UNKNOWN,consolidated-optimization-integration,engineering/agent_edits/2026-12-03/consolidated-optimization-integration.json
+2026-12-03,UNKNOWN,UNKNOWN,Isolate only floor_snapshot and cache import; no geometry digest or grouped-viewer changes,engineering/agent_edits/2026-12-03/floor-playback-isolation.json
+2026-12-03,UNKNOWN,UNKNOWN,F07-F08: analytical coincident ElasticBeam3d end-section comparison,engineering/agent_edits/2026-12-03/frame-end-section-conventions.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,gravity-load-classification,engineering/agent_edits/2026-12-03/gravity-load-classification.json
+2026-12-03,UNKNOWN,UNKNOWN,"Only grouped filtering, indexing and shared draw/table selection; existing floor snapshot retained",engineering/agent_edits/2026-12-03/grouped-history-isolation.json
+2026-12-03,ChatGPT GitHub connector,UNKNOWN,"display envelope only; no structural, recorder, load or solver changes",engineering/agent_edits/2026-12-03/history-envelope-slices.json
+2026-12-03,UNKNOWN,UNKNOWN,Fix two observed stale-literature CI regressions; preserve new brace literature changes,engineering/agent_edits/2026-12-03/literature-generated-index-reconciliation.json
+2026-12-03,UNKNOWN,UNKNOWN,literature-map-l055-repair,engineering/agent_edits/2026-12-03/literature-map-l055-repair.json
+2026-12-03,UNKNOWN,UNKNOWN,literature-map-wall-axial-tension-repair,engineering/agent_edits/2026-12-03/literature-map-wall-axial-tension-repair.json
+2026-12-03,UNKNOWN,UNKNOWN,Fix recorded full-read access evidence and explicit partial scope classification; no independent reading claim,engineering/agent_edits/2026-12-03/literature-read-scope-classifier.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,literature-year-candidates,engineering/agent_edits/2026-12-03/literature-year-candidates.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,Lossless literature pending-list projection; offline cache side-effect removal,engineering/agent_edits/2026-12-03/lossless-literature-projection.json
+2026-12-03,UNKNOWN,UNKNOWN,Eight full-file allocations replaced by shared exact-byte SHA-256,engineering/agent_edits/2026-12-03/modal-model-history-provenance.json
+2026-12-03,UNKNOWN,UNKNOWN,"[{'path': 'components/response_spectrum/model_analysis.py', 'old_read_bytes': 4, 'new_read_bytes': 0}, {'path': 'components/gravity/source_l",engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json
+2026-12-03,UNKNOWN,UNKNOWN,F06-F09: preserve native beam result identity in one exact case,engineering/agent_edits/2026-12-03/native-beam-exact-case.json
+2026-12-03,UNKNOWN,UNKNOWN,F07 native line axes evidence capture,engineering/agent_edits/2026-12-03/native-line-axis-capture.json
+2026-12-03,UNKNOWN,UNKNOWN,"Incremental nonoverlapping newline counts, per-module normalized tag resolution reuse",engineering/agent_edits/2026-12-03/nltha-citation-scan.json
+2026-12-03,UNKNOWN,UNKNOWN,Provenance only; unchanged numerical constants and consumer flags; count statuses in one pass,engineering/agent_edits/2026-12-03/peer-report-provenance.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,reading-evidence-classifier,engineering/agent_edits/2026-12-03/reading-evidence-classifier.json
+2026-12-03,UNKNOWN,UNKNOWN,Bound six caller visits rather than materialize full stack and source lines; restore accessor on exception,engineering/agent_edits/2026-12-03/register-consumer-frame-walk.json
+2026-12-03,UNKNOWN,UNKNOWN,Isolate canonical shared SHA-256 buffer optimization from draft PR #373,engineering/agent_edits/2026-12-03/shared-digest-isolation.json
+2026-12-03,UNKNOWN,UNKNOWN,Step 1 of three: six-component force equivalence; common-cut diagnostics,engineering/agent_edits/2026-12-03/six-dof-pointwise-closure.json
+2026-12-03,UNKNOWN,UNKNOWN,streamed-history-empty-input-contract,engineering/agent_edits/2026-12-03/streamed-history-empty-input-contract.json
+2026-12-03,UNKNOWN,UNKNOWN,"Isolate streamed history gate and strict saved Soil C CSV audit, preserve diagnostic precedence and numerical gates",engineering/agent_edits/2026-12-03/streamed-history-isolation.json
+2026-12-03,UNKNOWN,UNKNOWN,v156-boundary-reconciliation,engineering/agent_edits/2026-12-03/v156-boundary-reconciliation.json
+2026-12-03,UNKNOWN,UNKNOWN,"key selection only; lazy sorted tuple, bisect, contiguous matching range",engineering/agent_edits/2026-12-03/verified-register-prefix-index.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,Historical V156 archive pier source-object lookup only,engineering/agent_edits/2026-12-03/wall-pier-projections.json
+2026-12-03,ChatGPT via GitHub connector,UNKNOWN,windows-output-contract-fail-fast,engineering/agent_edits/2026-12-03/windows-output-contract-fail-fast.json
+2026-12-03,Codex,UNKNOWN,Engineering evidence checkpoint — 3 December 2026,engineering/agent_edits/20261203_ENGINEERING_GATE_CHECKPOINT.md
+2026-12-03,UNKNOWN,UNKNOWN (not observed),2026-12-03 L004 Maxwell FVD integration and unit audit,engineering/agent_edits/20261203_L004_maxwell_fvd_and_unit_audit.md
+2026-12-03,UNKNOWN,UNKNOWN (not observed),"2026-12-03 L004 Table 5, Shegay Table 5 in code, Ji TSW2 note",engineering/agent_edits/20261203_L004_table5_shegay_table5_usage.md
+2026-12-03,UNKNOWN,UNKNOWN,"L060 column gaps: shear zones, crack angle, outer loops, biaxial bending (2026-12-03)",engineering/agent_edits/20261203_L060_column_gaps_biaxial_crack_angle.md
+2026-12-03,UNKNOWN,UNKNOWN (not observed),2026-12-03 L060 RC-COLA section and column procedure,engineering/agent_edits/20261203_L060_column_rc_cola_procedure.md
+2026-12-03,UNKNOWN,UNKNOWN (not observed),2026-12-03 L060 stateful steel and concrete cyclic drivers,engineering/agent_edits/20261203_L060_stateful_cyclic_drivers.md
+2026-12-03,UNKNOWN,UNKNOWN,"2026-12-03 — L013, L055, L043 (PEER report and 2018 paper) read and integrated",engineering/agent_edits/20261203_brb_peer_papers_L013_L055_L043.md
+2026-12-03,UNKNOWN,UNKNOWN,"L060 Chang and Mander (1994) second partial pass (cyclic steel, concrete rules, CIST)",engineering/agent_edits/20261203_chang_mander_L060_partial_pass.md
+2026-12-03,UNKNOWN,UNKNOWN,2026-12-03 seven damped-outrigger / damper / BRB papers,engineering/agent_edits/20261203_damped_outrigger_seven_papers.md
+2026-12-03,UNKNOWN,"UNKNOWN (not observed). Task: ""additional pdf provided .. properly integrate all to related modules""",2026-12-03 integration of the second batch of supplied PDFs,engineering/agent_edits/20261203_peer_papers_batch_integration.md
+2026-12-03,UNKNOWN,UNKNOWN,2026-12-03 steel brace literature options,engineering/agent_edits/20261203_steel_brace_literature_options.md
+2026-12-04,ChatGPT,UNKNOWN,22_AUDIT_EXPORT_FOLDERS.py and canonical folder_audit/export_mirror owners,engineering/agent_edits/2026-12-04/export-folder-audit-safety.json
+2026-12-04,ChatGPT,UNKNOWN,Module 02 direct available-values dependency; request-local material SHA reuse,engineering/agent_edits/2026-12-04/input-readiness-material-digest-reuse.json
+2026-12-04,ChatGPT,UNKNOWN,input-readiness-snapshot,engineering/agent_edits/2026-12-04/input-readiness-snapshot.json
+2026-12-04,UNKNOWN,UNKNOWN,F06-F08 ordered analytical line crosswalk and unique incident node validation,engineering/agent_edits/2026-12-04/line-end-crosswalk-coordinate-preparation.json
+2026-12-04,UNKNOWN,UNKNOWN,literature-linkage,engineering/agent_edits/2026-12-04/literature-linkage.json
+2026-12-04,ChatGPT,UNKNOWN,main-gui-startup-evidence,engineering/agent_edits/2026-12-04/main-gui-startup-evidence.json
+2026-12-04,Claude (claude.ai Projects session; exact model label not observed by the harness),UNKNOWN,Bit-identical speed-up of fvd_maxwell_chalarca2022.maxwell_integrate (comparison-only module),engineering/agent_edits/2026-12-04/maxwell-integrate-exact.json
+2026-12-04,UNKNOWN,UNKNOWN,G02-G03 original-object reference mass reconstruction; no native mass approval,engineering/agent_edits/2026-12-04/original-object-mass-coordinate-reuse.json
+2026-12-04,Claude (claude.ai Projects session; exact model label not observed by the harness),UNKNOWN,Close tests/data/ref_tag_baseline.json: add [REF ...] tags (and one-line summaries where no docstring existed) to 291 public symbols in 78 c,engineering/agent_edits/2026-12-04/ref-tag-baseline-closed.json
+2026-12-04,ChatGPT,UNKNOWN,"Module 03 export ownership, categorized copy integrity and index publication",engineering/agent_edits/2026-12-04/stage03-export-owner-integrity.json
+2026-12-04,ChatGPT,UNKNOWN,"Module 04 audit integrity, coverage and streaming; combined PR 439 to avoid shared-file conflict",engineering/agent_edits/2026-12-04/stage04-folder-audit-coverage.json
+2026-12-04,ChatGPT,UNKNOWN,Module 05 second-pass critical thesis input authority and cached evidence completeness,engineering/agent_edits/2026-12-04/stage05-critical-input-authority.json
+2026-12-04,ChatGPT,UNKNOWN,"Module 05 NBC input sync source identity, output safety, one-snapshot Aw resolution",engineering/agent_edits/2026-12-04/stage05-nbc-sync-provenance.json
+2026-12-04,OpenAI Codex,UNKNOWN,stage36-output-directory-preflight,engineering/agent_edits/2026-12-04/stage36-output-directory-preflight.json
+2026-12-04,ChatGPT,UNKNOWN,"Focused software safeguards, not full dependency review",engineering/agent_edits/2026-12-04/stages22-27-29-evidence-guards.json
+2026-12-04,OpenAI Codex,GPT-6,Follow-up review of the eight active launchers between 30 and 38,engineering/agent_edits/2026-12-04/stages30-38-regression-follow-up.json
+2026-12-04,ChatGPT,UNKNOWN,"07_WALL_VALIDATION.py, GUI and wall_validation.py full source; relevant combined-material caller and SFI worker inspected",engineering/agent_edits/2026-12-04/wall-validation-finite-evidence.json
+2026-12-04,UNKNOWN,UNKNOWN,2026-12-04 L003 Birrell et al. 2021 (Bayesian parameter and joint probability distribution of the Giuffre-Menegotto-Pinto / Steel02 reinforc,engineering/agent_edits/20261204_L003_birrell_gmp_steel_bayesian.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L004 complete re-read, Eq. 3 correction, Eqs. 6-7",engineering/agent_edits/20261204_L004_complete_reread_eq3_fix.md
+2026-12-04,UNKNOWN,UNKNOWN,2026-12-04 L009 layered-shell parameters (partial batch integration),engineering/agent_edits/20261204_L009_layered_shell_parameters.md
+2026-12-04,UNKNOWN,UNKNOWN,"L022 (Dehghani and Tobber 2026, Soil Dyn. Earthq. Eng. 210, 110576) complete-read registry, functions and tests",engineering/agent_edits/20261204_L022_dehghani_tobber_sde_controlled_rocking.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L032 (Mander, Priestley, Park 1988b) complete read",engineering/agent_edits/20261204_L032_mander1988b_complete_read.md
+2026-12-04,UNKNOWN,UNKNOWN,"2026-12-04 L033 Chen 2010: duplicate removed, independent cross-check added",engineering/agent_edits/20261204_L033_chen_damped_outrigger.md
+2026-12-04,UNKNOWN,UNKNOWN,"L034 (Xing et al. 2021, Eng. Struct. 245, 112868) complete-read registry, functions and tests",engineering/agent_edits/20261204_L034_xing2021_optimal_outrigger.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L035 complete read: Chopra and McKenna 2016 (viscous damping in nonlinear RHA), qualitative record",engineering/agent_edits/20261204_L035_chopra_mckenna_damping.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L036 complete read: Lopez, Massone, Kolozvari 2022 (E-SFI planar wall validation)",engineering/agent_edits/20261204_L036_lopez_esfi_validation.md
+2026-12-04,UNKNOWN,UNKNOWN,"2026-12-04 L049 Tian, Lv and Dong 2026 (time-aware BiLSTM-PSO-SVR circular steel tube brace surrogate)",engineering/agent_edits/20261204_L049_tian_lv_dong_circular_brace_surrogate.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L054 complete read: Aguaguina, Zhou, Zhou 2019 (BRB loading protocols)",engineering/agent_edits/20261204_L054_aguaguina_brb_loading_protocols.md
+2026-12-04,UNKNOWN,UNKNOWN,L060 (NCEER-94-0006) partial re-read registry and function additions (with fix round 1),engineering/agent_edits/20261204_L060_chang_mander_partial_reread.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L073 complete read: Shegay, Motter, Elwood, Henry 2019 (Deformation Capacity Limits for RC Walls)",engineering/agent_edits/20261204_L073_shegay_deformation_capacity_full_read.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L086 complete read: Pacheco, de Brito, Chastre, Evangelista 2019 (scatter of concrete constitutive models)",engineering/agent_edits/20261204_L086_pacheco_concrete_model_uncertainty.md
+2026-12-04,UNKNOWN,UNKNOWN (not observed),"2026-12-04 L087 complete read: Ruiz et al. 2023 (compressive model of the prEN 1992-1-1:2022 draft, Annex L SFRC)",engineering/agent_edits/20261204_L087_ruiz_sfrc_annex_l.md
+2026-12-04,ChatGPT,UNKNOWN,Stage 30 FVD calibration review — 2026-12-04,engineering/agent_edits/20261204_STAGE30_FVD_CALIBRATION_REVIEW.md
+2026-12-04,ChatGPT,UNKNOWN,"Stage 33 — vertical applicability scoped review, 2026-12-04",engineering/agent_edits/20261204_STAGE33_VERTICAL_APPLICABILITY_REVIEW.md
+2026-12-04,OpenAI ChatGPT (GPT-6.2). Base: `45c6b82a29e857a4993b7602a190848c44dc9133`. Read-first contracts matched to the previously read unchanged bl,UNKNOWN,"Stage 34 — scoped review, 2026-12-04",engineering/agent_edits/20261204_STAGE34_DUAL_TARGET_REVIEW.md
+2026-12-04,ChatGPT,UNKNOWN,Stage 35 scoped source review — 2026-12-04,engineering/agent_edits/20261204_STAGE35_SOIL_C_PREFLIGHT_REVIEW.md
+2026-12-04,Codex,UNKNOWN,Stage 38 existing-model NLTHA review,engineering/agent_edits/20261204_STAGE38_EXISTING_NLTHA_REVIEW.md
+2026-12-04,"ChatGPT, GPT-6.2. Base: ba996e9d16a9f2fd276c0d4307c1d5a0fef211e4. Scope: frozen Git-tree baseline and provisional migration map only. Read-f",UNKNOWN,2026-12-04 numbering baseline,engineering/agent_edits/20261204_numbering_migration_baseline.md
+2026-12-04,"ChatGPT (GPT-6.2). Three new tests initially failed because the APIs did not exist, then passed; 20 focused pytest cases passed including wo",UNKNOWN,2026-12-04 — Launcher migration preflight and physical rehearsal,engineering/agent_edits/20261204_numbering_preflight_rehearsal.md
+2026-12-04,"ChatGPT (GPT-6.2). Base: `d97f1b2b975e39d99c2ab09d76935a50aba6b94c` (main, merged PR #433). Scope: extend existing audit, clarify the readin",UNKNOWN,2026-12-04 — Post-migration navigation verification,engineering/agent_edits/20261204_post_numbering_navigation_review.md
+2026-12-04,UNKNOWN,UNKNOWN,PR #410 numbering replay,engineering/agent_edits/20261204_pr410_numbering_replay.md
+2026-12-04,UNKNOWN,UNKNOWN,PR #427 numbering replay,engineering/agent_edits/20261204_pr427_numbering_replay.md
+2026-12-04,ChatGPT (GPT-6.2). Baseline audit Git blob verified locally: `83a1fe43660d20cda16f666761600326d83e6eda`. Read-first physical contract and es,UNKNOWN,2026-12-04 — Strict numbering audit preparation,engineering/agent_edits/20261204_strict_numbering_audit.md
+2026-12-04,ChatGPT (GPT-6.2). Base: `1607d50c64f96402584d93530a15b1193d2cc0d4` (main). All 34 root source blobs matched the current Git tree before the,UNKNOWN,2026-12-04 — Uniform canonical launcher documentation,engineering/agent_edits/20261204_uniform_launcher_docstrings.md
+2026-12-04,UNKNOWN,UNKNOWN,PR #432 numbering replay,engineering/agent_edits/20261204_wall_pr432_numbering_replay.md
+2026-12-04,ChatGPT (GPT-6.2). Base `1915e757edd7572c165ee7a7c659894a784c48f0`. Branch `refactor/canonical-workflow-numbering-closeout`. Checked the roo,UNKNOWN,2026-12-04 workflow migration closeout,engineering/agent_edits/20261204_workflow_migration_closeout.md
+2026-12-04,"ChatGPT (GPT-6.2). Source bundle produced by integrated audit run 47350641069, artifact 15850696647, recorded merge-test Git head 98c6bcbe6e",UNKNOWN,2026-12-04 — Shared workflow navigation registry and literal reference audit,engineering/agent_edits/20261204_workflow_registry_migration.md
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing optional Annex C PDF test; partial reconciliation of #373,engineering/agent_edits/2026-12-05/annex-c-explicit-pdf-verification.json
+2026-12-05,ChatGPT GitHub connector,GPT-6.2,L059/L089 review and source-specific peak comparison,engineering/agent_edits/2026-12-05/brb-original-source-review.json
+2026-12-05,ChatGPT GitHub connector,GPT-6.2,L091 canonical consumer and L050 targeted source review,engineering/agent_edits/2026-12-05/carreno-canonical-consumer.json
+2026-12-05,ChatGPT GitHub connector,GPT-6.2,Original L045/L090 evidence and L051 partial review; correct Rayleigh equation locator,engineering/agent_edits/2026-12-05/damping-brace-original-review.json
+2026-12-05,ChatGPT,GPT-6.2,"Inventory evidence reconciliation, original full-text L028/L037, L104 amended seismic steel reference checks",engineering/agent_edits/2026-12-05/full-inventory-review.json
+2026-12-05,ChatGPT,GPT-6.2,Documentation-only original L007 source review,engineering/agent_edits/2026-12-05/l007-original-pdf-review.json
+2026-12-05,ChatGPT,GPT-6.2,Source-level coverage join and opt-in published response context in existing M0–M6 launcher,engineering/agent_edits/2026-12-05/literature-workflow-integration.json
+2026-12-05,ChatGPT,GPT-6.2,markdown-batch2,engineering/agent_edits/2026-12-05/markdown-batch2.json
+2026-12-05,ChatGPT,GPT-6.2,markdown-batch3,engineering/agent_edits/2026-12-05/markdown-batch3.json
+2026-12-05,ChatGPT,GPT-6.2,markdown-batch4,engineering/agent_edits/2026-12-05/markdown-batch4.json
+2026-12-05,ChatGPT,GPT-6.2,Markdown source crosswalk and opt-in L070 peak strain,engineering/agent_edits/2026-12-05/markdown-intake-reconciliation.json
+2026-12-05,ChatGPT,GPT-6.2,Use identical CSV response snapshot for metrics and plots,engineering/agent_edits/2026-12-05/module10-comparison-snapshot.json
+2026-12-05,ChatGPT,GPT-6.2,Module 10 measured-response comparison data integrity and stable RMSE,engineering/agent_edits/2026-12-05/module10-reference-metrics.json
+2026-12-05,ChatGPT,GPT-6.2,Saved report metadata and response file preflight,engineering/agent_edits/2026-12-05/module10-saved-report-preflight.json
+2026-12-05,ChatGPT,GPT-6.2,Module 11 measured BRB replay subdivision preflight,engineering/agent_edits/2026-12-05/module11-brb-replay-preflight.json
+2026-12-05,ChatGPT,GPT-6.2,Correct false Lu target-limit failure after last permitted successful increment,engineering/agent_edits/2026-12-05/module12-lu-target-limit.json
+2026-12-05,ChatGPT,GPT-6.2,Bind Lu wall diagnostic model and protocol SHA-256 to actual parsed input bytes,engineering/agent_edits/2026-12-05/module12-wall-source-provenance.json
+2026-12-05,ChatGPT,GPT-6.2,Protect immutable library workbook output and reuse shared streaming SHA-256,engineering/agent_edits/2026-12-05/module13-library-export.json
+2026-12-05,ChatGPT,GPT-6.2,Module 14 runner and viewer; Module 13 remaining workbook source/output safeguards,engineering/agent_edits/2026-12-05/module14-package-followup.json
+2026-12-05,ChatGPT,GPT-6.2,Module 15 demo input/output integrity and interpolation reuse; Module 14 corrupt response recovery,engineering/agent_edits/2026-12-05/module15-demo-and-component-recovery.json
+2026-12-05,ChatGPT,GPT-6.2,Module 16 read-only direct node connectivity,engineering/agent_edits/2026-12-05/module16-valid-connectivity.json
+2026-12-05,ChatGPT,GPT-6.2,Gravity index path preflight and redundant cut-force validation,engineering/agent_edits/2026-12-05/module17-gravity-evidence.json
+2026-12-05,UNKNOWN,UNKNOWN,Modal saved mode-shape CSV cardinality and finite evidence,engineering/agent_edits/2026-12-05/module18-mode-shape-evidence.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,trace JSON duplicate keys,engineering/agent_edits/2026-12-05/module25-trace-json-integrity.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing saved probe clock validation,engineering/agent_edits/2026-12-05/module26-probe-clock-evidence.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,probe output collision prevention,engineering/agent_edits/2026-12-05/module26-probe-isolation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing saved history recovery with canonical finite-row guard,engineering/agent_edits/2026-12-05/module27-recovered-history-finite.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND reviewed trial duration guards; document existing NLTHA execution ownership and proposed migration,engineering/agent_edits/2026-12-05/module28-duration-evidence.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing modal validation before waveform reads,engineering/agent_edits/2026-12-05/module29-preflight-fail-fast.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing result destination check before matrix publication,engineering/agent_edits/2026-12-05/module30-existing-result-evidence.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND independent saved command manifest verification,engineering/agent_edits/2026-12-05/module31-excitation-manifest-types.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND canonical accepted history validator for streaming saved-performance evidence,engineering/agent_edits/2026-12-05/module32-streamed-performance-history.json
+2026-12-05,OpenAI Codex desktop,UNKNOWN,Current canonical launchers 01–18 and bounded corrections in their active owners,engineering/agent_edits/2026-12-05/modules-01-18-package-review.json
+2026-12-05,ChatGPT,UNKNOWN,"Modules 01–09 navigation, source ownership, material outputs, calibration reservation",engineering/agent_edits/2026-12-05/modules01-09-integration.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing source-only area inventory instead of duplicating historical PR #166,engineering/agent_edits/2026-12-05/modules01-26-area-inventory-binding.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,"Reapply only duration classification guard and regression from conflicting #408, preserving Module 26 probe guards and subsequent literature",engineering/agent_edits/2026-12-05/modules01-26-duration-reconciliation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,Documentation-only reconciliation of remaining historical evidence from PRs #406 #407 #408 after software merges #481 #482,engineering/agent_edits/2026-12-05/modules01-26-engineering-evidence-reconciliation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing ESM linked action; reconcile #15/#20 state preflight,engineering/agent_edits/2026-12-05/modules01-26-esm-linked-source-preflight.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing Module 01 manifest-bound gravity shortcut and reconcile #200,engineering/agent_edits/2026-12-05/modules01-26-explicit-elastic-json-handoff.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing #12 diagnostic selection guard,engineering/agent_edits/2026-12-05/modules01-26-gravity76-source-binding.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND Module 24 report labels; reconcile remaining #2 report scope,engineering/agent_edits/2026-12-05/modules01-26-linear-report-scope.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing MRSM UI callback; partial reconciliation of #15/#20,engineering/agent_edits/2026-12-05/modules01-26-mrsm-period-refresh.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND PDF numeric verifier encoding; consolidate #168/#129 plans without upgrading gates,engineering/agent_edits/2026-12-05/modules01-26-pdf-and-plan-reconciliation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,Reconcile prior reading classifier PR #401 and historical MRSM evidence #209; consolidate outstanding branch sweep,engineering/agent_edits/2026-12-05/modules01-26-reading-evidence-reconciliation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,Reconcile exact six-component aggregation subset of #408/#407,engineering/agent_edits/2026-12-05/modules01-26-six-dof-reconciliation.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND canonical static dependency graph for #16,engineering/agent_edits/2026-12-05/modules01-26-static-candidate-inventory.json
+2026-12-05,OpenAI ChatGPT,UNKNOWN,recorder-closure-probe,engineering/agent_edits/2026-12-05/recorder-closure-probe.json
+2026-12-05,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing scaling-summary parser; one bounded stream,engineering/agent_edits/2026-12-05/scaling-summary-single-bounded-read.json
+2026-12-05,ChatGPT,UNKNOWN,Independent Module 05 workbook layout correction during Modules 01–06 acceptance follow-up,engineering/agent_edits/2026-12-05/stage01-06-independent-verification.json
+2026-12-05,ChatGPT,UNKNOWN,Third Module 05 review; independent current-model registration and regression migration; grouped wall candidate fingerprint failure gate,engineering/agent_edits/2026-12-05/stage05-registration-integrity.json
+2026-12-05,ChatGPT,UNKNOWN,"Module 06 material study card, response, fitting and export integrity",engineering/agent_edits/2026-12-05/stage06-material-study-integrity.json
+2026-12-05,ChatGPT,UNKNOWN,Module 07 independent verification,engineering/agent_edits/2026-12-05/stage07-independent-verification.json
+2026-12-05,ChatGPT,UNKNOWN,Module 07 literature catalog and Module 06 effective wall parameter integration,engineering/agent_edits/2026-12-05/stage07-literature-profile-integrity.json
+2026-12-05,ChatGPT,UNKNOWN,"Module 08 actual coupon fit, output safety, GUI display and benchmark",engineering/agent_edits/2026-12-05/stage08-steel02-calibration-integrity.json
+2026-12-05,ChatGPT,UNKNOWN,Module 09 Maxwell calibration,engineering/agent_edits/2026-12-05/stage09-fvd-calibration-integrity.json
+2026-12-05,ChatGPT GitHub connector,GPT-6.2,Extend existing source inventory report to cover all dated uploaded PDF rows,engineering/agent_edits/2026-12-05/uploaded-pdf-coverage-audit.json
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L002 Akalp et al. 2026 (Bull. Earthq. Eng.): main paper NEEDS_CONTEXT; electronic supplement ESM1 read and registered (CONTEXT ON,engineering/agent_edits/20261205_L002_akalp2026_esm_supplement.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed). Date: 2026-12-05,"L005 Birrell et al. 2021, Engineering Structures 243, 112386 (Bayesian inference for calibration and validation of uniaxial reinforcing stee",engineering/agent_edits/20261205_L005_birrell2021_engstruct_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L006 PEER Report 2015/12 (Kolozvari, Orakcal, Wallace): identity check and additional pages (REFERENCE ONLY)",engineering/agent_edits/20261205_L006_peer2015_12_additions.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L011 Ozkaya and Gurbuz 2026, Bull. Earthq. Eng. 24:4377-4407: page-ledger read, register entries, tests (REFERENCE ONLY)",engineering/agent_edits/20261205_L011_ozkaya_gurbuz_2026.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L015 Rezapour, Ghassemieh and Hajian 2026, Bull. Earthq. Eng. 24:1819-1852: page-ledger read, register entries, tests (REFERENCE ",engineering/agent_edits/20261205_L015_rezapour_2026.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L016 Tura, Orakcal, Gullu and Ilki 2026 (Part II), Bull. Earthq. Eng. 24:93-134: page-ledger read, register entries, tests (REFER",engineering/agent_edits/20261205_L016_tura_2026_part2.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L017 Malik and Kolay 2023: register consumers (optimum-range comparison),engineering/agent_edits/20261205_L017_malik_kolay_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L024 Zhou and Li 2013, Struct. Design Tall Spec. Build., doi:10.1002/tal.1098: page-ledger read, register entries, tests (REFEREN",engineering/agent_edits/20261205_L024_zhou_li_2013.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L025 Lin, Chen and Chung 2023, EESD 52:1593-1616, doi:10.1002/eqe.3831: page-ledger read, register entries, tests (REFERENCE ONLY",engineering/agent_edits/20261205_L025_lin_chen_chung_2023.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L028 McKenna 2011, Computing in Science & Engineering 13(4):58-66: full read, nothing registered",engineering/agent_edits/20261205_L028_mckenna_2011_opensees.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed). Date: 2026-12-05,"L030 Rouhani, Aghayari and Mousavi 2024, Engineering Structures 118927 (Fluid viscous dampers in tackle-damper configuration): NEEDS_CONTEXT",engineering/agent_edits/20261205_L030_rouhani2024_tackle_damper_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L031 Mander, Priestley and Park 1988: register consumer for the closed-form confined strength",engineering/agent_edits/20261205_L031_mander_register_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L037 FAIR Guiding Principles (Wilkinson et al. 2016), Sci. Data 3:160018: full read, METHODOLOGY ONLY (nothing registered)",engineering/agent_edits/20261205_L037_wilkinson_fair_2016.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L038 Verification and Validation (V&V), E. Nobile, University of Trieste lecture slides: full read, METHODOLOGY ONLY (nothing reg",engineering/agent_edits/20261205_L038_nobile_vv_slides.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L039: NEEDS_CONTEXT (source file not supplied); nothing registered,engineering/agent_edits/20261205_L039_schwer2005_wit_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L040: NEEDS_CONTEXT (source file not supplied); nothing registered,engineering/agent_edits/20261205_L040_garcia2019_ceo_poster_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L041 Bathe and Dvorkin 1985, IJNME 21:367-383: page-ledger read, register entries, tests (VERIFICATION REFERENCE)",engineering/agent_edits/20261205_L041_bathe_dvorkin_1985.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L042 Alhaddad, Halabi, Xu and Lei 2020, Adv. Civ. Eng. 2020:2589735: partial read, register entries, tests (CONTEXT)",engineering/agent_edits/20261205_L042_alhaddad_2020.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L043 Kolozvari, Orakcal and Wallace 2018: register consumer (planar wall and column specimen accessor)",engineering/agent_edits/20261205_L043_kolozvari2018_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L044 An Overview of the ASME V&V-10 Guide, L. E. Schwer, SMiRT 20 (2009) paper 2010: full read, METHODOLOGY ONLY (nothing registe",engineering/agent_edits/20261205_L044_schwer_asme_vv10_overview.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L045 Charney 2008, J. Struct. Eng. 134(4) 581-592: full read, Fig. 1 example reproduced, applicability to thesis damping (REFEREN",engineering/agent_edits/20261205_L045_charney2008_full_read.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L046 PEER TBI Guidelines v2.03 (2017): chapter ledger, register additions, locator correction, tests (SUPPLEMENTARY_NOT_NBC)",engineering/agent_edits/20261205_L046_tbi_2017.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L048 Dvorkin and Bathe 1984, Eng. Comput. 1(1):77-88: page-ledger read, register entries, tests (VERIFICATION REFERENCE)",engineering/agent_edits/20261205_L048_dvorkin_bathe_1984.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L050 Inam and Dindar 2025, Buildings 15(19) 3563: page-ledger read, register entries, tests (COMPARISON/CONTEXT)",engineering/agent_edits/20261205_L050_inam_dindar_2025.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L051 Hope, Bhandari and Lallotra 2025, Asian J. Civ. Eng.: page-ledger read, register entries, tests (COMPARISON/CONTEXT)",engineering/agent_edits/20261205_L051_hope_bhandari_lallotra_2025.md
+2026-12-05,UNKNOWN,UNKNOWN,"L052 (Kaveh and Zakian 2014, KSCE J. Civ. Eng. 18(7) 2181-2190): full read, version check, registry, module and tests",engineering/agent_edits/20261205_L052_kaveh_zakian_2014.md
+2026-12-05,UNKNOWN,UNKNOWN,"L053 (Uriz and Mahin 2008, PEER 2008/08): full read, page coverage ledger, registry and tests",engineering/agent_edits/20261205_L053_uriz_mahin_peer2008_08.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L057 Yang et al. 2021: register consumer (FVD coefficient comparison),engineering/agent_edits/20261205_L057_yang_fvd_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed). Date: 2026-12-05,"L059 Karzad, Al-Sadoon, Sagheer and AlHamaydeh 2022, Data 7(12) 171 (BRB experimental and FE data): NEEDS_CONTEXT",engineering/agent_edits/20261205_L059_karzad2022_brb_data_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN,"L060 (Chang and Mander 1994, NCEER-94-0006): pass covering the unread sections, with the page coverage ledger",engineering/agent_edits/20261205_L060_chang_mander_remaining_read.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L061 Karthik and Mander 2011: register consumer (Table 1 comparison set),engineering/agent_edits/20261205_L061_karthik_mander_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L062 Heo and Kunnath 2008, 14WCEE paper 05-01-0125: page-ledger read, register entries, tests (REFERENCE ONLY)",engineering/agent_edits/20261205_L062_heo_kunnath_2008.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L063 Bilgin and Plaku 2024, SDHM 18(3):197-222: page-ledger read, register entries, tests (REFERENCE ONLY)",engineering/agent_edits/20261205_L063_bilgin_plaku_2024.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L064 Pham 2026, DTU J. Sci. Technol. 02(75):56-70: page-ledger read, register entries, tests (REFERENCE ONLY)",engineering/agent_edits/20261205_L064_pham_2026.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L065 Popovics 1973: register consumer (strength-only stress-strain curve),engineering/agent_edits/20261205_L065_popovics_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN,"L066 (fib Model Code for Concrete Structures 2010, Ernst & Sohn 2013): Sec. 5.1, Sec. 7.2.3.1, Secs. 7.4.3.3-7.4.3.4 page ledger, registry, ",engineering/agent_edits/20261205_L066_fib_model_code_2010.md
+2026-12-05,UNKNOWN,UNKNOWN,"L067 (fib Model Code for Concrete Structures 2020, the book): coverage note",engineering/agent_edits/20261205_L067_mc2020_book.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed). (File prefix 20261205 per the plan's naming rule; work done 2026-12-06.),"2026-12-06 L069 IS 456:2000 Plain and Reinforced Concrete (reprint 2014 incl. Amd 1-4, Amd 5 2019, reaffirmed 2021): clause ledger, register",engineering/agent_edits/20261205_L069_is456_2000.md
+2026-12-05,UNKNOWN,UNKNOWN,"L070 (Attard and Setunge 1996, ACI Mater. J. 93(5) 432-441): full read, page ledger, registry, module and tests",engineering/agent_edits/20261205_L070_attard_setunge_1996.md
+2026-12-05,UNKNOWN,UNKNOWN,"L071 (Bosco, Ghersi and Leanza 2008, 14WCEE paper 14_08-02-0067): full read, page ledger, registry, module and tests",engineering/agent_edits/20261205_L071_bosco_ghersi_leanza_2008.md
+2026-12-05,UNKNOWN,UNKNOWN,"L072 (Niroomandi, Pampanin, Dhakal, Soleymani Ashtiani, 2016 NZSEE Conference O-48): full read, version comparison, registry, module and tes",engineering/agent_edits/20261205_L072_niroomandi_2016_nzsee.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L075 Saatcioglu and Razvi 1992: register consumer (envelope comparison function),engineering/agent_edits/20261205_L075_saatcioglu_razvi_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-06 L077 IS 1786:2008 High strength deformed steel bars and wires (Fourth Revision, reaffirmed 2018): page ledger, register entries, ",engineering/agent_edits/20261205_L077_is1786_2008.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-06 L078 IS 13920:2016 Ductile Design and Detailing of RC Structures (First Revision + Amd 1 2017 + Amd 2 2020, reaffirmed 2021): pag",engineering/agent_edits/20261205_L078_is13920_2016.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-06 L079 'EN 1992-1-1 Table 3.1' as supplied = eurocodeapplied.com concrete design properties printout (SECONDARY): page ledger, regi",engineering/agent_edits/20261205_L079_ec2_applied_table.md
+2026-12-05,UNKNOWN,UNKNOWN,"L084 (fib Model Code 2010 chapter 5.1, draft of 9 March 2010): NEEDS_CONTEXT",engineering/agent_edits/20261205_L084_mc2010_draft_needs_context.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L092 Akcelyan, Lignos and Hikino 2018: register consumer (tested stiffness envelope)",engineering/agent_edits/20261205_L092_akcelyan_fvd_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L094 Kolozvari et al. 2019: register consumer in the source-purity ledger,engineering/agent_edits/20261205_L094_kolozvari2019_consumer.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),2026-12-05 L095 Chen and Moehle 2024: REFERENCE_ONLY record (no consumer added),engineering/agent_edits/20261205_L095_chen_moehle_reference_only.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L099 Murugesan Reddiar 2009 (Texas A&M MSc thesis): page-by-page read, closed forms, Sec. 2.4 hand tables",engineering/agent_edits/20261205_L099_murugesan_full_read.md
+2026-12-05,UNKNOWN,UNKNOWN (not observed),"2026-12-05 L100 NIST TN 2254 (Hariri-Ardebili and Sattar 2023): page-by-page read, further measures, key re-location",engineering/agent_edits/20261205_L100_nist_tn2254_full_read.md
+2026-12-05,UNKNOWN,UNKNOWN,"L101 (fib Bulletin 65, Model Code 2010 Final draft Volume 1, March 2012): page ledger and comparison with L066",engineering/agent_edits/20261205_L101_fib_bulletin65.md
+2026-12-05,UNKNOWN,UNKNOWN,"L102 (fib Model Code for Concrete Structures 2020, table of contents, Ernst & Sohn 2023): page ledger",engineering/agent_edits/20261205_L102_mc2020_contents.md
+2026-12-05,UNKNOWN,UNKNOWN,"L103 (A. Bigaj-van Vliet, ""fib Model Code (2020)"", JCSS Workshop, Prague, 21 May 2024, 36 slides): page ledger",engineering/agent_edits/20261205_L103_mc2020_slides.md
+2026-12-06,OpenAI Codex,UNKNOWN,"First numbered workflow gateway and its linked ETABS export mirror, audit and stage navigation paths",engineering/agent_edits/2026-12-06/01-etabs-output-index.json
+2026-12-06,OpenAI Codex,UNKNOWN,Review the second numbered workflow gateway and harden its linked Studio evidence import and summary publication,engineering/agent_edits/2026-12-06/02-opensees-studio-evidence.json
+2026-12-06,OpenAI Codex,UNKNOWN,Review the third numbered workflow gateway and unify the linked comparison reader and report writer for manifested runs,engineering/agent_edits/2026-12-06/03-integration-comparison-output.json
+2026-12-06,ChatGPT GitHub connector and isolated Python fixture,GPT-6.2,Shared direction validation only; package inventory is not semantic verification,engineering/agent_edits/2026-12-06/component-excitation-direction.json
+2026-12-06,OpenAI Codex,UNKNOWN,"Route combined ESM ZIPs to the same 03_ESM stage as other ESM review outputs, for both legacy and current source selections",engineering/agent_edits/2026-12-06/esm-combined-zip-ownership.json
+2026-12-06,OpenAI Codex,UNKNOWN,"Integrate the saved transfer and ID lookup fixes, gravity evidence packaging, Rayleigh provenance and native verification findings",engineering/agent_edits/2026-12-06/etabs-opensees-handoff-integration.json
+2026-12-06,ChatGPT,UNKNOWN,fsam-verified-override-ranges,engineering/agent_edits/2026-12-06/fsam-verified-override-ranges.json
+2026-12-06,OpenAI Codex,UNKNOWN,"Add incremental ETABS analysis lot selection, analysis-only SQLite reading and visible model stiffness in gravity results",engineering/agent_edits/2026-12-06/gravity-excel-lots-and-stiffness-display.json
+2026-12-06,OpenAI Codex,UNKNOWN,Reuse intact gravity uploads when their selected evidence is unchanged and keep generated review artifacts out of the solver case scan,engineering/agent_edits/2026-12-06/gravity-output-evidence-reuse.json
+2026-12-06,OpenAI Codex,UNKNOWN,Distinguish hard-link aliases from independent copies in the storage audit and provide opt-in NTFS compaction of independently stored Gravit,engineering/agent_edits/2026-12-06/gravity-storage-compaction.json
+2026-12-06,OpenAI Codex,UNKNOWN,"Match verified wall-edge inputs to the selected project and share the exact saved case across Gravity reactions, plots and ETABS comparison",engineering/agent_edits/2026-12-06/gravity-verified-auto-selection.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,"recover missing regression coverage, no production physics change",engineering/agent_edits/2026-12-06/historical-pr-reconciliation.json
+2026-12-06,OpenAI Codex,UNKNOWN,EXTEND the shared output contract and export ownership resolver,engineering/agent_edits/2026-12-06/mixed-layout-output-audit.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND comparison summary consistency gate,engineering/agent_edits/2026-12-06/module33-comparison-evidence.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing dashboard audit with final metadata consistency recheck,engineering/agent_edits/2026-12-06/module34-evidence-version-recheck.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND standalone support comparison identity guards,engineering/agent_edits/2026-12-06/module35-support-mapping-integrity.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND original register validation and reuse matched audit rows,engineering/agent_edits/2026-12-06/module36-register-snapshot.json
+2026-12-06,ChatGPT,UNKNOWN,Validate comparison evidence before publication; no structural solver change,engineering/agent_edits/2026-12-06/native-edge-comparison-identity.json
+2026-12-06,OpenAI Codex,UNKNOWN,Run source-verified native wall and floor edge equations through the regular gravity workbench and its case registry,engineering/agent_edits/2026-12-06/native-wall-edge-gravity.json
+2026-12-06,Codex,UNKNOWN,Numbered verification workflows,engineering/agent_edits/2026-12-06/numbered-verification-workflows.md
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND existing streamed beam force audit scalar validation,engineering/agent_edits/2026-12-06/package-beam-force-numeric-integrity.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND canonical case manifest decoding,engineering/agent_edits/2026-12-06/package-case-manifest-duplicate-keys.json
+2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND shared comparison evidence validation,engineering/agent_edits/2026-12-06/package-timestep-comparison-integrity.json
+2026-12-06,Codex,UNKNOWN,Repository navigation and Windows checkout,engineering/agent_edits/2026-12-06/repository-navigation-consistency.md
+2026-12-06,ChatGPT GitHub connector and local Python,GPT-6.2,Reject duplicate converted reaction support tags before solver calls; no change to valid support selection or numerical summation,engineering/agent_edits/2026-12-06/shared-support-reaction-identity.json
+2026-12-06,OpenAI ChatGPT,UNKNOWN,workbook-same-open-profile,engineering/agent_edits/2026-12-06/workbook-same-open-profile.json
+2026-12-06,"Plan 2 Task 8 integration implementer. Scope: literature registry, index and generated registers only. No EDB, model default, solver, gravit",UNKNOWN,2026-12-06 MERGE origin/main (943ccf88) into feat/20261202-confinement-switch (8eb5cbea): reconciliation record,engineering/agent_edits/20261206_MERGE_origin_main_reconciliation.md
+2026-12-06,Claude,UNKNOWN,Claude Plan 2 literature follow-up,engineering/agent_edits/20261206_PLAN2_LITERATURE_FOLLOWUP.md
+2026-12-06,UNKNOWN,UNKNOWN,Plan 2 literature integration review,engineering/agent_edits/20261206_PLAN2_LITERATURE_INTEGRATION_REVIEW.md
+2026-12-06,UNKNOWN,UNKNOWN (not observed),2026-12-06 Agent skills setup: domain docs point to CONTEXT.md,engineering/agent_edits/20261206_domain_docs_context_md.md
+2026-12-07,OpenAI Codex,UNKNOWN,Review optional workbook evidence in the first engineering issue register and align workbook audit ownership with the ETABS export manifest,engineering/agent_edits/2026-12-07/00-input-provenance-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Distinguish the config recorded at model assembly from the current config in the material and section library workbook,engineering/agent_edits/2026-12-07/00-model-library-config-provenance.json
+2026-12-07,OpenAI Codex,UNKNOWN,Extend the existing import-completion guard to post-import workbench actions and link the folder from both review indexes,engineering/agent_edits/2026-12-07/01-etabs-import-action-guards.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the ETABS import evidence records and harden the worker-to-workbench completion handoff without moving numerical outputs,engineering/agent_edits/2026-12-07/01-etabs-import-completion.json
+2026-12-07,OpenAI Codex,UNKNOWN,Verify exact membership of saved Module 17 gravity bundle pairs before reusing them,engineering/agent_edits/2026-12-07/01-gravity-bundle-member-inventory.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Trace Module 17 gravity evidence from the saved run to the expanded review folder, upload ZIP and latest-upload pointer",engineering/agent_edits/2026-12-07/01-gravity-review-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Trace Module 22 combined and automatic review exports, including workbook, manifest, ZIP, and locator publication",engineering/agent_edits/2026-12-07/02-esm-review-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Bind the Module 22 combined workbook to the verified calculation JSON included with it,engineering/agent_edits/2026-12-07/02-esm-workbook-snapshot-binding.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Align Modal saved-result selection, time-history modal-period autofill, and review archive publication with the solver completion record",engineering/agent_edits/2026-12-07/03-modal-output-completion.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Bind saved modal result bytes to the completed case used by the viewer, period autofill, comparison, and ZIP",engineering/agent_edits/2026-12-07/03-modal-saved-result-digest.json
+2026-12-07,OpenAI Codex,UNKNOWN,Publish the saved MRSM XLSX through the checked workbook publisher while keeping the existing report and ZIP owners,engineering/agent_edits/2026-12-07/04-mrsm-atomic-report-workbook.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Resolve a selected MRSM run consistently across saved reports, workbook and figure export, and both review ZIP publishers",engineering/agent_edits/2026-12-07/04-mrsm-review-selection.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the fourth numbered gateway and integrate the linked module-boundary audit with project-owned diagnostics,engineering/agent_edits/2026-12-07/04-python-audit-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Verify selected Linear Time History run evidence and publish consistent local archives. Exercise the shared Nonlinear Time History exporter ,engineering/agent_edits/2026-12-07/05-linear-history-review-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Checked publication and routing for the optional linear history workbook, from the worker through saved-results and ZIP readers",engineering/agent_edits/2026-12-07/05-linear-history-workbook-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Review the fifth numbered gateway and its source-discovery, task-context and edit-tracking dependencies. Use project-owned diagnostics and o",engineering/agent_edits/2026-12-07/05-source-discovery-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Trace direct existing-model NLTHA from preflight to XY/YX status publication and canonical case completion,engineering/agent_edits/2026-12-07/06-nltha-status-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Workbook publication for the reviewed nonlinear runner, including shared history layout, viewer and review ZIP behavior",engineering/agent_edits/2026-12-07/06-nltha-workbook-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the sixth numbered gateway and publish the existing joined literature inventory through project-owned diagnostics,engineering/agent_edits/2026-12-07/06-research-inventory-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Bind a selected canonical comparison report to its exact OpenSees run and stage. Preserve project-wide and historical discovery and the inde,engineering/agent_edits/2026-12-07/07-comparison-selected-run-evidence.json
+2026-12-07,OpenAI Codex,UNKNOWN,Refresh the derived comparison workbook through the common checked publisher. Preserve the previous comparison outputs when workbook publica,engineering/agent_edits/2026-12-07/07-comparison-workbook-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Resolve the Excel companion for the selected saved time-history summary. Add a linked folder entry for the finding and the historical resear,engineering/agent_edits/2026-12-07/07-cross-cutting-history-workbooks.json
+2026-12-07,OpenAI Codex,UNKNOWN,Synthetic review ZIP publication tests for the shared Linear and Nonlinear GUI exporter. Existing research records were consulted for scope,engineering/agent_edits/2026-12-07/07-history-zip-integrity.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Review the numbered engineering review gateway and fix the workbook, JSON and figure publication reached by the saved-case review actions",engineering/agent_edits/2026-12-07/07-saved-review-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Use the shared publication rules for explicit-file evidence ZIPs created by Modal and area integration,engineering/agent_edits/2026-12-07/08-evidence-zip-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,REVIEW_MAIN/08_SOFTWARE_SECURITY,engineering/agent_edits/2026-12-07/08-organized-review-zip-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Verify the seven Q&A documents and reconcile the initial-check and history evidence descriptions with the current output writers,engineering/agent_edits/2026-12-07/09-engineering-qa-evidence.json
+2026-12-07,OpenAI Codex,UNKNOWN,Single-file report publication by the repository layout and component catalog CLI entry points,engineering/agent_edits/2026-12-07/09-layout-catalog-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Output publication for the read-only native ETABS EQX/EQY and P-Delta evidence launcher documented in question 9,engineering/agent_edits/2026-12-07/09-native-eq-evidence-zip.json
+2026-12-07,OpenAI Codex,UNKNOWN,Integrate the NLTHA readiness dashboard export with the canonical source-only diagnostics run contract,engineering/agent_edits/2026-12-07/09-readiness-audit-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Model-builder identity during readiness report assessment and publication,engineering/agent_edits/2026-12-07/09-readiness-source-revalidation.json
+2026-12-07,OpenAI Codex,UNKNOWN,Keep active inventory source identity and JSON publication consistent through the existing audit CLI,engineering/agent_edits/2026-12-07/09-repository-audit-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,REVIEW_MAIN/90_TEMPLATES,engineering/agent_edits/2026-12-07/90-review-evidence-template.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the tracked El Centro input and the Module 15 suite publication and graph-reader path,engineering/agent_edits/2026-12-07/benchmarks-demo-completion-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Reference-folder navigation and publication of the grade card's supplied-parameter coupon outputs,engineering/agent_edits/2026-12-07/calibration-reference-grade-output.json
+2026-12-07,OpenAI Codex,UNKNOWN,Shared run manifest state publication and JSON/CSV path checks,engineering/agent_edits/2026-12-07/components-manifest-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Review the generated JSON field guides, source disclosure boundary, and index publication",engineering/agent_edits/2026-12-07/docs-json-source-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the run-config guide and headless NLTHA output manifest for source identity and run-folder isolation,engineering/agent_edits/2026-12-07/engineering-headless-run-manifest.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review the shipped EQX/EQY P-Delta template and its offline response matrix output,engineering/agent_edits/2026-12-07/examples-offline-matrix-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,Reconcile the workbook index and source registry with the committed catalog and harden the historical-path restore command,engineering/agent_edits/2026-12-07/excel-legacy-restore-publication.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Verify the top-level launcher guide, current numbering, historical alias resolution and output routing through the compatibility dispatcher",engineering/agent_edits/2026-12-07/launchers-argument-boundary.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Map source-checked OpenSeesPy reference inputs for CYC, PC01-N19, G2, MR2 and C10. Add separate native checks for the existing PEER wall, Ta",engineering/agent_edits/2026-12-07/literature-component-parameter-mapping.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Verify existing source and numerical evidence for the conventional, FVD and BRB building comparison and recover the available ETABS referenc",engineering/agent_edits/2026-12-07/nltha-existing-project-evidence-recheck.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Plot paired local section moment and curvature for the selected beam and column in the existing NLTHA component figure. Solver, response cap",engineering/agent_edits/2026-12-07/nltha-flexural-curve-plot.json
+2026-12-07,OpenAI Codex,UNKNOWN,Preserve the original line endings of the tracked registered SeismoMatch waveforms at Git checkout and document the recovered archived confi,engineering/agent_edits/2026-12-07/nltha-matched-waveform-checkout.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Check the supplied native ETABS source, record the converter outcome and integrate the L107 wall calibration and L042 comparison criteria",engineering/agent_edits/2026-12-07/nltha-native-source-intake-and-literature.json
+2026-12-07,OpenAI Codex,UNKNOWN,Publish the checked Stage 38 response tables in one atomic local package and integrate the ETABS text-source and L042 review findings,engineering/agent_edits/2026-12-07/nltha-response-package.json
+2026-12-07,OpenAI Codex,UNKNOWN,Reconcile the compressed Storey 3 ETABS reference with archived Stage 38 evidence and publish uniform checked histories,engineering/agent_edits/2026-12-07/nltha-storey3-source-and-history-export.json
+2026-12-07,OpenAI Codex,UNKNOWN,Reconcile the V138 worked-example geometry and native archived startup histories against the Storey 3 ETABS reference,engineering/agent_edits/2026-12-07/nltha-storey3-v138-reconciliation.json
+2026-12-07,OpenAI Codex,UNKNOWN,Require a reviewed ETABS brace role inventory and complete saved response channels for a study comparison,engineering/agent_edits/2026-12-07/nltha-study-response-coverage.json
+2026-12-07,OpenAI Codex,UNKNOWN,Verify the newly supplied literature set and strengthen the existing Stage 38 recording and Module 33 coverage reports,engineering/agent_edits/2026-12-07/nltha-supplied-literature-and-channel-coverage.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Extend the existing Stage 38 three-lot reader and Module 33 launcher. Preserve Stage 38 source, accepted-duration and device-placement gates",engineering/agent_edits/2026-12-07/nltha-three-lot-reporting.json
+2026-12-07,OpenAI Codex,UNKNOWN,Inspect the numbered workflow gateways in order and align managed NLTHA folder manifests with the published input check or short-pair outcom,engineering/agent_edits/2026-12-07/nltha-trial-folder-status.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Offer one checked curve-table schema for force-displacement, RC section moment-curvature and fluid viscous damper force-velocity",engineering/agent_edits/2026-12-07/nltha-uniform-response-curves.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Record the paired short conventional building runs, waveform source dispositions and native wall checks",engineering/agent_edits/2026-12-07/non-kobe-building-short-trials.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Add a short-trial force–displacement branch comparison to Module 33, trace the archived Kobe stop, and document the isolated non-Kobe matche",engineering/agent_edits/2026-12-07/non-kobe-short-window-curve-review.json
+2026-12-07,OpenAI Codex,UNKNOWN,Add same-stroke force comparisons and a cross-checked nominal BRB yield-strain marker to the isolated native device benchmark. Document the ,engineering/agent_edits/2026-12-07/short-cyclic-device-evidence.json
+2026-12-07,OpenAI Codex,UNKNOWN,Add an explicitly labeled comparison of matched Stage 38 truncated trials and keep generated solver element maps outside the frozen model in,engineering/agent_edits/2026-12-07/short-nltha-lot-comparison-and-pulse.json
+2026-12-07,OpenAI Codex,UNKNOWN,Record the non-Kobe paired building smoke test and isolated cyclic material and device checks,engineering/agent_edits/2026-12-07/short-northridge-and-cyclic-validation.json
+2026-12-07,OpenAI ChatGPT,UNKNOWN,sqlite-row-cursor-probe,engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Review the opt-in neutral model, standalone engine, lazy ETABS adapter and the standalone benchmark's JSON publication entry point",engineering/agent_edits/2026-12-07/src-standalone-benchmark-publication.json
+2026-12-07,Codex,UNKNOWN,Treat ETABS as the reference model reader and reject incomplete source transfers before Stage 38 OpenSeesPy preflight,engineering/agent_edits/2026-12-07/stage38-model-transfer-preflight.json
+2026-12-07,OpenAI Codex,UNKNOWN,Chain one verified Stage 38 run to its Module 33 response package and record the current native launch and literature findings,engineering/agent_edits/2026-12-07/stage38-response-package-handoff.json
+2026-12-07,UNKNOWN,UNKNOWN,"Stage 38 publication from saved, independently checked solver results",engineering/agent_edits/2026-12-07/stage38-response-package-recovery.json
+2026-12-07,OpenAI Codex,UNKNOWN,Calibration_Steel02,engineering/agent_edits/2026-12-07/steel02-calibration-result-integrity.json
+2026-12-07,OpenAI Codex,UNKNOWN,Run the transferred Storey 3 conventional-brace research model with distinct frame roles and an explicit wall boundary assignment. Review th,engineering/agent_edits/2026-12-07/storey3-literature-kobe.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Source review, short paired conventional building diagnostics, and independent isolated Steel01, FVD, and BRB response checks",engineering/agent_edits/2026-12-07/storey3-short-earthquake-response.json
+2026-12-07,OpenAI Codex,UNKNOWN,Review time-history output tests and align shared workbook destination checks with the JSON and CSV path contract,engineering/agent_edits/2026-12-07/tests-history-workbook-path-contract.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Stable multi-file report refresh for the integrated repository, cross-module and output-stage ownership audits",engineering/agent_edits/2026-12-07/tools-staged-audit-refresh.json
+2026-12-07,OpenAI Codex,UNKNOWN,wall_validation_sources,engineering/agent_edits/2026-12-07/wall-specimen-source-manifest.json
+2026-12-07,OpenAI Codex,UNKNOWN,"Read the reference Storey 3/25 EDB on Windows, run the transferred model in OpenSeesPy, and record the numerical evidence and its limits",engineering/agent_edits/2026-12-07/windows-reference-transfer-openseespy.json
+2026-12-08,OpenAI Codex,UNKNOWN,Reviewed both input-provenance records and integrated a dated fingerprint register into the existing private evidence workbook,engineering/agent_edits/2026-12-08/00-etabs-input-provenance-readback.json
+2026-12-08,OpenAI Codex,UNKNOWN,Add a repeatable private readback of one original ETABS export and EDB to the existing delivery register,engineering/agent_edits/2026-12-08/00-etabs-selected-source-readback.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Review import completion, interruption and retry behavior and preserve the evidence in the workbook",engineering/agent_edits/2026-12-08/01-etabs-import-retry-isolation.json
+2026-12-08,OpenAI Codex,UNKNOWN,Bind the existing seven discovery report files to the published summary and provide a read-only verification command,engineering/agent_edits/2026-12-08/05-discovery-bundle-integrity.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Reviewed the research gateway, the joined catalogue and its project-owned reports against the reading classifier used by the thesis delivery",engineering/agent_edits/2026-12-08/06-research-reading-evidence.json
+2026-12-08,OpenAI Codex,UNKNOWN,07_REVIEW_MAIN,engineering/agent_edits/2026-12-08/07-saved-review-curves.json
+2026-12-08,OpenAI Codex,UNKNOWN,Diagnostic_Evidence,engineering/agent_edits/2026-12-08/diagnostic-evidence-connectivity-output.json
+2026-12-08,OpenAI Codex,UNKNOWN,Connect the 01_ETABS import completion receipt to managed Stage 38 preflight and publication. Accept the transfer root as the selector for a,engineering/agent_edits/2026-12-08/etabs-stage38-receipt-handoff.json
+2026-12-08,OpenAI Codex,UNKNOWN,KNOWLEDGE_BASE,engineering/agent_edits/2026-12-08/knowledge-map-output.json
+2026-12-08,OpenAI Codex,UNKNOWN,LITERATURE,engineering/agent_edits/2026-12-08/literature-private-audit-output.json
+2026-12-08,OpenAI Codex,UNKNOWN,Wall_Validation_Lu_Full,engineering/agent_edits/2026-12-08/lu-partial-wall-evidence.json
+2026-12-08,OpenAI Codex,UNKNOWN,Material_Catalog,engineering/agent_edits/2026-12-08/material-catalog-bundles.json
+2026-12-08,OpenAI Codex,UNKNOWN,Material_Validation_Results_V149,engineering/agent_edits/2026-12-08/material-validation-results.json
+2026-12-08,OpenAI Codex,UNKNOWN,Connect ETABS import fingerprints to Stage 38 lot comparison and response publication,engineering/agent_edits/2026-12-08/nltha-comparison-etabs-transfer.json
+2026-12-08,OpenAI Codex,UNKNOWN,Review column confinement and dynamic wall benchmarks against Stage 38 recorder evidence,engineering/agent_edits/2026-12-08/nltha-confinement-and-dynamic-wall-evidence.json
+2026-12-08,OpenAI Codex,UNKNOWN,Integrate conventional component responses and trace FVD/BRB building-lot prerequisites,engineering/agent_edits/2026-12-08/nltha-three-lot-response-integration.json
+2026-12-08,OpenAI Codex,UNKNOWN,Link the OpenSees run and archive handoff to optional private Excel verification of local Stage 38 response packages,engineering/agent_edits/2026-12-08/opensees-workbook-package-verification.json
+2026-12-08,OpenAI Codex,UNKNOWN,Input_Records_V141,engineering/agent_edits/2026-12-08/record-checkout-layout-audit.json
+2026-12-08,OpenAI Codex,UNKNOWN,Recovered_1s_Trial_V140,engineering/agent_edits/2026-12-08/recovered-trial-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,Regression_Trial_V140,engineering/agent_edits/2026-12-08/regression-trial-recorders.json
+2026-12-08,OpenAI Codex,UNKNOWN,Research_Components,engineering/agent_edits/2026-12-08/research-component-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,Repository-root launcher and report-publication pass. Follow child module owners only where needed to verify root behavior,engineering/agent_edits/2026-12-08/root-report-publication-audit.json
+2026-12-08,OpenAI Codex,UNKNOWN,Archive and its directly related active output path. No physical-model edits,engineering/agent_edits/2026-12-08/saved-v156-audit-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,Share the Module 33 candidate-brace and wall-base-cut checks with Stage 38 preflight and linked publication,engineering/agent_edits/2026-12-08/stage38-brace-and-wall-cut-publication.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verify active FVD and BRB assignments against their assembled source segments before model construction and Stage 38 publication,engineering/agent_edits/2026-12-08/stage38-device-placement-binding.json
+2026-12-08,OpenAI Codex,UNKNOWN,Publish and retry verified Stage 38 XY/YX response archives in the owning managed run's 07_EXPORT_ZIP folder,engineering/agent_edits/2026-12-08/stage38-managed-response-package.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Verify the published ZIP, receipt and saved XY/YX evidence after transferring a Stage 38 package",engineering/agent_edits/2026-12-08/stage38-published-package-verification.json
+2026-12-08,OpenAI Codex,UNKNOWN,Prepare the Stage 38 ZIP and receipt before publication and verify the complete L079 secondary concrete design aid,engineering/agent_edits/2026-12-08/stage38-response-publication-retry.json
+2026-12-08,OpenAI Codex,UNKNOWN,Hash the ZIP64 CSV member bytes as they are written and retain the completed archive integrity check,engineering/agent_edits/2026-12-08/stage38-zip-streamed-digests.json
+2026-12-08,OpenAI Codex,UNKNOWN,Stream Stage 38 normalized response CSVs into ZIP64 members to avoid disk use for an entire uncompressed table,engineering/agent_edits/2026-12-08/stage38-zip64-response-streaming.json
+2026-12-08,OpenAI Codex,UNKNOWN,Startup_Logs,engineering/agent_edits/2026-12-08/startup-log-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Check the saved Storey 3/25 Kobe history after Windows interrupted the solver, restart the source-matched conventional run, and trace FVD an",engineering/agent_edits/2026-12-08/storey3-kobe-restart-and-device-literature.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Unify thesis navigation and document the current Storey 3/25 transfer, native analysis, managed output, comparison and literature handoffs",engineering/agent_edits/2026-12-08/thesis-delivery-index.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Generate a private Excel index linking Stage 38 evidence, the matched record register, literature review markers and local files",engineering/agent_edits/2026-12-08/thesis-delivery-workbook.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Connect the numbered workflow, source-provenance review, tracked registers, saved Stage 38 statuses and local managed diagnostic artifacts t",engineering/agent_edits/2026-12-08/thesis-evidence-register-integration.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Expose the verified response lot, ZIP identity and recorded ETABS transfer fingerprints in the private thesis workbook",engineering/agent_edits/2026-12-08/thesis-register-transfer-provenance.json
+2026-12-08,OpenAI Codex,UNKNOWN,"Review L098 for interpretation of wall torsion, global rotation, and local strain",engineering/agent_edits/2026-12-08/uws1-torsion-benchmark-literature.json
+2026-12-08,OpenAI Codex,UNKNOWN,Reproducibility_Checks_V141,engineering/agent_edits/2026-12-08/v141-reproducibility.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V143,engineering/agent_edits/2026-12-08/v143-mrsm-reference-audit.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V144,engineering/agent_edits/2026-12-08/v144-exploratory-gravity-audit.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V146,engineering/agent_edits/2026-12-08/v146-modal-comparison-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V147,engineering/agent_edits/2026-12-08/v147-managed-wall-outputs.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V150,engineering/agent_edits/2026-12-08/v150-archived-validation-bundle.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V151,engineering/agent_edits/2026-12-08/v151-atomic-case-ledger.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V156,engineering/agent_edits/2026-12-08/v156-managed-material-studies.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V159,engineering/agent_edits/2026-12-08/v159-material-profile-archive.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verification_V160,engineering/agent_edits/2026-12-08/v160-sparse-modal-archive.json
+2026-12-08,OpenAI Codex,UNKNOWN,Verify literature and recorder documentation for the parent and efficient SFI-MVLEM-3D wall elements,engineering/agent_edits/2026-12-08/wall-recorder-reference-verification.json
+2026-12-08,OpenAI ChatGPT,GPT-6.2,workbook-publication-handle-probe,engineering/agent_edits/2026-12-08/workbook-publication-handle-probe.json
+2026-12-08,UNKNOWN,UNKNOWN,2026-12-08 conflict resolution (model label: UNKNOWN),engineering/agent_edits/20261208_CONFLICT_RESOLUTION_M30_BASIS_AND_REGISTER.md
+2026-12-09,OpenAI Codex,GPT-6,ai,engineering/agent_edits/2026-12-09/ai-folder-handoff.json
+2026-12-09,OpenAI Codex,GPT-6,archive,engineering/agent_edits/2026-12-09/archive-readback.json
+2026-12-09,OpenAI Codex,GPT-6,assembly-ledger-publication,engineering/agent_edits/2026-12-09/assembly-ledger-publication.json
+2026-12-09,OpenAI Codex,GPT-6,benchmarks,engineering/agent_edits/2026-12-09/benchmark-run-layout.json
+2026-12-09,OpenAI Codex,GPT-6,components,engineering/agent_edits/2026-12-09/component-ltha-figure-output.json
+2026-12-09,OpenAI Codex,GPT-6,docs,engineering/agent_edits/2026-12-09/docs-output-navigation.json
+2026-12-09,OpenAI Codex,GPT-6,engineering,engineering/agent_edits/2026-12-09/engineering-headless-output.json
+2026-12-09,OpenAI Codex,UNKNOWN,Discover the newest applicable canonical or selected historical ESM batch receipt when the ETABS-linked calculation completes after the dire,engineering/agent_edits/2026-12-09/esm-route-batch-readback.json
+2026-12-09,OpenAI Codex,GPT-6,examples,engineering/agent_edits/2026-12-09/examples-eq-pdelta-output.json
+2026-12-09,OpenAI Codex,GPT-6,excel,engineering/agent_edits/2026-12-09/excel-catalog-audit.json
+2026-12-09,UNKNOWN,GPT-6.2,Reviewed archive recovery and missing input diagnostics; no structural model changes,engineering/agent_edits/2026-12-09/gravity-edge-input-recovery.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-dispatch-output.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-live-logs.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-recording-failures.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-setup-receipts.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-signal-status.json
+2026-12-09,OpenAI Codex,UNKNOWN,"Ordered review of the six numbered prompts and their changelog, with documentation corrections and a baseline migration inventory",engineering/agent_edits/2026-12-09/ordered-thesis-prompt-review.json
+2026-12-09,OpenAI Codex,UNKNOWN,Follow up the output writer and reader review with bounded result-discovery corrections and a pinned legacy-reference ledger,engineering/agent_edits/2026-12-09/saved-result-readback.json
+2026-12-09,OpenAI Codex,GPT-6,src,engineering/agent_edits/2026-12-09/src-standalone-benchmark-output.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V132,engineering/agent_edits/2026-12-09/v132-worked-example-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V133,engineering/agent_edits/2026-12-09/v133-synthetic-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V134,engineering/agent_edits/2026-12-09/v134-worked-example-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V135,engineering/agent_edits/2026-12-09/v135-worked-example-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V137,engineering/agent_edits/2026-12-09/v137-literature-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V138,engineering/agent_edits/2026-12-09/v138-startup-archive.json
+2026-12-09,OpenAI Codex,GPT-6,Worked_Example_V141,engineering/agent_edits/2026-12-09/v141-slab-archive.json
+2026-12-09,OpenAI Codex,UNKNOWN,Wall_Validation_Results,engineering/agent_edits/2026-12-09/wall-short-results-archive.json
+2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/workbench-startup-log-errors.json
+2026-12-09,Claude,UNKNOWN,"2026-12-09 01_ETABS folder review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_01_etabs_folder_review.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 components import-boundary review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_components_import_boundary_review.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 rigid end zones and gravity load path review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_end_zones_load_path_review.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 folders 02_OPENSEES to 07_REVIEW_MAIN review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_folders_02_to_07_review.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,"Edit evidence: fourth upload batch, BRB values (2026-12-09)",engineering/agent_edits/20261209_fourth_batch_brb_values.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 whole-code-base static review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_full_codebase_static_review.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,Edit evidence: FVD setup for the damped outrigger (2026-12-09),engineering/agent_edits/20261209_fvd_literature_setup.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 literature index: L002 and L091 read in full (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_literature_L002_L091_read_in_full.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 literature index: L097 read in full, L100 second copy, L002 and L091 wording (model label: Claude Sonnet 5.5, as stated by the se",engineering/agent_edits/20261209_literature_L097_full_read_upload_set.md
+2026-12-09,UNKNOWN,"Claude Sonnet 5.5, as stated by the session",Edit evidence: literature index L114-L117 and second-copy notes,engineering/agent_edits/20261209_literature_L114_L117_upload_set.md
+2026-12-09,Claude,UNKNOWN,"Edit evidence: L118–L121 site, hazard and SSI literature (2026-12-09)",engineering/agent_edits/20261209_literature_L118_L121_site_ssi_hazard.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed in this session),Edit evidence: L122-L129 literature integration (2026-12-09),engineering/agent_edits/20261209_literature_L122_L129_outrigger_damper_upload.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed in this session),Edit evidence: L130-L149 literature integration (2026-12-09),engineering/agent_edits/20261209_literature_L130_L149_hazard_ssi_risk_upload.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed in this session),Edit evidence: L150-L163 literature integration (2026-12-09),engineering/agent_edits/20261209_literature_L150_L163_wall_damping_damper_upload.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed in this session),"Edit evidence: 20-paper batch, minimum NLTHA values (2026-12-09)",engineering/agent_edits/20261209_new_papers_minimum_values.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed in this session),Edit evidence: NLTHA minimum-data survey (2026-12-09),engineering/agent_edits/20261209_nltha_minimum_data_priority.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 output writers vs stage-path helpers (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_output_writer_stage_path_review.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 Rayleigh stage decision and stage-literal classification (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_rayleigh_stage_and_literal_classification.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 root folder review (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_root_folder_review.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 Saved_Project_V156 decision note (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_saved_project_v156_decision.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,Edit evidence: second 18-PDF upload (2026-12-09),engineering/agent_edits/20261209_second_batch_component_values.md
+2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,"Edit evidence: re-uploaded 18 PDFs, read of the previously unread papers (2026-12-09)",engineering/agent_edits/20261209_third_batch_wall_damping_values.md
+2026-12-09,Claude,UNKNOWN,"2026-12-09 versioned root pairs import graph (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_versioned_pairs_import_graph.md
+2026-12-10,OpenAI ChatGPT,UNKNOWN,performance-pr-reconciliation,engineering/agent_edits/2026-12-10/performance-pr-reconciliation.json
+2026-12-10,Claude Code (Claude Sonnet 5.5 session label; observed model UNKNOWN),UNKNOWN,Edit record 2026-12-10: reviewer input for wall index Aw,engineering/agent_edits/20261210_aw_reviewer_input.md
+2026-12-10,UNKNOWN,UNKNOWN,"2026-12-10 brace lot plan (CO/BT/CT roles, conventional / FVD / BRB scenarios)",engineering/agent_edits/20261210_brace_lot_plan.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record 2026-12-10: comparison window columns and NLTHA completion status,engineering/agent_edits/20261210_comparison_columns_and_nltha_status.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label),"Edit record 2026-12-10: FVD lot 2 candidate, sign-off tool and container 0.5 s smoke runs",engineering/agent_edits/20261210_fvd_lot2_setup_and_container_smoke.md
+2026-12-10,UNKNOWN,"Claude Sonnet 5.5. Date 2026-12-10. Mode SOFTWARE_ONLY. Authored on a non-git ZIP; uploaded at repo root (d686d5b), then moved to proper pat",Edit evidence,engineering/agent_edits/20261210_fvd_outrigger_integration_upload.md
+2026-12-10,UNKNOWN,UNKNOWN,2026-12-10 FVD literature integration check for NLTHA,engineering/agent_edits/20261210_fvd_papers_integration.md
+2026-12-10,UNKNOWN,UNKNOWN. Request: convert the conventional-outrigger braces connecting the periphery to FVD,2026-12-10 FVD periphery lot (lot 4),engineering/agent_edits/20261210_fvd_periphery_lot.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-10. Mode SOFTWARE_ONLY,Edit evidence,engineering/agent_edits/20261210_fvd_run_setup.md
+2026-12-10,UNKNOWN,UNKNOWN,2026-12-10 Linear FVD screening of the Storey 3 CO diagonals,engineering/agent_edits/20261210_fvd_screening_storey3.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-10. Mode SOFTWARE_ONLY,Edit evidence,engineering/agent_edits/20261210_fvd_study_order.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-10. Mode SOFTWARE_ONLY,Edit evidence,engineering/agent_edits/20261210_gravity_768kn_diagnosis.md
+2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record 2026-12-10: exploratory headless run tab,engineering/agent_edits/20261210_headless_run_tab.md
+2026-12-10,UNKNOWN,UNKNOWN,2026-12-10 L158 FVD design procedure registered,engineering/agent_edits/20261210_l158_fvd_design_procedure.md
+2026-12-10,Claude Code (Claude Sonnet 5.5 session label; observed model UNKNOWN),UNKNOWN,Record 2026-12-10: OpenSees modal run vs ETABS periods; correction,engineering/agent_edits/20261210_modal_check_and_period_correction.md
+2026-12-10,UNKNOWN,UNKNOWN,2026-12-10 L172 Morales-Beltran 2018 registered (FVD optimum data),engineering/agent_edits/20261210_morales2018_l172.md
+2026-12-10,UNKNOWN,UNKNOWN. Added `l158_stroke_ratio` and `l158_stroke_status` to the per-device demand summary (FVD only),2026-12-10 NLTHA device summary: FVD stroke vs L158 reference,engineering/agent_edits/20261210_nltha_fvd_stroke_reference.md
+2026-12-10,UNKNOWN,UNKNOWN. `missing_source_files` added; `required_source_files` now raises one error naming every missing required file,2026-12-10 NLTHA preflight: report all missing source files at once,engineering/agent_edits/20261210_nltha_missing_source_report.md
+2026-12-10,"Claude Code (Claude Sonnet 5.5, session label; observed model UNKNOWN)",UNKNOWN,"Edit record 2026-12-10: rigid-zone correction, literature-only damper note",engineering/agent_edits/20261210_rigid_zone_correction_and_damper_source.md
+2026-12-10,Claude Code (Claude Sonnet 5.5 session label; observed model UNKNOWN),UNKNOWN,Record 2026-12-10: Aw acceptance statement (user),engineering/agent_edits/20261210_wall_aw_user_attestation.md
+2026-12-11,OpenAI Codex,UNKNOWN,Restore headless checks and integrate standalone Module 37 with the case-bound Studio viewport and existing thesis analyses,engineering/agent_edits/2026-12-11/opensees-studio-case-workbench.json
+2026-12-11,OpenAI Codex,UNKNOWN,Open the upstream OpenSees Studio desktop GUI and its native projects from the thesis workbench and CLI,engineering/agent_edits/2026-12-11/opensees-studio-module.json
+2026-12-11,OpenAI ChatGPT,GPT-6.2,Performance evidence reconciliation and NLTHA profile handoff,engineering/agent_edits/2026-12-11/performance-pr-coordination.json
+2026-12-11,OpenAI Codex desktop. Exact model identifier unknown,UNKNOWN,"Brace-sensitivity test provenance, 2026-12-11",engineering/agent_edits/20261211_BRACE_SENSITIVITY_TEST.md
+2026-12-11,OpenAI Codex desktop. Exact model identifier unknown,UNKNOWN,"Outrigger seismic literature synthesis, 2026-12-11",engineering/agent_edits/20261211_OUTRIGGER_SEISMIC_LITERATURE.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: baseline failed-step localisation,engineering/agent_edits/20261211_baseline_failed_step_localisation.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: baseline also fails near 2.5 s,engineering/agent_edits/20261211_baseline_fails_at_2p5s.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,"Edit record 2026-12-11: capacity screen, reviewed Loma Prieta / Gorkha configs",engineering/agent_edits/20261211_capacity_screen_and_reviewed_pairs.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: consistency audit,engineering/agent_edits/20261211_consistency_audit.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: damping option and brace-grade basis,engineering/agent_edits/20261211_damping_and_brace_grade_decisions.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. SOFTWARE_ONLY,Eight-PDF upload set and paper digests,engineering/agent_edits/20261211_eight_pdf_upload_set_and_paper_digests.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11,Elsevier / ScienceDirect reading list,engineering/agent_edits/20261211_elsevier_reading_list.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11,Failed-step forced-iteration probe,engineering/agent_edits/20261211_failed_step_forced_iteration_probe.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: FVD lot 2 0.5 s result,engineering/agent_edits/20261211_fvd_lot2_result.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: literature gap plan,engineering/agent_edits/20261211_literature_gap_plan.md
+2026-12-11,UNKNOWN,"Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: Codex, ChatGPT, Gemini and Copilot also edit this repository; one",Multi-agent coordination board and edit index,engineering/agent_edits/20261211_multi_agent_coordination.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,"Edit record 2026-12-11: NBC Rayleigh config, period register, wall fallback, test-run sign-off",engineering/agent_edits/20261211_nbc_rayleigh_period_register_wall_fallback_signed_lot.md
+2026-12-11,Claude,UNKNOWN,Remaining supplied papers: read-basis update (2026-12-11),engineering/agent_edits/20261211_remaining_papers_read_basis.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: add a way to start from a previous run,OpenSees database restart feasibility,engineering/agent_edits/20261211_restart_feasibility.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package and full-run config,engineering/agent_edits/20261211_review_package.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package rebuilt,engineering/agent_edits/20261211_review_package_v2.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: show all review and profile results in Excel for item-by-item che,Review workbook and two digest read-basis corrections,engineering/agent_edits/20261211_review_workbook_and_digest_basis.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. SOFTWARE_ONLY,Seven-PDF upload set integration,engineering/agent_edits/20261211_seven_pdf_upload_set.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Per-step solver cost profile,engineering/agent_edits/20261211_solver_cost_profile.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: FVD device display and consistency check in the OpenSees Studio viewport,engineering/agent_edits/20261211_studio_fvd_display_and_check.md
+2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: NLTHA workflow hub and interlinks,engineering/agent_edits/20261211_workflow_hub.md

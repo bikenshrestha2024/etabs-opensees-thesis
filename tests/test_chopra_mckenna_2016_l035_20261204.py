@@ -46,8 +46,8 @@ class QualitativeOnly(unittest.TestCase):
         note = row["PDF_inventory"]
         self.assertIn("READ_IN_FULL 2026-12-04", note)
         self.assertIn("all 19 pages", note)
-        self.assertIn("8e9fd6b6cea5", note)
         self.assertIn("QUALITATIVE_ONLY", note)
+        self.assertNotRegex(note, r"(?i)\b[0-9a-f]{12,64}\b|\.pdf\b")
         self.assertEqual(row["DOI"], "10.1002/eqe.2622")
 
 

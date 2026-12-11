@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 7 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 54 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -24,7 +24,11 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [steel_brace_models.py](steel_brace_models.py)
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
 - [brace_lot_plan.py](brace_lot_plan.py)
+- [fvd_outrigger_integration.py](fvd_outrigger_integration.py)
 - [fvd_screening_from_model.py](fvd_screening_from_model.py)
+- [fvd_lot2_setup.py](fvd_lot2_setup.py)
+- [fvd_run_setup.py](fvd_run_setup.py)
+- [fvd_study.py](fvd_study.py)
 - [brb_literature.py](brb_literature.py)
 - [aguaguina2020_results.py](aguaguina2020_results.py)
 - [literature_parameter_sets.py](literature_parameter_sets.py)

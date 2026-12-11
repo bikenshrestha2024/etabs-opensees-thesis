@@ -518,6 +518,11 @@ def compare(rows, etabs, policy=None):
     return results
 
 
+# Wide enough for the longest status/identity strings (screenshot 2026-12-10 showed
+# ETABS_DATA_NOT_LOADE and SOURCE_IDENTIFIED_NOT_ cut off at 125 px).
+_COLUMN_WIDTHS={'status':210,'source_execution_status':330,'basis':250,'note':420}
+
+
 def comparison_display_rows(rows, *, native_loaded):
     """[REF docs/source/components/validation/etabs_comparison.py.md]
     Explain absent native ETABS evidence in the GUI without synthesizing values.
@@ -1100,7 +1105,7 @@ def launch(parent,folder,results_root=None):
 
  ttk.Label(win,text=GUIDE,wraplength=1150).pack(fill='x');ttk.Label(win,textvariable=status,wraplength=1150).pack(fill='x')
  frame=ttk.Frame(win);frame.pack(fill='both',expand=True);cols=FIELDS+['value','etabs_value','percent_difference','status','source_execution_status'];tree=ttk.Treeview(frame,columns=cols,show='headings');sy=ttk.Scrollbar(frame,command=tree.yview);sx=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview);tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set);tree.grid(row=0,column=0,sticky='nsew');sy.grid(row=0,column=1,sticky='ns');sx.grid(row=1,column=0,sticky='ew');frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
- for c in cols:tree.heading(c,text=c);tree.column(c,width=150,stretch=False)
+ for c in cols:tree.heading(c,text=c);tree.column(c,width=_COLUMN_WIDTHS.get(c,150),stretch=False)
  def show_rows(rows):
   """Replace the comparison table contents, listing rows that have an ETABS value last.
 
