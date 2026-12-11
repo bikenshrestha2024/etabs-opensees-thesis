@@ -11,7 +11,7 @@
 | XY | TRUNCATED_DIAGNOSTIC | 51 (t = 0.5 s) | 0 | 840 s |
 | YX | TRUNCATED_DIAGNOSTIC | 51 (t = 0.5 s) | 0 | 848 s |
 
-`device_qualification_verified` is false. Damper force, stroke and velocity histories were not inspected here; forces of tens of MN per diagonal are expected from the unchecked theoretical Cd. The X-only baseline 0.5 s run also completed (51 states, 0 failed attempts); the earlier first-step wall failure was not reproduced.
+`device_qualification_verified` is false. Damper force, stroke and velocity histories were not inspected here; forces of tens of MN per diagonal are expected from the unchecked theoretical Cd. A baseline XY-orientation run with both components active also completed 0.5 s (51 states, 0 failed attempts). It is not an X-only excitation test, so the earlier first-step wall failure is still untested.
 
 Next: review the lot ([TO_BE_REVIEWED](../../TO_BE_REVIEWED/README.md)), inspect damper histories, then the full record via the [hub](../00_NLTHA_WORKFLOW_HUB.md).
 

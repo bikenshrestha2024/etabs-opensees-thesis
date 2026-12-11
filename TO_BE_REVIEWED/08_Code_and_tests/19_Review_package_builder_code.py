@@ -48,10 +48,10 @@ def rows(sc):
           what="Exploratory_Summary.json of the run with FVD lot 2 active.", how="Headless run on a model copy holding the lot as OpenSees_Element_Overrides_V125.json.",
           where="Scratch run folder (copied here).", when=D, why="Check dampers run in the model.", whose="Claude run.",
           values="XY and YX: TRUNCATED_DIAGNOSTIC, 51 states, 0 failed attempts, 0.5 s. Note: docs/validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md", check="Check damper force/velocity histories before trusting."),
-     dict(id="06", group="Results", src=None, gen="xonly_summary", name="X-only re-test summary",
-          what="Kobe XY only, 0.5 s, nonlinear walls: completed, 0 failed attempts.", how="Headless run.", where="Scratch run folder (copied here).",
-          when=D, why="Re-check the reported first-step wall failure.", whose="Claude run.",
-          values="51 states, 50 attempts, no rejection.", check="Failure not reproduced; the original failing setup may differ."),
+     dict(id="06", group="Results", src=None, gen="xonly_summary", name="XY-orientation baseline 0.5 s summary (not an X-only test)",
+          what="Kobe orientation XY, both components active, 0.5 s, nonlinear walls: completed, 0 failed attempts.", how="Headless run.", where="Scratch run folder (copied here).",
+          when=D, why="Intended as the X-only re-test but used diagnostic_excitation XY (both components); corrected.", whose="Claude run.",
+          values="51 states, 50 attempts, no rejection.", check="Does NOT test the X-only failure. A run with diagnostic_excitation X is still needed."),
      dict(id="07", group="Materials", src=None, gen="assumptions", name="Material and section assumptions of the run",
           what="Frame, wall, brace materials and reinforcement templates used.", how="Exported by the runner (ASSUMPTIONS_NOT_DESIGN.json).",
           where="PEER Report 2015/12 Appendix B.3 (Kolozvari, Orakcal, Wallace; L006): concrete fpcc/epcc, Steel02; walls E_SFI_MVLEM_3D+ConcreteCM/SteelMPF/FSAM.",
@@ -203,7 +203,7 @@ def main():
     runs = [["Kobe","0.5 s baseline","XY, YX","finished","51 states, 0 failed"],["Northridge","0.5 s baseline","XY, YX","finished","51 states"],["Hector Mine","0.5 s baseline","XY, YX","finished","51 states"],
             ["Kocaeli","0.5 s baseline","XY, YX","finished","101 states (dt 0.005)"],["Chi-Chi","0.5 s baseline","XY, YX","finished","101 states (dt 0.005)"],
             ["Landers","0.5 s baseline","XY, YX","not finished","container restart"],["Gorkha","0.5 s baseline","XY, YX","not finished","container restart; needs processing review"],
-            ["Loma Prieta","0.5 s baseline","XY, YX","not runnable","paired records differ in sample count"],["Kobe","0.5 s X-only baseline","XY","finished","51 states; first-step wall failure not reproduced"],
+            ["Loma Prieta","0.5 s baseline","XY, YX","not runnable","paired records differ in sample count"],["Kobe","0.5 s baseline, orientation XY, both components","XY","finished","51 states; NOT an X-only excitation test"],
             ["Kobe","0.5 s FVD lot 2 (assumed verified)","XY, YX","finished","51 states, 0 failed, max force 74.9 / 59.8 kN"],
             ["Kobe","0-10 s FVD lot 2","XY","FAILED at 2.58 s","20 FVD elements non-finite, nodes finite"],["Kobe","0-10 s FVD lot 2","YX","FAILED at 2.50 s","same"]]
     openi = [["Wall boundary reinforcement","Repo templates only (PEER B3, illustrative bar layouts)","Your wall reinforcement schedule or a documented literature mapping","OPEN"],
@@ -212,6 +212,8 @@ def main():
              ["FVD 0-10 s failure cause","20 FVD elements went non-finite at about 2.5 s","Single-damper reproduction, smaller dt, reduced Cd sensitivity","OPEN"],
              ["Production gate","approved_for_nltha and project_material_calibration unmet","Human decision and project calibration","OPEN"],
              ["Native ETABS equivalence (44 wall-mesh points, 768 kN residual)","NOT_VERIFIED","Saved ETABS results","OPEN"],
+             ["X-only first-step wall failure","Not retested: the 'X-only' rerun used diagnostic_excitation XY (both components)","Run with diagnostic_excitation X","OPEN"],
+             ["First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)","Inconsistent by about 15 %","Resize Cd for the nonlinear T1 or document as a sensitivity","OPEN"],
              ["Brace fy 345 MPa, b 0.01","USER_OVERRIDE, no paper","Source or confirmation","OPEN"]]
     (out/"REVIEW_INDEX.json").write_text(json.dumps(dict(generated=D, status="ALL PENDING; exploratory only", items=index, fvd_devices=[dict(zip(dcols, r)) for r in dev_rows],
         run_results=[dict(zip(["event","run","orientations","status","note"], r)) for r in runs], open_items=[dict(zip(["item","state","needed","status"], r)) for r in openi], figures=[f"visuals/{f}" for f in figs]), indent=1, ensure_ascii=False), encoding="utf-8")
@@ -245,6 +247,12 @@ def main():
             im = Image(str(out/"visuals"/f)); im.width, im.height = im.width*0.35, im.height*0.35; ws.add_image(im, f"D{2+i*17}")
     except Exception: pass
     wb.save(out/"REVIEW_INDEX.xlsx")
+    import csv as _csv
+    (out/"tables").mkdir()
+    for ws in wb.worksheets:
+        if ws.title == "Figures": continue
+        with open(out/"tables"/(ws.title.replace(" ", "_")+".csv"), "w", newline="", encoding="utf-8-sig") as fh:
+            _csv.writer(fh).writerows([[("" if c is None else c) for c in row] for row in ws.iter_rows(values_only=True)])
     import docx
     from docx.shared import Inches
     d = docx.Document(); d.add_heading("Items to be reviewed", 0)
@@ -274,7 +282,7 @@ def main():
          "".join(tr([r["id"], r["folder"], html.escape(r["name"]), (f'<a href="{r["file"]}">{html.escape(r["file"].split("/")[1])}</a>' if r.get("file") else "MISSING"), html.escape(r["what"]), html.escape(r["where"]), html.escape(r["values"]), html.escape(r["check"])]) for r in index) + "</table>",
          "<h2>Run results</h2><table><tr><th>Event<th>Run<th>Orientations<th>Status<th>Note</tr>" + "".join(tr([html.escape(x) for x in r]) for r in runs) + "</table>"]
     (out/"index.html").write_text("\n".join(h), encoding="utf-8")
-    (out/"README.md").write_text("# TO_BE_REVIEWED\n\nOpen `index.html` (visual dashboard), `REVIEW_INDEX.xlsx` (sheets: Review index with hyperlinks, FVD devices, Run results, Open items, Figures), `REVIEW_INDEX.docx` (with figures) or `REVIEW_INDEX.json`.\n\nFolders: " + ", ".join(sorted(set(FOLDERS.values()))) + ", visuals/. Fill Decision and Comment; nothing is approved on anyone's behalf.\n\nBack to the [NLTHA workflow hub](../docs/00_NLTHA_WORKFLOW_HUB.md). Builder: [guide](../docs/validation/20261211_REVIEW_PACKAGE.md).\n", encoding="utf-8")
+    (out/"README.md").write_text("# TO_BE_REVIEWED\n\nOpen `index.html` (visual dashboard), `REVIEW_INDEX.xlsx` (sheets: Review index with hyperlinks, FVD devices, Run results, Open items, Figures; generated, NOT tracked in git because repo policy keeps workbooks under excel/; regenerate with the builder) and `tables/*.csv` (the same sheets as tracked CSV that Excel opens), `REVIEW_INDEX.docx` (with figures) or `REVIEW_INDEX.json`.\n\nFolders: " + ", ".join(sorted(set(FOLDERS.values()))) + ", visuals/. Fill Decision and Comment; nothing is approved on anyone's behalf.\n\nBack to the [NLTHA workflow hub](../docs/00_NLTHA_WORKFLOW_HUB.md). Builder: [guide](../docs/validation/20261211_REVIEW_PACKAGE.md).\n", encoding="utf-8")
     print(len(index), "rows;", sum(1 for r in index if not r.get("file")), "missing;", len(figs), "figures")
 
 if __name__ == "__main__": main()

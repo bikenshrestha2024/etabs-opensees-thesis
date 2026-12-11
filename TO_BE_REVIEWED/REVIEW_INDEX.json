@@ -69,7 +69,7 @@
    "values": "51 states (dt 0.01) or 101 (dt 0.005), 0 failed attempts, TRUNCATED_DIAGNOSTIC.",
    "check": "Not full-record, not ETABS-equivalent.",
    "file": "03_Results/04_0_5_s_smoke_results_all_events_baseline.md",
-   "sha256_16": "28edaa274245046d",
+   "sha256_16": "aed1d91b440a5b52",
    "folder": "03_Results",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -95,16 +95,16 @@
   {
    "id": "06",
    "group": "Results",
-   "name": "X-only re-test summary",
-   "what": "Kobe XY only, 0.5 s, nonlinear walls: completed, 0 failed attempts.",
+   "name": "XY-orientation baseline 0.5 s summary (not an X-only test)",
+   "what": "Kobe orientation XY, both components active, 0.5 s, nonlinear walls: completed, 0 failed attempts.",
    "how": "Headless run.",
    "where": "Scratch run folder (copied here).",
    "when": "2026-12-11",
-   "why": "Re-check the reported first-step wall failure.",
+   "why": "Intended as the X-only re-test but used diagnostic_excitation XY (both components); corrected.",
    "whose": "Claude run.",
    "values": "51 states, 50 attempts, no rejection.",
-   "check": "Failure not reproduced; the original failing setup may differ.",
-   "file": "03_Results/06_X_only_re_test_summary.json",
+   "check": "Does NOT test the X-only failure. A run with diagnostic_excitation X is still needed.",
+   "file": "03_Results/06_XY_orientation_baseline_0_5_s_summary_not_an_X_only_test.json",
    "sha256_16": "3c355f9c9d6b1798",
    "folder": "03_Results",
    "decision": "PENDING",
@@ -177,7 +177,7 @@
    "values": "Steps: preflight, 0.05 s trial, plan, run --allow-long.",
    "check": "Production gate stays unmet (approved_for_nltha, project_material_calibration).",
    "file": "07_Governance/11_First_full_exploratory_run_guide.md",
-   "sha256_16": "bd16c8c358edc1d8",
+   "sha256_16": "7a96971c62db946a",
    "folder": "07_Governance",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -195,7 +195,7 @@
    "values": "XY failed at 2.58 s, YX at 2.50 s, dt 0.01, Newton 40 iterations.",
    "check": "Cause inside the damper not yet identified; do not read as a wall failure.",
    "file": "03_Results/12_FVD_0_10_s_failure_note.md",
-   "sha256_16": "1e657aeb4aa816bb",
+   "sha256_16": "53f2a6b8be93e5f1",
    "folder": "03_Results",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -321,7 +321,7 @@
    "values": "Reproducible from the scratch run folder.",
    "check": "Row metadata is hand-written in rows(); check wording.",
    "file": "08_Code_and_tests/19_Review_package_builder_code.py",
-   "sha256_16": "687fc67333ee9aa2",
+   "sha256_16": "193f34ef8d21ac51",
    "folder": "08_Code_and_tests",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -762,10 +762,10 @@
   },
   {
    "event": "Kobe",
-   "run": "0.5 s X-only baseline",
+   "run": "0.5 s baseline, orientation XY, both components",
    "orientations": "XY",
    "status": "finished",
-   "note": "51 states; first-step wall failure not reproduced"
+   "note": "51 states; NOT an X-only excitation test"
   },
   {
    "event": "Kobe",
@@ -824,6 +824,18 @@
    "item": "Native ETABS equivalence (44 wall-mesh points, 768 kN residual)",
    "state": "NOT_VERIFIED",
    "needed": "Saved ETABS results",
+   "status": "OPEN"
+  },
+  {
+   "item": "X-only first-step wall failure",
+   "state": "Not retested: the 'X-only' rerun used diagnostic_excitation XY (both components)",
+   "needed": "Run with diagnostic_excitation X",
+   "status": "OPEN"
+  },
+  {
+   "item": "First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)",
+   "state": "Inconsistent by about 15 %",
+   "needed": "Resize Cd for the nonlinear T1 or document as a sensitivity",
    "status": "OPEN"
   },
   {

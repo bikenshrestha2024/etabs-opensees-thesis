@@ -19,7 +19,7 @@ Template: `engineering/run_configs/RunConfig_KOBE_FULL_EXPLORATORY_NLWALLS_20261
 4. `python tools/run_nltha_headless.py plan "<config>" --seconds-per-step <measured> --gravity-seconds <measured>`
 5. `python tools/run_nltha_headless.py run "<config>" --output-root "<export root>" --seconds-per-step <measured> --allow-long`
 
-Open items this run does not close: X-only first-step wall failure (not reproduced in the container, not resolved), no real wall boundary reinforcement mapping, FVD/BRB recorder qualification, SeismoMatch scale-log evidence and a named reviewer (see correction below).
+Open items this run does not close: X-only first-step wall failure (not retested with `diagnostic_excitation X`; unresolved), no real wall boundary reinforcement mapping, FVD/BRB recorder qualification, SeismoMatch scale-log evidence and a named reviewer (see correction below).
 
 ## How to word the result
 "Exploratory NLTHA, PEER 2015/12 literature values, solver status X, engineering acceptance NOT_VERIFIED." Do not describe it as the thesis NLTHA until G00 to G10 are met.

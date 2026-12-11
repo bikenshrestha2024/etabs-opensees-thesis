@@ -17,3 +17,5 @@ Full run, short form: copy the model folder, put the signed FVD lot in the copy 
 Open items that need you: wall boundary reinforcement schedule (templates only now), FVD capacity/stroke/fatigue data, named reviewer for the production gate. Edit records: [engineering/agent_edits](../engineering/agent_edits/).
 
 Literature coverage: [code map](validation/LITERATURE_CODE_MAP.md) (what code cites what) and [gap plan](validation/20261211_LITERATURE_GAP_PLAN.md) (what is not cited, and why). Regenerate with `tools/audit_literature_code_map.py` and `tools/build_literature_gap_plan.py`.
+
+Known inconsistencies and their status: [consistency audit](validation/20261211_CONSISTENCY_AUDIT.md).

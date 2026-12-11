@@ -29,8 +29,7 @@ Every finished case: `completion_gate.status = TRUNCATED_DIAGNOSTIC` (0.5 s of t
   analysis in both directions for 5 of 8 events, with no convergence rejections.
 - Does not show: any full-record response, any FVD behaviour (no dampers were in these runs),
   design acceptance, or agreement with ETABS.
-- The earlier X-only first-step wall failure was **not reproduced** (that run died earlier on a
-  missing `threadpoolctl`, now installed). It stays open until a run with the original X-only setup.
+- The earlier X-only first-step wall failure was **not retested**. The first attempt died on a missing `threadpoolctl`; the rerun used `orientations [XY]` with `diagnostic_excitation XY`, which applies BOTH components, so it is not an X-only excitation test (corrected 2026-12-11). A true test needs `diagnostic_excitation X`.
 
 ## Still open
 - FVD 0.5 s run: needs the user to sign `engineering/proposals/fvd_tan2014_lot2_storey3/` with their own name.

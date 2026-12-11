@@ -21,7 +21,7 @@ The comparison window (screenshot 2026-12-10, "ETABS comparison - verified sourc
 | ESM | X V = 29,849.6 kN; Y V = 26,450.7 kN | Comparison only (H = 95 m, NBC 105 3.2.1) | Soil class and Vs,30 not verified. Aw flag stays False until `ESM_Aw_Review.json` is written by the named reviewer. |
 | MRSM | Scaled to ESM shear, drift 0.51 % X, 0.74 % Y against 2.5 % | Software PASS | No ETABS response to compare (this screen) |
 | FVD study | R1 Tan 2014 (storey 3) then R2 Malik and Kolay 2023; `check-lot`, `check-order` enforced; damper values literature only. Lot 2 candidate built ([proposal](../../engineering/proposals/fvd_tan2014_lot2_storey3/README.md)) | Tooling, tests, 0.5 s exploratory run with the lot assumed verified | Capacity/stroke unchecked; independent sign-off pending. |
-| NLTHA | Container 0.5 s smoke, 5 of 8 events, XY+YX ([results](20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md)); X-only 0.5 s completed | TRUNCATED_DIAGNOSTIC only | Full Kobe XY and YX on Windows; first-step failure not reproduced |
+| NLTHA | Container 0.5 s smoke, 5 of 8 events, XY+YX ([results](20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md)); an XY-orientation 0.5 s run with both components active completed (this is NOT the X-only excitation case) | TRUNCATED_DIAGNOSTIC only | Full Kobe XY and YX on Windows; first-step failure not reproduced |
 
 ## 3. Run order on your Windows machine
 
