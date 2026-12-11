@@ -34,7 +34,7 @@
    "Journal": "Structures",
    "Needed_for": "BRB_OUTRIGGER",
    "Priority": "HIGH",
-   "Reading_note": "",
+   "Reading_note": "2026-12-11 private upload d98055ea-Optimal-design-of-damped-outrigger-systems-under-wind-and-seism_2026_Structu.pdf, SHA-256 274d1c2a6e85f86de34c71037068a52d39fcac2bea417c9c455d939ccd19da2f (21 pages); DOI matched on page 1; text extracted with pdftotext; the conclusions (Section 7) read; abstract …",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112348",
    "Title": "Optimal design of damped-outrigger systems under wind and seismic loads in tall buildings",
    "Topic": "Damped outriggers"
@@ -68,7 +68,7 @@
    "Journal": "Structures",
    "Needed_for": "SUBSTRUCTURE_CONCEPT",
    "Priority": "HIGH",
-   "Reading_note": "",
+   "Reading_note": "2026-12-11 private upload 577f3826-A-novel-damped-substructure-outrigger--DSO--system-for-seismic-r_2026_Struct.pdf, SHA-256 28151ec4b86e18856fe8057b43cc1162bcc5cb51d17fc05b6532fbc8fc948a13 (13 pages); DOI matched on page 1; text extracted with pdftotext; abstract and conclusions read; NOT read in …",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112056",
    "Title": "A novel damped substructure outrigger (DSO) system for seismic response control of high-rise buildings",
    "Topic": "Damped outriggers"
@@ -85,7 +85,7 @@
    "Journal": "Structures",
    "Needed_for": "REVIEW",
    "Priority": "HIGH",
-   "Reading_note": "",
+   "Reading_note": "2026-12-11 private upload afb9b0cc-A-systematic-review-on-seismic-resilience-in-high-rise-structure_2025_Struct.pdf, SHA-256 61001fb69ffbc8375057cd1a4009a8ea10011f50fadb42867072c9780ed95951 (37 pages); DOI matched on page 1; text extracted with pdftotext; abstract read only; NOT read in full; diges…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2025.110753",
    "Title": "A systematic review on seismic resilience in high-rise structures to enhance outrigger systems",
    "Topic": "Damped outriggers"
@@ -123,6 +123,23 @@
    "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2023.107209",
    "Title": "Optimal models of outrigger locations and damping parameters",
    "Topic": "Damped outriggers"
+  },
+  {
+   "Access_note": "open access, CC BY-NC printed on the paper",
+   "Action": "READ FULL TEXT (implementation candidate)",
+   "Authors": "L. Tobber; T.Y. Yang; F.A. Najam",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.engstruct.2025.119899",
+   "Date": "2025",
+   "ID": "L175",
+   "Journal": "Engineering Structures 330, 119899",
+   "Needed_for": "DAMPED_OUTRIGGER_RC_WALL_CONTEXT | Closest RC-wall plus damped-outrigger NLTHA comparison supplied so far; useful as a context citation for the thesis building…",
+   "Priority": "HIGH",
+   "Reading_note": "2026-12-11 private upload 912c787a-Seismic-performance-of-reinforced-concrete--RC--shear-walls_2025_Engineering.pdf, SHA-256 44d5a165c1e28219454aa24175dd0996a096cfd9e57dc9a2154245796c6f40c5 (14 pages); DOI matched on page 1; text extracted with pdftotext; abstract, introduction opening and the star…",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2025.119899",
+   "Title": "Seismic performance of reinforced concrete (RC) shear walls with and without damped outriggers and controlled rocking",
+   "Topic": "Damped outriggers; RC shear wall; controlled rocking"
   },
   {
    "Access_note": "Publisher purchase PDF; supplied local PDF structurally unreadable (0 pages parsed)",
@@ -176,6 +193,40 @@
    "Topic": "Shear Wall; Nonplanar"
   },
   {
+   "Access_note": "licence not checked in the extracted text",
+   "Action": "READ FULL TEXT",
+   "Authors": "Yue Liu; FeiFei Sun; JiaQi Yang; DeFeng Xu; Chao Zeng",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.jobe.2025.113647",
+   "Date": "2025",
+   "ID": "L177",
+   "Journal": "Journal of Building Engineering 111, 113647",
+   "Needed_for": "BACKGROUND_ONLY | Alternative to the thesis FVD outrigger (L019, L026 family). Background only; nothing is applied to the building.",
+   "Priority": "MEDIUM",
+   "Reading_note": "2026-12-11 private upload 88196452-Experimental-study-on-integrated-negative-stiffness-_2025_Journal-of-Buildin.pdf, SHA-256 c53e966b015bcbcfbcc0dfd50d0da4ab58ad5e84223cefadaf6108dcaf2e7d25 (17 pages); DOI matched on page 1; text extracted with pdftotext; abstract and the conclusions read; NOT read…",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2025.113647",
+   "Title": "Experimental study on integrated negative stiffness outriggers for high-rise buildings",
+   "Topic": "Damped outriggers; negative stiffness; experiment"
+  },
+  {
+   "Access_note": "licence not checked in the extracted text",
+   "Action": "READ FULL TEXT",
+   "Authors": "Yuxiang Zhou; Wenfu He; Youlei Zeng; Hao Xu; Sen Yang",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.istruc.2026.112144",
+   "Date": "2026",
+   "ID": "L176",
+   "Journal": "Structures 90, 112144",
+   "Needed_for": "BACKGROUND_ONLY | Different device (lead viscoelastic) and a stochastic method; background only. Not an FVD source.",
+   "Priority": "MEDIUM",
+   "Reading_note": "2026-12-11 private upload ca656180-Experimental-investigation-and-probability-density-evolution-of-th_2026_Stru.pdf, SHA-256 2dd50b06fbd716b9d736ac6cbeefb3145c402a5270b957c4a2b034b3a154ec41 (23 pages); DOI matched on page 1; text extracted with pdftotext; abstract read and the first-page metadata c…",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.istruc.2026.112144",
+   "Title": "Experimental investigation and probability density evolution of the hybrid outrigger-lead viscoelastic damping substructure system",
+   "Topic": "Damped outriggers; viscoelastic damper test; stochastic response"
+  },
+  {
    "Access_note": "Publisher PDF; private upload; do not commit",
    "Action": "READ FULL TEXT",
    "Authors": "Varum H; Dumaru R; Furtado A; Barbosa AR; Gautam D; Rodrigues H",
@@ -191,6 +242,23 @@
    "ScienceDirect_link": "https://doi.org/10.1016/B978-0-12-812808-4.00003-1",
    "Title": "Seismic Performance of Buildings in Nepal After the Gorkha Earthquake",
    "Topic": "Nepal; Gorkha damage"
+  },
+  {
+   "Access_note": "licence not checked in the extracted text",
+   "Action": "READ FULL TEXT",
+   "Authors": "Betül Üstüner; Erkan Doğan",
+   "Code_files": "",
+   "Code_status": "UNIMPLEMENTED",
+   "DOI": "10.1016/j.jobe.2026.116658",
+   "Date": "2026",
+   "ID": "L178",
+   "Journal": "Journal of Building Engineering 128, 116658",
+   "Needed_for": "BACKGROUND_ONLY | Steel frames, no dampers, no NLTHA: out of scope for the RC core thesis building; listed so the supplied file is accounted for.",
+   "Priority": "MEDIUM",
+   "Reading_note": "2026-12-11 private upload c597d7e2-Investigating-the-effect-of-outriggers-on-the-minimum-wei_2026_Journal-of-Bu.pdf, SHA-256 89964f8403617329323560269f75a95cc61736be607b8422c818081d44934a74 (25 pages); DOI matched on page 1; text extracted with pdftotext; abstract and conclusions read; NOT read in …",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2026.116658",
+   "Title": "Investigating the effect of outriggers on the minimum weight design of real-scale high-rise buildings with semi-rigid connections",
+   "Topic": "Outrigger optimisation; steel frames"
   },
   {
    "Access_note": "Supplied PDF; no redistribution assessed",

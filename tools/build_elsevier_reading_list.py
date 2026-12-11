@@ -64,7 +64,7 @@ def build(root: Path = ROOT) -> list[dict]:
         status = cmr.get("status", "UNKNOWN")
         if pend is None:
             prio, act = "LOW", "ALREADY READ - cite from repo notes"
-        elif pid in CANDIDATES or status == "UNIMPLEMENTED":
+        elif pid in CANDIDATES or (status == "UNIMPLEMENTED" and not m["Thesis_relevance"].startswith("BACKGROUND_ONLY")):
             prio, act = "HIGH", "READ FULL TEXT (implementation candidate)"
         else:
             prio, act = "MEDIUM", "READ FULL TEXT"
