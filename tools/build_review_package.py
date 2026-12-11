@@ -47,7 +47,7 @@ def rows(sc):
      dict(id="05", group="Results", src=None, gen="fvd_summary", name="FVD 0.5 s run summary (Kobe, XY+YX)",
           what="Exploratory_Summary.json of the run with FVD lot 2 active.", how="Headless run on a model copy holding the lot as OpenSees_Element_Overrides_V125.json.",
           where="Scratch run folder (copied here).", when=D, why="Check dampers run in the model.", whose="Claude run.",
-          values="See file: completion_gate and diagnostics per orientation.", check="Check damper force/velocity histories before trusting."),
+          values="XY and YX: TRUNCATED_DIAGNOSTIC, 51 states, 0 failed attempts, 0.5 s. Note: docs/validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md", check="Check damper force/velocity histories before trusting."),
      dict(id="06", group="Results", src=None, gen="xonly_summary", name="X-only re-test summary",
           what="Kobe XY only, 0.5 s, nonlinear walls: completed, 0 failed attempts.", how="Headless run.", where="Scratch run folder (copied here).",
           when=D, why="Re-check the reported first-step wall failure.", whose="Claude run.",
