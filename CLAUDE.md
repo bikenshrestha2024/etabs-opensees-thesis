@@ -19,3 +19,6 @@ Before naming thesis concepts or proposing design changes, consult the [domain d
 
 ### Literature values and NLTHA
 Before touching a literature-based value or an NLTHA run, use `.claude/skills/literature-values-nltha/SKILL.md` and [the canonical rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md). Test command: `python3 -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`. Edit evidence goes to `engineering/agent_edits/` with the observed model label, UNKNOWN if not observed.
+
+### Multi-agent coordination
+Before editing read [the handoff board](engineering/agent_edits/HANDOFF.md) and [edit index](engineering/agent_edits/INDEX.md); claim files, record the edit, run `python tools/build_agent_edit_index.py`.

@@ -81,3 +81,5 @@ For the independent `etabs-opensees-thesis` repository, also follow [canonical c
 
 ## Literature-based values and NLTHA (2026-12-02)
 For any nonlinear-model value taken from a paper or standard, and for any NLTHA run, follow [the canonical literature-values rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md): values come from `components/sections/verified_source_values.py`, one source per component (`source_purity.py`, `--require-single-source`), conflicts between papers are recorded as `DIFFERS_DOCUMENTED` and never silently resolved, papers are marked read only when actually read, and NLTHA uses only the registered SHA256-matched A/B record pair.
+
+**Multi-agent coordination (all tools):** read `engineering/agent_edits/HANDOFF.md` and the newest rows of `engineering/agent_edits/INDEX.md` before editing, claim your files on the board, record your edit, and run `python tools/build_agent_edit_index.py`. Do not duplicate work another tool has claimed or finished.

@@ -12,7 +12,8 @@ Status: governance policy; not structural verification. Existing `AGENTS.md`, es
 6. Test the smallest affected unit, then integration and engineering gates where available; report native Windows/ETABS and full-model tests as PENDING unless actually run.
 7. Save reproducible manifests, optional evidence and missing-file lists. Do not upload confidential models, personal paths, credentials or unlicensed full texts.
 8. Record actual editor/tool in `engineering/agent_edits/` when changes are made; unknown providers are UNKNOWN, never inferred from Git commit author.
-9. Do not merge major reorganization without compatibility, regression, security and human engineering review.
+9. Coordinate with other AI tools through [agent_edits/HANDOFF.md](../agent_edits/HANDOFF.md): read it and the edit index, claim files, record the edit, regenerate `agent_edits/INDEX.*`.
+10. Do not merge major reorganization without compatibility, regression, security and human engineering review.
 
 Read `ENGINEERING_GATES.md`, `MODULE_BOUNDARIES.md`, `PROVENANCE.md`, and `AI_ATTRIBUTION.md` only when those topics are touched. Platform rules and verified source evidence always take precedence over repository suggestions.
 

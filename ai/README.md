@@ -1,6 +1,6 @@
 # Manual AI project briefs
 
-Attach the brief for the tool you are using. Give it access to the named files or supply the relevant excerpts for sessions that cannot open repository links. Use the canonical engineering instructions at the start of every brief. [ChatGPT context](chatgpt/PROJECT_CONTEXT.md) · [DeepSeek rules](deepseek/PROJECT_RULES.md) · [Repository instructions](../AGENTS.md) · [Physical-model contract](../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md) · [Preflight skill](../.agents/skills/etabs-opensees-read-first/SKILL.md)
+Attach the brief for the tool you are using. Give it access to the named files or supply the relevant excerpts for sessions that cannot open repository links. Use the canonical engineering instructions at the start of every brief. [ChatGPT context](chatgpt/PROJECT_CONTEXT.md) · [DeepSeek rules](deepseek/PROJECT_RULES.md) · [Gemini](../GEMINI.md) · [Handoff board](../engineering/agent_edits/HANDOFF.md) · [Repository instructions](../AGENTS.md) · [Physical-model contract](../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md) · [Preflight skill](../.agents/skills/etabs-opensees-read-first/SKILL.md)
 
 ## Task and handoff format
 
