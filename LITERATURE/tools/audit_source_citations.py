@@ -28,6 +28,11 @@ EXCLUDE = (
 )
 URL_RE = re.compile(r"https?://[^\s\"'<>\\\[\]]+", re.I)
 DOI_RE = re.compile(r"10\.\d{4,9}/[A-Za-z0-9._;()/:+%-]+", re.I)
+COPY_METADATA_RE = re.compile(
+    r"\b[0-9a-f]{64}\b|\b(?:sha(?:-?256)?|fingerprint)[\s:=-]+[0-9a-f]{12,}\b"
+    r"|\b[a-z]:[/\\](?!/)|file://|appdata[/\\]|\b[\w.-]+\.(?:pdf|docx|xlsx|xlsm)\b",
+    re.I,
+)
 CATS = {
     "FVD": r"fvd|viscous.?damper|damper|damping",
     "BRB": r"brb|buckling.restrain|brace",
@@ -93,6 +98,13 @@ def csv_text(head, rows):
     return b.getvalue()
 
 
+def published_context(line: str) -> str:
+    """Keep copy-level file details out of the public citation inventory."""
+    if COPY_METADATA_RE.search(URL_RE.sub("", line)):
+        return "[Copy metadata omitted]"
+    return line.strip()[:180].rstrip()
+
+
 def generate():
     known = {}
     with (LIB / "MASTER_LITERATURE_INDEX.csv").open(encoding="utf-8-sig", newline="") as fp:
@@ -120,7 +132,7 @@ def generate():
             if not items:
                 continue
             tags = _line_categories(p, line)
-            context = line.strip()[:180].rstrip()
+            context = published_context(line)
             for kind, ref in sorted(items):
                 data = known.get(ref, {}) if kind == "DOI" else {}
                 id_ = data.get("ID", "")

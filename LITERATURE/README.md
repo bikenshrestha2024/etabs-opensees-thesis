@@ -65,7 +65,7 @@ The curated master catalog includes **103 indexed records** (L001-L103) as of 20
 
 ## Actual repository-source citation audit
 
-- [Code citation occurrences](CODE_CITATION_OCCURRENCES.csv) — generated reference, category, source filename, **line number**, and matched curated ID where available
+- [Code citation occurrences](CODE_CITATION_OCCURRENCES.csv) — generated reference, category, source filename, **line number**, and matched curated ID where available. Source snippets omit copy-level file details.
 - [Uncatalogued DOIs](UNCATALOGUED_DOIS.csv) — source-discovered DOIs not yet matched to an individually verified master record; these require bibliographic review
 - [Scan coverage](CODE_CITATION_SCAN_SCOPE.json) — actual counts, scope and exclusions
 - [Offline scanner](tools/audit_source_citations.py) — run from Python 3.12 with no third-party dependencies
