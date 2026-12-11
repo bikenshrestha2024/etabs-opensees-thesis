@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED = ["ID", "DOI", "Title", "Authors", "Journal", "Year", "Topic", "Thesis_relevance", "Read_status",
+REQUIRED = ["ID", "Title", "Authors", "Journal", "Year", "Topic", "Thesis_relevance", "Read_status",
             "Read_basis", "Pages", "SHA256", "Licence_note", "Code_use"]
 
 
@@ -44,7 +44,8 @@ def build(root: Path = ROOT) -> list[dict]:
         if m["DOI"].lower() != h["DOI"].lower():
             raise ValueError(f"{p.name}: DOI differs from master index")
         h["File"] = p.name
-        rows.append({k: h[k] for k in REQUIRED + ["File"]})
+        h.setdefault("DOI", "")
+        rows.append({k: h[k] for k in ["ID", "DOI"] + REQUIRED[1:] + ["File"]})
     return rows
 
 

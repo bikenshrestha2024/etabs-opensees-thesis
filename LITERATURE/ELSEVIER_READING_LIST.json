@@ -187,7 +187,7 @@
    "Journal": "Engineering Structures 236, 112105",
    "Needed_for": "MVLEM3D_PARENT_ELEMENT_VALIDATION | five non-planar walls (one T-shaped, four U-shaped); same defaults thickMod 0.63 and Poisson 0.25 as L047; effective shear …",
    "Priority": "HIGH",
-   "Reading_note": "2026-12-11 private upload 1-s2.0-S0141029621002558-main.pdf, SHA-256 579e89103cba6b9ad4c7d934ba15ac587d3caa99408f434d28a5653425745f45 (17 pages, text layer); DOI, title and authors read from page 1; pages 1-2 viewed as images and the full text extracted with pdftotext; targeted passages read: eleme…",
+   "Reading_note": "2026-12-11 private upload 1-s2.0-S0141029621002558-main.pdf, SHA-256 579e89103cba6b9ad4c7d934ba15ac587d3caa99408f434d28a5653425745f45 (17 pages, text layer); DOI, title and authors read from page 1; text extracted with pdftotext; Sections 1 to 7, the opening of Section 8 and the conclusions read; f…",
    "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2021.112105",
    "Title": "Three-dimensional model for nonlinear analysis of slender flanged reinforced concrete walls",
    "Topic": "Shear Wall; Nonplanar"

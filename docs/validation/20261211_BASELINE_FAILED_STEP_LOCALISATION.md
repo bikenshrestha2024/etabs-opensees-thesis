@@ -18,4 +18,10 @@ Re-run the baseline with the brace steel made effectively elastic (`brace.fy_mpa
 
 - XY replay, failed steps at 2.57, 2.59 and 2.61 s (Newton rc -3): the top-25 unbalanced nodes are the same set each time, at z = 11.4 m (10 nodes, vertical unbalance -215.0 kN), z = 7.6 m (9 nodes, -202.5 kN) and z = 91.2 m (6 nodes, -198.0 kN). The vertical residual does not grow with time and the horizontal part is 8-30 kN.
 - Brace-elastic YX test (`brace.fy_mpa` 1000, no FVD change): Newton still fails at 2.48 s, 2.49 s and 2.51 s, with the same node set (11.4 m: 10, 7.6 m: 9, 91.2 m: 6) and the same -215.0 kN vertical unbalance. So the Steel01 brace yield law is not the cause of the stall. The process had stopped at t = 2.52 s with no result files, so the run did not finish; why it stopped was not checked.
-- Not yet explained: a constant vertical residual of -215 kN at the storey-3 and cap-truss nodes. Brace forces and strains at these nodes were not captured, so a load, mass or constraint path at these nodes is the next place to look.
+- Not yet explained. The constant vertical value reported at these nodes was later shown to be the applied gravity load, not a residual (see the correction below).
+
+## Correction (2026-12-11): the -215 kN vertical "residual" is an applied-load readout, not a convergence residual
+
+A short run (`scratchpad/ok_unbal`, no failure) read `nodeUnbalance` at an ACCEPTED gravity step (load factor 0.05). The same nodes rank first (335, 332, 310, 307, 235 at z = 11.4 and 7.6 m, and the cap-truss nodes) with vertical value -10.75 kN, which is 0.05 times -215.0 kN. So `nodeUnbalance` here returns the applied nodal gravity load at the nodes that carry the largest applied loads. The identical -215.0, -202.5 and -198.0 kN at the failed steps are therefore the full applied loads of the storey-3 and cap-truss nodes, not evidence of a load, mass or constraint fault. The statements above that this "points at a load, mass or constraint path" are withdrawn. The failed-step location is still unknown.
+
+Next diagnostic (`scratchpad/stall3/wrap3.py`, YX run replayed from t = 0): at each failed analyze call from t = 2.0 s, rank nodes by displacement change and by unbalance change against the last accepted step.

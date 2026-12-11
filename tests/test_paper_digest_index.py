@@ -7,10 +7,10 @@ from tools import build_paper_digest_index as b
 class Digests(unittest.TestCase):
     def test_digests_match_master(self):
         rows = b.build()
-        self.assertGreaterEqual(len(rows), 7)
+        self.assertGreaterEqual(len(rows), 9)
         self.assertEqual(len({r["ID"] for r in rows}), len(rows))
         for r in rows:
-            self.assertEqual(r["Read_status"], "NOT_READ_IN_FULL")
+            self.assertIn(r["Read_status"], ("NOT_READ_IN_FULL", "ERRATUM_READ_IN_FULL_ORIGINAL_NOT_SUPPLIED"))
             self.assertEqual(len(r["SHA256"]), 64)
 
     def test_committed_index_current(self):
