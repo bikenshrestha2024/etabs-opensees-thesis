@@ -15,6 +15,7 @@ For reader sessions, use the current GitHub revision or a supplied, commit-pinne
 
 - [Open issues](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues) hold task claims and dependencies.
 - [Open pull requests](https://github.com/bikenshrestha2024/etabs-opensees-thesis/pulls) show active diffs and reviews. Check draft PRs and the Files changed tab when comparing scope.
+- The [Open PR coordination workflow](../../.github/workflows/pr-coordination.yml) publishes an advisory `coordination/open-prs` status on each open PR head. Use the [latest completed workflow summary](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/workflows/pr-coordination.yml) to find shared paths, related PRs, and commits missing from the head. Include open issue claims when checking for duplicate work.
 
 ## Recently finished
 
