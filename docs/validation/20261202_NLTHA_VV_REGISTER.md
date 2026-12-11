@@ -18,7 +18,7 @@
 | S06 | Dampers: FVD and BRB | G06 | SOURCE_CHECKED | USER_DECISION | 8 |
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
-| S09 | Transient integration and full-record completion | G07 | SOURCE_CHECKED | WINDOWS_RUN | 7 |
+| S09 | Transient integration and full-record completion | G07 | SOURCE_CHECKED | WINDOWS_RUN | 8 |
 | S10 | Response recording and performance outputs | G08 | SOURCE_CHECKED | USER_DECISION | 8 |
 | S11 | Outrigger variants M0-M6 | G09 | SOURCE_CHECKED | WINDOWS_RUN | 3 |
 | S12 | Acceptance and thesis-quality gate | G10 | SOURCE_CHECKED | USER_DECISION | 5 |
@@ -207,8 +207,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G07. **Clauses:** NBC105-2025 9.3.2.3; 9.3.2.4.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `WINDOWS_RUN`.
-- **Modules:** `components/nonlinear_time_history/building_exploratory.py`, `components/nonlinear_time_history/runner_and_gui.py`, `components/nonlinear_time_history/batch_execution.py`, `components/nonlinear_time_history/first_step_transition.py`, `components/nonlinear_time_history/full_record_gate.py`, `components/nonlinear_time_history/failure_evidence.py`, `components/nonlinear_time_history/soil_c_run_matrix.py`
-- **Tests:** `tests/test_first_step_transition.py`, `tests/test_nltha_step_clock_contract_20261122.py`, `tests/verify_full_record_gate.py`, `tests/verify_failure_evidence.py`, `tests/verify_soil_c_run_matrix.py`, `tests/test_integrated_research_nltha_upgrade.py`, `tests/verify_soil_c_case_completion.py`
+- **Modules:** `components/nonlinear_time_history/building_exploratory.py`, `components/nonlinear_time_history/runner_and_gui.py`, `components/nonlinear_time_history/batch_execution.py`, `components/nonlinear_time_history/first_step_transition.py`, `components/nonlinear_time_history/full_record_gate.py`, `components/nonlinear_time_history/failure_evidence.py`, `components/nonlinear_time_history/soil_c_run_matrix.py`, `components/nonlinear_time_history/headless_run_tab.py`
+- **Tests:** `tests/test_first_step_transition.py`, `tests/test_nltha_step_clock_contract_20261122.py`, `tests/verify_full_record_gate.py`, `tests/verify_failure_evidence.py`, `tests/verify_soil_c_run_matrix.py`, `tests/test_integrated_research_nltha_upgrade.py`, `tests/verify_soil_c_case_completion.py`, `tests/test_headless_run_tab.py`
 - **Verified (container):** The step clock, first-step transition, full-record completion gate and failure evidence are tested; the 112-config run matrix is generated, never executed here.
 - **Open:**
   - All 224 nonlinear histories are not run; no full-record paired result exists.

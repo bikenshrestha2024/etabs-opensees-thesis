@@ -66,6 +66,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
+| `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |
@@ -76,7 +77,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `research_building_materials` | 538 | 12 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 8 |
-| `runner_and_gui` | 1576 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
+| `runner_and_gui` | 1578 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 351 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 218 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
