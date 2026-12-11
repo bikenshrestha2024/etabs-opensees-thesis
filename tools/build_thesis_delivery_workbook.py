@@ -33,7 +33,9 @@ from components.inputs.project_output_layout import (  # noqa: E402
 from components.nonlinear_time_history.lot_comparison import (  # noqa: E402
     ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE, verify_linked_response_package,
 )
-from tools.build_remaining_literature_list import INDEX, recorded_reading_evidence  # noqa: E402
+from tools.build_remaining_literature_list import (  # noqa: E402
+    INDEX, recorded_reading_evidence, resolved_catalogue_aliases,
+)
 from tools.verify_matched_waveforms import REGISTER  # noqa: E402
 
 
@@ -321,9 +323,12 @@ def _workbook(evidence, attachments, output, *, verify_packages=False, selected_
 
     papers = book.create_sheet("Literature")
     _append(papers, ("ID", "Topic", "Reading evidence", "Title", "Authors", "DOI", "Recorded relevance"))
-    for row in _rows(INDEX):
-        _append(papers, (row["ID"], row["Category"], recorded_reading_evidence(row), row["Title"],
-                         row["Authors"], row["DOI"], row["Thesis_relevance"]))
+    literature = list(_rows(INDEX))
+    aliases = resolved_catalogue_aliases(literature)
+    for row in literature:
+        if row["ID"] not in aliases:
+            _append(papers, (row["ID"], row["Category"], recorded_reading_evidence(row), row["Title"],
+                             row["Authors"], row["DOI"], row["Thesis_relevance"]))
 
     files = book.create_sheet("Files")
     _append(files, ("Collection", "Type", "File", "Parent folder", "Open", "Run path"))
