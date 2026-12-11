@@ -21,7 +21,7 @@ Generated check: [matrix](20261211_MODULE_CONSISTENCY_MATRIX.md) / [json](202612
 So the 2.4012 s is the Y Rayleigh period of the linear gross-shell model, 2.0055 s is the first mode of the nonlinear model, and 1.4289 s is its X first mode. They answer different questions and need no further reconciliation beyond using the run model's period for the FVD K (done).
 
 ## Findings that need you
-- ESM is not code-eligible for this building (NBC 105 §3.2.1: H 95 m, T1 above 0.5 s, irregular), as the ESM files themselves state; it serves only as the MRSM scaling reference.
+- ESM is required here for the MRSM base-shear scaling (NBC 105 §7.5), so it is computed and used for that. It is not a code-permitted design method for this building (§3.2.1: H 95 m, T1 above 0.5 s, irregular), which the ESM files label `diagnostic_reference_only`. Both statements hold: required as the scaling reference, not used for member design.
 - The NBC 105:2025 PDF is not in this container (private copy, not committed by repo policy). The clause readings used here come from the earlier direct reading recorded in `docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md`; re-attach the PDF if you want me to re-verify any clause.
 - Native ETABS equivalence (44 extra restrained wall-mesh points, 76 exported against 32 physical supports) is still NOT_VERIFIED in the modal, MRSM and gravity results.
 
