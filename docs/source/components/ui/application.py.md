@@ -126,6 +126,10 @@ The workbench's saved component graphs action validates the selected export and 
 
 ## OpenSees Studio menu
 
+From **Model**, open **37 — OpenSees Studio — converted model and analyses** to
+pass the selected export through the existing project tool boundary. Module 37
+also runs directly as its own workbench. [Module 37 guide](../../../programs/OPENSEES_STUDIO.md)
+
 Use **OpenSees Studio → Launch Studio** to open the modeling workspace or **OpenSees Studio → Open Studio project…** to select a local `.ospj` file. A cancelled picker returns to the workbench. The menu delegates to the Studio launcher and checks the child process through Tk's event loop. Launch errors and unsuccessful exits appear in a dialog.
 
 The Studio owns its own project files. These menu actions require only the Studio setup and use no ETABS case selection or engineering evidence. [Studio launcher source guide](opensees_studio.py.md)

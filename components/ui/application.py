@@ -2530,6 +2530,7 @@ class App:
         action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=self._open_material_device_validation)
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
+        action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
         action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
@@ -2736,6 +2737,10 @@ class App:
             return
         from components.model.readiness_dashboard_gui import launch
         return launch(self.root, folder)
+
+    def _open_opensees_studio_module(self):
+        """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
+        return self._launch_selected_tool("components.ui.opensees_studio_module")
 
     def _open_opensees_studio(self, *, select_project=False):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
@@ -4094,6 +4099,8 @@ def main():
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
     existing.add_cascade(label='Performance assessment',menu=menu)
     studio_menu = tk.Menu(root, tearoff=False)
+    studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
+    studio_menu.add_separator()
     studio_menu.add_command(label="Launch Studio", command=app._open_opensees_studio)
     studio_menu.add_command(
         label="Open Studio project…", command=lambda: app._open_opensees_studio(select_project=True),

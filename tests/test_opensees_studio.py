@@ -1,6 +1,8 @@
 """Check OpenSees Studio process startup without a desktop or ETABS case."""
 
 import json
+import importlib
+from pathlib import Path
 import sys
 from unittest.mock import patch
 
@@ -87,3 +89,50 @@ def test_absent_incomplete_and_conflicting_setup(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENSEES_STUDIO_EXE", str(tmp_path / "Studio.exe"))
     with pytest.raises(ValueError, match="OPENSEES_STUDIO_EXE"):
         studio.launch()
+
+
+def test_assembled_case_dispatch_pins_source_and_model(monkeypatch, tmp_path):
+    source = tmp_path / "Studio source"
+    app = source / "app"
+    app.mkdir(parents=True)
+    (app / "main.py").touch()
+    (app / "viewport.py").touch()
+    export = tmp_path / "Building & variants"
+    monkeypatch.setenv("OPENSEES_STUDIO_ROOT", str(source))
+    monkeypatch.setenv("OPENSEES_STUDIO_PYTHON", sys.executable)
+    monkeypatch.setenv("PYTHONPATH", "workbench-path")
+    monkeypatch.setenv("PYTHONHOME", "workbench-python")
+    digest = "a" * 64
+
+    with patch.object(studio.subprocess, "Popen") as popen:
+        assert studio.launch_case_view(export, expected_model_sha256=digest) is popen.return_value
+
+    assert popen.call_args.args == ([
+        sys.executable, "-m", "components.ui.opensees_studio_view", "--export", str(export),
+        "--thesis-python", sys.executable, "--model-sha256", digest,
+    ],)
+    assert popen.call_args.kwargs["cwd"] == source
+    env = popen.call_args.kwargs["env"]
+    assert env["PYTHONPATH"] == str(Path(studio.__file__).resolve().parents[2])
+    assert "PYTHONHOME" not in env
+
+
+def test_assembled_case_requires_studio_source(monkeypatch, tmp_path):
+    executable = tmp_path / "Studio.exe"
+    executable.touch()
+    monkeypatch.setenv("OPENSEES_STUDIO_EXE", str(executable))
+    with patch.object(studio.subprocess, "Popen") as popen:
+        with pytest.raises(ValueError, match="OPENSEES_STUDIO_ROOT"):
+            studio.launch_case_view(tmp_path)
+        popen.assert_not_called()
+
+
+def test_numbered_launcher_passes_bound_case_to_standalone_workbench(tmp_path):
+    launcher = importlib.import_module("37_OPENSEES_STUDIO")
+    with patch("components.ui.opensees_studio_module.launch") as launch:
+        digest = "b" * 64
+        assert launcher.main(["--export", str(tmp_path), "--model-sha256", digest]) == 0
+        launch.assert_called_once_with(folder=str(tmp_path), expected_model_sha256=digest)
+        with pytest.raises(SystemExit):
+            launcher.main(["--model-sha256", digest])
+        assert launch.call_count == 1

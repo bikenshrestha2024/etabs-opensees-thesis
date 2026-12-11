@@ -127,6 +127,16 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
                 "OpenSees Studio", "Studio is unavailable", parent=app.root,
             )
 
+    def test_opensees_studio_module_uses_selected_export_workflow(self):
+        self.assertIn('command=self._open_opensees_studio_module', self.code)
+        method = next(node for node in ast.walk(self.tree)
+                      if isinstance(node, ast.FunctionDef) and node.name == "_open_opensees_studio_module")
+        namespace = {}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(SRC), "exec"), namespace)
+        app = Mock()
+        self.assertIs(namespace[method.name](app), app._launch_selected_tool.return_value)
+        app._launch_selected_tool.assert_called_once_with("components.ui.opensees_studio_module")
+
     def test_all_module_audit_and_elastic_shortcuts_reuse_owners(self):
         self.assertIn("command=self._open_all_module_file_audit",self.code)
         self.assertIn("command=self._open_elastic_comparison_settings",self.code)

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 22 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 25 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -26,6 +26,9 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [nbc105_settings_panel.py](nbc105_settings_panel.py)
 - [nltha_batch_gui.py](nltha_batch_gui.py)
 - [opensees_studio.py](opensees_studio.py)
+- [opensees_studio_case.py](opensees_studio_case.py)
+- [opensees_studio_module.py](opensees_studio_module.py)
+- [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
 - [output_folder.py](output_folder.py)
 - [plot_utilities.py](plot_utilities.py)

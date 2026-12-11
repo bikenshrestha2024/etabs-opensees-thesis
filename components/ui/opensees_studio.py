@@ -48,6 +48,15 @@ def _studio_command() -> tuple[list[str], Path]:
     )
 
 
+def _studio_environment() -> dict[str, str]:
+    # The workbench sets PYTHONPATH to its own checkout. Studio and its
+    # analysis children use the environment of the configured installation.
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env.pop("PYTHONHOME", None)
+    return env
+
+
 def launch(project: str | Path | None = None) -> subprocess.Popen[bytes]:
     """Start Studio and return its process without waiting for it to close.
 
@@ -66,11 +75,30 @@ def launch(project: str | Path | None = None) -> subprocess.Popen[bytes]:
     if project_path is not None:
         command.extend(["--open", str(project_path)])
 
-    # The thesis launcher sets PYTHONPATH to its own checkout. Studio and its
-    # analysis children load packages from their own installation instead.
-    env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
-    env.pop("PYTHONHOME", None)
+    return subprocess.Popen(command, cwd=workdir, env=_studio_environment())
+
+
+def launch_case_view(
+    export: str | Path, *, expected_model_sha256: str | None = None,
+) -> subprocess.Popen[bytes]:
+    """Open the selected converted assembly with Studio's native viewport.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    The child reloads the local case and checks the selected model fingerprint.
+    """
+    if not os.environ.get("OPENSEES_STUDIO_ROOT"):
+        raise ValueError("Set OPENSEES_STUDIO_ROOT and OPENSEES_STUDIO_PYTHON to view a converted case in Studio.")
+    studio_command, workdir = _studio_command()
+    if not (workdir / "app" / "viewport.py").is_file():
+        raise FileNotFoundError(f"OpenSees Studio's viewport is missing from {workdir}.")
+    command = [studio_command[0], "-m", "components.ui.opensees_studio_view",
+               "--export", str(_absolute_path(export)), "--thesis-python", sys.executable]
+    if expected_model_sha256 is not None:
+        command.extend(["--model-sha256", expected_model_sha256])
+    env = _studio_environment()
+    # Only the attached view needs the thesis adapter. Studio's own modules
+    # resolve from its source working directory and configured interpreter.
+    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
     return subprocess.Popen(command, cwd=workdir, env=env)
 
 

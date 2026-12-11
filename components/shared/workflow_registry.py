@@ -80,6 +80,7 @@ _NUMBERING_BASELINE = (
 _ADDED_LAUNCHERS = (
     ("verification_studio", "VERIFICATION_STUDIO", "H"),
     ("ground_motion_provenance", "GROUND_MOTION_PROVENANCE", "H"),
+    ("opensees_studio", "OPENSEES_STUDIO", "I"),
 )
 
 

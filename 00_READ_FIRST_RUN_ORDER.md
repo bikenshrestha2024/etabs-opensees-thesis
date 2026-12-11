@@ -28,6 +28,8 @@ Use a fresh filename when repeating a failure trace (`25`) or comparison (`33`).
 
 Use [35 — Verification Studio](docs/programs/35_VERIFICATION_STUDIO.md) for independent component benchmarks and [36 — Ground-motion provenance](docs/programs/36_GROUND_MOTION_PROVENANCE.md) for an optional check of private original and matched waveform files.
 
+Open as a separate [37 — OpenSees Studio](docs/programs/OPENSEES_STUDIO.md) module to inspect the saved assembly and use the linked analysis windows for that export.
+
 For the current Storey 3/25 run and its open checks, follow the [thesis workflow and evidence index](docs/00_THESIS_DELIVERY_INDEX.md). The [acceptance register](docs/00_THESIS_ACCEPTANCE_GATES.md) retains the earlier first-step wall investigation and the open project qualification requirements.
 
 [First Windows test](docs/00_TEST_MAIN_AFTER_MERGE.md) ·
