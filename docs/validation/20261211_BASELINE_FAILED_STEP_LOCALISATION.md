@@ -38,3 +38,27 @@ Method: the YX baseline was replayed from t = 0 with the runner unchanged. At th
 Conclusion: this probe does **not** identify a culprit element. Neither readout is a member-level residual. The one recurring feature is that the heavily loaded nodes at 7.6, 11.4 and 91.2 m each have a CorotTruss (tags 103767 to 103854) attached, which is a location, not a cause.
 
 Next check, not yet run: rank all 14,262 elements by the change in their own resisting force (`eleResponse force`) and by section deformation between the accepted state and the probe state, in the same replay (about 75 minutes).
+
+## Replay past 2.48 s: element-force ranking and recovery behaviour (interim, 2026-12-11)
+
+Method: YX baseline replayed from t = 0 (Kobe RSN1120, dt = 0.01 s, runner unchanged, default `EARLY_ALTERNATIVES` recovery, tolerance 1e-6 `NormDispIncr`, 40 iterations). A read-only wrapper ranked elements by the change in `eleResponse force` between accepted steps from t = 2.3 s (top 30 per step). The run was stopped by the time limit of this session, not by a solver failure; it had reached about 2.528 s of a 2.56 s target.
+
+Recovery behaviour observed:
+- Newton failed at 2.48 to 2.49 s, 2.51 to 2.52 s and 2.52 to 2.53 s. NewtonLineSearch recovered the first two.
+- The 2.52 to 2.53 s step failed under Newton, NewtonLineSearch and KrylovNewton at the full step, then needed bisection to dt = 0.0003125 s (depth 5 of 5) in several places. At 2.5275 s plain Newton failed at depth 5 and NewtonLineSearch converged.
+- Halving dt did not clear the failure at depths 1 and 2, but sub-steps did converge at depths 3 to 5, so the failure is not simply a too-large step.
+
+Element ranking (accepted sub-steps 2.47 to 2.527 s, top 30 by absolute force change; counts are appearances among 26 snapshots):
+
+| Element | Position x, y, z (m) | Largest change in one step | Change relative to previous force | Appearances |
+|---|---|---|---|---|
+| 110473 E_SFI_MVLEM3d | 16, 12, 55.5 | 2319 | up to 3.1 | 6 |
+| 110469 | 16, 12, 63.1 | 2178 | up to 4.6 | 5 |
+| 110471 | 16, 12, 59.3 | 2526 | up to 3.5 | 5 |
+| 110470 | 15, 12, 63.1 | 1974 | up to 3.5 | 5 |
+| 110475 | 16, 12, 51.7 | 1679 | up to 2.2 | 5 |
+| 110472, 110474, 110476 | x = 15 to 16, z = 51.7 to 59.3 | 1629 to 2328 | 1.9 to 3.0 | 3 to 4 |
+
+Over 2.51 to 2.52 s the force norm of 110473 rose from 746 to about 2,900 and of 110469 from 471 to about 2,600, then swung between about 1,200 and 3,200 across sub-steps. Earlier (2.40 to 2.48 s) the largest changes were base wall panels and base columns (base shear) and mid-height panels 114153 to 114156 and 114161 to 114162; those are not the panels active in the failing sub-steps.
+
+Reading: a column of wall panels at x = 15 to 16 m, y = 12 m, z = 48 to 63 m (about storeys 13 to 17) shows the largest and most repeated force changes while Newton is failing. This is a lead from force changes only. Section stress/strain state, the yielding or cracking mechanism and a causal link to the non-convergence are NOT established. Hypotheses (isolated-panel replay with other algorithms, convergence test or linear solver; smooth steel law as a test only) are not yet run. The recorder `wrap6.py` that saves node displacements and forces of these panels is prepared but not committed; comparison runs (default recovery to 3.0 s, and `BISECTION_FIRST`) were still running when this note was written, so no fix is claimed. No runner, material or solver setting was changed.
