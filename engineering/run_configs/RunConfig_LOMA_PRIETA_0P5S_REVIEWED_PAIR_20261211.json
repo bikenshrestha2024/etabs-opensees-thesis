@@ -1,0 +1,38 @@
+{
+ "model_folder": "EDIT_ME",
+ "output_dir": "EDIT_ME",
+ "x_path": "Input_Records_V141/RSN767_LOMAP/X.txt",
+ "y_path": "Input_Records_V141/RSN767_LOMAP/Y.txt",
+ "dt_s": 0.005,
+ "scale": 1.0,
+ "orientations": [
+  "XY",
+  "YX"
+ ],
+ "limit_state": "ULS",
+ "tracked_frame_tag": 100001,
+ "tracked_element_tags": [],
+ "nonlinear_walls": true,
+ "material_basis": "PEER_2015_12_SINGLE_SOURCE",
+ "steelmpf_transition": "PEER_APPENDIX_EXACT",
+ "gravity_system": "UmfPack",
+ "transient_system": "UmfPack",
+ "material_overrides": {
+  "brace.fy_mpa": 345.0,
+  "brace.b": 0.01
+ },
+ "diagnostic_excitation": "XY",
+ "inherent_damping_ratio": 0.025,
+ "inherent_damping_five_percent": false,
+ "variant_id": "M0",
+ "pair_id": "Loma Prieta",
+ "convergence_tolerance": 1e-06,
+ "final_relaxed_tolerance": null,
+ "duration_s": 0.5,
+ "soil_c_primary_nltha": true,
+ "source_records_already_scaled": true,
+ "soil_type": "C",
+ "earthquake_event": "Loma Prieta",
+ "engineering_reviewer": "bikenshrestha2024 (instruction in Claude session 2026-12-11)",
+ "loma_end_policy": "append_zero_reviewed"
+}

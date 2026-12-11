@@ -19,3 +19,5 @@ Open items that need you: wall boundary reinforcement schedule (templates only n
 Literature coverage: [code map](validation/LITERATURE_CODE_MAP.md) (what code cites what) and [gap plan](validation/20261211_LITERATURE_GAP_PLAN.md) (what is not cited, and why). Regenerate with `tools/audit_literature_code_map.py` and `tools/build_literature_gap_plan.py`.
 
 Known inconsistencies and their status: [consistency audit](validation/20261211_CONSISTENCY_AUDIT.md).
+
+- [FVD/BRB capacity and qualification screen](validation/20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md)
