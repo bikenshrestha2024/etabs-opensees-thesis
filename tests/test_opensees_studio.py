@@ -176,3 +176,5 @@ def test_numbered_launcher_passes_bound_case_to_standalone_workbench(tmp_path):
         with pytest.raises(SystemExit):
             launcher.main(["--model-sha256", digest])
         assert launch.call_count == 1
+        assert launcher.main(["--export", str(tmp_path), "--model-sha256", digest, "--operations"]) == 0
+        launch.assert_called_with(folder=str(tmp_path), expected_model_sha256=digest, show_operations=True)

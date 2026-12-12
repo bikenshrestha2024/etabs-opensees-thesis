@@ -136,7 +136,7 @@ def _case_window(case, thesis_python=None):
             action.setToolTip("Use the tag lookup for assemblies with more than 900 nodes.")
         action.toggled.connect(lambda enabled, key=setting: viewport.set_show(**{key: enabled}))
     toolbar.addSeparator()
-    thesis_action = toolbar.addAction("Thesis analyses and results")
+    thesis_action = toolbar.addAction("Numbered workflow operations")
     thesis_action.setEnabled(thesis_python is not None)
 
     def open_thesis_module():
@@ -144,7 +144,7 @@ def _case_window(case, thesis_python=None):
         try:
             child = subprocess.Popen(
                 [str(thesis_python), str(root / "37_OPENSEES_STUDIO.py"),
-                 "--export", str(case.root), "--model-sha256", case.model_sha256],
+                 "--export", str(case.root), "--model-sha256", case.model_sha256, "--operations"],
                 cwd=root,
             )
         except OSError as error:

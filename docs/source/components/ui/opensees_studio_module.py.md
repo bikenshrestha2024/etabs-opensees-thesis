@@ -6,6 +6,13 @@ The controller opens a standalone Tk window or a child of the thesis workbench. 
 
 The six analysis shortcuts open the existing Gravity, Modal, ESM, MRSM and linear/nonlinear time-history controls. Generated builder binding uses the case's export manifest, and ESM receives the exact case folder as an explicit constructor argument. The analysis tools retain their own input and execution gates. View-only exports disable analysis controls. [Program guide](../../../programs/OPENSEES_STUDIO.md) · [Analysis navigation](../../../programs/00_PROGRAM_INDEX.md)
 
+**Numbered operations** opens the current numbered workflow beside the model,
+with direct routing to case-aware controllers and an options dialog for
+canonical commands. A selected export can be used for input readiness before
+the assembly exists. Case-based operations check assembly identity, and
+command dialogs refuse a changed selection before dispatch. The attached
+Studio viewport opens this tab with `--operations`. [Operation routes](studio_workflow.py.md)
+
 **Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Find saved runs for this model…** searches manifested runs in the owning export and requires the assembled-model SHA-256. It displays the solver status recorded by the analysis tool. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence. The controller preserves result file locations.
 
 Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

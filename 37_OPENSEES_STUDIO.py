@@ -12,13 +12,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", help="Saved ETABS export or assembled model directory")
     parser.add_argument("--model-sha256", help="Require this assembled model fingerprint")
+    parser.add_argument("--operations", action="store_true", help="Open the numbered operations tab")
     args = parser.parse_args(argv)
     if args.model_sha256 and not args.export:
         parser.error("--model-sha256 requires --export")
 
     from components.ui.opensees_studio_module import launch
 
-    launch(folder=args.export, expected_model_sha256=args.model_sha256)
+    options = {"show_operations": True} if args.operations else {}
+    launch(folder=args.export, expected_model_sha256=args.model_sha256, **options)
     return 0
 
 

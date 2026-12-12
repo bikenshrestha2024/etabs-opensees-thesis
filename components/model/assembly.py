@@ -1347,6 +1347,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     for path in runtime_dir.iterdir():
         if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
             shutil.copy2(path,runtime/path.name)
+    from components.shared.workflow_registry import package_numbered_tools
+    package_numbered_tools(runtime_dir, runtime)
     specs={'gravity_model_script':('OpenSees_Complete_Gravity_Model.py','elastic',False),
            'modal_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
            'linear_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),

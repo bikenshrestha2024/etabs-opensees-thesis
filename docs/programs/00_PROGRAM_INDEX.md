@@ -2,7 +2,7 @@
 
 The root launchers run from 01 through 37. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
 
-Module 37 **OpenSees Studio** opens an assembled ETABS export in Studio's viewport and links the existing thesis analysis windows to that case. Module 35 **Verification Studio** runs the B01–B12 thesis benchmarks. [OpenSees Studio setup and usage](OPENSEES_STUDIO.md)
+Module 37 **OpenSees Studio** opens an assembled ETABS export in Studio's viewport and provides the **Numbered operations** tab for every launcher in this index. Module 35 **Verification Studio** runs the B01–B12 thesis benchmarks. [OpenSees Studio setup and usage](OPENSEES_STUDIO.md)
 
 For commands that need a saved console log and process receipt, use the [launcher diagnostics option](../../launchers/README.md#save-a-launcher-log-and-receipt).
 

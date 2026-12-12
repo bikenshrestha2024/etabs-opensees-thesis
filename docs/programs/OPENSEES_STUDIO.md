@@ -20,7 +20,7 @@ python 37_OPENSEES_STUDIO.py --export "path/to/saved-export"
    shows the assembled node tags, frame segments, floor and wall shell cells,
    saved restraint flags, and generated diaphragm masters. Select a node or
    element in the viewport or by OpenSees tag to inspect its saved assignments.
-3. In Studio, choose **Thesis analyses and results** to return to Module 37
+3. In the attached viewport, choose **Numbered workflow operations** to return to Module 37
    with the same export path and assembly fingerprint. Open the existing
    Gravity, Modal, ESM, MRSM, Linear Time History or Nonlinear Time History
    window for that case. Each analysis window retains its inputs, readiness
@@ -83,6 +83,27 @@ SHA-256. It carries nodes, frame and shell connectivity, saved restraints and
 diaphragms in metres. Use Module 37 for source assignments, analysis setup and
 saved results. The geometry project has no solver sections, materials, loads
 or analysis cases.
+
+## Numbered operations from Studio
+
+In Module 37, open **Numbered operations** to find any workflow launcher from
+01 through 37. Search by module number, name, or launcher filename. The Inputs
+column shows whether the operation uses the selected export or assembly, opens
+independently, or needs inputs you supply.
+
+- Input readiness, material tools, analysis windows, and results open their
+  existing controls. The six main analysis windows and the building trial
+  keep the checked assembly selection. Export operations are available before
+  assembly when their inputs exist.
+- Command-line operations show their own help. Enter each flag or value on a
+  separate line and choose **Run command**. Use **Open latest command log** to
+  inspect its output. With an export selected, logs go under its diagnostics
+  folder. The direct nonlinear command takes the selected assembly as its
+  model folder. Its separate package and matrix modes remain available through
+  its canonical launcher.
+- Independent benchmarks open in Module 35. The portable Studio viewport
+  stays in its own window while Module 37 keeps the workflow controls and
+  selected export.
 
 ## Work on native Studio projects
 
