@@ -17,19 +17,20 @@ from pathlib import Path
 from components.nbc105.clause_04_seismic_hazard import (
     TABLE_4_1, T_MAX_S, spectral_shape_factor, validate_zoning_factor,
 )
-from components.nbc105.clause_05_dynamic_characteristics import table_5_2_system_factors
+from components.nbc105.clause_05_dynamic_characteristics import (
+    RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE, table_5_2_system_factors)
 from components.shared.file_hashing import sha256_file
 
 SOURCE = "https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf"
 # Public compatibility snapshots; the calculation uses the canonical owners.
 SOIL = {soil: dict(TABLE_4_1[soil]) for soil in ("C", "D")}
-_DUAL_FACTORS = table_5_2_system_factors(19)
+_DUAL_FACTORS = table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
 RC_DUAL_SHEAR_WALL = {
     "system": "RC_DUAL_RC_SHEAR_WALL",
     "R_mu_ULS": _DUAL_FACTORS["Rmu"],
     "omega_u_ULS": _DUAL_FACTORS["Omega_u"],
     "omega_s_SLS": _DUAL_FACTORS["Omega_s"],
-    "basis": "NBC 105:2025 Table 5-2, Dual Systems, RC shear wall (row 19)",
+    "basis": RC_DUAL_SHEAR_WALL_SOURCE,
 }
 
 

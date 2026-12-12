@@ -6,6 +6,10 @@ The combined ESM source manifest preserves each input row and points byte-identi
 
 Keep each case's model and configuration fingerprints, limit state, support and mass policies, periods, hazard inputs, system factors and response basis with the exported results. Inspect ULS and SLS separately. For a saved ESM calculation, compare applied floor forces with its load formula and compare recovered responses only with a matched solved case. For MRSM, use the saved reference internally calculated with that run's inputs for §7.5. Recalculate the ESM reference when its factors, mass, site inputs or periods differ from the comparison workbook. The ESM eligibility field describes use of ESM as the design method. Computing a reference solely for force scaling is a separate use.
 
+The thesis selects the RC shear-wall dual system in both directions. NBC 105:2025 Table 5-2, row 19, printed p. 32 supplies **Rμ = 3.5, Ωu = 1.4 and Ωs = 1.2**. Clause 5.3.2.2 sets **Rs = 1.0**. ESM, its signed P–Δ earthquake load reference, MRSM, and the site-spectrum and history input routes share that basis. Modal eigenvalues are independent of the force factors. NLTHA matching uses C(T)/Ωu, with Rμ used for the upper matching-period bound per §9.3.2.2. When the input workbook selects a different row, imports retain its raw numbers and cell citations in the audit. The ETABS-linked route verifies row 19 in the working copy and confirms the engine used it.
+
+Regenerate archived ESM and Rayleigh evidence that used the wall-only factors. The revised ESM calculation writes a new P–Δ earthquake load reference and the next signed solve uses that reference's fingerprint. The structural classification still calls for verification of the independent moment-frame capacity for at least 25% of the design base shear under NBC §1.3, printed p. 3.
+
 | Location | Source | Interpretation |
 |---|---|---|
 | ESM eligibility | NBC 105:2025 §3.2.1, printed p. 17 | ULS alternatives are height ≤15 m, natural period <0.5 s, or regular structure below 40 m. ESM may be used for SLS. |

@@ -906,12 +906,15 @@ def launch(parent,folder):
     import threading,subprocess,sys
     from OpenSees_Project_Inputs_V123 import import_project_inputs
     from OpenSees_Research_UI_V123 import scrollable_form
+    from components.nbc105.clause_05_dynamic_characteristics import (
+        RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE)
     win=tk.Toplevel(parent);win.title('Model MRSM — SLS / ULS, reports and deformation');win.geometry('1100x820');form=scrollable_form(win)
     from components.inputs.project_workbooks import source_limit_state,require_source_state,analysis_output_folder
     model_state,model_state_evidence=source_limit_state(folder)
     initial_state=model_state or 'ULS'
     root=_runtime_repo_root()
-    values=import_project_inputs(root,folder,initial_state)['values'];fields={}
+    values=import_project_inputs(root,folder,initial_state,
+                                 structural_system_row=RC_DUAL_SHEAR_WALL_ROW)['values'];fields={}
     period_defaults,period_note=mrsm_period_defaults(folder,values,initial_state)
     defaults=dict(limit_state=initial_state,soil=values.get('soil',''),Z=values.get('Z',''),I=values.get('I',''),rmu=values.get('rmu',''),omegau=values.get('omegau',''),omegas=values.get('omegas',''),T1_X=period_defaults['T1_X'],T1_Y=period_defaults['T1_Y'],nmodes=40,damping=.05,support_case='PHYSICAL_32',seismic_mass_policy='SOURCE_DISTRIBUTED')
     ttk.Label(form,text='Model response spectrum: mode shapes + site spectrum → CQC actions, force scaling, drift and nodal envelopes',wraplength=1000,font=('Segoe UI',12,'bold')).pack(anchor='w')
@@ -919,7 +922,8 @@ def launch(parent,folder):
     for i,(name,value) in enumerate(defaults.items()):
         fields[name]=tk.StringVar(value=str(value));r=i//2;c=(i%2)*2;ttk.Label(grid,text=name,width=20).grid(row=r,column=c,sticky='w',pady=4)
         options=['ULS','SLS'] if name=='limit_state' else ['A','B','C','D'] if name=='soil' else ['PHYSICAL_32','SOURCE_76','WALL_BASE_97'] if name=='support_case' else ['SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'] if name=='seismic_mass_policy' else None
-        widget=ttk.Combobox(grid,textvariable=fields[name],values=options,state='readonly',width=25) if options else ttk.Entry(grid,textvariable=fields[name],width=25);widget.grid(row=r,column=c+1,sticky='ew',padx=6)
+        fixed=name in ('rmu','omegau','omegas')
+        widget=ttk.Combobox(grid,textvariable=fields[name],values=options,state='readonly',width=25) if options else ttk.Entry(grid,textvariable=fields[name],width=25,state='readonly' if fixed else 'normal');widget.grid(row=r,column=c+1,sticky='ew',padx=6)
     grid.columnconfigure(1,weight=1);grid.columnconfigure(3,weight=1)
     period_status=tk.StringVar(value=period_note)
     def refresh(*unused, periods_only=False):
@@ -935,7 +939,8 @@ def launch(parent,folder):
             messagebox.showwarning('Source state mismatch',str(exc),parent=win)
             return
         try:
-            v=import_project_inputs(root,folder,state)['values']
+            v=import_project_inputs(root,folder,state,
+                structural_system_row=RC_DUAL_SHEAR_WALL_ROW)['values']
             period_values,note=mrsm_period_defaults(folder,v,state)
             if not periods_only:
                 for name,key in [('soil','soil'),('Z','Z'),('I','I'),('rmu','rmu'),('omegau','omegau'),('omegas','omegas')]:
@@ -951,6 +956,7 @@ def launch(parent,folder):
     fields['limit_state'].trace_add('write',refresh)
     ttk.Label(form,text='Last adopted-period source lookup (manual edits remain user inputs):').pack(anchor='w')
     ttk.Label(form,textvariable=period_status,wraplength=1000).pack(anchor='w',pady=3)
+    ttk.Label(form,text=RC_DUAL_SHEAR_WALL_SOURCE+' · RC shear-wall dual system, X and Y').pack(anchor='w')
     ttk.Button(form,text='Refresh verified T1 X/Y',command=lambda:refresh(periods_only=True)).pack(anchor='w',pady=3)
     ttk.Label(form,text='32 physical foundations primary; 76/97 diagnostic restraints only. Optional floor-master mass changes eigenmodes and needs native ETABS verification.',wraplength=1000).pack(anchor='w',pady=3)
     ttk.Label(form,text='Each state runs X and Y, with E0 / Eplus / Eminus cases (6 cases/state). E0 is centered; Eplus/Eminus are signed 5% perpendicular-breadth eccentric inertia cases. Soil selection requires site evidence. Acceleration conversion is internal for the kN-m-s model. Workbook / PNG / PDF are exported automatically.',wraplength=1000).pack(anchor='w',pady=6)
@@ -980,7 +986,8 @@ def launch(parent,folder):
     import os
     def current_inputs():
         return dict({key:value.get() for key,value in fields.items()},
-                    gravity_profile='SEISMIC_SOURCE')
+                    gravity_profile='SEISMIC_SOURCE',
+                    structural_system_rows={axis:RC_DUAL_SHEAR_WALL_ROW for axis in ('X','Y')})
 
     selected_gui_fields=current_inputs()
     previous_status=output/'MRSM_Batch_Status_V151.json'

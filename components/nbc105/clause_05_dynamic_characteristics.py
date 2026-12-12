@@ -271,6 +271,11 @@ def period_factor_deviation(factor):
 # [REF NBC105-2025 §5.3 Table 5-2, printed p.32].
 # (name, Rmu, Omega_u, Omega_s) keyed by unique printed row; wall and dual
 # system share labels but NOT the same coefficients.
+# [REF NBC 105:2025 Table 5-2, printed p. 32, Dual Systems]
+RC_DUAL_SHEAR_WALL_ROW = 19
+RC_DUAL_SHEAR_WALL_LABEL = "RC dual system with shear wall"
+RC_DUAL_SHEAR_WALL_SOURCE = "NBC 105:2025 Table 5-2, row 19, printed p. 32"
+
 _TABLE_5_2 = {
  1:("Steel Moment Resisting Frame",4.,1.5,1.25),
  2:("Reinforced Concrete Moment Resisting Frame",4.,1.5,1.25),

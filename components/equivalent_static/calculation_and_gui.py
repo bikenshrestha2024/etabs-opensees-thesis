@@ -684,7 +684,8 @@ class ESMGui:
         self.state=tk.StringVar(value=initial_state); self.soil=tk.StringVar(value="C")
         self.T=tk.StringVar(value=""); self.Z=tk.StringVar(value="")
         self.location=tk.StringVar(value=""); self.z_source=tk.StringVar(value="Annex C municipality table")
-        self.I=tk.StringVar(value=""); self.vs30=tk.StringVar(value=""); self.n_spt=tk.StringVar(value=""); self.system=tk.StringVar(value="Select / determine from Table 5-2")
+        from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_LABEL
+        self.I=tk.StringVar(value=""); self.vs30=tk.StringVar(value=""); self.n_spt=tk.StringVar(value=""); self.system=tk.StringVar(value=RC_DUAL_SHEAR_WALL_LABEL)
         # Reuse the project site the user already saved for this output folder.
         try:
             from components.nbc105.project_site import read_project_site
@@ -696,6 +697,7 @@ class ESMGui:
             self.soil.set(saved_site['soil']); self.I.set(f"{saved_site['importance_factor_i']:g}")
             if saved_site['z_source']: self.z_source.set(saved_site['z_source'])
         self.rmu=tk.StringVar(value=""); self.omegau=tk.StringVar(value=""); self.omegas=tk.StringVar(value="")
+        self._apply_system_factors()
         self.irregular=tk.StringVar(value="Unknown — confirm")
         self.use_workbook_periods=tk.BooleanVar(value=False); self.period_sources={}; self.awx=tk.StringVar(); self.awy=tk.StringVar(); self.period_factor=tk.StringVar(value="1.25")
         self.rayleigh_tx=tk.StringVar(); self.rayleigh_ty=tk.StringVar()
@@ -950,6 +952,7 @@ class ESMGui:
         def task():
             try:
                 target,audit,_=run_etabs_excel(source,workbook,engine,out,wall_policy=policy,
+                                               use_project_dual_system=True,
                     log=lambda msg:self.root.after(0,lambda m=str(msg):self.status.set(m)))
                 def success():
                     self._esm_busy=False
@@ -991,9 +994,9 @@ class ESMGui:
         self._esm_busy=False
         self._set_esm_operation("BLOCKED",error)
 
-    def _field(self,parent,label,var,row,col=0,width=18):
+    def _field(self,parent,label,var,row,col=0,width=18,*,readonly=False):
         ttk.Label(parent,text=label).grid(row=row,column=col,sticky="w",padx=5,pady=4)
-        ttk.Entry(parent,textvariable=var,width=width).grid(row=row,column=col+1,sticky="ew",padx=5,pady=4)
+        ttk.Entry(parent,textvariable=var,width=width,state="readonly" if readonly else "normal").grid(row=row,column=col+1,sticky="ew",padx=5,pady=4)
 
     def _build(self):
         # Purpose-grouped actions, consistent with the Gravity module.
@@ -1131,11 +1134,11 @@ class ESMGui:
         ttk.Combobox(calc,textvariable=self.z_source,values=["Annex C municipality table","Figure 4-3 map interpolation","Geotechnical/project value"],state="readonly",width=34).grid(row=2,column=3,sticky="ew",padx=5)
         self._field(calc,"Importance factor I, Table 4-4",self.I,3,0)
         ttk.Label(calc,text="Structural system (Table 5-2)").grid(row=3,column=2,sticky="w",padx=5,pady=4)
-        self.system_combo=ttk.Combobox(calc,textvariable=self.system,values=["Select / determine from Table 5-2"]+list(NBC105_ESM_SYSTEM_FACTORS),state="readonly",width=34)
+        self.system_combo=ttk.Combobox(calc,textvariable=self.system,values=[self.system.get()],state="readonly",width=34)
         self.system_combo.grid(row=3,column=3,sticky="ew",padx=5)
         self.system_combo.bind("<<ComboboxSelected>>",self._apply_system_factors)
-        self._field(calc,"Rμ (ULS; SLS uses spectrum per §4.2)",self.rmu,4,0); self._field(calc,"Ωu (ULS)",self.omegau,4,2)
-        self._field(calc,"Ωs (SLS)",self.omegas,5,0)
+        self._field(calc,"Rμ (ULS, Table 5-2 row 19)",self.rmu,4,0,readonly=True); self._field(calc,"Ωu (ULS)",self.omegau,4,2,readonly=True)
+        self._field(calc,"Ωs (SLS)",self.omegas,5,0,readonly=True)
         ttk.Label(calc,text="ULS regularity (§5.4)").grid(row=5,column=2,sticky="w",padx=5,pady=4)
         ttk.Combobox(calc,textvariable=self.irregular,values=["Unknown — confirm","Regular","Irregular"],state="readonly",width=30).grid(row=5,column=3,sticky="ew",padx=5)
         self._field(calc,"Measured Vs,30 (m/s; required if H>40 m)",self.vs30,6,0)
@@ -1923,9 +1926,12 @@ class ESMGui:
         return reference[axis]
 
     def _apply_system_factors(self,_event=None):
-        factors=NBC105_ESM_SYSTEM_FACTORS.get(self.system.get())
-        if factors:
-            self.rmu.set(str(factors[0])); self.omegau.set(str(factors[1])); self.omegas.set(str(factors[2]))
+        from components.nbc105.clause_05_dynamic_characteristics import (
+            RC_DUAL_SHEAR_WALL_ROW, table_5_2_system_factors)
+        factors=table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+        self.rmu.set(str(factors["Rmu"]))
+        self.omegau.set(str(factors["Omega_u"]))
+        self.omegas.set(str(factors["Omega_s"]))
     def _browse(self):
         p=filedialog.askopenfilename(title="Select a verified NBC 105 story-weight CSV",initialdir=self.outdir.get(),filetypes=[("CSV","*.csv"),("All files","*.*")])
         if p:
@@ -2179,6 +2185,12 @@ class ESMGui:
         self._set_esm_operation("RUNNING","Calculating source-linked NBC ESM forces")
         try:
             from components.inputs.project_workbooks import require_source_state
+            from components.nbc105.clause_05_dynamic_characteristics import (
+                RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE,
+                table_5_2_system_factors)
+            system_basis=dict(table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW),
+                              source=RC_DUAL_SHEAR_WALL_SOURCE)
+            self._apply_system_factors()
             require_source_state(self.export_dir,self.state.get())
             if not self.path.get(): raise ValueError("Choose the verified story-weight CSV first; this dialog does not read an EDB directly.")
             self._apply_reviewed_wall_policy()
@@ -2210,7 +2222,8 @@ class ESMGui:
             state_periods={}
             if len(selected_states)==2:
                 from components.inputs.project_workbooks import import_project_inputs
-                sls_values=import_project_inputs(HERE,self.export_dir,'SLS')['values']
+                sls_values=import_project_inputs(HERE,self.export_dir,'SLS',
+                    structural_system_row=RC_DUAL_SHEAR_WALL_ROW)['values']
                 state_periods=resolve_esm_state_periods(
                     height_m=height,aw_by_axis={'X':float(self.awx.get()),'Y':float(self.awy.get())},
                     factor=float(self.period_factor.get()),states=selected_states,
@@ -2220,8 +2233,8 @@ class ESMGui:
                     })
             for axis,awvar,rayvar in [('X',self.awx,self.rayleigh_tx),('Y',self.awy,self.rayleigh_ty)]:
                 adopted=self._adopted_axis_period(axis,height)
-                reference=calculate_esm(rows,period_s=adopted,soil_type=self.soil.get(),zoning_factor_z=float(self.Z.get()),importance_factor_i=float(self.I.get()),limit_state='ULS',r_mu=float(self.rmu.get()),omega_u=float(self.omegau.get()),vs30_m_s=self.vs30.get(),n_spt_blow_30cm=self.n_spt.get(),diagnostic_reference=True)
-                references[axis]=dict(period_s=adopted,stories=reference['stories'],basis='NBC ULS coefficient and floor distribution used only as a diagnostic EL reference; high-rise design requires the applicable dynamic method.',code_eligible=reference['code_eligible'],site_subsoil_status=reference['site_subsoil_status'])
+                reference=calculate_esm(rows,period_s=adopted,soil_type=self.soil.get(),zoning_factor_z=float(self.Z.get()),importance_factor_i=float(self.I.get()),limit_state='ULS',r_mu=system_basis["Rmu"],omega_u=system_basis["Omega_u"],omega_s=system_basis["Omega_s"],vs30_m_s=self.vs30.get(),n_spt_blow_30cm=self.n_spt.get(),diagnostic_reference=True)
+                references[axis]=dict(period_s=adopted,stories=reference['stories'],basis='NBC ULS coefficient and floor distribution used only as a diagnostic EL reference; high-rise design requires the applicable dynamic method.',code_eligible=reference['code_eligible'],site_subsoil_status=reference['site_subsoil_status'],structural_system_basis=system_basis)
             # Only create the historical P-Delta sidecar next to an explicitly
             # selected, existing .py model. Standalone ESM calculations are
             # permitted without a model script, but never write into cwd.
@@ -2244,7 +2257,8 @@ class ESMGui:
             made=[]; summaries=[]; failures=[]; self.last_runners=[]
             for state in states:
                 try:
-                    result=calculate_esm(rows,period_s=(state_periods[state][self.direction.get()] if state_periods else self._adopted_axis_period(self.direction.get(),H)),soil_type=self.soil.get(),zoning_factor_z=float(self.Z.get()),importance_factor_i=float(self.I.get()),limit_state=state,r_mu=float(self.rmu.get() or 1.0),omega_u=float(self.omegau.get() or 1.0),omega_s=float(self.omegas.get() or 1.0),irregular=irr,location_name=self.location.get(),zoning_source=self.z_source.get(),vs30_m_s=self.vs30.get(),n_spt_blow_30cm=self.n_spt.get(),diagnostic_reference=True)
+                    result=calculate_esm(rows,period_s=(state_periods[state][self.direction.get()] if state_periods else self._adopted_axis_period(self.direction.get(),H)),soil_type=self.soil.get(),zoning_factor_z=float(self.Z.get()),importance_factor_i=float(self.I.get()),limit_state=state,r_mu=system_basis["Rmu"],omega_u=system_basis["Omega_u"],omega_s=system_basis["Omega_s"],irregular=irr,location_name=self.location.get(),zoning_source=self.z_source.get(),vs30_m_s=self.vs30.get(),n_spt_blow_30cm=self.n_spt.get(),diagnostic_reference=True)
+                    result["structural_system_basis"]=system_basis
                     if not result["code_eligible"]:summaries.append("ULS COMPARISON ONLY: "+result["esm_eligibility"])
                     if not result["site_subsoil_verified"]:summaries.append("Site class adopted by the user (research; Vs,30 optional): "+result["site_subsoil_status"])
                     result["period_source"]=("Separate matched "+state+" Rayleigh/empirical minimum" if state_periods else self.period_sources.get(self.direction.get(),"Directional Rayleigh/empirical calculation"))

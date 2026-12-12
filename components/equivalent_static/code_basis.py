@@ -1,5 +1,7 @@
 import math
-from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105.clause_05_dynamic_characteristics import (
+    RC_DUAL_SHEAR_WALL_LABEL, RC_DUAL_SHEAR_WALL_ROW, drift_limit_ratio,
+    table_5_2_system_factors)
 """NBC 105:2025 analysis settings V108 used by the ETABS/OpenSeesPy workflow.
 
 Values below are transcribed from NBC 105:2025 §§3.4, 3.6.1 and 3.6.2
@@ -230,12 +232,13 @@ NBC105_ESM_TABLE5_1_FACTORS = {
     "other_live": 0.30,
     "roof_live": 0.00,
 }
+_DUAL_WALL_FACTORS = table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
 NBC105_ESM_SYSTEM_FACTORS = {
     # NBC 105:2025 Table 5-2: (R_mu, Omega_u, Omega_s)
     "RC moment resisting frame": (4.0, 1.5, 1.25),
     "Steel moment resisting frame": (4.0, 1.5, 1.25),
     "RC shear wall": (3.0, 1.3, 1.15),
-    "RC dual system with shear wall": (3.5, 1.4, 1.20),
+    RC_DUAL_SHEAR_WALL_LABEL: tuple(_DUAL_WALL_FACTORS[key] for key in ("Rmu", "Omega_u", "Omega_s")),
     "Steel buckling restrained braces": (4.0, 1.5, 1.25),
 }
 

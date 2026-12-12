@@ -244,7 +244,12 @@ class SpectrumScalingGUI:
         self.soil = tk.StringVar(value="C")
         self.location = tk.StringVar(value="Kirtipur Municipality (confirm ward)")
         self.z = tk.StringVar(); self.imp = tk.StringVar(value="1.0")
-        self.omega = tk.StringVar(); self.omegas=tk.StringVar(); self.rmu = tk.StringVar()
+        from components.nbc105.clause_05_dynamic_characteristics import (
+            RC_DUAL_SHEAR_WALL_ROW, table_5_2_system_factors)
+        dual=table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+        self.omega = tk.StringVar(value=str(dual['Omega_u']))
+        self.omegas = tk.StringVar(value=str(dual['Omega_s']))
+        self.rmu = tk.StringVar(value=str(dual['Rmu']))
         self.t1x = tk.StringVar(); self.tnx = tk.StringVar()
         self.t1y = tk.StringVar(); self.tny = tk.StringVar()
         self.source_folder = tk.StringVar()
@@ -287,7 +292,7 @@ class SpectrumScalingGUI:
         ttk.Entry(source_row,textvariable=self.source_folder).pack(side="left",fill="x",expand=True,padx=4)
         ttk.Button(source_row,text="Browse…",command=self._choose_project_folder).pack(side="left",padx=3)
         ttk.Button(source_row,text="Refresh periods",command=self._reload_project_periods).pack(side="left",padx=3)
-        box = ttk.LabelFrame(root, text="Project spectra: SLS / ULS; record matching diagnostic is ULS", padding=8); box.pack(fill="x", pady=5)
+        box = ttk.LabelFrame(root, text="Project spectra · RC shear-wall dual system · NBC Table 5-2 row 19", padding=8); box.pack(fill="x", pady=5)
         fields = [("Location / ward", self.location), ("Zoning factor Z (verified)", self.z),
                   ("Importance factor I", self.imp), ("ULS overstrength Ωu", self.omega),
                   ("ULS ductility Rμ", self.rmu), ("SLS overstrength Ωs",self.omegas), ("T1 X (s), NBC-adopted", self.t1x),
@@ -299,7 +304,8 @@ class SpectrumScalingGUI:
         for i, (label, var) in enumerate(fields):
             r = i // 2 + 1; c = (i % 2) * 2
             ttk.Label(box, text=label).grid(row=r, column=c, sticky="w", padx=4, pady=3)
-            ttk.Entry(box, textvariable=var, width=26).grid(row=r, column=c+1, sticky="ew", padx=4, pady=3)
+            state="readonly" if var in (self.omega,self.rmu,self.omegas) else "normal"
+            ttk.Entry(box, textvariable=var, width=26,state=state).grid(row=r, column=c+1, sticky="ew", padx=4, pady=3)
         box.columnconfigure(1, weight=1); box.columnconfigure(3, weight=1)
         ttk.Label(root,textvariable=self.period_source,wraplength=1000,
                   foreground="#174a7e").pack(anchor="w",pady=(1,5))

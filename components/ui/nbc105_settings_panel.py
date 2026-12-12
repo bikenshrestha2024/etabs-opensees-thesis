@@ -166,6 +166,14 @@ def build_analysis_settings_review(export_dir):
     if not root.is_dir():
         warnings.append("Selected ETABS export directory does not exist")
     code=[]
+    from components.nbc105.clause_05_dynamic_characteristics import (
+        RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE, table_5_2_system_factors)
+    dual=table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+    code.append(_row("Structural system","Project RC shear-wall dual system (X and Y)",
+                     f"Rμ = {dual['Rmu']:g}, Ωu = {dual['Omega_u']:g}",
+                     f"Rs = {dual['Rs']:g}, Ωs = {dual['Omega_s']:g}",
+                     RC_DUAL_SHEAR_WALL_SOURCE,STATUS_PROJECT,
+                     "Review independent moment-frame design capacity for at least 25% of design base shear under §1.3, p. 3."))
     for label,limits in NBC105_FLEXURAL_MODIFIERS.items():
         code.append(_row("Effective elastic flexural EI",label,
                          limits["ULS"],limits["SLS"],

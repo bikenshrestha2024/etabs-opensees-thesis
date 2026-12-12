@@ -609,16 +609,17 @@ class ModalAuditGUI:
     def _sync_project_system(self):
         try:
             from OpenSees_Project_Inputs_V123 import import_project_inputs
-            data=import_project_inputs(_runtime_repo_root(),Path(self.model.get()).parent)
-            system=str(data['values'].get('system_excel','')).strip()
-            if not system:return
-            text=system.lower()
-            if 'wall' in text:self.period_system.set('concrete shear-wall building')
-            elif 'concrete' in text or 'rc ' in text:self.period_system.set('concrete moment-resisting frame')
-            elif 'steel' in text and 'eccentr' in text:self.period_system.set('steel eccentrically braced frame')
-            elif 'steel' in text and 'moment' in text:self.period_system.set('steel moment-resisting frame')
-            else:self.period_system.set('other structural system')
-            self.project_system.set('Excel structural system: '+system+' | Corresponding period formula shown below; review applicability. ESM system factors remain separate.')
+            from components.nbc105.clause_05_dynamic_characteristics import (
+                RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE)
+            state='SLS' if self.limit_state.get()=='SLS' else 'ULS'
+            data=import_project_inputs(_runtime_repo_root(),Path(self.model.get()).parent,state,
+                                       structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
+            workbook_system=str(data['values'].get('system_excel','')).strip()
+            self.period_system.set('concrete shear-wall building')
+            note='Project: RC shear-wall dual system, '+RC_DUAL_SHEAR_WALL_SOURCE
+            if workbook_system:
+                note+=' | Workbook system label: '+workbook_system
+            self.project_system.set(note)
         except Exception as exc:
             self.project_system.set('Structural-system import unavailable: '+str(exc))
 

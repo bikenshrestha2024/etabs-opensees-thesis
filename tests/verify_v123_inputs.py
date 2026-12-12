@@ -38,5 +38,34 @@ class InputMappingTests(unittest.TestCase):
         self.assertIn('for node,vec in values.items()',text)
         self.assertIn('fixed-base masses excluded',text)
 
+    def test_thesis_selection_replaces_wall_only_values_and_preserves_cell_evidence(self):
+        from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_ROW
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            books=root/'Project_Input_Workbooks'
+            books.mkdir()
+            path=books/CALCULATOR
+            wb=Workbook()
+            calc=wb.active
+            calc.title='NBC Calculator'
+            calc['E10']='RC Shear wall'
+            factors=wb.create_sheet('NBC Parameters')
+            for cell,value in {'A24':'RC Shear wall','B24':3,'C24':1.3,'D24':1.15}.items():
+                factors[cell]=value
+            wb.save(path)
+            wb.close()
+            (root/'NBC105_Workbook_Source.json').write_text(
+                json.dumps({'workbooks':[str(path)]}),encoding='utf-8')
+            before=path.read_bytes()
+            data=import_project_inputs(root,root,structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
+            v=data['values']
+            self.assertEqual((v['rmu'],v['omegau'],v['omegas']),(3.5,1.4,1.2))
+            self.assertEqual((v['workbook_rmu'],v['workbook_omegau'],v['workbook_omegas']),(3,1.3,1.15))
+            self.assertEqual(v['structural_system_rows'],{'X':19,'Y':19})
+            self.assertEqual(v['structural_system_basis']['Rs'],1)
+            self.assertEqual(next(row for row in data['audit'] if row['field']=='workbook_rmu')['cell'],'B24')
+            self.assertEqual(path.read_bytes(),before)
+
 
 if __name__=='__main__':unittest.main(verbosity=2)

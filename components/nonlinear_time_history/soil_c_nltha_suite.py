@@ -12,6 +12,8 @@ scale = 1, unit-conversion factor = 9.81 for the kN-m-s model.
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.clause_05_dynamic_characteristics import (
+    RC_DUAL_SHEAR_WALL_ROW, table_5_2_system_factors)
 import csv
 import math
 from pathlib import Path
@@ -28,8 +30,9 @@ SYSTEM = "RC_DUAL_RC_SHEAR_WALL"
 SOIL = "C"
 Z = .35
 I = 1.0
-R_MU = 3.5
-OMEGA_U = 1.4
+_DUAL_WALL_FACTORS = table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+R_MU = _DUAL_WALL_FACTORS["Rmu"]
+OMEGA_U = _DUAL_WALL_FACTORS["Omega_u"]
 MATCHED_INTERVAL_S = (.05, 6.0)
 UNIT_FACTOR_M_S2 = GRAVITY_M_S2
 FIELD_TYPE = {

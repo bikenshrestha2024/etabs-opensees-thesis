@@ -241,7 +241,9 @@ def populate_linear(gui, folder):
     from OpenSees_Project_Inputs_V123 import import_project_inputs
     folder=Path(folder)
     clear_history_reference(gui,'No matching current modal reference loaded.')
-    inputs=import_project_inputs(_runtime_repo_root(),folder,gui.ls.get())
+    from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_ROW
+    inputs=import_project_inputs(_runtime_repo_root(),folder,gui.ls.get(),
+                                 structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
     inputs['modal_reference_status']=gui.modal_reference_status
     gui.project_input_audit=inputs;v=inputs['values']
     periods = {}
@@ -419,7 +421,9 @@ def populate_site(app,folder=None):
         raise FileNotFoundError('Selected site-spectrum source folder does not exist: '+str(folder))
     source_state,source_note=source_limit_state(folder)
     state=source_state or 'ULS'
-    inputs=import_project_inputs(_runtime_repo_root(),folder,state)
+    from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_ROW
+    inputs=import_project_inputs(_runtime_repo_root(),folder,state,
+                                 structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
     v=inputs['values']
     if hasattr(app,'source_folder'):
         app.source_folder.set(str(folder))
