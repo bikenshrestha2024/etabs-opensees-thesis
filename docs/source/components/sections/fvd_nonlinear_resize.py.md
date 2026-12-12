@@ -24,3 +24,6 @@ Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. P
 
 ## Required thesis engineering changes
 Replace the stroke by the native recorded diagonal deformation, then choose damper count and rated force from a vendor or literature capacity range.
+
+## Superseded storey-13 numbers (2026-12-12, after the Codex merge)
+The storey-13 figures above used the storey-3 modal periods and a proxy geometry built from the saved V156 export. The later Codex record [storey 13 exterior FVD sizing](../../../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) uses the local storey-13 case with its own modal run (X 1.596 s, Y 2.224 s), 20 diagonals (8 X belt-truss, 12 Y core-to-perimeter), alpha 0.50, K about 2.98e5 kN/m, Cd 23,447 (X) and 40,847 (Y) kN/(m/s)^0.5, peak 3.46 and 7.48 MN per link. Use those for the storey-13 decision; this module's analytic stroke screen is the cruder method and the 12-damper count below was sized with the proxy.

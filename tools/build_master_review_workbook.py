@@ -33,13 +33,13 @@ OPEN_ITEM_DOMAIN = {"Lintel reinforcement": ETABS, "Wall boundary-zone lengths":
 RESEARCH_ITEMS = (
     ("FVD", "FVD lot: storey 13, 12 dampers per diagonal, alpha 0.5 (inactive)",
      "fvd_lot2_setup.candidate_lot2_nonlinear; per diagonal Cd 5.3e4 (X) / 4.7e4 (Y), K 3.6e5 / 3.1e5; peak force per damper 1868 / 1318 kN against 2000 kN rating",
-     "Analytic stroke screen; storey-3 eigenvalues as proxy; no temperature or fatigue; needs a named reviewer (sign_off_lot2)", "docs/source/components/sections/fvd_nonlinear_resize.py.md"),
+     "Proxy-geometry analytic screen with storey-3 periods; superseded by the Codex storey-13 case (X 1.596 s, Y 2.224 s, Cd 23,447 / 40,847, 3.46 / 7.48 MN per link); no temperature or fatigue; needs a named reviewer", "docs/source/components/sections/fvd_nonlinear_resize.py.md"),
     ("FVD", "Choice of 12 dampers per diagonal and alpha 0.5", "User choice 2026-12-12 inside the L115 bracket 0.3-1.0",
      "Margin to the rating is 7 percent (X); confirm count and exponent or a higher-rated damper", "docs/source/components/sections/fvd_nonlinear_resize.py.md"),
     ("NLTHA", "Newton stall culprit ranking (storey 3 proxy)", "Lintel-type 1.0x1.5 m panels at y = 6 m (tags 110317-110323); 0.4x2.3 m wall panels (tags 111887 and neighbours)",
      "Interim: replays did not finish; storey-13 proxy replay running", "docs/validation/NLTHA_NEWTON_STALL_CAUSE_SEARCH_20261212.md"),
     ("NLTHA", "Storey-13 proxy model (V156 with storey-13 brace nodes)", "Rebuilt with tools/run_nltha_headless.py rebuild; identity OUTRIGGER_STOREY_13_OF_25",
-     "Walls, lintels and floors are V156, not the user's storey-13 file; replace by the Windows conversion", "engineering/agent_edits/20261212_fvd_nonlinear_resize.md"),
+     "Walls, lintels and floors are V156, not the storey-13 case; the Codex local storey-13 case is the proper basis (engineering/proposals/fvd_storey13_exterior_diagonals)", "engineering/agent_edits/20261212_fvd_nonlinear_resize.md"),
 )
 
 

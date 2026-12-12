@@ -9,3 +9,5 @@ Follow-up: n_parallel (dampers per diagonal) added to resize(); 4 per diagonal g
 Follow-up 2: n_parallel 8 and 12 run. 12 per diagonal fits the 2000 kN rating at alpha 0.3-0.5 (X and Y); 8 fits only Y at alpha 0.3-0.5. Screen only, stroke analytic, no sign-off.
 
 Follow-up 3: fvd_lot2_setup.candidate_lot2_nonlinear (12 dampers per diagonal, alpha 0.5) builds an inactive unreviewed lot; local JSON sent to user, not committed. No sign-off.
+
+Follow-up 4 (after merging Codex commits through 1f145d36): the storey-13 numbers here used proxy geometry and storey-3 periods. Codex's local storey-13 case (modal X 1.596 s, Y 2.224 s; 8 X belt-truss and 12 Y core-to-perimeter diagonals; alpha 0.5, Cd 23,447 / 40,847, peak 3.46 / 7.48 MN per link) supersedes them. The 12-damper count was sized on the proxy and is not confirmed. The proxy replay (V156 walls) is an exploratory culprit check only.
