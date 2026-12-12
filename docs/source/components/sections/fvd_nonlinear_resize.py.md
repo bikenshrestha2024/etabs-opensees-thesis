@@ -1,0 +1,17 @@
+# fvd_nonlinear_resize.py — Re-size the outrigger FVD lot with a nonlinear exponent
+
+**Python source:** [components/sections/fvd_nonlinear_resize.py](../../../../components/sections/fvd_nonlinear_resize.py)
+**Current Git blob SHA:** 168799be9e800d1601a390dd98124781b5d9ccd2
+**Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
+
+## What this file currently implements
+Converts the linear Tan-screen Cd per diagonal into an energy-equivalent nonlinear Cd for exponents 0.3 to 1.0, using a diagonal stroke from the first-mode uniform-cantilever rotation at the outrigger level scaled by the elastic SDOF peak displacement (2.5 % damping, Newmark average acceleration) of the PEER AT2 record. It then checks the peak force Cd(omega u0)^alpha against the Ozkaya 2026 rated force (2000 kN), caps Cd where the rating is exceeded, reports the share of target damping still delivered, and gives K from the L158 series rule.
+
+## Explicit assumptions and known deficiencies
+The stroke is an analytic screen (cantilever shape, elastic SDOF Sd), not the native diagonal recording. No temperature, fatigue or rate-limit check. The rated force is one literature card, not a vendor catalogue. Not a calibration, capacity design or NBC acceptance; lot activation needs a named human reviewer.
+
+## Result on the 25-storey model (Kobe RSN1120, Lot-2 linear Tan candidate, research screen)
+Storey 3: peak force 20-34 MN per diagonal against 2 MN rated, 6-10 % of target damping deliverable. Storey 13 (z 47.5 m, Tan alpha_pos 0.5): stroke 41.6 mm (X) and 37.2 mm (Y), peak force 15-25 MN, 8-13 % deliverable. Exponent between 0.3 and 1.0 changes the peak force by under 20 %, so the exponent does not rescue the rating; the number of dampers or the rated force must change.
+
+## Required thesis engineering changes
+Replace the stroke by the native recorded diagonal deformation, then choose damper count and rated force from a vendor or literature capacity range.
