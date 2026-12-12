@@ -309,6 +309,19 @@ def launch(parent,model_script,readiness_variable):
                 'Discovery only: source hashes and model identity recorded; no check approved.\\n'+str(target),parent=win)
         except Exception as exc:
             messagebox.showerror('Evidence index export',str(exc),parent=win)
+    def export_review_workbook_gui():
+        from tkinter import filedialog
+        try:
+            from components.model.readiness_workbook import export_review_workbook
+            target=filedialog.asksaveasfilename(parent=win,title='Save readiness review workbook (Excel)',
+                initialfile='NLTHA_Readiness_Review_UNAPPROVED.xlsx',defaultextension='.xlsx',filetypes=[('Excel','*.xlsx')])
+            if not target:return
+            if Path(target).exists():Path(target).unlink()
+            export_review_workbook(model,target,path)
+            messagebox.showinfo('Review workbook saved','All checks in one sheet; discovery only, nothing approved.\n'+str(target),parent=win)
+        except Exception as exc:
+            messagebox.showerror('Review workbook',str(exc),parent=win)
+    ttk.Button(grp_ev,text='Export review workbook (Excel)',command=export_review_workbook_gui).pack(anchor='w',fill='x',pady=(0,3))
     ttk.Button(grp_ev,text='Export evidence index (JSON)',
                command=export_evidence_index).pack(anchor='w')
 

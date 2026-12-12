@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner:** `components/model/` · **Current Python modules:** 26 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/model/` · **Current Python modules:** 27 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [readiness_dashboard.py](readiness_dashboard.py)
 - [readiness_dashboard_gui.py](readiness_dashboard_gui.py)
 - [readiness_gui.py](readiness_gui.py)
+- [readiness_workbook.py](readiness_workbook.py)
 - [reinforcement_mapping.py](reinforcement_mapping.py)
 - [section_tags.py](section_tags.py)
 - [single_count_self_weight.py](single_count_self_weight.py)
