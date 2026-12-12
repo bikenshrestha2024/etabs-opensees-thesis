@@ -21,7 +21,7 @@ GROUP = {
     "source": "L116",
     "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
     "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
-    "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+    "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at the outrigger storey read from the supplied ETABS export",
     "parameters": ["K", "Cd", "alpha"],
 }
 

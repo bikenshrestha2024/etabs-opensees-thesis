@@ -1,4 +1,4 @@
-"""Linear FVD screening of the CO diagonals from the exported Storey 3 model data (no native run).
+"""Linear FVD screening of the CO diagonals from the exported model data of the supplied ETABS file (no native run); the outrigger storey is read from the input, never fixed in code.
 
 [REF L116 Tan et al. 2014 Eq. 11, 12, 29 (through damped_outrigger_analysis.tan2014_tune_cd)]
 [REF L158 series damper-brace rule (through modelling_validation_literature.l158_rho)]
@@ -111,7 +111,7 @@ def screen_linear_fvd(model: dict, *, period_s: float, matched_periods_s: dict |
 
     [REF L116 Tan 2014 optimum Cd; L158 K = rho Cd series damper-brace rule; L172 Morales-Beltran 2018 linear damper exponent 1]
 
-    Status LITERATURE_PROCEDURE_SCREEN: the stiffness of the core is an exported-geometry estimate and the position is the Storey 3 one, so the
+    Status LITERATURE_PROCEDURE_SCREEN: the stiffness of the core is an exported-geometry estimate and the position is that of the supplied ETABS file's outrigger storey (see brace_lot_plan.outrigger_level_summary), so the
     resulting damping ratio zeta_max is what that position can give, not a target met by the building.
 
     matched_periods_s (optional, e.g. {"X": 1.4453, "Y": 2.0388}): ANALYST SENSITIVITY, not a published step. The core EI of that direction is scaled by
@@ -182,7 +182,7 @@ def apply_screening_to_lot2(lot2: dict, model: dict, screening: dict) -> dict:
         a["status"] = ("CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and "
                        "nonlinear confirmation pending")
         a["screen_direction"] = direction[obj]
-    out["note"] = (str(out.get("note", "")) + " Screened linear candidates added 2026-12-10 from exported Storey 3 geometry (fvd_screening_from_model); "
+    out["note"] = (str(out.get("note", "")) + " Screened linear candidates added 2026-12-10 from the exported model geometry of the supplied ETABS file (fvd_screening_from_model); "
                    "still inactive.").strip()
     return out
 

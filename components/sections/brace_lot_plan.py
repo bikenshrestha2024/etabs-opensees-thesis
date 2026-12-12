@@ -106,6 +106,34 @@ def placement_check(*, z_mid_m: float, height_m: float) -> dict:
                 inside_damped_range=dmp[0] <= eta <= dmp[1], inside_conventional_range=con[0] <= eta <= con[1])
 
 
+def outrigger_level_summary(connectivity: dict) -> dict:
+    """Outrigger geometry read only from the supplied ``OpenSees_Element_Connectivity.json`` (no storey number is fixed in code).
+
+    Returns the building height H (highest node), every braced level with its storey number, mean brace elevation, eta = z/H and
+    role counts (CO, BT, CT), and ``outrigger_levels``: the braced levels that carry at least one CO diagonal, each with the
+    ``placement_check`` against the published optimum ranges. A different ETABS file (outrigger at storey 3, 13, 23 or any other)
+    therefore needs no code change; the thesis building uses the mid-height outrigger at storey 13 of 25 when that file is supplied.
+    [REF Malik 2023 via placement_check; docs/source/components/sections/brace_lot_plan.py.md]"""
+    roles = classify_brace_roles(connectivity)
+    height = max(n["coordinates_m"][2] for n in connectivity["node_map"])
+    levels = {}
+    for obj, r in roles.items():
+        lv = levels.setdefault(r["storey"], dict(storey=r["storey"], z_mid_m_values=[], roles={"CO": 0, "BT": 0, "CT": 0}))
+        lv["z_mid_m_values"].append(r["z_mid_m"])
+        lv["roles"][r["role"]] += 1
+    out = []
+    for storey in sorted(levels):
+        lv = levels[storey]
+        z = sum(lv["z_mid_m_values"]) / len(lv["z_mid_m_values"])
+        out.append(dict(storey=storey, z_mid_m=z, eta=z / height, roles=lv["roles"]))
+    outrigger = []
+    for lv in out:
+        if lv["roles"]["CO"]:
+            outrigger.append(dict(lv, placement=placement_check(z_mid_m=lv["z_mid_m"], height_m=height)))
+    return dict(height_m=height, braced_levels=out, outrigger_levels=outrigger,
+                source_edb=connectivity.get("source_edb"))
+
+
 def _fvd_parameters(fvd_inputs):
     if not fvd_inputs:
         return {}
