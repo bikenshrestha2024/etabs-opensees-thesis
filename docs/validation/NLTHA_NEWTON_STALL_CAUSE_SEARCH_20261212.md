@@ -66,3 +66,34 @@ Culprit ranking, top-30 force-change frequency:
 So two groups appear: base-level wall panels that dominate throughout, and upper-wall panels near the 13th-storey region (z about 52 to 57 m, y = 12 m) that dominate right at the failed steps. This differs from the storey-3 interim ranking (lintel-type panels at z 37 to 45 m). Only 7 of 270 top slots in the failure window are frames (ForceBeamColumn3d).
 
 Not established: the cause. The ranking shows where the force changes are largest, not why Newton fails. A full-record run on the storey-13 case itself is still needed.
+
+## Storey-13 proxy, windowed-record replay (2026-12-12, stopped at the 2 h background limit)
+
+Same storey-13 proxy model and conventional lot as above. Input: the Kobe RSN1120 record from 1.58 s onward (the first 1.58 s, with accelerations up to 0.07 to 0.09 g, removed), with only the first sample set to exactly 0 g because the runner requires a zero first sample (change at most 0.0007 g). Window time = record time - 1.58 s. This is a diagnostic only: the structure starts undamaged at the window start, so it is not a replay of the full record.
+
+| Item | Result |
+| --- | --- |
+| Progress | window t = 1.12 s (record 2.70 s) after 6670 s of wall time |
+| Failed analyze attempts | 16, from window t = 0.91 s (record 2.49 s): 0.91, 0.93, 0.95, 0.97, 0.99, 1.01, 1.02, 1.03, 1.03, 1.05, 1.06, 1.07, 1.08, 1.09, 1.10, 1.11; no bisections |
+| Captured | 23 accepted steps, window t 0.90 to 1.12 s, top-30 force-change elements each |
+
+The first failure falls at record time 2.49 s, the same time the storey-3 replays first failed (2.48 s), while the full-record storey-13 proxy passed that time and failed at 2.93 s. The lead-in therefore matters for when the failures begin.
+
+Culprit ranking, top-30 frequency over the 23 captured steps (all `E_SFI_MVLEM3d` wall panels, 677 of 690 slots; 13 slots are `ForceBeamColumn3d`):
+
+| Element | Steps | Max force change | Location (x, y, z m) |
+| --- | ---: | ---: | --- |
+| 110474 | 14 | 4782 | (15, 12, 55.5 to 57.0) |
+| 113579 | 11 | 4691 | (14, 12, 53.2 to 55.5) |
+| 110472 | 10 | 4937 | (15, 12, 59.3 to 60.8) |
+| 113565 | 10 | 4963 | (14, 12, 57.0 to 59.3) |
+| 112321 | 9 | 5416 | (14, 6, 41.8 to 44.1) |
+| 110380 | 9 | 5119 | (15, 6, 44.1 to 45.6) |
+| 110482 | 9 | 4729 | (15, 12, 40.3 to 41.8) |
+| 110473 | 8 | 3879 | (16, 12, 55.5 to 57.0) |
+| 113633 | 8 | 4926 | (12.4, 12, 41.8 to 44.1) |
+| 110382 | 8 | 5261 | (15, 6, 40.3 to 41.8) |
+
+The culprits are upper wall panels at y = 12 m and y = 6 m, z about 40 to 61 m, x = 12 to 16 m. They overlap the storey-3 interim ranking (z 37 to 45 m at y = 6 m and y = 12 m) and the failure-window panels of the full-record proxy run (110423 to 110426, z 51.7 to 57 m at y = 12 m). Base-storey panels, which dominated the full-record proxy run overall, do not appear here.
+
+Not established: the cause of the Newton failure, and whether these panels would fail the same way with the full-record history on the storey-13 case itself.
