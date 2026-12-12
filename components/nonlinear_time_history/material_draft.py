@@ -100,7 +100,7 @@ isotropic hardening terms are runtime defaults. The FSAM web assignment
 requires project reinforcement and confinement evidence.
 
 [REF L007] {ESFI_CITATION}
-https://doi.org/{ESFI_DOI} (Section 2 and Fig. 2, element formulation).
+https://doi.org/{ESFI_DOI} (Section 2 and Fig. 2, PDF pp. 2–3, element formulation).
 Research_Wall_Parameters.json contains the active values and their basis.
 """
 from pathlib import Path

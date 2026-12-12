@@ -20,6 +20,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ERROR_CODES
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
 
 from components.nonlinear_time_history.wall_material_review import material_review
 
@@ -42,6 +43,14 @@ def _append(sheet, row):
     sheet.append(values)
 
 
+def _sheet_range(sheet, export_id, data_sheet, first, last):
+    link = WriteOnlyCell(sheet, data_sheet.title)
+    link.hyperlink = Hyperlink(ref='A1', location=f"'{data_sheet.title}'!A{first}",
+                               display=data_sheet.title)
+    link.style = 'Hyperlink'
+    _append(sheet, (export_id, link, first, last))
+
+
 def _sheet(book, name, headers, rows=None, *, index=None):
     sheet = book.create_sheet(name, index=index)
     sheet.freeze_panes = 'C2'
@@ -56,7 +65,16 @@ def _sheet(book, name, headers, rows=None, *, index=None):
     sheet.append(header)
     if rows is not None:
         count = 1
+        source_columns = [i for i, heading in enumerate(headers) if heading in ('Source URL', 'DOI or report URL')]
         for row in rows:
+            row = list(row)
+            for i in source_columns:
+                value = row[i]
+                if isinstance(value, str) and value.startswith('https://'):
+                    cell = WriteOnlyCell(sheet, value)
+                    cell.hyperlink = value
+                    cell.style = 'Hyperlink'
+                    row[i] = cell
             _append(sheet, row)
             count += 1
         sheet.auto_filter.ref = f'A1:{get_column_letter(len(headers))}{count}'
@@ -237,6 +255,8 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
     Duplicate bytes are indexed once per hash and all source paths are retained.
     Valid JSON values are readable by pointer, with long fragments and large sheets
     split before Excel limits. Live files and unparseable evidence are reported by path.
+
+    [REF docs/source/components/model/case_review_workbook.py.md]
     """
     root = Path(root).resolve(strict=True)
     destination = Path(destination).resolve()
@@ -318,7 +338,7 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
                 if data_sheet is None or row_number >= rows_per_sheet + 1:
                     if data_sheet is not None:
                         if first is not None:
-                            _append(range_sheet, (export_id, data_sheet.title, first, row_number))
+                            _sheet_range(range_sheet, export_id, data_sheet, first, row_number)
                         data_sheet.auto_filter.ref = f'A1:F{row_number}'
                     sheet_number += 1
                     data_sheet = _sheet(book, f'Data {sheet_number:03}', DATA_HEADERS)
@@ -328,7 +348,7 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
                     first = row_number
                 _append(data_sheet, row)
             if first is not None:
-                _append(range_sheet, (export_id, data_sheet.title, first, row_number))
+                _sheet_range(range_sheet, export_id, data_sheet, first, row_number)
         exports[digest] = dict(id=export_id, status=status, size=size, source_count=1, detail=detail)
         _append(source_sheet, (export_id, rel.as_posix(), *_relative_case(rel), member))
     if data_sheet is not None:
@@ -375,6 +395,7 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
 
 
 def main():
+    """Export from the command line. [REF docs/source/components/model/case_review_workbook.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('case_folder', type=Path)
     parser.add_argument('destination', type=Path)

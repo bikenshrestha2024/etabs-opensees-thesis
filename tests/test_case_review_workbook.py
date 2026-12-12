@@ -40,6 +40,11 @@ def test_case_review_indexes_distinct_versions_and_all_locations(tmp_path):
         assert all(cell.data_type == 's' for cell in formula_cells)
         assert {cell.value for cell in formula_cells} == {'=1+1', '=1+2'}
         workbook.close()
+    workbook = load_workbook(output)
+    link = workbook['JSON sheet ranges']['B2'].hyperlink
+    assert link.location == "'Data 001'!A2"
+    assert workbook['Wall references']['D2'].hyperlink.target == 'https://peer.berkeley.edu/publications/2015-12'
+    workbook.close()
 
 
 def test_wall_material_schedule_distinguishes_source_units_and_runtime(tmp_path):

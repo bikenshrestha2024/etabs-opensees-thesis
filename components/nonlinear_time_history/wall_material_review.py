@@ -43,7 +43,10 @@ def _expected(value, key):
 
 
 def material_review(root, cards, run_cards=(), card_aliases=()):
-    """Return workbook tables for saved values, run assignments and formulation sources."""
+    """Return saved value, assignment and reference tables.
+
+    [REF docs/source/components/nonlinear_time_history/wall_material_review.py.md]
+    """
     outputs, assignments, files, run_assignments = [], [], [], []
     driver_path = root / 'Research_Wall_Materials.py'
     if driver_path.is_file():
@@ -131,7 +134,7 @@ def material_review(root, cards, run_cards=(), card_aliases=()):
         ('Wall references', ('Reference', 'Locator', 'Application', 'DOI or report URL'), (
             (f'{PEER_AUTHOR}. {PEER_TITLE}. {PEER_PUBLICATION}.', 'Appendix B.3, printed pp. 89–91; PDF pp. 102–104',
              'RW-A15-P10-S78 specimen inputs for SteelMPF, ConcreteCM and FSAM web transfer.', PEER_REPORT_URL),
-            (ESFI_CITATION, 'Section 2 and Fig. 2', '3D wall formulation. See run assignment JSON for the adopted options.',
+            (ESFI_CITATION, 'Section 2 and Fig. 2, PDF pp. 2–3', '3D wall formulation. See run assignment JSON for the adopted options.',
              f'https://doi.org/{ESFI_DOI}'),
             ('David Naish, Andy Fry, Ron Klemencic, and John W. Wallace (2013). Reinforced Concrete Coupling Beams—Part II: Modeling. ACI Structural Journal 110(6), 1067–1076.',
              'Table 1 and Figs. 5–10', 'Coupling-beam stiffness, anchorage and cyclic model benchmark. No input transferred.',
