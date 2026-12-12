@@ -102,22 +102,6 @@ def audit(folder):
 
 
 def launch(parent,folder):
-    """Open the NBC settings audit report window. [REF docs/source/components/validation/settings_audit.py.md (software rule; no external source)]"""
-    import tkinter as tk
-    from tkinter import ttk,messagebox
-    try:
-        report=audit(folder)
-    except Exception as exc:
-        messagebox.showerror("Settings audit",str(exc),parent=parent)
-        return None
-    win=tk.Toplevel(parent)
-    win.title("NBC settings — source values and unresolved native evidence")
-    win.geometry("1150x700")
-    text=tk.Text(win,wrap="word")
-    sy=ttk.Scrollbar(win,command=text.yview)
-    text.configure(yscrollcommand=sy.set)
-    sy.pack(side="right",fill="y")
-    text.pack(fill="both",expand=True)
-    text.insert("end",json.dumps(report,indent=2,ensure_ascii=False))
-    text.configure(state="disabled")
-    return win
+    """Open the shared NBC settings viewer and its local evidence export."""
+    from components.ui.nbc105_settings_panel import launch as launch_settings
+    return launch_settings(parent,folder)

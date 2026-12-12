@@ -275,6 +275,40 @@ class DeferredStoreyWorkbookTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"incomplete"):
             main(["--workbook",str(self.root)])
 
+    def test_saved_gravity_review_archives_intrinsic_checksums_without_rewriting_source(self):
+        from sys import modules
+        from types import ModuleType
+        from zipfile import ZipFile
+
+        from components.gravity.storey_loads import export_saved_storey_gravity
+
+        root=self.root/"source"
+        root.mkdir()
+        config_bytes=json.dumps(self.cfg).encode()
+        (root/"OpenSees_Complete_Model_Config_V118.json").write_bytes(config_bytes)
+        data=dict(self.data,config_sha256=hashlib.sha256(config_bytes).hexdigest())
+        model_bytes=json.dumps(data).encode()
+        (root/"OpenSees_Complete_Model_Data_V118.json").write_bytes(model_bytes)
+        (root/"OpenSees_Complete_Export_Report_V118.json").write_text('{"elastic_assembled":true}')
+        (root/"OpenSees_Load_Conversion_Audit.json").write_text("{}")
+        formula=ModuleType("OpenSees_Load_Path_V141")
+        formula.add_formula_audit=lambda wb, source, data, cfg: self.assertEqual(source,root)
+        archived=self.root/"review"
+        with patch.dict(modules,{"OpenSees_Load_Path_V141":formula}):
+            output=export_saved_storey_gravity(root,review_root=archived)
+        self.assertEqual(len(list(root.iterdir())),4)
+        with ZipFile(output["zip"]) as saved:
+            self.assertIsNone(saved.testzip())
+            names=saved.namelist()
+            for suffix in ("csv","xlsx","json"):
+                name=f"Gravity_Storey_Load_Breakdown_V131.{suffix}"
+                artifact=saved.read(next(path for path in names if path.endswith("/"+name)))
+                meta=json.loads(saved.read("00_PROCESSING_METADATA/GRAVITY/"+name+".processing.json"))
+                self.assertEqual(meta["sha256"],hashlib.sha256(artifact).hexdigest())
+                self.assertEqual(meta["size_bytes"],len(artifact))
+            self.assertEqual(json.loads(artifact)["assembled_model_sha256"],
+                             hashlib.sha256(model_bytes).hexdigest())
+
 
 if __name__=="__main__":
     unittest.main()

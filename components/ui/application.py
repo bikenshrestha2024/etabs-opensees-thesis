@@ -3593,7 +3593,7 @@ class App:
                 import subprocess,sys
                 result=subprocess.run(
                     [sys.executable,"-m","components.gravity.storey_loads",
-                     "--workbook",str(folder)],
+                     "--workbook","--review-zip",str(folder)],
                     cwd=str(Path(__file__).resolve().parents[2]),
                     capture_output=True,text=True,errors="replace",
                     check=False)
@@ -3612,10 +3612,10 @@ class App:
                     messagebox.showerror("Gravity workbook",error,parent=self.root)
                 else:
                     messagebox.showinfo(
-                        "Gravity workbook ready",
-                        "Detailed workbook generated from the saved model:\n"+
-                        str(folder/"Gravity_Storey_Load_Breakdown_V131.xlsx")+
-                        "\nNo ETABS import or model assembly was executed.",
+                        "Gravity evidence ready",
+                        "Excel, CSV, JSON and review ZIP published under:\n"+
+                        str(folder/"02_GRAVITY"/"STOREY_LOADS")+
+                        "\nThe workbook describes applied source loads.",
                         parent=self.root)
             self.root.after(0,complete)
         threading.Thread(target=run_workbook,daemon=True).start()

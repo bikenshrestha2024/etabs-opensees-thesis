@@ -14,9 +14,12 @@ from pathlib import Path
 NBC_PDF = ("https://giwmscdnone.gov.np/media/files/"
            "NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf")
 COLUMNS = ("Topic", "Item / equation", "ULS / strength", "SLS / service", "Authority", "Evidence status", "Interpretation / verification")
+DISPLAY_COLUMNS = (*COLUMNS[:2], "Value / ULS when applicable", "Additional value / SLS when applicable", *COLUMNS[4:])
+IS16700_PDF = "https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf"
 STATUS_UNVERIFIED = "NOT VERIFIED"
 STATUS_REFERENCE = "CODE REFERENCE ONLY"
 STATUS_PROJECT = "PROJECT-ADOPTED; VERIFY APPLIED"
+SIGNED_PDELTA_ARTIFACT = "OpenSees_IS16700_Initial_PDelta_Results.json"
 
 
 def _row(topic, item, uls="", sls="", authority="", status=STATUS_REFERENCE, note=""):
@@ -30,6 +33,36 @@ def _file_sha(path):
         return None
     with p.open("rb") as stream:
         return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def _signed_case_reference(root):
+    """Verify the saved §7.2(d) EL artifact using the same input and runtime hash as the solver."""
+    from components.model.initial_pdelta import _initial_pdelta_fingerprint
+    path = root/SIGNED_PDELTA_ARTIFACT
+    if not path.is_file():
+        return {},None
+    try:
+        raw=path.read_bytes()
+        results=json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(results,dict):
+            raise ValueError("Expected named signed case records")
+        inputs=[root/name for name in ("OpenSees_Complete_Model_Data_V118.json",
+                 "OpenSees_Complete_Model_Config_V118.json","OpenSees_Initial_PDelta_Input_V124.json")]
+        bundled=root/"OpenSees_Runtime_V118"
+        runtime=bundled if bundled.is_dir() else Path(__file__).resolve().parents[2]
+        sources=[runtime/name for name in ("components/model/initial_pdelta.py",
+                  "components/model/assembly.py","components/gravity/solver_stack.py",
+                  "components/model/load_case_purpose.py")]
+        expected=_initial_pdelta_fingerprint(inputs,sources,support_case="PHYSICAL_32",
+                                              mass_policy="SOURCE_DISTRIBUTED",limit_state="ULS")
+        verified={name:row for name,row in results.items()
+                  if isinstance(row,dict) and row.get("converged") is True
+                  and row.get("input_sha256")==expected and row.get("support_case")=="PHYSICAL_32"
+                  and row.get("seismic_mass_policy")=="SOURCE_DISTRIBUTED" and row.get("limit_state")=="ULS"}
+        return verified,{"artifact":path.name,"sha256":hashlib.sha256(raw).hexdigest(),
+                         "input_sha256":expected,"verified_cases":sorted(verified)}
+    except (OSError,ValueError,TypeError) as exc:
+        return {},{"artifact":path.name,"issue":str(exc)}
 
 
 def design_check_output_diagnostic(export_root):
@@ -79,19 +112,34 @@ def build_analysis_settings_review(export_dir):
     config_path=root/"OpenSees_Complete_Model_Config_V118.json"
     model_path=root/"OpenSees_Complete_Model_Data_V118.json"
     config={}
+    config_sha=None
+    model={}
+    model_sha=None
     warnings=[]
     if config_path.is_file():
         try:
-            item=json.loads(config_path.read_text(encoding="utf-8-sig"))
+            raw=config_path.read_bytes()
+            item=json.loads(raw.decode("utf-8-sig"))
             if not isinstance(item,dict):
                 raise ValueError("Expected a JSON object")
             config=item
+            config_sha=hashlib.sha256(raw).hexdigest()
         except (OSError,ValueError,TypeError) as exc:
             warnings.append("Cannot read model configuration: "+str(exc))
     else:
         warnings.append("Selected export has no OpenSees_Complete_Model_Config_V118.json")
     if not model_path.is_file():
         warnings.append("Selected export has no OpenSees_Complete_Model_Data_V118.json")
+    else:
+        try:
+            raw=model_path.read_bytes()
+            model_sha=hashlib.sha256(raw).hexdigest()
+            candidate=json.loads(raw.decode("utf-8-sig"))
+            if not isinstance(candidate,dict) or not config_sha or candidate.get("config_sha256")!=config_sha:
+                raise ValueError("model/config identity could not be confirmed")
+            model=candidate
+        except (OSError,ValueError,TypeError) as exc:
+            warnings.append("Cannot verify assembled gravity or mass patterns: "+str(exc))
     slab_basis=IS16700_SLAB_MODIFIERS["inertia_Ig"]
     slab_uls=float(slab_basis["strength"])
     slab_sls=float(slab_basis["serviceability"])
@@ -121,7 +169,8 @@ def build_analysis_settings_review(export_dir):
     for label,limits in NBC105_FLEXURAL_MODIFIERS.items():
         code.append(_row("Effective elastic flexural EI",label,
                          limits["ULS"],limits["SLS"],
-                         "NBC 105:2025 §3.4, Table 3-1",STATUS_REFERENCE,
+                         "NBC 105:2025 §3.4, p. 19" if label=="steel" else
+                         "NBC 105:2025 §3.4, Table 3-1, p. 19",STATUS_REFERENCE,
                          "Applies to equivalent ELASTIC stiffness; no direct multiplication of nonlinear fiber/FSAM constitutive response."))
     code.extend([
         _row("Compatibility torsion","RC beam cracked torsion J",0.10,"",
@@ -135,12 +184,18 @@ def build_analysis_settings_review(export_dir):
         _row("Parallel combinations","Conditional action","1.2 DL + 0.5 LL + S","",
              "NBC 105:2025 §3.6.1",STATUS_REFERENCE,
              "S = 1.2 snow/static-liquid action or 1.5 earth-pressure action; verify applicability."),
-        _row("Parallel combinations","Seismic and uplift","DL + λ LL ± E","0.9 DL ± E",
-             "NBC 105:2025 §3.6.1",STATUS_REFERENCE,
-             "ULS/SLS use state-specific seismic actions. The 0.9 DL form is a separate uplift/overturning combination."),
-        _row("Nonparallel combinations","100% + 30%","DL + λ LL ± (Ex ± 0.3 Ey)",
-             "0.9 DL ± (Ey ± 0.3 Ex)","NBC 105:2025 §3.6.2",STATUS_REFERENCE,
-             "Illustrative X-primary and Y-primary forms; include sign permutations, opposite primary direction and applicable geometry."),
+        _row("Parallel combinations","Seismic","DL + λ LL ± E","",
+             "NBC 105:2025 §3.6.1, pp. 19–20",STATUS_REFERENCE,"Use the applicable seismic action."),
+        _row("Parallel combinations","Overturning","0.9 DL ± E","",
+             "NBC 105:2025 §3.6.1, pp. 19–20",STATUS_REFERENCE,"Independent overturning case."),
+        _row("Nonparallel combinations","Seismic, X / Y primary","DL + λ LL ± (Ex ± 0.3 Ey)",
+             "DL + λ LL ± (Ey ± 0.3 Ex)","NBC 105:2025 §3.6.2, p. 20",STATUS_REFERENCE,
+             "Include both primary axes and sign permutations where the nonparallel rule applies."),
+        _row("Nonparallel combinations","Overturning, X / Y primary","0.9 DL ± (Ex ± 0.3 Ey)",
+             "0.9 DL ± (Ey ± 0.3 Ex)","NBC 105:2025 §3.6.2, p. 20",STATUS_REFERENCE,
+             "Include both primary axes and sign permutations."),
+        _row("Vertical seismic combination","Where vertical action applies","(1.1 + 2Z/3) DL + λ LL ± E","",
+             "NBC 105:2025 §3.6.3, Eq. 3.6(3), p. 21",STATUS_REFERENCE,"Review applicability under §4.3."),
         _row("Load-combination λ","Storage / other occupancies","0.60","0.30",
              "NBC 105:2025 §3.6.1",STATUS_REFERENCE,
              "Combination λ is separate from factored mass and from gravity preload."),
@@ -220,8 +275,8 @@ def build_analysis_settings_review(export_dir):
         _row("Material mechanics","Isotropic shear modulus","G=E/[2(1+ν)]","A=bh",
              "General elasticity, NOT NBC equation",STATUS_REFERENCE,
              "Validate local axes for Iy and Iz; torsion uses Saint-Venant J, not Iy+Iz."),
-        _row("Rayleigh damping","C=a0M+a1K","ζ(ω)=a0/(2ω)+a1ω/2","≤5% calibration basis",
-             "NBC 105:2025 §8.1.1 / OpenSees formulation",STATUS_REFERENCE,
+        _row("Rayleigh damping","C=a0M+a1K","ζ(ω)=a0/(2ω)+a1ω/2","Elastic TH: ≤5% linear viscous damping",
+             "NBC 105:2025 §8.1.1.5, p. 42 / OpenSees Rayleigh command",STATUS_REFERENCE,
              "Check actual modal damping at all relevant frequencies and nonlinear stiffness choice."),
         _row("Unit check","Ec=4700 sqrt(fc')","NOT NBC 105","source-dependent",
              "Material standard / ETABS source",STATUS_UNVERIFIED,
@@ -262,51 +317,52 @@ def build_analysis_settings_review(export_dir):
                      json.dumps(config.get("gravity_factors","MISSING"),ensure_ascii=False),"",
                      "Selected export config",STATUS_UNVERIFIED,
                      "An AS_CONFIGURED 0.3 LL gravity factor is NOT automatically the NBC mass source nor the NBC §3.6 strength combination."))
-    configured_patterns=config.get("gravity_factors")
-    if isinstance(configured_patterns,dict):
-        all_referenced=set(name.casefold() for key in (
-            "dead_pattern_names","storage_pattern_names",
-            "other_live_pattern_names","roof_live_pattern_names"
-        ) for name in mass_spec[key])
-        unmatched=[name for name,factor in configured_patterns.items()
-                   if str(name).casefold() not in all_referenced and
-                   isinstance(factor,(int,float)) and not isinstance(factor,bool)
-                   and factor!=0]
-        if unmatched:
-            warnings.append(
-                "NONZERO source gravity patterns missing from illustrative mass aliases: "
-                +", ".join(map(str,unmatched))
-                +". Self Weight and Wall may be assembled independently of "
-                 "pattern aliases; verify source model mass assembler and "
-                 "all physical load groups before accepting seismic mass.")
-        mass.append(_row(
-            "Mass mapping crosswalk","Unmatched source gravity pattern names",
-            ", ".join(map(str,unmatched)) if unmatched else "NONE",
-            "NOT A MASS VALIDATION",
-            "Current export gravity_factors vs illustrative pattern defaults",
-            STATUS_UNVERIFIED,
-            "A missing alias is not proof that mass is missing: self-weight, "
-            "wall and other sources can enter by an independent mesh/section "
-            "ledger. Verify final per-storey assembled mass and matching ETABS mass source."))
-    else:
-        warnings.append("Cannot cross-check source gravity pattern names: gravity_factors missing or not a dictionary")
+    from components.model.load_case_purpose import (
+        SEISMIC_FACTORS, classify_load_pattern, require_nbc_seismic_basis)
+    loads=[]
+    try:
+        if model and not model.get("unfactored_patterns"):
+            raise ValueError("Selected assembled model has no unfactored source load vectors")
+        for name,vectors in sorted(model.get("unfactored_patterns",{}).items()):
+            vertical=-math.fsum(v[2] for v in vectors.values())
+            if not math.isfinite(vertical):
+                raise ValueError(f"Nonfinite unfactored load for {name}")
+            gf=config.get("gravity_factors",{}).get(name)
+            mf=config.get("mass_factors",{}).get(name)
+            category=classify_load_pattern(name,explicit_category=config.get("seismic_load_categories",{}).get(name))
+            loads.append(dict(pattern=name,category=category,full_unfactored_kN=vertical,
+                              preload_factor=gf,seismic_mass_factor=mf))
+        for r in loads:
+            mass.append(_row("Actual assembled pattern",r["pattern"],r["full_unfactored_kN"],r["category"],
+                             "Selected unfactored Fz ledger","ASSEMBLED SOURCE",
+                             f"Downward kN. Preload factor {r['preload_factor']!r}, mass factor {r['seismic_mass_factor']!r}."))
+        if loads:
+            total=math.fsum(row["full_unfactored_kN"] for row in loads)
+            classified=all(row["category"] in SEISMIC_FACTORS for row in loads)
+            mass.append(_row("Gravity case","Full unfactored gravity (kN)",total,"",
+                             "Selected unfactored Fz ledger","ASSEMBLED SOURCE",
+                             "1.0D + 1.0L across classified patterns." if classified else
+                             "Includes unclassified patterns. Confirm dead and live categories before comparing."))
+            checked=require_nbc_seismic_basis(model,config)
+            mass.append(_row("Seismic case","Preload and unscreened seismic weight (kN)",
+                             model["total_downward_load_kN"],checked["seismic_weight_including_fixed_nodes_kN"],
+                             "NBC §5.2 Table 5-1, p. 30","ASSEMBLED LEDGER VERIFIED",
+                             "First value is preload. Second is source weight before support screening."))
+    except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError) as exc:
+        warnings.append("Assembled gravity or seismic basis requires review: "+str(exc))
     mass.append(_row("Torsional mass","Asymmetric floor rotational inertia Jm",
                      "SOURCE MESH REQUIRED","",
                      "Element/node mass coordinates",STATUS_UNVERIFIED,
                      "Compute from actual floor masses and coordinates; do not assume a uniformly filled rectangular diaphragm."))
 
-    pdelta_results=(config.get("IS16700_INITIAL_PDELTA_RESULTS")
-                    or config.get("is16700_initial_pdelta_results") or {})
-    if not isinstance(pdelta_results,dict):
-        pdelta_results={}
-        warnings.append("P-Delta initial case evidence mapping is not a valid dictionary")
+    pdelta_results,pdelta_evidence=_signed_case_reference(root)
     for direction in ("X","Y"):
         for sign in ("PLUS","MINUS"):
             name="PD_INIT_EL_"+direction+"_"+sign
             observed=pdelta_results.get(name)
             if isinstance(observed,dict):
                 details=json.dumps(observed,ensure_ascii=False)
-                status=("EVIDENCE RECORDED; NATIVE CHECK REQUIRED" if
+                status=("INPUT FINGERPRINT MATCHED; DIAGNOSTIC EL" if
                         observed.get("converged") is True and
                         (observed.get("result_file") or observed.get("result_note"))
                         else STATUS_UNVERIFIED)
@@ -316,7 +372,7 @@ def build_analysis_settings_review(export_dir):
             if status==STATUS_UNVERIFIED:
                 warnings.append(
                     name+" signed initial P-Delta evidence absent or incomplete "
-                    "in selected config; inspect independent case evidence.")
+                    "in the selected export; inspect independent case evidence.")
             project.append(_row("Mandatory signed P-Delta",name,details,"",
                                 "Project IS 16700:2023 §7.2(d)",status,
                                 "A saved convergence flag is not a substitute for native solver logs and state-transfer validation."))
@@ -350,9 +406,9 @@ def build_analysis_settings_review(export_dir):
              "Imported code basis","RUNTIME PATH ONLY","Not an ETABS source model approval."),
         _row("Selected export","Source root",str(root),"",
              "Selected export path","RUNTIME PATH ONLY","Files are not uploaded; all diagnostics remain local."),
-        _row("Selected export","Model config SHA256",_file_sha(config_path) or "MISSING","",
+        _row("Selected export","Model config SHA256",config_sha or "MISSING","",
              "Source JSON SHA256",STATUS_UNVERIFIED,"Hash identifies bytes, not ETABS physical equivalence."),
-        _row("Selected export","Serialized model SHA256",_file_sha(model_path) or "MISSING","",
+        _row("Selected export","Serialized model SHA256",model_sha or "MISSING","",
              "Source JSON SHA256",STATUS_UNVERIFIED,"Do not infer native structural validity from this checksum."),
         _row("V135 output","Preferred new directory",diagnostic["canonical_dir"],"",
              "Current main implementation","RUNTIME PATH ONLY",
@@ -378,13 +434,29 @@ def build_analysis_settings_review(export_dir):
             "selected_config_exists":config_path.is_file(),
             "selected_model_exists":model_path.is_file(),
             "v135_output_diagnostic":diagnostic,
+            "model_config_sha256":config_sha,
+            "assembled_model_sha256":model_sha,
+            "assembled_pattern_values":loads,
+            "signed_pdelta_evidence":pdelta_evidence,
+            "references":[
+                ("NBC 105:2025", "§3.4 and Table 3-1, p. 19", NBC_PDF+"#page=42"),
+                ("NBC 105:2025", "§3.6 and Eqs. 3.6(1)–(3), pp. 19–21", NBC_PDF+"#page=42"),
+                ("NBC 105:2025", "§5.2 Table 5-1, p. 30", NBC_PDF+"#page=53"),
+                ("NBC 105:2025", "§8.1.1 and §9.3.1, pp. 42 and 45", NBC_PDF+"#page=65"),
+                ("IS 16700:2023, adopted base text", "§7.2(d) and Table 5, p. 7", IS16700_PDF+"#page=9"),
+                ("IS 16700:2023, adopted base text", "§7.3.10, p. 8", IS16700_PDF+"#page=10"),
+                ("Kolozvari, Lopez and Massone (2023)", "Engineering Structures 294, article 116700",
+                 "https://doi.org/10.1016/j.engstruct.2023.116700"),
+                ("Run parameter literature registry", "LITERATURE/Components/VERIFIED_SOURCE_VALUES.md",
+                 "https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/LITERATURE/Components/VERIFIED_SOURCE_VALUES.md"),
+            ],
             "warnings":warnings,
             "tables":tabs}
 
 
-def export_analysis_settings_review(report):
+def export_analysis_settings_review(report, *, include_zip=False, output_root=None):
     """[REF docs/source/components/ui/nbc105_settings_panel.py.md]
-    Explicit, local-only JSON+Excel evidence export in the canonical stage.
+    Publish local JSON and Excel in the canonical stage, with an optional review ZIP.
     """
     from components.inputs.output_layout import export_root_for
     from components.inputs.output_contract import atomic_json,style_workbook
@@ -392,7 +464,8 @@ def export_analysis_settings_review(report):
     root=export_root_for(report["selected_export"])
     if not root.is_dir():
         raise NotADirectoryError(str(root))
-    parent=root/"09_SOFTWARE_DIAGNOSTICS"/"ANALYSIS_SETTINGS"
+    destination=Path(output_root) if output_root is not None else root
+    parent=destination/"09_SOFTWARE_DIAGNOSTICS"/"ANALYSIS_SETTINGS"
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     run=parent/"RUNS"/stamp
     jsonfile=run/"JSON"/"NBC105_Settings_Reference.json"
@@ -414,16 +487,51 @@ def export_analysis_settings_review(report):
     for tab,rows in report["tables"].items():
         name=tab[:31]
         ws=wb.create_sheet(name)
-        ws.append(COLUMNS)
+        ws.append(DISPLAY_COLUMNS)
         for item in rows:
             ws.append(tuple(item[col] for col in COLUMNS))
+            for cell in ws[ws.max_row]:
+                # Display equations and source-provided text as literals.
+                if cell.data_type=="f":
+                    cell.data_type="s"
+    if report.get("assembled_pattern_values"):
+        ws=wb.create_sheet("Assembled patterns")
+        keys=tuple(report["assembled_pattern_values"][0])
+        ws.append(keys)
+        for row in report["assembled_pattern_values"]:
+            ws.append(tuple(row[k] for k in keys))
+            ws.cell(ws.max_row,1).data_type="s"
     ws=wb.create_sheet("Warnings")
     ws.append(("Warning","Evidence needed"))
     for warning in report["warnings"]:
         ws.append((warning,"Verify latest launcher and source export"))
+    ws=wb.create_sheet("References")
+    ws.append(("Authority","Printed locator","Source URL"))
+    for citation in report.get("references",()):
+        ws.append(citation)
+        ws.cell(ws.max_row,3).hyperlink=citation[2]
     style_workbook(wb)
     xlsxfile.parent.mkdir(parents=True,exist_ok=True)
-    wb.save(xlsxfile)
+    from components.gravity.workbook_publishing import publish_workbook
+    publish_workbook(wb,xlsxfile)
+    wb.close()
+    if include_zip:
+        from components.inputs.evidence_archive import publish_case_evidence_zip
+        from components.shared.file_hashing import sha256_file
+        entries=[("09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS/JSON/"+jsonfile.name,jsonfile),
+                 ("09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS/EXCEL/"+xlsxfile.name,xlsxfile)]
+        expected={name:sha256_file(path) for name,path in entries}
+        evidence=report.get("signed_pdelta_evidence") or {}
+        if evidence.get("verified_cases"):
+            if evidence["artifact"]!=SIGNED_PDELTA_ARTIFACT:
+                raise ValueError("Unexpected signed P-Delta evidence filename")
+            name="09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS/VERIFIED_INPUTS/"+SIGNED_PDELTA_ARTIFACT
+            entries.append((name,root/SIGNED_PDELTA_ARTIFACT))
+            expected[name]=evidence["sha256"]
+        archive=publish_case_evidence_zip(parent,filename=f"NBC105_Settings_{stamp}.zip",
+                    files=entries, expected_sha256=expected,overwrite=False,
+                    status="SETTINGS_REFERENCE_REVIEW_ONLY")
+        return jsonfile,xlsxfile,archive
     return jsonfile,xlsxfile
 
 
@@ -486,7 +594,7 @@ def launch(parent,export_dir):
             tab.rowconfigure(0,weight=1)
             tree=ttk.Treeview(tab,columns=COLUMNS,show="headings",selectmode="browse")
             for col,width in zip(COLUMNS,(160,290,220,220,245,205,430)):
-                tree.heading(col,text=col)
+                tree.heading(col,text=DISPLAY_COLUMNS[COLUMNS.index(col)])
                 tree.column(col,width=width,minwidth=100,stretch=False)
             ys=ttk.Scrollbar(tab,orient="vertical",command=tree.yview)
             xs=ttk.Scrollbar(tab,orient="horizontal",command=tree.xview)
@@ -532,7 +640,7 @@ def launch(parent,export_dir):
         if report_holder["report"] is None:
             return
         try:
-            paths=export_analysis_settings_review(report_holder["report"])
+            paths=export_analysis_settings_review(report_holder["report"],include_zip=True)
             messagebox.showinfo("Local reference evidence",
                 "Saved in canonical 09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS:\n"
                 +"\n".join(map(str,paths)),parent=win)
@@ -799,7 +907,7 @@ def launch(parent,export_dir):
 
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
-    ttk.Button(toolrow,text="Export JSON + formatted Excel",command=export).pack(side="left",padx=8)
+    ttk.Button(toolrow,text="Export Excel, JSON and review ZIP",command=export).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Copy selected reference",command=copy_selected).pack(side="left")
     ttk.Button(toolrow,text="Close",command=win.destroy).pack(side="right")
     query.trace_add("write",filter_rows)
