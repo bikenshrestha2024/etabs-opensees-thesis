@@ -7,3 +7,4 @@
 - Basis: the model builder already selects PHYSICAL_32 without an ETABS table when the gravity-GUI flag is absent (`components/model/assembly.py`); the direct path removes the ETABS environment variables and sets `OPENSEES_SUPPORT_CASE`.
 - Not done: other analysis modules (modal, ESM, MRSM, LTH) are not registered as direct entries; the GUI is still one window; the 32-support ETABS reaction diagnostic and the verified-beam rebuild stay ETABS-side.
 - Result of a direct run is a numerical solve only: `DIRECT_OPENSEES_NUMERICAL_SOLVE_NOT_COMPARED_WITH_ETABS`, engineering acceptance NOT_VERIFIED.
+- Package-wide boundary test added: all importable modules of modal, equivalent_static, response_spectrum, linear_time_history, nonlinear_time_history, model, gravity load no ETABS-comparison or GUI module; evidence_workflow registered ETABS-side.

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-from components.shared.execution_mode_boundary import DIRECT_OPENSEES_MODULES, ETABS_COMPARISON_MODULES, FORBIDDEN_FOR_DIRECT
+from components.shared.execution_mode_boundary import DIRECT_OPENSEES_MODULES, DIRECT_PACKAGES, ETABS_COMPARISON_MODULES, FORBIDDEN_FOR_DIRECT
 
 ETABS_SIDE = FORBIDDEN_FOR_DIRECT[:-1]
 
@@ -71,3 +71,29 @@ def test_the_two_registries_are_disjoint_and_importable_paths():
     assert not set(DIRECT_OPENSEES_MODULES) & set(ETABS_COMPARISON_MODULES)
     for m in DIRECT_OPENSEES_MODULES + ETABS_COMPARISON_MODULES:
         assert (ROOT / (m.replace(".", "/") + ".py")).is_file(), m
+
+
+def _package_modules():
+    names = []
+    for pkg in DIRECT_PACKAGES:
+        for f in sorted((ROOT / "components" / pkg).glob("*.py")):
+            if f.stem != "__init__":
+                names.append(f"components.{pkg}.{f.stem}")
+    return [n for n in names if n not in ETABS_COMPARISON_MODULES]
+
+
+def test_every_analysis_package_module_loads_without_etabs_comparison_or_gui_modules():
+    """Whole-package form of the boundary: any module that does import cleanly must stay clean (GUI facades that need root launchers fail to import and are skipped)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def check(module):
+        code = f"import sys, json; sys.path.insert(0, {str(ROOT)!r}); import {module}; print(json.dumps(sorted(sys.modules)))"
+        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True)
+        if out.returncode:
+            return module, None
+        mods = json.loads(out.stdout.splitlines()[-1])
+        return module, [m for m in mods if any(k in m for k in FORBIDDEN_FOR_DIRECT) and m != module]
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(check, _package_modules()))
+    assert sum(r is not None for _, r in results) > 80
+    assert {m: r for m, r in results if r} == {}

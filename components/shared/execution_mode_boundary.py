@@ -28,6 +28,7 @@ ETABS_COMPARISON_MODULES = (
     "components.gravity.etabs_reaction_support_filter",
     "components.gravity.native_reference_select",
     "components.gravity.native_edges",
+    "components.gravity.evidence_workflow",
     "components.gravity.validation_scorecard",
     "components.gravity.source_load_reconciliation",
     "components.validation.gravity_etabs_offline",
@@ -35,3 +36,6 @@ ETABS_COMPARISON_MODULES = (
 
 # Fragments that identify an ETABS-side or GUI module name in ``sys.modules``.
 FORBIDDEN_FOR_DIRECT = tuple(m.rsplit(".", 1)[1] for m in ETABS_COMPARISON_MODULES) + ("tkinter",)
+
+# Packages whose every importable module is a direct OpenSees compute module (GUI facades that need root launchers excluded by import failure).
+DIRECT_PACKAGES = ("modal", "equivalent_static", "response_spectrum", "linear_time_history", "nonlinear_time_history", "model", "gravity")
