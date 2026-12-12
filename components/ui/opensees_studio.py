@@ -35,7 +35,10 @@ def _executable_path(value):
 
 
 def configure_executable(value: str | Path) -> Path:
-    """Remember a portable or custom executable for launched thesis runtimes."""
+    """Remember a portable or custom executable for launched thesis runtimes.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
     path = _executable_path(value)
     preference = _studio_preference()
     if preference is None:
@@ -92,7 +95,10 @@ def _is_portable_project_build(workdir: Path) -> bool:
 
 
 def uses_portable_project() -> bool:
-    """Check whether the configured Studio uses the portable .osmodel format."""
+    """Check whether the configured Studio uses the portable .osmodel format.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
     _, workdir = _studio_command()
     return _is_portable_project_build(workdir)
 
@@ -133,7 +139,10 @@ def launch(project: str | Path | None = None) -> subprocess.Popen[bytes]:
 
 
 def copy_portable_project_path(window, project) -> str:
-    """Put the path on the clipboard for portable Studio's File → Open dialog."""
+    """Put the path on the clipboard for portable Studio's File → Open dialog.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
     window.clipboard_clear()
     window.clipboard_append(str(_absolute_path(project)))
     return "Project path copied. In Studio, press Ctrl+O and paste the path."
@@ -142,6 +151,7 @@ def copy_portable_project_path(window, project) -> str:
 def write_portable_case_project(case) -> Path:
     """Save assembly geometry in Studio 0.0.93's .osmodel interchange format.
 
+    [REF docs/source/components/ui/opensees_studio.py.md]
     A diagnostic copy contains source tags, geometry and saved restraints.
     It has no solver sections, materials, loads or analysis cases.
     """
