@@ -680,6 +680,7 @@ Date,Editor,Model,Title,Path
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: isolated wall-panel coupon (docs and evidence only),engineering/agent_edits/20261212_isolated_panel_coupon.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: KRYLOV_FIRST recovery option and coupon v2,engineering/agent_edits/20261212_krylov_first_recovery_option.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: literature batch L182-L186 (docs only),engineering/agent_edits/20261212_literature_batch_l182_l186.md
+2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Master review workbook (20261212),engineering/agent_edits/20261212_master_review_workbook.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: Refresh known project / modal parameters left Rayleigh periods blank,engineering/agent_edits/20261212_modal_refresh_blank_periods.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: wall boundary lengths from mesh node positions,engineering/agent_edits/20261212_node_derived_wall_boundary.md
 2026-12-12,Claude,UNKNOWN,2026-12-12 Outrigger storey read from the supplied ETABS file,engineering/agent_edits/20261212_outrigger_storey_from_input.md

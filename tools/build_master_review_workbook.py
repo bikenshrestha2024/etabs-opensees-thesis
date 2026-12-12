@@ -1,0 +1,168 @@
+"""One Excel workbook that lists every review item found in the repository, for item-by-item human review.
+
+[REF docs/source/tools/build_master_review_workbook.py.md (software rule; no external source)]
+Usage: python tools/build_master_review_workbook.py OUT.xlsx
+Discovery and layout only: every Decision starts PENDING, Reviewer and date stay blank, nothing is approved, and an existing file is never overwritten.
+Sheets: Start here, Review items, Damped NLTHA inputs, Literature sources, Lots and proposals, Agent edits.
+"""
+from __future__ import annotations
+
+import collections
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DECISIONS = ("PENDING", "ACCEPT", "ACCEPT WITH CHANGE", "REJECT", "NEEDS DATA")
+REVIEW_COLS = ("Decision", "Reviewer (full name)", "Reviewed on (YYYY-MM-DD)", "Reviewer comment")
+RESEARCH_ITEMS = (
+    ("FVD", "FVD lot: storey 13, 12 dampers per diagonal, alpha 0.5 (inactive)",
+     "fvd_lot2_setup.candidate_lot2_nonlinear; per diagonal Cd 5.3e4 (X) / 4.7e4 (Y), K 3.6e5 / 3.1e5; peak force per damper 1868 / 1318 kN against 2000 kN rating",
+     "Analytic stroke screen; storey-3 eigenvalues as proxy; no temperature or fatigue; needs a named reviewer (sign_off_lot2)", "docs/source/components/sections/fvd_nonlinear_resize.py.md"),
+    ("FVD", "Choice of 12 dampers per diagonal and alpha 0.5", "User choice 2026-12-12 inside the L115 bracket 0.3-1.0",
+     "Margin to the rating is 7 percent (X); confirm count and exponent or a higher-rated damper", "docs/source/components/sections/fvd_nonlinear_resize.py.md"),
+    ("NLTHA", "Newton stall culprit ranking (storey 3 proxy)", "Lintel-type 1.0x1.5 m panels at y = 6 m (tags 110317-110323); 0.4x2.3 m wall panels (tags 111887 and neighbours)",
+     "Interim: replays did not finish; storey-13 proxy replay running", "docs/validation/NLTHA_NEWTON_STALL_CAUSE_SEARCH_20261212.md"),
+    ("NLTHA", "Storey-13 proxy model (V156 with storey-13 brace nodes)", "Rebuilt with tools/run_nltha_headless.py rebuild; identity OUTRIGGER_STOREY_13_OF_25",
+     "Walls, lintels and floors are V156, not the user's storey-13 file; replace by the Windows conversion", "engineering/agent_edits/20261212_fvd_nonlinear_resize.md"),
+)
+
+
+def _sha16(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
+def collect_items(root: Path = ROOT) -> list[dict]:
+    """Rows for the Review items sheet: package items, open items and research items."""
+    rows = []
+    idx = root / "TO_BE_REVIEWED" / "REVIEW_INDEX.json"
+    if idx.is_file():
+        for it in json.loads(idx.read_text(encoding="utf-8-sig")).get("items", []):
+            rows.append(dict(source="TO_BE_REVIEWED/REVIEW_INDEX.json", group=it.get("group", ""), item=it.get("name", ""), detail=it.get("values", ""),
+                             check=it.get("check", ""), file=it.get("file", ""), prior=it.get("decision", "PENDING")))
+    try:
+        sys.path.insert(0, str(root))
+        from components.model.readiness_workbook import OPEN_ITEMS
+        for name, why, who in OPEN_ITEMS:
+            rows.append(dict(source="readiness_workbook.OPEN_ITEMS", group="Open input", item=name, detail=why, check="Needed from: " + who, file="", prior="PENDING"))
+    except Exception:
+        pass
+    for grp, item, detail, check, f in RESEARCH_ITEMS:
+        rows.append(dict(source="session 2026-12-12", group=grp, item=item, detail=detail, check=check, file=f, prior="PENDING"))
+    return rows
+
+
+def collect_register(root: Path = ROOT) -> list[dict]:
+    sys.path.insert(0, str(root))
+    from components.nonlinear_time_history.damped_nltha_input_register import build_register
+    return list(build_register())
+
+
+def collect_sources(root: Path = ROOT) -> list[dict]:
+    sys.path.insert(0, str(root))
+    from components.sections import verified_source_values as v
+    by = collections.defaultdict(list)
+    for k in v.keys():
+        by[v.get(k).source].append(k)
+    return [dict(source=s, count=len(ks), examples="; ".join(ks[:4])) for s, ks in sorted(by.items())]
+
+
+def collect_files(root: Path = ROOT) -> list[dict]:
+    out = []
+    for base in ("engineering/lot_scenarios", "engineering/proposals", "TO_BE_REVIEWED"):
+        for p in sorted((root / base).rglob("*")):
+            if p.is_file() and p.suffix.lower() in (".json", ".md", ".csv", ".py"):
+                out.append(dict(path=p.relative_to(root).as_posix(), sha16=_sha16(p), size=p.stat().st_size))
+    return out
+
+
+def collect_edits(root: Path = ROOT) -> list[dict]:
+    p = root / "engineering" / "agent_edits" / "INDEX.csv"
+    if not p.is_file():
+        return []
+    return list(csv.DictReader(p.open(encoding="utf-8-sig")))
+
+
+def build(output: Path, root: Path = ROOT) -> Path:
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.datavalidation import DataValidation
+    output = Path(output)
+    if output.exists():
+        raise FileExistsError("refusing to overwrite " + str(output))
+    wb = Workbook()
+    head = PatternFill("solid", fgColor="DDE6F0")
+
+    def sheet(title, header, rows, review=True, widths=None):
+        ws = wb.create_sheet(title)
+        cols = list(header) + (list(REVIEW_COLS) if review else [])
+        ws.append(cols)
+        for c in ws[1]:
+            c.font = Font(bold=True)
+            c.fill = head
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+        for r in rows:
+            ws.append(list(r) + (["PENDING", "", "", ""] if review else []))
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+        for i, c in enumerate(cols, 1):
+            ws.column_dimensions[ws.cell(1, i).column_letter].width = (widths or {}).get(c, 38 if len(c) > 12 else 18)
+        for row in ws.iter_rows(min_row=2):
+            for c in row:
+                c.alignment = Alignment(wrap_text=True, vertical="top")
+        if review and rows:
+            col = len(header) + 1
+            dv = DataValidation(type="list", formula1='"' + ",".join(DECISIONS) + '"', allow_blank=False)
+            ws.add_data_validation(dv)
+            L = ws.cell(1, col).column_letter
+            dv.add(f"{L}2:{L}{len(rows) + 1}")
+        return ws
+
+    items = collect_items(root)
+    reg = collect_register(root)
+    srcs = collect_sources(root)
+    files = collect_files(root)
+    edits = collect_edits(root)
+    start = wb.active
+    start.title = "Start here"
+    for line in (
+        "MASTER REVIEW WORKBOOK: every item to check, in one place. Nothing here is approved.",
+        "Work through 'Review items' first, then the Damped NLTHA inputs, Literature sources, Lots and proposals, and Agent edits sheets.",
+        "Set Decision from the drop-down; enter your full name and the date. Placeholders such as initials do not count as a review.",
+        "The workbook never sets approved_for_nltha and never signs a lot; a named human does that in the project, with evidence files.",
+        "Solver PASS is not engineering acceptance. Research screens are not calibrations.",
+        f"Review items: {len(items)}   Damped NLTHA inputs: {len(reg)}   Literature sources: {len(srcs)}   Files: {len(files)}   Agent edits: {len(edits)}",
+    ):
+        start.append([line])
+    start.column_dimensions["A"].width = 150
+    start["A1"].font = Font(bold=True)
+    sheet("Review items", ["#", "Source", "Group", "Item", "Detail / values", "What to check", "File", "Earlier decision"],
+          [[i + 1, r["source"], r["group"], r["item"], r["detail"], r["check"], r["file"], r["prior"]] for i, r in enumerate(items)],
+          widths={"Item": 44, "Detail / values": 60, "What to check": 60})
+    sheet("Damped NLTHA inputs", ["Group", "Input", "Value", "Unit", "Register keys", "Status", "Note"],
+          [[r.get("group"), r.get("input"), str(r.get("value")), r.get("unit"), str(r.get("register_keys")), r.get("status"), r.get("note")] for r in reg])
+    sheet("Literature sources", ["Source ID", "Values in registry", "Example keys"], [[s["source"], s["count"], s["examples"]] for s in srcs],
+          widths={"Example keys": 90})
+    sheet("Lots and proposals", ["Path", "sha256 (first 16)", "Bytes"], [[f["path"], f["sha16"], f["size"]] for f in files], widths={"Path": 90})
+    sheet("Agent edits", ["Date", "Editor", "Model", "Title", "Path"], [[e.get("Date"), e.get("Editor"), e.get("Model"), e.get("Title"), e.get("Path")] for e in edits],
+          widths={"Title": 70, "Path": 70})
+    wb.save(output)
+    return output
+
+
+def main(argv=None) -> int:
+    a = sys.argv[1:] if argv is None else argv
+    if len(a) != 1:
+        raise SystemExit(__doc__.split("\n")[0] + "\nUsage: python tools/build_master_review_workbook.py OUT.xlsx")
+    print(build(Path(a[0])))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
