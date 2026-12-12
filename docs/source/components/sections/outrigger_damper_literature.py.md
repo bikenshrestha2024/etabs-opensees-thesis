@@ -17,6 +17,8 @@ Reference relations and printed numbers from seven papers read on 2026-12-09 (L1
 | L127 Shayanfar 2020 | `shayanfar2020_verification_difference` |
 | L128 Kamgar and Rahgozar 2019 | `kamgar2019_roof_reduction`, `_axial_reduction` |
 
+Lak et al. Table 2, printed p. 1078 / PDF p. 14, gives nonlinear coefficient/exponent pairs `(22, 0.41)` for CFD and `(30, 0.35)` for physical testing. The coefficients carry exponent-specific units. The register compares their force predictions at 100 mm/s. [Worked calculation and full citation](../../../../LITERATURE/THESIS_VALUE_VERIFICATION.md#storey-13-fluid-viscous-dampers)
+
 ## Rules
 - One paper per component. Damper values (L122, L125) are comparison values only; a thesis FVD card keeps its own single source.
 - Units: the register stores canonical units (damper C in kN/(mm/s)^a or kN/(m/s)^a, Cvis in kN s/m, viscosity in Pa s, acceleration in g); `damper_force_kN` takes C in kN/(mm/s)^a and v in mm/s.

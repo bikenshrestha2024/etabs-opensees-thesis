@@ -58,9 +58,10 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1529 | 23 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 9 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
+| `damped_nltha_input_register` | 109 | 2 | yes | - | 2 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 298 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
-| `direct_existing_model` | 1052 | 10 | yes | NBC105-2025 | 10 |
+| `direct_existing_model` | 1065 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
@@ -87,7 +88,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
-| `wall_boundary_mapping` | 443 | 9 | yes | PEER 2015/12, R01 | 9 |
+| `wall_boundary_mapping` | 527 | 10 | yes | PEER 2015/12, R01 | 10 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |
 

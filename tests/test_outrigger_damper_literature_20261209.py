@@ -31,8 +31,12 @@ def _energy_optimum(kind, mu, eta):
 class Lak2023(unittest.TestCase):
     def test_table2_pairs_and_test_over_cfd(self):
         self.assertEqual(od.lak2023_table2("test_linear"), (1.56, 1.0))
-        self.assertEqual(od.lak2023_table2("cfd_nonlinear"), (1.22, 0.41))
+        self.assertEqual(od.lak2023_table2("cfd_nonlinear"), (22.0, 0.41))
+        self.assertEqual(od.lak2023_table2("test_nonlinear"), (30.0, 0.35))
         self.assertAlmostEqual(v.value("lak2023.test_over_cfd.linear"), 1.56 / 1.85, places=12)
+        self.assertAlmostEqual(v.value("lak2023.test_over_cfd.nonlinear.force_at_100_mm_s"),
+                               (30.0 * 100.0 ** 0.35) / (22.0 * 100.0 ** 0.41), places=12)
+        self.assertEqual(v.value("lak2023.test.harmonic_protocols"), 21)
 
     def test_closed_form_c_is_affine_in_velocity(self):
         self.assertAlmostEqual(od.lak2023_closed_form_c_kN_s_per_mm(0.0), 1.42)
@@ -40,7 +44,7 @@ class Lak2023(unittest.TestCase):
 
     def test_damper_force_and_unit_change(self):
         c, a = od.lak2023_table2("test_nonlinear")
-        self.assertAlmostEqual(od.damper_force_kN(c, a, 10.0), 1.30 * 10.0 ** 0.35, places=9)
+        self.assertAlmostEqual(od.damper_force_kN(c, a, 10.0), 30.0 * 10.0 ** 0.35, places=9)
         self.assertAlmostEqual(od.damper_force_kN(c, a, -10.0), -od.damper_force_kN(c, a, 10.0), places=9)
         c_si = v.damping_coefficient(c, "kN/(mm/s)^a", "kN/(m/s)^a", a)
         self.assertAlmostEqual(c_si * 0.01 ** a, c * 10.0 ** a, places=9)  # 10 mm/s = 0.01 m/s gives the same force

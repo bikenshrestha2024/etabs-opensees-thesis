@@ -169,6 +169,30 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertFalse([x["Key"] for x in rows if x["Check"] == "MISMATCH"])
         self.assertGreater(sum(x["Check"] == "MATCH" for x in rows), 25)
 
+    def test_register_cites_exact_printed_and_pdf_pages(self):
+        path = ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv"
+        with path.open(newline="", encoding="utf-8") as stream:
+            rows = {row["Key"]: row for row in csv.DictReader(stream)}
+        lak = rows["lak2023.table2.test_nonlinear.C"]
+        self.assertEqual((lak["Printed_value"], lak["Printed_unit"]), ("30.0", "kN/(mm/s)^a"))
+        self.assertEqual((lak["Cited_pages"], lak["PDF_pages"]), ("1078", "14"))
+        self.assertEqual(lak["DOI"], "10.1007/s11803-023-2209-5")
+        self.assertIn("Lak", lak["Source_authors"])
+        self.assertIn("full-scale dynamic testing", lak["Source_title"])
+        self.assertIn("Table 2", lak["Locator"])
+
+        peer = rows["peer_b3.fsam.nu"]
+        self.assertEqual(peer["DOI"], "")
+        self.assertEqual(peer["Source_URL"], "https://peer.berkeley.edu/publications/2015-12")
+        self.assertEqual((peer["Cited_pages"], peer["PDF_pages"]), ("91", "104"))
+        self.assertIn("material_source_sets.py", peer["Runtime_module_paths"])
+        self.assertIn("FSAM material tags", peer["Rechecked_locator"])
+
+        increment = rows["kolozvari2023.conv.increment_in"]
+        self.assertEqual((increment["Cited_pages"], increment["PDF_pages"]), ("5", "5"))
+        self.assertEqual(increment["Rechecked_source_unit"], "in")
+        self.assertIn("0.254 mm", increment["Recheck_note"])
+
 
 if __name__ == "__main__":
     unittest.main()

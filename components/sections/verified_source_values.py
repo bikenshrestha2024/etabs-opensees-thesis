@@ -43,6 +43,7 @@ _UNITS = {
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
     "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "N/(m/s)^a": ("damping_si", 0.001), "%": ("ratio", 0.01),
+    "kN*s2/mm2": ("damping_slope", 1.0),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
@@ -66,7 +67,8 @@ _UNITS = {
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
              "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg",
-             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC"}
+             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC",
+             "damping_slope": "kN*s2/mm2"}
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ _add("en2023.eps_cu1_cap", 3.5, "per_mille", _EN, "Eq. 5.10", "upper limit of ep
 
 # ------------------------------------------------------------------ Carreno 2020 Table 12, unmachined A615 / A706 (L091)
 _CA = "L091"
-_t12 = "Table 12 (unmachined reinforcing bars)"
+_t12 = "Table 12 (unmachined reinforcing bars), printed p. 04019205-16 (PDF p. 16)"
 _add("carreno.E", 202.0, "GPa", _CA, _t12, "elastic modulus, A615 and A706", "F02")
 _add("carreno.fy_A615", 480.0, "MPa", _CA, _t12, "recommended yield strength, A615", "F01")
 _add("carreno.fy_A706", 476.0, "MPa", _CA, _t12, "recommended yield strength, A706", "F01")
@@ -136,7 +138,10 @@ _add("carreno.a4", 1.0, "1", _CA, _t12, "isotropic hardening a4", "F05")
 
 # ------------------------------------------------------------------ PEER 2015/12 Appendix B.3 (L006), printed in ksi
 _P = "L006"
-_b3 = "Appendix B.3 input listing, printed pp. 90-91"
+_b3 = "Appendix B.3 material input listing, printed p. 90 (PDF p. 103)"
+_b3_steel = "Appendix B.3 SteelMPF input listing, printed pp. 89-90 (PDF pp. 102-103)"
+_b3_fsam = "Appendix B.3 FSAM input listing, printed p. 91 (PDF p. 104)"
+_b3_element = "Appendix B.3 SFI_MVLEM element lines, printed p. 91 (PDF p. 104)"
 for k, v, m in (("fpc", 8.09, "unconfined (web) peak stress"), ("fpcc", 10.479723, "confined (boundary) peak stress"),
                 ("Ec", 5403.2172, "unconfined Young's modulus"), ("Ecc", 5953.9187, "confined Young's modulus"),
                 ("ft", 0.335798, "peak tensile stress")):
@@ -147,16 +152,16 @@ for k, v, m in (("ec0", -0.002371, "strain at peak, unconfined"), ("ec0c", -0.00
                 ("rt", 1.2, "tension shape")):
     _add(f"peer_b3.concrete.{k}", v, "1", _P, _b3, m, "W02 W08")
 for k, v, m in (("fyX", 58.4103, "X-bar and Y web yield"), ("fyYb", 69.0, "Y boundary yield"), ("Es", 29000.0, "Young's modulus")):
-    _add(f"peer_b3.steel.{k}", v, "ksi", _P, _b3, m, "W04")
+    _add(f"peer_b3.steel.{k}", v, "ksi", _P, _b3_steel, m, "W04")
 for k, v, m in (("bx", 0.02, "hardening X"), ("byw", 0.02, "hardening Y web"), ("byb", 0.005, "hardening Y boundary"), ("R0", 20.0, "SteelMPF R0"),
                 ("A1", 18.5, "SteelMPF a1 as printed (absolute); Steel02-style cR1 = A1 / R0"), ("A2", 0.0015, "SteelMPF a2 as printed")):
-    _add(f"peer_b3.steel.{k}", v, "1", _P, _b3, m, "W04")
+    _add(f"peer_b3.steel.{k}", v, "1", _P, _b3_steel, m, "W04")
 for k, v, m in (("rouXw", 0.0074, "X web"), ("rouXb", 0.0082, "X boundary"), ("rouYw", 0.0074, "Y web"), ("rouYb", 0.0587, "Y boundary")):
-    _add(f"peer_b3.rho.{k}", v, "1", _P, "Appendix B.3 FSAM listing", f"reinforcing ratio, {m}", "W07")
-_add("peer_b3.fsam.nu", 0.8, "1", _P, "Appendix B.3 FSAM listing", "shear-friction coefficient", "W05")
-_add("peer_b3.fsam.alfadow", 0.01, "1", _P, "Appendix B.3 FSAM listing", "dowel-action stiffness parameter", "W05")
-_add("peer_b3.element.c", 0.4, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "centre-of-rotation factor (CoR)", "W06")
-_add("peer_b3.element.m", 5.0, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "fibres (macro-fibres) per element", "W01")
+    _add(f"peer_b3.rho.{k}", v, "1", _P, _b3_fsam, f"reinforcing ratio, {m}", "W07")
+_add("peer_b3.fsam.nu", 0.8, "1", _P, _b3_fsam, "shear-friction coefficient", "W05")
+_add("peer_b3.fsam.alfadow", 0.01, "1", _P, _b3_fsam, "dowel-action stiffness parameter", "W05")
+_add("peer_b3.element.c", 0.4, "1", _P, _b3_element, "centre-of-rotation factor (CoR)", "W06")
+_add("peer_b3.element.m", 5.0, "1", _P, _b3_element, "fibres (macro-fibres) per element", "W01")
 
 # ------------------------------------------------------------------ PEER TBI 2017 (L046), printed in psi and as factors
 _T = "L046"
@@ -5098,7 +5103,7 @@ for _n, _v, _u, _m in (
         ("fsam.alfadow_range_max_listing", 0.1, "1", "listing comment '0.0 < alfadow < 0.1' (Appendix A.3 prints < 0.05: DOCUMENTED_DISCREPANCY)"),
         ("ground_motion.pga", 0.30, "g", "PGA of the wall-frame record (Sec. 3.3.3.3)")):
     _pref = _DX if "range_max" in _n else _DP
-    _add(f"peer2015_12.appC1.{_n}", _v, _u, _PR2, "Appendix C.1 listing, printed pp. 104-105 (PDF pp. 118-119); Secs. 3.3.3.1-3.3.3.3", _pref + _m + " (wall-frame example)", "W02 W04 W05")
+    _add(f"peer2015_12.appC1.{_n}", _v, _u, _PR2, "Appendix C.1 listing, printed pp. 105-106 (PDF pp. 118-119); Secs. 3.3.3.1-3.3.3.3", _pref + _m + " (wall-frame example)", "W02 W04 W05")
 for _n, _v, _u, _m in (("thickness", 6.0, "in", "RW-A15-P10-S78 thickness"), ("length", 48.0, "in", "length"), ("height", 72.0, "in", "height"), ("aspect", 1.5, "1", "shear-span-to-depth ratio"),
                        ("n_elements", 5.0, "1", "SFI-MVLEM elements"), ("hinge_element_h", 12.0, "in", "height of each of the two bottom elements"), ("n_panels", 5.0, "1", "RC panels (2 confined, 3 web)"),
                        ("yield_load", 180.0, "kip", "approximate lateral load at flexural/shear yielding")):
@@ -5540,6 +5545,8 @@ for _i, (_name, _mw, _vs) in enumerate(_A_REC, 1):
 # ---- L122 Lak, Zahrai, Mirhosseini and Zeighami 2023, Earthq Eng Eng Vib 22(4):1065-1080, doi:10.1007/s11803-023-2209-5 (16 pages)
 _LK = "L122"
 _LP = "Lak et al. 2023 "
+_LAK_TABLE2 = "Table 2 and Fig. 21, printed p. 1078 (PDF p. 14)"
+_LAK_EQ10 = "Sec. 2.1, Eq. (10), printed p. 1068 (PDF p. 4)"
 for _k, _v, _u, _loc, _m in (
         ("linear.Dc", 125.0, "mm", "Sect. 3 (damper geometry)", "cylinder diameter of the tested viscous damper"),
         ("linear.Ds", 50.0, "mm", "Sect. 3", "piston-rod diameter"),
@@ -5551,17 +5558,16 @@ for _k, _v, _u, _loc, _m in (
         ("linear.mu", 0.35, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, linear damper"),
         ("nonlinear.mu", 2.0, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, nonlinear damper (one-way pressure-responsive valve)"),
         ("fluid.rho", 1000.0, "kg/m3", "Sect. 3", "fluid density used in the closed-form and CFD models"),
-        ("eq10.c0", 1.42, "kN*s/mm", "Eq. 10", "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
-        ("eq10.c1", 0.004, "1", "Eq. 10", "slope of C = 1.42 + 0.004 udot, units kN s^2/mm^2 (velocity-dependent part of the closed-form coefficient)"),
-        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
-        ("table2.cfd_linear.alpha", 1.0, "1", "Table 2", "CFD exponent, linear damper"),
-        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", "Table 2", "test damping coefficient, linear damper"),
-        ("table2.test_linear.alpha", 1.0, "1", "Table 2", "test exponent, linear damper"),
-        ("table2.cfd_nonlinear.C", 1.22, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, nonlinear damper"),
-        ("table2.cfd_nonlinear.alpha", 0.41, "1", "Table 2", "CFD exponent, nonlinear damper"),
-        ("table2.test_nonlinear.C", 1.30, "kN/(mm/s)^a", "Table 2", "test damping coefficient, nonlinear damper"),
-        ("table2.test_nonlinear.alpha", 0.35, "1", "Table 2", "test exponent, nonlinear damper"),
-        ("test.harmonic_protocols", 24.0, "1", "Table 1", "harmonic protocols (0.25-1.0 Hz, 10-90 mm, 2-10 cycles)"),
+        ("eq10.c0", 1.42, "kN*s/mm", _LAK_EQ10, "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
+        ("eq10.c1", 0.004, "kN*s2/mm2", _LAK_EQ10, "slope of C = 1.42 + 0.004 udot; unit inferred from the equation"),
+        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", _LAK_TABLE2, "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
+        ("table2.cfd_linear.alpha", 1.0, "1", _LAK_TABLE2, "CFD exponent, linear damper"),
+        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", _LAK_TABLE2, "test damping coefficient, linear damper"),
+        ("table2.test_linear.alpha", 1.0, "1", _LAK_TABLE2, "test exponent, linear damper"),
+        ("table2.cfd_nonlinear.C", 22.0, "kN/(mm/s)^a", _LAK_TABLE2, "CFD damping coefficient, nonlinear damper"),
+        ("table2.cfd_nonlinear.alpha", 0.41, "1", _LAK_TABLE2, "CFD exponent, nonlinear damper"),
+        ("table2.test_nonlinear.C", 30.0, "kN/(mm/s)^a", _LAK_TABLE2, "test damping coefficient, nonlinear damper"),
+        ("table2.test_nonlinear.alpha", 0.35, "1", _LAK_TABLE2, "test exponent, nonlinear damper"),
         ("test.seismic_waveforms", 3.0, "1", "Table 1", "seismic waveforms (Cape Mendocino, Manjil, Erzincan)"),
         ("test.wind.cycles", 1300.0, "1", "Sect. 3 (wind protocol)", "cycles of the wind-type heating test"),
         ("test.wind.amplitude", 8.0, "mm", "Sect. 3", "amplitude of the wind-type test"),
@@ -5571,8 +5577,13 @@ for _k, _v, _u, _loc, _m in (
         ("cfd.orifice_velocity_max", 170.0, "m/s", "Sect. 4", "fluid velocity in the orifices, up to about"),
 ):
     _add("lak2023." + _k, _v, _u, _LK, _LP + _loc, _DP + _m)
-_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, linear damper = 1.56/1.85 (about 16 % below CFD)")
-_add("lak2023.test_over_cfd.nonlinear", 1.30 / 1.22, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, nonlinear damper = 1.30/1.22 (about 7 % above CFD)")
+_add("lak2023.test.harmonic_protocols", 21.0, "1", _LK, _LP + "Table 1, printed p. 1073 (PDF p. 9)",
+     _DF + "count of harmonic protocols in rows 1-21; the remaining three rows are seismic")
+_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + _LAK_TABLE2, _DF + "test C / CFD C for the common linear exponent = 1.56/1.85")
+_lak_test = _TABLE["lak2023.table2.test_nonlinear.C"].value * 100.0 ** _TABLE["lak2023.table2.test_nonlinear.alpha"].value
+_lak_cfd = _TABLE["lak2023.table2.cfd_nonlinear.C"].value * 100.0 ** _TABLE["lak2023.table2.cfd_nonlinear.alpha"].value
+_add("lak2023.test_over_cfd.nonlinear.force_at_100_mm_s", _lak_test / _lak_cfd, "1", _LK, _LP + _LAK_TABLE2,
+     _DF + "force ratio (30 x 100^0.35)/(22 x 100^0.41) at a common illustrative piston speed of 100 mm/s")
 
 # ---- L123 Kim and Kang 2017, Int J Steel Struct 17(4):1263-1272, doi:10.1007/s13296-017-1201-1 (10 pages)
 _KM = "L123"

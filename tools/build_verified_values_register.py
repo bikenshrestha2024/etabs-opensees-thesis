@@ -15,7 +15,9 @@ import csv
 import io
 import json
 import math
+import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +28,70 @@ from components.sections import verified_source_values as vsv  # noqa: E402
 
 OUT_DIR = ROOT / "LITERATURE" / "Components"
 OUT_CSV, OUT_MD = OUT_DIR / "VERIFIED_SOURCE_VALUES.csv", OUT_DIR / "VERIFIED_SOURCE_VALUES.md"
-FIELDS = ["Key", "Value", "Unit", "Printed", "Source", "Locator", "Meaning", "Register_rows", "Consumer", "Consumer_value", "Check"]
+FIELDS = ["Key", "Value", "Unit", "Printed", "Source", "Locator", "Meaning", "Register_rows", "Consumer", "Consumer_value", "Check",
+          "Printed_value", "Printed_unit", "Value_basis", "Source_title", "Source_authors", "Source_publication",
+          "Source_date", "DOI", "Source_URL", "Cited_pages", "PDF_pages", "Runtime_module_paths",
+          "Rechecked_locator", "Rechecked_source_unit", "Recheck_note"]
+SOURCE_INDEX = ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv"
+LOCATION_CHECKS = OUT_DIR / "VALUE_SOURCE_LOCATION_CHECKS.json"
+SOURCE_LINKS = {
+    "L006": "https://peer.berkeley.edu/publications/2015-12",
+    "L046": "https://peer.berkeley.edu/publications/2017-06",
+    "L053": "https://peer.berkeley.edu/publications/2008-08",
+    "L072": "https://www.nzsee.org.nz/db/2016/Papers/O-48%20Niroomandi.pdf",
+    "L079": "https://eurocodeapplied.com/design/en1992/concrete-design-properties",
+}
+PAGE_PATTERN = re.compile(
+    r"\b(?P<pdf>PDF\s+)?(?:printed\s+)?p(?:p\.?|age(?:s)?)?\.?\s*(?P<page>(?:\d{8}-)?[ivxlcdm]+\b|"
+    r"(?:\d{8}-)?\d+(?:\s*[-–−]\s*(?:\d{8}-)?\d+)?(?:\s*,\s*(?:\d{8}-)?\d+(?:\s*[-–−]\s*(?:\d{8}-)?\d+)?)*)",
+    re.IGNORECASE,
+)
+BASIS_PATTERN = re.compile(r"^([A-Z][A-Z0-9_]{3,}):")
+
+
+def source_index() -> dict:
+    """Load the bibliography used by the register. Source IDs must be unique."""
+    with SOURCE_INDEX.open(newline="", encoding="utf-8-sig") as source:
+        items = list(csv.DictReader(source))
+    sources = {item["ID"]: item for item in items}
+    if len(sources) != len(items):
+        raise ValueError("Duplicate bibliography IDs in the master literature index")
+    return sources
+
+
+def checked_locators() -> dict:
+    """Validate the recheck rules and resolve them to concrete value keys."""
+    values = {key: vsv.get(key) for key in vsv.keys()}
+    locators = {}
+    for rule in json.loads(LOCATION_CHECKS.read_text(encoding="utf-8"))["rows"]:
+        matches = [key for key in values if fnmatchcase(key, rule["key_pattern"])]
+        if not matches:
+            raise ValueError(f"Source location rule matches no keys: {rule['key_pattern']}")
+        for key in matches:
+            if values[key].source != rule["source_id"]:
+                raise ValueError(f"Source location rule cites the wrong source for {key}")
+            locators.setdefault(key, rule)
+    return locators
+
+
+def citation_fields(value, publication, recheck) -> dict:
+    """Carry citation metadata and explicit page strings without inferring PDF offsets."""
+    cited, pdf = [], []
+    for page in PAGE_PATTERN.finditer(value.locator):
+        (pdf if page["pdf"] else cited).append(page["page"])
+    doi = publication["DOI"].strip()
+    basis = BASIS_PATTERN.match(value.meaning)
+    return dict(Printed_value=str(value.printed_value), Printed_unit=value.printed_unit,
+                Value_basis=basis[1] if basis else "BASIS_NOT_EXPLICITLY_TAGGED",
+                Source_title=publication["Title"], Source_authors=publication["Authors"],
+                Source_publication=publication["Journal_or_report"], Source_date=publication["Publication_date_or_status"],
+                DOI=doi, Source_URL=f"https://doi.org/{doi}" if doi else SOURCE_LINKS.get(value.source, ""),
+                Cited_pages=recheck.get("printed_page", "; ".join(dict.fromkeys(cited))),
+                PDF_pages=recheck.get("pdf_page", "; ".join(dict.fromkeys(pdf))),
+                Runtime_module_paths="; ".join(_RUNTIME.get(value.key, ())),
+                Rechecked_locator=recheck.get("locator", ""),
+                Rechecked_source_unit=recheck.get("physical_source_unit", ""),
+                Recheck_note=recheck.get("review_note", ""))
 
 
 def _card(name):
@@ -156,6 +221,8 @@ _RUNTIME = json.loads(_RT.read_text(encoding="utf-8")) if _RT.exists() else {}
 
 def rows() -> list:
     cons = consumers()
+    sources = source_index()
+    locators = checked_locators()
     out = []
     for k in vsv.keys():
         v = vsv.get(k)
@@ -188,8 +255,11 @@ def rows() -> list:
                                 "components/sections/literature_parameter_sets.py typed accessor (benchmark and opt-in data; NOT applied to the building model)"), "", "RUNTIME_CONSUMED"
         else:
             desc, cvs, check = "none (available through verified_source_values; not applied to the building model)", "", "NOT_APPLIED_TO_MODEL"
-        out.append(dict(Key=k, Value=f"{v.value:.10g}", Unit=v.unit, Printed=f"{v.printed_value:g} {v.printed_unit}", Source=v.source, Locator=v.locator,
-                        Meaning=v.meaning, Register_rows=v.rows, Consumer=desc, Consumer_value=cvs, Check=check))
+        if v.source not in sources:
+            raise ValueError(f"Missing master-index source {v.source} for {k}")
+        out.append(dict(Key=k, Value=str(v.value), Unit=v.unit, Printed=f"{v.printed_value:g} {v.printed_unit}", Source=v.source, Locator=v.locator,
+                        Meaning=v.meaning, Register_rows=v.rows, Consumer=desc, Consumer_value=cvs, Check=check,
+                        **citation_fields(v, sources[v.source], locators.get(k, {}))))
     return out
 
 
@@ -212,9 +282,18 @@ def render():
           "A value being text-verified means it was read in the source, not that it describes the thesis building. "
           "RUNTIME_CONSUMED records a read observed during tests. It includes opt-in reference and benchmark code, "
           "so the label alone does not establish a solver material assignment.", "",
+          "The CSV includes title, authors, publication, date, DOI, source URL, printed number and unit, explicit page fields, "
+          "value basis and observed runtime modules. The full Locator retains section, equation, figure and table references. "
+          "Where available, the rechecked locator gives the exact page and source unit verified against the cited copy. "
+          "An empty page field means that the register did not record a page of that kind. PDF page numbers depend on the copy. "
+          "See the [value verification guide](../THESIS_VALUE_VERIFICATION.md) for worked calculations.", "",
           "| Key | Value | Unit | Printed | Source | Locator | Consumer | Check |", "|---|---|---|---|---|---|---|---|"]
     for r in rs:
-        md.append(f"| `{r['Key']}` | {r['Value']} | {r['Unit']} | {r['Printed']} | {r['Source']} | {r['Locator']} | {r['Consumer']} | {r['Check']} |")
+        source = f"[{r['Source']}](<{r['Source_URL']}>)" if r['Source_URL'] else r['Source']
+        locator = r['Locator']
+        if r['Rechecked_locator']:
+            locator += f" Rechecked: {r['Rechecked_locator']} Printed p. {r['Cited_pages']}; PDF p. {r['PDF_pages']}."
+        md.append(f"| `{r['Key']}` | {r['Value']} | {r['Unit']} | {r['Printed']} | {source} | {locator} | {r['Consumer']} | {r['Check']} |")
     return buf.getvalue(), "\n".join(md) + "\n"
 
 

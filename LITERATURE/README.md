@@ -4,6 +4,7 @@
 
 ## Folder layout and contents
 
+- [Thesis reading register](THESIS_READING_REGISTER.csv) records findings, page and table references, thesis application and reading depth. [Module value verification](THESIS_VALUE_VERIFICATION.md) has worked calculations for the Storey 13 FVD, wall, steel and seismic-weight inputs.
 - [2026-12-12 coupling beam and short-wall intake](../docs/validation/20261212_COUPLING_BEAM_INTAKE.md) — ten supplied publications, eight existing IDs, two new entries (L187–L188), selected reference benchmarks and lintel applicability safeguards.
 
 - [2026-12-07 component literature integration](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) — material and device sourcing, reference setups and project evidence gaps.
