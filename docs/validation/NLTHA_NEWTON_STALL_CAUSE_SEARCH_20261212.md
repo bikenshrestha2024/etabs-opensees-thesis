@@ -42,3 +42,27 @@ Ranked by how often an element is in the top-30 force-change list over the steps
 
 Reading: with the default 0.03 Ec the stall sits in the 1.5 m lintel-type panels over the door openings (about 27 percent of the top-30 slots are lintel-type here, 63 percent in the earlier default-order run); with 0.04 Ec it moves up to ordinary wall panels at z 58-70 m. This matches the earlier finding that fixing one family moves the failure elsewhere. The recovery order does not change which elements fail.
 Status at the last check: kry at t = 2.54 s (9 failed attempts, 3 bisections, smallest dt 1.25 ms); kry04 at t = 2.67 s (7 failed attempts, 1 bisection). Neither has completed.
+
+## Storey-13 proxy replay result (2026-12-12, stopped at the 2 h background limit)
+
+Model: saved V156 export with the 112 brace frames re-pointed to the storey-13 brace nodes and rebuilt with `tools/run_nltha_headless.py rebuild` (identity `OUTRIGGER_STOREY_13_OF_25`). Walls, lintels and floors are V156's, not the storey-13 case, so this is an exploratory check only. Conventional lot (no dampers), Kobe RSN1120 YX, 2.5 % inherent damping, 6 s bound, the repository's default recovery order.
+
+| Item | Result |
+| --- | --- |
+| Gravity | PASS, 20 steps, equilibrium error 1.7e-9 % |
+| Progress | t = 2.99 s of 6 s in 6780 s wall time; process stopped at the time limit, not by a solver failure |
+| Failed analyze attempts | 4, all at t = 2.93, 2.95, 2.96 and 2.97 s (rc -3); no bisections, no stall at 2.48 s |
+| Time-step data | 68 accepted steps from t = 2.32 s, top-30 force-change elements each |
+
+Storey 3 (earlier replays) failed from 2.48 s and 2.62 s; the storey-13 proxy passes those times and first fails at 2.93 s, so the outrigger storey changes when the stall appears.
+
+Culprit ranking, top-30 force-change frequency:
+
+| Window | Elements (E_SFI_MVLEM3d) | Where |
+| --- | --- | --- |
+| All 68 steps | 109462 (54 steps), 109455 (52), 108567 (41), 114262 (35), 108574 (29), 114255 (28) | Base-storey wall panels, z 0 to 3.8 m, at x = 6, 12 and 18 m, y = 6 to 12 m |
+| Steps at the failures (t 2.90 to 2.99, 9 steps) | 110426 (5 steps, max change 6599), 110425 (4, 6328), 110424 (4, 4738), 110423 (4, 4529), 108567 (4), 108574 (4) | 110423 to 110426: wall panels at y = 12 m, z 51.7 to 57 m; the rest at the base |
+
+So two groups appear: base-level wall panels that dominate throughout, and upper-wall panels near the 13th-storey region (z about 52 to 57 m, y = 12 m) that dominate right at the failed steps. This differs from the storey-3 interim ranking (lintel-type panels at z 37 to 45 m). Only 7 of 270 top slots in the failure window are frames (ForceBeamColumn3d).
+
+Not established: the cause. The ranking shows where the force changes are largest, not why Newton fails. A full-record run on the storey-13 case itself is still needed.
