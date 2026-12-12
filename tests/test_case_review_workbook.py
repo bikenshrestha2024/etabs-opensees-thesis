@@ -1,10 +1,11 @@
 import json
 import shutil
+from pathlib import Path
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
-from components.model.case_review_workbook import export_case_review
+from components.model.case_review_workbook import _relative_case, export_case_review
 
 
 def test_case_review_indexes_distinct_versions_and_all_locations(tmp_path):
@@ -69,3 +70,9 @@ def test_wall_material_schedule_distinguishes_source_units_and_runtime(tmp_path)
         assert {r[14] for r in values if r[3] == 'cR1'} == {'Draft driver input', 'Saved run assembly'}
         assert list(workbook['Run wall assignments'].values)[1][2] == 'f' * 64
         workbook.close()
+
+
+def test_archive_can_be_indexed_to_exact_exploratory_run():
+    parent = '07_NONLINEAR_TIME_HISTORY/RUNS/EXPLORATORY_ULS'
+    name = 'EXPLORATORY_FRAME_NL_20261212_213826'
+    assert _relative_case(Path(f'{parent}/{name}/XY/Run.json')) == ('07_NONLINEAR_TIME_HISTORY', name)

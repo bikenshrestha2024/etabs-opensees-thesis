@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -125,10 +126,10 @@ def _relative_case(path):
     if 'RUNS' in parts[:-1]:
         after_runs = parts[parts.index('RUNS') + 1:-1]
         for part in after_runs:
-            run = part
-            if (part[:8].isdigit() or part.startswith(('EXPLORATORY_', 'Run_'))
-                    or (part.startswith('run') and part[3:].isdigit())):
-                break
+            if re.search(r'(?:^|_)20\d{6}[T_]', part):
+                return stage, part
+        run = next((part for part in after_runs if re.match(r'(?i)^(?:run_?\d|(?:ULS|SLS)_Floor_)', part)),
+                   '/'.join(after_runs))
     return stage, run
 
 
