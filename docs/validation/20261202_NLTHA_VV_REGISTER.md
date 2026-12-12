@@ -104,7 +104,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G04. **Clauses:** NBC105-2025 9.3.1.1; 9.3.3.2; Annex A 4.2.2; Annex A 4.3.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/nonlinear_time_history/research_building_materials.py`, `components/nonlinear_time_history/literature_materials.py`, `components/nonlinear_time_history/material_source_sets.py`, `components/nonlinear_time_history/source_purity.py`, `components/nonlinear_time_history/material_draft.py`, `components/sections/column_confinement_option.py`, `components/sections/mander_confinement.py`, `components/nbc105/annex_a_rc_detailing.py`
+- **Modules:** `components/nonlinear_time_history/research_building_materials.py`, `components/nonlinear_time_history/literature_materials.py`, `components/nonlinear_time_history/material_source_sets.py`, `components/nonlinear_time_history/source_purity.py`, `components/nonlinear_time_history/material_draft.py`, `components/nonlinear_time_history/wall_material_review.py`, `components/sections/column_confinement_option.py`, `components/sections/mander_confinement.py`, `components/nbc105/annex_a_rc_detailing.py`
 - **Tests:** `tests/test_source_purity.py`, `tests/test_mander_confinement.py`, `tests/test_column_confinement_option.py`, `tests/test_literature_confinement_register.py`, `tests/test_nbc105_annex_a_column_confinement.py`, `tests/test_steel02_coupon_source_integrity.py`, `tests/test_steel02_carreno_reference.py`
 - **Verified (container):** Mander values agree with hand arithmetic; the confined core is a switch (default UNCONFINED); both cases are tabulated.
 - **Open:**

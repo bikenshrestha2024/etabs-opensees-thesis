@@ -188,7 +188,8 @@ RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
 
 def _reported_displacement_norm(ops):
     """Read the last active test norm, excluding unused trailing slots."""
-    # [REF https://openseespydoc.readthedocs.io/en/latest/src/testNorm.html]
+    # [REF OpenSees documentation: OpenSeesPy testNorm]
+    # https://openseespydoc.readthedocs.io/en/latest/src/testNorm.html
     try:
         iterations = int(ops.testIter())
         if iterations > 0:
@@ -227,7 +228,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
     if depth and diagnostics.get('recovery_strategy') == 'LINE_SEARCH_ON_SUBDIVISION':
         # Kobe XY recovery accepted line search steps after Newton exhausted its iterations
         # at the same dt. Try it first at reduced dt, with the same convergence test.
-        # [REF https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html]
+        # [REF OpenSees documentation: NewtonLineSearch]
+        # https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html
         algorithms = (('NewtonLineSearch', 'Newton', 'KrylovNewton', 'ModifiedNewton')
                       if depth >= max_depth else ('NewtonLineSearch',))
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))

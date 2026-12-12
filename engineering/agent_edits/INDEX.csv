@@ -680,6 +680,7 @@ Date,Editor,Model,Title,Path
 2026-12-12,OpenAI Codex,UNKNOWN,Locate a portable OpenSees Studio executable and export all Workflow 02 tabs to Excel,engineering/agent_edits/2026-12-12/portable-studio-workflow-02-excel.json
 2026-12-12,OpenAI Codex,GPT-6,"Reconcile the dual-Studio, Workflow 02 Excel and coupling-beam branches with main",engineering/agent_edits/2026-12-12/reconcile-studio-and-literature-branches.json
 2026-12-12,Codex,UNKNOWN,Record the Storey 13 exterior FVD screen and export one worksheet per NLTHA readiness check,engineering/agent_edits/2026-12-12/storey13-outer-fvd-readiness.json
+2026-12-12,Codex desktop,GPT-6,"Case analysis workbook, cited wall material schedule and Kobe recovery diagnostics",engineering/agent_edits/20261212_case_review_and_kobe_recovery.json
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: damped NLTHA minimum literature input register,engineering/agent_edits/20261212_damped_nltha_input_register.md
 2026-12-12,Claude,UNKNOWN,2026-12-12 Direct OpenSees gravity run and ETABS/OpenSees mode separation,engineering/agent_edits/20261212_direct_opensees_gravity.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),FVD nonlinear-alpha re-size (20261212),engineering/agent_edits/20261212_fvd_nonlinear_resize.md

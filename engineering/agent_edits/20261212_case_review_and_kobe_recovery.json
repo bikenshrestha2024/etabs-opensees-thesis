@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-12T17:41:04Z",
+  "task": "Case analysis workbook, cited wall material schedule and Kobe recovery diagnostics",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "b10fc786302af7a7a30c43c2f6662e9d5c21712c",
+  "feature_sha": "fc218fb5ef0d0b8eea7218d8e20f4696992df4c7",
+  "edited_paths": [
+    "components/model/case_review_workbook.py",
+    "components/nonlinear_time_history/wall_material_review.py",
+    "components/nonlinear_time_history/material_draft.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/direct_existing_model.py",
+    "components/ui/application.py",
+    "components/ui/building_exploratory_gui.py"
+  ],
+  "existing_code": "The assembled-model exporter remains available. The case exporter uses the canonical printed value register, the existing lintel candidate register and the saved solver map. The shared nonlinear retry loop still applies the convergence, clock and finite-response guards.",
+  "tests": [
+    "Focused workbook, model, solver and gravity checks: 85 passed, one skipped, 163 subtests passed.",
+    "Focused literature registry, source-tag and recovery checks after register regeneration: 68 passed, 29 subtests passed.",
+    "Native 0.025 s Kobe XY startup runs with UmfPack and SparseGeneral completed with finite recorded channels."
+  ],
+  "gates": {
+    "source_checked": true,
+    "full_nltha_numerically_converged": "NOT_VERIFIED",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "next_action": "Compare the fresh-domain diagnostic replays through the interval before claiming recovery. Full-record use is subject to the reviewed model, material calibration and applicable project acceptance gates."
+}

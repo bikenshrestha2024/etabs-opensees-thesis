@@ -11,13 +11,19 @@ EN 1992-1-1:2023,INDEXED,EN 1992-1-1:2023 Eurocode 2 Part 1-1,source_purity,1
 IS 456:2000,INDEXED,"IS 456:2000 Plain and reinforced concrete, code of practice",research_building_materials,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",one_storey_wall_probe,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",wall_diagnostics,1
+L006,INDEXED,Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading,material_draft,1
 L006,INDEXED,Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading,source_purity,2
+L006,INDEXED,Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading,wall_material_review,1
 L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,component_response,1
+L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,material_draft,1
 L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,wall_diagnostics,1
+L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,wall_material_review,1
 L010,INDEXED,A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs,device_recording,2
 L010,INDEXED,A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs,variant_comparison,1
 L012,INDEXED,Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic loading conditions: An experimental study,device_recording,2
 L031,INDEXED,Theoretical stress-strain model for confined concrete,source_purity,1
+L047,INDEXED,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls,material_draft,1
+L047,INDEXED,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls,wall_material_review,1
 L053,INDEXED,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,device_recording,2
 L054,INDEXED,Loading protocols for qualification testing of BRBs considering global performance requirements,device_recording,2
 L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1,source_purity,1
@@ -56,7 +62,7 @@ OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documenta
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",nbc105_horizontal_input,5
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",one_storey_wall_probe,2
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",research_building_materials,2
-OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",runner_and_gui,1
+OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",runner_and_gui,3
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",building_exploratory,2
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",literature_materials,2
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",material_draft,2
@@ -72,12 +78,13 @@ PEER TBI 2017,INDEXED,"PEER Tall Buildings Initiative (2017) Guidelines for Perf
 PEER TBI 2017,INDEXED,"PEER Tall Buildings Initiative (2017) Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06",soil_c_physics_preflight,3
 R01,REGISTER,,building_exploratory,3
 R01,REGISTER,,literature_materials,2
-R01,REGISTER,,material_draft,4
+R01,REGISTER,,material_draft,5
 R01,REGISTER,,material_source_sets,4
 R01,REGISTER,,one_storey_wall_probe,2
 R01,REGISTER,,paper_specimen_sources,4
 R01,REGISTER,,research_building_materials,5
 R01,REGISTER,,wall_boundary_mapping,1
+R01,REGISTER,,wall_material_review,1
 R10,REGISTER,,soil_c_physics_preflight,1
 R10,REGISTER,,thesis_quality,1
 R12,REGISTER,,wall_topology,1

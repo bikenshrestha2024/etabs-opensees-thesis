@@ -241,6 +241,7 @@
         "components/nonlinear_time_history/material_source_sets.py",
         "components/nonlinear_time_history/source_purity.py",
         "components/nonlinear_time_history/material_draft.py",
+        "components/nonlinear_time_history/wall_material_review.py",
         "components/sections/column_confinement_option.py",
         "components/sections/mander_confinement.py",
         "components/nbc105/annex_a_rc_detailing.py"

@@ -1,7 +1,7 @@
 """Compare saved wall material cards without importing a user-supplied Python file.
 
 [REF docs/source/components/nonlinear_time_history/wall_material_review.py.md]
-[REF R01, L006, L007; register: components/sections/verified_source_values.py]
+[REF R01, L006, L007, L047; register: components/sections/verified_source_values.py]
 """
 import hashlib
 import json
