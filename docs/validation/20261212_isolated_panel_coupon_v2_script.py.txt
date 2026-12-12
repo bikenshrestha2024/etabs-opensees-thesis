@@ -1,0 +1,73 @@
+import sys,json,math,time
+sys.path.insert(0,'/home/user/etabs-opensees-thesis')
+import openseespy.opensees as ops
+from components.nonlinear_time_history.material_source_sets import peer_single_source
+from components.validation.parameter_studies import CM,MPF
+peer=peer_single_source(); s=peer['wall_steel']; c=peer['wall_concrete']; f=peer['fsam']
+import components.nonlinear_time_history.one_storey_wall_probe as pr
+patch=json.load(open('/home/user/etabs-opensees-thesis/Material_Catalog/PEER_Web_ESFI_Patch.json',encoding='utf-8-sig'))['parameters']
+def run(w,h,t,sig_mpa,alg,test,tol,fibers=5,bc='cantilever',chain=None,drifts=(.0025,.005,.01,.02),dstep=1e-4):
+    ops.wipe(); ops.model('basic','-ndm',3,'-ndf',6)
+    for n,(x,z) in enumerate([(0,0),(w,0),(w,h),(0,h)],1): ops.node(n,x,0.,z)
+    for n in (1,2): ops.fix(n,1,1,1,1,1,1)
+    for n in (3,4): ops.fix(n,0,1,0,1,1 if bc=='fixed_top' else 0,1)   # in-plane only (x,z, ry free)
+    ops.uniaxialMaterial('SteelMPF',11,*[s[k]*(1000. if k in ('fyp','fyn','E0') else 1.) for k in MPF])
+    ops.uniaxialMaterial('ConcreteCM',12,*[c[k]*(1000. if k in ('fpcc','Ec','ft') else 1.) for k in CM])
+    ops.nDMaterial('FSAM',13,0.,11,11,12,float(patch['rho_x']),float(patch['rho_y']),float(f['nu']),float(f['alpha']))
+    ops.element('E_SFI_MVLEM_3D',21,1,2,3,4,fibers,'-thick',*[t]*fibers,'-width',*[w/fibers]*fibers,'-mat',*[13]*fibers,
+                '-CoR',pr._vsv.value('element3d.CoR_default'),'-ThickMod',pr._vsv.value('element3d.ThickMod_default'),'-Poisson',float(patch['nu']))
+    P=sig_mpa*1000.*w*t
+    ops.timeSeries('Linear',1); ops.pattern('Plain',1,1)
+    for n in (3,4): ops.load(n,0.,0.,-P/2,0.,0.,0.)
+    ops.equalDOF(3,4,1)
+    ops.constraints('Transformation'); ops.numberer('RCM'); ops.system('UmfPack')
+    ops.test(*( (test,tol,40) ))
+    ops.algorithm('Newton'); ops.integrator('LoadControl',0.1); ops.analysis('Static')
+    for i in range(10):
+        if ops.analyze(1)!=0: return dict(ok=False,stage='gravity',step=i)
+    ops.loadConst('-time',0.)
+    ops.timeSeries('Linear',3); ops.pattern('Plain',3,3); ops.load(3,1.,0,0,0,0,0)
+    ops.integrator('DisplacementControl',3,1,dstep*h)
+    def setalg():
+        if alg=='Newton': ops.algorithm('Newton')
+        elif alg=='LS': ops.algorithm('NewtonLineSearch')
+        elif alg=='Krylov': ops.algorithm('KrylovNewton')
+        elif alg=='Modified': ops.algorithm('ModifiedNewton')
+    setalg()
+    fails=0; its=0; steps=0; peakV=0.
+    cur=0.
+    for d in drifts:
+        for target in (d,-d,0.):
+            sgn=1 if target>cur else -1
+            n=int(round(abs(target-cur)/dstep))
+            ops.integrator('DisplacementControl',3,1,sgn*dstep*h)
+            for _ in range(n):
+                rc=ops.analyze(1); steps+=1
+                if rc!=0:
+                    fails+=1
+                    # try recovery with line search then give up
+                    rc=1
+                    for a in (chain or ['LS']):
+                        ops.algorithm({'LS':'NewtonLineSearch','Krylov':'KrylovNewton','Newton':'Newton'}[a]); rc=ops.analyze(1)
+                        if rc==0: break
+                    setalg()
+                    if rc!=0: return dict(ok=False,stage='lateral',drift=round(cur,5),steps=steps,fails=fails)
+                its+=ops.numIter() if hasattr(ops,'numIter') else 0
+                peakV=max(peakV,abs(ops.getLoadFactor(3)) if hasattr(ops,'getLoadFactor') else 0)
+            cur=target
+    return dict(ok=True,steps=steps,fails=fails,iters=its)
+if __name__=='__main__':
+    cases=[('112235',0.4,2.3),('110317',1.0,1.5),('108574',1.2,3.8)]
+    out=[]
+    for bc in ('cantilever','fixed_top'):
+      for name,w,h in cases:
+        for sig in (0.,3.,6.):
+          for label,alg,chain in (('Newton>LS>Krylov (current default)','Newton',['LS','Krylov']),('Newton>Krylov>LS (KRYLOV_FIRST)','Newton',['Krylov','LS'])):
+            try: r=run(w,h,0.6,sig,alg,'NormDispIncr',1e-6,bc=bc,chain=chain)
+            except Exception as e: r=dict(ok=False,err=str(e)[:80])
+            r.update(bc=bc,panel=name,sigma_MPa=sig,order=label); out.append(r)
+    json.dump(out,open('/tmp/claude-0/s/441491828509/scratchpad/coupon/results2.json','w'),indent=1)
+    for bc in ('cantilever','fixed_top'):
+      for label in ('Newton>LS>Krylov (current default)','Newton>Krylov>LS (KRYLOV_FIRST)'):
+        row=[x for x in out if x['bc']==bc and x['order']==label]
+        print(bc,label,'completed',sum(x['ok'] for x in row),'of',len(row),'recovered steps (completed runs)',sum(x.get('fails',0) for x in row if x['ok']))

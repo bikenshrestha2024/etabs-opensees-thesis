@@ -199,6 +199,10 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # interval first, retaining Newton-only subdivision below it.
         algorithms = (fallback_algorithms[:3] if depth == 0 and
                       diagnostics.get("early_algorithm_fallback") else ("Newton",))
+        if algorithms[1:] and diagnostics.get("krylov_before_line_search"):
+            # KRYLOV_FIRST: isolated-panel coupon (docs/validation/20261212_ISOLATED_PANEL_COUPON.md)
+            # completed most cases with KrylovNewton; try it before NewtonLineSearch.
+            algorithms = ("Newton", "KrylovNewton", "NewtonLineSearch")
     else:
         algorithms = fallback_algorithms
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))

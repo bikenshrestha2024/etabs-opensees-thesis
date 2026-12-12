@@ -108,7 +108,7 @@ def launch(parent,model_folder,output_folder=None):
     strict_recovery=tk.BooleanVar(value=False)
     transient_iterations=tk.StringVar(value='40')
     ttk.Label(recovery,text='Recovery strategy').grid(row=0,column=0,sticky='w',padx=4,pady=3)
-    ttk.Combobox(recovery,textvariable=recovery_strategy,values=['EARLY_ALTERNATIVES','BISECTION_FIRST'],state='readonly',width=23).grid(row=0,column=1,sticky='w')
+    ttk.Combobox(recovery,textvariable=recovery_strategy,values=['EARLY_ALTERNATIVES','BISECTION_FIRST','KRYLOV_FIRST'],state='readonly',width=23).grid(row=0,column=1,sticky='w')
     ttk.Label(recovery,text='Maximum halvings').grid(row=0,column=2,sticky='w',padx=(12,4))
     ttk.Combobox(recovery,textvariable=subdivision_depth,values=['3','4','5','6','7','8'],state='readonly',width=4).grid(row=0,column=3,sticky='w')
     ttk.Checkbutton(recovery,text='Strict tolerance (1e-7)',variable=strict_recovery).grid(row=1,column=0,columnspan=2,sticky='w',padx=4,pady=3)

@@ -21,3 +21,22 @@ Status: EXPLORATORY_NOT_ACCEPTANCE. Script: `20261212_isolated_panel_coupon_scri
 - KrylovNewton at tolerance 1e-6 is the most robust single setting here; in the building runs it was the third recovery stage. Candidate (not applied): try it before line search. Needs a building run before any claim.
 - Coupon limits: PEER specimen materials and assumed rho; free top rotation; no neighbour confinement; the `iters` field in the JSON is not meaningful (ignore). A coupon failure does not prove the building element is wrong.
 - Not an engineering acceptance result.
+
+## Version 2: recovery-order comparison and top restraint (same day)
+Script `20261212_isolated_panel_coupon_v2_script.py.txt`, results `20261212_isolated_panel_coupon_v2_results.json`. Same panels, axial stresses (0, 3, 6 MPa), materials and drift history. Convergence NormDispIncr 1e-6, 40 iterations. Per failed step the chain is tried in order and the run ends only if every algorithm fails.
+
+| Top boundary | Recovery chain | Completed (of 9) | Recovered steps in completed runs |
+|---|---|---|---|
+| Free top rotation (cantilever) | Newton > LineSearch > Krylov (current default) | 6 | 728 |
+| Free top rotation (cantilever) | Newton > Krylov > LineSearch (`KRYLOV_FIRST`) | 6 | 547 |
+| Top rotation fixed (double curvature, closer to a pier or lintel between floors) | current default | 0 | - |
+| Top rotation fixed | `KRYLOV_FIRST` | 1 | 114 |
+
+Reading: ordering Krylov first does not change how many coupons complete, but cuts the number of recovered steps by about 25 % in the cantilever case. With the top rotation restrained all coupons fail early at either order, which is the more relevant restraint for wall piers and lintels in the building. This coupon is harsher than the building (drift to 2 % at 0.01 % per step, no neighbouring elements, PEER specimen materials, assumed rho), since the building ran to about 2.4 s with these panels. So coupon failure indicates sensitivity of the E_SFI_MVLEM_3D/FSAM pair at reversal under restrained rotation; it does not prove the building element is wrong, and the mechanism remains open. The building-level test is the `KRYLOV_FIRST` replays (see the lintel note).
+
+## Literature leads from the web search (none read, no values registered)
+- Breña and Ihtiyar (2011), J. Struct. Eng. 137(6), 665-676, DOI 10.1061/(ASCE)ST.1943-541X.0000316: four conventionally reinforced coupling beams under cyclic loading. Tables and curves not seen; candidate source for the conventional case at ln/h near 1.33.
+- Mihaylov, Trandafir, Palios, Strepelias and Bousias (2021), ACI Struct. J. 118(4), 71-82: short coupling beams, axial restraint and loading history; postprint listed on ORBi (access may need a request).
+- Poudel, Ameen, Lequesne and Lepage (2021, University of Kansas, SM Report 138): diagonally reinforced beams with axial restraint; reported about +30 % strength and about -10 % chord-rotation capacity with restraint (search snippet only).
+- Paulay (1969) thesis, University of Canterbury repository, coupling of shear walls. Not read.
+Next action: obtain and read these before using any number; add digests with location pointers only if publisher notices restrict reproduction.

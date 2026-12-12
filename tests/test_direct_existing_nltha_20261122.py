@@ -304,6 +304,14 @@ class ExistingModelNLTHATests(unittest.TestCase):
             self.assertEqual(configuration["duration_s"], 0.)
             self.assertIsNone(configuration["final_relaxed_tolerance"])
 
+    def test_stage38_cli_can_select_krylov_first(self):
+        argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
+                "--output-dir", "output", "--event", "Kobe", "--variant-id", "UNVERIFIED"]
+        with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                   return_value={}) as execute:
+            main(argv + ["--recovery-strategy", "KRYLOV_FIRST"])
+            self.assertEqual(execute.call_args.args[0]["recovery_strategy"], "KRYLOV_FIRST")
+
     def test_stage38_cli_focus_is_explicit_and_preserves_exact_tags(self):
         argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
                 "--output-dir", "output", "--event", "Kobe", "--variant-id", "UNVERIFIED"]
