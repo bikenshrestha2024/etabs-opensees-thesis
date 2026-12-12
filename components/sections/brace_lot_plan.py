@@ -106,6 +106,23 @@ def placement_check(*, z_mid_m: float, height_m: float) -> dict:
                 inside_damped_range=dmp[0] <= eta <= dmp[1], inside_conventional_range=con[0] <= eta <= con[1])
 
 
+def published_range_check(*, eta: float, n_storeys: int) -> dict:
+    """Compare eta = z/H with the storey-dependent optimum ranges of the L042 review Table 6 (ref. [14]: 20, 25, 30 and 35 storeys).
+
+    SECONDARY_REVIEW_SUMMARY: L042 quotes these ranges from another study that was not re-read, for an elastic outrigger
+    (drift criterion and fundamental-period criterion). They are context for a storey-position study, not an NBC 105:2025
+    requirement and not a nonlinear time-history optimum. Returns ``{}`` when no printed range exists for ``n_storeys``.
+    [REF L042 Alhaddad 2020 Table 6; keys alhaddad2020.t6.r5..r8 (drift) and r11..r14 (period)]"""
+    rows = {35: (5, 11), 30: (6, 12), 25: (7, 13), 20: (8, 14)}
+    if n_storeys not in rows:
+        return {}
+    out = {"basis": "SECONDARY_REVIEW_SUMMARY L042 Table 6 ref. [14], %d storeys" % n_storeys}
+    for name, r in zip(("drift", "fundamental_period"), rows[n_storeys]):
+        lo, hi = _v.value(f"alhaddad2020.t6.r{r}.x1_over_H.lo"), _v.value(f"alhaddad2020.t6.r{r}.x1_over_H.hi")
+        out[name] = dict(range=(lo, hi), inside=lo <= eta <= hi)
+    return out
+
+
 def outrigger_level_summary(connectivity: dict) -> dict:
     """Outrigger geometry read only from the supplied ``OpenSees_Element_Connectivity.json`` (no storey number is fixed in code).
 
@@ -116,6 +133,7 @@ def outrigger_level_summary(connectivity: dict) -> dict:
     [REF Malik 2023 via placement_check; docs/source/components/sections/brace_lot_plan.py.md]"""
     roles = classify_brace_roles(connectivity)
     height = max(n["coordinates_m"][2] for n in connectivity["node_map"])
+    n_storeys = max(e["storey_number"] for e in connectivity["elements"] if "storey_number" in e)
     levels = {}
     for obj, r in roles.items():
         lv = levels.setdefault(r["storey"], dict(storey=r["storey"], z_mid_m_values=[], roles={"CO": 0, "BT": 0, "CT": 0}))
@@ -129,8 +147,9 @@ def outrigger_level_summary(connectivity: dict) -> dict:
     outrigger = []
     for lv in out:
         if lv["roles"]["CO"]:
-            outrigger.append(dict(lv, placement=placement_check(z_mid_m=lv["z_mid_m"], height_m=height)))
-    return dict(height_m=height, braced_levels=out, outrigger_levels=outrigger,
+            outrigger.append(dict(lv, placement=placement_check(z_mid_m=lv["z_mid_m"], height_m=height),
+                                  published_ranges=published_range_check(eta=lv["eta"], n_storeys=n_storeys)))
+    return dict(height_m=height, n_storeys=n_storeys, braced_levels=out, outrigger_levels=outrigger,
                 source_edb=connectivity.get("source_edb"))
 
 

@@ -25,6 +25,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [elastic_conversion_settings.py](elastic_conversion_settings.py)
 - [eq_pdelta_initial_tangent.py](eq_pdelta_initial_tangent.py)
 - [id_audit.py](id_audit.py)
+- [input_identity.py](input_identity.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)

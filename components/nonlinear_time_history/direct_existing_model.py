@@ -233,6 +233,14 @@ def preflight_existing_model(config):
     actual_sha=source_sha256(config_path)
     if data.get("config_sha256")!=actual_sha:
         raise ValueError("Model data/config SHA mismatch; refresh export rather than using stale section properties")
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    try:
+        _topology=source/"OpenSees_Element_Connectivity.json"
+        _edb=json.loads(_topology.read_text(encoding="utf-8-sig")).get("source_edb") if _topology.is_file() else None
+    except (OSError,ValueError):
+        _edb=None
+    identity=verify_expected_outrigger_storeys(input_identity(data,source_edb=_edb),config.get("expected_outrigger_storeys"))
+    print("[INPUT IDENTITY] "+identity["label"]+" | cap truss storey "+str(identity["cap_truss_storeys"])+" | model folder "+str(source)+" | source EDB "+str(_edb),flush=True)
     original={str(key) for key in data.get("supports",{})}
     from components.model.support_case_contract import PROJECT_PRIMARY_32
     if not {str(tag) for tag in PROJECT_PRIMARY_32}.issubset(original):
@@ -279,6 +287,7 @@ def preflight_existing_model(config):
         status="LOCAL_SOURCE_CHECK_ONLY_NOT_SOLVER_RUN",
         checked_at=datetime.datetime.now().astimezone().isoformat(),
         model_files_sha256=fingerprints,
+        input_identity=identity,
         etabs_import_completion=completion,
         motion_sha256_A=source_sha256(motions[0]),
         motion_sha256_B=source_sha256(motions[1]),
@@ -1004,6 +1013,8 @@ def main(argv=None):
     p.add_argument("--component-history", choices=("representative", "all", "off"),
                    default="representative",
                    help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
+    p.add_argument("--expect-outrigger-storey",nargs="+",type=int,default=None,metavar="N",
+                   help="Declare the outrigger storey(s) you intend to run; the run refuses a model folder whose braces sit elsewhere")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -1020,6 +1031,8 @@ def main(argv=None):
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
+    if opts.expect_outrigger_storey is not None:
+        config["expected_outrigger_storeys"] = opts.expect_outrigger_storey
     config["component_history"] = opts.component_history
     config.update(material_basis=opts.material_basis,
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",

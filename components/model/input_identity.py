@@ -1,0 +1,52 @@
+"""Input identity of an exported model: which outrigger storey is really in the data a run reads.
+
+Purpose: keep the input -> process -> output cycle honest. A run must state, from the geometry it actually loaded, which storey
+carries the outrigger (conventional-outrigger CO and belt BT braces) and which carries the cap truss (CT), and must refuse to run
+when the analyst declared a different storey. The storey is never fixed in code: it is derived from node elevations and brace roles.
+Units: metres. No solver call, no file written here.
+[REF docs/source/components/model/input_identity.py.md; roles per components/sections/brace_lot_plan.py]
+"""
+from bisect import bisect_right
+
+
+def _levels(model_data: dict) -> list:
+    """Storey elevations from the column end nodes (wall-mesh joints at mid-storey must not count as storeys)."""
+    nodes = model_data["nodes"]
+    zs = {round(float(nodes[str(t)][2]), 3) for f in model_data["frames"] if f.get("category") == "COLUMN" for t in f["nodes"]}
+    return sorted(zs or {round(float(xyz[2]), 3) for xyz in nodes.values()})
+
+
+def input_identity(model_data: dict, *, source_edb: str | None = None) -> dict:
+    """Outrigger identity read from ``OpenSees_Complete_Model_Data_V118.json`` content (``nodes``, ``frames``, ``shells``)."""
+    from components.sections.brace_lot_plan import classify_model_brace_roles
+    if not isinstance(model_data.get("nodes"), dict) or not model_data.get("frames"):
+        return dict(label="OUTRIGGER_STOREY_UNKNOWN_MODEL_DATA_HAS_NO_GEOMETRY", n_storeys=None, height_m=None, braced_levels=[],
+                    outrigger_storeys=[], cap_truss_storeys=[], source_edb=source_edb)
+    levels = _levels(model_data)
+    height = levels[-1] - levels[0]
+    roles = classify_model_brace_roles(model_data)
+    by_storey = {}
+    for obj, r in roles.items():
+        storey = max(1, bisect_right(levels, r["z_mid_m"]) )
+        lv = by_storey.setdefault(storey, dict(storey=storey, z_mid_m=r["z_mid_m"], eta=(r["z_mid_m"] - levels[0]) / height,
+                                               roles={"CO": 0, "BT": 0, "CT": 0}))
+        lv["roles"][r["role"]] += 1
+    braced = [by_storey[k] for k in sorted(by_storey)]
+    outrigger = [lv["storey"] for lv in braced if lv["roles"]["CO"]]
+    cap = [lv["storey"] for lv in braced if lv["roles"]["CT"]]
+    label = ("OUTRIGGER_STOREY_" + "_".join(map(str, outrigger)) if outrigger else "NO_OUTRIGGER_DETECTED") + f"_OF_{len(levels) - 1}"
+    return dict(label=label, n_storeys=len(levels) - 1, height_m=height, braced_levels=braced, outrigger_storeys=outrigger,
+                cap_truss_storeys=cap, source_edb=source_edb)
+
+
+def verify_expected_outrigger_storeys(identity: dict, expected) -> dict:
+    """Raise ValueError when the data carry other outrigger storeys than the analyst declared (``expected``: an int or an iterable)."""
+    if expected is None:
+        return identity
+    want = sorted({int(expected)} if isinstance(expected, (int, str)) else {int(x) for x in expected})
+    have = sorted(identity["outrigger_storeys"])
+    if want != have:
+        raise ValueError(f"Input mismatch: declared outrigger storey(s) {want} but the selected model data carry {have} "
+                         f"({identity['label']}; source EDB: {identity.get('source_edb') or 'not recorded'}). "
+                         "Select the export of the intended ETABS file instead of running a stale one.")
+    return identity
