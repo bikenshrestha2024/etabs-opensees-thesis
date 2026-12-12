@@ -83,3 +83,9 @@ gate remains authoritative.
 ## Dashboard export publication
 
 `publish_readiness_audit` checks that the selected project and model match the saved assessment and creates a fresh `SOURCE_ONLY/READINESS_AUDIT` run under the owning software diagnostics stage. Draft validation and the assessment use a single model-script SHA-256 per refresh. The publisher re-resolves the selection and compares the builder path and fingerprint both before creating the run and after staging the reports. A change to the file at the same path requires a fresh assessment. A missing builder can still be recorded when it was also missing during assessment. The case manifest records the checked fingerprint when available. Both reports are staged before publication to `02_RESULTS`. The JSON is published last. A failed export records `FAILED`. A published run remains `INCOMPLETE` for solver status and `NOT_VERIFIED` for structural acceptance. Direct callers of `export_report` can still write the existing filenames to an explicitly supplied directory. [Output contract](../inputs/output_contract.py.md)
+
+## Sign-off claim quality (2026-12-12)
+
+A workstream is `REVIEWED_SIGNOFF_CLAIM` only when its checks are signed, evidence files were discovered and the reference and reviewer are not placeholders.
+Otherwise it shows `SIGNOFF_CLAIM_PLACEHOLDER_ENTRY` (reference or reviewer of 3 characters or fewer, such as "a") or `SIGNOFF_CLAIM_WITHOUT_EVIDENCE` (signed, zero files found).
+Each group carries a `claim_problem` text. This is a display and audit classification; approval logic and `approved_for_nltha` are unchanged.

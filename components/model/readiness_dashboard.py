@@ -84,6 +84,8 @@ REVIEW_KEYS = {
 }
 
 
+PLACEHOLDER_MAX_LEN = 3
+
 def _sha256(path):
     from components.shared.file_hashing import sha256_file
     return sha256_file(path)
@@ -275,18 +277,29 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
                 })
         keys = REVIEW_KEYS.get(key, ())
         signed = has_signed_reviews(keys)
-        state = ("REVIEWED_SIGNOFF_CLAIM" if signed else
+        meta = (draft.get("review_metadata") if draft else None) or {}
+        placeholder_keys = [k for k in keys if signed and any(
+            len(str(v or "").strip()) <= PLACEHOLDER_MAX_LEN
+            for v in (evidence.get(k), (meta.get(k) or {}).get("reviewer") if isinstance(meta, dict) else ""))]
+        # A claim is only a REVIEWED claim when it is backed by discovered files and real entries, not "a".
+        state = ("SIGNOFF_CLAIM_PLACEHOLDER_ENTRY" if placeholder_keys else
+                 "SIGNOFF_CLAIM_WITHOUT_EVIDENCE" if signed and not found else
+                 "REVIEWED_SIGNOFF_CLAIM" if signed else
                  "EVIDENCE_FOUND_REVIEW_REQUIRED" if found else "MISSING_EVIDENCE")
         report["groups"].append({
             "id": key, "title": label, "description": description,
             "status": state, "evidence": found,
             "required_review_keys": list(keys),
             "review_claim_present": signed,
+            "claim_problem": ("reference or reviewer is a placeholder of 3 characters or fewer: " + ", ".join(placeholder_keys)
+                              if placeholder_keys else "sign-off claimed but no evidence file was discovered for this workstream"
+                              if signed and not found else ""),
             "next_action": ("Review and record independent test/source evidence in the model-bound form"
                             if found else "Generate and inspect source/model-specific evidence")
         })
     report["counts"] = {state: sum(g["status"] == state for g in report["groups"])
-                        for state in ("REVIEWED_SIGNOFF_CLAIM", "EVIDENCE_FOUND_REVIEW_REQUIRED", "MISSING_EVIDENCE")}
+                        for state in ("REVIEWED_SIGNOFF_CLAIM", "SIGNOFF_CLAIM_WITHOUT_EVIDENCE", "SIGNOFF_CLAIM_PLACEHOLDER_ENTRY",
+                                      "EVIDENCE_FOUND_REVIEW_REQUIRED", "MISSING_EVIDENCE")}
     return report
 
 
