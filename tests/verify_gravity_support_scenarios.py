@@ -146,7 +146,7 @@ class DualWallGravityTests(unittest.TestCase):
         # The comparison guard is useful only if newly executed solver
         # results actually emit a model-file fingerprint.
         gui=(Path(__file__).resolve().parents[1] /
-             "components/gravity/gui_and_reports.py").read_text(encoding="utf8")
+             "components/gravity/runner_source.py").read_text(encoding="utf8")
         self.assertIn("import hashlib", gui)
         self.assertIn(
             "hashlib.sha256(MODEL_SCRIPT.read_bytes()).hexdigest()", gui)

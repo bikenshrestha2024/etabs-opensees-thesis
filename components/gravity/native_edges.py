@@ -498,7 +498,7 @@ def launch(argv=None):
     [REF docs/programs/10_GRAVITY.md]
     """
     import os
-    from components.gravity.gui_and_reports import _runner_source
+    from components.gravity.runner_source import runner_source as _runner_source
     from components.gravity.reaction_case_registry import register_case
 
     parser = argparse.ArgumentParser(description=launch.__doc__.splitlines()[0])
