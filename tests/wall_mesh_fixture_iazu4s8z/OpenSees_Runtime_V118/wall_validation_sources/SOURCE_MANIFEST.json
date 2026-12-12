@@ -1,0 +1,35 @@
+[
+  {
+    "file": "RCshearwall.py",
+    "sha256": "f7c6e816eaa06237d1f43dbc5141eceedfdf1aa6d5bd5388adfd0e28dc6e7024",
+    "source": "https://github.com/zhuminjie/OpenSeesPyDoc/blob/master/pyExamples/RCshearwall.py",
+    "retrieved": "2026-10-26",
+    "attribution": "Lu et al. 2015; Python conversion Anurag Upadhyay; retained source comments",
+    "scope": "Official specimen source/data; not project properties",
+    "upstream_revision": "ce0d8f1ded3c722119c44d5b3a2073c9dce47828",
+    "upstream_sha256": "1b6fbe692a8ba54625a91df200d9e051aa40f67baa4c604d0536f3487932912e",
+    "checkout_lf_sha256": "5e8eb65365746916f9efd29d0a858545be118ac6dd4b19305016777f8dd21fda"
+  },
+  {
+    "file": "RCshearwall_Load_input.txt",
+    "sha256": "d0ad0b2a86eb9a5fdcdaf5529f0c9882c0eee89a6ebc8441ec376c8ece69566e",
+    "source": "https://github.com/zhuminjie/OpenSeesPyDoc/blob/master/pyExamples/RCshearwall_Load_input.txt",
+    "retrieved": "2026-10-26",
+    "attribution": "Lu et al. 2015; Python conversion Anurag Upadhyay; retained source comments",
+    "scope": "Official specimen source/data; not project properties",
+    "upstream_revision": "ce0d8f1ded3c722119c44d5b3a2073c9dce47828",
+    "upstream_sha256": "833969e8bbf56f1ae1c75de5ee5bd4140a78b229929f9c5c768735940ef05a55",
+    "checkout_lf_sha256": "83dba0da3943b862c4f76147d86b3d8cb8492be1f806972753aaa12f132e9394"
+  },
+  {
+    "file": "RCshearwall_TestOutput.txt",
+    "sha256": "77fd5d10030af1318892800fb613c5cbca12805c2c754f7140d5ecbbccca9a20",
+    "source": "https://github.com/zhuminjie/OpenSeesPyDoc/blob/master/pyExamples/RCshearwall_TestOutput.txt",
+    "retrieved": "2026-10-26",
+    "attribution": "Lu et al. 2015; Python conversion Anurag Upadhyay; retained source comments",
+    "scope": "Official specimen source/data; not project properties",
+    "upstream_revision": "ce0d8f1ded3c722119c44d5b3a2073c9dce47828",
+    "upstream_sha256": "22216c3d556d4ac5d89ad7a59297c81a1d85adf2fdeca124212577387dcca580",
+    "checkout_lf_sha256": "b6aa3fe79f2706af249df8c3b6061fe03529bcab675519d3d9112831b667d250"
+  }
+]

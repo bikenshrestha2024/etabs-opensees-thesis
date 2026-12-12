@@ -1,0 +1,19 @@
+{
+  "schema": "beam-self-weight-end-offset-v1",
+  "policy": "GROSS_SECTION_LENGTH",
+  "etabs_clear_weight_confirmed": false,
+  "status": "AUDIT_ONLY_GROSS_WEIGHT_APPLIED",
+  "beam_count": 0,
+  "gross_beam_weight_kN": 0,
+  "selected_beam_weight_kN": 0,
+  "potential_offset_reduction_kN": 0,
+  "unresolved_offset_count": 0,
+  "constraints": [
+    "Only source BEAM self-weight is shortened; columns/walls/slabs/SHS braces retain source weight",
+    "Original frame stiffness and non-self-weight frame loads are unchanged",
+    "Avoid double subtraction: do not combine with VERIFIED_SINGLE_OWNER volume correction",
+    "Rounding and physical insertion-point geometry may still affect local reaction distribution",
+    "Seismic mass uses the same assembled corrected source gravity vectors"
+  ],
+  "rows": []
+}

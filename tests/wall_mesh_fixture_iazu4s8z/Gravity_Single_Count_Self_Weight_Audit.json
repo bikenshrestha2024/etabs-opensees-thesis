@@ -1,0 +1,24 @@
+{
+  "schema": "gravity-single-count-v1",
+  "status": "SELF_WEIGHT_PATTERN_ACCOUNTING_PASS_NOT_JOINT_SOLID_VALIDATED",
+  "etabs_pattern_rows": [
+    {
+      "pattern": "Self Weight",
+      "etabs_self_weight_multiplier": 1.0,
+      "configured_gravity_factor": 1.0,
+      "seismic_mass_factor": 1.0,
+      "configured_weight_coefficient": 1.0,
+      "mass_weight_coefficient": 1.0,
+      "factor_status": "EXPLICIT_FACTORS_VERIFIED"
+    }
+  ],
+  "full_DL_LL_physical_self_weight_coefficient": 1.0,
+  "configured_gravity_self_weight_coefficient": 1.0,
+  "seismic_mass_self_weight_coefficient": 1.0,
+  "physical_weight_rule": "gamma_kN_m3 * physical_member_volume_m3; load pattern multiplier allocates this single weight, not a second weight",
+  "beam_weight_policy": "GROSS_SECTION_LENGTH",
+  "joint_volume_policy": "AUDIT_ONLY",
+  "geometric_joint_solid_ownership": "NOT_ESTABLISHED_BY_THIS_AUDIT",
+  "independent_etabs_material_list": "REQUIRED_FOR_FULL_WEIGHT_VALIDATION",
+  "warning": "Pattern allocation tests prevent adding the same full member weight in two load patterns. They do not by themselves detect intersections of beam, column, slab and wall solids. Rigid offsets are stiffness kinematics, not proof of a geometric mass deduction."
+}

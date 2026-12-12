@@ -1,0 +1,11 @@
+{
+  "status": "DEFERRED_FORMULA_WORKBOOK_NOT_A_MODEL_FAILURE",
+  "reason": "Expensive openpyxl mesh-cell/node formula expansion deliberately separated from mandatory analysis assembly.",
+  "original_xlsx_archived_at": null,
+  "source_model_config_sha256": "355d8dc8e6ca2248354f214049930f3f5519a86f13219eb51de966213e863616",
+  "gravity_total_kN": 722.7945167999992,
+  "storey_rows": 2,
+  "detail_rows": 13,
+  "generation_command": "python -m components.gravity.storey_loads --workbook \"/home/user/etabs-opensees-thesis/tests/wall_mesh_fixture_iazu4s8z\"",
+  "csv_json_ledger_verified": true
+}

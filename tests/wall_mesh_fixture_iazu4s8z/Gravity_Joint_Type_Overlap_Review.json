@@ -1,0 +1,88 @@
+{
+  "schema": "joint-overlap-types-review-v1",
+  "actual_ledger_policy": "AUDIT_ONLY",
+  "geometric_source_verified": false,
+  "actual_ledger_global_overlap_kN": 31.097042550000022,
+  "actual_group_totals": {
+    "COLUMN": {
+      "items": 1,
+      "gross_kN": 34.18987679999999,
+      "removed_kN": 0.0,
+      "net_kN": 34.18987679999999
+    },
+    "FLOOR": {
+      "items": 36,
+      "gross_kN": 89.97336000000021,
+      "removed_kN": 5.454634950000016,
+      "net_kN": 84.5187250500002
+    },
+    "SHEAR WALL": {
+      "items": 18,
+      "gross_kN": 569.8312800023992,
+      "removed_kN": 25.642407600000006,
+      "net_kN": 544.1888724023992
+    }
+  },
+  "owner_relationship_overlap_kN": {
+    "FLOOR_OVERLAPS_COLUMN": 0.16870005000000085,
+    "FLOOR_OVERLAPS_SHEAR WALL": 5.285934900000015,
+    "SHEAR WALL_OVERLAPS_COLUMN": 17.094938400000004,
+    "SHEAR WALL_OVERLAPS_SHEAR WALL": 8.547469199999998
+  },
+  "all_source_solid_count": 55,
+  "hypothesis": {
+    "candidate_points_per_level": 32,
+    "opening_corner_exclusions": 8,
+    "central_wall_exclusions": 2,
+    "outer_core_exclusions": 4,
+    "separately_claimed_wall_joint_count": 14,
+    "column_joint_width_m": 1.1,
+    "column_joint_depth_m": 1.1,
+    "wall_joint_width_m": 0.6,
+    "wall_joint_depth_m": 0.6,
+    "vertical_joint_depth_m": 0.8,
+    "repeated_levels": 25,
+    "unit_weight_kN_m3": 25.0
+  },
+  "arithmetic_check": {
+    "subtraction_result_32_minus_8_minus_2_minus_4": 18,
+    "separately_claimed_wall_joints": 14,
+    "assumed_column_joint_kN_each": 24.200000000000006,
+    "assumed_wall_joint_kN_each": 7.199999999999999
+  },
+  "alternative_joint_estimates": [
+    {
+      "label": "User arithmetic: 18 candidate column plus 14 wall",
+      "column_count_per_level": 18,
+      "wall_count_per_level": 14,
+      "assumed_overlap_weight_kN": 13410.000000000002,
+      "caveat": "Counts may not be disjoint or correspond to actual modeled junctions"
+    },
+    {
+      "label": "Alternative partition: 14 column plus 18 wall",
+      "column_count_per_level": 14,
+      "wall_count_per_level": 18,
+      "assumed_overlap_weight_kN": 11710.000000000002,
+      "caveat": "Sensitivity only; not a physical union or an ETABS weight rule"
+    },
+    {
+      "label": "14 wall joints only",
+      "column_count_per_level": 0,
+      "wall_count_per_level": 14,
+      "assumed_overlap_weight_kN": 2519.9999999999995,
+      "caveat": "User's second equation, without any column joints"
+    }
+  ],
+  "optional_comparison": {
+    "beam_offset_candidate_kN": 0.0
+  },
+  "recommendation": "Do not deduct hypotheses from gravity: actual intersection union from validated source solids is needed. Beam end-offset candidate and joint union corrections MUST NOT be added.",
+  "interpretation": "AUDIT ONLY, not an ETABS mass/weight convention match",
+  "limitations": [
+    "Only supported axis-aligned centered boxes are represented; object insertion, eccentricity, rotations and irregular solids may invalidate physical union.",
+    "A floor node or an opening-edge node is not itself a weight volume; classify modeled solids rather than point names.",
+    "Physical slab-beam-column-wall overlaps and ETABS frame self-weight options are distinct source-model accounting questions.",
+    "All 25 floors may have different member dimensions. Constant junction counts/depths are hypotheses, not deductions.",
+    "Changing foundation support count cannot change the independently applied physical building gravity."
+  ]
+}

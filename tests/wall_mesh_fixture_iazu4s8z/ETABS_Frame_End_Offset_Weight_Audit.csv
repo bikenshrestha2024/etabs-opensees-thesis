@@ -1,0 +1,2 @@
+﻿etabs_object,category,full_length_m,reported_end_i_m,reported_end_j_m,rigid_zone_factor,auto_offset,reported_clear_length_m,potential_end_zone_weight_kN,status,note
+C1,COLUMN,3.8,,,,,,,MISSING_ETABS_OFFSET_EVIDENCE,Never infer ETABS Auto self-weight from rigid zone factor

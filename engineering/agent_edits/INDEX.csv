@@ -673,3 +673,4 @@ Date,Editor,Model,Title,Path
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Per-step solver cost profile,engineering/agent_edits/20261211_solver_cost_profile.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: FVD device display and consistency check in the OpenSees Studio viewport,engineering/agent_edits/20261211_studio_fvd_display_and_check.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: NLTHA workflow hub and interlinks,engineering/agent_edits/20261211_workflow_hub.md
+2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: isolated wall-panel coupon (docs and evidence only),engineering/agent_edits/20261212_isolated_panel_coupon.md

@@ -1,0 +1,85 @@
+# STOP — MANDATORY READ-FIRST PROJECT CONTRACT (2026-11-22)
+
+> **2026-11-22 SOURCE CONVERSION ACCEPTANCE:** Before claiming ETABS → OpenSees structural equivalence, read [the current converter acceptance audit](REVIEW_MAIN/02_MODEL/20261122_NATIVE_ETABS_OPENSEES_CONVERSION_AUDIT.md) and [source-point identity guide](docs/source/components/model/source_node_identity.py.md). The mesher now fails closed if two distinct ETABS source node tags occupy the same rounded XYZ: a source joint cannot be chosen by arbitrary dict overwriting. This is a source safety correction, **not** proof that the 768.045-kN 32-support joint reaction mismatch is resolved. Keep 44 shear-wall mesh points connected to the 32 physical foundation support system and full 1D+1L gravity separate from NBC Table 5-1 seismic weight.
+
+
+> **CRITICAL 768 kN REBUILD FOLLOW-UP (2026-11-22):** The *best source-provenance-checked regular gravity run* is the ETABS-elastic conversion with max 768.045 kN and sum absolute 10072.106 kN at 32 real supports, **not** the gross-shell 3041.266 kN model. [Read the verified rebuilt-conversion residual audit](docs/validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md) before gravity conversion, stiffness or reaction edits. A newer uploaded MESH_04 metadata export records **1200 nonzero ETABS rigid-end-zone source assignments** across 750 beams/450 columns; the reviewed `20261121_native_gravity_uls.json` omits `end_offsets_m`, and current shear-flexible+offset combinations remain unqualified. Do not assert that all 1200 pertain to the archived 768-kN solved EDB without matching fingerprints. New `native_end_offset_coverage` reports missing inputs; static audit ≠ numerical correction. Retain 32 physical supports and 44 shear-wall mesh points.
+
+
+**Before performing ANY edit, source review, refactor, file move, commit, physical-model diagnosis or documentation rewrite**, read **this root file**, [the authoritative physical-model contract](engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md), and [the full preflight skill](.agents/skills/etabs-opensees-read-first/SKILL.md). The detailed skill contains the complete engineering agent prompt and a required acknowledgement template. Do not begin edits if these files were not actually read.
+
+Before editing or resuming work, follow the [shared handoff protocol](engineering/agent_edits/HANDOFF.md) and check the current revision and open work.
+
+**User-confirmed facts (not negotiable by stale archived prose):** **32 real physical foundation support joints**; **44 additional shear-wall *mesh* points** (76 mapped IDs, **not** 76 foundations). Mesh joints must keep verified connectivity/edge-constraint force paths; do not arbitrarily ground-fix or disconnect them. **Full gravity ETABS/OpenSees comparison = 100% DL + 100% LL (`GRAVITY_1.0D_1.0L`)**. **Seismic weight is a different purpose:** **NBC 105:2025 §5.2 Table 5-1**; currently classified source patterns use dead 1.0, storage LL 0.6 where applicable, other LL 0.3, roof LL 0.0 where applicable. Never apply reduced seismic live fractions to the full gravity benchmark. Source case/EDB/workbook hashes and independent native checks are mandatory for physical equivalence.
+
+**Reaction residuals refer to different saved stiffness runs:** 3,041.266 kN maximum on `LEGACY_GROSS_SHELL`; 768.045 kN on a separately rebuilt ETABS-elastic case. Both balance global FZ and **neither** is pointwise accepted. Preserve the two X-direction 12 m shear walls with openings and current model-aligned NBC workbook; do not substitute older X-wall geometry. Agent must announce project preflight before changing source code. Static file links or a checked PR box cannot prove it actually read them.
+
+---
+
+# AGENTS.md — Nonlinear ETABS-to-OpenSeesPy thesis coding contract
+
+## Export-case folder organization (2026-11-14)
+
+Always use the selected ETABS export case as the owning root; preserve `01_ETABS_EXPORT`, `02_GRAVITY`, `03_ESM`, `04_MODAL`, `05_MRSM`, `06_LINEAR_TIME_HISTORY` and `07_NONLINEAR_TIME_HISTORY`. Follow [the canonical folder/migration review](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261114_CANONICAL_STAGE_FOLDER_AND_MIGRATION_AUDIT.md). Do not move source EDB/XLSX or live legacy files to make the directory look tidy: maintain a SHA-verified categorized mirror, audit consumer paths and migrate writer plus every reader atomically only after tests. Never commit real local case folder audits (contain absolute paths/project names) or confidential model evidence. Keep `.processing.json` sidecars out of categorized source mirrors. A folder index is a navigation artifact, not an engineering acceptance gate.
+
+## Environment
+Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
+
+## Primary seismic code and exceptional supplementary sources (user design-basis decision, 2026-11-13)
+
+All seismic loads/combinations, seismic mass, ESM, MRSM, linear time history, nonlinear time history and acceptance checks **must be sourced to NBC 105:2025**. Do not silently import IS 16700 analysis rules. **Two project-adopted IS 16700:2023 values only:** the **COMPULSORY** EQ P-Delta initial cases `1.2 DL+0.5 IL±1.5 EL/WL` from §7.2(d), and the **REQUIRED** conventional RC slab flexural `0.25 Ig` strength / `0.35 Ig` serviceability from Table 5 (not wall or beam/column stiffness). IS may be cited for further checks where NBC is silent, strictly as `SUPPLEMENTARY_NOT_NBC`; the official 2025 BIS amendment still requires reconciliation. Read [the mandatory code-purpose matrix](KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md) before edits to any analysis method or load generator. **NBC 105:2025 §§8.1.1.3 / 9.3.1.3 require P-Delta**, with §8.1.1.2 / §9.3.1.2 requiring §5.2 gravity. Compute static initial EQ EL from NBC seismic coefficient; solve **IS 16700:2023 §7.2(d) signed X±/Y± initial cases** before P-Delta-enabled TH. The P-Delta-disabled zero-initial history is **diagnostic-only and not NBC compliant**. Do not carry held static seismic EL into a full dynamic earthquake without verified no-double-counting/state-transfer evidence. See [mandatory P-Delta review](REVIEW_MAIN/00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md). IS initial cases never replace NBC §3.6 load combinations, §5.2 seismic mass/gravity or time-history motion/spectrum requirements.
+
+## Physical correctness
+Model: nonlinear RCC beams, columns and RC core walls with openings, ordinary steel braces, possible BRBs and fluid viscous dampers, seven M0–M6 outrigger configurations, bidirectional motions and ULS/SLS.
+Do not invent project reinforcement, axial load, cylinder strengths, damper parameters, seismic record pairing or material-test figures.
+Record adopted kN–m–s model units, stress kN/m² and SI time step; 1 MPa = 1000 kN/m² only once. FVD Cd has fractional-exponent dimensions, not universally kN*s/m.
+Distinguish nominal, experiment-reproduced and transferred values. Do not relabel smoke tests as calibration or short trials as completed NLTHA.
+
+## Edit requirements
+Read docs/00_RESEARCH_REFERENCES.md, docs/00_THESIS_ACCEPTANCE_GATES.md and the individual docs/source guide. Cross-check imports and runtime-generated path references before moving files.
+Make the smallest reversible physical-code edit. Include a failing deterministic test, then report executed test evidence and known missing native checks. Never claim unseen tests passed.
+Write module/function documentation on units, source DOI/paper section, assumptions, side effects, inputs and outputs only where the source actually supports them.
+Catch native solver failure at case boundary, keep original traceback/failed time/stage, identify post-failure contaminated data and use a fresh domain for retries.
+Keep ETABS source read-only; write analysis to isolated output folders. Never use stale preserved V156 runtime as if it were matching active V170 code.
+Ensure GUI remains responsive and native modal analysis is cancellable at process level, not just Python flag.
+
+## Priority
+P0 resolve X-only wall step failure; verify core region reinforcement/confinement, wall openings, trace, FVD/BRB qualification, and case statuses.
+P1 update source geometry/section/mass mapping, tests for dt, drift/torsion, energy and full-record outputs.
+P2 clean package archive, replace silent exceptions, split oversized UI components, preserve historical results as immutable evidence.
+
+## References
+Use source IDs R01–R13 in docs/00_RESEARCH_REFERENCES.md and include original DOI/source in documentation. Do not cite a 2026 paper as if it was already calibrated in an older release.
+
+## NBC 105:2025 research implementation contract (2026-11)
+
+Before changing seismic analysis code read docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md and the official NBC 105:2025 document (DUDBC). Main governing clauses are 9.3.1 (nonlinear 3D, gravity, P-Delta, torsion and hysteresis), 9.3.2 (motion pairs, C(T)/Omega_u target, lower of two component factors, 0.33–3, XY/YX swap, integration dt bound) and 9.3.3 (response evaluation), with interstory limits in 5.5.3. Clause 9.3.3.1 erroneously cites 5.6, which is accidental eccentricity. The published 9.3.3 response-aggregation text does not specify EXACTLY seven records: require documented professional code interpretation instead of assuming a rule.
+
+Use components/nonlinear_time_history/nbc105_2025_audit.py and components/response_spectrum/nbc_pair_spectrum_audit.py for shared conditions; do not hard-code different limits in a launcher/GUI. Existing candidate_scale_factor calculates a mean spectral-ordinate scaling estimate; this is a diagnostic, not proof of compliant spectral matching. Never auto-approve an FVD, wall specimen or project rebar from a literature card. Preserve source hashes and native failed states, and run GitHub Actions on every relevant code change.
+
+## Soil C primary NLTHA data invariants (2026-11-04)
+
+The study has exactly 8 matched Soil-C horizontal earthquake pairs: 6 research-classified near-field (Gorkha, Landers, Northridge, Kobe, Kocaeli, Chi-Chi) and 2 far-field (Hector Mine, Loma Prieta), all input `Acc(g)`; do not relabel as Soil D. Read the Stage 35 and Stage 36 guides. The matched record's extra spectral multiplier in OpenSees is 1.0; Path acceleration units conversion 9.81. Use original A/B source hashes to select the event, both XY/YX simultaneous orientations and full history. Do not infer original SeismoMatch scale from PGA ratio, use its session logs to review NBC 9.3.2.2. Enforce Gorkha 322.94s vs original 120s provenance and the one-sample Loma Prieta mismatch; no hidden trimming, zero padding, rematching or unlogged corrections. For eight pairs report NBC §9.3.3 average of complete accepted responses; failed/nonconverged data cannot enter accepted comparison. Current modal `T1/Tn90` verification is required; a selected 20th eigenperiod cannot be assumed to be Tn90. Use only correct project ETABS reinforcement, mass and actual core-wall geometry. Do not label elastic-wall exploratory output as full nonlinear wall verification. When changing UniformExcitation recorder logic, preserve BOTH relative and absolute acceleration fields and unit tests. Every new Python module must have an individual `docs/source/.../*.py.md` guide.
+
+
+## RTFC task briefing (new AI changes)
+
+Use [docs/rtfc/README.md](docs/rtfc/README.md) for concise **ROLE → TASK → FORMAT → CONSTRAINTS** prompts. Select a numbered prompt for the exact engineering task instead of pasting the entire repository or unrelated project memories. Preserve the hard invariants in this AGENTS file and the tested NBC/Soil C data rules. No RTFC prompt can waive source-validation or native solver checks.
+
+## Active repository engineering review and naming safety
+
+Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical work order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) before structural physics or repository organization changes. Follow engineering prerequisites from the work order and use the [program index](docs/programs/00_PROGRAM_INDEX.md) for current display numbers. Run `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` before moving modules. Preserve import stability and data provenance. Record actual inspected source lines separately from static AST symbol discovery and base line-by-line review claims on the per-file ledger.
+
+## Mandatory 3D E-SFI wall geometry/physics gate
+
+Review [P0 RCC wall geometry/material source audit](docs/review/01_WALL_GEOMETRY_MATERIALS_FIRST_STEP.md) before changing `assembly.py`, `wall_diagnostics.py`, `wall_topology.py`, `research_building_materials.py` or NLTHA analysis intent. Four-node wall quads must have i→j horizontal fiber width and i→l vertical story height under the current mesh adapter; verify actual mesh, local axes and multiple wall opening positions from ETABS. Experimental PEER/nominal M30 FSAM materials remain diagnostic, not a production representation. Do not bypass the `THESIS_NLTHA` block with an approval boolean; implement and verify project-calibrated wall and frame materials and real source reinforcement first. Source SHA and material/build provenance are essential.
+
+## Per-file semantic review ledger (Codex / ChatGPT)
+
+Before claiming a codebase has been reviewed line-by-line, consult [the frozen Git baseline ledger](docs/review/ledger/README.md) and the [CSV review status for each active Python file](docs/review/ledger/REVIEW_LEDGER_BASELINE_20261104.csv). Mark only **actual inspected lines/functions** as reviewed; every other file remains `NOT_REVIEWED`. Automated AST inventories and passing tests do not qualify as semantic inspection. Preserve dated immutable review snapshots across releases; `python tools/validate_review_ledger.py` confirms the baseline Git blob inventory. PR #5 was merged on 2026-11-04 (merge commit 9f72cd54199dbcf3724b095d7f3bc2bbd29a82f9); do not duplicate its full-record comparison fixes. Read docs/review/ledger/CURRENT_HEAD_CHECKPOINT_20261104.md for the latest checkpoint. The baseline CSV is frozen at an older SHA, not a current-head review.
+
+## New destination-repository governance (2026-11-10)
+For the independent `etabs-opensees-thesis` repository, also follow [canonical cross-agent rules](engineering/rules/CORE_RULES.md), [engineering validation gates](engineering/rules/ENGINEERING_GATES.md), [module dependency boundaries](engineering/rules/MODULE_BOUNDARIES.md), [scientific provenance](engineering/rules/PROVENANCE.md), and [AI attribution](engineering/rules/AI_ATTRIBUTION.md). These supplement, and do not replace, the existing contract above, the `.agents` Codex skill, or the `.claude` Claude Code skill. Start from [beginner task navigation](engineering/README_START_HERE.md) and [canonical module registry](engineering/registry/CANONICAL_MODULES.csv). Before any new file or commit, search for existing functionality and check open pull requests. The OpenSees-independent solver is a migration goal, not a completed implementation.
+
+## Literature-based values and NLTHA (2026-12-02)
+For any nonlinear-model value taken from a paper or standard, and for any NLTHA run, follow [the canonical literature-values rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md): values come from `components/sections/verified_source_values.py`, one source per component (`source_purity.py`, `--require-single-source`), conflicts between papers are recorded as `DIFFERS_DOCUMENTED` and never silently resolved, papers are marked read only when actually read, and NLTHA uses only the registered SHA256-matched A/B record pair.

@@ -1,0 +1,3 @@
+﻿storey,elevation_m,beam_self_weight_kN,column_self_weight_kN,brace_self_weight_kN,shear_wall_self_weight_kN,slab_self_weight_kN,other_self_weight_kN,floor_finish_kN,partition_kN,other_dead_kN,live_kN,storage_live_kN,roof_live_kN,unclassified_kN,dead_total_kN,live_total_kN,unfactored_total_kN,applied_dead_kN,applied_live_kN,applied_unclassified_kN,applied_total_kN
+BASE,0.0,0.0,17.094938399999997,0.0,239.92896000599814,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,257.0238984059981,0.0,257.0238984059981,257.0238984059981,0.0,0.0,257.0238984059981
+Storey 1,3.8,0.0,17.094938399999997,0.0,329.9023199940016,89.9733600000001,0.0,0.0,0.0,0.0,95.99999999999987,0.0,0.0,0.0,436.9706183940006,95.99999999999987,532.9706183940004,436.9706183940006,28.79999999999997,0.0,465.7706183940005

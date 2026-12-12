@@ -1,0 +1,11 @@
+{
+  "artifact": "Gravity_Storey_Load_Breakdown_V131.csv",
+  "elapsed_seconds": 0.004614946999993208,
+  "error": null,
+  "finished_at": "2026-12-12T07:44:50.402+05:45",
+  "size_bytes": 780,
+  "stage": "Storey gravity load classification and workbook",
+  "started_at": "2026-12-12T07:44:50.397+05:45",
+  "status": "completed",
+  "time_scope": "Entire named processing stage, not individual file-write latency"
+}
