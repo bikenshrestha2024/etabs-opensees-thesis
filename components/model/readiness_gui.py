@@ -10,7 +10,8 @@ def _is_reviewed_evidence_reference(value):
     This syntactic guard cannot independently authenticate a human review,
     experiment or nonlinear source material calibration.
     """
-    if not isinstance(value,str) or not value.strip():
+    from components.model.readiness import is_short_review_placeholder
+    if not isinstance(value,str) or not value.strip() or is_short_review_placeholder(value):
         return False
     normalized=value.strip().casefold()
     return not normalized.startswith((
@@ -29,6 +30,7 @@ def review_metadata_problems(checks, evidence, reviewers, review_dates):
     This is a UI documentation gate, not independent source certification.
     """
     from datetime import date
+    from components.model.readiness import is_short_review_placeholder
     issues=[]
     for key,flag in checks.items():
         if not flag:
@@ -37,7 +39,7 @@ def review_metadata_problems(checks, evidence, reviewers, review_dates):
             issues.append(key+': reviewer-cited evidence reference is required')
         who=str(reviewers.get(key,'')).strip()
         when=str(review_dates.get(key,'')).strip()
-        if not who:
+        if not who or is_short_review_placeholder(who):
             issues.append(key+': named reviewer is required')
         try:
             if not when or date.fromisoformat(when).isoformat()!=when:

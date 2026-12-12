@@ -41,8 +41,6 @@ import time
 import traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 from OpenSees_Runtime_Utilities_V117 import add_path_excitation, excel_cell
 from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MAX_LINEAR_DAMPING_RATIO
 
@@ -509,6 +507,9 @@ def _run_analysis(config):
                 # being applied twice. See REVIEW_MAIN/00_MODEL/
                 # 20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md.
                 ops.loadConst("-time", 0.0)
+                from components.model.analysis_basis import history_initial_state_evidence
+                initial_state = history_initial_state_evidence(_model_scope, linear=False)
+                print("[HISTORY INITIAL STATE] " + json.dumps(initial_state), flush=True)
                 if first_step_diagnostic:
                     write_focus("GRAVITY_FROZEN")
                 periods = (float(config["damping_period_1_s"]), float(config["damping_period_2_s"]))
@@ -744,6 +745,7 @@ def _run_analysis(config):
                     "scale_factor": motion["scale"], "acceleration_units": motion["units"], "record_dt_min_s": dt_record,
                     "analysis_dt_max_s": dt, "duration_s": duration, "requested_steps": nsteps,
                     "history_completion_gate": history_gate,
+                    "initial_state_evidence": initial_state,
                     "peak_roof_UX_m": max(abs(r[f"{stories[-1]['story_name']}_UX_m"]) for r in lines),
                     "peak_roof_UY_m": max(abs(r[f"{stories[-1]['story_name']}_UY_m"]) for r in lines),
                     "minimum_roof_UX_m": min(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
@@ -959,6 +961,9 @@ def _run_analysis(config):
 class NonlinearTimeHistoryGUI:
     """Provide the Tk window that configures and launches nonlinear time-history runs. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("OpenSeesPy — Nonlinear Time History | NBC 105:2025")
         self.win.geometry("1120x880"); self.win.minsize(900, 700)

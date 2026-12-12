@@ -21,8 +21,6 @@ def _runtime_repo_root():
     naming the facade. Their _component_source points to the real module.
     """
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 
 
 def _runner_source(model, output, nmodes, solver, period_inputs, mode_x, mode_y, limit_state='ULS', support_case='PHYSICAL_32', mass_policy='SOURCE_DISTRIBUTED'):
@@ -457,6 +455,9 @@ class ModalAuditGUI:
     coverage; native ETABS/OpenSees equivalence and code acceptance stay NOT_VERIFIED.
     """
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self._owns_root = parent is None
         self.root = tk.Toplevel(parent) if parent is not None else tk.Tk()
         self.root.title("NBC 105:2025 — OpenSees Modal Audit")

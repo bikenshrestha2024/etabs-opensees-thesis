@@ -121,6 +121,38 @@ def validate_initial_pdelta_results(results, lateral_actions=("EL",), directions
     return {"required_cases": required, "completed_cases": len(required)}
 
 
+def history_initial_state_evidence(model_scope, *, linear):
+    """Describe the builder state frozen before UniformExcitation.
+
+    [REF NBC 105:2025 §§8.1.1.2–3 and 9.3.1.2–3; IS 16700:2023 §7.2(d)]
+    Called after verifying the builder's seismic gravity report and freezing the
+    domain. The signed IS outputs only describe independent static analyses.
+    """
+    report = model_scope["MODEL_REPORT"]
+    signed = model_scope.get("IS16700_INITIAL_PDELTA_RESULTS")
+    evidence = {
+        "gravity_state": "NBC_5_2_PRELOAD_FROZEN_AT_T0",
+        "applied_vertical_load_kN": report.get("applied_vertical_load_kN"),
+        "model_config_sha256": report.get("model_config_sha256"),
+        "signed_pdelta_state_transfer": "UNVERIFIED",
+    }
+    try:
+        details = validate_initial_pdelta_results(signed)
+    except ValueError as exc:
+        evidence["signed_case_artifacts"] = "MISSING_OR_INCOMPLETE"
+        evidence["signed_case_detail"] = str(exc)
+    else:
+        evidence["signed_case_artifacts"] = "FOUR_CONVERGED_REPORTED_FINGERPRINT_NOT_CHECKED_HERE"
+        evidence["signed_case_detail"] = details
+    if linear:
+        basis = report.get("stiffness_basis")
+        evidence["elastic_model_stiffness_basis"] = basis
+        evidence["elastic_wall_review"] = (
+            "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED" if basis == "LEGACY_GROSS_SHELL"
+            else "VERIFY_WALL_STIFFNESS_AGAINST_NBC_3_4_TABLE_3_1_AND_NATIVE_MODEL")
+    return evidence
+
+
 def rayleigh_coefficients(T1_s: float, T2_s: float, zeta: float = 0.05):
     """Two-term Rayleigh coefficients at T1/T2; return alphaM and betaKcommitted.
 

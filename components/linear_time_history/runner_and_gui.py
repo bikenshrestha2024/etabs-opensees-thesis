@@ -29,8 +29,6 @@ import time
 import traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 from OpenSees_Runtime_Utilities_V117 import add_path_excitation, excel_cell
 from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MAX_LINEAR_DAMPING_RATIO
 
@@ -366,6 +364,9 @@ def _run_analysis(config):
                 # being applied twice. See REVIEW_MAIN/00_MODEL/
                 # 20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md.
                 ops.loadConst("-time", 0.0)
+                from components.model.analysis_basis import history_initial_state_evidence
+                initial_state = history_initial_state_evidence(_model_scope, linear=True)
+                print("[HISTORY INITIAL STATE] " + json.dumps(initial_state), flush=True)
                 from components.shared.response_recorders import (
                     append_base_shear, support_resultants,
                     write_base_shear_roof_curve, write_recorder_index,
@@ -441,8 +442,9 @@ def _run_analysis(config):
                           "TRUNCATED_DIAGNOSTIC_NOT_CODE_ACCEPTANCE",flush=True)
                 nsteps = int(math.ceil(duration / dt))
                 # SECTION 18.4 — NBC-limited integration step and linear Newmark stack.
-                ops.wipeAnalysis(); ops.constraints("Transformation"); ops.numberer("RCM")
-                ops.system("UmfPack")
+                solver = config.get("linear_transient_solver", "UmfPack")
+                if solver not in ("UmfPack", "SparseGeneral"):
+                    raise ValueError("linear_transient_solver must be UmfPack or SparseGeneral.")
                 # Opt-in constant-effective-matrix acceleration. Factor reuse is
                 # valid only when the assembled effective matrix remains unchanged;
                 # elastic constitutive behavior and fixed Newmark dt are necessary,
@@ -465,13 +467,20 @@ def _run_analysis(config):
                         "no nonlinear elements, changing stiffness, or iteration-dependent "
                         "damping terms may remain."
                     )
+                ops.wipeAnalysis(); ops.constraints("Transformation"); ops.numberer("RCM")
+                # OpenSees SparseGeneral uses SuperLU; enable pivoting for the
+                # assembled system. Gravity and eigen backend choices are independent.
+                if solver == "SparseGeneral":
+                    ops.system("SparseGeneral", "-piv")
+                else:
+                    ops.system("UmfPack")
                 if factor_once_requested:
                     ops.algorithm("Linear", "-factorOnce")
-                    print(f"[SOLVER EXPERIMENTAL] {case}: UmfPack Linear -factorOnce; "
+                    print(f"[SOLVER EXPERIMENTAL] {case}: {solver} Linear -factorOnce; "
                           "requires independent response equivalence verification", flush=True)
                 else:
                     ops.algorithm("Linear")
-                    print(f"[SOLVER BASELINE] {case}: UmfPack Linear (no factor reuse)", flush=True)
+                    print(f"[SOLVER] {case}: {solver} Linear (no factor reuse)", flush=True)
                 ops.integrator("Newmark", 0.5, 0.25); ops.analysis("Transient")
                 # SECTION 18.5 — Record floor response at every accepted step.
                 gravity_offsets={s["node"]:list(ops.nodeDisp(s["node"])) for s in stories}
@@ -515,6 +524,9 @@ def _run_analysis(config):
                 is_truncated = is_truncated or not history_gate['full_record_completed']
                 profiler.add('transient_with_recording',profiler.solve_clock)
                 profiler.solver_diagnostics['linear_factor_once_experimental'] = factor_once_requested
+                profiler.solver_diagnostics['linear_transient_solver'] = solver
+                profiler.solver_diagnostics['linear_transient_solver_options'] = (
+                    ["-piv"] if solver == "SparseGeneral" else [])
                 profiler.solver_diagnostics['constant_dt'] = constant_steps
                 profiler.solver_diagnostics['native_solve_seconds'] = profiler.stages.get('native_transient_solve', 0.0)
                 profiler.solver_diagnostics['recorder_seconds'] = profiler.sample_seconds
@@ -558,6 +570,7 @@ def _run_analysis(config):
                                          else "FULL_RECORD_COMPLETION_REQUIRES_REVIEW"),
                     "steps": history_gate["accepted_states"],
                     "requested_steps": nsteps, "history_completion_gate": history_gate,
+                    "initial_state_evidence": initial_state,
                     "peak_roof_UX_m": max(abs(r[f"{stories[-1]['story_name']}_UX_m"]) for r in lines),
                     "peak_roof_UY_m": max(abs(r[f"{stories[-1]['story_name']}_UY_m"]) for r in lines),
                     "minimum_roof_UX_m": min(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
@@ -812,6 +825,9 @@ class LinearTimeHistoryGUI:
     establish full physical duration, ETABS equivalence or NBC compliance.
     """
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("OpenSeesPy — Linear Time History | NBC 105:2025")
         self.win.geometry("1120x880"); self.win.minsize(900, 700)
@@ -825,6 +841,7 @@ class LinearTimeHistoryGUI:
         self.nmodes = tk.StringVar(value="20"); self.ls = tk.StringVar(value="ULS")
         self.trial_duration=tk.StringVar(value="")
         self.linear_factor_once=tk.BooleanVar(value=False)
+        self.linear_transient_solver=tk.StringVar(value="UmfPack")
         self.vectorized_reactions=tk.BooleanVar(value=False)
         self.elastic_constant_tangent_verified=tk.BooleanVar(value=False)
         self._output_is_automatic=True
@@ -951,6 +968,11 @@ class LinearTimeHistoryGUI:
         for c in range(6): grid.columnconfigure(c, weight=1 if c % 2 else 0)
         self._entry(params,"Optional short trial duration (s)",self.trial_duration)
         ttk.Label(params,text="Blank runs the full record. A shorter positive duration is only a numerical diagnostic and is NEVER NBC record acceptance.",wraplength=1050,foreground="#9a3412").pack(anchor="w",pady=3)
+        solver_row = ttk.Frame(params)
+        solver_row.pack(fill="x")
+        ttk.Label(solver_row, text="Linear transient solver").pack(side="left")
+        ttk.Combobox(solver_row, textvariable=self.linear_transient_solver, width=18,
+                     values=("UmfPack", "SparseGeneral"), state="readonly").pack(side="left", padx=6)
         ttk.Checkbutton(params,text="Experimental speed: reuse constant linear matrix factorization (opt-in)",variable=self.linear_factor_once).pack(anchor="w",pady=3)
         ttk.Checkbutton(params,text="I independently verified the assembled tangent remains constant, including damping and all elements",variable=self.elastic_constant_tangent_verified).pack(anchor="w",pady=3)
         ttk.Checkbutton(params,text="Experimental recording speed: vector queries for six support reaction DOFs",variable=self.vectorized_reactions).pack(anchor="w",pady=3)
@@ -1051,6 +1073,7 @@ class LinearTimeHistoryGUI:
                 "execute_linear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA,
                 "trial_duration_s": numeric["trial_duration_s"],
                 "linear_factor_once_experimental": bool(self.linear_factor_once.get()),
+                "linear_transient_solver": self.linear_transient_solver.get(),
                 "elastic_constant_tangent_verified": bool(self.elastic_constant_tangent_verified.get()),
                 "linear_vectorized_reactions_experimental": bool(self.vectorized_reactions.get())}
             if not x_only:values.update(self.pair_selector.config())

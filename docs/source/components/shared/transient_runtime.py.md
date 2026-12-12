@@ -39,3 +39,7 @@ Regression in `tests/test_history_batch_completion_gate_v7.py`: null digest for 
 ## 2026-12-05 — streaming post-start verification
 
 `verify_post_start_history` accepts existing sequences and single-pass iterators, recording the first timestamp and count as rows are validated rather than indexing or sizing the input afterwards. Empty iterators fail explicitly. The returned report, existing tolerance, channel checks, increment constraints and completion status remain unchanged for valid list input. Module 32 reuses this owner for independent saved CSV history verification, avoiding a duplicate clock policy and a complete in-memory history copy. Regression: `tests/test_history_run_output_contract.py`. No measured runtime improvement or native convergence claim.
+# Diagnostic workload
+
+The workload JSON reports requested steps for the selected trial duration and full-record step counts for each orientation. The motion digitization interval and NBC integration bounds control both counts. Adaptive nonlinear retries and substeps are additional.
+

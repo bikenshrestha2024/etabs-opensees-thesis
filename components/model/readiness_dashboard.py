@@ -248,10 +248,17 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
     evidence = draft.get("evidence") if draft else None
     checks = checks if isinstance(checks, dict) else {}
     evidence = evidence if isinstance(evidence, dict) else {}
+    metadata = draft.get("review_metadata") if draft else None
+    metadata = metadata if isinstance(metadata, dict) else {}
+
+    def reviewer(key):
+        item = metadata.get(key)
+        return item.get("reviewer") if isinstance(item, dict) else None
 
     def has_signed_reviews(keys):
         return bool(keys) and all(
             checks.get(key) is True and _is_reviewed_evidence_reference(evidence.get(key))
+            and (key not in metadata or len(str(reviewer(key) or "").strip()) > PLACEHOLDER_MAX_LEN)
             for key in keys
         )
 
@@ -277,10 +284,10 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
                 })
         keys = REVIEW_KEYS.get(key, ())
         signed = has_signed_reviews(keys)
-        meta = (draft.get("review_metadata") if draft else None) or {}
-        placeholder_keys = [k for k in keys if signed and any(
-            len(str(v or "").strip()) <= PLACEHOLDER_MAX_LEN
-            for v in (evidence.get(k), (meta.get(k) or {}).get("reviewer") if isinstance(meta, dict) else ""))]
+        placeholder_keys = [k for k in keys if checks.get(k) is True
+                            and str(evidence.get(k) or "").strip() and any(
+                                len(str(v or "").strip()) <= PLACEHOLDER_MAX_LEN
+                                for v in (evidence.get(k), reviewer(k)))]
         # A claim is only a REVIEWED claim when it is backed by discovered files and real entries, not "a".
         state = ("SIGNOFF_CLAIM_PLACEHOLDER_ENTRY" if placeholder_keys else
                  "SIGNOFF_CLAIM_WITHOUT_EVIDENCE" if signed and not found else

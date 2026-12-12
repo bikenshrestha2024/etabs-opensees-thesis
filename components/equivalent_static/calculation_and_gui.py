@@ -15,8 +15,6 @@ from OpenSees_Timing_V130 import timed_outputs
 from components.shared.timing import OperationTimer
 import csv, json, math, os, sys, time, traceback, subprocess, threading, hashlib
 from pathlib import Path
-import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
 
 HERE=Path(__file__).resolve().parent
 from components.inputs.project_workbooks import analysis_output_folder
@@ -661,6 +659,9 @@ class RayleighReferenceMismatch(ValueError):
 class ESMGui:
     """Build the Tk window for NBC 105 equivalent-static analysis and wire its inputs to the calculators. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, root, *, export_dir=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import ttk, filedialog, messagebox
         if export_dir is None:
             export_dir=Path(sys.argv[1]) if len(sys.argv)>1 and Path(sys.argv[1]).is_dir() else Path(r"D:\Thesis Opensees\Etabs Nodes Export")
         else:
@@ -2566,5 +2567,6 @@ class ESMGui:
 
 def main():
     """Create the Tk root, open ESMGui and run the event loop. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (software rule; no external source)]"""
+    import tkinter as tk
     root=tk.Tk(); ESMGui(root); root.mainloop()
 if __name__=="__main__": main()

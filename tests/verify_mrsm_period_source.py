@@ -43,6 +43,7 @@ class PeriodRefreshHandoff(unittest.TestCase):
         import ast
         from unittest.mock import Mock
         from components.response_spectrum import model_analysis
+        from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_ROW
         path=Path(model_analysis.__file__)
         tree=ast.parse(path.read_text(encoding="utf-8"))
         launch=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="launch")
@@ -53,7 +54,7 @@ class PeriodRefreshHandoff(unittest.TestCase):
             def get(self): return self.value
             def set(self,value): self.value=value
 
-        self.env=dict(fields={k:Var(v) for k,v in
+        self.env=dict(RC_DUAL_SHEAR_WALL_ROW=RC_DUAL_SHEAR_WALL_ROW, fields={k:Var(v) for k,v in
             {"limit_state":"ULS","T1_X":"old","T1_Y":"old","soil":"manual"}.items()},
             folder="source",initial_state="ULS",root="repo",win=object(),
             period_status=Var("stale"),messagebox=Mock(),require_source_state=Mock(),
@@ -64,6 +65,8 @@ class PeriodRefreshHandoff(unittest.TestCase):
     def test_refresh_updates_period_source_note(self):
         self.env["refresh"]()
         self.assertEqual(self.env["period_status"].get(),"current source")
+        self.env["import_project_inputs"].assert_called_once_with(
+            "repo", "source", "ULS", structural_system_row=19)
 
     def test_period_only_refresh_preserves_other_manual_inputs(self):
         self.env["refresh"](periods_only=True)

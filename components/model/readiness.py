@@ -210,6 +210,12 @@ READINESS_CHECK_KEYS = (
 )
 
 _MODEL_CONFIG_NAME = "OpenSees_Complete_Model_Config_V118.json"
+PLACEHOLDER_MAX_LEN = 3
+
+
+def is_short_review_placeholder(value):
+    """Identify nonblank short form entries used as placeholders in a review."""
+    return isinstance(value, str) and 0 < len(value.strip()) <= PLACEHOLDER_MAX_LEN
 
 
 def _blocker(code: str, message: str, fix: str) -> Dict[str, str]:
@@ -222,7 +228,7 @@ BINDING_FIELDS = ("model_config_sha256", "nonlinear_materials_file_sha256",
 BINDING_MISMATCH_CODES = ("model_config_changed", "material_file_changed", "wall_fsam_tags_changed")
 # Contradictions the run gate raises on only for an approved manifest.
 APPROVED_CONTRADICTION_CODES = ("material_file_missing", "material_file_not_found", "wall_fsam_tags_empty",
-                                "parameters_not_reviewed", "project_material_calibration")
+                                "parameters_not_reviewed", "project_material_calibration", "placeholder_review")
 
 
 class BindingUnreadableError(RuntimeError):
@@ -594,11 +600,25 @@ def diagnose_nonlinear_readiness(config: Dict[str, Any]) -> Dict[str, Any]:
         checks = data.get("checks", {})
         if not isinstance(checks, dict):
             checks = {}
+        evidence = data.get("evidence")
+        evidence = evidence if isinstance(evidence, dict) else {}
+        metadata = data.get("review_metadata")
+        metadata = metadata if isinstance(metadata, dict) else {}
+        placeholders = []
         for key in READINESS_CHECK_KEYS:
             if checks.get(key) is not True:
                 blockers.append(_blocker(
                     "check_false:" + key, "Check not confirmed: " + key.replace("_", " "),
                     "Attach evidence and mark it reviewed in the readiness checklist only after verification."))
+                continue
+            review = metadata.get(key)
+            reviewer = review.get("reviewer") if isinstance(review, dict) else None
+            if any(is_short_review_placeholder(value) for value in (evidence.get(key), reviewer)):
+                placeholders.append(key)
+        if placeholders:
+            blockers.append(_blocker("placeholder_review",
+                "Checked items have placeholder evidence or reviewer entries: " + ", ".join(placeholders),
+                "Replace the entries with actual source references and named reviewers before approval."))
     # Project material prerequisites (same conditions as components.model.nonlinear_preflight.inventory).
     mcfg_path, _opt = _model_options(model, config)
     material = _opt("nonlinear_materials_file")

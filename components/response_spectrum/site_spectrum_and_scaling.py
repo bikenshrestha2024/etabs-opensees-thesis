@@ -17,8 +17,6 @@ from components.nbc105.constants import GRAVITY_M_S2
 import csv
 import math
 from pathlib import Path
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
 
@@ -238,6 +236,9 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
 class SpectrumScalingGUI:
     """Build the Tk window for site spectrum generation and record scale checks. [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("NBC 105:2025 — Soil Spectrum + Scale Check")
         self.win.geometry("1040x760"); self.win.minsize(850, 650)

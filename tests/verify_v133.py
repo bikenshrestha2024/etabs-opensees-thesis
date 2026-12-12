@@ -25,6 +25,26 @@ class V133Checks(unittest.TestCase):
     def test_invalid_bound_rejected(self):
         m=dict(pair_id='a',x=[0.,0.],dt_x=.01,mode='X_ONLY')
         with self.assertRaises(ValueError):workload([m],dict(T1_x_s=0.,Tn_x_s=.1))
+    def test_trial_workload_uses_requested_duration_and_keeps_full_record_count(self):
+        motion = dict(pair_id='Kobe', x=[0.] * 101, y=[0.] * 101, dt_x=.005, dt_y=.005)
+        config = dict(T1_x_s=1., T1_y_s=2., Tn_x_s=.05, Tn_y_s=.06, trial_duration_s=.025)
+        report = workload([motion], config)
+        self.assertEqual(report['total_requested_steps'], 10)
+        self.assertEqual(report['total_full_record_steps'], 200)
+        self.assertTrue(all(row['is_truncated_trial'] for row in report['cases']))
+    def test_signed_static_cases_do_not_claim_history_initial_state_transfer(self):
+        from components.model.analysis_basis import history_initial_state_evidence, initial_pdelta_combinations
+        scope = {
+            "MODEL_REPORT": {"stiffness_basis": "LEGACY_GROSS_SHELL"},
+            "IS16700_INITIAL_PDELTA_RESULTS": {
+                case: {"converged": True, "result_note": "static diagnostic only"}
+                for case in initial_pdelta_combinations()
+            },
+        }
+        report = history_initial_state_evidence(scope, linear=True)
+        self.assertEqual(report["signed_case_detail"]["completed_cases"], 4)
+        self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
+        self.assertEqual(report["elastic_wall_review"], "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED")
     def test_display_decimation_keeps_peak(self):
         x=np.arange(20000);y=np.zeros(20000);y[19876]=12.;y[3]=-20.
         xx,yy=envelope_points(x,y,200);self.assertLessEqual(len(xx),202);self.assertEqual(yy.min(),-20.);self.assertEqual(yy.max(),12.);self.assertTrue(np.all(np.diff(xx)>0))

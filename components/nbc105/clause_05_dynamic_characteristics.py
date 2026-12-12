@@ -31,6 +31,7 @@ __all__ = [
     "effective_wall_area_m2", "effective_wall_area_result", "empirical_period_s", "amplified_period_s",
     "adopted_period_s", "rayleigh_period_s", "storey_index_for_elevation",
     "seismic_weight_kN", "period_factor_deviation",
+    "RC_DUAL_SHEAR_WALL_ROW", "RC_DUAL_SHEAR_WALL_LABEL", "RC_DUAL_SHEAR_WALL_SOURCE",
 ]
 
 AMPLIFICATION_FACTOR = 1.25

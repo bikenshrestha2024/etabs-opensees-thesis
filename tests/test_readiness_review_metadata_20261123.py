@@ -36,3 +36,10 @@ def test_real_reference_remains_eligible():
     assert review_metadata_problems(
         {"wall": True}, {"wall": "Reviewed wall drawing and mesh report"},
         {"wall": "Civil reviewer"}, {"wall": "2026-11-29"}) == []
+
+
+def test_single_character_reference_and_reviewer_are_placeholders():
+    issues = review_metadata_problems(
+        {"wall": True}, {"wall": "a"}, {"wall": "a"}, {"wall": "2026-12-12"})
+    assert any("reference is required" in issue for issue in issues)
+    assert any("named reviewer" in issue for issue in issues)
