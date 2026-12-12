@@ -403,6 +403,7 @@ class SpectrumScalingGUI:
             messagebox.showerror("Cannot calculate candidate factor", str(exc), parent=self.win)
 
     def _save(self):
+        from tkinter import filedialog, messagebox
         path = filedialog.asksaveasfilename(parent=self.win, title="Save NBC spectrum data", defaultextension=".csv", filetypes=[("CSV", "*.csv")])
         if not path: return
         from OpenSees_Timing_V130 import StageTimer

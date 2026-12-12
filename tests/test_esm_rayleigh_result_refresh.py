@@ -66,7 +66,7 @@ def export_gui(ledger, x='', y=''):
 
 def test_export_rechecks_saved_periods_before_using_preliminary_solver(tmp_path):
     gui=export_gui(tmp_path/'story.csv')
-    with patch('components.equivalent_static.calculation_and_gui.messagebox.showerror') as show_error:
+    with patch('tkinter.messagebox.showerror') as show_error:
         gui._calculate()
     show_error.assert_not_called()
     gui._refresh_saved_rayleigh.assert_called_once_with()

@@ -129,10 +129,12 @@ def history_initial_state_evidence(model_scope, *, linear, case_folder=None,
     Called after verifying the builder's seismic gravity report and freezing the
     domain. The signed IS outputs only describe independent static analyses.
     """
-    report = model_scope["MODEL_REPORT"]
+    report = model_scope.get("MODEL_REPORT")
+    report = report if isinstance(report, dict) else {}
     signed = model_scope.get("IS16700_INITIAL_PDELTA_RESULTS")
     evidence = {
-        "gravity_state": "NBC_5_2_PRELOAD_FROZEN_AT_T0",
+        "gravity_state": ("NBC_5_2_PRELOAD_FROZEN_AT_T0" if report.get("preload_completed") is True
+                          else "BUILDER_PRELOAD_UNVERIFIED"),
         "applied_vertical_load_kN": report.get("applied_vertical_load_kN"),
         "model_config_sha256": report.get("model_config_sha256"),
         "signed_pdelta_state_transfer": "UNVERIFIED",

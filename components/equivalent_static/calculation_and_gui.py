@@ -2121,6 +2121,7 @@ class ESMGui:
             'irregular','location','z_source','bdim','outdir','model_script'))
 
     def _calculate(self, *, allow_preliminary=True):
+        from tkinter import messagebox
         if self.esm_module.get()=="ETABS Linked Equivalent Static":
             return self._run_etabs_linked()
         if getattr(self,'_rayleigh_running',False):
