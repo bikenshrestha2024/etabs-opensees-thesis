@@ -52,6 +52,15 @@ Regression: bounded worker request coalescing and error recovery in `tests/test_
 
 The headless CI job separately executes `RUN_READINESS_BENCHMARK=1 python -m pytest -q -s tests/test_workflow_evidence_status.py -k synthetic_readiness_benchmark`. It uses synthetic 1,057 nodes, 750 frames, 2,900 shells, 25 diaphragms, 24 modal result candidates and an 8 MiB material file; no native project data. It compares actual historical owner functions from baseline `f2891404a9483fd986c8f273c4216cee8aa54b8f` against the current functions with seven alternating paired timings, checks complete output equality except two additive zero/empty diagnostics, and measures Python allocation peaks separately via tracemalloc. Includes snapshot, unique JSON report write, readback and cleanup. Reports a machine-readable `READINESS_BENCHMARK_JSON` log line. CI is not a wall-clock performance threshold; no timing result is asserted before the job executes. This is not a native ETABS/OpenSees run or process RSS measurement.
 
+### Excel workbook
+
+The Excel export captures the current display generation and writes the four
+workflow tabs on a worker thread. The launcher sheet uses the workflow registry.
+The available-values sheet uses JSON pointers and numbered text parts. Status
+and provenance come from the captured snapshot, including the advisory
+`NOT_VERIFIED` engineering acceptance field. The workbook is published to the
+manifest folder after the write completes.
+
 ### Invalid export JSON
 
 If an inventory input cannot be decoded or parsed, the background scan reports the input path and parser diagnostic. Check that the identified file belongs to the selected export and that its generating process finished before refreshing. The scan publishes an inventory only after it can read the required present inputs. Regression coverage is in `tests/test_workflow_evidence_status.py`.

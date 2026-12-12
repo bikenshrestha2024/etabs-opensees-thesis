@@ -154,6 +154,7 @@ class StudioModule:
         self._button(studio_actions, "View converted model in Studio", self._view_case, case_button=True)
         self._button(studio_actions, "Start Studio", self._start_studio)
         self._button(studio_actions, "Open Studio project…", self._choose_project)
+        self._button(studio_actions, "Select Studio executable…", self._choose_executable)
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
@@ -297,20 +298,50 @@ class StudioModule:
             self._background("Verifying the selected export…", lambda: _same_case(case), on_success)
 
     def _view_case(self):
-        def start(case):
-            process = opensees_studio.launch_case_view(case.root, expected_model_sha256=case.model_sha256)
-            self._track(process, "the converted model in Studio")
+        if self.case is None:
+            return
+        selected = self.case
 
-        self._use_case(start)
+        def prepare():
+            case = _same_case(selected)
+            project = opensees_studio.write_portable_case_project(case) if opensees_studio.uses_portable_project() else None
+            return case, project
+
+        def start(result):
+            case, project = result
+            if project is not None:
+                self._start_studio(project)
+            else:
+                process = opensees_studio.launch_case_view(case.root, expected_model_sha256=case.model_sha256)
+                self._track(process, "the converted model in Studio")
+
+        self._background("Verifying and preparing the selected export…", prepare, start)
 
     def _start_studio(self, project=None):
-        self._guard(lambda: self._track(opensees_studio.launch(project), "Studio"))
+        def start():
+            self._track(opensees_studio.launch(project), "Studio")
+            if project and Path(project).suffix.casefold() == ".osmodel":
+                self._status.set(opensees_studio.copy_portable_project_path(self.window, project))
+
+        self._guard(start)
+
+    def _choose_executable(self):
+        from tkinter import filedialog
+
+        executable = filedialog.askopenfilename(parent=self.window, title="Select OpenSeesStudio.exe",
+                                                filetypes=[("Windows executables", "*.exe")])
+        if executable:
+            def save():
+                path = opensees_studio.configure_executable(executable)
+                self._status.set(f"Studio executable saved for this Windows account. {path}")
+
+            self._guard(save)
 
     def _choose_project(self):
         from tkinter import filedialog
 
         project = filedialog.askopenfilename(parent=self.window, title="Open a Studio project",
-                                              filetypes=[("OpenSees Studio projects", "*.ospj")])
+                                              filetypes=opensees_studio.PROJECT_FILE_TYPES)
         if project:
             self._start_studio(project)
 

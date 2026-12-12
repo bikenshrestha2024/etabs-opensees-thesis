@@ -127,6 +127,46 @@ def test_assembled_case_requires_studio_source(monkeypatch, tmp_path):
         popen.assert_not_called()
 
 
+def test_portable_studio_preferences_and_project_handoff(monkeypatch, tmp_path):
+    local_data = tmp_path / "App data"
+    install = tmp_path / "Portable Studio with spaces"
+    (install / "_internal" / "opensees_studio" / "data").mkdir(parents=True)
+    exe = install / "OpenSeesStudio.exe"
+    exe.touch()
+    project = tmp_path / "review.osmodel"
+    project.touch()
+    monkeypatch.setenv("LOCALAPPDATA", str(local_data))
+
+    studio.configure_executable(install)
+    assert studio.uses_portable_project()
+    with patch.object(studio.subprocess, "Popen") as popen:
+        studio.launch(project)
+        assert popen.call_args.args == ([str(exe)],)
+        assert popen.call_args.kwargs["cwd"] == install
+
+
+def test_portable_project_contains_saved_connectivity_and_no_solver_inputs(tmp_path):
+    from types import SimpleNamespace
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, payload={
+        "nodes": {"1": [0, 0, 0], "2": [3, 0, 0], "3": [3, 4, 0], "4": [0, 4, 0]},
+        "supports": {"1": [1] * 6},
+        "frames": [{"nodes": [1, 2], "category": "BEAM"}],
+        "shells": [{"nodes": [1, 2, 3, 4], "category": "FLOOR"}],
+        "diaphragms": [{"master_tag": 10, "master_xyz": [2, 2, 0], "slave_node_tags": [2, 3, 4]}],
+    })
+    path = studio.write_portable_case_project(case)
+    project = json.loads(path.read_text(encoding="utf-8"))
+    assert path.parent == tmp_path / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
+    assert path.suffix == ".osmodel"
+    assert case.model_sha256 in project["meta"]["description"]
+    assert project["nodes"][0]["restraint"] == [True] * 6
+    assert project["nodes"][1]["coords"] == [3, 0, 0]
+    assert [element["nodes"] for element in project["elements"]] == [[1, 2], [1, 2, 3, 4]]
+    assert project["diaphragms"][0]["retained_node"] == 10
+    assert not (project["materials"] or project["sections"] or project["analyses"])
+
+
 def test_numbered_launcher_passes_bound_case_to_standalone_workbench(tmp_path):
     launcher = importlib.import_module("37_OPENSEES_STUDIO")
     with patch("components.ui.opensees_studio_module.launch") as launch:

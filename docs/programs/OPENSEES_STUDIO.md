@@ -68,10 +68,27 @@ inspection even when its stage launchers are unavailable. The stage controls
 report the available case context. Reopen the case after rebuilding to use its
 new fingerprint. [Case reader contract](../source/components/ui/opensees_studio_case.py.md)
 
+## Use the Windows portable Studio build
+
+For OpenSees Studio 0.0.93, choose **Select Studio executable…** in Module 37
+and select `OpenSeesStudio.exe` inside the extracted folder. The workbench
+remembers the installation for this Windows account. An explicit
+`OPENSEES_STUDIO_EXE` or source configuration takes precedence.
+
+With the portable build selected, **View converted model in Studio** saves a
+geometry inspection project under `09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio`,
+starts Studio, and copies the project's path. In Studio, press **Ctrl+O** and
+paste the path. The `.osmodel` file identifies the selected assembly by
+SHA-256. It carries nodes, frame and shell connectivity, saved restraints and
+diaphragms in metres. Use Module 37 for source assignments, analysis setup and
+saved results. The geometry project has no solver sections, materials, loads
+or analysis cases.
+
 ## Work on native Studio projects
 
-Module 37 can also launch the full Studio editor or open an existing `.ospj`
-project. The standard Windows installer is detected at
+Module 37 can also launch the full Studio editor with an existing `.ospj`
+project, or copy an existing portable `.osmodel` path for **Ctrl+O** in Studio.
+The standard Windows installer is detected at
 `%LOCALAPPDATA%\Programs\OpenSees Studio\OpenSeesStudio.exe`. For a custom
 installation, set `OPENSEES_STUDIO_EXE` to the full executable path. The same
 commands support source mode. [Upstream Windows release](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha)

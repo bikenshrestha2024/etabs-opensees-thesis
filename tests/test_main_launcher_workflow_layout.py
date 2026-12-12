@@ -87,6 +87,7 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         picker = Mock()
         messages = Mock()
         studio = Mock()
+        studio.PROJECT_FILE_TYPES = [("OpenSees Studio projects", "*.osmodel *.ospj")]
         app = Mock(spec=["root"])
         app.root = Mock()
         namespace = {"filedialog": picker, "messagebox": messages, "os": os}
@@ -105,7 +106,7 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
             studio.launch.assert_called_once_with("Project folder/Model.ospj")
             picker.askopenfilename.assert_called_with(
                 parent=app.root, title="Select an OpenSees Studio project",
-                filetypes=[("OpenSees Studio projects", "*.ospj")],
+                filetypes=studio.PROJECT_FILE_TYPES,
             )
             app.root.after.call_args.args[1]()
             app.root.after.call_args.args[1]()
