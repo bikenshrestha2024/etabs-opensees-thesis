@@ -160,7 +160,11 @@ def _export_plot_and_excel(result, output, *, run_root=None):
             ("Cumulative UX (%)", result["cumulative_UX_percent"]), ("Cumulative UY (%)", result["cumulative_UY_percent"]),
             ("UX 90% reached", result["UX_90_percent_reached"]), ("UY 90% reached", result["UY_90_percent_reached"]),
             ("First mode reaching target", str(result["first_mode_reaching_target"])),
-            ("Modes >=33 Hz", str(result["modes_at_or_above_33_Hz"])),
+            ("Combination cutoff (Hz, exclusive)", result.get(
+                "modal_combination_cutoff_hz_exclusive",
+                result.get("minimum_modal_combination_frequency_hz"))),
+            ("Modes at or above cutoff", str(result["modes_at_or_above_33_Hz"])),
+            ("NBC reference", "§7.3 pp. 40–41 and §§7.4–7.5 p. 41"),
             ("Missing-mass correction", result["missing_mass_correction"]),
             ("Modal combination", result["modal_combination"]), ("Base-shear scaling", result["base_shear_scaling"]),
             ("Interpretation", "Eigen/modal-mass audit only; not a complete NBC response-spectrum analysis."),

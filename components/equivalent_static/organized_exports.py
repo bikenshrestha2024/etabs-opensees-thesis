@@ -189,6 +189,10 @@ def _data_rows(staged_calculations):
                     if isinstance(document.get("period_selection") or {}, dict) else None,
                 "Z": document.get("zoning_factor_Z"),
                 "Soil": document.get("soil_type"),
+                "I": document.get("importance_factor_I"),
+                "R_mu": document.get("ductility_factor_R_mu"),
+                "Omega_u": document.get("overstrength_factor_Omega_u"),
+                "Omega_s": document.get("overstrength_factor_Omega_s"),
                 "Site verification": document.get("site_subsoil_status"),
                 "Ch(T1)": document.get("spectral_shape_Ch"),
                 "C elastic": document.get("elastic_spectrum_C_k"),
@@ -442,6 +446,7 @@ def _matching_combined_snapshot(reviews, archives, revision):
                 continue
             files = {row["snapshot_path"]: row["sha256"] for row in overview["files"]}
             files["ESM_Combined_Inspection.xlsx"] = overview["combined_workbook_sha256"]
+            files["ESM_Combined_Inspection.json"] = overview["combined_json_sha256"]
             with ZipFile(require_unlinked_export_path(archive)) as zipped:
                 names = zipped.namelist()
                 if len(names) != len(files) + 1 or set(names) != set(files) | {candidate.name}:
@@ -476,6 +481,7 @@ def _combined_export_result(snapshot, archive, overview, latest, *, reused):
     finally:
         pending.unlink(missing_ok=True)
     return {"zip": str(archive), "workbook": str(workbook), "manifest": str(manifest),
+            "json": str(snapshot / "ESM_Combined_Inspection.json"),
             "folder": str(snapshot), "source_count": len(overview["files"]), "cases": overview["case_count"],
             "solver_batch_status": overview["solver_batch"]["status"],
             "calculation_status": overview["calculation_status"], "reused": reused}
@@ -534,6 +540,7 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
         "source": str(root), "files": sorted((role, str(src), digest, size) for role, src, digest, size in inputs),
         "calculation_status": calculation_status, "batch": batch,
         "summary_input_basis": _SUMMARY_INPUT_BASIS,
+        "combined_review_version": 2,
     }, sort_keys=True).encode("utf-8")).hexdigest()
     existing = _matching_combined_snapshot(reviews, archives, revision)
     if existing is not None:
@@ -542,15 +549,23 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     with stage_new_review_bundle(snapshot, archive) as (staged_snapshot, staged_zip):
         manifest = []
         staged_calculations = {}
+        stored = {}
         for module, source, digest, size in inputs:
             case, state = _case_info(source)
-            destination_dir = staged_snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
-            destination_dir.mkdir(parents=True, exist_ok=True)
-            target = destination_dir / source.name
-            if target.exists() and _sha256(target) != digest:
-                target = destination_dir / (source.stem + "_" + digest[:12] + source.suffix)
-            if not target.exists():
+            identity = (module, source.suffix.lower(), digest, size)
+            target = stored.get(identity)
+            if target is None:
+                destination_dir = staged_snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
+                destination_dir.mkdir(parents=True, exist_ok=True)
+                target = destination_dir / source.name
+                if target.exists():
+                    target = destination_dir / (source.stem + "_" + digest[:12] + source.suffix)
+                if target.exists():
+                    raise ValueError(f"ESM review destination collision: {target.name}")
                 shutil.copy2(source, target)
+                stored[identity] = target
+            elif _sha256(source) != digest:
+                raise OSError(f"ESM review alias changed during collection: {source}")
             if _sha256(target) != digest or target.stat().st_size != size:
                 raise OSError(f"ESM review source changed during collection: {source}")
             if source in calculation_sources:
@@ -597,10 +612,18 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
             for cell in row:
                 cell.alignment = Alignment(vertical="top", wrap_text=False)
         wb.save(workbook)
+        json_report = staged_snapshot / "ESM_Combined_Inspection.json"
+        json_report.write_text(json.dumps({
+            "schema": "ESM_COMBINED_INSPECTION_V2",
+            "source": "NBC 105:2025 §§3.2.1, 5.1–5.2 and 6.1–6.5, pp. 17, 28–30, 38–39",
+            "scope": "Saved applied forces and execution status. Native equivalence and engineering acceptance remain open.",
+            "cases": cases, "storey_forces": stories, "solver_batch": batch,
+        }, indent=2, ensure_ascii=False), encoding="utf-8")
         overview = {
             "schema": "ESM_ORGANIZED_V1", "source_root": str(root),
             "created_utc": datetime.now(timezone.utc).isoformat(), "files": manifest,
             "case_count": len(cases), "story_rows": len(stories),
+            "duplicate_source_entries": len(manifest) - len(stored),
             "solver_batch": batch,
             "calculation_status": calculation_status,
             "calculation_source_roots": [str(v) for v in calc_roots],
@@ -612,6 +635,8 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
             "original_outputs_modified": False,
             "combined_workbook": workbook.name,
             "combined_workbook_sha256": _sha256(workbook),
+            "combined_json": json_report.name,
+            "combined_json_sha256": _sha256(json_report),
             "review_content_sha256": revision,
         }
         manifest_file = staged_snapshot / "ESM_Export_Manifest.json"

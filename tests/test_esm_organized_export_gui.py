@@ -98,6 +98,8 @@ class ESMCombinedExportTests(unittest.TestCase):
             root=Path(tmp)
             source=self._make_case(root)
             original=source.read_bytes()
+            for sign in ("+","-"):
+                (root/f"NBC105_ESM_Force_Profile_ULS_X+_E{sign}_V111.png").write_bytes(b"same plot")
             result=build_combined_esm_export(root)
             self.assertEqual(source.read_bytes(),original)
             self.assertEqual(result["cases"],1)
@@ -107,6 +109,7 @@ class ESMCombinedExportTests(unittest.TestCase):
             self.assertEqual(index["acceptance"],
                              "COMPARISON_ONLY_NOT_NATIVE_ETABS_OR_NBC_CERTIFICATION")
             self.assertFalse(index["original_outputs_modified"])
+            self.assertEqual(index["duplicate_source_entries"],1)
             categories={r["module"] for r in index["files"]}
             self.assertIn("ETABS_Linked_Equivalent_Static",categories)
             self.assertIn("OpenSees_Direct_Equivalent_Static",categories)
@@ -125,6 +128,11 @@ class ESMCombinedExportTests(unittest.TestCase):
             with ZipFile(result["zip"]) as archive:
                 self.assertTrue(all(row["snapshot_path"] in archive.namelist()
                                     for row in index["files"]))
+                report_name="ESM_Combined_Inspection.json"
+                structured=json.loads(archive.read(report_name))
+                self.assertEqual(archive.read(report_name),Path(result["json"]).read_bytes())
+                self.assertEqual(len(structured["cases"]),1)
+                self.assertEqual(structured["solver_batch"]["status"],"NOT_RUN")
 
     def test_combined_workbook_uses_the_archived_calculation_when_source_is_saved(self):
         from openpyxl import load_workbook

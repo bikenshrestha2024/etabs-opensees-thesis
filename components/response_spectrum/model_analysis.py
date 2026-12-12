@@ -33,6 +33,7 @@ def cqc_matrix(omega,zeta=.05):
 
     References:
         [REF components/nbc105/clause_07_modal_response_spectrum.py]
+        [REF Wilson, Der Kiureghian and Bayo (1981), pp. 187–192, doi:10.1002/eqe.4290090207]
         [REF docs/source/components/response_spectrum/model_analysis.py.md]
 
     Limitations:
@@ -441,7 +442,8 @@ def run_model_spectrum(folder,config,output_dir):
                     reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
                     force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
             with operation_timing(out, f"MRSM {case_axis} CQC combination and case exports"):
-                rho=cqc_matrix([r['omega_rad_s'] for r in rows],float(config.get('damping',.05)))
+                damping=float(config.get('damping',.05))
+                rho=cqc_matrix([r['omega_rad_s'] for r in rows],damping)
                 raw_V=float(combine(modal_V,rho));reference=calculate_esm(stories,period_s=float(config['T1_'+axis]),soil_type=config['soil'],zoning_factor_z=float(config['Z']),importance_factor_i=float(config['I']),limit_state=state,r_mu=float(config['rmu']),omega_u=float(config['omegau']),omega_s=float(config['omegas']),irregular=True,diagnostic_reference=True)
                 from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
                 scale=force_scale_factor(reference['base_shear_kN'],raw_V);u=combine(modal_u,rho);d=combine(modal_d,rho);shear=combine(modal_shear,rho)*scale;f=combine(modal_f,rho)*scale
@@ -474,6 +476,19 @@ def run_model_spectrum(folder,config,output_dir):
                 deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
                 deformation_digest=sha256_file(deformation_path)
                 result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
+                # NBC §7.5 uses the ESM reference calculated within this MRSM run.
+                # A separately saved ESM analysis may have different system factors.
+                result['spectrum_basis']={
+                    'source': 'NBC 105:2025 §§4.1–4.2 and 7.1–7.5, pp. 21–27 and 40–41',
+                    'cqc_doi': '10.1002/eqe.4290090207', 'modal_damping_ratio': damping,
+                    'soil': config['soil'], 'Z': float(config['Z']), 'I': float(config['I']),
+                    'R_mu': float(config['rmu']), 'Omega_u': float(config['omegau']),
+                    'Omega_s': float(config['omegas']),
+                    'esm_reference_period_s': reference['period_s'],
+                    'esm_reference_weight_kN': reference['total_seismic_weight_kN'],
+                    'esm_reference_design_cd': reference['design_coefficient_Cd'],
+                    'esm_reference_calculated_in_this_run': True,
+                }
                 result['deformation_sha256']=deformation_digest
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows

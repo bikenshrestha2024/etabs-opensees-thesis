@@ -785,11 +785,12 @@ class ESMGui:
                 report=build_combined_esm_export(root,allow_incomplete=True)
                 def done():
                     self._esm_combined_export_busy=False
-                    self._set_esm_operation("EXPORTED","Combined evidence workbook and ZIP saved | "+report["calculation_status"])
+                    self._set_esm_operation("EXPORTED","Combined Excel, JSON and ZIP saved | "+report["calculation_status"])
                     self.status.set("ESM SNAPSHOT "+report["solver_batch_status"]+" | "+report["calculation_status"]+" | Excel: "+report["workbook"]+
                                     " | ZIP: "+report["zip"]+" | manifest: "+report["manifest"])
                     messagebox.showinfo("ESM combined results",
                         "Combined Excel:\n"+report["workbook"]+
+                        "\n\nCombined JSON:\n"+report["json"]+
                         "\n\nCategorized review ZIP:\n"+report["zip"]+
                         "\n\nSolver batch: "+report["solver_batch_status"]+"\nCalculation status: "+report["calculation_status"]+"\nIf absent, workbook is MANIFEST ONLY with no invented V/T/Fi. Partial exports may omit running cases."+
                         "\nThis report does not imply source-matched ETABS or NBC acceptance.",

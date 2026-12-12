@@ -224,8 +224,15 @@ def _export_reports(folder):
                        'Design master U m','Observed design/elastic factor',
                        'Elastic drift ratio','Design edge drift ratio','Limit',
                        'Numerical drift status','Code acceptance status','Drift basis'])
+    basis=wb.create_sheet('Spectrum inputs')
+    basis_keys=('soil','Z','I','R_mu','Omega_u','Omega_s','modal_damping_ratio',
+                'esm_reference_period_s','esm_reference_weight_kN','esm_reference_design_cd')
+    basis.append(('State','Case',*basis_keys,'Evidence'))
     chart_index=0
     for path,key,r in cases:
+        spectrum=r.get('spectrum_basis',{})
+        basis.append((r['limit_state'],key,*(spectrum.get(name) for name in basis_keys),
+                      'Saved case values' if spectrum else 'See saved run config for legacy cases'))
         d,evidence=_case_deformation(path,key,r)
         limit=drift_limit_ratio(r['limit_state']);maxdrift=max(v['design_drift_ratio'] for v in r['stories']);summary.append([r['limit_state'],r['axis'],key,r.get('accidental_eccentricity_sign',0),r['unscaled_modal_base_shear_kN'],r['reference_ESM_base_shear_kN'],r['force_scale'],r['scaled_modal_base_shear_kN'],maxdrift,limit,r['mass_participation_percent'],r['status'],str(path),_drift_basis_of(r),evidence])
         first=storey.max_row+1
@@ -250,7 +257,10 @@ def _export_reports(folder):
             mask=d.get('dof_availability',[True]*6)
             for tag,xyz in d['nodes'].items():
                 u=d['displacements'].get(tag,[]);nodes.append([r['limit_state'],key,int(tag),*xyz,*[u[i] if i<len(u) and i<len(mask) and mask[i] else None for i in range(6)],'Non-concurrent positive CQC design component envelopes; missing legacy rotations left blank; '+evidence])
-    sources=wb.create_sheet('Sources and units');sources.append(['Source','Meaning']);sources.append(['https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf','NBC sections 4, 5.5.3 and 7']);sources.append(['https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/responseSpectrumAnalysis.html','Native modal responses combined with CQC']);sources.append(['kN-m-s; rotations rad','Dimensionless Cd converted to m/s2 using g = 9.81 m/s2 (NBC 105:2025 p. 7); displayed node translation envelopes are in metres.']);sources.append(['Case summary / Source JSON','Per-case numerical provenance; full member action and support diagnostics remain in sibling CSV files.'])
+    sources=wb.create_sheet('Sources and units');sources.append(['Source','Meaning']);sources.append(['https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf','NBC §§4 and 5.5, pp. 21–27 and 36–37, and §§7.1–7.5, pp. 40–41']);sources.append(['https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/responseSpectrumAnalysis.html','Native modal responses combined with CQC']);sources.append(['kN-m-s; rotations rad','Dimensionless Cd converted to m/s2 using g = 9.81 m/s2 (NBC 105:2025 p. 7); displayed node translation envelopes are in metres.']);sources.append(['Case summary / Source JSON','Per-case numerical provenance; full member action and support diagnostics remain in sibling CSV files.'])
+    sources.append(['https://doi.org/10.1002/eqe.4290090207',
+                    'Wilson, Der Kiureghian and Bayo (1981), A replacement for the SRSS method in seismic analysis, pp. 187–192'])
+    sources.cell(sources.max_row,1).hyperlink='https://doi.org/10.1002/eqe.4290090207'
     for ws in wb:
         header=5 if ws==summary else 2 if ws==derivation else 1;ws.freeze_panes='A'+str(header+1);ws.auto_filter.ref=f'A{header}:{ws.cell(ws.max_row,ws.max_column).coordinate}'
         for c in ws[header]:c.font=Font(bold=True,color='FFFFFF');c.fill=PatternFill('solid',fgColor='16334C')
