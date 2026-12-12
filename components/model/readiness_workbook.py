@@ -85,5 +85,75 @@ def export_review_workbook(model_script, output_path, draft_path=None):
     except Exception as exc:  # identity is informational here
         ident.append(["input_identity", "unavailable: " + type(exc).__name__])
     ident.append(["workbook_created", date.today().isoformat()])
+    _add_main_sheets(wb, model, ws)
     wb.save(out)
     return out
+
+
+OPEN_ITEMS = (
+    ("Lintel reinforcement", "Needed for any lintel/coupling-beam capacity; not inferred.", "User drawings"),
+    ("Wall boundary-zone lengths", "Research option: outermost K mesh panels from node positions (wall_boundary_mapping --from-node-positions); design lengths need drawings.", "User drawings / K choice"),
+    ("Project wall and frame material calibration", "Blocks production NLTHA (project_material_calibration); PEER card is a research transfer.", "Calibration evidence"),
+    ("FVD temperature and fatigue data", "Not in the model; damper force-velocity law is a nominal card.", "Manufacturer data"),
+    ("Brace steel grade", "Replay uses a nominal 345 MPa override.", "User drawings"),
+    ("Storey-13 outrigger Windows conversion and run", "Replays use the storey-3 export.", "User run"),
+    ("Human approval (approved_for_nltha)", "Only the reviewer can set it, after evidenced review of every item.", "Reviewer"),
+)
+
+
+def _flatten(value, prefix=""):
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _flatten(v, prefix + ("." if prefix else "") + str(k))
+    elif isinstance(value, list):
+        if all(not isinstance(v, (dict, list)) for v in value):
+            yield prefix, ", ".join(str(v) for v in value[:40])
+        else:
+            for i, v in enumerate(value[:40]):
+                yield from _flatten(v, prefix + "[%d]" % i)
+    else:
+        yield prefix, value
+
+
+def _add_main_sheets(wb, model, checklist_ws):
+    """Workstreams, values in use, missing inputs and open items, so one workbook covers every review."""
+    from openpyxl.styles import Font, PatternFill
+    def header(sheet, widths):
+        for c in sheet[1]:
+            c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="305496")
+        for col, w in zip("ABCDEFGH", widths):
+            sheet.column_dimensions[col].width = w
+        sheet.freeze_panes = "A2"
+    try:
+        from components.model.readiness_dashboard import audit
+        report = audit(model.parent, model)
+        sh = wb.create_sheet("Workstreams")
+        sh.append(["Workstream", "Status", "Files found", "Claim problem", "Next action", "Reviewer decision / notes (type here)"])
+        for g in report["groups"]:
+            sh.append([g["title"], g["status"], len(g["evidence"]), g.get("claim_problem", ""), g["next_action"], ""])
+        header(sh, (46, 34, 10, 60, 60, 50))
+    except Exception as exc:
+        wb.create_sheet("Workstreams").append(["Dashboard audit unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]])
+    try:
+        from components.model.readiness_available_values import collect_available_project_values
+        snap = collect_available_project_values(model)
+        sv = wb.create_sheet("Values in use")
+        sv.append(["Group", "Parameter", "Value", "Reviewer decision / notes (type here)"])
+        for group, body in snap.get("available_values", {}).items():
+            for key, val in _flatten(body):
+                sv.append([group, key, val if isinstance(val, (int, float, bool)) else str(val)[:300], ""])
+        header(sv, (30, 70, 60, 50))
+        sm = wb.create_sheet("Missing inputs")
+        sm.append(["Missing production input", "Reviewer decision / notes (type here)"])
+        for item in snap.get("missing_production_inputs", []):
+            sm.append([str(item), ""])
+        header(sm, (60, 50))
+    except Exception as exc:
+        wb.create_sheet("Values in use").append(["Available values unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]])
+    so = wb.create_sheet("Open items")
+    so.append(["Item", "Why it matters", "Needs", "Status (type here)"])
+    for row in OPEN_ITEMS:
+        so.append([*row, "OPEN"])
+    header(so, (46, 90, 28, 24))
+    order = ["Review checklist", "Workstreams", "Values in use", "Missing inputs", "Open items", "Evidence files", "Model identity"]
+    wb._sheets = [wb[n] for n in order if n in wb.sheetnames] + [w for w in wb._sheets if w.title not in order]

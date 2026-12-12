@@ -321,7 +321,7 @@ def launch(parent,model_script,readiness_variable):
             messagebox.showinfo('Review workbook saved','All checks in one sheet; discovery only, nothing approved.\n'+str(target),parent=win)
         except Exception as exc:
             messagebox.showerror('Review workbook',str(exc),parent=win)
-    ttk.Button(grp_ev,text='Export review workbook (Excel)',command=export_review_workbook_gui).pack(anchor='w',fill='x',pady=(0,3))
+    ttk.Button(grp_ev,text='Export MAIN review workbook (Excel)',command=export_review_workbook_gui).pack(anchor='w',fill='x',pady=(0,3))
     ttk.Button(grp_ev,text='Export evidence index (JSON)',
                command=export_evidence_index).pack(anchor='w')
 
