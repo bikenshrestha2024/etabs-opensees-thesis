@@ -27,3 +27,18 @@ Newton is rejected at 2.48 s (baseline) and 2.62 s (0.04 Ec), the same times as 
 
 ## Untested
 Lintel reinforcement, boundary-zone lengths, FVD temperature/fatigue data, brace grade (all need user data).
+
+## Culprit elements, interim (KRYLOV_FIRST replays NOT finished)
+Ranked by how often an element is in the top-30 force-change list over the steps at and after the first Newton rejection (kry t >= 2.50 s, 9 saved steps; kry04 t >= 2.60 s, 9 saved steps). Tags map to ETABS objects through NLTHA_Wall_Geometry_Preflight.json; lintel-type means the object is in engineering/model_candidates/lintel_wall_objects.json. Ranking is a force-change screen, not proof of cause.
+
+| Run | E_SFI tag | ETABS area | Family | In top-30 (steps) | Mean / max force change |
+|---|---|---|---|---|---|
+| kry | 110319 | 464 | lintel-type (1.0 x 1.5 m, y = 6 m, z 40.3-41.8 m) | 5 of 9 | 2423 / 3517 |
+| kry | 110321 | 465 | lintel-type | 5 of 9 | 2379 / 3445 |
+| kry | 110317 | 463 | lintel-type | 5 of 9 | 2344 / 3409 |
+| kry | 110320, 110318, 110322, 110323 | 464, 463, 465, 466 | lintel-type | 4 of 9 | 2300-2500 |
+| kry | 110431, 110433 (y = 12 m), 110473 (x = 15.5, y = 12) | 712, 713, 833 | lintel-type | 4 of 9 | 2340 |
+| kry04 | 111887, 112263, 112249, 112235, 111873 | 387, 414, 413, 412, 386 | ordinary wall (0.4 x 2.3 m, y = 6 m, z 58-70 m) | 6 of 9 | 3900-4240 / up to 6083 |
+
+Reading: with the default 0.03 Ec the stall sits in the 1.5 m lintel-type panels over the door openings (about 27 percent of the top-30 slots are lintel-type here, 63 percent in the earlier default-order run); with 0.04 Ec it moves up to ordinary wall panels at z 58-70 m. This matches the earlier finding that fixing one family moves the failure elsewhere. The recovery order does not change which elements fail.
+Status at the last check: kry at t = 2.54 s (9 failed attempts, 3 bisections, smallest dt 1.25 ms); kry04 at t = 2.67 s (7 failed attempts, 1 bisection). Neither has completed.
