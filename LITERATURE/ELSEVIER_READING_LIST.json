@@ -604,7 +604,7 @@
    "Access_note": "Consult the publisher for access and redistribution terms.",
    "Action": "ALREADY READ - cite from repo notes",
    "Authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace",
-   "Code_files": "components/sections/kolozvari_validation_specimens.py;components/sections/verified_source_values.py;components/validation/reference_library.py",
+   "Code_files": "components/nonlinear_time_history/material_draft.py;components/nonlinear_time_history/wall_material_review.py;components/sections/kolozvari_validation_specimens.py;components/sections/verified_source_values.py;components/validation/reference_library.py",
    "Code_status": "CITED_IN_CODE",
    "DOI": "10.1016/j.jobe.2021.102946",
    "Date": "2021",
