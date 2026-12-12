@@ -121,7 +121,8 @@ def validate_initial_pdelta_results(results, lateral_actions=("EL",), directions
     return {"required_cases": required, "completed_cases": len(required)}
 
 
-def history_initial_state_evidence(model_scope, *, linear):
+def history_initial_state_evidence(model_scope, *, linear, case_folder=None,
+                                   support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED"):
     """Describe the builder state frozen before UniformExcitation.
 
     [REF NBC 105:2025 §§8.1.1.2–3 and 9.3.1.2–3; IS 16700:2023 §7.2(d)]
@@ -144,6 +145,34 @@ def history_initial_state_evidence(model_scope, *, linear):
     else:
         evidence["signed_case_artifacts"] = "FOUR_CONVERGED_REPORTED_FINGERPRINT_NOT_CHECKED_HERE"
         evidence["signed_case_detail"] = details
+        if case_folder is not None:
+            from pathlib import Path
+            from components.model.initial_pdelta import _initial_pdelta_fingerprint
+            folder = Path(case_folder)
+            runtime = folder / "OpenSees_Runtime_V118" / "components"
+            # Read the saved builder runtime. A static replay can have been
+            # produced by a different implementation from the transient runner.
+            inputs = [folder / name for name in (
+                "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json",
+                "OpenSees_Initial_PDelta_Input_V124.json")]
+            sources = [runtime / name for name in (
+                "model/initial_pdelta.py", "model/assembly.py",
+                "gravity/solver_stack.py", "model/load_case_purpose.py")]
+            try:
+                expected = _initial_pdelta_fingerprint(inputs, sources,
+                    support_case=support_case, mass_policy=mass_policy, limit_state="ULS")
+            except OSError:
+                evidence["signed_case_artifacts"] = "FOUR_CONVERGED_REPORTED_INPUT_OR_SAVED_RUNTIME_UNREADABLE"
+            else:
+                stale_cases = [case for case in details["required_cases"] if
+                    signed[case].get("input_sha256") != expected
+                    or signed[case].get("support_case") != support_case
+                    or signed[case].get("seismic_mass_policy") != mass_policy
+                    or signed[case].get("limit_state") != "ULS"]
+                evidence["signed_case_artifacts"] = (
+                    "STALE_FOR_CURRENT_MODEL_INPUTS_OR_SAVED_RUNTIME" if stale_cases
+                    else "FOUR_CONVERGED_MATCH_CURRENT_INPUTS_AND_SAVED_RUNTIME")
+                evidence["signed_case_detail"].update(expected_input_sha256=expected, stale_cases=stale_cases)
     if linear:
         basis = report.get("stiffness_basis")
         evidence["elastic_model_stiffness_basis"] = basis

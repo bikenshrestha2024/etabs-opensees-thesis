@@ -45,6 +45,35 @@ class V133Checks(unittest.TestCase):
         self.assertEqual(report["signed_case_detail"]["completed_cases"], 4)
         self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
         self.assertEqual(report["elastic_wall_review"], "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED")
+    def test_signed_static_fingerprint_changes_when_model_config_changes(self):
+        from components.model.analysis_basis import history_initial_state_evidence, initial_pdelta_combinations
+        from components.model.initial_pdelta import _initial_pdelta_fingerprint
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            runtime = folder / "OpenSees_Runtime_V118" / "components"
+            inputs = [folder / name for name in (
+                "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json",
+                "OpenSees_Initial_PDelta_Input_V124.json")]
+            sources = [runtime / name for name in ("model/initial_pdelta.py",
+                "model/assembly.py", "gravity/solver_stack.py", "model/load_case_purpose.py")]
+            for path in inputs + sources:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("case data", encoding="utf-8")
+            fingerprint = _initial_pdelta_fingerprint(inputs, sources, support_case="PHYSICAL_32",
+                mass_policy="SOURCE_DISTRIBUTED", limit_state="ULS")
+            scope = {"MODEL_REPORT": {}, "IS16700_INITIAL_PDELTA_RESULTS": {
+                case: dict(converged=True, result_note="synthetic", input_sha256=fingerprint,
+                           support_case="PHYSICAL_32", seismic_mass_policy="SOURCE_DISTRIBUTED",
+                           limit_state="ULS") for case in initial_pdelta_combinations()
+            }}
+            report = history_initial_state_evidence(scope, linear=False, case_folder=folder)
+            self.assertEqual(report["signed_case_artifacts"],
+                             "FOUR_CONVERGED_MATCH_CURRENT_INPUTS_AND_SAVED_RUNTIME")
+            self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
+            inputs[1].write_text("changed wall config", encoding="utf-8")
+            report = history_initial_state_evidence(scope, linear=False, case_folder=folder)
+            self.assertEqual(report["signed_case_artifacts"], "STALE_FOR_CURRENT_MODEL_INPUTS_OR_SAVED_RUNTIME")
+            self.assertEqual(len(report["signed_case_detail"]["stale_cases"]), 4)
     def test_display_decimation_keeps_peak(self):
         x=np.arange(20000);y=np.zeros(20000);y[19876]=12.;y[3]=-20.
         xx,yy=envelope_points(x,y,200);self.assertLessEqual(len(xx),202);self.assertEqual(yy.min(),-20.);self.assertEqual(yy.max(),12.);self.assertTrue(np.all(np.diff(xx)>0))

@@ -365,7 +365,9 @@ def _run_analysis(config):
                 # 20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md.
                 ops.loadConst("-time", 0.0)
                 from components.model.analysis_basis import history_initial_state_evidence
-                initial_state = history_initial_state_evidence(_model_scope, linear=True)
+                initial_state = history_initial_state_evidence(
+                    _model_scope, linear=True, case_folder=model.parent,
+                    support_case=os.environ["OPENSEES_SUPPORT_CASE"], mass_policy=mass_policy)
                 print("[HISTORY INITIAL STATE] " + json.dumps(initial_state), flush=True)
                 from components.shared.response_recorders import (
                     append_base_shear, support_resultants,
@@ -1127,6 +1129,7 @@ class LinearTimeHistoryGUI:
         except Exception as exc: messagebox.showerror("Input needs review", str(exc), parent=self.win)
 
     def _worker(self, python, cfg):
+        from tkinter import TclError
         from components.inputs.output_contract import log_history_presentation_warning
         from components.shared.case_status import attach_history_process, update_history_case
         current_case=None
@@ -1173,7 +1176,7 @@ class LinearTimeHistoryGUI:
             if gate["complete"]:
                 try:
                     self.win.after(0, lambda: __import__("OpenSees_History_Results_V134").launch(self.win, result_folder))
-                except (RuntimeError, tk.TclError) as exc:
+                except (RuntimeError, TclError) as exc:
                     log_history_presentation_warning(log_path, f"Could not open history results: {exc}")
         except Exception as exc:
             root=getattr(self,"_run_contract_root",None)
