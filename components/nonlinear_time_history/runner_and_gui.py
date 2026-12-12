@@ -182,6 +182,23 @@ def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CO
     ops.analysis("Transient")
 
 
+RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
+                       'LINE_SEARCH_ON_SUBDIVISION')
+
+
+def _reported_displacement_norm(ops):
+    """Read the last active test norm, excluding unused trailing slots."""
+    # [REF https://openseespydoc.readthedocs.io/en/latest/src/testNorm.html]
+    try:
+        iterations = int(ops.testIter())
+        if iterations > 0:
+            norms = ops.testNorm()
+            return f'{float(norms[min(iterations, len(norms)) - 1]):.6g}' if len(norms) else 'unavailable'
+    except (AttributeError, IndexError, TypeError, ValueError, OverflowError, RuntimeError):
+        pass
+    return 'unavailable'
+
+
 def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None):
     """Advance with configured Newton fallbacks and bounded time-step bisection."""
     if isinstance(dt, bool):
@@ -207,6 +224,12 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             algorithms = ("Newton", "KrylovNewton", "NewtonLineSearch")
     else:
         algorithms = fallback_algorithms
+    if depth and diagnostics.get('recovery_strategy') == 'LINE_SEARCH_ON_SUBDIVISION':
+        # Kobe XY recovery accepted line search steps after Newton exhausted its iterations
+        # at the same dt. Try it first at reduced dt, with the same convergence test.
+        # [REF https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html]
+        algorithms = (('NewtonLineSearch', 'Newton', 'KrylovNewton', 'ModifiedNewton')
+                      if depth >= max_depth else ('NewtonLineSearch',))
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
@@ -270,6 +293,10 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 try:diagnostics['max_convergence_iterations']=max(
                     ops.testIter(),diagnostics.get('max_convergence_iterations',0))
                 except (AttributeError,TypeError):pass
+                if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
+                    recovery_log(f"[NLTHA RECOVERY ACCEPTED] algorithm={algorithm} "
+                                 f"t_s={accepted_clock['end_time_s']:.12g} dt_s={dt:.12g} "
+                                 f"tol={tolerance:.6g} disp_norm={_reported_displacement_norm(ops)}")
                 return 1
             failures.append(f"{algorithm}{'@relaxed' if relaxed else ''}: return code {rc}")
         diagnostics['failed_attempts']=diagnostics.get('failed_attempts',0)+1
@@ -285,7 +312,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if diagnostics.get("report_recovery"):
             recovery_log(f"[NLTHA RECOVERY] rejected algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} rc={rc} "
-                         f"tol={tolerance:.6g} relaxed={relaxed}")
+                         f"tol={tolerance:.6g} relaxed={relaxed} disp_norm={_reported_displacement_norm(ops)}")
         # Do not retry a domain whose trial state already contains NaN/Inf.
         # Such a retry can propagate a failed linear solve into every element;
         # it does not constitute a convergence recovery.

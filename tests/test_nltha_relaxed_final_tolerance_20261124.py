@@ -38,6 +38,37 @@ class ToleranceSolver:
 
 
 class RelaxedFinalTolerance(unittest.TestCase):
+    def test_line_search_subdivision_keeps_step_clock_and_original_tolerance(self):
+        class SubdivisionSolver(ToleranceSolver):
+            def __init__(self):
+                super().__init__(needed=1e-6)
+                self.attempts = []
+
+            def algorithm(self, name):
+                self.chosen = name
+
+            def analyze(self, n, dt):
+                self.attempts.append((self.chosen, dt))
+                if dt == .005 or self.chosen != 'NewtonLineSearch':
+                    return -3
+                return super().analyze(n, dt)
+
+            def testNorm(self):
+                return [1e-7] * 7
+
+        solver = SubdivisionSolver()
+        diag = dict(efficient_recovery=True, early_algorithm_fallback=True,
+                    recovery_strategy='LINE_SEARCH_ON_SUBDIVISION', report_recovery=True)
+        with patch('builtins.print') as log:
+            accepted = _advance_nonlinear_interval(solver, .005, max_depth=1, diagnostics=diag)
+        self.assertEqual(accepted, 2)
+        self.assertEqual(solver.attempts, [('Newton', .005), ('NewtonLineSearch', .005),
+                                         ('KrylovNewton', .005), ('NewtonLineSearch', .0025),
+                                         ('NewtonLineSearch', .0025)])
+        self.assertEqual(set(solver.tolerances), {1e-6})
+        self.assertAlmostEqual(solver.clock, .005)
+        self.assertTrue(any('disp_norm=1e-07' in call.args[0] for call in log.call_args_list))
+
     def test_shared_default_accepts_the_step_at_1e_6(self):
         solver=ToleranceSolver(needed=1e-6)
         self.assertEqual(_advance_nonlinear_interval(solver,.005,max_depth=0),1)

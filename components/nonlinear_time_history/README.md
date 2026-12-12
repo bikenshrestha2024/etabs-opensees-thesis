@@ -31,6 +31,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [literature_materials.py](literature_materials.py)
 - [lot_comparison.py](lot_comparison.py)
 - [material_draft.py](material_draft.py)
+- [wall_material_review.py](wall_material_review.py) reconciles saved draft and run material values against the printed source register.
 - [material_source_sets.py](material_source_sets.py)
 - [source_purity.py](source_purity.py)
 - [nbc105_2025_audit.py](nbc105_2025_audit.py)

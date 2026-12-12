@@ -471,9 +471,10 @@ def _run(config):
         raise ValueError('diagnostic_excitation must be XY, X, Y or ZERO')
     if config.get('diagnostic_zero_damping') and config.get('diagnostic_mass_damping'):
         raise ValueError('Select only one diagnostic damping override')
+    from components.nonlinear_time_history.runner_and_gui import RECOVERY_STRATEGIES
     recovery_strategy=config.get('recovery_strategy','EARLY_ALTERNATIVES')
-    if recovery_strategy not in ('EARLY_ALTERNATIVES','BISECTION_FIRST','KRYLOV_FIRST'):
-        raise ValueError('recovery_strategy must be EARLY_ALTERNATIVES, BISECTION_FIRST or KRYLOV_FIRST')
+    if recovery_strategy not in RECOVERY_STRATEGIES:
+        raise ValueError('recovery_strategy must be one of ' + ', '.join(RECOVERY_STRATEGIES))
     convergence_tol,convergence_iters,final_relaxed_tol=validate_convergence_settings(config)
     # Freeze resolved defaults in the actual RunConfig for reproducibility.
     config=dict(config,convergence_tolerance=convergence_tol,
@@ -975,7 +976,7 @@ def _run(config):
             'suspect_tags':focus_tags or suspect_tags or None,
             'preserve_first_step_failure_evidence':bool(focus_tags),
             'efficient_recovery':True,
-            'early_algorithm_fallback':recovery_strategy in ('EARLY_ALTERNATIVES','KRYLOV_FIRST'),
+            'early_algorithm_fallback':recovery_strategy != 'BISECTION_FIRST',
             'krylov_before_line_search':recovery_strategy=='KRYLOV_FIRST',
             'report_recovery':True,
             'recovery_strategy':recovery_strategy,

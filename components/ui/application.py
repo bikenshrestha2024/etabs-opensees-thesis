@@ -2534,6 +2534,7 @@ class App:
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
         action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
+        action(group_1_1,text="Export all case JSON to Excel",command=lambda: self._export_assembled_model_workbook(all_case_json=True))
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
         action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
         action(group_2_0,text="Generate detailed storey-gravity Excel from saved model (no ETABS)",command=self._generate_storey_gravity_excel)
@@ -2919,7 +2920,7 @@ class App:
             from components.sections.fvd_nonlinear_resize import launch
             launch(self.root, folder)
 
-    def _export_assembled_model_workbook(self):
+    def _export_assembled_model_workbook(self, *, all_case_json=False):
         folder = self._model_review_folder()
         if folder is None:
             return
@@ -2927,18 +2928,25 @@ class App:
         import threading
 
         source = Path(folder) / "OpenSees_Complete_Model_Data_V118.json"
-        if not source.is_file():
+        exporter = export_model_data_workbook
+        suggested_name = source.with_suffix(".xlsx").name
+        if all_case_json:
+            from components.model.case_review_workbook import export_case_review
+            source = Path(folder)
+            exporter = export_case_review
+            suggested_name = "OpenSees_Case_Analysis_Review.xlsx"
+        elif not source.is_file():
             messagebox.showerror("Model data missing", str(source), parent=self.root)
             return
         selected = filedialog.asksaveasfilename(parent=self.root, initialdir=folder,
-            initialfile=source.with_suffix(".xlsx").name, defaultextension=".xlsx",
+            initialfile=suggested_name, defaultextension=".xlsx",
             filetypes=[("Excel workbook", "*.xlsx")])
         if not selected:
             return
 
         def export():
             try:
-                result = export_model_data_workbook(source, selected)
+                result = exporter(source, selected)
             except Exception as exc:
                 self.root.after(0, messagebox.showerror, "Model workbook export failed", str(exc))
             else:

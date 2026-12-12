@@ -985,9 +985,10 @@ def main(argv=None):
                    help="0 means full record; >0 is an explicit diagnostic trial")
     p.add_argument("--strict-tolerance",action="store_true",
                    help="Use strict NormDispIncr 1e-7 instead of exploratory default 1e-6")
-    p.add_argument("--recovery-strategy", choices=("EARLY_ALTERNATIVES", "BISECTION_FIRST", "KRYLOV_FIRST"),
+    from components.nonlinear_time_history.runner_and_gui import RECOVERY_STRATEGIES
+    p.add_argument("--recovery-strategy", choices=RECOVERY_STRATEGIES,
                    default="EARLY_ALTERNATIVES",
-                   help="Choose whether to try alternate algorithms at the original step before subdivision")
+                   help="Select the exploratory retry order at the original and reduced time steps")
     from components.nonlinear_time_history.material_source_sets import BASES
     from components.sections.column_confinement_option import CORE_MODELS, MODES
     p.add_argument("--material-basis",choices=BASES,default="PEER_2015_12_SINGLE_SOURCE",
