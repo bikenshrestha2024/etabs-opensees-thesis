@@ -679,3 +679,4 @@ Date,Editor,Model,Title,Path
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: KRYLOV_FIRST recovery option and coupon v2,engineering/agent_edits/20261212_krylov_first_recovery_option.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: literature batch L182-L186 (docs only),engineering/agent_edits/20261212_literature_batch_l182_l186.md
 2026-12-12,Claude,UNKNOWN,2026-12-12 Outrigger storey read from the supplied ETABS file,engineering/agent_edits/20261212_outrigger_storey_from_input.md
+2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: SteelMPF cR1 fix and Newton-stall cause search,engineering/agent_edits/20261212_steelmpf_cr1_fix_cause_search.md

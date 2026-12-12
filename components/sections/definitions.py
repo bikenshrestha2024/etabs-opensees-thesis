@@ -501,18 +501,21 @@ def define_wall_reference_materials(ops, unit_system="kN-m", tags=None):
     def stress(value_ksi):
         return float(value_ksi) * k * stress_scale
 
+    # PEER 2015/12 prints the absolute Menegotto-Pinto form R = R0 - a1*xi/(a2+xi) with a1 = 18.5, a2 = 0.0015. OpenSees SteelMPF
+    # uses R = R0*(1 - cR1*xi/(cR2+xi)), so cR1 = a1/R0 = 0.925. Passing 18.5 as cR1 makes R negative and gave stresses far above
+    # fy after the first reversal (checked natively 2026-12-12). Same conversion as material_source_sets.peer_single_source().
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_x"]),
                          stress(steel["fy_web_x_ksi"]), stress(steel["fy_web_x_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_web_x"], steel["b_web_x"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_y_web"]),
                          stress(steel["fy_web_y_ksi"]), stress(steel["fy_web_y_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_web_y"], steel["b_web_y"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_y_boundary"]),
                          stress(steel["fy_boundary_y_ksi"]), stress(steel["fy_boundary_y_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_boundary_y"], steel["b_boundary_y"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
 
     for key, tag_key in (("concrete_unconfined", "concrete_web"),
                          ("concrete_confined", "concrete_boundary")):
