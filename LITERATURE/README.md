@@ -4,6 +4,8 @@
 
 ## Folder layout and contents
 
+- [2026-12-12 coupling beam and short-wall intake](../docs/validation/20261212_COUPLING_BEAM_INTAKE.md) — ten supplied publications, eight existing IDs, two new entries (L187–L188), selected reference benchmarks and lintel applicability safeguards.
+
 - [2026-12-07 component literature integration](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) — material and device sourcing, reference setups and project evidence gaps.
 - [2026-12-07 supplied file inventory](../docs/validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) — file identities, duplicate editions and recorded reading coverage.
 
