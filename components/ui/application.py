@@ -2532,6 +2532,8 @@ class App:
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
+        action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
+        action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
         action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
         action(group_2_0,text="Generate detailed storey-gravity Excel from saved model (no ETABS)",command=self._generate_storey_gravity_excel)
@@ -2910,6 +2912,39 @@ class App:
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open linear time-history GUI",str(exc),parent=self.root)
+
+    def _open_storey13_fvd_stage(self):
+        folder = self._model_review_folder()
+        if folder is not None:
+            from components.sections.fvd_nonlinear_resize import launch
+            launch(self.root, folder)
+
+    def _export_assembled_model_workbook(self):
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        from components.model.model_data_workbook import export_model_data_workbook
+        import threading
+
+        source = Path(folder) / "OpenSees_Complete_Model_Data_V118.json"
+        if not source.is_file():
+            messagebox.showerror("Model data missing", str(source), parent=self.root)
+            return
+        selected = filedialog.asksaveasfilename(parent=self.root, initialdir=folder,
+            initialfile=source.with_suffix(".xlsx").name, defaultextension=".xlsx",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not selected:
+            return
+
+        def export():
+            try:
+                result = export_model_data_workbook(source, selected)
+            except Exception as exc:
+                self.root.after(0, messagebox.showerror, "Model workbook export failed", str(exc))
+            else:
+                self.root.after(0, messagebox.showinfo, "Model workbook saved", str(result))
+
+        threading.Thread(target=export, daemon=True).start()
 
     def _open_nonlinear_time_history(self):
         """Open V116 nonlinear paired-record runner, separate from the linear tool."""

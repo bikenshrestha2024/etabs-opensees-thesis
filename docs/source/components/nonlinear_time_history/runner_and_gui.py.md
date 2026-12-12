@@ -89,3 +89,9 @@ The GUI records the native process duration and its outcome from the case ledger
 
 ## 2026-12-12 KRYLOV_FIRST recovery option (default unchanged)
 `recovery_strategy: KRYLOV_FIRST` tries Newton, then KrylovNewton, then NewtonLineSearch at the original dt, before the usual Newton bisection. The default `EARLY_ALTERNATIVES` order (Newton, NewtonLineSearch, KrylovNewton) is unchanged. Basis: the isolated-panel coupon (docs/validation/20261212_ISOLATED_PANEL_COUPON.md), where KrylovNewton at 1e-6 completed the most cases. Tolerance, iteration cap, subdivision depth and every model property are unchanged. This is a solver-order experiment, not a model validation; it needs a building run before any claim.
+
+## Solver, partial results and FVD handoff
+
+The numbered NLTHA starts with SparseGeneral with partial pivoting. Select the alternative solver explicitly for comparisons. Each accepted orientation publishes its own summary JSON before the next orientation starts. Nonlinear Newton recovery, substepping, gravity and damping controls still apply. [OpenSees SparseGeneral SOE](https://opensees.berkeley.edu/OpenSees/manuals/usermanual/376.htm).
+
+Use **Stage independent Storey 13 FVD sizing** to create a separate inactive case from the source-bound elastic sizing evidence. The optional **Require an active 20-link Storey 13 FVD layout** checks the reviewed assignments and connected storey band before launching. It checks the instantiated axial links in the native domain before starting the transient. The readiness dialog can select a calibrated builder, open model-bound human sign-off, or open a separate exploratory setup. Candidate sizing leaves production approval pending. See [FVD sizing and handoff](../sections/fvd_nonlinear_resize.py.md) and [readiness workflow](../../../NLTHA_READINESS_WORKFLOW.md).

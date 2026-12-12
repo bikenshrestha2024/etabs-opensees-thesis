@@ -1319,7 +1319,10 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         with story_file.open('w',encoding='utf-8',newline='') as f:
             w=csv.DictWriter(f,fieldnames=['story_number','story_name','master_node_tag','height_m','elevation_m']); w.writeheader()
             for g in groups:
-                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=g['master_xyz'][2]-payload['base_z_m'],elevation_m=g['master_xyz'][2]-payload['base_z_m']))
+                # Normalize sub-nanometre decimal noise in the CSV only. The
+                # solver geometry and its source fingerprints retain full precision.
+                height = round(g['master_xyz'][2] - payload['base_z_m'], 9)
+                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=height,elevation_m=height))
         fields=['story_number','story_name','height_m','master_node_tag','dead_load_kN','storage_live_load_kN','other_live_load_kN','roof_live_load_kN_ignored','input_note']
         with story_weights_file.open('w',encoding='utf-8',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(story_rows)

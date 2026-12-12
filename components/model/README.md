@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner:** `components/model/` · **Current Python modules:** 27 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/model/` · **Current Python modules:** 28 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -17,6 +17,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [active_model_selection.py](active_model_selection.py)
 - [analysis_basis.py](analysis_basis.py)
 - [assembly.py](assembly.py)
+- [model_data_workbook.py](model_data_workbook.py)
 - [shell_mesh_quality.py](shell_mesh_quality.py)
 - [rigid_end_zones.py](rigid_end_zones.py)
 - [etabs_comparison_preset.py](etabs_comparison_preset.py)

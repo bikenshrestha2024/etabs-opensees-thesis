@@ -52,7 +52,8 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
 RUN_NONLINEAR_TIME_HISTORY = False
-LINEAR_SYSTEMS = ("UmfPack", "SparseGeneral", "BandGeneral")
+LINEAR_SYSTEMS = ("SparseGeneral", "UmfPack", "BandGeneral")
+DEFAULT_NLTHA_SYSTEM = "SparseGeneral"
 from OpenSees_Input_Records_V130 import (
     LTH_DEFAULT_MODE,LTH_X_ONLY_MODE,LTH_MATCHING_METADATA,
     LTH_DEFAULT_X_RECORDS,LTH_DEFAULT_Y_RECORDS,LTH_DEFAULT_PEER_PAIRS,
@@ -164,14 +165,17 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 
 
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
-                                   linear_solver="UmfPack"):
+                                   linear_solver=DEFAULT_NLTHA_SYSTEM):
     """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
     if linear_solver not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     ops.wipeAnalysis()
     ops.constraints("Transformation")
     ops.numberer("RCM")
-    ops.system(linear_solver)
+    if linear_solver == "SparseGeneral":
+        ops.system("SparseGeneral", "-piv")
+    else:
+        ops.system(linear_solver)
     ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
     ops.algorithm(str(algorithm))
     ops.integrator("Newmark", 0.5, 0.25)
@@ -369,15 +373,40 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
 
 
 # SECTION 18.3 — Build one fresh model, freeze gravity, and configure damping
+def _check_required_fvd(config):
+    required = config.get("require_storey13_fvd", False)
+    if not isinstance(required, bool):
+        raise ValueError("require_storey13_fvd must be a JSON boolean.")
+    if not required:
+        return set()
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+
+    folder = Path(config["model_script"]).resolve().parent
+    data = json.loads((folder / "OpenSees_Complete_Model_Data_V118.json").read_bytes())
+    devices = active_device_catalog(folder, data["frames"], validate=True)
+    fvd = [item for item in devices if item["kind"] == "FVD"]
+    if len(fvd) != 20:
+        raise ValueError("This run requires 20 active, reviewed Storey 13 FVDs. "
+                         "Stage preliminary sizing separately and review each device before activation.")
+    levels = {row["storey_number"]: row["master_xyz"][2] for row in data["diaphragms"]}
+    expected = [levels[12], levels[13]]
+    for item in fvd:
+        elevations = sorted(data["nodes"][str(item[key])][2] for key in ("node_i", "node_j"))
+        if not all(math.isclose(z, level, rel_tol=0., abs_tol=1e-7) for z, level in zip(elevations, expected)):
+            raise ValueError(f"FVD {item['tag']} does not span the Storey 12-to-13 diagonal band.")
+    return {item["tag"] for item in fvd}
+
+
 @timed_outputs('Nonlinear time history','config')
 def _run_analysis(config):
     if not config.get("execute_nonlinear_time_history", False):
         raise RuntimeError("Execution is OFF by default. Enable nonlinear time history only after completing the model-readiness manifest.")
-    if config.get("linear_solver", "UmfPack") not in LINEAR_SYSTEMS:
+    if config.get("linear_solver", DEFAULT_NLTHA_SYSTEM) not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     convergence_tol, max_iterations, _ = validate_convergence_settings(
         dict(config, analysis_intent="THESIS_NLTHA"))
     readiness = _require_nonlinear_readiness(config)
+    required_fvd = _check_required_fvd(config)
     start = time.perf_counter()
     out = Path(config["output_dir"]); out.mkdir(parents=True, exist_ok=True)
     motions, stories = _read_inputs(config)
@@ -598,7 +627,7 @@ def _run_analysis(config):
                 nsteps = int(math.ceil(duration / dt))
                 # SECTION 18.4 — Nonlinear Newmark. NBC §9.3.2.4 keeps Tn as
                 # an independent step bound; it is not Tn/100.
-                linear_solver = config.get("linear_solver", "UmfPack")
+                linear_solver = config.get("linear_solver", DEFAULT_NLTHA_SYSTEM)
                 _configure_nonlinear_transient(ops, tolerance=convergence_tol,
                                                max_iterations=max_iterations, linear_solver=linear_solver)
                 if first_step_diagnostic:
@@ -629,10 +658,14 @@ def _run_analysis(config):
                     for device in devices:
                         if device["tag"] not in ops.getEleTags():
                             raise ValueError("Activated FVD/BRB tag missing from model: "+str(device["tag"]))
+                        if required_fvd and device["kind"] == "FVD" and ops.eleType(device["tag"]).lower() != "twonodelink":
+                            raise ValueError(f"FVD {device['tag']} was not assembled as a twoNodeLink.")
                         device_samplers.append(prepare_device_sampler(
                             ops,device,source_model_data["nodes"]))
                 else:
                     missing_recorder_evidence.append("OpenSees_Complete_Model_Data_V118.json unavailable: device channels not recorded")
+                if required_fvd and {d["tag"] for d in devices if d["kind"] == "FVD"} != required_fvd:
+                    raise ValueError("The assembled FVD tags differ from the checked Storey 13 layout.")
                 base_reaction_reference=(support_resultants(ops,support_nodes)
                                          if support_nodes else None)
                 csv_path=out / f"NBC105_NLTHA_{case}_history.csv"
@@ -796,6 +829,8 @@ def _run_analysis(config):
                 profiler.add('case_exports_and_drift',phase_clock)
                 peak['performance']=profiler.finish()
                 records.append(peak)
+                from components.inputs.output_contract import atomic_json
+                atomic_json(out / f"NBC105_NLTH_{case}_Case_Summary.json", peak)
                 print(history_completion_message(case,history_gate,
                     f"steps={history_gate['accepted_states']}, dt={dt:.6g}s, full record={full_record_duration:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}",
                     declared_truncated=case_status=="COMPLETED_TRUNCATED_TRIAL"),flush=True)
@@ -853,7 +888,7 @@ def _run_analysis(config):
         "model_length_unit": model_length_unit, "model_acceleration_unit": model_acceleration_unit,
         "clauses": ["3.2.3", "8.1.1", "8.1.2", "8.1.3", "9.3.2", "9.3.3"],
         "model_script": config["model_script"], "model_readiness_manifest": readiness, "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
-        "linear_solver": config.get("linear_solver", "UmfPack"),
+        "linear_solver": config.get("linear_solver", DEFAULT_NLTHA_SYSTEM),
         "convergence_tolerance": convergence_tol, "transient_max_iterations": max_iterations,
         "record_pairs": len(motions) if config.get("motion_mode") != "X_ONLY_SCREENING" else 0,
         "individual_record_count": len(motions), "motion_case_count": len(records),
@@ -975,7 +1010,8 @@ class NonlinearTimeHistoryGUI:
         self.seismic_mass_policy=tk.StringVar(value="SOURCE_DISTRIBUTED")
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
         self.damping_model=tk.StringVar(value="Rayleigh committed")
-        self.linear_solver=tk.StringVar(value="UmfPack")
+        self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
+        self.require_storey13_fvd=tk.BooleanVar(value=False)
         self.strict_tolerance = tk.BooleanVar(value=False)
         # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
@@ -1124,6 +1160,10 @@ class NonlinearTimeHistoryGUI:
         self._entry(inputs, "Story master-node CSV", self.stories, lambda: self._browse(self.stories, "file", "Select story master-node mapping"))
         self._entry(inputs, "NLTHA readiness manifest", self.readiness, lambda: self._browse(self.readiness, "file", "Select completed OpenSees_Model_Readiness_V116.json"))
         ttk.Button(inputs,text="Prepare / inspect model-bound readiness checklist",command=lambda:__import__("OpenSees_Readiness_GUI_V134").launch(self.win,self.model.get(),self.readiness)).pack(anchor="w")
+        ttk.Button(inputs, text="Stage independent Storey 13 FVD sizing…",
+                   command=self._open_storey13_fvd_sizing).pack(anchor="w")
+        ttk.Checkbutton(inputs, text="Require an active 20-link Storey 13 FVD layout for this run",
+                        variable=self.require_storey13_fvd).pack(anchor="w")
         ttk.Button(inputs,text="Run separate literature nonlinear demo (no building approval)",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.win)).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
@@ -1366,8 +1406,26 @@ class NonlinearTimeHistoryGUI:
                 messagebox.showerror("Cannot open model-bound checklist",
                                      str(exc), parent=dialog)
 
+        def choose_reviewed_builder():
+            selected = filedialog.askopenfilename(parent=dialog,
+                title="Select the builder with calibrated project materials",
+                filetypes=[("OpenSeesPy builder", "*.py")])
+            if selected:
+                self.model.set(selected)
+                selected_stories = Path(selected).with_name("OpenSees_Complete_Story_Masters_V118.csv")
+                if selected_stories.is_file():
+                    self.stories.set(str(selected_stories))
+                self._sync_readiness_for_selected_model()
+                self._refresh_known()
+                dialog.destroy()
+
         ttk.Button(buttons, text="Open model-bound readiness checklist",
                    command=open_checklist).pack(side="left", padx=(0, 8))
+        ttk.Button(buttons, text="Select calibrated model…",
+                   command=choose_reviewed_builder).pack(side="left", padx=(0, 8))
+        ttk.Button(buttons, text="Open exploratory setup…",
+                   command=lambda: __import__("OpenSees_Building_Exploratory_GUI_V138").launch(
+                       self.win, Path(self.model.get()).parent, self.output.get())).pack(side="left", padx=(0, 8))
         ttk.Button(buttons, text="Copy all blockers",
                    command=copy_report).pack(side="left", padx=(0, 8))
         ttk.Button(buttons, text="Save report locally",
@@ -1375,6 +1433,14 @@ class NonlinearTimeHistoryGUI:
         ttk.Button(buttons, text="Close",
                    command=dialog.destroy).pack(side="right")
         return dialog
+
+    def _open_storey13_fvd_sizing(self):
+        from components.sections.fvd_nonlinear_resize import launch
+        model = Path(self.model.get()).expanduser()
+        if not model.is_file():
+            messagebox.showerror("Select a model builder first", "Choose the current assembled case.", parent=self.win)
+            return
+        launch(self.win, model.parent)
 
     def _run(self):
         if self.running: return
@@ -1402,6 +1468,7 @@ class NonlinearTimeHistoryGUI:
                 "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
                 "execute_nonlinear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA}
             if not x_only:values.update(self.pair_selector.config())
+            values["require_storey13_fvd"] = bool(self.require_storey13_fvd.get())
             values["damping_model"]=self.damping_model.get()
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)
@@ -1442,6 +1509,7 @@ class NonlinearTimeHistoryGUI:
                                 " source/engineering prerequisites; no solver launched. " +
                                 str(type(readiness_error).__name__) + "\n")
                 return
+            _check_required_fvd(values)
             from components.inputs.output_contract import prepare_history_run, record_case_status
             scope = _nltha_output_scope(values)
             self._run_contract_root=None

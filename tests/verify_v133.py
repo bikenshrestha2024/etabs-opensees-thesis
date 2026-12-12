@@ -8,6 +8,47 @@ from OpenSees_History_Inspection_V133 import floor_snapshot,envelope_points
 from OpenSees_Nonlinear_Time_History_NBC105_V116 import _advance_nonlinear_interval,_configure_nonlinear_transient
 
 class V133Checks(unittest.TestCase):
+    def test_numbered_history_defaults_to_pivoted_sparse_solver(self):
+        from unittest.mock import Mock
+        from components.linear_time_history.runner_and_gui import DEFAULT_LINEAR_TRANSIENT_SOLVER
+        from components.nonlinear_time_history.runner_and_gui import _configure_nonlinear_transient
+        self.assertEqual(DEFAULT_LINEAR_TRANSIENT_SOLVER, "SparseGeneral")
+        ops = Mock()
+        _configure_nonlinear_transient(ops)
+        ops.system.assert_called_once_with("SparseGeneral", "-piv")
+        ops.reset_mock()
+        _configure_nonlinear_transient(ops, linear_solver="UmfPack")
+        ops.system.assert_called_once_with("UmfPack")
+
+    def test_model_workbook_normalizes_story_for_display_without_editing_source(self):
+        from openpyxl import load_workbook
+        from components.model.model_data_workbook import export_model_data_workbook
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source, result = folder / "model.json", folder / "model.xlsx"
+            model = dict(base_z_m=0., nodes={"8": [0., 0., 94.99999999999999]}, frames=[], shells=[],
+                diaphragms=[dict(storey_number=25, master_xyz=[0., 0., 94.99999999999999], master_tag=8)])
+            text = json.dumps(model)
+            source.write_text(text, encoding="utf-8")
+            export_model_data_workbook(source, result)
+            workbook = load_workbook(result, read_only=True)
+            try:
+                row = list(workbook["Storeys"].values)[1]
+                self.assertEqual(row[6], 95)
+                self.assertEqual(row[8], "94.99999999999999")
+            finally:
+                workbook.close()
+            self.assertEqual(source.read_text(encoding="utf-8"), text)
+
+    def test_required_fvd_rejects_inactive_layout_before_model_build(self):
+        from components.nonlinear_time_history.runner_and_gui import _check_required_fvd
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "OpenSees_Complete_Model_Data_V118.json").write_text('{"frames":[]}', encoding="utf-8")
+            (folder / "OpenSees_Element_Overrides_V125.json").write_text('{"active":false,"assignments":{}}', encoding="utf-8")
+            config = {"model_script": str(folder / "builder.py"), "require_storey13_fvd": True}
+            with self.assertRaisesRegex(ValueError, "20 active, reviewed Storey 13 FVDs"):
+                _check_required_fvd(config)
     def test_legacy_solver_uses_canonical_implementation(self):
         import OpenSees_Analysis_Stack_V108 as old
         import OpenSees_Analysis_Stack_V110 as current

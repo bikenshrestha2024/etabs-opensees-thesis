@@ -40,6 +40,7 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
 RUN_LINEAR_TIME_HISTORY = False
+DEFAULT_LINEAR_TRANSIENT_SOLVER = "SparseGeneral"
 _WORKBOOK_NAME = "NBC105_Linear_Time_History_V115.xlsx"
 _OVERVIEW_FIGURE = "NBC105_Linear_Time_History_V115.png"
 _ROOF_HISTORY_FIGURE = "NBC105_Linear_Time_History_Roof_UX_Histories_V115.png"
@@ -444,7 +445,7 @@ def _run_analysis(config):
                           "TRUNCATED_DIAGNOSTIC_NOT_CODE_ACCEPTANCE",flush=True)
                 nsteps = int(math.ceil(duration / dt))
                 # SECTION 18.4 — NBC-limited integration step and linear Newmark stack.
-                solver = config.get("linear_transient_solver", "UmfPack")
+                solver = config.get("linear_transient_solver", DEFAULT_LINEAR_TRANSIENT_SOLVER)
                 if solver not in ("UmfPack", "SparseGeneral"):
                     raise ValueError("linear_transient_solver must be UmfPack or SparseGeneral.")
                 # Opt-in constant-effective-matrix acceleration. Factor reuse is
@@ -843,7 +844,7 @@ class LinearTimeHistoryGUI:
         self.nmodes = tk.StringVar(value="20"); self.ls = tk.StringVar(value="ULS")
         self.trial_duration=tk.StringVar(value="")
         self.linear_factor_once=tk.BooleanVar(value=False)
-        self.linear_transient_solver=tk.StringVar(value="UmfPack")
+        self.linear_transient_solver=tk.StringVar(value=DEFAULT_LINEAR_TRANSIENT_SOLVER)
         self.vectorized_reactions=tk.BooleanVar(value=False)
         self.elastic_constant_tangent_verified=tk.BooleanVar(value=False)
         self._output_is_automatic=True
@@ -970,11 +971,6 @@ class LinearTimeHistoryGUI:
         for c in range(6): grid.columnconfigure(c, weight=1 if c % 2 else 0)
         self._entry(params,"Optional short trial duration (s)",self.trial_duration)
         ttk.Label(params,text="Blank runs the full record. A shorter positive duration is only a numerical diagnostic and is NEVER NBC record acceptance.",wraplength=1050,foreground="#9a3412").pack(anchor="w",pady=3)
-        solver_row = ttk.Frame(params)
-        solver_row.pack(fill="x")
-        ttk.Label(solver_row, text="Linear transient solver").pack(side="left")
-        ttk.Combobox(solver_row, textvariable=self.linear_transient_solver, width=18,
-                     values=("UmfPack", "SparseGeneral"), state="readonly").pack(side="left", padx=6)
         ttk.Checkbutton(params,text="Experimental speed: reuse constant linear matrix factorization (opt-in)",variable=self.linear_factor_once).pack(anchor="w",pady=3)
         ttk.Checkbutton(params,text="I independently verified the assembled tangent remains constant, including damping and all elements",variable=self.elastic_constant_tangent_verified).pack(anchor="w",pady=3)
         ttk.Checkbutton(params,text="Experimental recording speed: vector queries for six support reaction DOFs",variable=self.vectorized_reactions).pack(anchor="w",pady=3)
@@ -988,6 +984,9 @@ class LinearTimeHistoryGUI:
         ttk.Checkbutton(root, text="RUN_LINEAR_TIME_HISTORY = True  —  enable execution (default False)", variable=self.execute).pack(anchor="w", pady=(0, 4))
         run_row = ttk.Frame(root); run_row.pack(anchor="w", pady=(0, 8))
         ttk.Button(run_row, text="Run NBC Linear Time-History Cases", command=self._run).pack(side="left")
+        ttk.Label(run_row, text="Transient solver").pack(side="left", padx=(12, 4))
+        ttk.Combobox(run_row, textvariable=self.linear_transient_solver, width=15,
+                     values=("SparseGeneral", "UmfPack"), state="readonly").pack(side="left", padx=(0, 6))
         # [REF components/ui/output_folder.py] shared output-folder action.
         from components.ui.output_folder import add_open_output_button
         add_open_output_button(run_row, lambda:getattr(self,"_last_case_folder",None) or self.output.get(), window=self.win, padx=8)
