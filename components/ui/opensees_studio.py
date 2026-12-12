@@ -32,11 +32,15 @@ def _studio_preference(edition=None):
 
 def _executable_path(value):
     path = _absolute_path(value)
+    if path.is_file():
+        return path
     if path.is_dir():
-        path /= "OpenSeesStudio.exe"
-    if not path.is_file():
-        raise FileNotFoundError(f"OpenSees Studio's configured executable is missing at {path}.")
-    return path
+        for folder in (path, path / "OpenSeesStudio"):
+            for name in ("OpenSeesStudio.exe", "OpenSees Studio.exe"):
+                candidate = folder / name
+                if candidate.is_file():
+                    return candidate
+    raise FileNotFoundError(f"OpenSees Studio's configured executable is missing at or inside {path}.")
 
 
 def configure_executable(value: str | Path, *, edition: str | None = None) -> Path:
@@ -91,8 +95,19 @@ def _is_portable_project_build(workdir: Path) -> bool:
 
 def _saved_executable(edition=None):
     preference = _studio_preference(edition)
-    if preference is not None and preference.is_file():
-        return _executable_path(preference.read_text(encoding="utf-8").strip())
+    if preference is None:
+        return None
+    preferences = [preference]
+    if edition is None:
+        # The first Workflow 02 Studio branch used a separate preferences folder.
+        preferences.append(preference.parent.parent / "ETABSOpenSeesThesis" / preference.name)
+    for candidate in preferences:
+        try:
+            value = candidate.read_text(encoding="utf-8").strip()
+            if value and Path(value).is_absolute():
+                return _executable_path(value)
+        except (FileNotFoundError, UnicodeError):
+            continue
     return None
 
 

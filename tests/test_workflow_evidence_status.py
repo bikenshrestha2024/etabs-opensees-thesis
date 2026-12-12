@@ -271,6 +271,32 @@ def test_excel_report_contains_all_four_tabs_from_the_snapshot(tmp_path):
     book.close()
 
 
+def test_excel_keeps_snapshot_literals_and_escapes_xml_invalid_values(tmp_path):
+    from openpyxl import load_workbook
+    import OpenSees_Workflow_V144 as workflow
+
+    source = tmp_path / "OpenSees_Complete_Model_Config_V118.json"
+    note = "prefix" + "".join(map(chr, (0xD800, 0xFFFE, 0))) * 6000
+    source.write_text(json.dumps({"notes": ["#N/A", note], "empty": []}), encoding="utf-8")
+    snapshot = workflow.workflow_snapshot(tmp_path)
+    source.unlink()
+
+    workbook = load_workbook(workflow.write_inventory_workbook(snapshot))
+    try:
+        sheet = workbook["Available values"]
+        cells = {(path.value, part.value): (kind.value, value)
+                 for path, kind, part, value in sheet.iter_rows(min_row=2)}
+        literal = cells["/configuration/notes/0", 1][1]
+        assert (literal.value, literal.data_type) == ("#N/A", "s")
+        assert cells["/configuration/empty", 1][1].value == "[]"
+        parts = [(index, value.value) for (path, index), (kind, value) in cells.items()
+                 if path == "/configuration/notes/1" and kind == "str (JSON escaped)"]
+        assert len(parts) > 1
+        assert json.loads("".join(part for _, part in sorted(parts))) == note
+    finally:
+        workbook.close()
+
+
 def test_inventory_rejects_malformed_config_object(tmp_path):
     import pytest
     from OpenSees_Workflow_V144 import inventory

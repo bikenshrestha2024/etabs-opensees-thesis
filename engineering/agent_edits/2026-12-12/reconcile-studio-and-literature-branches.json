@@ -1,0 +1,19 @@
+{
+  "date_local": "2026-12-12",
+  "task": "Reconcile the dual-Studio, Workflow 02 Excel and coupling-beam branches with main",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "7388e8345e1e72c594e0c3984390e0bdcd8bae46",
+  "merged_branch_heads": {
+    "fix/portable-studio-workflow-excel": "34f01454c81cee8da7447f6c48e24c2e7f8b0d10",
+    "codex/portable-studio-workflow-02-excel": "3effb0b8edae3da4a92c5036bbe00bff600f10bc",
+    "literature/coupling-beam-intake-20261212": "c0555b21849109298ac27e74c592a6fd31c69051"
+  },
+  "already_in_main_history": {
+    "docs/refresh-citation-audit-20261211": "58f6366c2a5864e81ed8036069aba8e0c5a255a5"
+  },
+  "pull_request": 693,
+  "resolution": "Preserved the newer two-edition Studio workbench, the case-bound numbered workflow, authoritative reading registers and the corrected Lak entry. The earlier branch's executable discovery, historical preference and recovery behavior and reversible Excel text escaping were adapted to the active implementations. The coupling-beam and short-wall reports and entries L187-L188 already matched the incoming branch.",
+  "tests": "126 focused tests passed, 4 skipped, 63 subtests passed. Three specific regressions were reproduced before the compatible changes and rechecked afterward.",
+  "engineering_acceptance": "NOT_VERIFIED. No physical model or analysis input was changed in this reconciliation."
+}

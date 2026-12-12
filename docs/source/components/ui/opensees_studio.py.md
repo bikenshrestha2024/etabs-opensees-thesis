@@ -6,8 +6,11 @@ The per-edition overrides are `OPENSEES_STUDIO_PY_EXE` and
 `OPENSEES_STUDIO_TCL_EXE`. Each supersedes its own saved executable.
 The preference files are `studio-openseespy-executable.txt` and
 `studio-tcl-executable.txt` under `%LOCALAPPDATA%\ETABS_OpenSees`.
-The older executable setting still works. With no project or edition argument
-the configured ogunc executable has priority. With a project path, the
+Executable settings also accept the extracted app folder or its parent
+folder containing `OpenSeesStudio`. The launcher reads the original
+`ETABSOpenSeesThesis/studio-executable.txt` preference for older installs.
+If a saved file has moved, it looks for the next available installation.
+With no project or edition argument, the configured ogunc executable has priority. With a project path, the
 extension selects the edition. `--edition` chooses a specific executable.
 [Setup and usage](../../../programs/OPENSEES_STUDIO.md)
 

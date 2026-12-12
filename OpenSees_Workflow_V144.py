@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import math
+import re
 from components.nbc105.constants import GRAVITY_M_S2
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.shared.workflow_registry import OPERATIONS, resolve_launcher
@@ -402,6 +403,9 @@ def launcher_index_text():
     return "\n".join(lines)
 
 
+_INVALID_WORKBOOK_TEXT = re.compile(r"[\x00-\x08\x0b-\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
 def _inventory_cells(value, path=""):
     if isinstance(value, (dict, list)) and value:
         entries = value.items() if isinstance(value, dict) else enumerate(value)
@@ -415,7 +419,13 @@ def _inventory_cells(value, path=""):
         value = json.dumps(value)
     elif type(value) is int and abs(value) >= 10**15:
         value = str(value)
+    if _INVALID_WORKBOOK_TEXT.search(path):
+        path = json.dumps(path, ensure_ascii=True)
     if isinstance(value, str):
+        if _INVALID_WORKBOOK_TEXT.search(value):
+            # Escape before splitting so every part stays below Excel's cell limit.
+            value = json.dumps(value, ensure_ascii=True)
+            kind = "str (JSON escaped)"
         # Leave room below the Excel cell limit, and preserve all long values.
         for part, offset in enumerate(range(0, len(value) or 1, 15000), start=1):
             yield path, kind, part, value[offset:offset + 15000]
@@ -432,7 +442,6 @@ def write_inventory_workbook(facts):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils.cell import get_column_letter
-    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
     json.dumps(facts, allow_nan=False)
     target = _inventory_report_path(facts, ".xlsx")
@@ -450,7 +459,7 @@ def write_inventory_workbook(facts):
                 raise ValueError(f"{title} exceeds the Excel row limit. Use the inventory JSON export.")
             for column, value in enumerate(row, start=1):
                 if isinstance(value, str):
-                    literal = ILLEGAL_CHARACTERS_RE.sub(lambda match: ascii(match[0])[1:-1], value)
+                    literal = _INVALID_WORKBOOK_TEXT.sub(lambda match: ascii(match[0])[1:-1], value)
                     if len(literal) > 32767:
                         raise ValueError(f"{title} contains a value too large for Excel. Use the inventory JSON export.")
                     cell = page.cell(row_number, column, literal)

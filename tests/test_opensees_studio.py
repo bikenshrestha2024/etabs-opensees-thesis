@@ -146,6 +146,42 @@ def test_portable_studio_preferences_and_project_handoff(monkeypatch, tmp_path):
         assert popen.call_args.kwargs["cwd"] == install
 
 
+def test_outer_portable_folder_and_historical_preference(monkeypatch, tmp_path):
+    archive = tmp_path / "extracted archive"
+    portable = archive / "OpenSeesStudio"
+    (portable / "_internal" / "opensees_studio" / "data").mkdir(parents=True)
+    executable = portable / "OpenSees Studio.exe"
+    executable.touch()
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    historical = tmp_path / "ETABSOpenSeesThesis" / "studio-executable.txt"
+    historical.parent.mkdir()
+    historical.write_text(str(executable), encoding="utf-8")
+
+    assert studio.case_project_suffix() == ".osmodel"
+    assert studio.configure_executable(archive, edition="openseespy") == executable
+    with patch.object(studio.subprocess, "Popen") as popen:
+        studio.launch()
+        assert popen.call_args.args[0] == [str(executable)]
+
+
+def test_moved_studio_saved_location_falls_back_but_explicit_override_is_reported(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(studio.sys, "platform", "win32")
+    default = tmp_path / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
+    (default.parent / "mcp").mkdir(parents=True)
+    default.touch()
+    (default.parent / "mcp" / "OpenSeesStudioMCP.exe").touch()
+    stale = tmp_path / "removed" / "OpenSeesStudio.exe"
+    preference = tmp_path / "ETABS_OpenSees" / "studio-openseespy-executable.txt"
+    preference.parent.mkdir()
+    preference.write_text(str(stale), encoding="utf-8")
+
+    assert studio.case_project_suffix() == ".ospj"
+    monkeypatch.setenv("OPENSEES_STUDIO_PY_EXE", str(stale))
+    with pytest.raises(FileNotFoundError, match="configured executable"):
+        studio.case_project_suffix()
+
+
 def test_named_studios_coexist_and_route_existing_projects_by_format(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     portable, installed = tmp_path / "ogunc", tmp_path / "sumonrh"
