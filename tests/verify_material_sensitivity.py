@@ -83,7 +83,8 @@ class MaterialSensitivityTests(unittest.TestCase):
         for solver in LINEAR_SYSTEMS:
             ops = FakeOps()
             _configure_nonlinear_transient(ops, linear_solver=solver)
-            self.assertIn(("system", (solver,)), ops.calls)
+            expected = ("SparseGeneral", "-piv") if solver == "SparseGeneral" else (solver,)
+            self.assertIn(("system", expected), ops.calls)
         with self.assertRaisesRegex(ValueError, "linear_solver"):
             _configure_nonlinear_transient(FakeOps(), linear_solver="Mumps")
 
