@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 26 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 28 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -28,6 +28,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio.py](opensees_studio.py)
 - [opensees_studio_case.py](opensees_studio_case.py)
 - [opensees_studio_module.py](opensees_studio_module.py)
+- [opensees_studio_project.py](opensees_studio_project.py) — Installed Studio handoff with literature materials and source-bound FVDs.
 - [opensees_studio_fvd.py](opensees_studio_fvd.py)
 - [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
