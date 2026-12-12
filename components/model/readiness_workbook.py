@@ -10,10 +10,19 @@ from datetime import date
 from pathlib import Path
 
 PLACEHOLDER_MAX_LEN = 3
+CHECK_SHEETS = (
+    "01 Topology", "02 Wall and coupling mesh", "03 Wall materials", "04 Frame reinforcement",
+    "05 Slab and diaphragm", "06 Gravity loads", "07 Seismic mass", "08 Foundation supports",
+    "09 Signed P-Delta", "10 Gravity and preload", "11 Modal participation", "12 FVD scenario",
+    "13 Device qualification", "14 Rayleigh damping", "15 Component benchmarks", "16 Motion pair",
+)
 
 
 def review_row_status(confirmed, reference, reviewer, reviewed_on, evidence_files):
-    """OPEN, PLACEHOLDER_ENTRY, INCOMPLETE_REVIEW or READY_FOR_SIGN_OFF; never an approval."""
+    """Classify draft evidence and reviewer metadata.
+
+    [REF docs/source/components/model/readiness_workbook.py.md]
+    """
     from components.model.readiness_gui import review_metadata_problems
     ref, who, when = str(reference or "").strip(), str(reviewer or "").strip(), str(reviewed_on or "").strip()
     if not (ref or who or when or confirmed):
@@ -26,7 +35,11 @@ def review_row_status(confirmed, reference, reviewer, reviewed_on, evidence_file
 
 
 def export_review_workbook(model_script, output_path, draft_path=None):
-    """Write the review workbook and return its path. Refuses to overwrite an existing file."""
+    """Write the review workbook, including an evidence sheet per readiness check.
+
+    [REF docs/source/components/model/readiness_workbook.py.md]
+    Refuses to overwrite an existing file.
+    """
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from components.model.readiness import READINESS_CHECK_KEYS
@@ -47,7 +60,7 @@ def export_review_workbook(model_script, output_path, draft_path=None):
     ws.append(["Model: " + str(model)]); ws.append(["Draft: " + str(draft) + "   approved_for_nltha: " + str(bool(data.get("approved_for_nltha")))])
     ws.append(["Discovery only. Nothing here is approved; copy your decisions back in the readiness window."]); ws.append(head)
     n_rows = 0
-    for i, key in enumerate(READINESS_CHECK_KEYS, 1):
+    for i, (key, tab) in enumerate(zip(READINESS_CHECK_KEYS, CHECK_SHEETS, strict=True), 1):
         rec = meta.get(key, {}) if isinstance(meta, dict) else {}
         item = inv["checks"].get(key, {})
         files = item.get("files", [])
@@ -55,6 +68,7 @@ def export_review_workbook(model_script, output_path, draft_path=None):
         ws.append([i, key.replace("_", " ").capitalize(), item.get("status", "MISSING"), item.get("hint", ""),
                    "yes" if checks.get(key) is True else "no", evidence.get(key, ""), rec.get("reviewer", ""),
                    rec.get("reviewed_on", ""), status, ""])
+        _add_check_sheet(wb, ws, i + 4, key, tab, files)
         n_rows += 1
     for c in ws[4]:
         c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="305496")
@@ -88,6 +102,45 @@ def export_review_workbook(model_script, output_path, draft_path=None):
     _add_main_sheets(wb, model, ws)
     wb.save(out)
     return out
+
+
+def _add_check_sheet(wb, summary, row, key, tab, files):
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.worksheet.hyperlink import Hyperlink
+
+    page = wb.create_sheet(tab)
+    page.sheet_view.showGridLines = False
+    page["B2"] = summary.cell(row, 2).value
+    page["B2"].font = Font(size=14, bold=True, color="233B50")
+    for cell in page["B2:E2"][0]:
+        cell.border = Border(bottom=Side(style="thin", color="A5B9C7"))
+    page["B3"] = tab
+    page["D3"] = "Review checklist"
+    page["D3"].hyperlink = Hyperlink(ref="D3", location=f"'Review checklist'!B{row}")
+    page["D3"].style = "Hyperlink"
+    summary.cell(row, 2).hyperlink = Hyperlink(ref=f"B{row}", location=f"'{tab}'!B2")
+    summary.cell(row, 2).style = "Hyperlink"
+    page["B5"] = key
+    page["B6"], page["C6"] = "Evidence status", summary.cell(row, 3).value
+    page["B7"], page["C7"] = "Draft confirmed", summary.cell(row, 5).value
+    page["B8"], page["C8"] = "Review status", summary.cell(row, 9).value
+    page["B9"], page["C9"] = "Evidence context", summary.cell(row, 4).value or "No source evidence discovered."
+    page["C9"].alignment = Alignment(wrap_text=True, vertical="top")
+    page.row_dimensions[9].height = 72
+    page["B10"], page["C10"] = "Reviewer notes", f'=IF(\'Review checklist\'!J{row}="","",\'Review checklist\'!J{row})'
+    page["C10"].alignment = Alignment(wrap_text=True, vertical="top")
+    page.row_dimensions[10].height = 34
+    for column, value in enumerate(("File", "SHA-256", "Bytes", "Model identity"), 2):
+        cell = page.cell(12, column, value)
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="233B50")
+    for index, item in enumerate(files, 13):
+        for column, field in enumerate(("path", "sha256", "bytes", "model_identity"), 2):
+            page.cell(index, column, item[field])
+    if files:
+        page.auto_filter.ref = f"B12:E{12 + len(files)}"
+    for column, width in zip("ABCDE", (2, 65, 70, 15, 36)):
+        page.column_dimensions[column].width = width
 
 
 OPEN_ITEMS = (
