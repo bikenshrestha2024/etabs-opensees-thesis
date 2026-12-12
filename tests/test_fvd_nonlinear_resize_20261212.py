@@ -48,3 +48,20 @@ class ParallelDampers(unittest.TestCase):
             self.assertGreaterEqual(y["share_of_target_damping"], x["share_of_target_damping"])
         with self.assertRaises(ValueError):
             r.resize(d, scr, sd, w, n_parallel=0)
+
+
+class NonlinearLot(unittest.TestCase):
+    def test_lot_is_inactive_and_sums_parallel_dampers(self):
+        import json, math
+        from components.sections import fvd_lot2_setup as L
+        d = json.load(open(Path(__file__).resolve().parents[1] / "Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json", encoding="utf-8-sig"))
+        T = {"X": 1.43, "Y": 2.0}
+        w = {k: 2 * math.pi / v for k, v in T.items()}
+        lot = L.candidate_lot2_nonlinear(d, 2.0, T, {"X": 0.33, "Y": 0.40}, w, alpha=0.5, n_parallel=12)
+        self.assertFalse(lot["active"])
+        for a in lot["assignments"].values():
+            p = a["parameters"]
+            self.assertFalse(p["weight_reviewed"])
+            self.assertEqual(p["alpha"], 0.5)
+            self.assertAlmostEqual(p["Cd"], 12 * a["nonlinear_sizing"]["Cd_per_damper"], places=6)
+            self.assertAlmostEqual(p["K"], 12 * a["nonlinear_sizing"]["K_per_damper"], places=6)

@@ -41,6 +41,42 @@ def candidate_lot2(model: dict, period_s: float, matched_periods_s: dict | None 
     return lot
 
 
+GROUP_NONLINEAR = {
+    "source": "L116",
+    "setup": ("Tan et al. 2014 linear optimum Cd converted to an energy-equivalent nonlinear Cd at the screened stroke and frequency, exponent chosen "
+              "by the user inside the L115 bracket 0.3-1.0; n dampers in parallel per diagonal; K from the L158 series rule (DERIVED_FROM_PUBLISHED)"),
+    "locator": "Eqs. 11, 12, 29 (linear Cd); L158 Eq. 12-15 (K); fvd_nonlinear_resize (equivalent_linear_cd, capacity cap)",
+    "use": "Diagonal FVD group (n parallel dampers) replacing a conventional-outrigger (CO) brace at the outrigger storey of the supplied ETABS export",
+    "parameters": ["K", "Cd", "alpha"],
+}
+
+
+def candidate_lot2_nonlinear(model: dict, period_s: float, matched_periods_s: dict | None, sd_by_dir_m: dict, omega_by_dir: dict, *,
+                             alpha: float, n_parallel: int, z_outrigger_m: float | None = None) -> dict:
+    """Inactive, unreviewed lot with nonlinear alpha and n dampers per diagonal: K, Cd per DIAGONAL are the sums of the parallel dampers.
+
+    [REF docs/source/components/sections/fvd_nonlinear_resize.py.md]
+    Cd is the capacity-limited energy-equivalent value (never above the rated force of n dampers). Research screen, not a calibration.
+    """
+    from components.sections import fvd_nonlinear_resize as rs, fvd_screening_from_model as screen
+    lot = candidate_lot2(model, period_s, matched_periods_s)
+    scr = screen.screen_linear_fvd(model, period_s=period_s, matched_periods_s=matched_periods_s)
+    rows = {r["direction"]: r for r in rs.resize(model, scr, sd_by_dir_m, omega_by_dir, alphas=(float(alpha),), n_parallel=n_parallel,
+                                                z_outrigger_m=z_outrigger_m)}
+    for selection in lot["assignments"].values():
+        r = rows[selection["screen_direction"]]
+        p = selection["parameters"]
+        p.update({"K": r["K_kN_m"], "Cd": r["Cd_capacity_limited"], "alpha": float(alpha), "weight_reviewed": False})
+        p["source_provenance"] = {"groups": [dict(GROUP_NONLINEAR)]}
+        selection["nonlinear_sizing"] = {"n_parallel": int(n_parallel), "Cd_per_damper": r["Cd_per_damper"], "K_per_damper": r["K_per_damper"],
+                                         "peak_force_per_damper_kN": r["peak_force_per_damper_kN"], "share_of_target_damping": r["share_of_target_damping"],
+                                         "stroke_m": r["stroke_m"], "capacity_per_diagonal_kN": r["capacity_per_diagonal_kN"]}
+        selection["status"] = ("CANDIDATE; LITERATURE_PROCEDURE_SCREEN, nonlinear alpha with n parallel dampers; analytic stroke screen; not calibrated; "
+                               "weight review and native confirmation pending")
+    lot["active"] = False
+    return lot
+
+
 def sign_off_lot2(lot: dict, reviewer: str, review_note: str, reviewed_on: str) -> dict:
     """Copy of the lot with weight_reviewed True and active True after a named human's review.
 
@@ -61,7 +97,7 @@ def sign_off_lot2(lot: dict, reviewer: str, review_note: str, reviewed_on: str) 
             p = selection["parameters"]
             p["weight_reviewed"] = True
             p["source_provenance"].update(reviewed_by=reviewer.strip(), review_note=review_note.strip(), reviewed_on=reviewed_on)
-            selection["status"] = "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending"
+            selection["status"] = ("REVIEWED_BY_NAMED_ENGINEER; " + ("nonlinear-alpha parallel-damper" if "nonlinear_sizing" in selection else "linear alpha=1") + " literature screen; not calibrated; native confirmation pending")
             mapping_audit.validate_device(selection)
     finally:
         if old is None:

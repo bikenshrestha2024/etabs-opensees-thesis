@@ -19,5 +19,8 @@ Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. P
 ## Eight and twelve dampers per diagonal (storey 13, same inputs)
 8 per diagonal: X peak 2.7-3.1 MN per damper (64-75 % of target, over rating); Y 1.9-2.2 MN (alpha 0.3 and 0.5 within rating, alpha 1.0 at 91 %). 12 per diagonal: X 1.8-2.1 MN, Y 1.3-1.5 MN; within the 2000 kN rating for alpha 0.3-0.5 in both directions and for Y at alpha 1.0 (X alpha 1.0 at 96 %). Per-damper Cd at 12 and alpha 0.5: 4.4e3 (X), 3.9e3 (Y) kN s/m; K 3.0e4 / 2.6e4 kN/m. Margin on the rating is only 7-35 %, with no allowance for temperature or fatigue.
 
+## Lot with 12 dampers per diagonal, alpha 0.5
+`fvd_lot2_setup.candidate_lot2_nonlinear` writes an inactive, unreviewed lot: per-diagonal Cd and K are the sums of the n parallel dampers (storey 13, X: Cd 5.26e4, K 3.6e5; per damper Cd 4382, K 29,795), alpha 0.5, with `nonlinear_sizing` detail per device. Sign-off is still only `sign_off_lot2` by a named human.
+
 ## Required thesis engineering changes
 Replace the stroke by the native recorded diagonal deformation, then choose damper count and rated force from a vendor or literature capacity range.

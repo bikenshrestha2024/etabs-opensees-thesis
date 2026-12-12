@@ -7,3 +7,5 @@ Result: rated force 2000 kN is exceeded 7-12x at storey 13 for every alpha 0.3-1
 Follow-up: n_parallel (dampers per diagonal) added to resize(); 4 per diagonal gives 32-53 % of target damping within 4 x 2000 kN, per-damper peak 3.8-6.2 MN still above rating. Periods from model eigenvalues (X 1.429 s, Y 2.006 s, storey-3 modal run proxy).
 
 Follow-up 2: n_parallel 8 and 12 run. 12 per diagonal fits the 2000 kN rating at alpha 0.3-0.5 (X and Y); 8 fits only Y at alpha 0.3-0.5. Screen only, stroke analytic, no sign-off.
+
+Follow-up 3: fvd_lot2_setup.candidate_lot2_nonlinear (12 dampers per diagonal, alpha 0.5) builds an inactive unreviewed lot; local JSON sent to user, not committed. No sign-off.
