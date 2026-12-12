@@ -244,6 +244,29 @@ def effective_lateral_pressure_circular(ke, volumetric_hoop_ratio, hoop_yield_st
     return 0.5 * _pos(ke, "ke") * _pos(volumetric_hoop_ratio, "volumetric_hoop_ratio") * _pos(hoop_yield_strength, "hoop_yield_strength")
 
 
+def _popovics_stress_from_shape(e, fcc, ecc, r):
+    """Evaluate the shared stress expression for previously validated inputs.
+
+    Args:
+        e, ecc: Positive-compression strains (dimensionless).
+        fcc: Confined peak stress, in the caller's consistent stress unit.
+        r: Shape parameter Ec / (Ec - Esec), dimensionless.
+
+    Returns:
+        Stress in the same unit as fcc.
+
+    References:
+        [REF L031 Eqs. 3, 4, 6, 8]
+        [REF docs/source/components/sections/mander_confinement.py.md]
+
+    Limitations:
+        Private calculation only; callers validate inputs and retain the
+        original floating-point expression and operation order.
+    """
+    x = e / ecc
+    return fcc * x * r / (r - 1.0 + x ** r)
+
+
 def popovics_confined_stress(strain, confined_strength, confined_peak_strain_value, elastic_modulus):
     """Return fc = f'cc x r / (r - 1 + x^r), x = eps/eps_cc, r = Ec / (Ec - Esec), Esec = f'cc / eps_cc (Eqs. 3, 4, 6, 8, monotonic quasi-static).
 
@@ -258,8 +281,7 @@ def popovics_confined_stress(strain, confined_strength, confined_peak_strain_val
     if ec <= esec:
         raise ValueError("Ec must exceed Esec = f'cc / eps_cc")
     r = ec / (ec - esec)
-    x = e / ecc
-    return fcc * x * r / (r - 1.0 + x ** r)
+    return _popovics_stress_from_shape(e, fcc, ecc, r)
 
 
 def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_strength, confined_strength, confined_peak_strain_value, elastic_modulus,
@@ -271,6 +293,10 @@ def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_s
     fc is the Popovics curve (``popovics_confined_stress``), fsl the longitudinal steel as elastic-perfectly-plastic (the paper does not print its
     steel curve), Uco = 0.017 sqrt(f'co) and Usf = 110 MJ/m3 (registry keys mander1988.Uco_coeff_MJ_per_m3 and mander1988.Usf_MJ_per_m3, both
     overridable). Bisection on the monotone left-minus-right balance; returns None if no root below ``strain_limit``.
+    The validated material shape is reused within each quadrature sweep;
+    every strain is still checked, with unchanged trapezoids, summation order,
+    60 bisection iterations, source coefficients and no-root behavior.
+    [REF docs/source/components/sections/mander_confinement.py.md]
     Documented deviations: for the 15 spiral columns the result is 1.01 to 1.15 times the printed theoretical value (mean 1.08, inputs rounded as printed);
     for the rectangular walls the printed rho_s = rho_x + rho_y gives about 2 times the printed value, while rho_s / 2 reproduces it (9 of 12 walls).
     The paper does not print how its rectangular values were obtained, so this function is not used for walls without that caveat.
@@ -296,8 +322,17 @@ def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_s
         h = eps / n
         total = 0.0
         prev = 0.0
+        r = None
         for i in range(1, n + 1):  # trapezoid; fc(0) = 0
-            cur = popovics_confined_stress(i * h, fcc, ecc, ec)
+            e = _nonneg(i * h, "strain")
+            if r is None:
+                # These three material scalars were validated on entry.
+                # Preserve first-point strain validation before the Ec check.
+                esec = fcc / ecc
+                if ec <= esec:
+                    raise ValueError("Ec must exceed Esec = f'cc / eps_cc")
+                r = ec / (ec - esec)
+            cur = _popovics_stress_from_shape(e, fcc, ecc, r)
             total += 0.5 * (prev + cur) * h
             prev = cur
         steel = 0.5 * es * min(eps, ey) ** 2 + fyl * max(eps - ey, 0.0)
