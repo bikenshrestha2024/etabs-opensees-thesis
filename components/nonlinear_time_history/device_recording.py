@@ -209,7 +209,7 @@ def summarize_device_demands(rows, *, device_catalog=None):
         rows: Accepted device records in per-device increasing time order.
 
     Returns:
-        Absolute peak force (kN), stroke (m), velocity (m/s), and signed
+        Absolute peak force (kN), terminal displacement (m), velocity (m/s), and signed
         trapezoidal force-velocity work (kN m), with unqualified flags.
 
     Raises:
@@ -250,16 +250,17 @@ def summarize_device_demands(rows, *, device_catalog=None):
             brb_normalized_incremental_axial_work=None,
             brb_peak_incremental_total_ductility=None,
             l158_stroke_ratio=None,l158_stroke_status="NOT APPLICABLE",
+            l158_terminal_travel_ratio=None,
             literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples",
             brb_peak_abs_native_core_strain=None,brb_peak_native_fatigue_damage=None,
             fatigue_samples_available=0,fatigue_recorder_status="NOT REQUESTED")
         if record["device_kind"]=="FVD":
-            # [REF L158 Sect. 2.2 stroke_max] Market stroke of the reference paper, a screening comparison for this model, not a device rating.
+            # [REF L158 Sect. 2.2] The 900 mm reference is a piston stroke.
+            # This recorder has gravity-relative terminal motion and unverified force sign.
             from components.sections import verified_source_values as _vsv
             limit=_vsv.value("l158.market.stroke_max","m")
-            record["l158_stroke_ratio"]=record["peak_displacement_m"]/limit
-            record["l158_stroke_status"]=("WITHIN L158 REFERENCE STROKE; REFERENCE ONLY, NOT ACCEPTANCE"
-                if record["l158_stroke_ratio"]<=1.0 else "EXCEEDS L158 REFERENCE STROKE; REFERENCE ONLY, NOT ACCEPTANCE")
+            record["l158_terminal_travel_ratio"]=record["peak_displacement_m"]/limit
+            record["l158_stroke_status"]="PISTON TRAVEL UNAVAILABLE; TERMINAL COMPARISON ONLY"
         fatigue_rows=[row for row in s if row.get("brb_native_fatigue_damage") is not None
                       and row.get("brb_native_core_strain") is not None]
         if any(row.get("fatigue_recorder_status","NOT REQUESTED")!="NOT REQUESTED" for row in s):

@@ -212,7 +212,7 @@ def build(export_folder, levels, alpha, chi1, thickness_m=None, damper_velocity_
         limitations=[
             "Rigid-outrigger kinematics: the diagonal deformation is taken from relative vertical motion only; a flexible truss bay needs the native device benchmark.",
             "Core I is gross (uncracked, no ETABS modifier); the paper's I is also gross.",
-            "rho_c is the total NBC 105 Table 5-1 mass per unit height; the paper's wording is 'mass per unit length of core' and its whole-building mass was 30,000 t. UNVERIFIED reading.",
+            "rho_c is this case's NBC 105 Table 5-1 mass per unit height. For Malik and Kolay, using each prototype's total Table 1 mass divided by height reproduces its Eq. (4) coefficient.",
             "C1 and Kd are treated as totals for the lumped outrigger column pair of one side (paper Sec. 2.1); shared equally by planes and diagonals.",
             "Cd requires omega*u0 from a linear run (paper Eq. 5, iterated); it is left None until supplied.",
             "Levels at eta far from 0.6-0.9 are outside the paper's validated range; see within_paper_ranges."])

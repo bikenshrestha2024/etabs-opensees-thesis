@@ -43,13 +43,26 @@ def tsai_r(fc_mpa: float) -> float:
     return fc_mpa / _k("unconfined.r.mpa_divisor") - _k("unconfined.r.offset")
 
 
+def tsai_denominator(x: float, n: float, r: float) -> float:
+    """Normalized envelope denominator, including the r=1 limit. [REF L060 Eq. 3-126, printed p. 3-52]"""
+    if x == 0 and r > 0:
+        return 1.0
+    dr = r - 1.0
+    if dr == 0:
+        return 1.0 + x * (n - 1.0 + math.log(x))
+    if x > 0:
+        # (x**r-x)/(r-1) in a form that avoids cancellation near r=1.
+        return 1.0 + x * (n - 1.0 + math.expm1(dr * math.log(x)) / dr)
+    return 1.0 + (n - r / dr) * x + x ** r / dr
+
+
 def tsai_stress(strain: float, fc_mpa: float, eps_c: float | None = None, n: float | None = None, r: float | None = None) -> float:
     """f = f'c n x / (1 + (n - r/(r-1)) x + x^r/(r-1)), x = strain/eps_c (Tsai's equation, passes through the peak with zero slope). [REF L060 Eq. 3-17, 3-124 to 3-126]"""
     e0 = strain_at_peak(fc_mpa) if eps_c is None else eps_c
     nn = tsai_n(fc_mpa) if n is None else n
     rr = tsai_r(fc_mpa) if r is None else r
     x = strain / e0
-    return fc_mpa * nn * x / (1.0 + (nn - rr / (rr - 1.0)) * x + x ** rr / (rr - 1.0))
+    return fc_mpa * nn * x / tsai_denominator(x, nn, rr)
 
 
 def tensile_strength(fc_mpa: float, basis: str = "collins_mitchell") -> float:

@@ -28,7 +28,7 @@ def u_wall(name: str) -> dict:
 
 
 def c_wall_tuc() -> dict:
-    """L007 Table 2 for the C-shaped TUC (same specimen as the U-wall TUC of L047, tested with a flange condition changed per that paper). [REF L047 Kolozvari 2021 Table 2; L007 Kolozvari 2023 Tables 1-3; docs/source/components/sections/kolozvari_validation_specimens.py.md]"""
+    """L007 Table 2 values for Constantin's TUC, called C-shaped in L007 §4.1 and U-shaped in L047 §5.1. [REF L047 Kolozvari 2021 Table 2; L007 Kolozvari 2023 Tables 1-3; docs/source/components/sections/kolozvari_validation_specimens.py.md]"""
     p = "kolozvari2023.tuc."
     return {"tw_mm": vsv.value(p + "tw", "mm"), "fc_mpa": vsv.value(p + "fc"), "axial_ratio": vsv.value(p + "axial_ratio"), "rho_h_web": vsv.value(p + "rho_h_web")}
 
@@ -47,7 +47,7 @@ def box_wall(name: str) -> dict:
 def convergence_report() -> dict:
     """L007 Table 1: analysis steps and current-tangent convergence rate of the three element formulations (runtimes are machine dependent, not stored). [REF L047 Kolozvari 2021 Table 2; L007 Kolozvari 2023 Tables 1-3; docs/source/components/sections/kolozvari_validation_specimens.py.md]"""
     g = lambda k: vsv.value("kolozvari2023.conv." + k)
-    return {"steps": int(g("steps")), "increment_in": g("increment_in"),
+    return {"steps": int(g("steps")), "increment_in": vsv.value("kolozvari2023.conv.increment_in", "in"),
             "rates": {"SFI-MVLEM": g("rate.sfi_mvlem"), "SFI-MVLEM-3D": g("rate.sfi_mvlem3d"), "E-SFI-MVLEM-3D": g("rate.e_sfi_mvlem3d")}}
 
 

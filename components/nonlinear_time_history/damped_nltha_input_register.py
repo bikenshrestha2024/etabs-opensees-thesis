@@ -58,8 +58,9 @@ def build_register(run_config=None, lot=None):
         _row("Damper", "Cd, kN-m-s basis", C, "kN/(m/s)^alpha", ["ozkaya2026.fvd.C_printed_kN_per_mps_alpha"], LITERATURE,
              "Convert once only: Cd(m) = Cd(mm) x 1000^alpha; consistent with the mm/s value: " + str(chk["C_unit_consistent"])),
         _row("Damper", "Cd, mm basis", Cmm, "kN/(mm/s)^alpha", ["ozkaya2026.fvd.C"], LITERATURE),
-        _row("Damper", "Fmax (rated force)", _val("ozkaya2026.fvd.Fmax"), "kN", ["ozkaya2026.fvd.Fmax"], LITERATURE,
-             "C v^alpha reaches Fmax at v = %.3f m/s (derived)." % chk["velocity_at_Fmax_m_s"]),
+        _row("Damper", "Approximate reference force (Table 6)", _val("ozkaya2026.fvd.Fmax"), "kN",
+             ["ozkaya2026.fvd.Fmax", "ozkaya2026.fvd.Fmax_kips"], LITERATURE,
+             "Table 6 pairs approximately 2 MN with nominal 440 kip. The uncapped curve reaches the rounded force at v = %.3f m/s." % chk["velocity_at_Fmax_m_s"]),
         _row("Damper", "K (damper + extender assembly stiffness)", _val("ozkaya2026.fvd.Keff"), "kN/m", ["ozkaya2026.fvd.Keff"], LITERATURE,
              "Maxwell spring in series with the dashpot; do not derive from Cd/tau."),
         _row("Damper", "Brace E", _val("ozkaya2026.fvd.brace_E"), "MPa", ["ozkaya2026.fvd.brace_E"], LITERATURE),
@@ -81,12 +82,12 @@ def build_register(run_config=None, lot=None):
     from components.sections.verified_source_values import peer_b3_wall_cards
     card = peer_b3_wall_cards()
     rows += [
-        _row("Walls", "Concrete f'c (PEER web card)", -card["web_concrete"]["fpcc"], "MPa", ["peer_b3.*"], LITERATURE, "Specimen card; not project concrete."),
-        _row("Walls", "Steel fy (PEER web card)", card["steel_web"]["fyp"], "MPa", ["peer_b3.*"], LITERATURE),
-        _row("Walls", "Web reinforcement ratio rho (x and y)", card["rho"]["rouXw"], "-", ["peer_b3.*"], LITERATURE,
+        _row("Walls", "Concrete f'c (PEER web card)", -card["web_concrete"]["fpcc"], "MPa", ["peer_b3.concrete.fpc"], LITERATURE, "PEER specimen card."),
+        _row("Walls", "Steel fy (PEER web card)", card["steel_web"]["fyp"], "MPa", ["peer_b3.steel.fyX"], LITERATURE),
+        _row("Walls", "Web reinforcement ratio rho (x and y)", card["rho"]["rouXw"], "-", ["peer_b3.rho.rouXw", "peer_b3.rho.rouYw"], LITERATURE,
              "Project bars give about 0.00524; not mixed into the single-source card."),
-        _row("Walls", "FSAM nu (friction coefficient)", card["fsam"]["nu"], "-", ["peer2015_12.fsam.nu_range_max"], LITERATURE, "Valid range 0 to 1.5."),
-        _row("Walls", "FSAM alfadow", card["fsam"]["alpha"], "-", ["peer2015_12.fsam.alfadow_range_max"], LITERATURE, "Valid range 0 to 0.05."),
+        _row("Walls", "FSAM nu (friction coefficient)", card["fsam"]["nu"], "-", ["peer_b3.fsam.nu", "peer2015_12.fsam.nu_range_max"], LITERATURE, "The specimen input is 0.8. The report also gives a range of 0 to 1.5."),
+        _row("Walls", "FSAM alfadow", card["fsam"]["alpha"], "-", ["peer_b3.fsam.alfadow", "peer2015_12.fsam.alfadow_range_max"], LITERATURE, "The specimen input is 0.01. The report also gives a range of 0 to 0.05."),
         _row("Walls", "Boundary-zone length", None, "m", [], GAP,
              "Research option: outermost K mesh panels from node positions (wall_boundary_mapping --from-node-positions); design length needs drawings."),
         _row("Braces", "Brace steel fy override in the replay", (cfg.get("material_overrides") or {}).get("brace.fy_mpa"), "MPa", [], MODEL,
@@ -101,7 +102,7 @@ def build_register(run_config=None, lot=None):
         worst = min(c["velocity_at_Fmax_m_s"] for c in checks.values())
         best = max(c["velocity_at_Fmax_m_s"] for c in checks.values())
         c0 = next(iter(checks.values()))
-        rows.append(_row("Damper", "Lot-2 candidate: velocity at which Cd v^alpha reaches the rated 2000 kN",
+        rows.append(_row("Damper", "Lot-2 candidate: velocity at which Cd v^alpha reaches the rounded 2 MN reference",
                          "%.4f to %.4f" % (worst, best), "m/s", ["ozkaya2026.fvd.Fmax"], MODEL,
                          "Candidate Cd about %.3g kN s/m (alpha %.1f): the rated force is reached at millimetres per second, so the linear Tan screen "
                          "cannot be built as sized. Re-size with a nonlinear alpha (0.3 to 1.0 bracket) and a capacity-limited Cd before a damped run." % (c0["Cd"], c0["alpha"])))

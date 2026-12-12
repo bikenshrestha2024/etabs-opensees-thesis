@@ -95,6 +95,18 @@ class ManderConfinementTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             column_confinement_from_detailing(**dict(base, bars_per_side=20))
 
+    def test_rectangular_template_spaces_hoop_legs_across_the_perpendicular_core_dimension(self):
+        from components.sections.column_confinement_option import column_detailing
+
+        template = dict(width_mm=1100, depth_mm=800, cover_mm=40,
+                        tie_diameter_mm=12, bar_diameter_mm=25)
+        result = column_detailing(template)
+        self.assertEqual((result["legs_x"], result["legs_y"]), (4, 5))
+        self.assertEqual(result["max_leg_spacing_mm"], max(708 / 3, 1008 / 4))
+        rotated = column_detailing(dict(template, width_mm=800, depth_mm=1100))
+        self.assertEqual((rotated["legs_x"], rotated["legs_y"]), (5, 4))
+        self.assertEqual(rotated["max_leg_spacing_mm"], result["max_leg_spacing_mm"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,13 +5,15 @@ Concrete stress-strain basis of Chang and Mander (1994, NCEER-94-0006, L060), fr
 | Function | Report | Note |
 |---|---|---|
 | `initial_modulus`, `secant_modulus_045` | Eqs. 3-42, 3-43 | 8200 and 7200 f'c^0.375 MPa |
-| `strain_at_peak`, `tsai_n`, `tsai_r`, `tsai_stress` | Eqs. 3-44, 3-45, 3-17, 3-128 | Tsai form; r = f'c/5.2 - 1.9 (MPa) matches the psi form f'c/750 - 1.9 within 0.6 % |
+| `strain_at_peak`, `tsai_n`, `tsai_r`, `tsai_stress` | Eqs. 3-44, 3-45, 3-17, 3-128 | Tsai form. The MPa and psi denominators in Eq. 3-45 differ by rounding. Eq. 3-44 has a separate printed unit inconsistency, so the code uses the psi form with the converted input. |
 | `tensile_strength` | Eqs. 3-84, 3-85 | 0.5 and 0.33 sqrt(f'c) |
 | `softening_factor_model_b` | Eq. 3-89 | Vecchio-Collins Model B, adopted by the report |
 | `mander_K_symmetric`, `balmer_K`, `richart_K`, `confined_peak_strain` | Eqs. 3-47, 3-73 to 3-81 | confinement strength and peak strain |
 | `dynamic_strength_factor` | Eq. 3-90 | Df = (1 + (rate/(0.035 f'c^2))^(1/6)) / (1 + (1e-5/(0.035 f'c^2))^(1/6)), f'c in MPa; equals 1 at 1e-5 per s (read from the rendered page) |
 | `compression_unloading`, `tension_unloading` | Eqs. 3-150 to 3-167 | unloading regression (Esec, Epl, df, de, plastic strain, new point, return strain); tested for internal consistency only |
 | `transition_curve_stress` | Eqs. 3-145 to 3-149 | smooth connecting curve through start/end points and slopes |
+
+The monotonic and cyclic Tsai routines share the denominator. At `r = 1`, Eq. (3-126), printed p. 3-52 / PDF p. 134, gives `D(x) = 1 + x(n−1+ln x)`. An `expm1` form preserves accuracy near `r = 1`, and the limit at zero strain is 1 for positive `r`.
 
 Data: register keys `chang_mander1994.*` (about 317 in total, see `LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv`). The report is a scan read by OCR (244 pages): values were taken only where OCR returned them clearly and an independent form agrees (psi versus MPa).
 Added: steel damage and strain rate (`steel_damage_chang_mander_1994.py`, doc page of the same name) and shear / CIST relations (`shear_cist_chang_mander_1994.py`, doc page of the same name).

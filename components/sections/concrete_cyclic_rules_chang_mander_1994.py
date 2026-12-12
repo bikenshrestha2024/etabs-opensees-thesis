@@ -29,9 +29,7 @@ class Segment(NamedTuple):
 
 def tsai_D(x: float, n: float, r: float) -> float:
     """D(x) = 1 + (n - r/(r-1)) x + x^r/(r-1), or 1 + (n - 1 + ln x) x for r = 1. [REF L060 Eq. 3-126]"""
-    if abs(r - 1.0) < 1e-12:
-        return 1.0 + (n - 1.0 + math.log(x)) * x
-    return 1.0 + (n - r / (r - 1.0)) * x + x ** r / (r - 1.0)
+    return _c.tsai_denominator(x, n, r)
 
 
 def tsai_y(x: float, n: float, r: float) -> float:

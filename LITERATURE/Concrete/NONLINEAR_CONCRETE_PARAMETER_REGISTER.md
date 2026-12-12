@@ -10,7 +10,7 @@ EN 1992-1-1:2023 (L068) concrete clauses (Table 5.1, Eqs. 5.1, 5.6 to 5.10) were
 - **In code:** Material_Catalog/*.json epsc0; ASSUMPTIONS['eps_co']; -0.002 (catalog), 0.002 (Mander module)
 - **Basis:** LITERATURE_FORMULA
 - **Sources:** L031 Mander 1988; L063 Bilgin & Plaku 2024 Eq. 18; L069 IS 456 Fig. 21 (via secondary summary); L066 fib MC2010 Table 5.1-8
-- **What was read:** Karthik and Mander 2011 Table 1 (read in full) give eps_co = 0.0015 + f'c/70000 (MPa), 0.00184 at the repo's f'co 24 MPa against the 0.002 used here (a 8 percent difference, recorded DIFFERS_DOCUMENTED; Scott et al. 1982 use 0.002 for unconfined). Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models; the OpenSees primer example uses -0.002; IS 456's 0.002 transition strain is stated by a secondary software manual, not the code text.
+- **What was read:** Karthik and Mander 2011 Table 1 (read in full) give eps_co = 0.0015 + f'c/70000 (MPa), 0.00184 at the repo's f'co 24 MPa against the 0.002 used here (an 8 percent difference, recorded DIFFERS_DOCUMENTED; Scott et al. 1982 use 0.002 for unconfined). Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models. The OpenSees primer example uses -0.002. IS 456 Fig. 21 (printed p. 69, PDF p. 70) uses 0.002 as a design-diagram transition and §39.1(a) (printed p. 70, PDF p. 71) uses 0.002 for the pure axial design limit. Those design values do not establish a measured material peak.
 - **Status:** `LITERATURE_SUPPORTED_NORMAL_STRENGTH`
 - **Limit or action:** fib Model Code 2010 Table 5.1-8 gives eps_c1 = 2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.6 per mille for C20, C25, C30, C35, C40, C45, C50 (values as coded in the fib structuralcodes package v0.7.3, whose source was read as text; the 2010 draft chapter agrees at C20, C30, C40 and prints 2.5 at C50). EN 1992-1-1:2004 gives 0.7 fcm^0.31 per mille (secondary slides); EN 1992-1-1:2023 Eq. 5.9, as coded in the same package, gives min(0.7 fcm^(1/3), 2.8) per mille (confirmed in the standard text: Table 5.1 and Eq. 5.9 of a user-supplied BS EN 1992-1-1:2023 copy, read by OCR; Ruiz et al. also print the same eps_c1 = 0.7 fcm^(1/3) <= 2.8 per mille and eps_cu1 = 2.8 + 14 (1 - fcm/108)^4 <= 3.5 for the prEN 1992-1-1:2022 draft, L087). By grade (f'c = 0.8 fck): MC2010 / EN 2004 / EN 2023: M30 0.00218 / 0.00205 / 0.00222, M35 0.00226 / 0.00213 / 0.00231, M40 0.00230 / 0.00220 / 0.00239, M45 0.00232 / 0.00226 / 0.00247. The repo keeps -0.002 for every grade, which is 0.00005 to 0.00047 below the three (sensitivity not run).
 
@@ -139,7 +139,7 @@ EN 1992-1-1:2023 (L068) concrete clauses (Table 5.1, Eqs. 5.1, 5.6 to 5.10) were
 - **Status:** `LITERATURE_SUPPORTED_RANGE_NOT_PROJECT_TESTED`
 - **Limit or action:** Replace 0.8 with the ratio of the project's own cylinder and cube results when available (set OPENSEES_CYLINDER_FACTOR). Ec is kept on the cube grade fck, which is what the ETABS export uses.
 
-## C16 Concrete mean tensile strength fctm = 0.3 f'c^(2/3) (wall ConcreteCM ft)
+## C16 Concrete mean tensile strength fctm (wall ConcreteCM ft)
 
 - **In code:** components/sections/concrete_grade.py; wall_concrete ft, et; M30 2.50 MPa, M35 2.77 MPa, M40 3.02 MPa, M45 3.27 MPa
 - **Basis:** LITERATURE_FORMULA

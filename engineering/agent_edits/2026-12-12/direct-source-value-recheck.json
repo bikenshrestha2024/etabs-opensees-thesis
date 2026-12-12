@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-12T10:10:52Z",
+  "editor": "Codex",
+  "model": "UNKNOWN",
+  "task": "Reread direct thesis sources and correct source-value transfer, units and calculation defects",
+  "branch": "main",
+  "base_sha": "fcf9f44c7dc029b5137edef8e57854dfca5d3a16",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75",
+  "edited_paths": [
+    "LITERATURE/THESIS_READING_REGISTER.csv",
+    "LITERATURE/THESIS_VALUE_RECHECK.md",
+    "components/nonlinear_time_history/damped_nltha_input_register.py",
+    "components/nonlinear_time_history/device_recording.py",
+    "components/sections/column_confinement_option.py",
+    "components/sections/concrete_chang_mander_1994.py",
+    "components/sections/concrete_cyclic_rules_chang_mander_1994.py",
+    "components/sections/concrete_grade.py",
+    "components/sections/damped_outrigger_literature.py",
+    "components/sections/fib_mc2010_concrete.py",
+    "components/sections/fvd_outrigger_integration.py",
+    "components/sections/kolozvari_validation_specimens.py",
+    "components/sections/mander_confinement.py",
+    "components/sections/naseri_amini_2024_pnvd.py",
+    "components/sections/verified_source_values.py",
+    "components/ui/application.py",
+    "tools/build_concrete_parameter_register.py"
+  ],
+  "tests": "The focused suite passed 486 tests, with one skipped and 79 passing subtests. Red/green regressions exercise the generated SteelMPF section, Tsai limit, high-strength tensile branch, rectangular hoop-leg count and terminal travel report. An independent arithmetic scan checked 10,291 registry rows. The broader suite stopped after gravity, GUI import, workbook-catalog and historical-file checks failed.",
+  "native_evidence": "Installed OpenSeesPy 3.8.0 executed the generated fiber section and a material strain reversal. Two independent harmonic Maxwell integrations reproduced the component cycle energy. No coupled building rerun.",
+  "publication_scope": "Technical article findings, source locators, formulas, regression tests and existing screen output summaries. Private case files, match histories, PDF copies and hashes remain local."
+}

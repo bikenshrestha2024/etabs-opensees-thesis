@@ -192,6 +192,12 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertEqual((increment["Cited_pages"], increment["PDF_pages"]), ("5", "5"))
         self.assertEqual(increment["Rechecked_source_unit"], "in")
         self.assertIn("0.254 mm", increment["Recheck_note"])
+        self.assertEqual(increment["Printed_unit"], "in")
+        self.assertAlmostEqual(vsv.value("kolozvari2023.conv.increment_in", "mm"), 0.254)
+        self.assertEqual(vsv.value("rezapour2026.table7.Kobe1995.distance_km", "km"), 25.4)
+        self.assertEqual(vsv.value("rezapour2026.table7.Kobe1995.distance_km", "m"), 25400)
+        self.assertEqual(vsv.value("naseri2024.records.distance_min_km", "m"), 15000)
+        self.assertEqual(vsv.value("naseri2024.records.distance_max_km", "m"), 40000)
 
 
 if __name__ == "__main__":

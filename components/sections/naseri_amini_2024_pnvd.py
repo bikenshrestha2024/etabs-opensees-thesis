@@ -44,7 +44,8 @@ def site_spectrum() -> dict:
 
 def record_criteria() -> dict:
     """Table 9: three records, 15-40 km, Vs30 183-366 m/s, magnitude 5-8. [REF L029 Naseri, Amini, Haji Kazemi 2024 (Tables 7-10, 13-18); docs/source/components/sections/naseri_amini_2024_pnvd.py.md]"""
-    return {"n": int(vsv.value(_P + "records.n")), "distance_km": (vsv.value(_P + "records.distance_min_km"), vsv.value(_P + "records.distance_max_km")),
+    return {"n": int(vsv.value(_P + "records.n")),
+            "distance_km": (vsv.value(_P + "records.distance_min_km", "km"), vsv.value(_P + "records.distance_max_km", "km")),
             "vs30": (vsv.value(_P + "records.vs30_min"), vsv.value(_P + "records.vs30_max")), "mw": (vsv.value(_P + "records.mw_min"), vsv.value(_P + "records.mw_max"))}
 
 
