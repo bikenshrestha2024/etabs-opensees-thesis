@@ -34,7 +34,10 @@ def _read(path: Path) -> dict:
 
 
 def prepare_direct_gravity(model_script, *, support_case: str = "PHYSICAL_32", profile: str = "GRAVITY_1.0D_1.0L") -> dict:
-    """Validate the converted model folder and return ``{model, supports, total_kN, ...}`` without running the solver."""
+    """Validate the saved model and load/support profile for a direct gravity run.
+
+    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md §§A–B]
+    """
     if support_case not in SUPPORT_CASES:
         raise ValueError(f"support_case must be one of {sorted(SUPPORT_CASES)}")
     if profile not in PROFILES:
@@ -75,7 +78,10 @@ def prepare_direct_gravity(model_script, *, support_case: str = "PHYSICAL_32", p
 
 def run_direct_gravity(model_script, *, python_exe=None, support_case: str = "PHYSICAL_32", profile: str = "GRAVITY_1.0D_1.0L",
                        steps: int = 10, output_root=None, expect_outrigger_storey=None, timeout_s=None) -> dict:
-    """Run the gravity stage of a converted OpenSees model and write the summary. Returns the summary dict (also saved)."""
+    """Run direct OpenSees gravity and save the summary for the selected profile.
+
+    [REF docs/source/components/gravity/direct_opensees.py.md]
+    """
     plan = prepare_direct_gravity(model_script, support_case=support_case, profile=profile)
     if expect_outrigger_storey is not None:
         from components.model.input_identity import verify_expected_outrigger_storeys
@@ -113,6 +119,7 @@ def run_direct_gravity(model_script, *, python_exe=None, support_case: str = "PH
 
 
 def main(argv=None) -> dict:
+    """Dispatch the gravity CLI. [REF docs/source/components/gravity/direct_opensees.py.md]"""
     import argparse
     p = argparse.ArgumentParser(description="Direct OpenSees gravity run on a converted model (no ETABS file needed).")
     p.add_argument("--model-script", required=True, help="OpenSees_Complete_Gravity_Model.py of the converted model folder")

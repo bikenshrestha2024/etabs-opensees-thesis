@@ -264,7 +264,10 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
 
 
 def export_saved_storey_gravity(folder, *, review_root=None):
-    """Export a saved, hash-matched assembly. An optional review root owns an isolated ZIP."""
+    """Export a saved, hash-matched assembly with an optional isolated ZIP.
+
+    [REF docs/validation/GRAVITY_AND_SETTINGS_REVIEW_EXPORTS.md]
+    """
     from components.shared.file_hashing import sha256_file
     from components.inputs.export_mirror import require_unlinked_export_path
     folder=Path(folder).expanduser().resolve()

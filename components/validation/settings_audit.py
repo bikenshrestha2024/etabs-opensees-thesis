@@ -102,6 +102,9 @@ def audit(folder):
 
 
 def launch(parent,folder):
-    """Open the shared NBC settings viewer and its local evidence export."""
+    """Open the shared NBC settings viewer.
+
+    [REF docs/source/components/ui/nbc105_settings_panel.py.md]
+    """
     from components.ui.nbc105_settings_panel import launch as launch_settings
     return launch_settings(parent,folder)

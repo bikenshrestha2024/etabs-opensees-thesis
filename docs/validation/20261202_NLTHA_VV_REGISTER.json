@@ -463,7 +463,9 @@
       ],
       "modules": [
         "components/sections/devices.py",
+        "components/sections/fvd_nonlinear_resize.py",
         "components/nonlinear_time_history/device_recording.py",
+        "components/nonlinear_time_history/damped_nltha_input_register.py",
         "components/nonlinear_time_history/steel02_carreno_reference.py"
       ],
       "next_step": "Decide which published device set to adopt and the K mapping, then run a native single-device cycle test against it.",

@@ -25,7 +25,10 @@ def _row(group, name, value, unit, keys, status, note=""):
 
 
 def damper_law_checks(alpha, C_si, C_mm, Fmax_kN):
-    """Unit and consistency checks of one damper card: mm/s vs m/s Cd, and the velocity at which C*v^alpha reaches Fmax."""
+    """Check Cd units and solve the screening force law for velocity at Fmax.
+
+    [REF OpenSees ViscousDamper material documentation, damper force law]
+    """
     converted = C_mm * 1000.0 ** alpha
     v_at_fmax = (Fmax_kN / C_si) ** (1.0 / alpha)
     return dict(C_si_from_mm=converted, C_unit_consistent=math.isclose(converted, C_si, rel_tol=1e-3),
@@ -46,7 +49,10 @@ def lot_capacity_check(lot, fmax_kN):
 
 
 def build_register(run_config=None, lot=None):
-    """Rows for the damped outrigger NLTHA. ``run_config`` (a RunConfig dict) adds the values the replay actually uses."""
+    """Build the damped outrigger register with optional replay inputs.
+
+    [REF LITERATURE/Components/VERIFIED_SOURCE_VALUES.md parameter locators and units]
+    """
     cfg = run_config or {}
     rows = []
     # --- damper law (Taylor-type FVD, Maxwell model in OpenSees ViscousDamper)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
                    profile="GRAVITY_1.0D_1.0L", *, native_edges=False):
+    """Generate the gravity worker source. [REF docs/source/components/gravity/runner_source.py.md]"""
     from components.gravity.reaction_case_registry import gravity_model_input_names
     input_names = gravity_model_input_names(model_script)
     return "\n".join([

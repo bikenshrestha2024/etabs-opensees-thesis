@@ -13,13 +13,19 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-G = 9.80665
+from components.nbc105.constants import GRAVITY_M_S2
+
+# [REF NBC 105:2025 §1.4, printed p. 7; record acceleration in g]
+G = GRAVITY_M_S2
 BETA1 = 1.8751040687119611   # first root of cos(b) cosh(b) = -1 (uniform cantilever)
 SIGMA1 = 0.7340955137      # (cosh b + cos b) / (sinh b + sin b)
 
 
 def read_at2_g(path):
-    """Acceleration samples (g) and dt of a PEER AT2-style text record."""
+    """Read acceleration in g and the time step from a project motion file.
+
+    [REF docs/source/components/sections/fvd_nonlinear_resize.py.md motion input format]
+    """
     dt, vals, seen = None, [], False
     for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
         if line.strip().lower().startswith("time step"):
@@ -37,7 +43,10 @@ def read_at2_g(path):
 
 
 def sdof_peak_response(acc_g, dt, period_s, zeta=0.025):
-    """Peak relative displacement (m) of a linear SDOF, Newmark average acceleration, base acceleration in g."""
+    """Return peak relative displacement in m using Newmark average acceleration.
+
+    [REF docs/source/components/sections/fvd_nonlinear_resize.py.md linear SDOF screening]
+    """
     if not (period_s > 0 and 0 <= zeta < 1 and dt > 0):
         raise ValueError("need period > 0, 0 <= zeta < 1, dt > 0")
     w = 2 * math.pi / period_s
@@ -60,7 +69,10 @@ def sdof_peak_response(acc_g, dt, period_s, zeta=0.025):
 
 
 def cantilever_mode1(x):
-    """Uniform-cantilever first mode phi(x) and phi'(x) per unit height, x = z/H in [0, 1]."""
+    """Evaluate the first uniform-cantilever mode and slope in z/H coordinates.
+
+    [REF docs/source/components/sections/fvd_nonlinear_resize.py.md cantilever approximation]
+    """
     b, s = BETA1, SIGMA1
     phi = math.cosh(b * x) - math.cos(b * x) - s * (math.sinh(b * x) - math.sin(b * x))
     dphi = b * (math.sinh(b * x) + math.sin(b * x) - s * (math.cosh(b * x) - math.cos(b * x)))
@@ -71,6 +83,8 @@ def diagonal_stroke(sd_m, height_m, z_outrigger_m, arm_m, sin_diag):
     """Diagonal axial amplitude: first-mode rotation at the outrigger level x arm x sin(diagonal angle).
 
     Roof displacement = Gamma phi(1) Sd with Gamma phi(1) = 1.566 for a uniform cantilever; rotation = U phi'(x) / (H phi(1)).
+
+    [REF components/sections/fvd_nonlinear_resize.py cantilever_mode1 and geometric stroke projection]
     """
     phi1, _ = cantilever_mode1(1.0)
     gamma = 0.7830                      # integral(phi)/integral(phi^2) for the normalisation above
@@ -85,6 +99,8 @@ def resize(model, screen, sd_by_dir_m, omega_by_dir, alphas=(0.3, 0.4, 0.5, 0.7,
 
     ``n_parallel`` identical dampers act in parallel on each diagonal: they share the stroke, so forces, Cd and K add and the diagonal
     capacity is n_parallel x Fmax. Cd/K are reported per diagonal and per single damper.
+
+    [REF components/sections/damped_outrigger_analysis.py and LITERATURE/Components/VERIFIED_SOURCE_VALUES.md damper source cards]
     """
     from components.sections import fvd_screening_from_model as scr
     from components.sections import damped_outrigger_analysis as dm

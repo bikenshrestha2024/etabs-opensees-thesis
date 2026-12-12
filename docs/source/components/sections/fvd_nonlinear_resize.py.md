@@ -10,11 +10,13 @@ Converts the linear Tan-screen Cd per diagonal into an energy-equivalent nonline
 ## Explicit assumptions and known deficiencies
 The stroke is an analytic screen (cantilever shape, elastic SDOF Sd), not the native diagonal recording. No temperature, fatigue or rate-limit check. The rated force is one literature card, not a vendor catalogue. Not a calibration, capacity design or NBC acceptance; lot activation needs a named human reviewer.
 
+The motion screen converts acceleration samples from g to m/s² with the project constant 9.81 m/s² from NBC 105:2025 §1.4, printed p. 7. The saved examples below describe historical runs.
+
 ## Result on the 25-storey model (Kobe RSN1120, Lot-2 linear Tan candidate, research screen)
 Storey 3: peak force 20-34 MN per diagonal against 2 MN rated, 6-10 % of target damping deliverable. Storey 13 (z 47.5 m, Tan alpha_pos 0.5): stroke 41.6 mm (X) and 37.2 mm (Y), peak force 15-25 MN, 8-13 % deliverable. Exponent between 0.3 and 1.0 changes the peak force by under 20 %, so the exponent does not rescue the rating; the number of dampers or the rated force must change.
 
 ## Four dampers per diagonal (n_parallel=4), storey 13, periods from model eigenvalues
-Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. Peak force per damper is 5.3-6.2 MN (X) and 3.8-4.4 MN (Y), still 2-3 times the rating. Deliverable share of target damping: 32-38 % (X), 45-53 % (Y). Per-damper Cd at alpha 0.4: 3.96e3 (X), 4.76e3 (Y) kN s/m; K per damper about 4.3e4-4.7e4 kN/m. Four dampers are not enough to meet the target within the Ozkaya rating.
+Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. Peak force per damper is 5.3-6.2 MN (X) and 3.8-4.4 MN (Y), still 2-3 times the rating. Deliverable share of target damping: 32-38 % (X), 45-53 % (Y). Per-damper Cd at alpha 0.4: 3.96e3 (X), 4.76e3 (Y) kN/(m/s)^0.4; K per damper about 4.3e4-4.7e4 kN/m. Four dampers are not enough to meet the target within the Ozkaya rating.
 
 ## Eight and twelve dampers per diagonal (storey 13, same inputs)
 8 per diagonal: X peak 2.7-3.1 MN per damper (64-75 % of target, over rating); Y 1.9-2.2 MN (alpha 0.3 and 0.5 within rating, alpha 1.0 at 91 %). 12 per diagonal: X 1.8-2.1 MN, Y 1.3-1.5 MN; within the 2000 kN rating for alpha 0.3-0.5 in both directions and for Y at alpha 1.0 (X alpha 1.0 at 96 %). Per-damper Cd at 12 and alpha 0.5: 4.4e3 (X), 3.9e3 (Y) kN s/m; K 3.0e4 / 2.6e4 kN/m. Margin on the rating is only 7-35 %, with no allowance for temperature or fatigue.

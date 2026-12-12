@@ -475,7 +475,10 @@ def node_derived_pier_layout(data, model_sha256, *, end_panels=1):
 
 
 def node_derived_manifest(data, model_sha256, *, end_panels=1, fibers=5):
-    """Mapped boundary manifest taken directly from wall mesh node positions (research only)."""
+    """Build a research-only boundary manifest from wall mesh coordinates.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
     layout = node_derived_pier_layout(data, model_sha256, end_panels=end_panels)
     result = derive_pier_manifest(data, model_sha256, {k: v for k, v in layout.items() if k in ("profile", "model_sha256", "unlisted_policy", "piers")}, fibers=fibers)
     result.update(status="NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY", boundary_length_rule="OUTERMOST_%d_MESH_PANELS_FROM_NODE_COORDINATES" % end_panels,

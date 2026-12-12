@@ -150,7 +150,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G06. **Clauses:** NBC105-2025 9.3.1.1; 9.3.1.5.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/sections/devices.py`, `components/nonlinear_time_history/device_recording.py`, `components/nonlinear_time_history/steel02_carreno_reference.py`
+- **Modules:** `components/sections/devices.py`, `components/sections/fvd_nonlinear_resize.py`, `components/nonlinear_time_history/device_recording.py`, `components/nonlinear_time_history/damped_nltha_input_register.py`, `components/nonlinear_time_history/steel02_carreno_reference.py`
 - **Tests:** `tests/test_native_device_laws_20261201.py`, `tests/test_brb_cumulative_ductility_hysteresis.py`, `tests/test_device_literature_diagnostics.py`, `tests/test_literature_device_register.py`, `tests/verify_device_recording.py`, `tests/verify_device_parameter_finiteness.py`, `tests/verify_fvd_measured_data_calibration_inputs.py`, `tests/test_fvd_prescribed_time_grid.py`
 - **Verified (container):** Native OpenSeesPy checks: FVD terminal velocity follows P = Cd v^alpha, the Cd unit conversion gives the same physical force, BRB first-yield force and hardening slope match Fy*A and b*E0, and the BRB cumulative-ductility function is tested; the literature register lists the values and their limits.
 - **Open:**

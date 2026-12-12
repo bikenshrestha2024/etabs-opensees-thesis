@@ -349,7 +349,7 @@
    "Access_note": "publisher CC BY 4.0",
    "Action": "ALREADY READ - cite from repo notes",
    "Authors": "Héctor Guerrero Bobadilla; Rodrigo E. Alva Bañuelos; Luis Iván Velasco Enriquez; Amador Terán Gilmore; Danny Arroyo Espinoza; Javer Humberto Vargas Ortiz; Edgar Tapia Hernández",
-   "Code_files": "components/nonlinear_time_history/device_recording.py;components/sections/brace_lot_plan.py;components/sections/damped_outrigger_literature.py;components/sections/devices.py;components/sections/literature_parameter_sets.py;components/validation/literature_component_mapping.py",
+   "Code_files": "components/nonlinear_time_history/device_recording.py;components/sections/brace_lot_plan.py;components/sections/damped_outrigger_literature.py;components/sections/devices.py;components/sections/literature_parameter_sets.py;components/ui/opensees_studio_project.py;…",
    "Code_status": "CITED_IN_CODE",
    "DOI": "10.1016/j.soildyn.2025.109700",
    "Date": "2025; online 2025-08-09",

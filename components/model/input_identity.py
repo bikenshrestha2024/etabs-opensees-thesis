@@ -17,7 +17,10 @@ def _levels(model_data: dict) -> list:
 
 
 def input_identity(model_data: dict, *, source_edb: str | None = None) -> dict:
-    """Outrigger identity read from ``OpenSees_Complete_Model_Data_V118.json`` content (``nodes``, ``frames``, ``shells``)."""
+    """Derive outrigger storeys from the saved model nodes and brace roles.
+
+    [REF components/sections/brace_lot_plan.py classify_model_brace_roles]
+    """
     from components.sections.brace_lot_plan import classify_model_brace_roles
     if not isinstance(model_data.get("nodes"), dict) or not model_data.get("frames"):
         return dict(label="OUTRIGGER_STOREY_UNKNOWN_MODEL_DATA_HAS_NO_GEOMETRY", n_storeys=None, height_m=None, braced_levels=[],
@@ -40,7 +43,10 @@ def input_identity(model_data: dict, *, source_edb: str | None = None) -> dict:
 
 
 def verify_expected_outrigger_storeys(identity: dict, expected) -> dict:
-    """Raise ValueError when the data carry other outrigger storeys than the analyst declared (``expected``: an int or an iterable)."""
+    """Reject a mismatch with the analyst’s declared outrigger storeys.
+
+    [REF docs/source/components/model/input_identity.py.md]
+    """
     if expected is None:
         return identity
     want = sorted({int(expected)} if isinstance(expected, (int, str)) else {int(x) for x in expected})
