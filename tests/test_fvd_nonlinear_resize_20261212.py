@@ -30,3 +30,21 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParallelDampers(unittest.TestCase):
+    def test_capacity_scales_with_parallel_dampers(self):
+        import json, math
+        from components.sections import fvd_screening_from_model as s
+        d = json.load(open(Path(__file__).resolve().parents[1] / "Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json", encoding="utf-8-sig"))
+        scr = s.screen_linear_fvd(d, period_s=2.0, matched_periods_s={"X": 1.43, "Y": 2.0})
+        sd = {"X": 0.33, "Y": 0.40}
+        w = {"X": 2 * math.pi / 1.43, "Y": 2 * math.pi / 2.0}
+        a = r.resize(d, scr, sd, w, alphas=(0.5,), n_parallel=1)
+        b = r.resize(d, scr, sd, w, alphas=(0.5,), n_parallel=4)
+        for x, y in zip(a, b):
+            self.assertAlmostEqual(y["capacity_per_diagonal_kN"], 4 * x["capacity_per_diagonal_kN"])
+            self.assertAlmostEqual(y["peak_force_per_damper_kN"] * 4, y["peak_force_kN"])
+            self.assertGreaterEqual(y["share_of_target_damping"], x["share_of_target_damping"])
+        with self.assertRaises(ValueError):
+            r.resize(d, scr, sd, w, n_parallel=0)

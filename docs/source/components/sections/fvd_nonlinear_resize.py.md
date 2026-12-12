@@ -13,5 +13,8 @@ The stroke is an analytic screen (cantilever shape, elastic SDOF Sd), not the na
 ## Result on the 25-storey model (Kobe RSN1120, Lot-2 linear Tan candidate, research screen)
 Storey 3: peak force 20-34 MN per diagonal against 2 MN rated, 6-10 % of target damping deliverable. Storey 13 (z 47.5 m, Tan alpha_pos 0.5): stroke 41.6 mm (X) and 37.2 mm (Y), peak force 15-25 MN, 8-13 % deliverable. Exponent between 0.3 and 1.0 changes the peak force by under 20 %, so the exponent does not rescue the rating; the number of dampers or the rated force must change.
 
+## Four dampers per diagonal (n_parallel=4), storey 13, periods from model eigenvalues
+Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. Peak force per damper is 5.3-6.2 MN (X) and 3.8-4.4 MN (Y), still 2-3 times the rating. Deliverable share of target damping: 32-38 % (X), 45-53 % (Y). Per-damper Cd at alpha 0.4: 3.96e3 (X), 4.76e3 (Y) kN s/m; K per damper about 4.3e4-4.7e4 kN/m. Four dampers are not enough to meet the target within the Ozkaya rating.
+
 ## Required thesis engineering changes
 Replace the stroke by the native recorded diagonal deformation, then choose damper count and rated force from a vendor or literature capacity range.

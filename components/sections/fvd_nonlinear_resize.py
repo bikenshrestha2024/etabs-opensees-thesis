@@ -80,13 +80,20 @@ def diagonal_stroke(sd_m, height_m, z_outrigger_m, arm_m, sin_diag):
     return dict(roof_displacement_m=roof, rotation_rad=theta, stroke_m=theta * arm_m * sin_diag)
 
 
-def resize(model, screen, sd_by_dir_m, omega_by_dir, alphas=(0.3, 0.4, 0.5, 0.7, 1.0), fmax_kN=None, z_outrigger_m=None):
-    """Nonlinear Cd, K, peak force and capacity status per direction and exponent. ``screen`` is fvd_screening_from_model.screen_linear_fvd."""
+def resize(model, screen, sd_by_dir_m, omega_by_dir, alphas=(0.3, 0.4, 0.5, 0.7, 1.0), fmax_kN=None, z_outrigger_m=None, n_parallel=1):
+    """Nonlinear Cd, K, peak force and capacity status per direction and exponent. ``screen`` is fvd_screening_from_model.screen_linear_fvd.
+
+    ``n_parallel`` identical dampers act in parallel on each diagonal: they share the stroke, so forces, Cd and K add and the diagonal
+    capacity is n_parallel x Fmax. Cd/K are reported per diagonal and per single damper.
+    """
     from components.sections import fvd_screening_from_model as scr
     from components.sections import damped_outrigger_analysis as dm
     from components.sections import modelling_validation_literature as ml
     from components.sections import verified_source_values as vsv
-    fmax = float(vsv.value("ozkaya2026.fvd.Fmax")) if fmax_kN is None else float(fmax_kN)
+    n = int(n_parallel)
+    if n < 1:
+        raise ValueError('n_parallel must be >= 1')
+    fmax = n * (float(vsv.value("ozkaya2026.fvd.Fmax")) if fmax_kN is None else float(fmax_kN))
     H = screen["height_m"]
     diags = scr.co_diagonal_geometry(model)
     out = []
@@ -107,6 +114,7 @@ def resize(model, screen, sd_by_dir_m, omega_by_dir, alphas=(0.3, 0.4, 0.5, 0.7,
             rho = ml.l158_rho(cd=cd_cap, alpha=a, kb=kb, omega=w, delta_d0=u0, u_tot=u0)
             out.append(dict(direction=d, alpha=a, stroke_m=u0, velocity_m_s=w * u0, Cd_linear_kN_s_m=cd_lin,
                             Cd_energy_equivalent=cd, peak_force_kN=peak, capacity_ok=cap_ok,
-                            Cd_capacity_limited=cd_cap, share_of_target_damping=cd_cap / cd, K_kN_m=rho * cd_cap,
+                            Cd_capacity_limited=cd_cap, share_of_target_damping=cd_cap / cd, K_kN_m=rho * cd_cap, n_parallel=n, Cd_per_damper=cd_cap / n, K_per_damper=rho * cd_cap / n,
+                            peak_force_per_damper_kN=peak / n, capacity_per_diagonal_kN=fmax,
                             rho=rho, zo_m=zo, rotation_rad=st["rotation_rad"], Sd_m=sd_by_dir_m[d]))
     return out
