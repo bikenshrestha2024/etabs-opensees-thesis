@@ -12,12 +12,14 @@ L115; L116 Tan 2014; L158; Malik 2023 keys malik2023.eta_opt.*; docs/source/comp
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
 from . import verified_source_values as _v
 from .damped_outrigger_analysis import fvd_setup_from_literature
 from .literature_parameter_sets import guerrero2025_brb_steel02
-from .mapping_audit import DEVICE_INPUTS
+from .mapping_audit import DEVICE_INPUTS, validate_device
+from .devices import fvd_card_from_literature
 
 LOT_FILES = (("CONVENTIONAL", "lot1_conventional.json"), ("FVD", "lot2_fvd.json"), ("BRB", "lot3_brb.json"))
 DEVICE_ROLES = ("CO",)
@@ -121,8 +123,11 @@ def _brb_parameters(brb_inputs):
     return p
 
 
-def build_lot_scenarios(roles: dict, *, fvd_inputs: dict | None = None, brb_inputs: dict | None = None) -> dict:
+def build_lot_scenarios(roles: dict, *, fvd_inputs: dict | None = None, brb_inputs: dict | None = None,
+                        fvd_reference: str | None = None) -> dict:
     """Three override scenarios (CONVENTIONAL, FVD, BRB). All inactive: activation needs a human weight review and native inputs. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    if fvd_reference is not None and fvd_inputs is not None:
+        raise ValueError("Choose a published FVD reference or analytical sizing inputs, not both.")
     co = sorted(o for o, r in roles.items() if r["role"] in DEVICE_ROLES)
     if not co:
         raise ValueError("No conventional outrigger diagonal was classified, so no device placement exists.")
@@ -131,11 +136,17 @@ def build_lot_scenarios(roles: dict, *, fvd_inputs: dict | None = None, brb_inpu
     cites = {"FVD": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
              "BRB": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)"}
     params = {"FVD": _fvd_parameters(fvd_inputs), "BRB": _brb_parameters(brb_inputs)}
+    if fvd_reference is not None:
+        card = fvd_card_from_literature(fvd_reference)
+        params["FVD"] = card
+        group = card["source_provenance"]["groups"][0]
+        cites["FVD"] = f'{group["source"]}; {group["setup"]}; {group["locator"]}'
     for lot in ("FVD", "BRB"):
-        assignments = {f"FRAME:{o}": dict(target=_TARGETS[lot], parameters=dict(params[lot], weight_reviewed=False),
+        assignments = {f"FRAME:{o}": dict(target=_TARGETS[lot], parameters=dict(deepcopy(params[lot]), weight_reviewed=False),
                                           citation=cites[lot], status=STATUS, study_role="CO") for o in co}
         lots[lot] = dict(schema_version=125, active=False, assignments=assignments, lot=lot,
-                         note=f"{lot} replaces the {len(co)} conventional-outrigger diagonals; belt and cap trusses stay elastic.")
+                         note=(f"FVD replaces the {len(co)} conventional-outrigger diagonals; belt and cap retain their ordinary brace law; static stability review required."
+                               if lot == "FVD" else f"{lot} replaces the {len(co)} conventional-outrigger diagonals; belt and cap trusses stay elastic."))
     return lots
 
 
@@ -161,15 +172,21 @@ def build_periphery_fvd_lot(roles: dict, *, fvd_inputs: dict | None = None) -> d
 
 
 def readiness(lots: dict) -> dict:
-    """Per lot: ready flag and the device inputs still missing, using the same keys the activation gate requires. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    """Report device-input readiness using the same validator as activation. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
     out = {}
     for name, scenario in lots.items():
         missing, reviewed = set(), True
-        for sel in scenario["assignments"].values():
+        errors = {}
+        for key, sel in scenario["assignments"].items():
             p = sel.get("parameters", {})
             missing.update(k for k in DEVICE_INPUTS[sel["target"]] if k not in p)
             reviewed = reviewed and p.get("weight_reviewed") is True
-        out[name] = dict(ready=not missing and reviewed, missing=sorted(missing), weight_reviewed=reviewed)
+            try:
+                validate_device(sel)
+            except ValueError as exc:
+                errors[key] = str(exc)
+        out[name] = dict(ready=not missing and reviewed and not errors,
+                         missing=sorted(missing), weight_reviewed=reviewed, validation_errors=errors)
     return out
 
 

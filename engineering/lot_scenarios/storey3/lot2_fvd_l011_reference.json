@@ -1,0 +1,648 @@
+{
+  "schema_version": 125,
+  "active": false,
+  "assignments": {
+    "FRAME:1370": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1371": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1372": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1373": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1378": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1379": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1380": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1381": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1384": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1385": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1386": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1387": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1388": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1389": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1390": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1391": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1420": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1421": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1422": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1423": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 525378,
+        "Cd": 2639,
+        "alpha": 0.4,
+        "unit_note": "kN-m-s with Cd in kN/(m/s)^alpha",
+        "source": "L011",
+        "status": "TRANSFERRED_NOT_CALIBRATED",
+        "reference_only": true,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L011",
+              "setup": "Taylor 17170 damper and extender",
+              "locator": "Section 2.2, Table 6",
+              "use": "Isolated reference link comparison",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-07"
+        },
+        "weight_reviewed": false
+      },
+      "citation": "L011; Taylor 17170 damper and extender; Section 2.2, Table 6",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    }
+  },
+  "lot": "FVD",
+  "note": "FVD replaces the 20 conventional-outrigger diagonals; belt and cap retain their ordinary brace law; static stability review required."
+}
