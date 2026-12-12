@@ -197,6 +197,45 @@ def _modal_history_periods(result, mode_count, notes):
     return periods
 
 
+def _modal_mismatch_reason(folder, state, model_sha, config_sha, fingerprints):
+    """Say WHICH check rejected the saved modal results, so blank period fields are explained. GUI note only."""
+    try:
+        from components.inputs.output_contract import read_saved_modal_result
+        found = same_model = 0; code_mismatch = config_mismatch = 0
+        for root in result_roots(folder, stages=("MODAL",)):
+            for path in root.rglob("NBC105_Modal_*.json"):
+                try:
+                    data, _ = read_saved_modal_result(path)
+                except (OSError, ValueError, TypeError):
+                    continue
+                if not isinstance(data, dict) or data.get("limit_state") != state:
+                    continue
+                found += 1
+                if data.get("model_sha256") != model_sha:
+                    continue
+                same_model += 1
+                if config_sha is not None and data.get("model_config_sha256") != config_sha:
+                    config_mismatch += 1
+                elif fingerprints is not None and not any(
+                        isinstance(data.get(k), str) and data[k] in fingerprints
+                        for k in ("modal_numeric_sha256", "implementation_sha256")):
+                    code_mismatch += 1
+        if not found:
+            return "PERIODS BLANK because: no saved modal result for limit state " + str(state) + " exists under this export."
+        if not same_model:
+            return ("PERIODS BLANK because: " + str(found) + " saved modal result(s) belong to a different model export (model SHA-256 differs); "
+                    "run Modal on this export.")
+        if code_mismatch:
+            return ("PERIODS BLANK because: " + str(code_mismatch) + " saved modal result(s) for this model were made with a different version of the modal "
+                    "numerical source files (assembly, solver stack, definitions, modal analysis, analysis basis); re-run Modal, or register the "
+                    "digest in NUMERICAL_INPUT_COMPATIBILITY_V132.json after review.")
+        if config_mismatch:
+            return "PERIODS BLANK because: saved modal result(s) used a different model configuration (config SHA-256 differs)."
+        return "PERIODS BLANK because: saved modal result(s) differ in support case, mass policy, stiffness basis or run manifest."
+    except Exception as exc:  # explanation must never break the refresh
+        return "PERIODS BLANK; reason unavailable: " + type(exc).__name__
+
+
 def populate_linear(gui, folder):
     """Fill linear-analysis input fields from the selected source files. [REF docs/source/components/inputs/analysis_autofill.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from OpenSees_Project_Inputs_V123 import import_project_inputs
@@ -259,6 +298,7 @@ def populate_linear(gui, folder):
         compatible_fingerprints=fingerprints)
     result = _read_modal_reference(modal)
     if result is None:
+        inputs['notes'].append(_modal_mismatch_reason(folder, gui.ls.get(), model_sha, config_sha, fingerprints))
         inputs['notes'].append(
             'Run Modal on the selected elastic model with the same limit state, '
             'support case and mass policy, then refresh. No saved modal or MRSM '
