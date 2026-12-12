@@ -20,6 +20,12 @@ class FakeOps:
         self.sections=[]
     def getEleTags(self):
         return []
+    def eleType(self, tag):
+        return "ShellMITC4"
+    def eleNodes(self, tag):
+        return [1, 2, 3, 4]
+    def nodeCoord(self, tag):
+        return [(0,0,3),(2,0,3),(2,2,3),(0,2,3),(0,0,6),(2,0,6)][tag-1]
     def section(self,*args):
         self.sections.append(args)
     def element(self,*args):
@@ -46,6 +52,29 @@ def inputs(root):
 
 
 class InstantiatedAreaEvidenceTests(TestCase):
+    def test_refined_existing_floor_has_a_different_tag_but_cannot_overlap(self):
+        with TemporaryDirectory() as td:
+            topology, audit, config = inputs(Path(td))
+            ops = FakeOps()
+            source_node_coord = ops.nodeCoord
+            refined = {51: (0,0,3), 52: (1,0,3), 53: (1,1,3), 54: (0,1,3)}
+            ops.getEleTags = lambda: [100110]
+            ops.eleNodes = lambda tag: list(refined)
+            ops.nodeCoord = lambda tag: refined[tag] if tag in refined else source_node_coord(tag)
+            with self.assertRaisesRegex(ValueError, "overlaps existing OpenSees element 100110"):
+                instantiate_area_elements(ops, topology_json=topology,
+                    area_assignment_csv=audit, config_json=config, nonlinear_wall_panels=False)
+            self.assertEqual((ops.sections, ops.elements), ([], []))
+
+    def test_source_duplicate_assignments_cannot_be_silently_overwritten(self):
+        with TemporaryDirectory() as td:
+            topology, audit, config = inputs(Path(td))
+            with audit.open('a', encoding='utf-8') as stream:
+                stream.write('F01,SECOND_PROPERTY\n')
+            with self.assertRaisesRegex(ValueError, "duplicate ETABS area assignment"):
+                instantiate_area_elements(FakeOps(), topology_json=topology,
+                    area_assignment_csv=audit, config_json=config, nonlinear_wall_panels=False)
+
     def test_walls_only_leaves_an_existing_floor_with_a_reserved_source_tag(self):
         with TemporaryDirectory() as td:
             topology, audit, config = inputs(Path(td))

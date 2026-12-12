@@ -48,6 +48,8 @@ class DeferredStoreyWorkbookTests(unittest.TestCase):
         self.assertEqual(marker["status"],"DEFERRED_FORMULA_WORKBOOK_NOT_A_MODEL_FAILURE")
         self.assertEqual(marker["detail_rows"],3)
         self.assertEqual(marker["gravity_total_kN"],17.)
+        self.assertEqual(marker["full_unfactored_gravity_total_kN"],17.)
+        self.assertAlmostEqual(marker["configured_mass_source_weight_before_support_screen_kN"],15.6)
         self.assertEqual(len(result["rows"]),2)  # BASE + Storey 1
         self.assertEqual(sum(row["applied_total_kN"] for row in result["rows"]),17.)
 

@@ -644,10 +644,16 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         config_path=folder/'OpenSees_Complete_Model_Config_V118.json'
         default_factors={p:(0. if p.casefold()=='roof live' else .3 if p.casefold()=='live' else 1.)
                          for p in ('Self Weight','Dead','DL','Super Dead','SDead','Floor Finish','Wall','Partition','Live','Roof Live')}
-        cfg=_read(config_path) if config_path.exists() else dict(gravity_factors=default_factors,mass_factors=default_factors,
+        cfg=_read(config_path) if config_path.exists() else dict(gravity_factors=dict(default_factors),mass_factors=dict(default_factors),
               slab_bending_factor=.25,slab_stiffness_source='IS 16700:2023 Table 5 strength; 0.35 for serviceability',
               frame_section_mapping=frame_mapping or {},nonlinear_parameters_reviewed=False,
               nonlinear_materials_file='',nonlinear_wall_fsam_tags={},section_overrides={},area_property_overrides={})
+        from components.model.load_case_purpose import fill_missing_seismic_pattern_factors
+        source_patterns = [row['pattern'] for key in ('applied_area_loads', 'applied_frame_loads_as_equivalent_nodal_forces')
+                           for row in loads.get(key, ())]
+        source_patterns.extend(row['pattern'] for row in loads.get('etabs_load_pattern_self_weight_multipliers', ())
+                               if row.get('multiplier'))
+        fill_missing_seismic_pattern_factors(cfg, source_patterns)
         cfg.setdefault('floor_subdivisions',4)
         cfg.setdefault('joint_volume_weight_policy','AUDIT_ONLY')
         cfg.setdefault('joint_volume_geometry_verified',False)

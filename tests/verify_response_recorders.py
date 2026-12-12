@@ -208,6 +208,9 @@ class ResponseRecorderTests(unittest.TestCase):
                 rows = list(csv.DictReader(stream))
             self.assertEqual(len(rows), 2)
             self.assertAlmostEqual(float(rows[-1]["load_factor"]), 1.0)
+            self.assertAlmostEqual(float(rows[-1]["min_Uz_m"]),
+                                   result["max_downward_vertical_displacement_m"])
+            self.assertIn(int(rows[-1]["min_Uz_node_tag"]), (1, 2))
             self.assertTrue((Path(folder) / "Gravity_Support_Reactions.csv").is_file())
             self.assertTrue((Path(folder) / "Gravity_Node_Displacements.csv").is_file())
             self.assertTrue((Path(folder) / "Response_Recorder_Index.json").is_file())

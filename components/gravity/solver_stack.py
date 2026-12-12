@@ -400,7 +400,8 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
         response_output_dir: Optional folder for Gravity_Node_Displacements.csv,
             Gravity_Support_Reactions.csv, Gravity_Load_Settlement.csv and a
             recorder index.
-        story_masters: Adds storey vertical displacements to the settlement CSV.
+        story_masters: Adds selected storey-node vertical displacements to the
+            settlement CSV in addition to the most downward monitored node.
 
     Returns: a dict with steps, applied_vertical_load_kN,
     support_vertical_reaction_kN, equilibrium_error_percent,
@@ -446,6 +447,11 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     started = time.perf_counter()
     diagnostics = None
     gravity_samples = []
+    if model_nodes is not None:
+        model_nodes = tuple(model_nodes)
+    monitored_nodes = model_nodes
+    if response_output_dir is not None and not monitored_nodes:
+        monitored_nodes = tuple(ops.getNodeTags())
 
     def reaction_at(node, dof):
         if support_reaction is None:
@@ -454,12 +460,19 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
 
     def capture_gravity_sample():
         ops.reactions()
+        factor = float(ops.getTime())
+        vertical = [(float(ops.nodeDisp(int(node), 3)), int(node)) for node in monitored_nodes]
+        if not vertical or any(not math.isfinite(uz) for uz, _ in vertical):
+            raise RuntimeError("Missing or non-finite gravity recorder displacement; gravity not frozen")
+        uz, node = min(vertical)
         row = {
-            "load_factor": float(ops.getTime()),
-            "applied_vertical_load_kN": applied * float(ops.getTime()),
+            "load_factor": factor,
+            "applied_vertical_load_kN": applied * factor,
             "support_reaction_Fz_kN": sum(
                 float(reaction_at(node, 3)) for node in supports
             ),
+            "min_Uz_m": uz,
+            "min_Uz_node_tag": node,
         }
         for story in story_masters:
             name = str(story["story_name"])
@@ -617,12 +630,13 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
                                       "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm"]),
                 (settlement_path.name, ["load_factor",
                                         "applied_vertical_load_kN",
-                                        "support_reaction_Fz_kN"] + [
+                                        "support_reaction_Fz_kN", "min_Uz_m", "min_Uz_node_tag"] + [
                     str(story["story_name"]) + "_Uz_m"
                     for story in story_masters]),
             ],
             notes=[
-                "Gravity_Load_Settlement.csv records committed adaptive increments; non-adaptive runs record the final converged state.",
+                "Gravity_Load_Settlement.csv records each accepted fixed or adaptive increment.",
+                "min_Uz_m is the minimum signed vertical displacement among monitored structural nodes. Fixed-foundation settlement is a separate physical quantity.",
                 "Node displacements are total gravity-preloaded state in model units (kN-m model: m).",
             ],
         ))

@@ -116,7 +116,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
     classify_at = _classification_lookup()
     rows={};details={}
     def row(key,z):
-        if key not in rows:rows[key]=dict(storey=key,elevation_m=z,**{c:0. for c in COLUMNS},dead_total_kN=0.,live_total_kN=0.,unfactored_total_kN=0.,applied_dead_kN=0.,applied_live_kN=0.,applied_unclassified_kN=0.,applied_total_kN=0.)
+        if key not in rows:rows[key]=dict(storey=key,elevation_m=z,**{c:0. for c in COLUMNS},dead_total_kN=0.,live_total_kN=0.,unfactored_total_kN=0.,applied_dead_kN=0.,applied_live_kN=0.,applied_unclassified_kN=0.,applied_total_kN=0.,configured_mass_source_weight_kN=0.)
         return rows[key]
     for item in data.get('load_provenance',[]):
         xyz=nodes.get(item['node'],nodes.get(str(item['node'])));z=float(xyz[2])
@@ -126,6 +126,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
         out=row(label,level);column,kind=classify_at(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']),explicit_category=config.get('seismic_load_categories',{}).get(item['pattern']))
         value=item['downward_kN'];factor=float(config['gravity_factors'][item['pattern']]);applied=value*factor
         out[column]+=value;out['unfactored_total_kN']+=value;out['applied_total_kN']+=applied
+        out['configured_mass_source_weight_kN']+=value*float(config['mass_factors'][item['pattern']])
         if kind=='DEAD':out['dead_total_kN']+=value;out['applied_dead_kN']+=applied
         elif kind=='LIVE':out['live_total_kN']+=value;out['applied_live_kN']+=applied
         else:out['applied_unclassified_kN']+=applied
@@ -139,11 +140,13 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
     # The configured model load and the full independent gravity benchmark
     # are distinct purposes. Do not change the actual model factors here.
     full_total=sum(r['unfactored_total_kN'] for r in table)
+    case_totals=dict(full_unfactored_gravity_total_kN=full_total, configured_preload_total_kN=actual,
+                     configured_mass_source_weight_before_support_screen_kN=sum(r['configured_mass_source_weight_kN'] for r in table))
     report=dict(rows=table,details=detail,total_applied_kN=actual,assembled_total_kN=expected,
                 reconciliation_error_kN=actual-expected,convention=note,
                 load_purpose='CONFIGURED_MODEL_LOAD_LEDGER_NOT_SOLVER_RESULT',
                 configured_gravity_factors=dict(config['gravity_factors']),
-                full_unfactored_gravity_total_kN=full_total,
+                **case_totals,
                 configured_minus_full_gravity_kN=actual-full_total,
                 beam_weight_policy=config.get('etabs_beam_weight_policy','UNKNOWN'),
                 source_model_config_sha256=data.get('config_sha256'),
@@ -173,6 +176,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
             'original_xlsx_archived_at':str(archived) if archived else None,
             'source_model_config_sha256':data.get('config_sha256'),
             'gravity_total_kN':expected,
+            **case_totals,
             'storey_rows':len(table),
             'detail_rows':len(detail),
             'generation_command':'python -m components.gravity.storey_loads --workbook "'+str(folder)+'"',
@@ -197,8 +201,8 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
                 ws.column_dimensions[header.column_letter].width=min(42,max(16,len(str(header.value))+2))
     readme=wb.create_sheet('Read me')
     readme.append([note])
-    for key in ('load_purpose','configured_gravity_factors','full_unfactored_gravity_total_kN',
-                'total_applied_kN','configured_minus_full_gravity_kN','beam_weight_policy',
+    for key in ('load_purpose','configured_gravity_factors',*case_totals,
+                'configured_minus_full_gravity_kN','beam_weight_policy',
                 'source_model_config_sha256','solver_status'):
         value=report[key]
         readme.append([key,json.dumps(value) if isinstance(value,dict) else value])
@@ -211,6 +215,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
         'status':'FORMULA_WORKBOOK_GENERATING',
         'source_model_config_sha256':data.get('config_sha256'),
         'gravity_total_kN':expected,
+        **case_totals,
         'previous_workbook_retained_until_commit':xlsx.exists()
     },indent=2),encoding='utf-8')
     try:
@@ -230,6 +235,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
             'status':'FORMULA_WORKBOOK_READY',
             'source_model_config_sha256':data.get('config_sha256'),
             'gravity_total_kN':expected,
+            **case_totals,
             'workbook_sha256':digest,
             'source_detail_rows':len(detail)},indent=2),encoding='utf-8')
     except Exception as exc:
@@ -237,6 +243,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
             'status':'FORMULA_WORKBOOK_EXPORT_FAILED',
             'source_model_config_sha256':data.get('config_sha256'),
             'gravity_total_kN':expected,
+            **case_totals,
             'error_type':type(exc).__name__,
             'previous_workbook_preserved':xlsx.exists()
         },indent=2),encoding='utf-8')
@@ -275,7 +282,9 @@ def main(argv=None):
                                 generate_workbook=True)
     print(json.dumps({
         'status':'FORMULA_WORKBOOK_READY',
-        'gravity_total_kN':result['total_applied_kN'],
+        'full_unfactored_gravity_total_kN':result['full_unfactored_gravity_total_kN'],
+        'configured_preload_total_kN':result['configured_preload_total_kN'],
+        'configured_mass_source_weight_before_support_screen_kN':result['configured_mass_source_weight_before_support_screen_kN'],
         'workbook':str(folder/'Gravity_Storey_Load_Breakdown_V131.xlsx')},
         indent=2))
 
