@@ -666,6 +666,12 @@ def launch(parent=None,folder=None):
     export_button.pack(side="left")
     excel_button = ttk.Button(bar, text="Export all to Excel", command=export_excel, state="disabled")
     excel_button.pack(side="left")
+    def open_studio():
+        from components.ui.opensees_studio_module import launch as studio_workbench
+
+        studio_workbench(parent=win, folder=path.get().strip() or None)
+
+    ttk.Button(bar, text="Studio workbench", command=open_studio).pack(side="left")
     path.trace_add("write", clear_display)
     win.bind("<Destroy>", on_destroy, add="+")
     refresh()

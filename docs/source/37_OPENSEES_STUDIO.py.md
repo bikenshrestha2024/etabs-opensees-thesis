@@ -6,7 +6,8 @@ selection when Studio links back to its thesis analyses and results. With no
 arguments, the workbench offers a folder picker.
 
 The [case workbench](components/ui/opensees_studio_module.py.md) owns the input
-picker, the Studio viewer process, and links to existing analysis windows. The
-numbered wrapper defines command-line arguments and opens that workbench.
+picker, both named Studio editions, and links to existing analysis windows.
+The numbered wrapper opens that workbench. `--operations` selects its
+numbered launcher browser.
 
 [Module 37 setup and workflow](../programs/OPENSEES_STUDIO.md)

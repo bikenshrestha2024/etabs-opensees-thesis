@@ -229,21 +229,123 @@ def _apply_fvd_preview(project, lines, evidence, case):
     evidence["fvd_override_problems"] = problems
 
 
-def write_installed_case_project(case, *, output_dir=None):
-    """Create a Studio project, its exact OpenSees definitions, and the trace to source objects.
+def _portable_axis_angle(vector, node_i, node_j):
+    import numpy as np
+
+    x = np.subtract(node_j, node_i)
+    length = np.linalg.norm(x)
+    if length < 1e-12:
+        raise ValueError("A portable Studio frame has coincident endpoints.")
+    x /= length
+    # ogunc v0.0.93 measures the twist from this projected global axis.
+    # [REF docs/source/components/ui/opensees_studio_project.py.md]
+    reference = np.eye(3)[0 if abs(x[2]) > abs(x[0]) + 1e-6 else 2]
+    y_reference = np.cross(reference, x)
+    y_target = np.cross(vector, x)
+    if np.linalg.norm(y_target) < 1e-12:
+        raise ValueError("A portable Studio frame has an invalid saved orientation.")
+    return math.degrees(math.atan2(x @ np.cross(y_reference, y_target), y_reference @ y_target))
+
+
+def _portable_project(review, evidence, peer, brb):
+    # ogunc schema v3 uses the native thesis metre convention. The review
+    # snapshot shared with the .ospj writer stores geometry in millimetres.
+    nodes = [dict(id=node["tag"], coords=[node[k] / 1000 for k in "xyz"], restraint=node["support"])
+             for node in review["nodes"]]
+    coordinates = {node["id"]: node["coords"] for node in nodes}
+    sections_by_tag = {row["tag"]: row for row in review["sections"]}
+    by_material = {row["tag"]: row for row in review["materials"]}
+    fvd = {row["studio_element"]: row for row in evidence["fvd_reference_materials"]}
+    materials = [dict(id=card["tag"], name=card["name"], type="ElasticIsotropic", E=card["E"] * 1e6,
+                      nu=card["nu"], rho=0) for card in review["materials"][:2]]
+    brace_card = by_material[3]
+    materials.append(dict(id=3, name=brace_card["name"], type="Elastic", E=brace_card["E"] * 1e6))
+    frame = peer["frame_section"]
+    materials.extend((
+        dict(id=4, name=by_material[4]["name"], type="Steel02", Fy=frame["fy_rebar_mpa"] * 1000,
+             E0=frame["E0_mpa"] * 1000, b=frame["steel_b"], R0=frame["steel_R0"],
+             cR1=frame["steel_cR1"], cR2=frame["steel_cR2"]),
+        dict(id=5, name=by_material[5]["name"], type="Steel02", Fy=brb["Fy"] * 1000, E0=brb["E0"] * 1e6,
+             **{key: brb[key] for key in ("b", "R0", "cR1", "cR2")}),
+        dict(id=6, name="PEER B.3 - unconfined frame Concrete01 transfer", type="Concrete01",
+             fpc=-frame["cover_fc_mpa"] * 1000, epsc0=frame["cover_epsc0"],
+             fpcu=-frame["cover_fcu_mpa"] * 1000, epsU=frame["cover_epsU"]),
+    ))
+    sections, elements = {}, []
+    for row, assignment in zip(review["elements"], evidence["element_assignments"], strict=True):
+        tag, node_ids, kind = row["tag"], row["nodes"], row["kind"]
+        element = dict(id=tag, nodes=node_ids, name=f"{row['group']} {assignment['source_object']}".strip())
+        if kind == "damper":
+            binding = fvd[tag]
+            material = binding["native_material_tag"]
+            materials.append(dict(id=material, name=element["name"], type="ViscousDamper",
+                                  K_el=binding["K_kN_m"], Cd=binding["Cd_kN_s_m_alpha"],
+                                  alpha=binding["alpha"], LGap=0.0, NM=1))
+            element.update(type="TwoNodeLink", material_ids=[material], dirs=[1], do_rayleigh=False)
+            binding["portable_material_tag"] = material
+            assignment["studio_material"] = material
+        elif kind == "truss":
+            element.update(type="Truss", area=sections_by_tag[row["sec"]]["A"] / 1e6,
+                           material_id=row["mat"], auto_mesh=False)
+        else:
+            material = by_material[row["mat"]]
+            E, nu = material["E"] * 1e6, material["nu"]
+            key = (kind, row["mat"], row["thickness"] if kind == "shell" else row["sec"])
+            if key not in sections:
+                section_id = len(sections) + 1
+                if kind == "shell":
+                    thickness = row["thickness"] / 1000
+                    sections[key] = dict(id=section_id, type="ElasticMembranePlateSection",
+                                         name=f"PEER B.3 shell {thickness:g} m", E=E, nu=nu, h=thickness)
+                else:
+                    geometry = sections_by_tag[row["sec"]]
+                    sections[key] = dict(id=section_id, type="ElasticSection", name=geometry["name"],
+                                         E=E, G=E / (2 * (1 + nu)), A=geometry["A"] / 1e6,
+                                         **{axis: geometry[axis] / 1e12 for axis in ("Iy", "Iz", "J")})
+            element["section_id"] = sections[key]["id"]
+            if kind == "shell":
+                element["type"] = "ShellDKGT" if len(node_ids) == 3 else "ShellMITC4"
+            else:
+                element.update(type="ElasticBeamColumn", auto_mesh=False)
+                if row.get("vecxz"):
+                    element["local_axis_angle"] = _portable_axis_angle(
+                        row["vecxz"], *(coordinates[node] for node in node_ids))
+        assignment.update(studio_kind=element["type"], studio_section=element.get("section_id"))
+        elements.append(element)
+
+    evidence["studio_units"] = "kN, m, tonne, s"
+    evidence["studio_material_sources"][0]["tags"].append(6)
+    diaphragms = [dict(id=group["tag"], retained_node=group["master"], constrained_nodes=group["slaves"],
+                       perp_dirn=group["perp"]) for group in review["constraints"]]
+    return dict(schema_version=3, ndm=3, ndf=6, auto_mesh_frames=False,
+                meta=dict(name=review["title"],
+                          description=f"Thesis review. Run analyses in Module 37. "
+                                      f"Assembled model SHA-256 {evidence['model_sha256']}.",
+                          units="SI (m, kN, t, s, kPa)"),
+                materials=materials, nodes=nodes, elements=elements,
+                sections=list(sections.values()), diaphragms=diaphragms, analyses=[])
+
+
+def write_case_project(case, suffix, *, output_dir=None):
+    """Publish one Studio edition's review and the shared OpenSeesPy material deck.
 
     [REF docs/source/components/ui/opensees_studio_project.py.md]
     Existing cases and native solver inputs are read-only.
     """
+    if suffix not in (".osmodel", ".ospj"):
+        raise ValueError(f"Unsupported Studio project format {suffix!r}.")
     peer = peer_single_source()
     brb = guerrero2025_brb_steel02()["steel02"]
     project, evidence = _review_model(case, peer, brb)
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
+    evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
+    if suffix == ".osmodel":
+        project = _portable_project(project, evidence, peer, brb)
     destination = (export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
                    if output_dir is None else output_dir)
     stem = f"Thesis_Materials_{case.model_sha256[:12]}_{uuid4().hex[:8]}"
-    project_name, script_name, report_name = (stem + suffix for suffix in (".ospj", ".materials.py", ".materials.json"))
+    project_name, script_name, report_name = (stem + extension for extension in (suffix, ".materials.py", ".materials.json"))
     with stage_new_report_bundle(destination, (script_name, report_name, project_name)) as (folder, staged):
         script = ["# Native research materials and RC fiber templates, kN-m-s.",
                   "# Run in a fresh domain. The script neither builds nor analyzes the tower.",
@@ -252,3 +354,8 @@ def write_installed_case_project(case, *, output_dir=None):
         atomic_json(staged / report_name, evidence)
         (staged / project_name).write_text(json.dumps(project, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     return folder / project_name
+
+
+def write_installed_case_project(case, *, output_dir=None):
+    """Publish the sumonrh review project. [REF docs/source/components/ui/opensees_studio_project.py.md]"""
+    return write_case_project(case, ".ospj", output_dir=output_dir)

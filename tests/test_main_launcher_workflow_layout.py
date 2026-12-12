@@ -103,7 +103,7 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
             worker = studio.launch.return_value
             worker.poll.side_effect = [None, 0]
             open_studio(app, select_project=True)
-            studio.launch.assert_called_once_with("Project folder/Model.ospj")
+            studio.launch.assert_called_once_with("Project folder/Model.ospj", edition=None)
             picker.askopenfilename.assert_called_with(
                 parent=app.root, title="Select an OpenSees Studio project",
                 filetypes=studio.PROJECT_FILE_TYPES,
@@ -113,7 +113,8 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
             messages.showerror.assert_not_called()
 
             worker.poll.side_effect = [3]
-            open_studio(app)
+            open_studio(app, edition="openseespy")
+            studio.launch.assert_called_with(None, edition="openseespy")
             with patch.dict(os.environ, {"OPENSEES_STARTUP_LOG": "startup.log"}):
                 app.root.after.call_args.args[1]()
             messages.showerror.assert_called_with(
@@ -122,8 +123,8 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
             )
 
             studio.launch.side_effect = OSError("Studio is unavailable")
-            open_studio(app)
-            studio.launch.assert_called_with(None)
+            open_studio(app, edition="tcl")
+            studio.launch.assert_called_with(None, edition="tcl")
             messages.showerror.assert_called_with(
                 "OpenSees Studio", "Studio is unavailable", parent=app.root,
             )

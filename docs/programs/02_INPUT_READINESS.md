@@ -32,3 +32,7 @@ Select an export or press Refresh available data to begin a read-only background
 checks, Launcher index, Available values, and Obtain missing values. Available
 values use JSON pointers for nested fields. Join successive parts for long
 text. The JSON inventory export remains available.
+
+**Studio workbench** opens Module 37 with the selected export. Its two Studio
+editions and all numbered operations use the same saved-case selection.
+[Module 37 and both Studio editions](OPENSEES_STUDIO.md)

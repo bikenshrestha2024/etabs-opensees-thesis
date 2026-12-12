@@ -2742,7 +2742,7 @@ class App:
         """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module")
 
-    def _open_opensees_studio(self, *, select_project=False):
+    def _open_opensees_studio(self, *, select_project=False, edition=None):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
         from components.ui.opensees_studio import PROJECT_FILE_TYPES, copy_portable_project_path, launch
 
@@ -2756,7 +2756,7 @@ class App:
                 return
 
         try:
-            process = launch(project)
+            process = launch(project, edition=edition)
             if project and os.path.splitext(project)[1].casefold() == ".osmodel":
                 instructions = copy_portable_project_path(self.root, project)
                 messagebox.showinfo("Open project in Studio", instructions, parent=self.root)
@@ -4113,7 +4113,10 @@ def main():
     studio_menu = tk.Menu(root, tearoff=False)
     studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
     studio_menu.add_separator()
-    studio_menu.add_command(label="Launch Studio", command=app._open_opensees_studio)
+    from components.ui.opensees_studio import STUDIO_LABELS
+    for edition, label in STUDIO_LABELS.items():
+        studio_menu.add_command(label=f"Launch {label}",
+                                command=lambda edition=edition: app._open_opensees_studio(edition=edition))
     studio_menu.add_command(
         label="Open Studio project…", command=lambda: app._open_opensees_studio(select_project=True),
     )

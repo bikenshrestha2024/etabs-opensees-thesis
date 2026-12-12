@@ -165,12 +165,21 @@ class StudioModule:
 
         view = ttk.LabelFrame(self._model_page, text="Studio and source evidence", padding=8)
         view.pack(fill="x", pady=4)
+        builds = ttk.Frame(view)
+        builds.pack(fill="x")
+        for row, (edition, label) in enumerate(opensees_studio.STUDIO_LABELS.items()):
+            ttk.Label(builds, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
+            inspect = ttk.Button(builds, text="View selected case", command=lambda edition=edition: self._view_case(edition))
+            inspect.grid(row=row, column=1, sticky="ew", padx=(0, 5), pady=2)
+            self._case_buttons.append(inspect)
+            ttk.Button(builds, text="Start", command=lambda edition=edition: self._start_studio(edition=edition)).grid(
+                row=row, column=2, sticky="ew", padx=(0, 5), pady=2)
+            ttk.Button(builds, text="Set executable…", command=lambda edition=edition: self._choose_executable(edition)).grid(
+                row=row, column=3, sticky="ew", pady=2)
         studio_actions = ttk.Frame(view)
-        studio_actions.pack(fill="x")
-        self._button(studio_actions, "View converted model in Studio", self._view_case, case_button=True)
-        self._button(studio_actions, "Start Studio", self._start_studio)
-        self._button(studio_actions, "Open Studio project…", self._choose_project)
-        self._button(studio_actions, "Select Studio executable…", self._choose_executable)
+        studio_actions.pack(fill="x", pady=(4, 0))
+        self._button(studio_actions, "View in preferred Studio", self._view_case, case_button=True)
+        self._button(studio_actions, "Open saved Studio project…", self._choose_project)
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
@@ -338,14 +347,14 @@ class StudioModule:
             case = self.case
             self._background("Verifying the selected export…", lambda: _same_case(case), on_success)
 
-    def _view_case(self):
+    def _view_case(self, edition=None):
         if self.case is None:
             return
         selected = self.case
 
         def prepare():
             case = _same_case(selected)
-            suffix = opensees_studio.case_project_suffix()
+            suffix = opensees_studio.case_project_suffix(edition)
             project = None
             if suffix == ".ospj":
                 from components.ui.opensees_studio_project import write_installed_case_project
@@ -357,32 +366,35 @@ class StudioModule:
         def start(result):
             case, project = result
             if project is not None:
-                self._start_studio(project)
+                self._start_studio(project, edition=edition)
             else:
                 process = opensees_studio.launch_case_view(case.root, expected_model_sha256=case.model_sha256)
                 self._track(process, "the converted model in Studio")
 
         self._background("Verifying and preparing the selected export…", prepare, start)
 
-    def _start_studio(self, project=None):
+    def _start_studio(self, project=None, *, edition=None):
         def start():
-            self._track(opensees_studio.launch(project), "Studio")
+            label = opensees_studio.STUDIO_LABELS.get(edition, "Studio")
+            self._track(opensees_studio.launch(project, edition=edition), label)
             if project and Path(project).suffix.casefold() == ".osmodel":
-                self._status.set(opensees_studio.copy_portable_project_path(self.window, project))
+                instructions = opensees_studio.copy_portable_project_path(self.window, project)
+                self._status.set(f"{instructions} The material script and source trace are beside {project}.")
             elif project and Path(project).with_suffix(".materials.json").is_file():
                 self._status.set(f"Opened the Studio material review. The native definitions and source trace are beside {project}.")
 
         self._guard(start)
 
-    def _choose_executable(self):
+    def _choose_executable(self, edition):
         from tkinter import filedialog
 
-        executable = filedialog.askopenfilename(parent=self.window, title="Select OpenSeesStudio.exe",
+        label = opensees_studio.STUDIO_LABELS[edition]
+        executable = filedialog.askopenfilename(parent=self.window, title=f"Select {label}",
                                                 filetypes=[("Windows executables", "*.exe")])
         if executable:
             def save():
-                path = opensees_studio.configure_executable(executable)
-                self._status.set(f"Studio executable saved for this Windows account. {path}")
+                path = opensees_studio.configure_executable(executable, edition=edition)
+                self._status.set(f"Saved {label} for this Windows account. {path}")
 
             self._guard(save)
 

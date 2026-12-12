@@ -61,6 +61,11 @@ and provenance come from the captured snapshot, including the advisory
 `NOT_VERIFIED` engineering acceptance field. The workbook is published to the
 manifest folder after the write completes.
 
+**Studio workbench** passes the current folder field to Module 37. The
+workbench resolves the selected assembly and provides the two named Studio
+editions and the numbered analysis controls.
+[Module 37 source guide](components/ui/opensees_studio_module.py.md)
+
 ### Invalid export JSON
 
 If an inventory input cannot be decoded or parsed, the background scan reports the input path and parser diagnostic. Check that the identified file belongs to the selected export and that its generating process finished before refreshing. The scan publishes an inventory only after it can read the required present inputs. Regression coverage is in `tests/test_workflow_evidence_status.py`.

@@ -4,25 +4,30 @@
 """
 
 import argparse
-import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
-from uuid import uuid4
 
 
 PROJECT_FILE_TYPES = [("OpenSees Studio projects", "*.osmodel *.ospj")]
+STUDIO_LABELS = {
+    "openseespy": "OpenSeesPy Studio (ogunc)",
+    "tcl": "Tcl-capable Studio (sumonrh)",
+}
+_PROJECT_SUFFIXES = {"openseespy": ".osmodel", "tcl": ".ospj"}
+_EXECUTABLE_VARIABLES = {"openseespy": "OPENSEES_STUDIO_PY_EXE", "tcl": "OPENSEES_STUDIO_TCL_EXE"}
 
 
 def _absolute_path(path: str | Path) -> Path:
     return Path(os.path.expanduser(path)).absolute()
 
 
-def _studio_preference():
+def _studio_preference(edition=None):
     directory = os.environ.get("LOCALAPPDATA")
-    return Path(directory) / "ETABS_OpenSees" / "studio-executable.txt" if directory else None
+    name = f"studio-{edition}-executable.txt" if edition else "studio-executable.txt"
+    return Path(directory) / "ETABS_OpenSees" / name if directory else None
 
 
 def _executable_path(value):
@@ -34,13 +39,15 @@ def _executable_path(value):
     return path
 
 
-def configure_executable(value: str | Path) -> Path:
-    """Remember a portable or custom executable for launched thesis runtimes.
+def configure_executable(value: str | Path, *, edition: str | None = None) -> Path:
+    """Remember an executable for one Studio edition or the legacy setting.
 
     [REF docs/source/components/ui/opensees_studio.py.md]
     """
     path = _executable_path(value)
-    preference = _studio_preference()
+    if edition:
+        _check_edition(path, edition)
+    preference = _studio_preference(edition)
     if preference is None:
         raise ValueError("Set OPENSEES_STUDIO_EXE when LOCALAPPDATA is unavailable.")
     preference.parent.mkdir(parents=True, exist_ok=True)
@@ -54,7 +61,7 @@ def configure_executable(value: str | Path) -> Path:
     return path
 
 
-def _studio_command() -> tuple[list[str], Path]:
+def _legacy_studio_command() -> tuple[list[str], Path] | None:
     executable = os.environ.get("OPENSEES_STUDIO_EXE")
     source = os.environ.get("OPENSEES_STUDIO_ROOT")
     interpreter = os.environ.get("OPENSEES_STUDIO_PYTHON")
@@ -71,27 +78,71 @@ def _studio_command() -> tuple[list[str], Path]:
             raise FileNotFoundError(f"Studio's configured Python interpreter is missing at {python}.")
         return [str(python), "-m", "app.main"], root
 
-    local_app_data = os.environ.get("LOCALAPPDATA")
     if executable:
         path = _executable_path(executable)
         return [str(path)], path.parent
-    preference = _studio_preference()
-    if preference is not None and preference.is_file():
-        path = _executable_path(preference.read_text(encoding="utf-8").strip())
-        return [str(path)], path.parent
-    if sys.platform == "win32" and local_app_data:
-        path = _absolute_path(local_app_data) / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
-        if path.is_file():
-            return [str(path)], path.parent
-
-    raise FileNotFoundError(
-        "Choose the Studio executable in Module 37 or set OPENSEES_STUDIO_EXE. "
-        "For a source checkout, set OPENSEES_STUDIO_ROOT and OPENSEES_STUDIO_PYTHON."
-    )
+    path = _saved_executable()
+    return ([str(path)], path.parent) if path else None
 
 
 def _is_portable_project_build(workdir: Path) -> bool:
     return (workdir / "_internal" / "opensees_studio" / "data").is_dir()
+
+
+def _saved_executable(edition=None):
+    preference = _studio_preference(edition)
+    if preference is not None and preference.is_file():
+        return _executable_path(preference.read_text(encoding="utf-8").strip())
+    return None
+
+
+def _check_edition(path, edition):
+    if edition not in STUDIO_LABELS:
+        raise ValueError(f"Unknown Studio edition {edition!r}.")
+    detected = "openseespy" if _is_portable_project_build(path.parent) else "tcl"
+    if detected != edition:
+        raise ValueError(f"Choose {STUDIO_LABELS[edition]}'s executable. {path} belongs to {STUDIO_LABELS[detected]}.")
+    if edition == "tcl" and not (path.parent / "mcp" / "OpenSeesStudioMCP.exe").is_file():
+        raise ValueError(f"{path} is missing the Tcl-capable Studio's companion executable.")
+
+
+def _named_executable(edition):
+    value = os.environ.get(_EXECUTABLE_VARIABLES[edition])
+    path = _executable_path(value) if value else _saved_executable(edition)
+    if path:
+        _check_edition(path, edition)
+    return path
+
+
+def _studio_command(edition=None) -> tuple[list[str], Path]:
+    if edition is not None and edition not in STUDIO_LABELS:
+        raise ValueError(f"Unknown Studio edition {edition!r}.")
+    path = _named_executable(edition or "openseespy")
+    if path:
+        return [str(path)], path.parent
+    if edition is None:
+        # A named portable setup outranks the older generic preference.
+        # Keep explicit source settings and older custom paths usable.
+        legacy = _legacy_studio_command()
+        if legacy and _is_portable_project_build(legacy[1]):
+            return legacy
+        path = _named_executable("tcl")
+        if path:
+            return [str(path)], path.parent
+        if legacy:
+            return legacy
+    else:
+        legacy = _legacy_studio_command()
+        if legacy and _is_portable_project_build(legacy[1]) == (edition == "openseespy"):
+            return legacy
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if edition != "openseespy" and sys.platform == "win32" and local_app_data:
+        path = _absolute_path(local_app_data) / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
+        if path.is_file():
+            return [str(path)], path.parent
+    label = STUDIO_LABELS.get(edition, "OpenSees Studio")
+    variable = _EXECUTABLE_VARIABLES.get(edition, "OPENSEES_STUDIO_EXE")
+    raise FileNotFoundError(f"Configure {label} in Module 37 or set {variable}.")
 
 
 def uses_portable_project() -> bool:
@@ -103,12 +154,12 @@ def uses_portable_project() -> bool:
     return _is_portable_project_build(workdir)
 
 
-def case_project_suffix() -> str | None:
-    """Select the installed project format or the source-only inspection viewport.
+def case_project_suffix(edition: str | None = None) -> str | None:
+    """Select the edition's project format or the attached source viewport.
 
     [REF docs/source/components/ui/opensees_studio.py.md]
     """
-    command, workdir = _studio_command()
+    command, workdir = _studio_command(edition)
     if _is_portable_project_build(workdir):
         return ".osmodel"
     if len(command) == 1 and (workdir / "mcp" / "OpenSeesStudioMCP.exe").is_file():
@@ -125,26 +176,30 @@ def _studio_environment() -> dict[str, str]:
     return env
 
 
-def launch(project: str | Path | None = None) -> subprocess.Popen[bytes]:
+def launch(project: str | Path | None = None, *, edition: str | None = None) -> subprocess.Popen[bytes]:
     """Start Studio and return its process without waiting for it to close.
 
     [REF docs/source/components/ui/opensees_studio.py.md]
-    Legacy Studio opens .ospj at startup. Portable Studio opens .osmodel
-    through its File menu. No thesis case is needed.
+    sumonrh opens .ospj at startup. ogunc 0.0.93 opens .osmodel through
+    its File menu. A project's extension selects the corresponding edition.
     """
     project_path = None
     if project is not None:
         project_path = _absolute_path(project)
-        if project_path.suffix.casefold() not in (".ospj", ".osmodel"):
+        suffix = project_path.suffix.casefold()
+        if suffix not in _PROJECT_SUFFIXES.values():
             raise ValueError("Choose an OpenSees Studio project (.ospj or .osmodel).")
         if not project_path.is_file():
             raise FileNotFoundError(f"OpenSees Studio project is missing at {project_path}.")
 
-    command, workdir = _studio_command()
+        if edition is None:
+            edition = next(key for key, value in _PROJECT_SUFFIXES.items() if value == suffix)
+        if _PROJECT_SUFFIXES.get(edition) != suffix:
+            raise ValueError(f"{STUDIO_LABELS.get(edition, 'The selected Studio')} opens "
+                             f"{_PROJECT_SUFFIXES.get(edition, 'a supported format')} projects.")
+
+    command, workdir = _studio_command(edition)
     if project_path is not None:
-        suffix = ".osmodel" if _is_portable_project_build(workdir) else ".ospj"
-        if project_path.suffix.casefold() != suffix:
-            raise ValueError(f"The configured Studio build opens {suffix} projects.")
         if suffix == ".ospj":
             command.extend(["--open", str(project_path)])
 
@@ -161,64 +216,14 @@ def copy_portable_project_path(window, project) -> str:
     return "Project path copied. In Studio, press Ctrl+O and paste the path."
 
 
-def write_portable_case_project(case) -> Path:
-    """Save assembly geometry in Studio 0.0.93's .osmodel interchange format.
+def write_portable_case_project(case, *, output_dir=None) -> Path:
+    """Write an ogunc project and its shared case-bound material companions.
 
     [REF docs/source/components/ui/opensees_studio.py.md]
-    A diagnostic copy contains source tags, geometry and saved restraints.
-    It has no solver sections, materials, loads or analysis cases.
     """
-    from components.inputs.export_mirror import require_unlinked_export_path
-    from components.inputs.output_layout import export_root_for
-    from components.ui.opensees_studio_view import _FIRST_ELEMENT_TAG, _MASTER_RESTRAINTS
+    from components.ui.opensees_studio_project import write_case_project
 
-    payload = case.payload
-    supports = payload.get("supports", {})
-    nodes = [
-        {"id": int(tag), "coords": coords, "restraint": [bool(flag) for flag in supports.get(tag, [0] * 6)]}
-        for tag, coords in payload["nodes"].items()
-    ]
-    diaphragms = []
-    for index, group in enumerate(payload.get("diaphragms", []), start=1):
-        tag = int(group["master_tag"])
-        nodes.append({"id": tag, "coords": group["master_xyz"], "restraint": _MASTER_RESTRAINTS})
-        diaphragms.append({"id": index, "retained_node": tag,
-                           "constrained_nodes": [int(slave) for slave in group["slave_node_tags"]]})
-
-    elements = []
-    for records, studio_type in ((payload["frames"], "ElasticBeamColumn"), (payload["shells"], "ShellMITC4")):
-        for record in records:
-            tags = [int(tag) for tag in record["nodes"]]
-            element_type = "ShellDKGT" if studio_type == "ShellMITC4" and len(tags) == 3 else studio_type
-            # Studio requires a positive section ID to draw an element.
-            # Leave that ID unresolved so the copy cannot be solved as-is.
-            elements.append({"id": _FIRST_ELEMENT_TAG + len(elements), "type": element_type,
-                             "nodes": tags, "section_id": 1, "name": str(record.get("category") or "")})
-
-    project = {
-        "schema_version": 3, "ndm": 3, "ndf": 6,
-        "meta": {
-            "name": f"ETABS assembly geometry - {case.model_sha256[:12]}",
-            "description": f"Geometry inspection only. Run analyses in thesis Module 37. "
-                           f"Assembled model SHA-256 {case.model_sha256}.",
-            "units": "SI (m, kN, t, s, kPa)",
-        },
-        "nodes": nodes, "elements": elements, "diaphragms": diaphragms,
-        "materials": [], "sections": [], "analyses": [],
-    }
-    folder = export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
-    require_unlinked_export_path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    target = folder / f"Assembly_Geometry_{case.model_sha256[:12]}_{uuid4().hex[:8]}.osmodel"
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder, delete=False) as stream:
-        temporary = Path(stream.name)
-    try:
-        temporary.write_text(json.dumps(project, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-        require_unlinked_export_path(target)
-        temporary.rename(target)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return target
+    return write_case_project(case, ".osmodel", output_dir=output_dir)
 
 
 def launch_case_view(
@@ -231,7 +236,7 @@ def launch_case_view(
     """
     if not os.environ.get("OPENSEES_STUDIO_ROOT"):
         raise ValueError("Set OPENSEES_STUDIO_ROOT and OPENSEES_STUDIO_PYTHON to view a converted case in Studio.")
-    studio_command, workdir = _studio_command()
+    studio_command, workdir = _legacy_studio_command()
     if not (workdir / "app" / "viewport.py").is_file():
         raise FileNotFoundError(f"OpenSees Studio's viewport is missing from {workdir}.")
     command = [studio_command[0], "-m", "components.ui.opensees_studio_view",
@@ -252,9 +257,10 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description="Open the OpenSees Studio desktop modeler.")
     parser.add_argument("project", nargs="?", type=Path, help="Path to an existing .ospj or .osmodel project")
+    parser.add_argument("--edition", choices=STUDIO_LABELS, help="Choose a Studio edition by name")
     args = parser.parse_args(argv)
     try:
-        child = launch(args.project)
+        child = launch(args.project, edition=args.edition)
     except (OSError, ValueError) as exc:
         print(f"OpenSees Studio could not start. {exc}", file=sys.stderr)
         return 1

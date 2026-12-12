@@ -14,7 +14,8 @@ from components.ui import opensees_studio as studio
 @pytest.fixture(autouse=True)
 def clear_studio_configuration(monkeypatch):
     for variable in ("OPENSEES_STUDIO_EXE", "OPENSEES_STUDIO_ROOT",
-                     "OPENSEES_STUDIO_PYTHON", "LOCALAPPDATA"):
+                     "OPENSEES_STUDIO_PYTHON", "OPENSEES_STUDIO_PY_EXE",
+                     "OPENSEES_STUDIO_TCL_EXE", "LOCALAPPDATA"):
         monkeypatch.delenv(variable, raising=False)
 
 
@@ -145,14 +146,44 @@ def test_portable_studio_preferences_and_project_handoff(monkeypatch, tmp_path):
         assert popen.call_args.kwargs["cwd"] == install
 
 
-def test_portable_project_contains_saved_connectivity_and_no_solver_inputs(tmp_path):
+def test_named_studios_coexist_and_route_existing_projects_by_format(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    portable, installed = tmp_path / "ogunc", tmp_path / "sumonrh"
+    (portable / "_internal" / "opensees_studio" / "data").mkdir(parents=True)
+    (installed / "mcp").mkdir(parents=True)
+    (installed / "mcp" / "OpenSeesStudioMCP.exe").touch()
+    for root in portable, installed:
+        (root / "OpenSeesStudio.exe").touch()
+    monkeypatch.setenv("OPENSEES_STUDIO_EXE", str(installed / "OpenSeesStudio.exe"))
+    studio.configure_executable(installed, edition="tcl")
+    studio.configure_executable(portable, edition="openseespy")
+    with pytest.raises(ValueError, match="OpenSeesPy"):
+        studio.configure_executable(installed, edition="openseespy")
+    assert studio.case_project_suffix() == ".osmodel"
+    assert studio.case_project_suffix("tcl") == ".ospj"
+    ospj, osmodel = tmp_path / "frame.ospj", tmp_path / "frame.osmodel"
+    ospj.touch()
+    osmodel.touch()
+    with patch.object(studio.subprocess, "Popen") as popen:
+        studio.launch()
+        assert popen.call_args.args[0] == [str(portable / "OpenSeesStudio.exe")]
+        studio.launch(ospj)
+        assert popen.call_args.args[0] == [str(installed / "OpenSeesStudio.exe"), "--open", str(ospj)]
+        studio.launch(osmodel)
+        assert popen.call_args.args[0] == [str(portable / "OpenSeesStudio.exe")]
+        with pytest.raises(ValueError, match="opens"):
+            studio.launch(osmodel, edition="tcl")
+
+
+def test_portable_project_contains_saved_connectivity_and_literature_materials(tmp_path):
     from types import SimpleNamespace
 
     case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, payload={
         "nodes": {"1": [0, 0, 0], "2": [3, 0, 0], "3": [3, 4, 0], "4": [0, 4, 0]},
         "supports": {"1": [1] * 6},
-        "frames": [{"nodes": [1, 2], "category": "BEAM"}],
-        "shells": [{"nodes": [1, 2, 3, 4], "category": "FLOOR"}],
+        "frames": [{"nodes": [1, 2], "category": "BEAM", "basis": [[1, 0, 0], [0, 0, 1], [0, -1, 0]],
+                    "properties": {"A": .48, "Iy": .0256, "Iz": .0144, "J": .031}}],
+        "shells": [{"nodes": [1, 2, 3, 4], "category": "FLOOR", "properties": {"thickness": .15}}],
         "diaphragms": [{"master_tag": 10, "master_xyz": [2, 2, 0], "slave_node_tags": [2, 3, 4]}],
     })
     path = studio.write_portable_case_project(case)
@@ -163,8 +194,17 @@ def test_portable_project_contains_saved_connectivity_and_no_solver_inputs(tmp_p
     assert project["nodes"][0]["restraint"] == [True] * 6
     assert project["nodes"][1]["coords"] == [3, 0, 0]
     assert [element["nodes"] for element in project["elements"]] == [[1, 2], [1, 2, 3, 4]]
+    assert project["elements"][0]["local_axis_angle"] == pytest.approx(90)
     assert project["diaphragms"][0]["retained_node"] == 10
-    assert not (project["materials"] or project["sections"] or project["analyses"])
+    assert project["analyses"] == [] and project["auto_mesh_frames"] is False
+    assert project["sections"][0]["A"] == pytest.approx(.48)
+    assert project["sections"][1]["h"] == pytest.approx(.15)
+    assert any(card["type"] == "Concrete01" for card in project["materials"])
+    assert any(card["type"] == "Steel02" and card["Fy"] == 300000 for card in project["materials"])
+    assert path.with_suffix(".materials.py").is_file()
+    audit = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    assert audit["studio_edition"] == "ogunc"
+    assert audit["studio_units"] == "kN, m, tonne, s"
 
 
 def test_installed_studio_project_assigns_literature_materials_and_exports_fiber_templates(tmp_path):
@@ -251,6 +291,15 @@ def test_installed_studio_replaces_only_the_staged_brace_without_source_activati
     assert trace["active_in_source"] is False and trace["applied_to_studio_assembly"] is True
     assert trace["replaced_source_section"] == "Tube"
     assert override.read_bytes() == original
+    portable_path = studio.write_portable_case_project(case)
+    portable = json.loads(portable_path.read_text(encoding="utf-8"))
+    link, truss = portable["elements"]
+    assert link["type"] == "TwoNodeLink" and link["nodes"] == damper["nodes"] and link["dirs"] == [1]
+    assert not link["do_rayleigh"] and truss["type"] == "Truss"
+    material = next(card for card in portable["materials"] if card["id"] == link["material_ids"][0])
+    assert (material["type"], material["K_el"], material["Cd"], material["alpha"]) == (
+        "ViscousDamper", 297600, 23450, .5)
+    assert portable_path.with_suffix(".materials.py").read_bytes() == path.with_suffix(".materials.py").read_bytes()
     assert evidence["fvd_override_problems"] == []
     assert active_device_catalog(tmp_path, [frame], validate=True) == []
     config["assignments"]["SOLVER:100001"]["source_nodes"] = [2, 1]

@@ -1,165 +1,93 @@
 # 37 — OpenSees Studio
 
-Run [`37_OPENSEES_STUDIO.py`](../../37_OPENSEES_STUDIO.py) as its own module,
-then select the saved export folder for your ETABS conversion. The **Model**
-tab in Module 01 also opens Module 37 with the current export selected. Module
-35 runs the independent B01–B12 benchmarks. [Verification Studio](35_VERIFICATION_STUDIO.md)
-
-```sh
-python 37_OPENSEES_STUDIO.py
-python 37_OPENSEES_STUDIO.py --export "path/to/saved-export"
-```
-
-## Open a converted case
-
-1. Complete the normal ETABS export and OpenSees assembly, or select an
-   existing assembled model directory. Module 37 reads the saved model,
-   validates its configuration fingerprint, and shows its assembly identity.
-   Select an explicit rebuilt model to inspect that version of the assembly.
-2. Choose **View converted model in Studio**. The installed Windows Studio
-   opens a native `.ospj` review project with literature-based review materials
-   and any source-bound FVDs assigned to their saved brace endpoints. The attached viewport is
-   also available and supports selecting a saved node or element by tag.
-3. In the attached viewport, choose **Numbered workflow operations** to return to Module 37
-   with the same export path and assembly fingerprint. Open the existing
-   Gravity, Modal, ESM, MRSM, Linear Time History or Nonlinear Time History
-   window for that case. Each analysis window retains its inputs, readiness
-   gates and output ownership. Select a saved result using its stage tools.
-
-**Find saved runs for this model…** lists runs whose case manifest records the
-selected assembly SHA-256. For existing results with legacy or script-only
-provenance, open the stage folder or the native analysis window and check that
-run's case identity before using it. A shared stage folder can contain results
-for several model versions.
-
-The viewer converts coordinates from metres to millimetres for Studio's
-viewport. The assignment inspector displays saved source numbers in the
-thesis kN–m–s conventions. Saved restraint flags refer to the selected
-assembly. The gravity analysis applies its own explicit support-case policy.
-The source-bound analysis windows handle solver operations and evidence.
-[Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
-
-## Installed Windows Studio material review
-
-The installer places Studio in `%LOCALAPPDATA%\Programs\OpenSees Studio`.
-Module 37 detects the `.ospj` build through its companion executable. An
-explicit `OPENSEES_STUDIO_EXE` setting should point to the desired installation.
-The handoff goes in the selected export's `09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio` folder.
-
-- The `.ospj` file preserves source dimensions, shell thickness, connectivity,
-  and element tags in kN–mm–tonne units. Its frame and shell review tangents
-  come from the PEER 2015/12 Appendix B.3 material transfer. Conventional
-  braces use the 200 GPa steel-profile modulus in Guerrero Bobadilla et al.
-  (2025), Table 5. The material table also contains Steel02 rebar and BRB
-  previews. [PEER report](https://peer.berkeley.edu/publications/2015-12) ·
-  [Guerrero Bobadilla et al.](https://doi.org/10.1016/j.soildyn.2025.109700)
-- For the Storey 13 study, select the saved candidate case that contains
-  `OpenSees_Element_Overrides_V125.json`. Studio replaces the verified brace
-  segments with axial Maxwell dampers under **Devices**, using their existing
-  endpoints. In the saved Storey 13 case this gives 20 FVD links and 92
-  conventional braces. The source override file stays in its saved state.
-  [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md)
-- The `.materials.py` companion can be run in a fresh OpenSeesPy domain, including
-  Studio's Script Console. It creates full Concrete01 and Steel02 definitions
-  for the three existing RC fiber templates, the PEER wall web
-  ConcreteCM/SteelMPF/FSAM card, the complete Guerrero BRB Steel02 core card,
-  and the saved Maxwell materials in kN–m–s. The RC fiber templates retain the
-  documented assumed bar layouts.
-- The `.materials.json` file links Studio assignments to the ETABS source objects,
-  records the source assembly fingerprint and identifies the research profiles,
-  assumptions and unrepresented analysis inputs.
-
-The `.ospj` project is for material and geometry review. Use the numbered thesis
-workflows for full gravity, the NBC seismic mass and paired NLTHA. They retain
-the source, device and material qualification gates. [Installed project adapter](../source/components/ui/opensees_studio_project.py.md)
-
-## FVD device overrides in the viewport
-
-In the attached source viewport, selecting a diagonal with an FVD entry shows
-its Cd, K, alpha, review flag and citation. The installed Studio project shows
-verified FVDs as devices and exports their `ViscousDamper` and `twoNodeLink`
-commands. Use the thesis run outputs to assess device demand and convergence.
-[Source guide](../source/components/ui/opensees_studio_fvd.py.md)
-
-## Set up the attached Studio viewport
-
-Use the referenced Studio source checkout and a separate Python 3.12
-environment prepared using Studio's development instructions. Set
-`OPENSEES_STUDIO_ROOT` to the folder containing `app/main.py` and
-`OPENSEES_STUDIO_PYTHON` to that environment's Python executable. Clear
-`OPENSEES_STUDIO_EXE` when using source mode. Launch Module 37 from the shell
-or IDE that has these settings. [Studio source at the reference revision](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#development--packaging)
-
-In PowerShell, set the paths for your prepared Studio environment.
+Open Module 37 from the **Model** tab in Module 01 or the **Studio workbench**
+button in Module 02. Both pass the current export to the workbench. You can
+also start Module 37 directly.
 
 ```powershell
-$env:OPENSEES_STUDIO_ROOT = 'C:\Engineering\OpenSeesStudio'
-$env:OPENSEES_STUDIO_PYTHON = 'C:\Engineering\OpenSeesStudio\.venv\Scripts\python.exe'
-Remove-Item Env:OPENSEES_STUDIO_EXE -ErrorAction SilentlyContinue
 python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export'
+python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export' --operations
 ```
 
-If a case fails to open, first check its model/configuration match and the
-assembly report. A completed older assembly can be available for viewport
-inspection even when its stage launchers are unavailable. The stage controls
-report the available case context. Reopen the case after rebuilding to use its
-new fingerprint. [Case reader contract](../source/components/ui/opensees_studio_case.py.md)
+## Choose a Studio edition
 
-## Use the Windows portable Studio build
+| Module 37 name | Native project | How to open the selected case |
+| --- | --- | --- |
+| OpenSeesPy Studio (ogunc) | `.osmodel`, kN–m–tonne–s | Preferred. The workbench launches 0.0.93 and copies the generated path. Press **Ctrl+O** in Studio and paste it. [ogunc v0.0.93](https://github.com/ogunc/opensees-studio/tree/v0.0.93) |
+| Tcl-capable Studio (sumonrh) | `.ospj`, kN–mm–tonne–s | The workbench opens the project directly. The installed Windows build provides Tcl import/export and a Python/Tcl Script Console with OpenSeesPy. [sumonrh v1.0.34-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha) |
 
-For OpenSees Studio 0.0.93, choose **Select Studio executable…** in Module 37
-and select `OpenSeesStudio.exe` inside the extracted folder. The workbench
-remembers the installation for this Windows account. An explicit
-`OPENSEES_STUDIO_EXE` or source configuration takes precedence.
+Use **Set executable…** in each edition's row to select its own
+`OpenSeesStudio.exe`. The paths are saved independently for your Windows
+account. **View in preferred Studio** picks the configured ogunc build first.
+Use the individual rows to choose explicitly. **Open saved Studio project…**
+routes by file extension.
 
-With the portable build selected, **View converted model in Studio** saves a
-geometry inspection project under `09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio`,
-starts Studio, and copies the project's path. In Studio, press **Ctrl+O** and
-paste the path. The `.osmodel` file identifies the selected assembly by
-SHA-256. It carries nodes, frame and shell connectivity, saved restraints and
-diaphragms in metres. Use Module 37 for source assignments, analysis setup and
-saved results. The geometry project has no solver sections, materials, loads
-or analysis cases.
+For ogunc, **Options → Solver** selects the OpenSeesPy engine. On Windows,
+ogunc 0.0.93 uses 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
+installation, you can select the compatible environment's Python executable.
+The sumonrh installer is discovered under `%LOCALAPPDATA%\Programs\OpenSees Studio`.
+[ogunc solver settings](https://github.com/ogunc/opensees-studio/blob/v0.0.93/src/opensees_studio/services/engines.py)
 
-## Numbered operations from Studio
+For shell launches, you can set `OPENSEES_STUDIO_PY_EXE` and
+`OPENSEES_STUDIO_TCL_EXE` to override the saved paths independently.
+`OPENSEES_STUDIO_EXE` is supported for older configurations.
 
-In Module 37, open **Numbered operations** to find any workflow launcher from
-01 through 37. Search by module number, name, or launcher filename. The Inputs
-column shows whether the operation uses the selected export or assembly, opens
-independently, or needs inputs you supply.
-
-- Input readiness, material tools, analysis windows, and results open their
-  existing controls. The six main analysis windows and the building trial
-  keep the checked assembly selection. Export operations are available before
-  assembly when their inputs exist.
-- Command-line operations show their own help. Enter each flag or value on a
-  separate line and choose **Run command**. Use **Open latest command log** to
-  inspect its output. With an export selected, logs go under its diagnostics
-  folder. The direct nonlinear command takes the selected assembly as its
-  model folder. Its separate package and matrix modes remain available through
-  its canonical launcher.
-- Independent benchmarks open in Module 35. The portable Studio viewport
-  stays in its own window while Module 37 keeps the workflow controls and
-  selected export.
-
-## Work on native Studio projects
-
-Module 37 can also launch the full Studio editor with an existing `.ospj`
-project, or copy an existing portable `.osmodel` path for **Ctrl+O** in Studio.
-The standard Windows installer is detected at
-`%LOCALAPPDATA%\Programs\OpenSees Studio\OpenSeesStudio.exe`. For a custom
-installation, set `OPENSEES_STUDIO_EXE` to the full executable path. The same
-commands support source mode. [Upstream Windows release](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha)
-
-```sh
-python -m components.ui.opensees_studio
-python -m components.ui.opensees_studio "path/to/model.ospj"
+```powershell
+python -m components.ui.opensees_studio --edition openseespy
+python -m components.ui.opensees_studio --edition tcl
+python -m components.ui.opensees_studio 'path/to/case.osmodel'
+python -m components.ui.opensees_studio 'path/to/case.ospj'
 ```
 
-For compatible Tcl files in the native editor, use **File → Import Tcl** and
-review Studio's import log. Its importer supports a subset of model commands.
-Studio's internal units are kN, mm, tonne and seconds. Use the attached case
-viewport for direct inspection of a thesis assembly. [Studio Tcl import](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#script-console--tcl-import)
+## Review the selected assembly and materials
 
-Studio is an alpha release for noncommercial research and education. Case
-files are read locally. [Studio license](https://github.com/bikenshrestha2024/OpenSeesStudio/blob/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de/LICENSE.txt) · [Studio disclaimer](https://github.com/bikenshrestha2024/OpenSeesStudio/blob/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de/DISCLAIMER.md)
+The handoff is written under the selected export's
+`09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio`. Both editions use the saved geometry,
+element tags, the 32 physical-foundation support policy and the saved
+diaphragms. Frame and shell review stiffness comes from the PEER 2015/12
+Appendix B.3 material transfer. Conventional braces use the 200 GPa
+steel-profile modulus in Guerrero Bobadilla et al. Table 5.
+[PEER report](https://peer.berkeley.edu/publications/2015-12) ·
+[Guerrero Bobadilla et al., Table 5, p. 5](https://doi.org/10.1016/j.soildyn.2025.109700)
+
+For the Storey 13 study, select the saved candidate case that contains
+`OpenSees_Element_Overrides_V125.json`. Both editions show the same 20
+Maxwell FVD links at their verified brace endpoints and 92 conventional
+braces. ogunc stores a `ViscousDamper` material for each `TwoNodeLink`.
+sumonrh exposes the same link under **Devices** and emits Maxwell and
+`twoNodeLink` commands in Tcl. The existing override keeps its saved activation
+state. [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
+[OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
+
+The neighboring `.materials.py` defines the complete OpenSeesPy RC fiber
+templates, PEER wall web materials, Guerrero BRB core and the FVD cards in
+kN–m–s. Run it in a fresh domain, including the sumonrh console if desired.
+The `.materials.json` records the assembly fingerprint, each device and
+material assignment, units, citations, and assumptions. The RC templates use
+the documented assumed bar layouts. The BRB entry is an unassigned reference.
+[Project schema and citations](../source/components/ui/opensees_studio_project.py.md)
+
+## Return to the numbered operations and results
+
+Keep the case selected in Module 37 and use **Numbered operations** to find
+launchers 01–37 by number, name, or filename. Gravity, Modal, ESM, MRSM, LTHA and
+NLTHA also have direct controls under **Model and results**. Their inputs and
+saved results remain with the numbered thesis workflows. The two Studio
+projects are material and geometry review copies. Gravity, NBC seismic mass,
+Kobe excitation and the full NLTHA setup belong to the case-bound thesis
+analysis. [Program index](00_PROGRAM_INDEX.md) · [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
+
+**Find saved runs for this model…** filters run manifests by the selected
+assembly SHA-256. **Open latest command log** opens the output of the most
+recent numbered command from the workbench. Module 35 opens the independent
+B01–B12 benchmarks. [Verification Studio](35_VERIFICATION_STUDIO.md)
+
+## Attached source viewport
+
+The optional attached viewport uses a prepared sumonrh-derived source checkout
+with `app/main.py` and `app/viewport.py`. Set `OPENSEES_STUDIO_ROOT` and
+`OPENSEES_STUDIO_PYTHON` for that checkout. Clear the legacy generic
+`OPENSEES_STUDIO_EXE` when configuring source mode. The viewport's
+**Numbered workflow operations** action returns to Module 37 with the same
+export path and model fingerprint. [Viewport source revision](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#development--packaging) ·
+[Case reader](../source/components/ui/opensees_studio_case.py.md)

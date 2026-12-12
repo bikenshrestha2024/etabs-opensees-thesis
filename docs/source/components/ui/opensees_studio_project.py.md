@@ -2,12 +2,24 @@
 
 [Source](../../../../components/ui/opensees_studio_project.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
 
-`write_installed_case_project` takes a verified assembled-case snapshot and
-publishes the native `.ospj` after its material script and provenance report.
+`write_case_project` takes a verified assembled-case snapshot and publishes
+the requested Studio project after its OpenSeesPy script and source trace.
 The Studio review keeps saved dimensions, connectivity and element tags.
 It converts metres to millimetres, m² to mm², and m⁴ to mm⁴. For the established
 thesis export it preserves the 32 physical supports and the additional 44
 wall-mesh nodes.
+
+The preferred `.osmodel` stores review sections and materials in the
+native thesis units (kN, m, tonne and seconds). Its ElasticSection gives the
+frame tangent and its elastic plate section gives the shell tangent. Saved
+frame orientations translate to ogunc's local-axis angle. Automatic
+frame meshing is disabled to preserve the source segment identities.
+Axial Maxwell links use the original metre-based K and Cd.
+The portable material catalog includes the Concrete01 reference and Steel02
+previews. The full BRB isotropic hardening terms live in the accompanying
+script. [ogunc project schema](https://github.com/ogunc/opensees-studio/blob/v0.0.93/src/opensees_studio/core/project.py) ·
+[ogunc element axes](https://github.com/ogunc/opensees-studio/blob/v0.0.93/src/opensees_studio/core/geometry/local_axes.py) ·
+[ogunc links](https://github.com/ogunc/opensees-studio/blob/v0.0.93/src/opensees_studio/core/geometry/links.py)
 
 The material table takes its RC review tangents and rebar preview from
 `PEER_2015_12_SINGLE_SOURCE`. The frame stiffness is the Concrete01 initial
