@@ -60,7 +60,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `component_response` | 416 | 7 | yes | L007 | 6 |
 | `damped_nltha_input_register` | 110 | 2 | yes | - | 2 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
-| `device_recording` | 299 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
+| `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1065 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |

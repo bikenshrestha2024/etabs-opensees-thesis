@@ -674,6 +674,7 @@ Date,Editor,Model,Title,Path
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: FVD device display and consistency check in the OpenSees Studio viewport,engineering/agent_edits/20261211_studio_fvd_display_and_check.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: NLTHA workflow hub and interlinks,engineering/agent_edits/20261211_workflow_hub.md
 2026-12-12,Codex,UNKNOWN,"Reread direct thesis sources and correct source-value transfer, units and calculation defects",engineering/agent_edits/2026-12-12/direct-source-value-recheck.json
+2026-12-12,OpenAI Codex,GPT-6,Open the literature-first thesis materials and Storey 13 FVD configuration in installed OpenSees Studio,engineering/agent_edits/2026-12-12/installed-studio-literature-fvd.json
 2026-12-12,Codex,UNKNOWN,Continue thesis source reading and expose page-level module value provenance,engineering/agent_edits/2026-12-12/literature-source-verification.json
 2026-12-12,Codex,UNKNOWN,Record the Storey 13 exterior FVD screen and export one worksheet per NLTHA readiness check,engineering/agent_edits/2026-12-12/storey13-outer-fvd-readiness.json
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: damped NLTHA minimum literature input register,engineering/agent_edits/20261212_damped_nltha_input_register.md

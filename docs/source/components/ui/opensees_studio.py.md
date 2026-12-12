@@ -19,6 +19,8 @@ elements. That ID has no section definition in the copy, so it cannot run as
 a thesis model. The workbench passes the path to the user for Studio's
 **File → Open** dialog.
 
+`case_project_suffix` routes the installed build with its MCP companion to the native `.ospj` material review project. Source mode continues to use the attached viewport. [Project writer](opensees_studio_project.py.md)
+
 Verify command dispatch for both installation modes, paths containing spaces,
 existing `.ospj` projects, expected assembly fingerprints and configuration
 errors. Validate the packaged executable on Windows with a Studio project.

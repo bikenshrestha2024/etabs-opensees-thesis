@@ -167,6 +167,105 @@ def test_portable_project_contains_saved_connectivity_and_no_solver_inputs(tmp_p
     assert not (project["materials"] or project["sections"] or project["analyses"])
 
 
+def test_installed_studio_project_assigns_literature_materials_and_exports_fiber_templates(tmp_path):
+    from types import SimpleNamespace
+    from components.nonlinear_time_history.material_source_sets import peer_single_source
+    from components.ui.opensees_studio_project import write_installed_case_project
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, payload={
+        "nodes": {"1": [0, 0, 0], "2": [3, 0, 0], "3": [3, 4, 0], "4": [0, 4, 0]},
+        "supports": {"1": [1] * 6},
+        "frames": [{"nodes": [1, 2], "category": "BEAM", "object": "B1", "physical_width_m": .6,
+                    "physical_depth_m": .8, "basis": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+                    "properties": {"section": "B600x800", "A": .48, "Iy": .0256, "Iz": .0144, "J": .031}}],
+        "shells": [{"nodes": [1, 2, 3, 4], "category": "FLOOR", "object": "S1",
+                    "properties": {"property": "Slab", "material": "M45", "E": 33e6,
+                                   "nu": .20, "weight": 25, "thickness": .15}}],
+    })
+    path = write_installed_case_project(case)
+    project = json.loads(path.read_text(encoding="utf-8"))
+    assert (project["format"], project["units"]) == ("OpenSeesStudio", "kN-mm-t")
+    assert project["nodes"][1]["x"] == 3000.0
+    assert project["sections"][0]["A"] == 480000
+    assert project["sections"][0]["Iy"] == 25600000000
+    frame, shell = project["elements"]
+    materials = {material["tag"]: material for material in project["materials"]}
+    peer = peer_single_source()
+    rc = peer["frame_section"]
+    assert materials[frame["mat"]]["E"] == pytest.approx(-2 * rc["cover_fc_mpa"] / rc["cover_epsc0"] / 1000)
+    assert materials[shell["mat"]]["E"] == pytest.approx(peer["wall_concrete"]["Ec"] / 1000)
+    assert not any("M45" in mat["name"] for mat in materials.values())
+    assert any(mat["name"].startswith("Guerrero") and mat["fy"] == .3 for mat in materials.values())
+    assert shell["thickness"] == 150
+    assert project["cases"] == []
+    audit = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    assert audit["model_sha256"] == case.model_sha256
+    assert audit["material_basis"] == "PEER_2015_12_SINGLE_SOURCE"
+    assert len(audit["fiber_templates"]) == 3
+    script = path.with_suffix(".materials.py").read_text(encoding="utf-8")
+    assert "'Steel02'" in script and "'Concrete01'" in script and "'FSAM'" in script
+    assert "ops.section('Fiber'" in script and "ops.fiber(" in script
+
+
+def test_local_installed_studio_selects_ospj_handoff(monkeypatch, tmp_path):
+    exe = tmp_path / "OpenSeesStudio.exe"
+    exe.touch()
+    (tmp_path / "mcp").mkdir()
+    (tmp_path / "mcp" / "OpenSeesStudioMCP.exe").touch()
+    monkeypatch.setenv("OPENSEES_STUDIO_EXE", str(exe))
+    assert studio.case_project_suffix() == ".ospj"
+
+
+def test_installed_studio_replaces_only_the_staged_brace_without_source_activation(tmp_path):
+    from hashlib import sha256
+    from types import SimpleNamespace
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+    from components.ui.opensees_studio_project import write_installed_case_project
+
+    source = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    source.write_text("{}", encoding="utf-8")
+    frame = {"object": "D1", "nodes": [1, 2], "category": "BRACE", "hinged_brace": True,
+             "properties": {"section": "Tube", "A": .01, "Iy": .001, "Iz": .001, "J": .002}}
+    other_frame = {**frame, "object": "D2", "nodes": [2, 3]}
+    case = SimpleNamespace(root=tmp_path, model_sha256=sha256(source.read_bytes()).hexdigest(),
+                           payload={"frames": [frame, other_frame], "shells": [],
+                                    "nodes": {"1": [0, 0, 0], "2": [3, 0, 4], "3": [3, 3, 0]}, "supports": {}})
+    config = {"active": False, "assignments": {"SOLVER:100001": {
+        "target": "FVD_MAXWELL", "parameters": {"K": 297600, "Cd": 23450, "alpha": .5},
+        "source_frame": "D1", "source_nodes": [1, 2], "source_property": "Tube",
+        "source_model_sha256": sha256(source.read_bytes()).hexdigest(), "citation": "Screen"}}}
+    override = tmp_path / "OpenSees_Element_Overrides_V125.json"
+    override.write_text(json.dumps(config), encoding="utf-8")
+    original = override.read_bytes()
+    path = write_installed_case_project(case)
+    project = json.loads(path.read_text(encoding="utf-8"))
+    damper, other = project["elements"]
+    assert (damper["tag"], damper["kind"], damper["nodes"]) == (100001, "damper", [1, 2])
+    assert damper["device"] == {"type": "damper_viscous", "direction": 1, "gap": 0.0, "nm": 1,
+                                "k_el": 297.6, "cd": pytest.approx(23450 / 1000 ** .5), "alpha": .5}
+    assert other["kind"] == "truss" and other["nodes"] == [2, 3]
+    script = path.with_suffix(".materials.py").read_text(encoding="utf-8")
+    assert "ops.uniaxialMaterial('ViscousDamper', 964001, 297600.0, 23450.0, 0.5)" in script
+    evidence = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    trace = evidence["fvd_reference_materials"][0]
+    assert trace["active_in_source"] is False and trace["applied_to_studio_assembly"] is True
+    assert trace["replaced_source_section"] == "Tube"
+    assert override.read_bytes() == original
+    assert evidence["fvd_override_problems"] == []
+    assert active_device_catalog(tmp_path, [frame], validate=True) == []
+    config["assignments"]["SOLVER:100001"]["source_nodes"] = [2, 1]
+    override.write_text(json.dumps(config), encoding="utf-8")
+    path = write_installed_case_project(case)
+    project = json.loads(path.read_text(encoding="utf-8"))
+    evidence = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    assert all(element["kind"] == "truss" for element in project["elements"])
+    assert not evidence["fvd_reference_materials"] and "stale" in evidence["fvd_override_problems"][0]
+    case.model_sha256 = "b" * 64
+    path = write_installed_case_project(case)
+    evidence = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    assert "different loaded assembly" in evidence["fvd_override_problems"][0]
+
+
 def test_numbered_launcher_passes_bound_case_to_standalone_workbench(tmp_path):
     launcher = importlib.import_module("37_OPENSEES_STUDIO")
     with patch("components.ui.opensees_studio_module.launch") as launch:

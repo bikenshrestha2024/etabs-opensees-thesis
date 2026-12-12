@@ -16,10 +16,10 @@ python 37_OPENSEES_STUDIO.py --export "path/to/saved-export"
    existing assembled model directory. Module 37 reads the saved model,
    validates its configuration fingerprint, and shows its assembly identity.
    Select an explicit rebuilt model to inspect that version of the assembly.
-2. Choose **View converted model in Studio**. The attached Studio viewport
-   shows the assembled node tags, frame segments, floor and wall shell cells,
-   saved restraint flags, and generated diaphragm masters. Select a node or
-   element in the viewport or by OpenSees tag to inspect its saved assignments.
+2. Choose **View converted model in Studio**. The installed Windows Studio
+   opens a native `.ospj` review project with literature-based review materials
+   and any source-bound FVDs assigned to their saved brace endpoints. The attached viewport is
+   also available and supports selecting a saved node or element by tag.
 3. In the attached viewport, choose **Numbered workflow operations** to return to Module 37
    with the same export path and assembly fingerprint. Open the existing
    Gravity, Modal, ESM, MRSM, Linear Time History or Nonlinear Time History
@@ -36,13 +36,50 @@ The viewer converts coordinates from metres to millimetres for Studio's
 viewport. The assignment inspector displays saved source numbers in the
 thesis kN–m–s conventions. Saved restraint flags refer to the selected
 assembly. The gravity analysis applies its own explicit support-case policy.
-The viewport is for inspection. Its displayed line and shell objects have no
-substitute material properties, analysis cases, or fabricated results. The
-source-bound analysis windows handle solver operations and evidence. [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
+The source-bound analysis windows handle solver operations and evidence.
+[Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
+
+## Installed Windows Studio material review
+
+The installer places Studio in `%LOCALAPPDATA%\Programs\OpenSees Studio`.
+Module 37 detects the `.ospj` build through its companion executable. An
+explicit `OPENSEES_STUDIO_EXE` setting should point to the desired installation.
+The handoff goes in the selected export's `09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio` folder.
+
+- The `.ospj` file preserves source dimensions, shell thickness, connectivity,
+  and element tags in kN–mm–tonne units. Its frame and shell review tangents
+  come from the PEER 2015/12 Appendix B.3 material transfer. Conventional
+  braces use the 200 GPa steel-profile modulus in Guerrero Bobadilla et al.
+  (2025), Table 5. The material table also contains Steel02 rebar and BRB
+  previews. [PEER report](https://peer.berkeley.edu/publications/2015-12) ·
+  [Guerrero Bobadilla et al.](https://doi.org/10.1016/j.soildyn.2025.109700)
+- For the Storey 13 study, select the saved candidate case that contains
+  `OpenSees_Element_Overrides_V125.json`. Studio replaces the verified brace
+  segments with axial Maxwell dampers under **Devices**, using their existing
+  endpoints. In the saved Storey 13 case this gives 20 FVD links and 92
+  conventional braces. The source override file stays in its saved state.
+  [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md)
+- The `.materials.py` companion can be run in a fresh OpenSeesPy domain, including
+  Studio's Script Console. It creates full Concrete01 and Steel02 definitions
+  for the three existing RC fiber templates, the PEER wall web
+  ConcreteCM/SteelMPF/FSAM card, the complete Guerrero BRB Steel02 core card,
+  and the saved Maxwell materials in kN–m–s. The RC fiber templates retain the
+  documented assumed bar layouts.
+- The `.materials.json` file links Studio assignments to the ETABS source objects,
+  records the source assembly fingerprint and identifies the research profiles,
+  assumptions and unrepresented analysis inputs.
+
+The `.ospj` project is for material and geometry review. Use the numbered thesis
+workflows for full gravity, the NBC seismic mass and paired NLTHA. They retain
+the source, device and material qualification gates. [Installed project adapter](../source/components/ui/opensees_studio_project.py.md)
 
 ## FVD device overrides in the viewport
 
-If the selected assembly folder contains `OpenSees_Element_Overrides_V125.json`, selecting a diagonal with an FVD entry shows its Cd, K, alpha, review flag and citation, and the window title reports the device count and whether the saved overrides are consistent with the assembled model (every device is a BRACE diagonal, Cd, K and alpha positive, alpha at most 1, active files reviewed). The viewport draws the device as a line; the damper force-velocity response comes from the thesis analysis windows. [Source guide](../source/components/ui/opensees_studio_fvd.py.md)
+In the attached source viewport, selecting a diagonal with an FVD entry shows
+its Cd, K, alpha, review flag and citation. The installed Studio project shows
+verified FVDs as devices and exports their `ViscousDamper` and `twoNodeLink`
+commands. Use the thesis run outputs to assess device demand and convergence.
+[Source guide](../source/components/ui/opensees_studio_fvd.py.md)
 
 ## Set up the attached Studio viewport
 

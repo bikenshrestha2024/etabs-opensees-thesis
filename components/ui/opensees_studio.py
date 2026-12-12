@@ -103,6 +103,19 @@ def uses_portable_project() -> bool:
     return _is_portable_project_build(workdir)
 
 
+def case_project_suffix() -> str | None:
+    """Select the installed project format or the source-only inspection viewport.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    command, workdir = _studio_command()
+    if _is_portable_project_build(workdir):
+        return ".osmodel"
+    if len(command) == 1 and (workdir / "mcp" / "OpenSeesStudioMCP.exe").is_file():
+        return ".ospj"
+    return None
+
+
 def _studio_environment() -> dict[str, str]:
     # The workbench sets PYTHONPATH to its own checkout. Studio and its
     # analysis children use the environment of the configured installation.

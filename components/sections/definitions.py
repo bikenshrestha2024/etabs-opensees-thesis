@@ -200,8 +200,8 @@ def _define_rc_materials(ops, q, unit_system):
                          q["steel_b"], q["steel_R0"], q["steel_cR1"], q["steel_cR2"])
 
 
-def _define_rc(ops, key, unit_system="kN-m"):
-    q = dict(RC_SECTION_CONFIG[key])
+def _define_rc(ops, key, unit_system="kN-m", *, material_parameters=None):
+    q = {**RC_SECTION_CONFIG[key], **(material_parameters or {})}
     ls, _ = _unit_scales(unit_system)
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls

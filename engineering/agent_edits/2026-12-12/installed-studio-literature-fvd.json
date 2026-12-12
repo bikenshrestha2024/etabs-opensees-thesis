@@ -1,0 +1,24 @@
+{
+  "date_local": "2026-12-12",
+  "task": "Open the literature-first thesis materials and Storey 13 FVD configuration in installed OpenSees Studio",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "7e92406716d861496787c5476860f1b61e55deec",
+  "branch": "main",
+  "owners": [
+    "components/ui/opensees_studio_project.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio.py",
+    "components/sections/definitions.py",
+    "components/nonlinear_time_history/device_recording.py",
+    "tests/test_opensees_studio.py"
+  ],
+  "existing_code_review": "Reused the source-bound device catalog, PEER single-source materials, frame fiber templates and Guerrero Table 5 BRB accessor. Observed the installed Studio device schema and native Tcl export.",
+  "verification": {
+    "focused_pytest": "92 passed, 1 skipped, 66 subtests passed across Studio, device laws, literature parameters, ESM and physical support checks.",
+    "native_windows": "Installed Studio opened five material entries. Its Tcl export preserved all twenty FVD tags, endpoints, axial directions and converted parameters, with ninety-two conventional braces. The installed OpenSeesPy runner executed the material and fiber definitions.",
+    "source_checked": "PEER 2015/12 Appendix B.3 and Guerrero Bobadilla et al. (2025) Table 5. Exact staged FVD bindings checked against the loaded assembly.",
+    "full_building_nltha": "NOT_EXECUTED",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

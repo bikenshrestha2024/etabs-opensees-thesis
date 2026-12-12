@@ -345,7 +345,13 @@ class StudioModule:
 
         def prepare():
             case = _same_case(selected)
-            project = opensees_studio.write_portable_case_project(case) if opensees_studio.uses_portable_project() else None
+            suffix = opensees_studio.case_project_suffix()
+            project = None
+            if suffix == ".ospj":
+                from components.ui.opensees_studio_project import write_installed_case_project
+                project = write_installed_case_project(case)
+            elif suffix == ".osmodel":
+                project = opensees_studio.write_portable_case_project(case)
             return case, project
 
         def start(result):
@@ -363,6 +369,8 @@ class StudioModule:
             self._track(opensees_studio.launch(project), "Studio")
             if project and Path(project).suffix.casefold() == ".osmodel":
                 self._status.set(opensees_studio.copy_portable_project_path(self.window, project))
+            elif project and Path(project).with_suffix(".materials.json").is_file():
+                self._status.set(f"Opened the Studio material review. The native definitions and source trace are beside {project}.")
 
         self._guard(start)
 
