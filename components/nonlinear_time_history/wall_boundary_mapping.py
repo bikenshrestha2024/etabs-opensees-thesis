@@ -410,6 +410,79 @@ def archived_v156_research_manifest(data, model_sha256, *, fibers=5):
     return result
 
 
+def node_derived_pier_layout(data, model_sha256, *, end_panels=1):
+    """Build a pier layout whose boundary lengths are read from the wall mesh node positions.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    Boundary length at each end of a solid pier = the summed widths of the outermost ``end_panels``
+    mesh panels, i.e. the distance between actual node coordinates. No length is typed in or taken from a
+    code rule. A pier is a contiguous run of panels in one vertical wall plane and one elevation band.
+    A run that bridges a gap in the band directly below (a lintel or header) stays web-only.
+    This is a geometry idealization of the mesh, NOT reinforcement detailing or a design boundary zone.
+    """
+    if type(end_panels) is not int or end_panels < 1:
+        raise ValueError("end_panels must be a positive integer")
+    cells = {}
+    for index, e in enumerate(data["shells"]):
+        if e["category"] != "SHEAR WALL":
+            continue
+        g = wall_panel_geometry(data, index)
+        p = g["coordinates_m"]
+        axis = 0 if abs(p[0][1]-p[1][1]) <= TOL else 1
+        if abs(p[0][axis]-p[1][axis]) <= TOL:
+            raise ValueError("Wall panel is not axis-aligned in plan")
+        coord = p[0][1-axis]
+        a, b = sorted((p[0][axis], p[1][axis]))
+        key = (axis, round(coord, 6))
+        cells.setdefault(key, []).append((a, b, round(p[0][2], 6), round(p[3][2], 6), g["source_object"]))
+    runs = {}
+    for key, items in cells.items():
+        bands = {}
+        for a, b, z0, z1, obj in items:
+            bands.setdefault((z0, z1), []).append((a, b, obj))
+        for band, row in bands.items():
+            row.sort()
+            cur = [row[0]]
+            for it in row[1:]:
+                if it[0]-cur[-1][1] > TOL:
+                    runs.setdefault((key, band), []).append(cur); cur = []
+                cur.append(it)
+            runs.setdefault((key, band), []).append(cur)
+    piers = []; headers = 0
+    for (key, band), lst in sorted(runs.items()):
+        axis, coord = key
+        below = [(r[0][0], r[-1][1]) for (k2, b2), l2 in runs.items() if k2 == key and abs(b2[1]-band[0]) <= TOL for r in l2]
+        for run in lst:
+            lo, hi = run[0][0], run[-1][1]
+            inside = sorted(v for v in below if v[1] > lo+TOL and v[0] < hi-TOL)
+            if len(inside) >= 2 and any(inside[i+1][0]-inside[i][1] > TOL for i in range(len(inside)-1)):
+                headers += 1
+                continue
+            k = min(end_panels, len(run))
+            left = sum(b-a for a, b, _ in run[:k]); right = sum(b-a for a, b, _ in run[-k:])
+            if left+right > hi-lo+TOL:
+                left = right = (hi-lo)/2.
+            elif left+right > hi-lo:
+                right = hi-lo-left
+            objects = sorted({o for _, _, o in run})
+            xy = (lambda v: [v, coord] if axis == 0 else [coord, v])
+            piers.append(dict(id=f"{'XY'[axis]}{coord:g}_Z{band[0]:g}-{band[1]:g}_X{lo:g}-{hi:g}",
+                source=f"Mesh node positions: outermost {end_panels} panel(s) at each pier end; geometry idealization, NOT design detailing",
+                source_objects=objects, start_xy_m=xy(lo), end_xy_m=xy(hi),
+                z_min_m=band[0], z_max_m=band[1], start_boundary_m=left, end_boundary_m=right))
+    return dict(profile=PROFILE, model_sha256=model_sha256, unlisted_policy="UNCONFINED_WEB",
+                piers=piers, header_runs_web_only=headers, end_panels=end_panels)
+
+
+def node_derived_manifest(data, model_sha256, *, end_panels=1, fibers=5):
+    """Mapped boundary manifest taken directly from wall mesh node positions (research only)."""
+    layout = node_derived_pier_layout(data, model_sha256, end_panels=end_panels)
+    result = derive_pier_manifest(data, model_sha256, {k: v for k, v in layout.items() if k in ("profile", "model_sha256", "unlisted_policy", "piers")}, fibers=fibers)
+    result.update(status="NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY", boundary_length_rule="OUTERMOST_%d_MESH_PANELS_FROM_NODE_COORDINATES" % end_panels,
+                  header_runs_web_only=layout["header_runs_web_only"], pier_count=len(layout["piers"]), project_verified=False)
+    return result
+
+
 def _main():
     import argparse
     p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
@@ -417,10 +490,21 @@ def _main():
     p.add_argument("--output",required=True,type=Path)
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--pier-layout",type=Path,help="Reviewed solid pier layout JSON; omit for unassigned inventory")
+    mode.add_argument("--from-node-positions",action="store_true",
+                      help="Boundary lengths read from wall mesh node coordinates (outermost --end-panels per pier end); research only")
     mode.add_argument("--archived-v156-research",action="store_true",
                       help="Exact historical V156 900 mm research-only boundary sensitivity")
     p.add_argument("--macro-fibers",type=int,default=5)
+    p.add_argument("--end-panels",type=int,default=1)
     args=p.parse_args()
+    if args.from_node_positions:
+        raw=args.model_data.read_bytes()
+        result=node_derived_manifest(json.loads(raw.decode('utf-8-sig')),hashlib.sha256(raw).hexdigest(),
+            end_panels=args.end_panels,fibers=args.macro_fibers)
+        with args.output.open("x",encoding="utf-8") as f:
+            json.dump(result,f,indent=2,allow_nan=False)
+        print(result["status"],len(result["panels"]),"panels",result["pier_count"],"piers")
+        return
     if args.archived_v156_research:
         raw=args.model_data.read_bytes()
         result=archived_v156_research_manifest(json.loads(raw.decode('utf-8-sig')),

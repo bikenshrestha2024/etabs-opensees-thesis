@@ -115,3 +115,14 @@ The archived preset is reapplied on top of the newer ordered `partition_panel` i
 The historical V156 preset now prepares each panel's ordered horizontal bounds, bottom/top elevations and exact source object once, during the existing geometry validation pass. All 225 pier searches retain the same plane grouping, overlap arithmetic, tolerance, source-object sorting, coverage checks and panel ordering. No source geometry, boundary width, material, support, load or mesh change. The archive regression compares all 225 declared source-object lists with the former coordinate-sorting loop before checking the existing area, counts, source hash and manifest reload gates.
 
 Executed an isolated CPython 3.13.5 Linux transcribed lookup benchmark on a deterministic synthetic 3,400-panel fixture (680 panels per plane; random story, horizontal extent and orientation, seed 1203). Seven alternating pairs, including projection preparation: median 44.113 to 19.267 ms, 2.29x speedup. All 225 source-object lists matched exactly. Pair sorts reduced from 153,000 to 3,400 in this fixture; actual archive timing and native building response are not measured. Existing historical archive SHA and all physical acceptance limits remain unchanged. Fresh CI required. Evidence: `engineering/agent_edits/2026-12-03/wall-pier-projections.json`.
+
+## Boundary lengths read from wall mesh node positions (2026-12-12)
+
+`node_derived_pier_layout` / `node_derived_manifest` / CLI `--from-node-positions --end-panels K` build the pier layout from the
+wall mesh itself. A pier is a contiguous run of wall panels in one vertical plane and one elevation band; the boundary length at each
+end is the summed width of the outermost K mesh panels, i.e. the distance between actual node coordinates. A run that bridges a gap in
+the band below (lintel or header) stays web-only. Nothing is typed in or taken from a code rule, so no reviewed manifest file is needed.
+
+Limits: a geometry idealization of the mesh, not reinforcement detailing or a design boundary zone. Status
+`NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY`, `project_verified=False`. K is explicit (default 1). The PEER boundary FSAM remains a
+specimen transfer. On the storey-3 model: 225 piers, 50 header runs web-only.
