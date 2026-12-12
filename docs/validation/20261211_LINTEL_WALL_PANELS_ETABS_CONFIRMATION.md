@@ -64,3 +64,13 @@ Run `lintel` (all 100 lintel wall objects as ElasticMembranePlateSection at 0.15
 - Top force-change panels in the 2.35-2.38 s snapshots are ground-storey wall panels (108562-108568, 113771/113773, 112777, 114248/114253/114255/114262; z = 0-3.8 m, x = 6 and 12 m). None of the 44 distinct ranked elements belongs to a lintel wall object.
 
 Reading: with the lintels elastic at 0.15 the Newton failure was not removed and moved earlier, and the leading panels are base panels. This weakens the lintel-only hypothesis. The lintel association in the baseline (63 % of top-30 slots at t >= 2.5 s) stands as an association, not a proven cause. Run `lintel04` (factor 0.04) was at 2.20 s with no failures when this note was written; its result is pending. Not an engineering acceptance result.
+
+## Elastic-lintel comparison replays: result at stop (both runs ended by container restart)
+
+Neither run finished: `lintel` (0.15 Ec) stopped at 2.46 s, `lintel04` (0.04 Ec) at 2.66 s. Scratch run logs and snapshots are not committed.
+
+- 0.15 Ec: Newton rejected at 2.38, 2.39, 2.42 (line search also failed), 2.44, 2.45, 2.46 s (first rejection earlier than the 2.48 s baseline).
+- 0.04 Ec: no failure to 2.61 s; Newton rejected at 2.62 and 2.64 s, recovered by NewtonLineSearch (first rejection later than the 2.48 s baseline).
+- Force-change ranking in the failing windows: 0 of 570 ranked slots are lintel wall objects. 0.04 Ec window 2.55-2.66 s: panels 112235, 112233, 112249, 112263, 112261, 111887, 111873, 111901 (x 12-12.8 m, y 6 m, z 60.8-68.4 m). 0.15 Ec window 2.38-2.46 s: 110429, 110430, 110480 (y 12 m, z 44.1 m), 110315, 110317 (x 10 m, y 6 m, z 44-48 m), ground panels 108574, 109455, top panel 114071.
+
+Reading: over-stiff lintels contribute (softer lintels delayed the first failure), but they are not the sole cause; the failure moves to ordinary wall panels. Open: isolated-panel test (Newton vs line search vs other convergence settings) and a 0.04 Ec rerun to 3.0 s. Not an engineering acceptance result.
