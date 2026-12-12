@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 35 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 36 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -17,6 +17,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [batch_execution.py](batch_execution.py)
 - [building_exploratory.py](building_exploratory.py)
 - [component_response.py](component_response.py)
+- [damped_nltha_input_register.py](damped_nltha_input_register.py)
 - [direct_existing_model.py](direct_existing_model.py)
 - [damping_regions.py](damping_regions.py)
 - [device_recording.py](device_recording.py)

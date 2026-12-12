@@ -150,10 +150,20 @@ def _add_main_sheets(wb, model, checklist_ws):
         header(sm, (60, 50))
     except Exception as exc:
         wb.create_sheet("Values in use").append(["Available values unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]])
+    try:
+        from components.nonlinear_time_history.damped_nltha_input_register import build_register
+        sd = wb.create_sheet("Damped NLTHA inputs")
+        sd.append(["Group", "Input", "Value", "Unit", "Register keys", "Status", "Note", "Reviewer decision / notes (type here)"])
+        for r in build_register():
+            sd.append([r["group"], r["input"], r["value"] if isinstance(r["value"], (int, float)) else ("" if r["value"] is None else str(r["value"])),
+                       r["unit"], r["register_keys"], r["status"], r["note"], ""])
+        header(sd, (12, 46, 22, 16, 44, 34, 90, 40))
+    except Exception as exc:
+        wb.create_sheet("Damped NLTHA inputs").append(["Register unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]])
     so = wb.create_sheet("Open items")
     so.append(["Item", "Why it matters", "Needs", "Status (type here)"])
     for row in OPEN_ITEMS:
         so.append([*row, "OPEN"])
     header(so, (46, 90, 28, 24))
-    order = ["Review checklist", "Workstreams", "Values in use", "Missing inputs", "Open items", "Evidence files", "Model identity"]
+    order = ["Review checklist", "Workstreams", "Values in use", "Missing inputs", "Damped NLTHA inputs", "Open items", "Evidence files", "Model identity"]
     wb._sheets = [wb[n] for n in order if n in wb.sheetnames] + [w for w in wb._sheets if w.title not in order]
