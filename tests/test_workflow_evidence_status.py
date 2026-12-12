@@ -243,6 +243,34 @@ def test_nonfinite_snapshot_cannot_create_report(tmp_path):
     assert not (tmp_path / "01_ETABS_EXPORT").exists()
 
 
+def test_excel_report_contains_all_four_tabs_from_the_snapshot(tmp_path):
+    from openpyxl import load_workbook
+    import OpenSees_Workflow_V144 as workflow
+
+    facts = workflow.workflow_snapshot(tmp_path)
+    facts["configuration"] = {"a/b": ["=1+1", True, 4.5, "x" * 33000], "empty": {}}
+    (tmp_path / "OpenSees_Complete_Export_Report_V118.json").write_text("{}")
+
+    target = workflow.write_inventory_workbook(facts)
+    assert target.parent == tmp_path / "01_ETABS_EXPORT" / "00_MANIFEST" / "INPUT_READINESS"
+    book = load_workbook(target)
+    assert book.sheetnames == ["Evidence checks", "Launcher index", "Available values", "Obtain missing values"]
+    assert book["Evidence checks"]["C2"].value == facts["workflow_steps"][0]["status"]
+    assert book["Launcher index"].max_row == len(workflow.OPERATIONS) + 1
+    rows = {}
+    for key, kind, part, value in list(book["Available values"].rows)[1:]:
+        rows[key.value, part.value] = (kind.value, value)
+    assert rows["/engineering_acceptance", 1][1].value == "NOT_VERIFIED"
+    assert rows["/configuration/a~1b/0", 1][1].data_type == "s"
+    assert rows["/configuration/a~1b/0", 1][1].value == "=1+1"
+    assert rows["/configuration/a~1b/1", 1][1].value is True
+    assert rows["/configuration/a~1b/2", 1][1].value == 4.5
+    assert "".join(rows["/configuration/a~1b/3", part][1].value for part in (1, 2, 3)) == "x" * 33000
+    assert rows["/configuration/empty", 1][1].value == "{}"
+    assert book["Obtain missing values"].max_row == len(workflow.GUIDE) + 1
+    book.close()
+
+
 def test_inventory_rejects_malformed_config_object(tmp_path):
     import pytest
     from OpenSees_Workflow_V144 import inventory

@@ -2744,19 +2744,22 @@ class App:
 
     def _open_opensees_studio(self, *, select_project=False):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
+        from components.ui.opensees_studio import PROJECT_FILE_TYPES, copy_portable_project_path, launch
+
         project = None
         if select_project:
             project = filedialog.askopenfilename(
                 parent=self.root, title="Select an OpenSees Studio project",
-                filetypes=[("OpenSees Studio projects", "*.ospj")],
+                filetypes=PROJECT_FILE_TYPES,
             )
             if not project:
                 return
 
         try:
-            from components.ui.opensees_studio import launch
-
             process = launch(project)
+            if project and os.path.splitext(project)[1].casefold() == ".osmodel":
+                instructions = copy_portable_project_path(self.root, project)
+                messagebox.showinfo("Open project in Studio", instructions, parent=self.root)
         except (OSError, ValueError) as exc:
             messagebox.showerror("OpenSees Studio", str(exc), parent=self.root)
             return

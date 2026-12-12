@@ -99,6 +99,19 @@ OPERATIONS = (
 )
 CANONICAL = {op.display_number: op.launcher for op in OPERATIONS}
 
+_NUMBERED_TOOL_FILES = {
+    "verification_studio": (
+        "tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py",
+        "tools/verification_studio/expanded_benchmarks.py",
+    ),
+    "ground_motion_provenance": (
+        "tools/verify_original_matched_pairs.py",
+        "tools/verify_matched_waveforms.py",
+        "docs/ground_motions/seismomatch_20261104/matched_component_register.csv",
+        "docs/ground_motions/seismomatch_20261104/original_component_register.csv",
+    ),
+}
+
 # Stage 17 is historically indexed but forwards to the exploratory GUI; it
 # is not a second independent nonlinear implementation. Preserve the old
 # index as historical data only.
@@ -162,3 +175,33 @@ def numbered_input_command(module_id, export_dir, *, state=None, measured_csv=No
             raise ValueError("Explicit measured CSV and fresh output required")
         return (resolve_launcher(module_id), str(measured_csv), "--output", str(output))
     raise ValueError("Not a numbered input CLI: " + str(module_id))
+
+
+def numbered_tool_files(module_id):
+    """Return supporting files needed by a numbered launcher.
+
+    [REF docs/source/components/shared/workflow_registry.py.md]
+    """
+    return _NUMBERED_TOOL_FILES.get(module_id, ())
+
+
+def package_numbered_tools(source, runtime):
+    """Copy the standalone tools and public registers into a generated runtime.
+
+    [REF docs/source/components/shared/workflow_registry.py.md]
+    """
+    from pathlib import Path
+    from shutil import copy2
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    source, runtime = Path(source).resolve(), Path(runtime).resolve()
+    if source == runtime:
+        return
+    for files in _NUMBERED_TOOL_FILES.values():
+        for relative in files:
+            original = source / relative
+            if original.is_file():
+                target = require_unlinked_export_path(runtime / relative)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                require_unlinked_export_path(target)
+                copy2(original, target)

@@ -11,6 +11,14 @@ interpreter. Studio resolves its own modules from the source working directory.
 The child can resolve thesis modules through the launcher-controlled Python
 path. The upstream executable remains available for standalone `.ospj` projects.
 
+`configure_executable` remembers a custom executable for the current Windows
+account. `write_portable_case_project` serializes the verified assembly's
+geometry to the portable 0.0.93 `.osmodel` schema in the owning export's
+software diagnostics folder. The schema requires a section ID for display
+elements. That ID has no section definition in the copy, so it cannot run as
+a thesis model. The workbench passes the path to the user for Studio's
+**File → Open** dialog.
+
 Verify command dispatch for both installation modes, paths containing spaces,
 existing `.ospj` projects, expected assembly fingerprints and configuration
 errors. Validate the packaged executable on Windows with a Studio project.

@@ -122,3 +122,73 @@ def test_parent_owns_shared_event_loop_and_standalone_runs_its_own(monkeypatch):
     assert studio.launch(folder="source path", expected_model_sha256="1" * 64) is constructor.return_value
     constructor.assert_called_with(None, "source path", expected_model_sha256="1" * 64)
     window.mainloop.assert_called_once_with()
+
+
+def test_all_numbered_operations_have_a_studio_route():
+    from components.shared.workflow_registry import OPERATIONS
+    from components.ui import studio_workflow
+
+    assert tuple(studio_workflow.ROUTES) == tuple(op.module_id for op in OPERATIONS)
+    assert studio_workflow.ROUTES["input_readiness"].context == "export"
+    assert studio_workflow.ROUTES["trace_failed_element"].context == "explicit"
+    assert studio_workflow.ROUTES["direct_existing_nltha"].context == "assembly"
+
+
+def test_studio_command_locks_the_verified_model_and_preserves_windows_paths(tmp_path):
+    from components.ui import studio_workflow
+
+    model = tmp_path / "assembly with spaces"
+    model.mkdir()
+    motion = r"D:\Matched Records\Component A.txt"
+    assert studio_workflow.command_arguments(
+        "direct_existing_nltha", model, f"--x-path\n{motion}\n--check-only\n",
+    ) == ("--model-folder", str(model), "--x-path", motion, "--check-only")
+    for conflicting in ("--model-folder=D:/other", "--model-f\nD:/other", "--matrix-config\nD:/matrix"):
+        with pytest.raises(ValueError, match="selected assembly"):
+            studio_workflow.command_arguments("direct_existing_nltha", model, conflicting)
+    assert studio_workflow.command_arguments("nbc105_input_sync", model, "--state\nSLS") == (
+        "--export", str(model), "--state", "SLS",
+    )
+
+
+def test_studio_operation_runtime_includes_benchmark_and_provenance_dependencies(tmp_path):
+    from components.shared.workflow_registry import package_numbered_tools
+
+    source = Path(__file__).resolve().parents[1]
+    package_numbered_tools(source, tmp_path)
+    for path in (
+        "tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py",
+        "tools/verification_studio/expanded_benchmarks.py",
+        "tools/verify_original_matched_pairs.py",
+        "tools/verify_matched_waveforms.py",
+        "docs/ground_motions/seismomatch_20261104/matched_component_register.csv",
+        "docs/ground_motions/seismomatch_20261104/original_component_register.csv",
+    ):
+        assert (tmp_path / path).read_bytes() == (source / path).read_bytes()
+
+
+def test_numbered_window_owners_receive_the_selected_folder(monkeypatch, tmp_path):
+    from components.ui import studio_workflow
+
+    parent = Mock()
+    owner = Mock()
+    launcher = Mock(return_value=SimpleNamespace(launch=owner))
+    monkeypatch.setattr(studio_workflow, "import_module", launcher)
+    studio_workflow.open_numbered_window(parent, "input_readiness", tmp_path)
+    launcher.assert_called_once_with("OpenSees_Workflow_V144")
+    owner.assert_called_once_with(parent, tmp_path)
+    owner.reset_mock()
+    studio_workflow.open_numbered_window(parent, "component_results", tmp_path)
+    owner.assert_called_once_with(parent, project=tmp_path)
+
+
+def test_studio_cli_runs_the_canonical_program_and_writes_local_log(tmp_path, monkeypatch):
+    from components.ui import studio_workflow
+
+    script = tmp_path / "04_AUDIT_EXPORT_FOLDERS.py"
+    script.write_text("import sys\nprint(repr(sys.argv[1:]))\n", encoding="utf-8")
+    monkeypatch.setattr(studio_workflow, "runtime_repo_root", lambda file: tmp_path)
+    process, log = studio_workflow.start_numbered_command("audit_export_folders", tmp_path, "", tmp_path)
+    assert process.wait(timeout=10) == 0
+    assert log.parent.name == "audit_export_folders"
+    assert log.read_text(encoding="utf-8").strip() == repr([str(tmp_path)])

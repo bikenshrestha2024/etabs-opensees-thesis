@@ -12,9 +12,10 @@ import webbrowser
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
-from components.inputs.output_layout import canonical_stage_folder, export_root_for
+from components.inputs.output_layout import canonical_stage_folder, existing_export_root, export_root_for
+from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
-from components.ui import opensees_studio
+from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.output_folder import open_folder
 
@@ -116,8 +117,11 @@ class StudioModule:
 
         self.window = tk.Toplevel(parent) if parent is not None else tk.Tk()
         self.window.title("37 · OpenSees Studio")
+        self.window.geometry("920x710")
         self.window.minsize(760, 540)
         self.case = None
+        self.export = None
+        self._last_operation_log = None
         self._pending = None
         self._poll_token = None
         self._processes = []
@@ -147,20 +151,33 @@ class StudioModule:
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
             row=1, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
-        view = ttk.LabelFrame(frame, text="Studio and source evidence", padding=8)
+        self._pages = ttk.Notebook(frame)
+        self._pages.pack(fill="both", expand=True, pady=(6, 0))
+        self._model_page = ttk.Frame(self._pages, padding=8)
+        self._pages.add(self._model_page, text="Model and results")
+        self._operations_page = ttk.Frame(self._pages, padding=8)
+        self._pages.add(self._operations_page, text="Numbered operations")
+        controls = studio_workflow.build_operation_browser(self._operations_page, self._open_operation)
+        self._operation_log = ttk.Button(controls, text="Open latest command log", state="disabled",
+                                         command=lambda: self._guard(lambda: self._open_file(self._last_operation_log)))
+        self._operation_log.pack(side="right")
+        self._pages.enable_traversal()
+
+        view = ttk.LabelFrame(self._model_page, text="Studio and source evidence", padding=8)
         view.pack(fill="x", pady=4)
         studio_actions = ttk.Frame(view)
         studio_actions.pack(fill="x")
         self._button(studio_actions, "View converted model in Studio", self._view_case, case_button=True)
         self._button(studio_actions, "Start Studio", self._start_studio)
         self._button(studio_actions, "Open Studio project…", self._choose_project)
+        self._button(studio_actions, "Select Studio executable…", self._choose_executable)
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
         self._button(evidence, "Load conversion audit", self._open_assignments, case_button=True)
         self._button(evidence, "Export folder", self._open_export, case_button=True)
 
-        runs = ttk.LabelFrame(frame, text="Thesis analysis and saved outputs", padding=8)
+        runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
         for row, (stage, name) in enumerate(_STAGES.items()):
             ttk.Label(runs, text=name).grid(row=row, column=0, sticky="w", padx=(0, 12))
@@ -202,10 +219,28 @@ class StudioModule:
 
     def _select(self, folder, *, expected_model_sha256=None):
         self.case = None
+        self.export = None
         self._folder.set(str(folder))
         self._identity.set("")
-        self._background("Reading the saved export…",
-                         lambda: _selected_case(folder, expected_model_sha256), self._show_case)
+
+        def read_selection():
+            export = existing_export_root(folder)
+            try:
+                return export, _selected_case(folder, expected_model_sha256), None
+            except (OSError, ValueError) as exc:
+                if expected_model_sha256 is not None:
+                    raise
+                return export, None, str(exc)
+
+        def display(selection):
+            self.export, case, error = selection
+            if case is not None:
+                self._show_case(case)
+            else:
+                self._identity.set("Saved assembly unavailable.")
+                self._status.set(error)
+
+        self._background("Reading the saved export…", read_selection, display)
 
     def _show_case(self, case):
         self.case = case
@@ -259,11 +294,13 @@ class StudioModule:
                     self._guard(lambda: on_success(result))
                 else:
                     self._show_error(error)
-        for process, label in self._processes[:]:
+        for process, label, log in self._processes[:]:
             status = process.poll()
             if status is not None:
-                self._processes.remove((process, label))
-                if status:
+                self._processes.remove((process, label, log))
+                if log is not None:
+                    self._status.set(f"{label} exited with code {status}. See the command log for details.")
+                elif status:
                     self._show_error(f"{label} exited with code {status}. See its terminal output for details.")
         if self._pending is not None or self._processes:
             self._schedule_poll()
@@ -286,9 +323,14 @@ class StudioModule:
             self._show_error(exc)
             return None
 
-    def _track(self, process, label):
-        self._processes.append((process, label))
-        self._status.set(f"Opened {label} in a separate window.")
+    def _track(self, process, label, *, log=None):
+        self._processes.append((process, label, log))
+        if log is None:
+            self._status.set(f"Opened {label} in a separate window.")
+        else:
+            self._last_operation_log = log
+            self._operation_log.configure(state="normal")
+            self._status.set(f"{label} is running. Use Open latest command log to see its output.")
         self._schedule_poll()
 
     def _use_case(self, on_success):
@@ -297,20 +339,50 @@ class StudioModule:
             self._background("Verifying the selected export…", lambda: _same_case(case), on_success)
 
     def _view_case(self):
-        def start(case):
-            process = opensees_studio.launch_case_view(case.root, expected_model_sha256=case.model_sha256)
-            self._track(process, "the converted model in Studio")
+        if self.case is None:
+            return
+        selected = self.case
 
-        self._use_case(start)
+        def prepare():
+            case = _same_case(selected)
+            project = opensees_studio.write_portable_case_project(case) if opensees_studio.uses_portable_project() else None
+            return case, project
+
+        def start(result):
+            case, project = result
+            if project is not None:
+                self._start_studio(project)
+            else:
+                process = opensees_studio.launch_case_view(case.root, expected_model_sha256=case.model_sha256)
+                self._track(process, "the converted model in Studio")
+
+        self._background("Verifying and preparing the selected export…", prepare, start)
 
     def _start_studio(self, project=None):
-        self._guard(lambda: self._track(opensees_studio.launch(project), "Studio"))
+        def start():
+            self._track(opensees_studio.launch(project), "Studio")
+            if project and Path(project).suffix.casefold() == ".osmodel":
+                self._status.set(opensees_studio.copy_portable_project_path(self.window, project))
+
+        self._guard(start)
+
+    def _choose_executable(self):
+        from tkinter import filedialog
+
+        executable = filedialog.askopenfilename(parent=self.window, title="Select OpenSeesStudio.exe",
+                                                filetypes=[("Windows executables", "*.exe")])
+        if executable:
+            def save():
+                path = opensees_studio.configure_executable(executable)
+                self._status.set(f"Studio executable saved for this Windows account. {path}")
+
+            self._guard(save)
 
     def _choose_project(self):
         from tkinter import filedialog
 
         project = filedialog.askopenfilename(parent=self.window, title="Open a Studio project",
-                                              filetypes=[("OpenSees Studio projects", "*.ospj")])
+                                              filetypes=opensees_studio.PROJECT_FILE_TYPES)
         if project:
             self._start_studio(project)
 
@@ -349,6 +421,110 @@ class StudioModule:
             self._status.set(f"Opened {_STAGES[stage]} controls for {case.root.name}.")
 
         self._use_case(start)
+
+    def _open_operation(self, module_id):
+        def dispatch():
+            route = studio_workflow.ROUTES[module_id]
+            if route.kind == "local":
+                self._pages.select(self._model_page)
+                return
+            if self._pending is not None:
+                self._status.set("Wait for the selected export check to finish.")
+                return
+            if route.context in ("runnable", "assembly"):
+                if self.case is None:
+                    raise ValueError("Select a saved assembly for this operation.")
+                if route.context == "runnable" and not self.case.can_launch_analyses:
+                    raise ValueError("Select a complete, runnable export to open these analysis controls.")
+            if route.context == "export" and self.export is None:
+                raise ValueError("Select a saved export for this operation.")
+            if route.kind == "stage":
+                self._open_analysis(route.entry)
+            elif route.kind == "command":
+                self._configure_command(module_id, route)
+            elif route.context == "runnable":
+                self._use_case(lambda case: self._open_numbered_window(module_id, route, case.root))
+            else:
+                self._open_numbered_window(module_id, route, self.export)
+
+        self._guard(dispatch)
+
+    def _open_numbered_window(self, module_id, route, folder):
+        result = studio_workflow.open_numbered_window(self.window, module_id, folder)
+        if route.kind == "launcher":
+            self._track(result, route.title)
+        else:
+            self._status.set(f"Opened {route.title}.")
+
+    def _configure_command(self, module_id, route):
+        import tkinter as tk
+        from tkinter import ttk
+
+        selected_export = self.export
+        selected_case = self.case if route.context == "assembly" else None
+        folder = selected_case.root if selected_case is not None else selected_export if route.context == "export" else None
+        dialog = tk.Toplevel(self.window)
+        dialog.title(route.title)
+        dialog.geometry("780x585")
+        dialog.transient(self.window)
+        body = ttk.Frame(dialog, padding=12)
+        body.pack(fill="both", expand=True)
+        if folder is not None:
+            ttk.Label(body, text=str(folder), wraplength=710).pack(anchor="w", pady=(0, 6))
+        help_frame = ttk.Frame(body)
+        help_frame.pack(fill="both", expand=True)
+        help_text = tk.Text(help_frame, width=65, height=13, wrap="word")
+        scroll = ttk.Scrollbar(help_frame, orient="vertical", command=help_text.yview)
+        scroll.pack(side="right", fill="y")
+        help_text.configure(yscrollcommand=scroll.set)
+        help_text.pack(side="left", fill="both", expand=True)
+        help_text.insert("1.0", "Reading available options…")
+        help_text.configure(state="disabled")
+        ttk.Label(body, text="Enter one flag or value per line. Paths with spaces can go on a single line without quotes.").pack(
+            anchor="w", pady=(8, 3),
+        )
+        arguments = tk.Text(body, width=65, height=5, wrap="word")
+        arguments.pack(fill="x")
+        actions = ttk.Frame(body)
+        actions.pack(fill="x", pady=(8, 0))
+
+        def ready(help_output):
+            if dialog.winfo_exists():
+                help_text.configure(state="normal")
+                help_text.delete("1.0", "end")
+                help_text.insert("1.0", help_output)
+                help_text.configure(state="disabled")
+                self._status.set(f"Review the options for {route.title}.")
+                run_button.configure(state="normal")
+
+        def run():
+            text = arguments.get("1.0", "end-1c")
+            if selected_export != self.export or (selected_case is not None and selected_case is not self.case):
+                raise ValueError("The selection changed. Reopen the operation for the current export.")
+            if self._pending is not None:
+                raise ValueError("Wait for the current workbench action to finish.")
+            if any(log and title == route.title and process.poll() is None
+                   for process, title, log in self._processes):
+                raise ValueError("This operation is already running. Open its command log to check progress.")
+
+            def prepare():
+                if selected_case is not None:
+                    _same_case(selected_case)
+                if folder is not None and has_incomplete_import(folder):
+                    raise ValueError("Complete the ETABS import before running this operation.")
+                return studio_workflow.start_numbered_command(module_id, folder, text, selected_export)
+
+            def started(result):
+                self._track(result[0], route.title, log=result[1])
+                if dialog.winfo_exists():
+                    dialog.destroy()
+
+            self._background(f"Starting {route.title}…", prepare, started)
+
+        run_button = ttk.Button(actions, text="Run command", command=lambda: self._guard(run), state="disabled")
+        run_button.pack(side="left")
+        ttk.Button(actions, text="Close", command=dialog.destroy).pack(side="right")
+        self._background("Reading numbered command options…", lambda: studio_workflow.command_help(module_id), ready)
 
     def _find_saved_runs(self):
         if self.case is not None:
@@ -397,12 +573,14 @@ class StudioModule:
             row=1, column=0, sticky="w", padx=8, pady=(0, 8))
 
 
-def launch(parent=None, folder=None, *, expected_model_sha256=None):
+def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False):
     """Open the numbered Studio workbench from this module or the main GUI.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
     module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256)
+    if show_operations:
+        module._pages.select(module._operations_page)
     if parent is None:
         module.window.mainloop()
     return module

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 25 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 26 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -38,6 +38,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [results.py](results.py)
 - [saved_view_refresh.py](saved_view_refresh.py)
 - [source_view_compaction.py](source_view_compaction.py)
+- [studio_workflow.py](studio_workflow.py)
 - [view_controls.py](view_controls.py)
 - [window_manager.py](window_manager.py)
 
