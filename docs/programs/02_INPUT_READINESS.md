@@ -26,3 +26,9 @@ Select an existing local export directory. Refresh clears stale status and obtai
 ## Background refresh
 
 Select an export or press Refresh available data to begin a read-only background scan. The displayed evidence is cleared immediately on selection change. Export displayed inventory becomes available after the current scan completes and saves that exact advisory snapshot; refresh before export if source files changed. No analysis or engineering approval is performed.
+
+Choose **Export all to Excel** after the scan finishes. The workbook contains
+**Evidence checks**, **Launcher index**, **Available values**, and **Obtain
+missing values**. It uses the displayed snapshot and saves a new `.xlsx` in
+`01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS` under the owning case. **Export
+displayed inventory** continues to save JSON in the same directory.

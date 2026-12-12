@@ -154,6 +154,7 @@ class StudioModule:
         self._button(studio_actions, "View converted model in Studio", self._view_case, case_button=True)
         self._button(studio_actions, "Start Studio", self._start_studio)
         self._button(studio_actions, "Open Studio project…", self._choose_project)
+        self._button(studio_actions, "Locate Studio…", lambda: opensees_studio.choose_executable(self.window))
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)

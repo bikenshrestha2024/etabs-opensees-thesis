@@ -59,3 +59,11 @@ If an inventory input cannot be decoded or parsed, the background scan reports t
 Both run layouts participate in workflow status. The inventory checks `RUNS/<state>/<run ID>` and the older `RUNS/<state>/<case>/<run ID>`, then validates the case manifest before considering model identity and execution status.
 
 Evidence check 8 recognizes a source-matched Stage 38 result with two independently checked short histories and displays the shared diagnostic endpoint. The result remains under research evidence. Evidence check 9 continues to represent the reviewed nonlinear workflow.
+
+**Export all to Excel** publishes the current advisory snapshot on a worker
+thread. The workbook includes the nine evidence rows, the registry-based
+launcher index, every leaf of the displayed inventory and the missing-value
+guidance. It preserves workbook numbers as numbers where Excel can represent
+them, keeps inventory text literal, and uses JSON Pointer paths for nested
+values. Both report formats use unique filenames under the owning case's
+`01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS`.

@@ -72,9 +72,16 @@ new fingerprint. [Case reader contract](../source/components/ui/opensees_studio_
 
 Module 37 can also launch the full Studio editor or open an existing `.ospj`
 project. The standard Windows installer is detected at
-`%LOCALAPPDATA%\Programs\OpenSees Studio\OpenSeesStudio.exe`. For a custom
-installation, set `OPENSEES_STUDIO_EXE` to the full executable path. The same
-commands support source mode. [Upstream Windows release](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha)
+`%LOCALAPPDATA%\Programs\OpenSees Studio\OpenSeesStudio.exe`. For a portable
+installation, choose **OpenSees Studio → Locate Studio…** in Module 01 or
+**Locate Studio…** in Module 37 and select the `.exe` inside the extracted
+folder. The workbench remembers this location for the current Windows user.
+Use **Launch Studio** in Module 01 or **Start Studio** in Module 37 to open it.
+
+You can also set `OPENSEES_STUDIO_EXE` to the executable or extracted folder
+before starting the workbench. Explicit environment configuration takes
+precedence over the saved location. The converted-model viewport uses the
+Studio source setup documented above. [Upstream Windows release](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha)
 
 ```sh
 python -m components.ui.opensees_studio

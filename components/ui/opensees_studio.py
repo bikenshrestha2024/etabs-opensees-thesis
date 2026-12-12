@@ -8,10 +8,88 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 
 def _absolute_path(path: str | Path) -> Path:
     return Path(os.path.expanduser(path)).absolute()
+
+
+def _portable_executable(path: str | Path) -> Path:
+    path = _absolute_path(path)
+    if path.is_file():
+        return path
+    if path.is_dir():
+        for folder in (path, path / "OpenSeesStudio"):
+            for name in ("OpenSeesStudio.exe", "OpenSees Studio.exe"):
+                candidate = folder / name
+                if candidate.is_file():
+                    return candidate
+    raise FileNotFoundError(f"No OpenSees Studio executable found at or inside {path}.")
+
+
+def _executable_setting() -> Path:
+    data = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    return _absolute_path(data) / "ETABSOpenSeesThesis" / "studio-executable.txt"
+
+
+def remember_executable(path: str | Path) -> Path:
+    """Store the selected Studio executable for subsequent Windows launches.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    executable = _portable_executable(path)
+    if executable.suffix.casefold() != ".exe":
+        raise ValueError("Select the OpenSees Studio .exe file in the extracted folder.")
+    setting = _executable_setting()
+    setting.parent.mkdir(parents=True, exist_ok=True)
+    stream = NamedTemporaryFile(dir=setting.parent, mode="w", encoding="utf-8", delete=False)
+    staged = Path(stream.name)
+    try:
+        with stream:
+            stream.write(str(executable))
+        staged.replace(setting)
+    finally:
+        staged.unlink(missing_ok=True)
+    return executable
+
+
+def _remembered_executable() -> Path | None:
+    try:
+        path = Path(_executable_setting().read_text(encoding="utf-8"))
+        if path.is_absolute() and path.suffix.casefold() == ".exe" and path.is_file():
+            return path
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def choose_executable(parent) -> None:
+    """Locate Studio's Windows executable from the thesis workbench.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    from tkinter import filedialog, messagebox
+
+    current = _remembered_executable()
+    options = {"initialdir": str(current.parent), "initialfile": current.name} if current else {}
+    path = filedialog.askopenfilename(
+        parent=parent, title="Locate OpenSees Studio executable",
+        filetypes=[("Windows executables", "*.exe")], **options,
+    )
+    if not path:
+        return
+    try:
+        executable = remember_executable(path)
+    except (OSError, ValueError) as exc:
+        messagebox.showerror("OpenSees Studio", str(exc), parent=parent)
+    else:
+        message = f"Saved Studio location\n{executable}"
+        if any(os.environ.get(name) for name in (
+            "OPENSEES_STUDIO_EXE", "OPENSEES_STUDIO_ROOT", "OPENSEES_STUDIO_PYTHON",
+        )):
+            message += "\n\nThe current Studio environment settings control which installation opens."
+        messagebox.showinfo("OpenSees Studio", message, parent=parent)
 
 
 def _studio_command() -> tuple[list[str], Path]:
@@ -31,19 +109,23 @@ def _studio_command() -> tuple[list[str], Path]:
             raise FileNotFoundError(f"Studio's configured Python interpreter is missing at {python}.")
         return [str(python), "-m", "app.main"], root
 
-    local_app_data = os.environ.get("LOCALAPPDATA")
     if executable:
-        path = _absolute_path(executable)
-        if not path.is_file():
-            raise FileNotFoundError(f"OpenSees Studio's configured executable is missing at {path}.")
+        path = _portable_executable(executable)
         return [str(path)], path.parent
-    if sys.platform == "win32" and local_app_data:
-        path = _absolute_path(local_app_data) / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
-        if path.is_file():
+
+    if sys.platform == "win32":
+        path = _remembered_executable()
+        if path is not None:
             return [str(path)], path.parent
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        if local_app_data:
+            default = _absolute_path(local_app_data) / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
+            if default.is_file():
+                return [str(default)], default.parent
 
     raise FileNotFoundError(
-        "Install OpenSees Studio or set OPENSEES_STUDIO_EXE to its executable. "
+        "Choose OpenSees Studio → Locate Studio… and select the .exe in the extracted folder. "
+        "You can also set OPENSEES_STUDIO_EXE to the executable or folder. "
         "For a source checkout, set OPENSEES_STUDIO_ROOT and OPENSEES_STUDIO_PYTHON."
     )
 
@@ -87,7 +169,10 @@ def launch_case_view(
     The child reloads the local case and checks the selected model fingerprint.
     """
     if not os.environ.get("OPENSEES_STUDIO_ROOT"):
-        raise ValueError("Set OPENSEES_STUDIO_ROOT and OPENSEES_STUDIO_PYTHON to view a converted case in Studio.")
+        raise ValueError(
+            "The converted-model viewport requires Studio source. Set OPENSEES_STUDIO_ROOT "
+            "and OPENSEES_STUDIO_PYTHON. To open the portable editor, choose Start Studio."
+        )
     studio_command, workdir = _studio_command()
     if not (workdir / "app" / "viewport.py").is_file():
         raise FileNotFoundError(f"OpenSees Studio's viewport is missing from {workdir}.")

@@ -66,6 +66,47 @@ def test_windows_default_and_explicit_executable(monkeypatch, tmp_path):
         assert popen.call_args.kwargs["cwd"] == explicit.parent
 
 
+@pytest.mark.parametrize("outer_folder", [False, True])
+def test_portable_folder_setting_launches_from_extracted_windows_directory(monkeypatch, tmp_path, outer_folder):
+    archive = tmp_path / "IDM Downloads" / "Compressed" / "OpenSeesStudio-0.0.93-windows"
+    portable = archive / "OpenSeesStudio"
+    portable.mkdir(parents=True)
+    executable = portable / "OpenSeesStudio.exe"
+    executable.touch()
+    project = tmp_path / "Frame & core.ospj"
+    project.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("OPENSEES_STUDIO_EXE", str(archive if outer_folder else portable))
+
+    with patch.object(studio.subprocess, "Popen") as popen:
+        studio.launch(project)
+
+    assert popen.call_args.args == ([str(executable), "--open", str(project)],)
+    assert popen.call_args.kwargs["cwd"] == portable
+
+
+def test_located_executable_is_reused_on_launch_without_environment_override(monkeypatch, tmp_path):
+    local_data = tmp_path / "Local App Data"
+    executable = tmp_path / "Portable Studio" / "OpenSeesStudio.exe"
+    executable.parent.mkdir()
+    executable.touch()
+    monkeypatch.setattr(studio.sys, "platform", "win32")
+    monkeypatch.setenv("LOCALAPPDATA", str(local_data))
+
+    assert hasattr(studio, "remember_executable")
+    studio.remember_executable(executable)
+    assert "OPENSEES_STUDIO_EXE" not in studio.os.environ
+    with patch.object(studio.subprocess, "Popen") as popen:
+        studio.launch()
+        assert popen.call_args.args == ([str(executable)],)
+        assert popen.call_args.kwargs["cwd"] == executable.parent
+        executable.unlink()
+        default = local_data / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
+        default.parent.mkdir(parents=True)
+        default.touch()
+        studio.launch()
+        assert popen.call_args.args == ([str(default)],)
+
+
 @pytest.mark.parametrize("filename", ["thesis.json", "model.tcl", "missing.ospj"])
 def test_invalid_project_is_rejected_before_spawn(tmp_path, filename):
     project = tmp_path / filename

@@ -199,6 +199,53 @@ def test_snapshot_export_contains_exact_nine_statuses(tmp_path, monkeypatch):
     assert json.loads(second.read_text(encoding="utf-8")) == facts
 
 
+def test_excel_captures_all_four_workflow_tabs_from_displayed_snapshot(tmp_path):
+    from openpyxl import load_workbook
+    import OpenSees_Workflow_V144 as workflow
+
+    source = tmp_path / "OpenSees_Complete_Model_Config_V118.json"
+    long_note = "Large evidence note. " * 1800
+    source.write_text(json.dumps({"gravity_factors": {"Dead": 1, "Live": 1},
+                                  "notes": ["=A1", "#N/A", long_note], "missing": []}), encoding="utf-8")
+    snapshot = workflow.workflow_snapshot(tmp_path)
+    source.unlink()
+
+    assert hasattr(workflow, "write_inventory_workbook")
+    workbook_path = workflow.write_inventory_workbook(snapshot)
+    output_dir = tmp_path / "01_ETABS_EXPORT" / "00_MANIFEST" / "INPUT_READINESS"
+    assert workbook_path.parent == output_dir
+    assert workflow.write_inventory_workbook(snapshot) != workbook_path
+    workbook = load_workbook(workbook_path)
+    try:
+        assert workbook.sheetnames == ["Evidence checks", "Launcher index",
+                                       "Available values", "Obtain missing values"]
+        evidence = list(workbook["Evidence checks"].values)[1:]
+        assert len(evidence) == 9
+        assert evidence[1][1:3] == ("02_INPUT_READINESS.py", "CANDIDATE FILE FOUND - VALIDATION REQUIRED")
+        assert str(source) in evidence[1][3]
+        launcher_rows = list(workbook["Launcher index"].values)[1:]
+        assert launcher_rows[0][:2] == (1, "01_MAIN_GUI.py")
+        assert any(row[:2] == (37, "37_OPENSEES_STUDIO.py") for row in launcher_rows)
+        assert len(launcher_rows) == len(workflow.OPERATIONS)
+        values = {row[0].value: row[-1] for row in workbook["Available values"].iter_rows(min_row=2)}
+        assert values["/engineering_acceptance"].value == "NOT_VERIFIED"
+        assert values["/configuration/gravity_factors/Live"].value == 1
+        assert values["/configuration/missing"].value == "[]"
+        for index, expected in enumerate(("=A1", "#N/A")):
+            cell = values[f"/configuration/notes/{index}"]
+            assert cell.value == expected
+            assert cell.data_type == "s"
+        parts = [(row[2], row[3]) for row in workbook["Available values"].values
+                 if row[0] == "/configuration/notes/2"]
+        assert len(parts) > 1
+        assert "".join(value for _, value in sorted(parts)) == long_note
+        guidance = list(workbook["Obtain missing values"].values)[1:]
+        assert len(guidance) == len(workflow.GUIDE)
+        assert any("actual" in row[1].lower() for row in guidance)
+    finally:
+        workbook.close()
+
+
 def test_missing_selection_and_linked_ancestor_are_refused(tmp_path):
     import pytest
     import OpenSees_Workflow_V144 as workflow

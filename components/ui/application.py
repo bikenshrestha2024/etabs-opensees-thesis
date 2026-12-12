@@ -2742,6 +2742,11 @@ class App:
         """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module")
 
+    def _locate_opensees_studio(self):
+        from components.ui.opensees_studio import choose_executable
+
+        choose_executable(self.root)
+
     def _open_opensees_studio(self, *, select_project=False):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
         project = None
@@ -4105,6 +4110,7 @@ def main():
     studio_menu.add_command(
         label="Open Studio project…", command=lambda: app._open_opensees_studio(select_project=True),
     )
+    studio_menu.add_command(label="Locate Studio…", command=app._locate_opensees_studio)
     existing.add_cascade(label="OpenSees Studio", menu=studio_menu)
     root.config(menu=existing)
     if __import__('os').environ.get('OPENSEES_STARTUP_SMOKE')=='1':root.after(1500,root.destroy)

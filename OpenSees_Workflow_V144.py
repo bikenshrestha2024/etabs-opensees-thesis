@@ -342,11 +342,7 @@ def workflow_snapshot(folder):
     return facts
 
 
-def write_inventory_report(facts):
-    """Create a local immutable report; never serialize nonfinite JSON values.
-
-    [REF docs/source/OpenSees_Workflow_V144.py.md]
-    """
+def _inventory_report_target(facts, extension):
     from datetime import datetime
     from uuid import uuid4
     from components.inputs.output_layout import export_root_for
@@ -355,15 +351,35 @@ def write_inventory_report(facts):
     root = export_root_for(selected)
     target_dir = root / "01_ETABS_EXPORT" / "00_MANIFEST" / "INPUT_READINESS"
     require_unlinked_export_path(target_dir)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    return target_dir / f"Available_Inputs_And_Steps_V144_{timestamp}_{uuid4().hex[:8]}.{extension}"
+
+
+def write_inventory_report(facts):
+    """Create a local immutable report with finite JSON values.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    target = _inventory_report_target(facts, "json")
     content = json.dumps(facts, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
-    target_dir.mkdir(parents=True, exist_ok=True)
-    require_unlinked_export_path(target_dir)
-    target = target_dir / ("Available_Inputs_And_Steps_V144_"
-                          + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-                          + "_" + uuid4().hex[:8] + ".json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target)
     with target.open("x", encoding="utf-8") as stream:
         stream.write(content)
     return target
+
+
+_LAUNCHER_PHASE_NAMES = {
+    "A": "Initialization and source inputs",
+    "B": "Materials and components",
+    "C": "Structural model and gravity",
+    "D": "Seismic inputs and linear analysis",
+    "E": "Nonlinear preparation and diagnostics",
+    "F": "Production nonlinear analysis",
+    "G": "Results and thesis evidence",
+    "H": "Independent verification and provenance",
+    "I": "OpenSees Studio case workbench",
+}
 
 
 def launcher_index_text():
@@ -371,27 +387,95 @@ def launcher_index_text():
 
     [REF docs/source/OpenSees_Workflow_V144.py.md] Read-only navigation index.
     """
-    phase_names = {
-        "A": "Initialization and source inputs",
-        "B": "Materials and components",
-        "C": "Structural model and gravity",
-        "D": "Seismic inputs and linear analysis",
-        "E": "Nonlinear preparation and diagnostics",
-        "F": "Production nonlinear analysis",
-        "G": "Results and thesis evidence",
-        "H": "Independent verification and provenance",
-        "I": "OpenSees Studio case workbench",
-    }
     lines = ["Launcher numbers are navigation labels, not mandatory analysis prerequisites.",
              "Run the desired file from the complete repository, or use tools/run_workflow.py."]
     phase = None
     for operation in OPERATIONS:
         if operation.phase != phase:
             phase = operation.phase
-            lines.extend(("", f"{phase} — {phase_names[phase]}"))
+            lines.extend(("", f"{phase} — {_LAUNCHER_PHASE_NAMES[phase]}"))
         lines.append(operation.launcher)
     return "\n".join(lines)
 
+
+def _inventory_entries(value, pointer=""):
+    """Yield one inventory entry per leaf, retaining empty collections."""
+    if isinstance(value, dict) and value:
+        for key, item in value.items():
+            key = key if isinstance(key, str) else json.dumps(key, allow_nan=False)
+            token = key.replace("~", "~0").replace("/", "~1")
+            yield from _inventory_entries(item, f"{pointer}/{token}")
+    elif isinstance(value, (list, tuple)) and value:
+        for index, item in enumerate(value):
+            yield from _inventory_entries(item, f"{pointer}/{index}")
+    else:
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError(f"Nonfinite inventory value at {pointer}")
+        yield pointer, value
+
+
+def write_inventory_workbook(facts):
+    """Save all Workflow 02 tabs using the supplied advisory snapshot.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    import re
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment
+    from components.gravity.workbook_publishing import publish_workbook
+    from components.inputs.output_contract import style_workbook
+
+    target = _inventory_report_target(facts, "xlsx")
+    workbook = Workbook()
+    evidence = workbook.active
+    evidence.title = "Evidence checks"
+    evidence.append(["Evidence check", "Launcher", "Status", "Evidence", "Review guidance"])
+    for row in facts["workflow_steps"]:
+        evidence.append([row[key] for key in ("label", "launcher", "status", "description", "guidance")])
+
+    launchers = workbook.create_sheet("Launcher index")
+    launchers.append(["Number", "Launcher", "Phase"])
+    for operation in OPERATIONS:
+        phase = f"{operation.phase} — {_LAUNCHER_PHASE_NAMES[operation.phase]}"
+        launchers.append([operation.display_number, operation.launcher, phase])
+
+    values = workbook.create_sheet("Available values")
+    values.append(["Inventory path", "Type", "Part", "Value"])
+    invalid_xml = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+    for pointer, value in _inventory_entries(facts):
+        kind = type(value).__name__
+        if invalid_xml.search(pointer):
+            pointer = json.dumps(pointer, ensure_ascii=True)
+        if value is None or isinstance(value, (dict, list, tuple)):
+            value = json.dumps(value)
+        elif isinstance(value, str) and invalid_xml.search(value):
+            value = json.dumps(value, ensure_ascii=True)
+            kind = "str (JSON escaped)"
+        elif type(value) is int and abs(value) >= 10**15:
+            value = str(value)  # Preserve integers beyond Excel's 15-digit precision.
+        if isinstance(value, str) and len(value) > 16000:
+            for part, start in enumerate(range(0, len(value), 16000), start=1):
+                values.append([pointer, kind, part, value[start:start + 16000]])
+        else:
+            values.append([pointer, kind, None, value])
+
+    missing = workbook.create_sheet("Obtain missing values")
+    missing.append(["Input or review check", "How to obtain or verify it"])
+    for key, guidance in facts["how_to_obtain_missing_values"].items():
+        missing.append([key.replace("_", " "), guidance])
+
+    style_workbook(workbook)
+    for worksheet in workbook.worksheets:
+        for row in worksheet.iter_rows(min_row=2):
+            for cell in row:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"
+    for sheet, columns in ((evidence, ("D", "E")), (missing, ("A", "B"))):
+        for column in columns:
+            for cell in sheet[column][1:]:
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+    publish_workbook(workbook, target, temp_prefix=".input_readiness_", temp_suffix=".xlsx.tmp")
+    return target
 
 
 class _SnapshotWorker:
@@ -478,7 +562,8 @@ def launch(parent=None,folder=None):
     values=page('Available values / provenance');missing=page('Obtain missing values');missing.insert('end','\n\n'.join(k.replace('_',' ')+'\n'+v for k,v in GUIDE.items()))
     import queue
     worker = _SnapshotWorker(_render_snapshot)
-    state = {"generation": 0, "facts": None, "closed": False}
+    excel_worker = _SnapshotWorker(write_inventory_workbook)
+    state = {"generation": 0, "facts": None, "closed": False, "saving_excel": False}
 
     def display_message(message):
         for widget in (guide, values):
@@ -489,6 +574,7 @@ def launch(parent=None,folder=None):
         state["generation"] += 1
         state["facts"] = None
         export_button.configure(state="disabled")
+        excel_button.configure(state="disabled")
         display_message("Refresh the selected export to inspect current evidence.")
 
     def refresh():
@@ -517,6 +603,20 @@ def launch(parent=None,folder=None):
                     guide.insert("end", summary)
                     state["facts"] = facts
                     export_button.configure(state="normal")
+                    if not state["saving_excel"]:
+                        excel_button.configure(state="normal")
+        try:
+            _, target, error = excel_worker.results.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            state["saving_excel"] = False
+            if state["facts"] is not None:
+                excel_button.configure(state="normal")
+            if error is None:
+                messagebox.showinfo("Excel workbook saved", str(target), parent=win)
+            else:
+                messagebox.showerror("Could not export workflow to Excel", error, parent=win)
         if not state["closed"]:
             win.after(100, poll_results)
 
@@ -531,15 +631,26 @@ def launch(parent=None,folder=None):
             except (OSError, ValueError, TypeError) as exc:
                 messagebox.showerror("Inventory export", str(exc), parent=win)
 
+    def export_excel():
+        facts = state["facts"]
+        if facts is not None and not state["saving_excel"]:
+            state["saving_excel"] = True
+            excel_button.configure(state="disabled")
+            excel_worker.submit(state["generation"], facts)
+
     def on_destroy(event):
         if event.widget is win and not state["closed"]:
             state["closed"] = True
             worker.close()
+            excel_worker.close()
 
     ttk.Button(bar, text="Refresh available data", command=refresh).pack(side="left")
     export_button = ttk.Button(bar, text="Export displayed inventory", command=export,
                                state="disabled")
     export_button.pack(side="left")
+    excel_button = ttk.Button(bar, text="Export all to Excel", command=export_excel,
+                              state="disabled")
+    excel_button.pack(side="left")
     path.trace_add("write", clear_display)
     win.bind("<Destroy>", on_destroy, add="+")
     refresh()

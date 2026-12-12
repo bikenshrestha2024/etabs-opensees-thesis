@@ -673,6 +673,7 @@ Date,Editor,Model,Title,Path
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user,Per-step solver cost profile,engineering/agent_edits/20261211_solver_cost_profile.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: FVD device display and consistency check in the OpenSees Studio viewport,engineering/agent_edits/20261211_studio_fvd_display_and_check.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: NLTHA workflow hub and interlinks,engineering/agent_edits/20261211_workflow_hub.md
+2026-12-12,OpenAI Codex,UNKNOWN,Locate a portable OpenSees Studio executable and export all Workflow 02 tabs to Excel,engineering/agent_edits/2026-12-12/portable-studio-workflow-02-excel.json
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: damped NLTHA minimum literature input register,engineering/agent_edits/20261212_damped_nltha_input_register.md
 2026-12-12,Claude,UNKNOWN,2026-12-12 Direct OpenSees gravity run and ETABS/OpenSees mode separation,engineering/agent_edits/20261212_direct_opensees_gravity.md
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),FVD nonlinear-alpha re-size (20261212),engineering/agent_edits/20261212_fvd_nonlinear_resize.md
