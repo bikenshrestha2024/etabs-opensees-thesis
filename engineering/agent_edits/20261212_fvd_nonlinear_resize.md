@@ -5,3 +5,5 @@ Evidence: research screen only. Storey-13 model data was assembled in memory fro
 Result: rated force 2000 kN is exceeded 7-12x at storey 13 for every alpha 0.3-1.0; capacity-limited Cd delivers 8-13 % of target damping. No lot signed, approved_for_nltha unchanged.
 
 Follow-up: n_parallel (dampers per diagonal) added to resize(); 4 per diagonal gives 32-53 % of target damping within 4 x 2000 kN, per-damper peak 3.8-6.2 MN still above rating. Periods from model eigenvalues (X 1.429 s, Y 2.006 s, storey-3 modal run proxy).
+
+Follow-up 2: n_parallel 8 and 12 run. 12 per diagonal fits the 2000 kN rating at alpha 0.3-0.5 (X and Y); 8 fits only Y at alpha 0.3-0.5. Screen only, stroke analytic, no sign-off.

@@ -16,5 +16,8 @@ Storey 3: peak force 20-34 MN per diagonal against 2 MN rated, 6-10 % of target 
 ## Four dampers per diagonal (n_parallel=4), storey 13, periods from model eigenvalues
 Dampers in parallel share the stroke; diagonal capacity is 4 x 2000 = 8000 kN. Peak force per damper is 5.3-6.2 MN (X) and 3.8-4.4 MN (Y), still 2-3 times the rating. Deliverable share of target damping: 32-38 % (X), 45-53 % (Y). Per-damper Cd at alpha 0.4: 3.96e3 (X), 4.76e3 (Y) kN s/m; K per damper about 4.3e4-4.7e4 kN/m. Four dampers are not enough to meet the target within the Ozkaya rating.
 
+## Eight and twelve dampers per diagonal (storey 13, same inputs)
+8 per diagonal: X peak 2.7-3.1 MN per damper (64-75 % of target, over rating); Y 1.9-2.2 MN (alpha 0.3 and 0.5 within rating, alpha 1.0 at 91 %). 12 per diagonal: X 1.8-2.1 MN, Y 1.3-1.5 MN; within the 2000 kN rating for alpha 0.3-0.5 in both directions and for Y at alpha 1.0 (X alpha 1.0 at 96 %). Per-damper Cd at 12 and alpha 0.5: 4.4e3 (X), 3.9e3 (Y) kN s/m; K 3.0e4 / 2.6e4 kN/m. Margin on the rating is only 7-35 %, with no allowance for temperature or fatigue.
+
 ## Required thesis engineering changes
 Replace the stroke by the native recorded diagonal deformation, then choose damper count and rated force from a vendor or literature capacity range.
