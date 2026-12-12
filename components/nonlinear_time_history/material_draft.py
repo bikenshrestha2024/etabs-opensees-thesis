@@ -87,7 +87,8 @@ def prepare(source, destination, basis='PEER_2015_12_SINGLE_SOURCE',
         if (source/name).is_file(): shutil.copy2(source/name,destination/name)
     (destination/'Research_Wall_Parameters.json').write_text(json.dumps(card,indent=2),encoding='utf-8')
     from components.nonlinear_time_history.wall_material_review import (
-        ESFI_CITATION, ESFI_DOI, PEER_AUTHOR, PEER_PUBLICATION, PEER_REPORT_URL, PEER_TITLE,
+        ESFI_CITATION, ESFI_DOI, PARENT_WALL_CITATION, PARENT_WALL_DOI,
+        PEER_AUTHOR, PEER_PUBLICATION, PEER_REPORT_URL, PEER_TITLE,
     )
     material_source = f'''"""Unapproved research wall material in kN–m–s.
 
@@ -101,6 +102,8 @@ requires project reinforcement and confinement evidence.
 
 [REF L007] {ESFI_CITATION}
 https://doi.org/{ESFI_DOI} (Section 2 and Fig. 2, PDF pp. 2–3, element formulation).
+[REF L047] {PARENT_WALL_CITATION}
+https://doi.org/{PARENT_WALL_DOI} (Section 4, p. 5, and Table 1, p. 7, parent element defaults).
 Research_Wall_Parameters.json contains the active values and their basis.
 """
 from pathlib import Path

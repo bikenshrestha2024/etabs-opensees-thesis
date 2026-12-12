@@ -19,6 +19,11 @@ ESFI_DOI = '10.1016/j.engstruct.2023.116700'
 ESFI_CITATION = ('Kristijan Kolozvari, Cristobal N. Lopez, and Leonardo M. Massone (2023). '
                  'Efficient three-dimensional shear-flexure interaction model for reinforced '
                  'concrete walls. Engineering Structures 294, 116700.')
+PARENT_WALL_DOI = '10.1016/j.jobe.2021.102946'
+PARENT_WALL_CITATION = ('Kristijan Kolozvari, Kamiar Kalbasi, Kutay Orakcal, and John W. Wallace (2021). '
+                       'Three-dimensional shear-flexure interaction model for analysis of non-planar '
+                       'reinforced concrete walls. Journal of Building Engineering 44, 102946.')
+ESFI_CONSTRUCTOR_URL = 'https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html'
 
 # Argument names used by the generated driver and references to canonical printed values.
 SOURCE_KEYS = {
@@ -105,6 +110,13 @@ def material_review(root, cards, run_cards=(), card_aliases=()):
                                     'Specimen web transfer' if ratio == printed.value else 'Review value against printed specimen',
                                     PEER_REPORT_URL, scope, model_sha))
         if is_run:
+            for name in ('CoR', 'ThickMod', 'Poisson'):
+                printed = get(f'element3d.{name}_default')
+                outputs.append((location, digest, 'E-SFI-MVLEM-3D', name, None,
+                                printed.printed_value, printed.printed_unit, None, 'Direct', None, '1',
+                                'Parent SFI-MVLEM-3D §4, p. 5, and Table 1, p. 7',
+                                'Documented constructor default; verify adoption in the selected build',
+                                ESFI_CONSTRUCTOR_URL, scope, model_sha))
             for region in card.get('wall_regions', ()):
                 reinforcement = region.get('reinforcement', {})
                 x = reinforcement.get('fsam_rouX_horizontal')
@@ -136,6 +148,9 @@ def material_review(root, cards, run_cards=(), card_aliases=()):
              'RW-A15-P10-S78 specimen inputs for SteelMPF, ConcreteCM and FSAM web transfer.', PEER_REPORT_URL),
             (ESFI_CITATION, 'Section 2 and Fig. 2, PDF pp. 2–3', '3D wall formulation. See run assignment JSON for the adopted options.',
              f'https://doi.org/{ESFI_DOI}'),
+            (PARENT_WALL_CITATION, 'Section 4, p. 5, and Table 1, p. 7',
+             'Parent element parameters. The out-of-plane Poisson ratio is distinct from the FSAM friction coefficient.',
+             f'https://doi.org/{PARENT_WALL_DOI}'),
             ('David Naish, Andy Fry, Ron Klemencic, and John W. Wallace (2013). Reinforced Concrete Coupling Beams—Part II: Modeling. ACI Structural Journal 110(6), 1067–1076.',
              'Table 1 and Figs. 5–10', 'Coupling-beam stiffness, anchorage and cyclic model benchmark. No input transferred.',
              'https://doi.org/10.14359/51686161'),
