@@ -214,7 +214,10 @@ PLACEHOLDER_MAX_LEN = 3
 
 
 def is_short_review_placeholder(value):
-    """Identify nonblank short form entries used as placeholders in a review."""
+    """Identify nonblank short form entries used as placeholders in a review.
+
+    [REF docs/NLTHA_READINESS_WORKFLOW.md (model-bound human review)]
+    """
     return isinstance(value, str) and 0 < len(value.strip()) <= PLACEHOLDER_MAX_LEN
 
 
