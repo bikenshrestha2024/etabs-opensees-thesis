@@ -61,6 +61,29 @@ def test_runner_text_reads_only_the_model_folder():
     assert "EDB" not in text and "etabs_table" not in text.lower()
 
 
+def test_runner_passes_requested_profile_to_generated_model(tmp_path, monkeypatch):
+    from components.gravity.runner_source import runner_source
+
+    model = tmp_path / "OpenSees_Complete_Gravity_Model.py"
+    result = tmp_path / "result.json"
+    runner = tmp_path / "run.py"
+    model.write_text(
+        "import os\nfrom pathlib import Path\n"
+        "profile = os.environ.setdefault('OPENSEES_GRAVITY_PROFILE', 'GRAVITY_1.0D_1.0L')\n"
+        "Path(__file__).with_suffix('.profile').write_text(profile)\n"
+        "raise RuntimeError('Stop before importing the solver')\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OPENSEES_GRAVITY_PROFILE", "GRAVITY_1.0D_1.0L")
+    runner.write_text(
+        runner_source(model, result, [1], 10.0, 5, profile="AS_CONFIGURED"),
+        encoding="utf-8",
+    )
+    subprocess.run([sys.executable, str(runner)], check=False, capture_output=True)
+    assert model.with_suffix(".profile").read_text() == "AS_CONFIGURED"
+    assert json.loads(result.read_text())["error"] == "Stop before importing the solver"
+
+
 @pytest.mark.parametrize("module", DIRECT_OPENSEES_MODULES)
 def test_every_registered_direct_module_loads_without_etabs_or_gui_modules(module):
     mods = _loaded_after(f"import {module}")

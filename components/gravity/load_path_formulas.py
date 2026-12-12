@@ -349,12 +349,12 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
                 for row in range(2,ws.max_row+1):ws.cell(row,cols['applied_kN'],f'={letter(cols["gravity_factor"])}{row}*{letter(cols["unfactored_kN"])}{row}')
     for title in ('Surface load formulas','Loaded node path','Member weight formulas','Vertical load path'):
         if title in wb:del wb[title]
-    ws=wb.create_sheet('Surface load formulas');ws.append(['Source area','Component','Pattern','Mesh cell','Area m2','Downward q kN per m2','Gravity factor','Mass factor','Q unfactored kN','Applied kN','Mass tonnes','Node share kN','Nodes','Origin','Physical thickness m','Unit weight kN per m3','Self-weight multiplier'])
+    ws=wb.create_sheet('Surface load formulas');ws.append(['Source area','Component','Pattern','Shell list index (1-based)','Area m2','Downward q kN per m2','Gravity factor','Mass factor','Q unfactored kN','Applied kN','Mass tonnes','Node share kN','Nodes','Origin','Physical thickness m','Unit weight kN per m3','Self-weight multiplier','OpenSees shell solver tag'])
     # Excel's hard row ceiling is 1,048,576 including the header. A 16x16
     # slab mesh can produce >1M per-node pressure paths; partition without
     # truncating the data or referring to nonexistent worksheet rows.
     from openpyxl.xml.constants import MAX_ROW
-    node_headers=['Source area','Pattern','Cell row','Node','X m','Y m','Z m','Applied nodal Fz kN downward','Connected beam solver tags','Connected wall solver tags','Role']
+    node_headers=['Source area','Pattern','Cell row','Node','X m','Y m','Z m','Applied nodal Fz kN downward','Connected beam solver tags','Connected wall solver tags','Direct incident roles','Connected column solver tags','Connected brace solver tags']
     links=wb.create_sheet('Loaded node path')
     links.append(node_headers)
     node_sheet_number=1
@@ -370,13 +370,17 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
             node_sheet_row=1
         links.append(record)
         node_sheet_row+=1
-    adjacency={};walls={}
+    incidence={role: {} for role in ('BEAM', 'SHEAR WALL', 'COLUMN', 'BRACE')}
     for tag,e in enumerate(data.get('frames',[]),100001):
-        if e['category']=='BEAM':
-            for n in e['nodes']:adjacency.setdefault(int(n),[]).append(tag)
-    for tag,e in enumerate(data.get('shells',[]),100001+len(data.get('frames',[]))):
+        if e['category'] in ('BEAM', 'COLUMN', 'BRACE'):
+            for node in e['nodes']:
+                incidence[e['category']].setdefault(int(node), []).append(tag)
+    shell_start = 100001 + len(data.get('frames', []))
+    for tag,e in enumerate(data.get('shells',[]),shell_start):
         if e['category']=='SHEAR WALL':
-            for n in e['nodes']:walls.setdefault(int(n),[]).append(tag)
+            for node in e['nodes']:
+                incidence['SHEAR WALL'].setdefault(int(node), []).append(tag)
+    roles=('beam', 'wall', 'column', 'brace')
     pressure={}
     for item in audit.get('applied_area_loads',[]):pressure.setdefault(str(item['object']),[]).append(item)
     multipliers={r['pattern']:float(r['multiplier']) for r in audit.get('etabs_load_pattern_self_weight_multipliers',[]) if r.get('multiplier') is not None}
@@ -394,21 +398,20 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
         for pattern,mult in multipliers.items():
             if mult:entries.append((pattern,'self_weight_floor',cell['properties']['thickness']*cell['properties']['weight']*mult,'physical thickness * source unit weight * ETABS self-weight multiplier'))
         for pattern,component,q,origin in entries:
-            surface_row+=1;row=surface_row;own=component=='self_weight_floor';ws.append([cell['object'],component,pattern,index,cell['area'],f'=O{row}*P{row}*Q{row}' if own else q,1.0,cfg['mass_factors'].get(pattern,0),f'=E{row}*F{row}',f'=I{row}*G{row}',f'=I{row}*H{row}/{GRAVITY_M_S2!r}',f'=J{row}/4',','.join(map(str,cell['nodes'])),origin,cell['properties']['thickness'] if own else None,cell['properties']['weight'] if own else None,multipliers.get(pattern) if own else None])
+            surface_row+=1;row=surface_row;own=component=='self_weight_floor';ws.append([cell['object'],component,pattern,index,cell['area'],f'=O{row}*P{row}*Q{row}' if own else q,1.0,cfg['mass_factors'].get(pattern,0),f'=E{row}*F{row}',f'=I{row}*G{row}',f'=I{row}*H{row}/{GRAVITY_M_S2!r}',f'=J{row}/4',','.join(map(str,cell['nodes'])),origin,cell['properties']['thickness'] if own else None,cell['properties']['weight'] if own else None,multipliers.get(pattern) if own else None,shell_start+index-1])
             for node in cell['nodes']:
                 key = (type(node), node)
                 metadata = node_path_cache.get(key)
                 if metadata is None:
                     xyz = data['nodes'].get(int(node), data['nodes'].get(str(node)))
-                    beams = adjacency.get(int(node), [])
-                    wall = walls.get(int(node), [])
-                    metadata = (tuple(xyz), ','.join(map(str, beams)),
-                                ','.join(map(str, wall)),
-                                'beam joint' if beams else 'wall joint' if wall else 'slab interior / other joint')
+                    beam, wall, column, brace = (','.join(map(str, tags.get(int(node), ())))
+                                                  for tags in incidence.values())
+                    role = ' + '.join(role for role, tags in zip(roles, (beam, wall, column, brace)) if tags)
+                    metadata = (tuple(xyz), beam, wall, role or 'slab-only joint', column, brace)
                     node_path_cache[key] = metadata
-                xyz, beam_text, wall_text, role = metadata
+                xyz, beam, wall, role, column, brace = metadata
                 append_node_path([cell['object'], pattern, row, node, *xyz,
-                                  f"='Surface load formulas'!L{row}", beam_text, wall_text, role])
+                                  f"='Surface load formulas'!L{row}", beam, wall, role, column, brace])
     # Independent workbook ledger for full node-path coverage, including all
     # overflow sheets. Never describe an incomplete mesh model as verified.
     sheet_index=wb.create_sheet('Loaded node path index')
@@ -460,7 +463,7 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
         'rigidDiaphragm(3) constrains UX, UY and RZ. It does not constrain UZ or carry vertical pressure.',
         'A uniform four-node parallelogram shell has Q=q*A and a Q/4 vertical equivalent load at each mesh node. This is a finite-element load vector, not tributary beam UDL.',
         'No second q*tributary-width beam load is added: that would double-count the same area pressure.',
-        'Loaded node path lists the actual connected beam and wall solver tags. Interior shell nodes transfer through shell stiffness.',
+        'Loaded node path lists directly connected beam, wall, column and brace solver tags. Interior shell nodes transfer through shell stiffness.',
         'A corner-only panel at column joints cannot resolve beam-span bending. V141 adds floor subdivisions (default 4 per source-panel direction) and splits connected beams at shared mesh nodes.',
         'Refinement is a numerical choice, not an NBC-prescribed mesh. Compare 4/8/16 subdivisions using separately assembled/solved models; check beam moments, slab deflection and reactions before design use.',
         'Gravity_Beam_End_Actions_ULS_V141.csv / SLS equivalent are written by complete-model preload. Gravity GUI action tabs also show local shears and bending moments. Beam end actions and shell forces are solver outputs; they cannot be replaced by q*A arithmetic or treated as a unique tributary UDL. Use gravity action reports for actual response.',
