@@ -36,6 +36,12 @@ import os
 import re
 import subprocess
 
+def env_value_for_choice_local(choice):
+    from components.model.lintel_beam_hinge import env_value_for_choice
+    return env_value_for_choice(choice)
+
+
+LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
 LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 import sys
 import threading
@@ -549,6 +555,10 @@ def _run_analysis(config):
             os.environ['OPENSEES_SEISMIC_MASS_POLICY']=mass_policy
             from components.model.lintel_beam_hinge import env_value_for_choice
             os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
+            from components.model.lintel_beam_hinge import demand_json_for_choice
+            _lintel_demand=demand_json_for_choice(config.get('lintel_demand_source'),model.parent)
+            if _lintel_demand: os.environ['OPENSEES_LINTEL_DEMAND_JSON']=_lintel_demand
+            else: os.environ.pop('OPENSEES_LINTEL_DEMAND_JSON',None)
             from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
             os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
             os.environ['OPENSEES_LIMIT_STATE']=config['limit_state']
@@ -1052,6 +1062,8 @@ class NonlinearTimeHistoryGUI:
         self.support_case=tk.StringVar(value="PHYSICAL_32")
         self.seismic_mass_policy=tk.StringVar(value="SOURCE_DISTRIBUTED")
         self.lintel_model=tk.StringVar(value=LINTEL_MODEL_CHOICES[0])
+        self.lintel_demand=tk.StringVar(value=LINTEL_DEMAND_CHOICES[0])
+        self.lintel_spectrum=tk.StringVar(value="")
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
         self.damping_model=tk.StringVar(value="Rayleigh committed")
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
@@ -1100,6 +1112,23 @@ class NonlinearTimeHistoryGUI:
         except Exception as exc:
             text='Preview failed: '+str(exc)
         messagebox.showinfo("Lintel coupling-beam conversion",text,parent=self.win)
+
+    def _analyze_lintel_demand(self):
+        """Run the OpenSees elastic modal analysis of the converted model in a subprocess and write Lintel_Vu_OpenSees_Elastic.json next to the model."""
+        import threading
+        spectrum=self.lintel_spectrum.get().strip()
+        model_dir=Path(self.model.get().strip()).resolve().parent
+        basis=env_value_for_choice_local(self.lintel_model.get()) or "TBI"
+        if not spectrum or not Path(spectrum).is_file():
+            messagebox.showwarning("Lintel Vu analysis","Choose the spectrum inputs JSON first (soil, Z, I, rmu, omegau, omegas, limit_state).",parent=self.win);return
+        out=model_dir/"Lintel_Vu_OpenSees_Elastic.json"
+        cmd=[sys.executable,"-m","components.model.lintel_demand_opensees","--folder",str(model_dir),"--spectrum",spectrum,"--basis",basis,"--out",str(out)]
+        def work():
+            proc=subprocess.run(cmd,cwd=str(Path(__file__).resolve().parents[2]),capture_output=True,text=True,encoding="utf-8",errors="replace")
+            tail=(proc.stdout+proc.stderr)[-1500:]
+            self.win.after(0,lambda:messagebox.showinfo("Lintel Vu analysis",("Written: "+str(out)+"\n\n" if proc.returncode==0 else "FAILED\n\n")+tail,parent=self.win))
+        messagebox.showinfo("Lintel Vu analysis","Started in the background (elastic build, eigen and modal solves take minutes). A message appears when it finishes.\nThen select 'Vu: OpenSees elastic analysis' and run.",parent=self.win)
+        threading.Thread(target=work,daemon=True).start()
 
     def _queue_period_refresh(self):
         if self._period_refresh_queued:
@@ -1189,6 +1218,11 @@ class NonlinearTimeHistoryGUI:
         ttk.Label(lintel_row,text="Lintel model").pack(side="left")
         ttk.Combobox(lintel_row,textvariable=self.lintel_model,values=LINTEL_MODEL_CHOICES,state="readonly",width=46).pack(side="left",padx=5)
         ttk.Button(lintel_row,text="Convert lintel shells to coupling beams: preview",command=self._preview_lintel_conversion).pack(side="left")
+        demand_row=ttk.Frame(inputs);demand_row.pack(fill="x",pady=2)
+        ttk.Combobox(demand_row,textvariable=self.lintel_demand,values=LINTEL_DEMAND_CHOICES,state="readonly",width=52).pack(side="left")
+        ttk.Entry(demand_row,textvariable=self.lintel_spectrum,width=34).pack(side="left",padx=5)
+        ttk.Button(demand_row,text="Spectrum JSON...",command=lambda:self.lintel_spectrum.set(filedialog.askopenfilename(parent=self.win,title="Spectrum inputs JSON (soil, Z, I, rmu, omegau, omegas, limit_state)") or self.lintel_spectrum.get())).pack(side="left")
+        ttk.Button(demand_row,text="Analyze lintel Vu in OpenSees",command=self._analyze_lintel_demand).pack(side="left",padx=5)
         ttk.Label(inputs,text="Default keeps the ETABS lintel shell panels. The coupling-beam option removes them and builds a Timoshenko beam with a mid-span shear hinge (Vu from the ETABS spandrel envelope) rigidly linked to the same pier nodes. Candidate only: not engineering acceptance.",wraplength=980).pack(anchor="w")
         ttk.Label(inputs,text="32 physical foundations primary; 76/97 diagnostic restraints. Floor-lumped mass changes dynamics and requires independent ETABS validation.",
                   wraplength=980).pack(anchor="w")
@@ -1325,6 +1359,7 @@ class NonlinearTimeHistoryGUI:
                 "motion_manifest": self.manifest.get().strip(),
                 "support_case": self.support_case.get(), "seismic_mass_policy": self.seismic_mass_policy.get(),
                 "lintel_model": self.lintel_model.get(),
+                "lintel_demand_source": self.lintel_demand.get(),
                 "story_nodes_csv": self.stories.get().strip(),
                 "model_script": self.model.get().strip(),
                 "torsion_sensitive": True,

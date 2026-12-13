@@ -1759,12 +1759,13 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
     from components.model.lintel_beam_hinge import lintel_beam_hinge_basis,lintel_beam_hinge_plan,build_lintel_beam_hinges
-    beam_hinge_basis=lintel_beam_hinge_basis() if mode=='nonlinear' else ''
+    beam_hinge_basis=lintel_beam_hinge_basis()
     beam_hinge_plan={}
     if beam_hinge_basis:
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
-        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis)
-        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status='ETABS_VU_HINGE_CANDIDATE_NOT_ACCEPTANCE',spandrel_bay_map='USER_CONFIRMED')),flush=True)
+        # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
+        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'))
+        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map='USER_CONFIRMED')),flush=True)
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']

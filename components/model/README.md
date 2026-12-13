@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner:** `components/model/` · **Current Python modules:** 29 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/model/` · **Current Python modules:** 30 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -33,6 +33,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [joint_volume_ownership.py](joint_volume_ownership.py)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
 - [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
+- [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.
 - [load_accounting.py](load_accounting.py)
 - [load_and_diaphragm_audit.py](load_and_diaphragm_audit.py)
 - [load_case_purpose.py](load_case_purpose.py)

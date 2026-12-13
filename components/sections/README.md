@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 57 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 58 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -18,6 +18,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [definitions.py](definitions.py)
 - [devices.py](devices.py)
 - [lintel_diagonal_design.py](lintel_diagonal_design.py)
+- [lintel_diagonal_geometry.py](lintel_diagonal_geometry.py)
 - [library_excel.py](library_excel.py)
 - [mander_confinement.py](mander_confinement.py)
 - [coupling_beam_hinge.py](coupling_beam_hinge.py)

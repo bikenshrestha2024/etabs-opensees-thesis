@@ -61,18 +61,24 @@ def spandrel_bay_map():
     return json.loads(raw) if raw else dict(DEFAULT_SPANDREL_BAY)
 
 
-def lintel_beam_hinge_plan(data, basis):
+def lintel_beam_hinge_plan(data, basis, with_demand=True):
     """{wall object id: record} with geometry from the model shells and the hinge backbone from the ETABS Vu.
 
     Nothing is invented: Vu is read from the demand JSON, fy and alpha are inputs (Fe500, 33 deg unless overridden), and the
     per-lintel assignment through the spandrel-to-bay map is labelled ASSUMED in every record.
     """
     from components.sections.lintel_diagonal_design import hinge_for_demand
+    from components.sections import coupling_beam_hinge as H0
     objects = json.loads(_find(Path("engineering/model_candidates/lintel_wall_objects.json"), "OPENSEES_LINTEL_OBJECTS_JSON").read_text(encoding="utf-8"))["objects"]
-    demand = json.loads(_find(Path("engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json"), "OPENSEES_LINTEL_DEMAND_JSON").read_text(encoding="utf-8"))
-    geo = demand["geometry"]
+    if with_demand:
+        demand = json.loads(_find(Path("engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json"), "OPENSEES_LINTEL_DEMAND_JSON").read_text(encoding="utf-8"))
+        geo = demand["geometry"]
+        vu = {(r["story"], r["spandrel"]): r["vu_kN"] for r in demand["lintels"] if "object" not in r}
+        vu_obj = {str(r["object"]): r["vu_kN"] for r in demand["lintels"] if "object" in r}
+        demand_source = demand.get("source", "ETABS spandrel envelope" if not vu_obj else "OpenSees elastic analysis")
+    else:
+        geo, vu, vu_obj, demand_source = {"fck_mpa": 0.0}, {}, {}, "NONE_ELASTIC_STAGE_NO_HINGE"
     bay_to_spandrel = {bay: sp for sp, bay in spandrel_bay_map().items()}
-    vu = {(r["story"], r["spandrel"]): r["vu_kN"] for r in demand["lintels"]}
     fy = float(os.environ.get("OPENSEES_LINTEL_FY_MPA", FY_MPA_DEFAULT))
     alpha = float(os.environ.get("OPENSEES_LINTEL_ALPHA_DEG", ALPHA_DEG_DEFAULT))
     by_id = {str(o["id"]): o for o in objects}
@@ -99,22 +105,26 @@ def lintel_beam_hinge_plan(data, basis):
         def pick(group, z):
             return next(n for n in group if abs(coord[n][2] - z) < 1e-6)
         sp = bay_to_spandrel.get(obj["bay"])
-        v = vu.get((obj["story"], sp))
-        if v is None:
+        v = vu_obj.get(oid) if vu_obj else vu.get((obj["story"], sp))
+        if with_demand and v is None:
             raise ValueError(f"no ETABS Vu for lintel {oid} ({obj['story']}, bay {obj['bay']}, spandrel {sp})")
         prop = shells[oid][0]["properties"]
-        key = (round(v, 3), round(prop["E"]), round(prop["nu"], 6), round(prop["thickness"], 6), round(smax - smin, 6), round(zt - zb, 6))
-        if key not in cache:
+        key = (round(v or 0.0, 3), round(prop["E"]), round(prop["nu"], 6), round(prop["thickness"], 6), round(smax - smin, 6), round(zt - zb, 6))
+        if not with_demand:
+            h = None
+        elif key not in cache:
             cache[key] = hinge_for_demand(vu_kN=v, fck_mpa=geo["fck_mpa"], fy_mpa=fy, alpha_deg=alpha, ln_m=smax - smin, depth_m=zt - zb,
                                           tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], basis=basis)
-        h = cache[key]
+        if with_demand:
+            h = cache[key]
         plan[oid] = dict(
             object=oid, story=obj["story"], bay=obj["bay"], spandrel=sp, spandrel_bay_map="USER_CONFIRMED", axis=ax,
             left_bottom=pick(ends["L"], zb), left_top=pick(ends["L"], zt), right_bottom=pick(ends["R"], zb), right_top=pick(ends["R"], zt),
             mid_bottom=pick(shared, zb), mid_top=pick(shared, zt), s_left=smin, s_right=smax, z_bottom=zb, z_top=zt,
             ln_m=smax - smin, depth_m=zt - zb, tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], vu_kN=v,
-            vn_kN=h["design"]["vn_nominal_kN"], backbone=h["backbone"], k_beam_kN_per_m=h["k_beam_kN_per_m"], basis=basis, fy_mpa=fy, alpha_deg=alpha,
-            status="ETABS_VU_HINGE_CANDIDATE_NOT_ACCEPTANCE")
+            vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
+            k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
+            status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
     return plan
 
 
@@ -160,14 +170,18 @@ def build_lintel_beam_hinges(ops, data, plan):
             elem += 1; tags.append(elem)
             ops.element("ElasticTimoshenkoBeam", elem, a, b, e, g, area, 1.0e-3 * area, iy, iz, 5.0 / 6.0 * area, av, hz(ax))
             labels[elem] = dict(source_object=oid, category="LINTEL_BEAM", property="ElasticTimoshenkoBeam", nodes=[a, b], lintel_beam_hinge=True)
-        bb = r["backbone"]; (s1, f1), (s2, f2), (s3, f3) = bb["points"]
-        mkey = tuple(round(x, 9) for x in (s1, f1, s2, f2, s3, f3))
+        bb = r["backbone"]
+        if bb is None:      # elastic stage: no yielding, rigid mid-span shear spring; beam stiffness is the literature effective value
+            mkey = None; mats[mkey] = k_rigid
+        else:
+            (s1, f1), (s2, f2), (s3, f3) = bb["points"]
+            mkey = tuple(round(x, 9) for x in (s1, f1, s2, f2, s3, f3))
         if mkey not in mats:
             mats[mkey] = mat; mat += 1
             ops.uniaxialMaterial("Hysteretic", mats[mkey], f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, 1.0, 1.0, 0.0, 0.0, 0.0)
         elem += 1; tags.append(elem)
         ops.element("zeroLength", elem, m1, m2, "-mat", mats[mkey], k_rigid, k_rigid, k_rigid, k_rigid, k_rigid, "-dir", 3, 1, 2, 4, 5, 6)
-        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"])
+        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"])
         for beam_node, pier_nodes in ((nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                                       (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))):
             for pn in pier_nodes:
@@ -204,3 +218,13 @@ def preview_text(choice, model_script=""):
     return (f"{len(plan)} lintels: 200 shell panels removed, replaced by {len(plan)} coupling beams (2 Timoshenko halves, 1 mid-span shear hinge, "
             f"6 rigid links each) tied to the same pier and floor nodes.\nStiffness basis {basis}; Vu {min(vu):.0f} to {max(vu):.0f} kN from the ETABS spandrel envelope; "
             f"Vn = Vu/0.87, fy {next(iter(plan.values()))['fy_mpa']:.0f} MPa.\nSpandrel-to-bay map S1-S4 = W21, W22, W37, W42 (user-confirmed). Candidate only, not acceptance.")
+
+
+def demand_json_for_choice(choice, model_dir):
+    """GUI demand choice -> path of the OpenSees-derived Vu JSON ('' keeps the ETABS envelope); the file must exist."""
+    if "OPENSEES" not in str(choice or "").upper():
+        return ""
+    path = Path(model_dir) / "Lintel_Vu_OpenSees_Elastic.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} not found: press 'Analyze lintel Vu in OpenSees' first, or choose the ETABS envelope")
+    return str(path)
