@@ -18,12 +18,40 @@ def test_all_distributed_workbooks_are_catalogued_under_excel():
     from tools.audit_excel_catalog import audit_catalog
 
     entries=json.loads((ROOT/'excel/WORKBOOK_CATALOG.json').read_text())['workbooks']
-    assert len(entries)==68
+    assert len(entries)==69
     actual=set(subprocess.check_output(['git','ls-files','*.xlsx','*.xlsm','*.xls','*.xlsb'],cwd=ROOT,text=True).splitlines())
     assert actual=={e['path'] for e in entries}
     report = audit_catalog(ROOT)
     assert report['issues'] == []
     assert report['summary']['verified_payloads'] + report['summary']['lfs_pointer_only'] == len(entries)
+
+
+def test_damper_screen_is_separate_from_project_demands_and_private_tags():
+    """[REF excel/verification/damper_design/README.md] Check cached examples and public inputs."""
+    import math
+    from openpyxl import load_workbook
+
+    path = ROOT / "excel/verification/damper_design/Taylor_FVD_Design.xlsx"
+    book = load_workbook(path, data_only=True, read_only=True)
+    try:
+        for sheet in book:
+            assert not any(cell.data_type == "e" for row in sheet for cell in row)
+        assert [book["Review"][f"B{r}"].value for r in range(6, 11)] == [8, 12, 8, 12, 40]
+        assert all(cell.value is None for row in book["Locations"]["G5:H44"] for cell in row)
+        sizing = book["Sizing"]
+        assert all(cell.value is None for row in sizing["C6:F17"] for cell in row)
+        assert sizing["G22"].value == 2378
+        assert sizing["G29"].value == 17170
+        assert sizing["G26"].value == pytest.approx(2378 * 1.15 * 0.30**0.4)
+        assert sizing["G35"].value == pytest.approx(94 / 125)
+        kd = 3000 * 4.4482216152605 / 0.0254
+        assert sizing["G38"].value == pytest.approx(1 / (1 / kd + 1 / 360000))
+        assert book["Walls"]["D36"].value == "REVISE steel"
+        assert book["Walls"]["D40"].value == 800
+        assert book["Coupling"]["D22"].value == pytest.approx(
+            650000 / (1.74 * 500 * math.sin(math.radians(35))))
+    finally:
+        book.close()
 
 
 def test_excel_index_and_approved_sources_agree_with_catalog():
