@@ -28,3 +28,7 @@ Three standalone tests run locally with NumPy/SciPy/pytest (3 passed, 1.36 s): i
 ## Follow-up numerical checks (2026-12-13)
 
 Synthetic six-coordinate reference reduced to four Ritz vectors: maximum history error divided by the corresponding full-order maximum magnitude was 0.06118% for displacement, 0.00226% for damper force, 0.00318% for stroke and 0.000994% for cumulative dashpot dissipation. Four local tests passed (2.91 s); these deliberately benign synthetic results do not establish project mode-count or speed claims. Added two native OpenSeesPy SDOF comparisons using the existing FVD wrapper and Maxwell constitutive owner, alpha=1 and 0.3, with a synthetic load; native tests not executed locally because the package is absent. Existing headless CI includes OpenSeesPy. Check actual CI evidence before crediting native verification.
+
+## Native SDOF CI evidence
+
+Head 1e055dbf38ab2ef5ff98201b13982f215acd8a22: GitHub Actions headless pytest job 151012447394 completed with 5331 passed, 16 skipped, 4 failures and 3097 subtests passed. Both native linear and nonlinear Maxwell SDOF comparison tests were executed and were neither failed nor skipped. The four failures were Elsevier derived lists, code map, NLTHA register coverage and function-level citation tags. This evidence is limited to the synthetic SDOF reference and is not building validation. No project parameter or gate is promoted.

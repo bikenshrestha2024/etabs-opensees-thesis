@@ -5,7 +5,7 @@
 Use consistent units kN, m, s (including fractional-power Cd); no project defaults.
 """
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve, eigh
+from scipy.linalg import cho_factor, cho_solve
 from scipy.integrate import solve_ivp
 
 
@@ -24,6 +24,7 @@ def ritz_basis(mass, stiffness, seeds, count):
     """Mass-orthonormal block Ritz basis, seeded by actual load and device forces.
     Requires SPD matrices after independently verified constraint/massless-DOF treatment.
     Rejects rank deficiency instead of silently returning fewer vectors.
+    [REF L197 Table 1]
     """
     n = len(mass)
     M, K = _matrix(mass, n, 'mass'), _matrix(stiffness, n, 'stiffness')
@@ -62,6 +63,7 @@ def solve_reduced_fvd(mass, stiffness, inherent_damping, device_map, loads, time
     perturbation and force assumed. No geometric or material host evolution.
     force_rate(f, v, c, a, k) is the existing scalar Maxwell constitutive function.
     No automatic static condensation, preprocessing, ETABS recovery or acceptance.
+    [REF L092 Eq. 10; L197 Eqs. 1-3; L199 Sec. 2]
     """
     n = len(mass)
     M = _matrix(mass, n, 'mass')

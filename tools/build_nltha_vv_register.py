@@ -45,6 +45,7 @@ SE = "components/sections/"
 
 # modules in components/nonlinear_time_history that no step claims, with the reason
 UNMAPPED = {
+    "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
 }
