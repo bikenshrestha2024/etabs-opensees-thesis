@@ -1,0 +1,80 @@
+"""Lintel (spandrel) shear envelope from an ETABS 'Spandrel Forces' export, checked against the diagonal-reinforcement trigger.
+
+[REF NBC105-2025 Annex A 5.5.2(a) p.78; IS 13920:2016 Cl. 10.5.2(a) (L078)]
+[REF docs/source/tools/lintel_shear_demand_from_etabs.py.md]
+Reads the ETABS table (Story, Spandrel, Output Case, Case Type, Location, V2) with openpyxl, keeps the load combinations, takes the largest |V2| over both
+ends and all combinations for each spandrel and storey, then reports tau_ve, the trigger, the nominal strength Vn = Vu/0.87 for the hinge and the diagonal
+area product Asd*sin(alpha) = Vu/(1.74 fy). The workbook itself is never copied or committed; only the derived envelope is written.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from components.sections import lintel_diagonal_design as L  # noqa: E402
+
+
+def read_envelope(xlsx_path):
+    import openpyxl
+    ws = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)["Spandrel Forces"]
+    rows = list(ws.iter_rows(values_only=True))
+    head = [str(c) for c in rows[1]]
+    ix = {h: head.index(h) for h in ("Story", "Spandrel", "Output Case", "Case Type", "Location", "V2")}
+    env = defaultdict(lambda: [0.0, None])
+    n = 0
+    for r in rows[3:]:
+        if not r[0] or r[ix["Case Type"]] != "Combination":
+            continue
+        n += 1
+        v = abs(float(r[ix["V2"]]))
+        k = (r[ix["Story"]], r[ix["Spandrel"]])
+        if v > env[k][0]:
+            env[k] = [v, r[ix["Output Case"]]]
+    return env, n
+
+
+def build(env, *, fck_mpa, ln_m, depth_m, tw_m, fy_grades=(415.0, 500.0)):
+    trig_v, trig_tau = L.trigger_shear_kN(fck_mpa=fck_mpa, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m)
+    out = []
+    for (story, sp), (vu, case) in sorted(env.items(), key=lambda kv: (int("".join(c for c in kv[0][0] if c.isdigit()) or 0), kv[0][1])):
+        d = L.diagonal_design(vu_kN=vu, fck_mpa=fck_mpa, fy_mpa=fy_grades[0], alpha_deg=45.0, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m) if vu > 0 else None
+        row = dict(story=story, spandrel=sp, vu_kN=round(vu, 1), governing_combination=case, tau_ve_mpa=round(vu / 1000.0 / (tw_m * depth_m), 3),
+                   diagonals_required=bool(d and d["diagonals_required"]), vn_nominal_kN=round(vu / L.PARTIAL_FACTOR, 1))
+        for fy in fy_grades:
+            row[f"asd_sin_alpha_mm2_fy{int(fy)}"] = round(vu * 1000.0 / (L.ASD_COEFF * fy), 0)
+        out.append(row)
+    return dict(trigger_tau_mpa=round(trig_tau, 3), trigger_shear_kN=round(trig_v, 1), geometry=dict(ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, fck_mpa=fck_mpa),
+                n=len(out), n_above_trigger=sum(r["diagonals_required"] for r in out), lintels=out,
+                status="ETABS_COMBINATION_ENVELOPE_AS_EXPORTED_NOT_A_DESIGN_ALPHA_AND_BAR_LAYOUT_NOT_INCLUDED")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    p.add_argument("spandrel_xlsx", type=Path)
+    p.add_argument("--out-json", type=Path, required=True)
+    p.add_argument("--out-csv", type=Path)
+    p.add_argument("--fck", type=float, default=55.8)
+    p.add_argument("--ln", type=float, default=2.0)
+    p.add_argument("--depth", type=float, default=1.5)
+    p.add_argument("--tw", type=float, default=0.6)
+    a = p.parse_args(argv)
+    env, n = read_envelope(a.spandrel_xlsx)
+    res = build(env, fck_mpa=a.fck, ln_m=a.ln, depth_m=a.depth, tw_m=a.tw)
+    res["source_rows_combination"] = n
+    a.out_json.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    if a.out_csv:
+        with a.out_csv.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(res["lintels"][0]))
+            w.writeheader(); w.writerows(res["lintels"])
+    print(f"{res['n_above_trigger']} of {res['n']} above the {res['trigger_shear_kN']} kN trigger")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
