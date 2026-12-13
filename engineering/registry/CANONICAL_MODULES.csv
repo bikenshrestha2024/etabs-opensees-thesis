@@ -102,3 +102,4 @@ taylor_case,components/nonlinear_time_history/taylor_case.py,NEW_WITH_JUSTIFICAT
 taylor_design,components/ui/taylor_design.py,NEW_WITH_JUSTIFICATION,Shared desktop design inspector and case staging dialog,PROJECT_VERIFICATION_PENDING
 etabs_wall_combinations,components/validation/etabs_wall_combinations.py,NEW_WITH_JUSTIFICATION,Shared signed component and repeated envelope checks for ETABS pier and spandrel exports,ETABS_RERUN_PENDING
 etabs_pdelta_correction,tools/correct_etabs_pdelta.py,NEW_WITH_JUSTIFICATION,Isolated EDB correction and gated ETABS rerun for signed P-Delta combination checks,NATIVE_RERUN_PENDING
+reduced_fvd_reference,components/nonlinear_time_history/reduced_fvd_reference.py,NEW_WITH_JUSTIFICATION,Coupled full-matrix Ritz Maxwell reference distinct from planar outrigger_rom,RESEARCH_ONLY_NATIVE_BUILDING_UNVERIFIED

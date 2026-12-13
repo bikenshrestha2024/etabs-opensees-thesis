@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 40 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 41 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -40,6 +40,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [coupling_beam_probe.py](coupling_beam_probe.py)
 - [outrigger_rom.py](outrigger_rom.py)
 - [paper_specimen_sources.py](paper_specimen_sources.py)
+- [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
 - [research_building_materials.py](research_building_materials.py)
 - [runner_and_gui.py](runner_and_gui.py)
 - [seismomatch_audit.py](seismomatch_audit.py)

@@ -28,6 +28,7 @@ L053,INDEXED,Toward Earthquake-Resistant Design of Concentrically Braced Steel-F
 L054,INDEXED,Loading protocols for qualification testing of BRBs considering global performance requirements,device_recording,2
 L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1,source_purity,1
 L074,INDEXED,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates,source_purity,1
+L092,INDEXED,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading,reduced_fvd_reference,1
 L094,INDEXED,Shear-flexure-interaction models for planar and flanged reinforced concrete walls,source_purity,2
 L105,INDEXED,NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision),nbc105_2025_audit,1
 L112,INDEXED,Reinforced Concrete Coupling Beams—Part II: Modeling,coupling_beam_probe,1
@@ -35,6 +36,8 @@ L116,INDEXED,Dynamic characteristics of a novel damped outrigger system,outrigge
 L158,INDEXED,Multi-level performance-based design optimisation of steel frames with nonlinear viscous dampers,device_recording,1
 L158,INDEXED,Multi-level performance-based design optimisation of steel frames with nonlinear viscous dampers,outrigger_rom,2
 L189,INDEXED,Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams,coupling_beam_probe,3
+L197,INDEXED,A new method of dynamic analysis for linear and nonlinear systems,reduced_fvd_reference,1
+L199,INDEXED,Real-valued modal response history analysis for asymmetric-plan buildings with nonlinear viscous dampers,reduced_fvd_reference,1
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),building_exploratory,2
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),damping_regions,3
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),runner_and_gui,3
