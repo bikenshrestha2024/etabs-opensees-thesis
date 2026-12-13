@@ -2,7 +2,7 @@
 
 The native ETABS workflow explicitly separates:
   nonlinear initial PDelta (1.2D + .5IL +/-1.5 EQ)
-  linear lateral EQ (=1.0) using stiffness from that initial case,
+  linear lateral EQ (signed unit factor) using stiffness from that initial case,
   initial loads NOT included in the dependent response.
 The unamplified response and code design-amplified response are different.
 The initial checks are COMPULSORY for this adopted thesis workflow, not optional diagnostics; native ETABS case evidence is still required. This contract compares dependent linear-static EQ response with initial-case tangent stiffness and initial actions excluded; it is NOT evidence of a full nonlinear transient initial-state transfer. NBC §§8.1.1.2–8.1.1.3/9.3.1.2–9.3.1.3 govern TH gravity/P-Delta. [REF REVIEW_MAIN/00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md]
@@ -14,8 +14,10 @@ DEAD=("Self Weight","Floor Finish","Partition","Wall")
 INITIAL_POSITIVE={**{p:1.2 for p in DEAD},"Live":0.5}
 POSITIVE_EARTHQUAKE=1.5
 CASE_LABELS={
- "X":{"initial_positive":"EQX+ P Delta Initial","dependent_positive":"EQX+ P-Delta","plain":"EQX"},
- "Y":{"initial_positive":"EQY+ P Delta Initial","dependent_positive":"EQY+ P-Delta","plain":"EQY"},
+ "X":{"initial_positive":"EQX+ P Delta Initial","dependent_positive":"EQX+ P-Delta",
+      "initial_negative":"EQX- P Delta Initial","dependent_negative":"EQX- P Delta","plain":"EQX"},
+ "Y":{"initial_positive":"EQY+ P Delta Initial","dependent_positive":"EQY+ P-Delta",
+      "initial_negative":"EQY- P Delta Initial","dependent_negative":"EQY- P Delta","plain":"EQY"},
 }
 
 def initial_pattern_factors(axis, sign=1):
@@ -34,7 +36,7 @@ def check_etabs_case_contract(case, *, axis, role, initial_case=None):
     [REF docs/source/components/validation/eq_pdelta_case_contract.py.md]
     """
     axis=str(axis).upper()
-    if axis not in CASE_LABELS or role not in ("initial_positive","initial_negative","dependent_positive","plain"):
+    if axis not in CASE_LABELS or role not in CASE_LABELS[axis]:
         raise ValueError("Invalid direction/role")
     issues=[]
     if not isinstance(case,dict): return ["NATIVE_CASE_DEFINITION_NOT_EXTRACTED"]
@@ -66,7 +68,7 @@ def check_etabs_case_contract(case, *, axis, role, initial_case=None):
                         issues.append("WRONG_INITIAL_FACTOR:"+name)
                 except (ValueError,TypeError):
                     issues.append("WRONG_INITIAL_FACTOR:"+name)
-    elif role=="dependent_positive":
+    elif role in ("dependent_positive", "dependent_negative"):
         if case_type!="LINEAR STATIC":
             issues.append("DEPENDENT_NOT_LINEAR_STATIC")
         if case.get("use_nonlinear_case_stiffness") is not True:
@@ -75,7 +77,8 @@ def check_etabs_case_contract(case, *, axis, role, initial_case=None):
             issues.append("DEPENDENT_MUST_EXCLUDE_INITIAL_LOADS")
         if initial_case is None or case.get("stiffness_source_case")!=initial_case:
             issues.append("DEPENDENCY_CASE_MISMATCH")
-        try: unit_factor=abs(float(factors.get("EQ"+axis,0))-1.)<=1e-9
+        expected = -1.0 if role == "dependent_negative" else 1.0
+        try: unit_factor=abs(float(factors.get("EQ"+axis,0))-expected)<=1e-9
         except (ValueError,TypeError): unit_factor=False
         if set(factors)!={"EQ"+axis} or not unit_factor:
             issues.append("DEPENDENT_EQ_UNIT_FACTOR_MISMATCH")

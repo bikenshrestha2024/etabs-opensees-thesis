@@ -129,3 +129,34 @@ def test_negative_direction_is_checked_across_all_steps():
     rows[-2][7],rows[-1][7]=-113,-133
     assert check_combinations(rows)["negative_case_signs_to_review"] == []
     require_consistent_combinations(rows)
+
+
+@pytest.mark.parametrize("member", ["Pier", "Spandrel"])
+@pytest.mark.parametrize("number,case,alias", [
+    (9, "EQX+ P-Delta", "EQX_PD_POS"), (10, "EQX- P Delta", "EQX_PD_NEG"),
+    (11, "EQY+ P-Delta", "EQY_PD_POS"), (12, "EQY- P Delta", "EQY_PD_NEG"),
+    (17, "EQX+ P-Delta", "EQX_PD_POS"), (18, "EQX- P Delta", "EQX_PD_NEG"),
+    (19, "EQY+ P-Delta", "EQY_PD_POS"), (20, "EQY- P Delta", "EQY_PD_NEG"),
+])
+def test_signed_pdelta_combo_names_and_factors(member, number, case, alias):
+    from components.validation.etabs_wall_combinations import require_consistent_combinations
+    rows = [["TABLE"], ["Story", member, "Output Case", "Case Type", "Step Type", "Step Number",
+                        "Location", "P", "V2", "V3", "T", "M2", "M3"], [""]*7+["kN"]*3+["kN-m"]*3]
+    sign = -1 if alias.endswith("NEG") else 1
+    steps = [sign*n for n in (10, 20, 30)]
+    for name, step, p in [("Dead", None, -100), ("Live", None, -10),
+                          *((case, j, v) for j, v in enumerate(steps, 1))]:
+        rows.append(["Story1", "A", name, "LinStatic", None, step, "End", p, 0, 0, 0, 0, 0])
+    gravity, g = ("DL + 0.3LL", -103) if number < 13 else ("0.9DL", -90)
+    label = f"{number}. {gravity} + {alias}"
+    for bound, extreme in [("Max", max), ("Min", min)]:
+        rows.append(["Story1", "A", label, "Combination", bound, None, "End",
+                     g + extreme(steps), 0, 0, 0, 0, 0])
+    require_consistent_combinations(rows)
+    rows[-1][2] = label.replace("EQX", "EQY") if "EQX" in alias else label.replace("EQY", "EQX")
+    with pytest.raises(ValueError, match="Unexpected project combination"):
+        require_consistent_combinations(rows)
+    rows[-1][2] = label
+    rows[-2][7], rows[-1][7] = g - min(steps), g - max(steps)
+    with pytest.raises(ValueError, match="Review ETABS"):
+        require_consistent_combinations(rows)

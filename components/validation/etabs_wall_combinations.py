@@ -8,12 +8,17 @@ from itertools import combinations
 import math
 import re
 
+from components.validation.eq_pdelta_case_contract import CASE_LABELS
+
 # Exported force columns have four decimal places. Allow round-off in the
 # component inputs, their weighted sum and the separately rounded ETABS result.
 EXPORT_TOLERANCE = .0003
 ACTIONS = ("P", "V2", "V3", "T", "M2", "M3")
-STATIC = ("EQX", "EQX", "EQY", "EQY", "EQX+ P-Delta", "EQX- P Delta",
-          "EQY+ P-Delta", "EQY- P Delta")
+STATIC = ("EQX", "EQX", "EQY", "EQY") + tuple(
+    CASE_LABELS[axis][role] for axis in ("X", "Y")
+    for role in ("dependent_positive", "dependent_negative")
+)
+SIGNED_PD = (9, 10, 11, 12, 17, 18, 19, 20)
 GRAVITY = {1: (1., 1.), 2: (1.5, 0.), 3: (1.5, 1.5), 4: (1.2, 1.5)}
 
 
@@ -27,22 +32,28 @@ def _terms(i):
     d, l = (.9, 0.) if 13 <= i <= 20 or i >= 23 else (1., .3)
     if i >= 21:
         return d, l, "RSX P Delta" if i % 2 else "RSY P Delta", 1
-    return d, l, STATIC[(i-5) % 8], 1 if i % 2 else -1
+    return d, l, STATIC[(i-5) % 8], 1 if i in SIGNED_PD or i % 2 else -1
 
 
 def _check_label(i, label):
     if i in GRAVITY:
         expected = {1:"DL+LL", 2:"1.5DL", 3:"1.5(DL+LL)", 4:"1.2DL+1.5LL"}[i]
     else:
-        d, _, case, sign = _terms(i)
-        suffix = ("+" if sign == 1 else "-") + case[:3]
+        d, _, case, _ = _terms(i)
+        gravity = "0.9DL" if d == .9 else "DL+0.3LL"
+        if i in SIGNED_PD:
+            # A label may describe direction even though the combination adds the signed case.
+            direction = "POS" if case[3] == "+" else "NEG"
+            if _label(label) == f"{gravity}+{case[:3]}_PD_{direction}":
+                return
+        suffix = ("+" if i % 2 else "-") + case[:3]
         if i >= 21:
             suffix = "+" + case
         elif i >= 17:
             suffix += " P Delta"
         elif 9 <= i <= 12:
             suffix = "+" + case.replace("P-Delta", "P Delta")
-        expected = ("0.9DL" if d == .9 else "DL+0.3LL") + suffix
+        expected = gravity + suffix
     if _label(label) != _label(expected):
         raise ValueError(f"Unexpected project combination {i}. Verify its ETABS definition.")
 
@@ -53,10 +64,10 @@ def _lookup(db, key):
     return db[key]
 
 
-def _predicted(db, i, bound, *, add_signed=False):
+def _predicted(db, i, bound, *, subtract_signed=False):
     d, l, case, sign = _terms(i)
-    if add_signed:
-        sign = 1
+    if subtract_signed:
+        sign = -1
     gravity = [d*x + l*y for x,y in zip(_lookup(db, ("DEAD", None)), _lookup(db, ("LIVE", None)))]
     if i in GRAVITY:
         return gravity
@@ -123,7 +134,7 @@ def check_combinations(rows):
     sign_review = []
     for i in sorted(labels):
         residuals = []
-        signed_residuals = []
+        subtracted_residuals = []
         vectors[i] = []
         for db in stations.values():
             for bound in ([None] if i in GRAVITY else ["Max","Min"]):
@@ -132,15 +143,13 @@ def check_combinations(rows):
                 expected = _predicted(db,i,bound)
                 residuals.append(max(abs(a-b) for a,b in zip(actual,expected)))
                 if i in (10, 12, 18, 20):
-                    signed = _predicted(db, i, bound, add_signed=True)
-                    signed_residuals.append(max(abs(a-b) for a,b in zip(actual,signed)))
+                    subtracted = _predicted(db, i, bound, subtract_signed=True)
+                    subtracted_residuals.append(max(abs(a-b) for a,b in zip(actual,subtracted)))
         # One factor must reproduce every station, bound and component.
         # Never choose signs independently per row to force a match.
-        if signed_residuals:
-            if max(residuals) <= EXPORT_TOLERANCE:
-                sign_review.append(i)
-            else:
-                residuals = signed_residuals
+        if subtracted_residuals and max(subtracted_residuals) <= EXPORT_TOLERANCE:
+            sign_review.append(i)
+            residuals = subtracted_residuals
         results[str(i)] = dict(rows=len(residuals), max_abs_delta=max(residuals),
                                differing_rows=sum(v>EXPORT_TOLERANCE for v in residuals))
     duplicates = [[i,j] for i,j in combinations(sorted(labels),2) if vectors[i] == vectors[j]]
