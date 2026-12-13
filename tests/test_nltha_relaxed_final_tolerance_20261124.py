@@ -38,6 +38,38 @@ class ToleranceSolver:
 
 
 class RelaxedFinalTolerance(unittest.TestCase):
+    def test_smart_recovery_keeps_norm_and_records_both_committed_substeps(self):
+        class Solver(ToleranceSolver):
+            calls = []
+
+            def algorithm(self, name):
+                self.selected = name
+
+            def analyze(self, n, dt):
+                self.calls.append((self.selected, dt))
+                if dt > .0025 or self.selected != 'KrylovNewton':
+                    return -3
+                return super().analyze(n, dt)
+
+        solver = Solver(1e-6)
+        clock = []
+        diagnostics = dict(recovery_strategy='SMART_ANALYZE', convergence_tolerance=1e-6)
+        _advance_nonlinear_interval(solver, .005, max_depth=1,
+                                    on_accept=lambda: clock.append(solver.getTime()), diagnostics=diagnostics)
+        self.assertEqual(solver.calls[:4], [('Newton', .005), ('KrylovNewton', .005),
+                                         ('NewtonLineSearch', .005), ('Broyden', .005)])
+        self.assertEqual(clock, [.0025, .005])
+        self.assertEqual(set(solver.tolerances), {1e-6})
+
+    def test_energy_trial_uses_its_own_test_and_never_counts_work_as_displacement(self):
+        ops = ToleranceSolver(5e-4)
+        ops.test = Mock(wraps=ops.test)
+        diagnostics = dict(convergence_test='EnergyIncr', convergence_tolerance=5e-4)
+        _advance_nonlinear_interval(ops, .005, diagnostics=diagnostics)
+        ops.test.assert_called_once_with('EnergyIncr', 5e-4, 40, 0)
+        self.assertNotIn('relaxed_tolerance_steps', diagnostics)
+        self.assertEqual(diagnostics['first_accepted_step']['convergence_test'], 'EnergyIncr')
+
     def test_line_search_subdivision_keeps_step_clock_and_original_tolerance(self):
         class SubdivisionSolver(ToleranceSolver):
             def __init__(self):
@@ -99,6 +131,16 @@ class RelaxedFinalTolerance(unittest.TestCase):
 
 
 class ConvergenceSettingValidation(unittest.TestCase):
+    def test_energy_profile_is_short_research_only_and_has_no_second_threshold(self):
+        from components.nonlinear_time_history.building_exploratory import exploratory_convergence_test
+        self.assertEqual(exploratory_convergence_test({'diagnostic_energy_incr_tolerance': .0005,
+                                                      'duration_s': 2.605}), ('EnergyIncr', .0005))
+        for overrides in ({'duration_s': 0}, {'analysis_intent': 'THESIS_NLTHA'},
+                          {'final_relaxed_tolerance': 1e-5}):
+            config = {'duration_s': 2.605, 'diagnostic_energy_incr_tolerance': .0005, **overrides}
+            with self.assertRaises(ValueError):
+                exploratory_convergence_test(config)
+
     def test_validation(self):
         from components.nonlinear_time_history.building_exploratory import validate_convergence_settings as v
         self.assertEqual(v({}),(1e-6,40,None))

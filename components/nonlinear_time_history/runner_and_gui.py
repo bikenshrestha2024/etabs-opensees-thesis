@@ -165,7 +165,7 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 
 
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
-                                   linear_solver=DEFAULT_NLTHA_SYSTEM):
+                                   linear_solver=DEFAULT_NLTHA_SYSTEM, *, convergence_test="NormDispIncr"):
     """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
     if linear_solver not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
@@ -176,17 +176,17 @@ def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CO
         ops.system("SparseGeneral", "-piv")
     else:
         ops.system(linear_solver)
-    ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
+    ops.test(convergence_test, float(tolerance), int(max_iterations), 0)
     ops.algorithm(str(algorithm))
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
 
 
 RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
-                       'LINE_SEARCH_ON_SUBDIVISION')
+                       'LINE_SEARCH_ON_SUBDIVISION', 'SMART_ANALYZE')
 
 
-def _reported_displacement_norm(ops):
+def _reported_test_norm(ops):
     """Read the last active test norm, excluding unused trailing slots."""
     # [REF OpenSees documentation: OpenSeesPy testNorm]
     # https://openseespydoc.readthedocs.io/en/latest/src/testNorm.html
@@ -232,12 +232,19 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html
         algorithms = (('NewtonLineSearch', 'Newton', 'KrylovNewton', 'ModifiedNewton')
                       if depth >= max_depth else ('NewtonLineSearch',))
+    if diagnostics.get('recovery_strategy') == 'SMART_ANALYZE':
+        # [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md]
+        # SmartAnalyze-style algorithm sweep before subdivision, with this runner's committed-time checks.
+        algorithms = ('Newton', 'KrylovNewton', 'NewtonLineSearch', 'Broyden')
+    test_name = diagnostics.get('convergence_test', 'NormDispIncr')
+    norm_label = 'disp_norm' if test_name == 'NormDispIncr' else 'energy_increment'
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
     # Count accepted steps above the strict tolerance, including ordinary intervals.
-    attempts=[(a,base_tol,base_tol>STRICT_CONVERGENCE_TOLERANCE) for a in algorithms]
-    if relaxed_tol is not None and depth >= max_depth:
+    attempts=[(a,base_tol,test_name == 'NormDispIncr' and base_tol > STRICT_CONVERGENCE_TOLERANCE)
+              for a in algorithms]
+    if test_name == 'NormDispIncr' and relaxed_tol is not None and depth >= max_depth:
         attempts.append(("Newton",float(relaxed_tol),True))
     def recovery_log(message):
         try:
@@ -257,9 +264,9 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
             recovery_log(f"[NLTHA RECOVERY] algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} "
-                         f"tol={tolerance:.6g} relaxed={relaxed}")
+                         f"test={test_name} tol={tolerance:.6g} relaxed={relaxed}")
         try:
-            ops.test("NormDispIncr", tolerance, base_iters, 0)
+            ops.test(test_name, tolerance, base_iters, 0)
             ops.algorithm(algorithm)
             rc = int(ops.analyze(1, float(dt)))
         except Exception as exc:
@@ -290,6 +297,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     diagnostics.setdefault('relaxed_tolerance_first_time_s',accepted_clock['end_time_s'])
                 diagnostics.setdefault('first_accepted_step',{
                     **accepted_clock,'algorithm':algorithm,'subdivision_depth':depth,
+                    'convergence_test':test_name,
                     'convergence_tolerance':tolerance,'relaxed_tolerance':relaxed,
                     'previous_failed_attempts':diagnostics.get('failed_attempts',0)})
                 try:diagnostics['max_convergence_iterations']=max(
@@ -298,7 +306,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
                     recovery_log(f"[NLTHA RECOVERY ACCEPTED] algorithm={algorithm} "
                                  f"t_s={accepted_clock['end_time_s']:.12g} dt_s={dt:.12g} "
-                                 f"tol={tolerance:.6g} disp_norm={_reported_displacement_norm(ops)}")
+                                 f"test={test_name} tol={tolerance:.6g} {norm_label}={_reported_test_norm(ops)}")
                 return 1
             failures.append(f"{algorithm}{'@relaxed' if relaxed else ''}: return code {rc}")
         diagnostics['failed_attempts']=diagnostics.get('failed_attempts',0)+1
@@ -314,7 +322,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if diagnostics.get("report_recovery"):
             recovery_log(f"[NLTHA RECOVERY] rejected algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} rc={rc} "
-                         f"tol={tolerance:.6g} relaxed={relaxed} disp_norm={_reported_displacement_norm(ops)}")
+                         f"test={test_name} tol={tolerance:.6g} relaxed={relaxed} "
+                         f"{norm_label}={_reported_test_norm(ops)}")
         # Do not retry a domain whose trial state already contains NaN/Inf.
         # Such a retry can propagate a failed linear solve into every element;
         # it does not constitute a convergence recovery.
@@ -341,6 +350,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     "algorithm": algorithm,
                     "return_code": rc,
                     "subdivision_depth": depth,
+                    "convergence_test": test_name,
                     "convergence_tolerance": tolerance,
                     "evidence_file": str(archive),
                 }
