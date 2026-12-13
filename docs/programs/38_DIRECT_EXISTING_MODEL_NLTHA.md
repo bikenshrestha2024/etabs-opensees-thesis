@@ -329,3 +329,20 @@ Both paths are illustrative. The first invocation writes only input/section pref
 ## 2026-12-05 — independent applied-command evidence integrity (Module 31)
 
 The independent saved-history verifier now requires the applied-command manifest's existing integer 3D model declaration, explicit false vertical-DOF flag, integer horizontal direction and command DOF identifiers, and non-Boolean scalar scale, unit factor and sampling interval. These are checks of the existing manifest schema written by `applied_motion_manifest`, not new physical restrictions or solver commands. Finite numeric strings remain compatible for scalar values; valid input conversion, mapping, numerical tolerance, source fingerprint, completion checks and engineering flags remain unchanged. Older incomplete or contradictory saved manifests cannot qualify as verified command evidence. Regression: `tests/test_nltha_full_duration_result_verification.py`. The local replay covered 11 JSON predicate fixtures, 3/11 baseline and 11/11 corrected; production CI and actual native execution remain separate.
+
+## Storey 13 and cap diagnostic
+
+[Review the isolated components first](../source/tools/screen_outrigger_fvd.py.md). Keep the exported model immutable. Use the separately reviewed scenario with the accepted frame, wall, brace, support, gravity, mass and device definitions. The workbook gate checks all 40 active positions. The 20-device checkbox in the GUI is a separate option. Select only one layout.
+
+```sh
+python 31_DIRECT_EXISTING_NLTHA.py --model-folder CASE --output-dir NEW_CHECK \
+  --event Kobe --variant-id UNVERIFIED --limit-state ULS --expect-outrigger-storey 13 \
+  --x-path Input_Records_V141/RSN1120_KOBE_TAK000/X.txt \
+  --y-path Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt \
+  --fvd-placement "FVD Placement.xlsx" --strict-tolerance --dt-s 0.005 \
+  --trial-duration-s 3 --check-only
+```
+
+Replace CASE and the variant with the actual case and identity. The example uses the ULS research route. Check the material and gravity options before a run. Remove `--check-only` and select a fresh output folder for each diagnostic. Retain the motion before 2 s. Inspect accepted XY and YX steps from 2 through 3 s, including the first failure snapshot, wall state and damper forces. For sensitivity repeat at 0.0025 s and compare with the exploratory 1e-6 run. A successful short run cannot establish full-record or code acceptance.
+
+Module 31 exports the JSON companion after status publication. For existing outputs run `python -m components.model.case_review_workbook --nltha RUN NEW.xlsx`. Edit the canonical inputs and regenerate. The workbook has no write-back to the model. See [the citation index](../source/tools/audit_value_citations.py.md) and [both Studio review routes](OPENSEES_STUDIO.md).

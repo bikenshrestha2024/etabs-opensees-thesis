@@ -30,7 +30,7 @@ The RC fiber-section exporter passes both SteelMPF yield stresses as positive ma
 
 **Seven operational stages:** Import & audit; Build the model; Gravity & NBC setup; Linear analysis; Nonlinear analysis; Material laboratory; Review & results. Each stage has two specifically labelled tool groups. Previously always-visible 3-column button stacks have been replaced with a native `ttk.Notebook`; no physical analysis is run when navigating tabs.
 
-**Operator controls:** The original ETABS .EDB, output folder, read-only import action and assembled-model rebuild remain above the stages. All 41 static tool actions (plus four dynamically listed saved visualizations) retain their original Python callbacks. A global text search indexes all registered buttons and opens the exact original action on selection. It does not invent or infer sources and is not a search of model results.
+**Operator controls:** The shared case folder stays above all stages. Source EDB selection and conversion controls belong to Import. The saved assembly rebuild belongs to Model. All 41 static tool actions (plus four dynamically listed saved visualizations) retain their original Python callbacks. A global text search indexes all registered buttons and opens the exact original action on selection. It does not invent or infer sources and is not a search of model results.
 
 **Responsiveness and accessibility:** Reduced minimum window to 1000×700 and form minimum width to 1000. Each tab contains two groups rather than three full-height columns. Standard Windows controls remain keyboard focusable. The main conversion log has both scrollbars, Copy Log and first/latest controls. Source directory utilities are compact rather than occupying three full-width rows. Notebook tab visibility on narrower Windows/DPI installations requires manual QA.
 
@@ -139,3 +139,13 @@ launching and checks child processes through Tk's event loop.
 [Module 37 setup](../../../programs/OPENSEES_STUDIO.md)
 
 The Studio owns its own project files. These menu actions require only the Studio setup and use no ETABS case selection or engineering evidence. [Studio launcher source guide](opensees_studio.py.md)
+
+
+### Converted case handoff
+
+The two **Review in** actions pass the current stage label, edition and
+checked folder to Module 37. The Import worker alone needs COM for
+conversion. Opening Gravity binds the saved manifest even when the Import
+field contains a different EDB. That field never supplies the Gravity
+comparison model. A separately requested native comparison retains its own
+source checks. [Stage workflow](../../../programs/OPENSEES_STUDIO.md)

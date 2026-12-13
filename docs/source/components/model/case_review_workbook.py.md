@@ -15,3 +15,22 @@ The three area sheets read native properties from the ETABS area audit and recon
 Storey review shows cumulative elevation and individual rise. Values such as `94.99999999999999` display as 95 m, while the original CSV text stays visible beside the rounded fields. The solver reads its usual source coordinates.
 
 The material tabs join the case-specific draft cards and saved run assignments to the [printed source value register](../sections/verified_source_values.py.md). See the [wall material review guide](../nonlinear_time_history/wall_material_review.py.md) for the units, conversion and limits.
+
+## Debug NLTHA inputs and results
+
+[Module 31](../nonlinear_time_history/direct_existing_model.py.md) writes `NLTHA_JSON_Review.xlsx` after saving a run outcome. To review older runs, a matrix of configurations, a folder of diagnostics or one file, choose a **new** workbook name and run one of these commands from the repository root.
+
+```powershell
+python -m components.model.case_review_workbook --nltha "RUN/02_RESULTS" "RUN/03_EXCEL/NLTHA_Review_02.xlsx"
+python -m components.model.case_review_workbook --nltha "configs" "Matrix_Inputs.xlsx"
+python -m components.model.case_review_workbook --nltha "XY/Case_Summary.json" "XY_Summary.xlsx"
+```
+
+1. In **Sources**, filter **Source path** to the desired run, XY or YX. Each path has its own export ID, even if files are identical. **Saved status** shows the top-level status string. **JSON read** reports parsing only. Inspect **Read error** for unreadable files, invalid syntax, duplicate keys or nonfinite constants.
+2. Follow **First data** and filter **Export ID**. Find a **JSON pointer** such as `/failed_reason` or `/completion_gate/accepted_states`. [RFC 6901 §3](https://www.rfc-editor.org/rfc/rfc6901#section-3) uses a blank root, zero-based array indices, `~1` for slash and `~0` for tilde. Empty arrays, objects and nulls retain distinct types.
+3. Check **JSON fragment** for the exact numeric token. **Value** is a filtering aid. Long numbers remain text and XML-incompatible characters use JSON escapes. Join fragments by **Part** across data tabs for long values. Pointers longer than 15,000 characters also split. The SHA-256 identifies the bytes read from each file. A live folder can change during a scan.
+4. Record proposed changes against the source path, SHA-256 and pointer. Apply reviewed changes to a separate input copy, repeat the relevant preflight, and generate a fresh workbook. Excel edits never feed into the solver. Keep these files private because the values may include local paths and project details.
+
+`export_nltha_review(source, destination)` scans loose JSON recursively. Nested `isolated_model` copies are excluded. Select one explicitly to inspect staged input, or use the whole-case export above for archived members. The writer streams data tabs, loading each JSON document in memory. Large models can take time. The [output contract](../inputs/output_contract.py.md) rejects existing workbooks and linked paths. Use a portable filename starting with a letter or digit and containing only letters, digits, underscores, dots or hyphens.
+
+Readback regressions in `tests/test_case_review_workbook.py` cover field types, literal formulas, errors, precision, pagination, hashes and output protection.

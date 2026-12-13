@@ -14,7 +14,7 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, existing_export_root, export_root_for
 from components.inputs.project_output_layout import has_incomplete_import
-from components.inputs.project_workbooks import _source_edb_path, source_limit_state
+from components.inputs.project_workbooks import source_limit_state
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.output_folder import open_folder
@@ -74,8 +74,6 @@ def _launch_analysis(parent, case: StudioCase, stage):
     module, class_name, role, window_attr, state_attr = _BOUND_ANALYSES[stage]
     gui = getattr(import_module(module), class_name)(parent)
     try:
-        if stage == "GRAVITY":
-            gui.etabs_edb_path.set(_source_edb_path(case.root))
         if state_attr:
             state, _ = source_limit_state(case.root)
             if state:
@@ -112,7 +110,8 @@ class StudioModule:
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
 
-    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None):
+    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None,
+                 review_edition=None, review_stage=None):
         import tkinter as tk
 
         self.window = tk.Toplevel(parent) if parent is not None else tk.Tk()
@@ -134,7 +133,8 @@ class StudioModule:
         self._build()
         self._update_buttons()
         if folder is not None:
-            self._select(folder, expected_model_sha256=expected_model_sha256)
+            self._select(folder, expected_model_sha256=expected_model_sha256,
+                         review_edition=review_edition, review_stage=review_stage)
 
     def _build(self):
         from tkinter import ttk
@@ -157,7 +157,9 @@ class StudioModule:
         self._pages.add(self._model_page, text="Model and results")
         self._operations_page = ttk.Frame(self._pages, padding=8)
         self._pages.add(self._operations_page, text="Numbered operations")
-        controls = studio_workflow.build_operation_browser(self._operations_page, self._open_operation)
+        controls = studio_workflow.build_operation_browser(
+            self._operations_page, self._open_operation, review_selected=self._review_operation,
+        )
         self._operation_log = ttk.Button(controls, text="Open latest command log", state="disabled",
                                          command=lambda: self._guard(lambda: self._open_file(self._last_operation_log)))
         self._operation_log.pack(side="right")
@@ -196,9 +198,16 @@ class StudioModule:
             folder = ttk.Button(runs, text="Browse stage folder", command=lambda stage=stage: self._open_stage_folder(stage))
             folder.grid(row=row, column=2, sticky="ew", padx=(6, 0))
             self._case_buttons.append(folder)
-        matched = ttk.Button(runs, text="Find saved runs for this model…", command=self._find_saved_runs)
-        matched.grid(row=0, column=3, sticky="ne", padx=(8, 0))
-        runs.columnconfigure(3, weight=1)
+            for col, (edition, label) in enumerate((("openseespy", "Py Studio"), ("tcl", "Tcl Studio")), 3):
+                review = ttk.Button(
+                    runs, text=label,
+                    command=lambda edition=edition, stage=stage: self._view_case(edition, review_stage=stage),
+                )
+                review.grid(row=row, column=col, sticky="ew", padx=(6, 0))
+                self._case_buttons.append(review)
+        matched = ttk.Button(evidence, text="Find saved runs for this model…", command=self._find_saved_runs)
+        matched.pack(side="left", padx=(4, 0))
+        runs.columnconfigure(0, weight=1)
         self._case_buttons.append(matched)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
@@ -226,7 +235,7 @@ class StudioModule:
         if folder:
             self._select(folder)
 
-    def _select(self, folder, *, expected_model_sha256=None):
+    def _select(self, folder, *, expected_model_sha256=None, review_edition=None, review_stage=None):
         self.case = None
         self.export = None
         self._folder.set(str(folder))
@@ -245,6 +254,8 @@ class StudioModule:
             self.export, case, error = selection
             if case is not None:
                 self._show_case(case)
+                if review_edition:
+                    self._view_case(review_edition, review_stage=review_stage)
             else:
                 self._identity.set("Saved assembly unavailable.")
                 self._status.set(error)
@@ -347,7 +358,16 @@ class StudioModule:
             case = self.case
             self._background("Verifying the selected export…", lambda: _same_case(case), on_success)
 
-    def _view_case(self, edition=None):
+    def _review_operation(self, module_id, edition):
+        route = studio_workflow.ROUTES[module_id]
+        if self.case is None:
+            self._status.set("Select a saved assembly for Studio review.")
+            return
+        if route.context != "conversion":
+            stage = route.entry if route.kind == "stage" else route.title
+            self._view_case(edition, review_stage=stage)
+
+    def _view_case(self, edition=None, *, review_stage=None):
         if self.case is None:
             return
         selected = self.case
@@ -356,11 +376,9 @@ class StudioModule:
             case = _same_case(selected)
             suffix = opensees_studio.case_project_suffix(edition)
             project = None
-            if suffix == ".ospj":
-                from components.ui.opensees_studio_project import write_installed_case_project
-                project = write_installed_case_project(case)
-            elif suffix == ".osmodel":
-                project = opensees_studio.write_portable_case_project(case)
+            if suffix is not None:
+                from components.ui.opensees_studio_project import write_case_project
+                project = write_case_project(case, suffix, review_stage=review_stage)
             return case, project
 
         def start(result):
@@ -593,12 +611,18 @@ class StudioModule:
             row=1, column=0, sticky="w", padx=8, pady=(0, 8))
 
 
-def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False):
+def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False,
+           review_edition=None, review_stage=None):
     """Open the numbered Studio workbench from this module or the main GUI.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
-    module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256)
+    options = {}
+    if review_edition is not None:
+        if folder is None or review_edition not in opensees_studio.STUDIO_LABELS:
+            raise ValueError("Select a saved assembly and a supported Studio edition.")
+        options.update(review_edition=review_edition, review_stage=review_stage)
+    module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256, **options)
     if show_operations:
         module._pages.select(module._operations_page)
     if parent is None:

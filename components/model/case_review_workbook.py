@@ -44,12 +44,16 @@ def _append(sheet, row):
     sheet.append(values)
 
 
-def _sheet_range(sheet, export_id, data_sheet, first, last):
+def _data_link(sheet, data_sheet, first):
     link = WriteOnlyCell(sheet, data_sheet.title)
     link.hyperlink = Hyperlink(ref='A1', location=f"'{data_sheet.title}'!A{first}",
                                display=data_sheet.title)
     link.style = 'Hyperlink'
-    _append(sheet, (export_id, link, first, last))
+    return link
+
+
+def _sheet_range(sheet, export_id, data_sheet, first, last):
+    _append(sheet, (export_id, _data_link(sheet, data_sheet, first), first, last))
 
 
 def _sheet(book, name, headers, rows=None, *, index=None, column_widths=None):
@@ -95,11 +99,11 @@ def _pointer(parent, key):
     return parent + '/' + str(key).replace('~', '~0').replace('/', '~1')
 
 
-def _records(data, path='', level=0):
+def _records(data, path='', level=0, *, leaves_only=False):
     """Keep large collections navigable by record and small collections readable in one cell."""
-    if isinstance(data, (dict, list)) and data and (level == 0 or len(data) > 30):
+    if isinstance(data, (dict, list)) and data and (leaves_only or level == 0 or len(data) > 30):
         for key, value in _items(data):
-            yield from _records(value, _pointer(path, key), level + 1)
+            yield from _records(value, _pointer(path, key), level + 1, leaves_only=leaves_only)
     else:
         yield path, data
 
@@ -396,13 +400,173 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
     return destination
 
 
+class _Number(str):
+    """Retain the JSON token even when a number exceeds Excel's precision or range."""
+
+
+def _unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f'Duplicate object key {key!a}')
+        obj[key] = value
+    return obj
+
+
+def _reject_constant(token):
+    raise ValueError(f'Nonfinite JSON number {token}')
+
+
+def _excel_text(value):
+    # XML cannot represent some JSON characters, including unpaired surrogates.
+    if re.search(r'[\x00-\x1f\ud800-\udfff\ufffe\uffff]', value):
+        return json.dumps(value, ensure_ascii=True)
+    return value
+
+
+def _nltha_fields(payload):
+    kinds = {bool: 'boolean', str: 'string', type(None): 'null', dict: 'object', list: 'array'}
+    for pointer, value in _records(payload, leaves_only=True):
+        if isinstance(value, _Number):
+            kind, encoded = 'number', str(value)
+            # Excel retains at most 15 significant digits. Leave longer values as text.
+            numeric = float(value)
+            digits = re.split('[eE]', value)[0].replace('.', '').lstrip('-0')
+            scalar = numeric if len(digits) <= 15 and 2.23e-308 <= abs(numeric) <= 9.99e307 else encoded
+            if not digits:
+                scalar = 0
+        else:
+            kind, encoded = kinds[type(value)], json.dumps(value, ensure_ascii=True)
+            scalar = value if isinstance(value, bool) else None
+            if isinstance(value, str):
+                scalar = _excel_text(value)
+        pointer = _excel_text(pointer)
+        # Both columns can span rows, including a single unusually long object key.
+        if isinstance(scalar, str) and len(scalar) > CELL_CHUNK:
+            scalar = None
+        for offset in range(0, max(len(pointer), len(encoded)), CELL_CHUNK):
+            part = pointer if len(pointer) <= CELL_CHUNK else pointer[offset:offset + CELL_CHUNK]
+            yield (part, kind, offset // CELL_CHUNK + 1,
+                   scalar if offset == 0 else None, encoded[offset:offset + CELL_CHUNK])
+
+
+def _nltha_sources(source):
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    if source.is_file() and source.suffix.lower() == '.json':
+        return [source]
+    if not source.is_dir():
+        raise ValueError('Select a JSON file or an NLTHA results directory.')
+    paths = []
+    for folder, dirs, files in os.walk(source, onerror=_raise_walk_error):
+        # The direct solver stages an entire copy of the input model in each run.
+        dirs[:] = sorted(d for d in dirs if d.casefold() != 'isolated_model')
+        for name in dirs:
+            require_unlinked_export_path(Path(folder) / name)
+        for name in sorted(files):
+            if name.lower().endswith('.json'):
+                path = require_unlinked_export_path(Path(folder) / name)
+                if not path.is_file():
+                    raise ValueError(f'Expected a regular JSON file: {path}')
+                paths.append(path)
+    if not paths:
+        raise ValueError('No loose NLTHA JSON was found.')
+    return paths
+
+
+def _raise_walk_error(error):
+    raise error
+
+
+def export_nltha_review(source, destination, *, rows_per_sheet=200000):
+    """Write a new, local debugging workbook for one JSON file or a tree of NLTHA outputs.
+
+    [REF docs/source/components/model/case_review_workbook.py.md]
+    [REF RFC 6901 §3] Each leaf uses a JSON Pointer relative to its own document.
+    Source bytes, analysis settings, solver status and engineering gates are unchanged.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import stage_new_report_bundle
+
+    source = require_unlinked_export_path(source)
+    destination = Path(destination).expanduser()
+    if (destination.suffix.lower() != '.xlsx' or type(rows_per_sheet) is not int
+            or not 1 <= rows_per_sheet <= 1048575):
+        raise ValueError('Select a new XLSX destination and valid Excel row limit.')
+    paths = _nltha_sources(source)
+    root = source if source.is_dir() else source.parent
+    if len(paths) > 1048575:
+        raise ValueError('Too many source paths for Excel. Select a smaller run folder.')
+
+    with stage_new_report_bundle(destination.parent, [destination.name]) as (output, staged):
+        book = Workbook(write_only=True)
+        index = _sheet(book, 'Sources', ('Export ID', 'Source path', 'First data', 'JSON read',
+                                        'Saved status', 'SHA-256', 'Bytes', 'Read error'),
+                       column_widths=(14, 57, 16, 22, 45, 68, 14, 65))
+        _sheet(book, 'Review guide', ('NLTHA review', 'How to use this workbook'), [
+            ('Scope', 'Loose JSON under the selection. Nested isolated_model input copies are excluded.'),
+            ('Find a value', 'Follow First data, then filter Export ID and JSON pointer. Continue on later tabs.'),
+            ('Debug', 'Filter pointers for status, failed_reason, traceback or stage. Source paths distinguish XY and YX.'),
+            ('Pointer', 'The root is blank. Array indices start at 0. Decode ~1 as / and ~0 as ~.'),
+            ('Long fields', 'Join JSON fragments in part order. Pointers over 15,000 characters also split into parts.'),
+            ('Text', 'A quoted pointer or text preview can contain JSON escapes for XML-incompatible characters.'),
+            ('Precision', 'Use the JSON fragment for exact numbers and the SHA-256 for original file identity.'),
+            ('Updates', 'Review only. Edit a separate input copy and regenerate. This file cannot update a model.'),
+            ('Evidence', 'PARSED describes JSON syntax only. All saved solver and engineering statuses retain their scope.'),
+        ], column_widths=(22, 116))
+        data = None
+        sheet_number = row = 0
+        for number, path in enumerate(paths, 1):
+            export_id = f'J{number:05}'
+            relative = _excel_text(path.relative_to(root).as_posix())
+            try:
+                raw = path.read_bytes()
+            except OSError as exc:
+                _append(index, (export_id, relative, None, 'UNREADABLE FILE', None, None, None, exc.strerror))
+                continue
+            digest = hashlib.sha256(raw).hexdigest()
+            try:
+                payload = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_constant,
+                                     parse_int=_Number, parse_float=_Number)
+            except (ValueError, RecursionError) as exc:
+                _append(index, (export_id, relative, None, 'UNREADABLE JSON', None, digest, len(raw),
+                                _excel_text(str(exc))[:CELL_CHUNK]))
+                continue
+            status = payload.get('status') if isinstance(payload, dict) else None
+            first = None
+            for field in _nltha_fields(payload):
+                if data is None or row > rows_per_sheet:
+                    if data is not None:
+                        data.auto_filter.ref = f'A1:F{row}'
+                    sheet_number += 1
+                    data = _sheet(book, f'Data {sheet_number:03}', DATA_HEADERS,
+                                  column_widths=(14, 60, 14, 9, 40, 68))
+                    row = 1
+                row += 1
+                if first is None:
+                    # Excel limits hyperlinks to 65,530 per worksheet.
+                    first = _data_link(index, data, row) if number <= 65530 else data.title
+                _append(data, (export_id, *field))
+            _append(index, (export_id, relative, first, 'PARSED',
+                            _excel_text(status)[:CELL_CHUNK] if isinstance(status, str) else None,
+                            digest, len(raw), None))
+        if data is not None:
+            data.auto_filter.ref = f'A1:F{row}'
+        index.auto_filter.ref = f'A1:H{len(paths) + 1}'
+        book.save(staged / destination.name)
+    return output / destination.name
+
+
 def main():
     """Export from the command line. [REF docs/source/components/model/case_review_workbook.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('case_folder', type=Path)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--nltha', action='store_true',
+                        help='Export typed fields from a single JSON file or NLTHA results tree to a new XLSX.')
     args = parser.parse_args()
-    print(export_case_review(args.case_folder, args.destination))
+    export = export_nltha_review if args.nltha else export_case_review
+    print(export(args.case_folder, args.destination))
 
 
 if __name__ == '__main__':

@@ -101,3 +101,7 @@ Compare elapsed solver time at the same accepted analysis time, failed attempts,
 For a matched looser displacement-norm trial, keep the original 1e-6 base setting in the configuration and set diagnostic_norm_disp_incr_tolerance to 1e-5. The solver uses 1e-5 for each attempt and the run captures it as active_convergence_tolerance. This requires an explicit trial duration and excludes thesis intent, an EnergyIncr override, and a separate final fallback. Use common accepted time points and compare displacements, forces and accelerations. Faster acceptance alone is insufficient to adopt a new tolerance.
 
 In an isolated OpenSeesPy 3.8.0 bilinear oscillator, all profiles completed the same 160 increments of 0.005 s. The fixed-displacement profiles at `1e-6` and `1e-7` produced identical peak displacement and acceleration for the selected pulse. At `EnergyIncr 5e-4`, peak displacement changed from 0.026669 m to 0.026662 m, and the largest difference over the accepted history was 6.74 × 10⁻⁶ m. This isolated test verifies native command dispatch and comparative reporting. It does not establish building-level response equivalence.
+
+## Storey 13 review
+
+For a two-level placement preflight, compare the active FVD catalog and live twoNodeLink types with the required solver tags before transient analysis. [Placement checks](../sections/fvd_placement.py.md)

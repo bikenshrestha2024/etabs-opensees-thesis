@@ -30,6 +30,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [fvd_outrigger_integration.py](fvd_outrigger_integration.py)
 - [fvd_screening_from_model.py](fvd_screening_from_model.py)
 - [fvd_nonlinear_resize.py](fvd_nonlinear_resize.py)
+- [fvd_placement.py](fvd_placement.py) — bind paired Storey 13 and cap diagonals to verified solver tags.
 - [fvd_lot2_setup.py](fvd_lot2_setup.py)
 - [fvd_run_setup.py](fvd_run_setup.py)
 - [fvd_study.py](fvd_study.py)

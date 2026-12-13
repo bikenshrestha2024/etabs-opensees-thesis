@@ -192,3 +192,99 @@ def test_studio_cli_runs_the_canonical_program_and_writes_local_log(tmp_path, mo
     assert process.wait(timeout=10) == 0
     assert log.parent.name == "audit_export_folders"
     assert log.read_text(encoding="utf-8").strip() == repr([str(tmp_path)])
+
+
+@pytest.mark.parametrize("option", ["--etabs-fallback", "--etabs", "--et", "--etabs-fall=true"])
+def test_studio_sync_refuses_live_etabs_even_with_argparse_abbreviation(tmp_path, option):
+    with pytest.raises(ValueError, match="ETABS"):
+        studio.studio_workflow.command_arguments("nbc105_input_sync", tmp_path, option)
+
+
+def test_import_is_separate_from_converted_model_operations(monkeypatch, tmp_path):
+    workflow = studio.studio_workflow
+    spawn = Mock()
+    monkeypatch.setattr(workflow.subprocess, "Popen", spawn)
+    with pytest.raises(ValueError, match="Import"):
+        workflow.open_numbered_window(None, "main_gui", tmp_path)
+    spawn.assert_not_called()
+    workflow.open_numbered_window(None, "main_gui", None)
+    spawn.assert_called_once()
+
+
+@pytest.mark.parametrize("stage", tuple(studio._STAGES))
+@pytest.mark.parametrize("edition,suffix", [("openseespy", ".osmodel"), ("tcl", ".ospj")])
+def test_each_stage_hands_verified_model_to_both_studios(monkeypatch, tmp_path, stage, edition, suffix):
+    import json
+    from components.ui.opensees_studio_case import CONFIG, MODEL
+    from hashlib import sha256
+
+    (tmp_path / CONFIG).write_bytes(b"{}")
+    payload = {
+        "config_sha256": sha256(b"{}").hexdigest(),
+        "nodes": {"1": [0, 0, 0], "2": [1, 0, 0]},
+        "frames": [{"category": "BEAM", "nodes": [1, 2],
+                    "properties": {"A": .48, "Iy": .0256, "Iz": .0144, "J": .031}}],
+        "shells": [], "supports": {"1": [1] * 6},
+    }
+    model = tmp_path / MODEL
+    model.write_text(json.dumps(payload), encoding="utf-8")
+    controller = object.__new__(studio.StudioModule)
+    controller.case = studio.load_case(tmp_path)
+    controller._background = lambda label, work, ready: ready(work())
+    controller._start_studio = Mock()
+    choose = Mock(return_value=suffix)
+    monkeypatch.setattr(studio.opensees_studio, "case_project_suffix", choose)
+    controller._view_case(edition, review_stage=stage)
+    choose.assert_called_once_with(edition)
+    project = controller._start_studio.call_args.args[0]
+    controller._start_studio.assert_called_once_with(project, edition=edition)
+    assert project.suffix == suffix
+    trace = json.loads(project.with_suffix(".materials.json").read_text(encoding="utf-8"))
+    assert trace["review_stage"] == stage
+    assert trace["model_sha256"] == controller.case.model_sha256
+    assert trace["config_sha256"] == controller.case.config_sha256
+    assert trace["scope"] == "MATERIAL_AND_GEOMETRY_REVIEW_COPY"
+    data = json.loads(project.read_text(encoding="utf-8"))
+    assert stage in (data["meta"]["name"] if edition == "openseespy" else data["title"])
+    assert (data["analyses"] if edition == "openseespy" else data["cases"]) == []
+    model.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    with pytest.raises(ValueError, match="changed"):
+        controller._view_case(edition, review_stage=stage)
+    controller._start_studio.assert_called_once()
+
+
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_numbered_review_keeps_operation_separate_from_execution(edition):
+    controller = object.__new__(studio.StudioModule)
+    controller._view_case = Mock()
+    controller.case = object()
+    for key, route in studio.studio_workflow.ROUTES.items():
+        controller._review_operation(key, edition)
+        if key == "main_gui":
+            controller._view_case.assert_not_called()
+        else:
+            stage = route.entry if route.kind == "stage" else route.title
+            controller._view_case.assert_called_once_with(edition, review_stage=stage)
+        controller._view_case.reset_mock()
+    controller.case = None
+    controller._status = Mock()
+    controller._review_operation("gravity", edition)
+    controller._view_case.assert_not_called()
+
+
+def test_main_review_waits_for_selection_before_handoff(monkeypatch, tmp_path):
+    controller = object.__new__(studio.StudioModule)
+    controller._folder = Mock()
+    controller._identity = Mock()
+    controller._status = Mock()
+    controller._background = lambda label, work, ready: ready(work())
+    controller._show_case = Mock()
+    controller._view_case = Mock()
+    monkeypatch.setattr(studio, "existing_export_root", lambda folder: folder)
+    controller._select(tmp_path, review_edition="tcl", review_stage="5. Nonlinear")
+    controller._view_case.assert_not_called()
+    case = object()
+    monkeypatch.setattr(studio, "_selected_case", lambda folder, sha: case)
+    controller._select(tmp_path, review_edition="tcl", review_stage="5. Nonlinear")
+    controller._show_case.assert_called_once_with(case)
+    controller._view_case.assert_called_once_with("tcl", review_stage="5. Nonlinear")

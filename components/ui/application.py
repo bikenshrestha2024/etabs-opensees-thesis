@@ -57,10 +57,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tkinter import filedialog, messagebox, ttk
 
-try:
-    import comtypes.client
-except Exception:
-    comtypes = None
+# A native adapter is needed only by the conversion worker.
+comtypes = None
 try:
     import openseespy.opensees as ops
 except Exception:
@@ -143,7 +141,12 @@ def _connect_etabs(edb, log, copy_holder=None, *, expected_edb_sha256=None):
     cleanup_edb_working_copy after ETABS has closed the file.
     """
     from components.validation.gravity_etabs_direct import make_edb_working_copy, cleanup_edb_working_copy, require_present_units
-    if comtypes is None: raise RuntimeError("comtypes is unavailable. Run in your ETABS Python environment.")
+    global comtypes
+    if comtypes is None:
+        try:
+            import comtypes.client
+        except (ImportError, OSError) as exc:
+            raise RuntimeError("comtypes is unavailable. Run in your ETABS Python environment.") from exc
     if not os.path.isfile(edb): raise FileNotFoundError(edb)
     helper = comtypes.client.CreateObject("ETABSv1.Helper")
     try: helper = helper.QueryInterface(comtypes.gen.ETABSv1.cHelper)
@@ -2375,35 +2378,24 @@ class App:
         head=tk.Frame(shell,bg="#152238",padx=20,pady=16); head.pack(fill="x",pady=(0,14))
         tk.Label(head,text="ETABS → OPENSEESPY | NBC 105:2025",bg="#152238",fg="white",font=("Segoe UI",18,"bold")).pack(anchor="w")
         tk.Label(head,text="Follow the engineering stages in order. Specialist tools remain available through their stage or Search.",bg="#152238",fg="#cbd5e1",font=("Segoe UI",10)).pack(anchor="w",pady=(4,0))
-        source=ttk.LabelFrame(shell,text="ETABS IMPORT — SOURCE MODEL AND EXPORT LOCATION",padding=10); source.pack(fill="x",pady=(0,8))
-        source.columnconfigure(1,weight=1)
-        ttk.Label(source,text="ETABS model (.EDB)").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
-        ttk.Entry(source,textvariable=self.edb).grid(row=0,column=1,sticky="ew",pady=3)
-        ttk.Button(source,text="Browse…",command=self._browse_file).grid(row=0,column=2,padx=(8,0),pady=3)
-        ttk.Label(source,text="Shared case folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
-        ttk.Entry(source,textvariable=self.out).grid(row=1,column=1,sticky="ew",pady=3)
-        ttk.Button(source,text="Browse…",command=self._browse_dir).grid(row=1,column=2,padx=(8,0),pady=3)
-        ttk.Button(source,text="Select verified clear-beam model…",
-                   command=self._select_clear_beam_model).grid(row=4,column=0,columnspan=2,sticky="w",pady=4)
-        ttk.Label(source,text="All analysis stages use the selected folder; do not mix model variants.",
-                  wraplength=850).grid(row=5,column=0,columnspan=3,sticky="w")
-        self.include_live.set(True)
-        ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
-        ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
-        runbar=ttk.Frame(shell); runbar.pack(fill="x",pady=(0,8))
-        self.runbtn=ttk.Button(runbar,text="RUN ETABS → OPENSEESPY EXPORT  |  Assemble model, loads, mass and analysis-file manifest",style="Primary.TButton",command=self._run)
-        self.runbtn.pack(fill="x",ipady=5)
-        self._conversion_process = None
-        self.conversion_progress = tk.StringVar(value="ETABS conversion idle")
-        self.cancel_conversion_btn = ttk.Button(
-            runbar, text="Cancel active ETABS conversion",
-            command=self._cancel_conversion, state="disabled"
-        )
-        self.cancel_conversion_btn.pack(anchor="w", pady=(4, 0))
-        ttk.Button(runbar,text="Open ETABS conversion worker log",
-                   command=self._open_conversion_worker_log).pack(anchor="w",pady=(2,0))
-        ttk.Label(runbar, textvariable=self.conversion_progress,
-                  wraplength=1050).pack(anchor="w", pady=(3, 0))
+        case_bar=ttk.LabelFrame(shell,text="OpenSees case / export destination",padding=10)
+        case_bar.columnconfigure(1,weight=1)
+        case_bar.pack(fill="x",pady=(0,8))
+        ttk.Label(case_bar,text="Shared case folder").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
+        ttk.Entry(case_bar,textvariable=self.out).grid(row=0,column=1,sticky="ew",pady=3)
+        ttk.Button(case_bar,text="Browse…",command=self._browse_dir).grid(row=0,column=2,padx=(8,0),pady=3)
+        ttk.Label(case_bar,text="Select a saved case to continue offline. Use Import only to convert a source EDB.",
+                  wraplength=850).grid(row=2,column=0,columnspan=3,sticky="w")
+        studio_actions = ttk.Frame(case_bar)
+        studio_actions.grid(row=1,column=0,columnspan=3,sticky="w",pady=4)
+        ttk.Button(studio_actions, text="Select verified clear-beam model…",
+                   command=self._select_clear_beam_model).pack(side="left", padx=(0, 6))
+        from components.ui.opensees_studio import STUDIO_LABELS
+        for edition, label in STUDIO_LABELS.items():
+            ttk.Button(studio_actions, text=f"Review in {label}",
+                       command=lambda edition=edition: self._launch_selected_tool(
+                           "components.ui.opensees_studio_module", review_edition=edition,
+                           review_stage=stage_tabs.tab(stage_tabs.select(), "text"))).pack(side="left", padx=4)
         # One working stage at a time; every legacy callback is registered exactly once.
         nav=ttk.Frame(shell);nav.pack(fill="x",pady=(0,9))
         ttk.Label(nav,text="Find a tool",font=("Segoe UI",10,"bold")).pack(side="left",padx=(0,8))
@@ -2431,7 +2423,30 @@ class App:
         stage_tabs.add(stage_0,text="1. Import")
         stage_0.columnconfigure(0,weight=1,uniform="stagecols")
         stage_0.columnconfigure(1,weight=1,uniform="stagecols")
-        ttk.Label(stage_0,text="Export the ETABS source model and review its connectivity, loads and input records. Continue to Model after transfer.",wraplength=1050).grid(row=0,column=0,columnspan=2,sticky="w",padx=10,pady=(4,8))
+        source=ttk.LabelFrame(stage_0,text="ETABS import and conversion",padding=10)
+        source.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,8))
+        source.columnconfigure(1,weight=1)
+        ttk.Label(source,text="ETABS model (.EDB)").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
+        ttk.Entry(source,textvariable=self.edb).grid(row=0,column=1,sticky="ew",pady=3)
+        ttk.Button(source,text="Browse…",command=self._browse_file).grid(row=0,column=2,padx=(8,0),pady=3)
+        self.include_live.set(True)
+        ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
+        ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
+        runbar=ttk.Frame(source)
+        runbar.grid(row=4,column=0,columnspan=3,sticky="ew",pady=(6,0))
+        self.runbtn=ttk.Button(runbar,text="RUN ETABS → OPENSEESPY EXPORT  |  Assemble model, loads, mass and analysis-file manifest",style="Primary.TButton",command=self._run)
+        self.runbtn.pack(fill="x",ipady=5)
+        self._conversion_process = None
+        self.conversion_progress = tk.StringVar(value="ETABS conversion idle")
+        self.cancel_conversion_btn = ttk.Button(
+            runbar, text="Cancel active ETABS conversion",
+            command=self._cancel_conversion, state="disabled"
+        )
+        self.cancel_conversion_btn.pack(anchor="w", pady=(4, 0))
+        ttk.Button(runbar,text="Open ETABS conversion worker log",
+                   command=self._open_conversion_worker_log).pack(anchor="w",pady=(2,0))
+        ttk.Label(runbar, textvariable=self.conversion_progress,
+                  wraplength=1050).pack(anchor="w", pady=(3, 0))
         group_0_0=make_group(stage_0,"Saved model views","Import & audit",0)
         group_0_1=make_group(stage_0,"Source audits","Import & audit",1)
         stage_frames.append(stage_0)
@@ -2850,16 +2865,10 @@ class App:
         if folder is None:
             return
         try:
-            from components.inputs.project_workbooks import _source_edb_path
-            selected=self.edb.get().strip()
-            exported=_source_edb_path(folder)
-            if selected and (not exported or Path(selected).resolve()!=Path(exported).resolve()):
-                raise ValueError("The selected EDB does not match this OpenSees export. "
-                                 "Run ETABS import for the selected EDB before opening Gravity.")
+            # The EDB picker belongs to the next import, independent of this saved case.
             from components.gravity.gui_and_reports import launch
             from OpenSees_Complete_Export_V118 import autoselect_inputs
             gui=launch(self.root)
-            gui.etabs_edb_path.set(selected or exported)
             try:
                 bound=autoselect_inputs(gui,folder,'gravity_model_script')
                 if require_manifest and not bound:
@@ -3156,14 +3165,14 @@ class App:
         self._timing_report_running = True
         Thread(target=worker, daemon=True).start()
 
-    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
+    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False, **options):
         """One selected-folder boundary for case-dependent specialist actions."""
         folder = self._model_review_folder()
         if folder is None:
             return
         try:
             from importlib import import_module
-            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder)
+            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder, **options)
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
