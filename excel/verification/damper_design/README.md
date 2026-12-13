@@ -39,3 +39,9 @@ The **Sources** tab identifies publication titles, issuers, page locators, equat
 | N1 | NBC 105:2025, second revision | 9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e |
 
 Recheck the public file with `python -m pytest tests/test_excel_publication.py`. The example expects C = 2,378 kN/(m/s)^0.4, 94 mm required half-stroke and a 17170 screening candidate. The wall example intentionally flags a horizontal steel shortfall. No hardware, design action or wall section is approved by those examples.
+
+## OpenSees workflow
+
+Open **Load path and devices → Taylor Excel** or **NLTHA → Taylor Excel** to save an editable copy, preview groups C–F and stage an inactive candidate. The source export must have its actual outrigger at Storey 13 and the cap at 25. The public workbook has no private placement IDs. A completed independent review enables a separate scenario. The 20-link Storey 13 option is a different case.
+
+The [staging and result guide](../../../docs/source/components/nonlinear_time_history/taylor_case.py.md) covers model binding, CLI commands, coefficient bounds and how to review the force, speed and stroke envelopes. The [wall review guide](../../../docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md) describes the standalone NBC checks for both the piers and shell headers. The Walls and Coupling worksheets are independent section checks. They cannot supply a complete set of model-wide reinforcement or demand evidence.

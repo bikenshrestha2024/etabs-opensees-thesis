@@ -2,7 +2,7 @@
 
 **Owner:** `components/nbc105/annex_a_rc_detailing.py`.
 
-**Authority:** Annex A printed §§5.1, 5.3 and 5.5, pp.76–79, uploaded NBC 105:2025. Source read directly from the user-uploaded code.
+**Authority:** Annex A printed §§5.1–5.9, pp.76–80, uploaded NBC 105:2025 (R10, SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e`). Source read directly from the user-uploaded code.
 
 **Pure rule helpers:**
 - `rc_wall_detailing_minima`: special RC walls 150 mm or more, **coupled shear walls 300 mm or more**, wall length/thickness >=4, horizontal and vertical reinforcement >=0.0025 of gross area, minimum two curtains where thickness>=200 mm or shear stress>0.25√fck, bar diameter<=tw/10, bar spacing<=min(lw/5,3tw,450 mm).
@@ -11,9 +11,17 @@
 
 **Units:** Length/spacing/bar diameter in mm, stress and fck in MPa, reinforcement as a fractional area ratio. Code rejects nonfinite and physically invalid inputs.
 
-**Scope:** These are rule lookup/threshold calculations. They do not prove full member shear/flexure capacity, confinement, diagonal reinforcement bar area, bar anchorage, wall openings §5.6 or structural coupling. A 12 m gross envelope with openings cannot be marked fully code-compliant using these helpers alone.
+**Scope:** These are rule lookup/threshold calculations. Separate evidence is required for member resistance, confinement, diagonal reinforcement details, anchorage, opening reinforcement and structural coupling. A 12 m gross envelope with openings cannot be marked fully code-compliant using these helpers alone.
 
-**Tests:** `tests/test_nbc105_annex_ab_source_checks.py`. No native RC rebar or ETABS file uploaded.
+## Additional checks for the assembled model
+
+- `rc_wall_detailing_screen` accepts partial inputs and reports unknowns separately. A building with coupled shear walls uses the 300 mm minimum. The maximum longitudinal diameter and greater of the two spacings are checked. Missing curtain details cannot be inferred from a smeared FSAM steel ratio.
+- `rc_wall_shear_design` implements Eqs. 5.2.1–5.2.4 for factored shear magnitude in kN, strengths in MPa and dimensions in mm. It converts a fractional vertical reinforcement ratio to percent for β. An explicit rectangular-section declaration permits 0.8 lw when effective depth is omitted. Required horizontal area is the total across curtains per spacing and includes the 0.0025 tw sv minimum. Above the maximum shear strength the section needs redesign. At exact equality the printed inequalities leave the design branch unresolved. In both cases the function withholds a required area.
+- `rc_wall_boundary_element_requirement` uses the gross elastic extreme compression for gravity plus earthquake. For an existing boundary below, a stress equal to 0.15 fck still requires continuation. Missing longitudinal ratio produces an unknown steel result. Only special detailing and a separate short-column capacity check can substantiate a boundary.
+- `rc_wall_construction_joint` computes Eq. 5.7 with joint shear stress in MPa, area in mm², signed axial kN positive in compression and fy in MPa. Even when the calculated minimum is zero, the joint still requires crossing steel.
+- The [wall model review](../nonlinear_time_history/wall_boundary_mapping.py.md) accepts independent engineer declarations for foundation continuity, §5.4 combined resistance, §5.8 anchorage and §5.9 splicing. No section analysis or drawing acceptance is inferred.
+
+**Tests:** `tests/test_nbc105_wall_model.py`, `tests/test_nbc105_annex_ab_source_checks.py`. No native RC rebar or ETABS file uploaded.
 
 ## §5.6 opening reinforcement checklist (source printed p.79)
 

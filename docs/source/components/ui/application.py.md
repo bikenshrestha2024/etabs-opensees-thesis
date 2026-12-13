@@ -139,3 +139,7 @@ launching and checks child processes through Tk's event loop.
 [Module 37 setup](../../../programs/OPENSEES_STUDIO.md)
 
 The Studio owns its own project files. These menu actions require only the Studio setup and use no ETABS case selection or engineering evidence. [Studio launcher source guide](opensees_studio.py.md)
+
+## Taylor scenarios and model review
+
+The Load path and devices group launches the same workbook inspector used in the NLTHA window. Import must finish before staging. Each candidate uses a fresh folder outside the export. See the [workflow](../nonlinear_time_history/taylor_case.py.md).

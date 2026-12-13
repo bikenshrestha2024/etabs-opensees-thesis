@@ -53,6 +53,7 @@ NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",soil_c_physics_preflight,4
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",thesis_quality,1
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",variant_comparison,2
+NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",wall_boundary_mapping,3
 Newmark 1959,CITED_NOT_INDEXED,"Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94",outrigger_rom,2
 Newmark 1959,CITED_NOT_INDEXED,"Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94",runner_and_gui,2
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",building_exploratory,3
@@ -88,11 +89,12 @@ R01,REGISTER,,material_source_sets,4
 R01,REGISTER,,one_storey_wall_probe,2
 R01,REGISTER,,paper_specimen_sources,4
 R01,REGISTER,,research_building_materials,5
-R01,REGISTER,,wall_boundary_mapping,1
+R01,REGISTER,,wall_boundary_mapping,2
 R01,REGISTER,,wall_material_review,1
 R10,REGISTER,,soil_c_physics_preflight,1
 R10,REGISTER,,thesis_quality,1
 R12,REGISTER,,wall_topology,1
+Taylor manual,OFFICIAL_DOCUMENTATION,"Taylor Devices Inc. Fluid Viscous Dampers, General Guidelines for Engineers Including a Brief History. 3-24 digital edition, printed pp. 43–44, Eqs. 7.1.4–7.1.6 and Table 7.1.1. No DOI stated",taylor_case,1
 Uang & Bertero 1990,CITED_NOT_INDEXED,"Uang C.-M., Bertero V.V. (1990) Evaluation of seismic energy in structures, Earthquake Engineering & Structural Dynamics 19(1):77-90",building_exploratory,3
 Uang & Bertero 1990,CITED_NOT_INDEXED,"Uang C.-M., Bertero V.V. (1990) Evaluation of seismic energy in structures, Earthquake Engineering & Structural Dynamics 19(1):77-90",energy_balance,6
 Zareian & Medina 2010,CITED_NOT_INDEXED,"Zareian F., Medina R.A. (2010) A practical method for proper modeling of structural damping in inelastic plane structural systems, Computers & Structures 88(1-2):45-53",building_exploratory,3

@@ -1,7 +1,7 @@
 # lintel_beam_hinge.py — Optional beam-plus-shear-hinge lintel (default OFF)
 
 **Python source:** [components/model/lintel_beam_hinge.py](../../../../components/model/lintel_beam_hinge.py)
-**Current Git blob SHA:** e93806bdf2dbafd5e7f8d90e2db38e389aa5226e
+**Current Git blob SHA:** e1eeb87a6672c3a8dac9253342d2385a4f2bddf9
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
 ## What this file currently implements
@@ -20,3 +20,11 @@ The nonlinear time-history GUI has a "Lintel model" dropdown (shell panels defau
 - fy 500 MPa (user-confirmed Fe500) and diagonal angle 33 degrees (assumed) are overridable with `OPENSEES_LINTEL_FY_MPA` and `OPENSEES_LINTEL_ALPHA_DEG`.
 - The mid-span bending is continuous (only shear yields), Table 5 is used at ln/h 1.33 within its stated row, piers stay E_SFI. Elastic modal evidence does not validate nonlinear convergence.
 - Candidate only: not an ETABS equivalence claim, not engineering acceptance; no readiness flag is changed.
+
+## NBC 105:2025 Annex A §5.5 review
+
+The ETABS envelope must match the selected model's outrigger and cap truss storeys and storey count. The historical Storey 13 declaration has no verified native model digest and cannot size the Storey 23 saved model. A supplied model digest must match. OpenSees demand needs matching model and configuration digests. The planner checks the shell pair's properties and compares any declared demand dimensions with the actual span, depth and thickness.
+
+Each nonlinear plan row and hinge label carries `nbc105_5_5`. The preview counts triggered, unknown and discrepant beams. Elastic assembly reads no demand. The review distinguishes the mixed ETABS envelope from modal earthquake shear. It ignores legacy trigger flags and proposed bars. The latter cannot stand in for drawings. The [detailing equations](../sections/lintel_diagonal_design.py.md) use a separate factored shear for `asd_mm2`. The exploratory hinge uses `candidate_asd_mm2` derived from the selected demand. The demand file's concrete strength and the relation to the shell material and the hinge's cylinder strength require verification.
+
+A model-hashed demand JSON can supply `nbc105_5_5_evidence` keyed by lintel object ID. Each entry requires a nonempty `source` and may include `tau_ve_mpa`, `factored_vu_kN` and `diagonals`. If supplied, `diagonals` contains exactly two objects. Each accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. Use the shortest wall anchorage per group. Evidence affects the review only. Missing information and violations are listed independently and `code_accepted` remains false.

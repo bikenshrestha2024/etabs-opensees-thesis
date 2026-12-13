@@ -1345,7 +1345,13 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
         shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
     from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
-    for relative in (OBJECT_REGISTER, ETABS_DEMAND):
+    from components.sections.taylor_workbook import TEMPLATE_PATH, TEMPLATE_SHA256
+    from components.shared.file_hashing import sha256_file
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH):
+        # Only the published empty design is portable. Exclude edited project workbooks.
+        if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
+                                          or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
+            continue
         source, target = runtime_dir / relative, runtime / relative
         if source.is_file() and source.resolve() != target.resolve():
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -1645,6 +1651,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         raise ValueError('Nonlinear model requires reviewed frame and wall constitutive inputs. Set nonlinear_materials_file and nonlinear_wall_fsam_tags in OpenSees_Complete_Model_Config_V118.json after calibration. The elastic assembled model is available for conversion/gravity checks.')
     from OpenSees_Mapping_Audit_V125 import read as read_mapping,OVERRIDES,add_device
     scenario=read_mapping(folder,OVERRIDES)
+    if mode == 'nonlinear' and (scenario.get('taylor_workbook_sha256') or (folder/'Taylor_FVD_Input.xlsx').exists()):
+        from components.nonlinear_time_history.taylor_case import preflight as check_taylor
+        check_taylor(folder, {})
     overrides=scenario.get('assignments',{}) if scenario.get('active') else {}
     if mode=='elastic' and any(v.get('target') in ('FVD_MAXWELL','BRB_STEEL02') for v in overrides.values()):
         raise ValueError('Active FVD/BRB scenario requires a calibrated nonlinear model. Disable scenario activation to run the unchanged elastic baseline.')
@@ -1963,7 +1972,19 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         _write(folder/'OpenSees_Complete_Gravity_Check_V118.json',gravity_report)
         export_gravity_beam_actions(ops,data,folder,limit_state,mode)
     _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
+    wall_review = None
+    if mode == 'nonlinear':
+        from components.nonlinear_time_history.wall_boundary_mapping import review_nbc_wall_model
+        from components.shared.file_hashing import sha256_file
+        wall_review = review_nbc_wall_model(data, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
+            boundary_plan=boundary_plan,
+            material_basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE') if research_profile=='LITERATURE_BUILDING_NL_V161' else None,
+            material_overrides=material_overrides if research else {})
     return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
+                nbc_wall_review=wall_review,
+                lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
+                fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
+                                for d in device_catalog if d['kind']=='FVD'},
                 elements=len(ops.getEleTags()),analysis_ready=False,
                 applied_vertical_load_kN=data['total_downward_load_kN'],
                 gravity_base_support_tags=[int(n) for n,flags in data['supports'].items() if flags[2]],

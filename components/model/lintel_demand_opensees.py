@@ -105,7 +105,9 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
         raise ValueError("Select TBI or NAISH and distinct X or Y axes")
     nmodes = validated_mode_count(nmodes)
     cfg = spectrum_inputs(spectrum_config)
+    from components.model.input_identity import input_identity
     identity = model_identity(folder)
+    case = input_identity(json.loads((folder / DATA_FILENAME).read_bytes()))
     if scratch_dir is not None:
         Path(scratch_dir).mkdir(parents=True, exist_ok=True)
     try:
@@ -125,7 +127,8 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
         raise RuntimeError("Model changed during the lintel analysis")
     result.update(identity, basis=basis, spectrum_config=cfg, support_case=built["gravity_support_strategy"],
                   seismic_mass_policy=built["seismic_mass_policy"], stiffness_status=built.get("stiffness_basis"))
-    result["etabs_comparison"] = compare_etabs_envelope(result["lintels"])
+    result["input_identity"] = case
+    result["etabs_comparison"] = compare_etabs_envelope(result["lintels"], identity=case, model_dir=folder)
     if output_json:
         atomic_json(output_json, result)
     return result

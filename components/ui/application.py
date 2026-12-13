@@ -2532,6 +2532,7 @@ class App:
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
+        action(group_1_1,text="Taylor Excel — size and stage Storey 13 + cap FVDs",command=self._open_taylor_design)
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
         action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
         action(group_1_1,text="Export all case JSON to Excel",command=lambda: self._export_assembled_model_workbook(all_case_json=True))
@@ -2914,6 +2915,13 @@ class App:
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open linear time-history GUI",str(exc),parent=self.root)
+
+    def _open_taylor_design(self):
+        from components.ui.taylor_design import launch
+        if getattr(self, '_conversion_process', None) is not None:
+            messagebox.showwarning('Import in progress', 'Finish the import before staging a Taylor case.', parent=self.root)
+            return
+        launch(self.root, self.out.get().strip() or None)
 
     def _open_storey13_fvd_stage(self):
         folder = self._model_review_folder()

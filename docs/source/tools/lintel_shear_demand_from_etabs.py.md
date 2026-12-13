@@ -1,16 +1,15 @@
 # lintel_shear_demand_from_etabs.py — Lintel shear envelope and diagonal trigger from ETABS spandrel forces
 
 **Python source:** [tools/lintel_shear_demand_from_etabs.py](../../../tools/lintel_shear_demand_from_etabs.py)
-**Current Git blob SHA:** 9787a03a8c4140febd3a7d726f42aaa92f909ba9
+**Current Git blob SHA:** 565591fa7fdec8e726f5f3c80fd97ebd6cf93bf9
 **Review status:** Source content was inspected for these specific behaviors. Run on the user's Storey_13_Spandrel_Forces.xlsx; physical validation not executed.
 
-## What this file currently implements
-Reads an ETABS "Spandrel Forces" table, keeps the Combination cases, takes the largest |V2| over both ends and all combinations per spandrel and storey, and writes JSON and CSV with tau_ve, the NBC 105:2025 Annex A 5.5.2(a) / IS 13920 Cl. 10.5.2 trigger (0.1 sqrt(fck) ln/D), Vn = Vu/0.87 and Asd sin(alpha) = Vu/(1.74 fy) for fy 415 and 500 MPa. The workbook is not copied or committed.
+## Extraction and use
 
-## Explicit assumptions and known deficiencies
-- Envelope of the exported ETABS combinations as given (including P-Delta and response-spectrum combinations); factors of the combinations are as defined in the user's ETABS model and have not been checked here.
-- Geometry (2.0 x 1.5 x 0.6 m, fck 55.8 MPa) is the lintel wall-object geometry from the export; the ETABS spandrel-to-bay mapping (S1-S4 against W21, W22, W37, W42) is not confirmed.
-- The diagonal angle and bar layout are not in the table, so only Asd sin(alpha) is reported. Not a design.
+The tool requires V2 in kN and keeps the largest absolute shear at either end among Combination rows for each story and spandrel. It records the workbook digest and the governing combination. Use `--model-data PATH --expect-outrigger-storey N` together to record and check the assembled case and SHA-256 for hinge sizing. Without those options the output supports inspection only. Keep source and output paths distinct.
 
-## Proposed diagonal schedule (added)
-For every lintel (including the 16 below the trigger) the tool adds a PROPOSED schedule: Asd per diagonal group = Vu/(1.74 fy sin alpha) with an assumed alpha of 33 degrees (atan((1.5 - 0.2)/2.0), 100 mm bar-centre cover) and fy 500 MPa (IS 13920 permits 415, 500, 550; the project grade is not in the repository), then the fewest even number of bars (at least 4, at most 16) from D16-D32. The minimum bar count is common practice, not a registered code value. The schedule is unreviewed: fit in the 0.6 m width, anchorage (1.5 x development length), confinement and bar grade must be checked by the engineer.
+The reported `combination_stress_mpa` and `n_combination_above_threshold` describe the mixed envelope. The load factors require independent verification. `tau_ve_mpa`, `diagonals_required` and `n_above_trigger` are null because the combinations do not isolate earthquake stress. Historical counts such as 84 of 100 are combination comparisons only.
+
+## Proposed schedule
+
+The [NBC 105:2025 Annex A §5.5 check](../components/sections/lintel_diagonal_design.py.md) supplies the area equation and bar minima. The scheduling heuristic uses even counts through 16 and D16–D32, which are choices for this candidate. It assumes a 33° angle and Fe500 unless overridden. The assumed 55.8 MPa concrete strength requires project verification. Review the fit, both diagonal groups, confinement and anchorage against drawings. The tool never verifies installed reinforcement.

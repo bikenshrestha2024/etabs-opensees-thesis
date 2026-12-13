@@ -166,3 +166,7 @@ The [lintel plan](lintel_beam_hinge.py.md) owns the object register shared by bo
 ## Elastic lintel candidate (default off)
 
 `lintel_elastic_candidate_factors()` reads `OPENSEES_LINTEL_ELASTIC_FACTOR` (a factor in (0, 1], for example 0.15, the full-scale effective bending stiffness of L112, Naish et al. 2013). When set, the 100 ETABS wall objects listed in `engineering/model_candidates/lintel_wall_objects.json` (the 1.5 m tall pieces above openings, bays W21, W22, W37, W42) are built as `ShellMITC4` with an `ElasticMembranePlateSection` whose E is multiplied by the factor, instead of `E_SFI_MVLEM_3D` panels. Nodes, mass and weight paths are unchanged. This is a model-hypothesis test only: there is no nonlinear coupling-beam capacity, and lintel ln/h = 1.33 is outside the range tested in L112. It is not ETABS equivalence and not an acceptance model.
+
+## Taylor scenarios and model review
+
+Portable exports include the hash-matched empty Taylor template. Nonlinear builds recheck staged scenarios and report device K, Cd and alpha by tag. A conditional Annex A review uses the loaded map and research material basis. Hinge checks use a separate demand record. See the [workflow](../nonlinear_time_history/taylor_case.py.md).

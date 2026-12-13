@@ -120,9 +120,39 @@ Executed an isolated CPython 3.13.5 Linux transcribed lookup benchmark on a dete
 
 `node_derived_pier_layout` / `node_derived_manifest` / CLI `--from-node-positions --end-panels K` build the pier layout from the
 wall mesh itself. A pier is a contiguous run of wall panels in one vertical plane and one elevation band; the boundary length at each
-end is the summed width of the outermost K mesh panels, i.e. the distance between actual node coordinates. A run that bridges a gap in
-the band below (lintel or header) stays web-only. Nothing is typed in or taken from a code rule, so no reviewed manifest file is needed.
+end is the summed width of the outermost K mesh panels, i.e. the distance between actual node coordinates. Only the panels bridging a gap in
+the band below (lintel or header) stay web-only. Aligned pier tops retain the strips from below. Nothing is typed in or taken from a code rule, so no reviewed manifest file is needed.
 
 Limits: a geometry idealization of the mesh, not reinforcement detailing or a design boundary zone. Status
 `NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY`, `project_verified=False`. K is explicit (default 1). The PEER boundary FSAM remains a
 specimen transfer. On the storey-3 model: 225 piers, 50 header runs web-only.
+
+## NBC 105:2025 conditional boundary scenario and model review
+
+[REF R10 NBC 105:2025 Annex A §§5.1–5.4 and 5.6–5.9, printed pp.76–80, reviewed 2026-12-13] See the [rule helpers and source hash](../nbc105/annex_a_rc_detailing.py.md). For §5.5 use the separate coupling-beam checks.
+
+The mesh routine used to exclude the whole horizontal band above a row of openings. It now retains the upper portions of the adjacent piers and excludes just the panels over the gaps. The automated route accepts ordered, axis-aligned rectangular quads with aligned opening jambs. Review unsupported geometry manually. Existing saved manifests remain unchanged. Regenerate explicitly if an old manifest omitted these strips.
+
+To generate a separate sensitivity manifest using **0.2 lw at each end of every solid pier**, run
+
+    python -m components.nonlinear_time_history.wall_boundary_mapping --model-data MODEL/OpenSees_Complete_Model_Data_V118.json --nbc-boundaries --output NBC_Conditional_Boundaries.json
+
+Use the existing boundary manifest input to opt in with the unchanged PEER single-source basis. This is a conditional research case. A gross-section linear-elastic analysis with gravity plus earthquake establishes the actual trigger and continuation. The short solid strips around openings need an engineer's determination of the applicable wall grouping. No 12 m wall line is shortened or divided in the source. No new restraints, shell edges or material cards are created.
+
+`review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_evidence=None, material_basis=None, material_overrides=None)` compares the loaded plan's intervals at every shell strip to this geometry in local i→j coordinates. It reports the count of unknown stress triggers separately from known triggers. Model steel refers only to the selected research FSAM cards. A model match cannot verify project reinforcement. The status remains `REVIEW_REQUIRED` or `DISCREPANCIES`, with `code_acceptance=False`. Unsupported source geometry without evidence produces an explicit review gap.
+
+Optional Python evidence is a dictionary carrying the exact `model_sha256`, a drawing/calculation `source`, the building-wide `coupled` boolean, and `piers` and `openings` dictionaries keyed by the IDs from an initial review. Unrecognized IDs or a mismatched hash are refused. Supply one consistent factored load case or documented governing envelope.
+
+- Pier fields follow the rule helpers. Use `fck_mpa`, `fy_mpa`, `vertical_ratio`, `horizontal_ratio`, `bar_diameter_mm`, `bar_spacing_mm`, `reinforcement_curtains`, `factored_shear_kn`, `horizontal_spacing_mm` and `effective_depth_mm` or a verified `rectangular=True`. Use `extreme_compression_mpa`, `boundary_below` and `boundary_vertical_ratio` for §5.3. The optional `joint` dictionary takes the construction-joint helper inputs plus `provided_vertical_mm2`.
+- The optional boolean fields `uniform_rebar_verified`, `foundation_verified`, `boundary_capacity_verified`, `boundary_confinement_verified`, `axial_flexure_verified`, `horizontal_anchorage_verified`, and `splicing_verified` record separate checks. These declarations cannot substitute for documented §4.3 confinement, §4.5 splice checks or §5.4 strain compatibility and section equilibrium.
+- Opening values use `rc_wall_opening_rebar_review` arguments. For unequal edge steel use the lesser area of each opposite pair. Confirm the critical horizontal planes through the opening independently. This inferred inventory does not replace the source opening manifest.
+
+The local rebuilt geometry check covered 225 pier-storeys with 100 openings. All 225 matched the regenerated conditional strips and all 200 header panels remained excluded. At 600 mm thickness, the 100 outer 2 m pier-storeys have lw/tw of 3.33, below 4 under this interpretation. Confirm the wall grouping before using that indication for design. No project stress envelope or reinforcement schedule was established by the geometry run.
+
+### Check source walls and coupling beams without changing the analysis
+
+    python -m components.nonlinear_time_history.wall_boundary_mapping --model-data MODEL/OpenSees_Complete_Model_Data_V118.json --nbc-review --output WallReview.json
+
+Use a fresh output filename. The geometry-only report identifies pier and opening IDs and the source objects for uniform headers. It gives clear span, thickness and depth for each modelled opening even with beam-hinge conversion disabled. Multi-object or irregular headers require manual review. This inspection has no loaded boundary scenario. Use direct NLTHA preflight with the chosen boundary manifest to measure the match against that scenario.
+
+For a second review include `--evidence WallEvidence.json` with the model SHA, source identification and optional pier and opening inputs described above. Provide a `coupling_beams` object keyed by the exported header object IDs. Supply `fck_mpa`, `fy_mpa`, `alpha_deg`, earthquake-only `tau_ve_mpa`, factored `factored_vu_kN` and a `diagonals` array of two groups. Each group accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. See the [§5.5 rule and page references](../sections/lintel_diagonal_design.py.md). The check retains missing engineering evidence even when the numerical screens are satisfied.

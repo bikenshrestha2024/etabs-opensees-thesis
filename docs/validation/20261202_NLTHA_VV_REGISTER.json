@@ -475,6 +475,9 @@
         "components/sections/devices.py",
         "components/sections/fvd_nonlinear_resize.py",
         "components/nonlinear_time_history/device_recording.py",
+        "components/sections/fvd_placement.py",
+        "components/sections/taylor_workbook.py",
+        "components/nonlinear_time_history/taylor_case.py",
         "components/nonlinear_time_history/damped_nltha_input_register.py",
         "components/nonlinear_time_history/steel02_carreno_reference.py"
       ],
@@ -485,6 +488,8 @@
         "Mapping from k_db,NL to the ViscousDamper K is undecided; no device qualification data."
       ],
       "tests": [
+        "tests/test_taylor_case.py",
+        "tests/test_taylor_workbook.py",
         "tests/test_native_device_laws_20261201.py",
         "tests/test_brb_cumulative_ductility_hysteresis.py",
         "tests/test_device_literature_diagnostics.py",

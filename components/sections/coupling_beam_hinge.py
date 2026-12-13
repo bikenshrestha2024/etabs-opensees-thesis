@@ -3,9 +3,9 @@
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6) 1067-1076: Table 5 (diagonally reinforced, plastic hinge rotations a, b and residual c, ln/h <= 2.0 rows), effective stiffness 0.15 EcIg (conclusion 1; tested 2.0 <= ln/h <= 4.0), V_n-hinge model Fig. 5(b), Fig. 6]
 [REF L046 PEER TBI Guidelines v2.03 Table 4-3: coupling beam flexure 0.07 (ln/h) EcIg capped at 0.3, shear 0.4 EcAg]
 [REF docs/source/components/sections/coupling_beam_hinge.py.md]
-The shear strength Vn is an INPUT: it needs the diagonal bar area and angle (or the ETABS design shear), which are not in the repository.
-Nothing here invents reinforcement. The reinforcement type 'diagonal' is a user statement, not a verified fact; IS 13920:2016 Cl. 10.5.2 (L078) asks for diagonal
-bars when tau > 0.1 sqrt(fck) ln/D, which the building model has not been checked against.
+The selected demand supplies a candidate Vn. Actual reinforcement and strength remain unverified.
+[REF NBC105-2025 Annex A §5.5 pp.78–80, via components/sections/lintel_diagonal_design.py]
+A shear spring does not demonstrate that the diagonal steel can carry all earthquake actions.
 """
 from __future__ import annotations
 

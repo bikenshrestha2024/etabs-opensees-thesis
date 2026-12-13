@@ -2,7 +2,7 @@
 
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6): Table 5 diagonally reinforced hinge, via components/sections/coupling_beam_hinge.py]
 [REF L046 PEER TBI Guidelines v2.03 Table 4-3: coupling-beam stiffness, via components/sections/coupling_beam_hinge.py]
-[REF L078 IS 13920:2016 Cl. 10.5.2 diagonal bars, via components/sections/lintel_diagonal_design.py]
+[REF NBC105-2025 Annex A §5.5, pp.78–80, diagonal bars, via components/sections/lintel_diagonal_design.py]
 [REF docs/source/components/model/lintel_beam_hinge.py.md]
 
 Set OPENSEES_LINTEL_BEAM_HINGE=TBI (or NAISH) to replace each 2-panel lintel wall object listed in
@@ -156,7 +156,24 @@ def _demand_values(demand, objects, bay_map, **context):
     return values, demand.get("source") or ("OpenSees elastic analysis" if modal else "ETABS spandrel envelope")
 
 
-def compare_etabs_envelope(rows):
+def _require_etabs_case(demand, identity, model_dir=None):
+    reference = demand.get("input_identity")
+    if not isinstance(reference, dict) or not reference.get("outrigger_storeys"):
+        raise ValueError("ETABS lintel envelope lacks outrigger identity. Regenerate it with --model-data.")
+    keys = ("outrigger_storeys", "cap_truss_storeys", "n_storeys")
+    if not identity or any(k not in reference or reference[k] != identity.get(k) for k in keys):
+        raise ValueError(f"ETABS lintel envelope requires outrigger {reference['outrigger_storeys']}, "
+                         f"cap {reference.get('cap_truss_storeys')} of {reference.get('n_storeys')}. "
+                         f"Selected model has outrigger {(identity or {}).get('outrigger_storeys')}, "
+                         f"cap {(identity or {}).get('cap_truss_storeys')} of {(identity or {}).get('n_storeys')}. "
+                         "Select the matching export or use its own OpenSees Vu.")
+    if "model_data_sha256" in demand:
+        from components.shared.file_hashing import sha256_file
+        if not model_dir or sha256_file(Path(model_dir) / DATA_FILENAME) != demand["model_data_sha256"]:
+            raise ValueError("ETABS lintel envelope model SHA-256 mismatch")
+
+
+def compare_etabs_envelope(rows, *, identity=None, model_dir=None):
     """Attach reference shears by object location, never scale or replace the computed Vu.
 
     [REF engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json]
@@ -167,6 +184,10 @@ def compare_etabs_envelope(rows):
     except FileNotFoundError:
         return dict(matched=0, status="ETABS_REFERENCE_UNAVAILABLE")
     demand = json.loads(path.read_text(encoding="utf-8-sig"))
+    try:
+        _require_etabs_case(demand, identity, model_dir)
+    except ValueError as exc:
+        return dict(matched=0, status="ETABS_MODEL_MISMATCH", reason=str(exc))
     objects = lintel_objects()
     mapping = spandrel_bay_map()
     expected = {(o["story"], o["bay"]) for o in objects.values()}
@@ -179,6 +200,44 @@ def compare_etabs_envelope(rows):
         row.update(etabs_vu_kN=reference_vu, delta_kN=row["vu_kN"] - reference_vu)
     return dict(matched=len(rows), range_kN=[min(values.values()), max(values.values())],
                 reference_sha256=sha256_file(path), status="DIFFERENT_LOAD_COMBINATIONS_NOT_ACCEPTANCE")
+
+
+def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, depth):
+    """Keep the exploratory hinge proxy separate from the project detailing review.
+
+    [REF NBC105-2025 Annex A §5.5, pp.78–80]
+    """
+    from components.sections.lintel_diagonal_design import diagonal_area_mm2, diagonal_detailing
+
+    factored = evidence.get("factored_vu_kN")
+    asd = None if factored is None else diagonal_area_mm2(factored, fy, alpha)
+    groups = evidence.get("diagonals", [{}, {}])
+    if not isinstance(groups, list) or len(groups) != 2 or not all(isinstance(g, dict) for g in groups):
+        raise ValueError("Supply two diagonal groups per coupling beam")
+    group_fields = {"bar_count", "diameter_mm", "confinement_spacing_mm", "development_length_mm", "anchorage_mm"}
+    if any(set(g) - group_fields for g in groups):
+        raise ValueError("Unexpected diagonal detailing field")
+    checks = [diagonal_detailing(asd_mm2=asd, **group) for group in groups]
+    missing = {"verified_fck_and_diagonal_layout"}
+    if "asd_mm2" in design:
+        missing.add("project_hinge_capacity")
+    if factored is None:
+        missing.add("factored_vu_kN")
+    if evidence.get("tau_ve_mpa") is None:
+        missing.add("verified_earthquake_stress")
+    for check in checks:
+        missing.update(check["missing_evidence"])
+    return dict(clause="NBC 105:2025 Annex A §5.5", code_accepted=False,
+                source=evidence.get("source"), shell_material=prop.get("material"),
+                assumed_fck_mpa=fck, fy_mpa=fy, alpha_deg=alpha,
+                ln_m=span, depth_m=depth, tw_m=prop["thickness"],
+                stress_basis=("SUPPLIED_EARTHQUAKE_STRESS" if evidence.get("tau_ve_mpa") is not None else
+                              "MODAL_GROSS_AREA_SCREEN_ONLY" if modal else "UNKNOWN_COMBINATION_ONLY"),
+                tau_ve_mpa=design["tau_ve_mpa"], trigger_tau_mpa=design["trigger_tau_mpa"],
+                diagonals_required=design["diagonals_required"],
+                factored_vu_kN=factored, asd_mm2=asd, candidate_asd_mm2=design.get("asd_mm2"),
+                diagonals=checks, missing_evidence=sorted(missing),
+                violations=sorted({v for group in checks for v in group["violations"]}))
 
 
 def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, limit_state=None,
@@ -202,6 +261,30 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             demand, by_id, bay_to_spandrel, basis=basis, model_dir=model_dir,
             limit_state=limit_state, support_case=support_case,
             mass_policy=mass_policy or os.environ.get("OPENSEES_SEISMIC_MASS_POLICY", "SOURCE_DISTRIBUTED").strip().upper())
+        modal = any("object" in row for row in demand["lintels"])
+        if modal and model_dir is None:
+            raise ValueError("OpenSees lintel demand requires model_dir for model and configuration hashes")
+        from components.model.input_identity import input_identity
+        if modal and "input_identity" in demand:
+            case = input_identity(data)
+            if any(demand["input_identity"].get(k) != case[k] for k in
+                   ("outrigger_storeys", "cap_truss_storeys", "n_storeys")):
+                raise ValueError("Modal lintel demand storeys mismatch")
+        if not modal:
+            _require_etabs_case(demand, input_identity(data), model_dir)
+        evidence = demand.get("nbc105_5_5_evidence", {})
+        if not isinstance(evidence, dict) or set(evidence) - by_id.keys():
+            raise ValueError("Expected §5.5 evidence keyed by registered lintel object")
+        if evidence and not demand.get("model_data_sha256"):
+            raise ValueError("Lintel §5.5 evidence needs the model data SHA-256")
+        for row in evidence.values():
+            if not isinstance(row, dict) or not isinstance(row.get("source"), str) or not row["source"].strip():
+                raise ValueError("Lintel §5.5 evidence needs a source")
+            stress = row.get("tau_ve_mpa")
+            if stress is not None and (type(stress) not in (float, int) or not math.isfinite(stress) or stress < 0):
+                raise ValueError("Earthquake stress tau_ve_mpa must be finite and nonnegative")
+            if set(row) - {"source", "factored_vu_kN", "tau_ve_mpa", "diagonals"}:
+                raise ValueError("Unexpected §5.5 evidence field")
     fy = float(os.environ.get("OPENSEES_LINTEL_FY_MPA", FY_MPA_DEFAULT))
     alpha = float(os.environ.get("OPENSEES_LINTEL_ALPHA_DEG", ALPHA_DEG_DEFAULT))
     shells = {}
@@ -229,20 +312,34 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         sp = bay_to_spandrel.get(obj["bay"])
         v = values.get(oid)
         prop = shells[oid][0]["properties"]
-        key = (v, prop["E"], prop["nu"], prop["thickness"], smax - smin, zt - zb)
-        if not with_demand:
-            h = None
-        elif key not in cache:
-            cache[key] = hinge_for_demand(vu_kN=v, fck_mpa=geo["fck_mpa"], fy_mpa=fy, alpha_deg=alpha, ln_m=smax - smin, depth_m=zt - zb,
-                                          tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], basis=basis)
+        other = shells[oid][1]["properties"]
+        if any(prop.get(k) != other.get(k) for k in ("thickness", "E", "nu", "material")):
+            raise ValueError(f"lintel {oid} has inconsistent shell properties")
+        h = review = None
         if with_demand:
+            dimensions = dict(ln_m=smax - smin, depth_m=zt - zb, tw_m=prop["thickness"])
+            for name, actual in dimensions.items():
+                if name in geo and not math.isclose(geo[name], actual, abs_tol=1e-6):
+                    raise ValueError(f"lintel {oid} demand geometry mismatch for {name}")
+            row = evidence.get(oid, {})
+            # Never reuse legacy ETABS tau_ve_mpa, which included gravity.
+            tau = row.get("tau_ve_mpa")
+            if tau is None and modal:
+                tau = v / (1000. * prop["thickness"] * (zt - zb))
+            key = (v, tau, prop["E"], prop["nu"], *dimensions.values())
+            if key not in cache:
+                cache[key] = hinge_for_demand(vu_kN=v, tau_ve_mpa=tau, fck_mpa=geo["fck_mpa"],
+                                              fy_mpa=fy, alpha_deg=alpha, e_kpa=prop["E"],
+                                              nu=prop["nu"], basis=basis, **dimensions)
             h = cache[key]
+            review = nbc_lintel_review(h["design"], modal=modal, evidence=row, prop=prop,
+                                        fck=geo["fck_mpa"], fy=fy, alpha=alpha, span=smax - smin, depth=zt - zb)
         plan[oid] = dict(
             object=oid, story=obj["story"], bay=obj["bay"], spandrel=sp, spandrel_bay_map="USER_CONFIRMED" if mapping == DEFAULT_SPANDREL_BAY else "OVERRIDE", axis=ax,
             left_bottom=pick(ends["L"], zb), left_top=pick(ends["L"], zt), right_bottom=pick(ends["R"], zb), right_top=pick(ends["R"], zt),
             mid_bottom=pick(shared, zb), mid_top=pick(shared, zt), s_left=smin, s_right=smax, z_bottom=zb, z_top=zt,
             ln_m=smax - smin, depth_m=zt - zb, tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], vu_kN=v,
-            vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
+            nbc105_5_5=review, vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
             k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
             status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
     return plan
@@ -304,7 +401,7 @@ def build_lintel_beam_hinges(ops, data, plan):
             ops.uniaxialMaterial("Hysteretic", mats[mkey], f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, 1.0, 1.0, 0.0, 0.0, 0.0)
         elem += 1; tags.append(elem)
         ops.element("zeroLength", elem, m1, m2, "-mat", mats[mkey], k_rigid, k_rigid, k_rigid, k_rigid, k_rigid, "-dir", 3, 1, 2, 4, 5, 6)
-        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"])
+        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
         for beam_node, pier_nodes in ((nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                                       (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))):
             for pn in pier_nodes:
@@ -344,27 +441,40 @@ def demand_json_for_choice(choice, model_dir, **context):
     return str(path)
 
 
-def preview_text(choice, model_script="", demand_choice="", **context):
+def preview_text(choice, model_script="", demand_choice="", *, expected_outrigger_storeys=None, **context):
     """Preview the selected model and source without changing the process environment.
 
     [REF docs/source/components/model/lintel_beam_hinge.py.md]
     """
     basis = env_value_for_choice(choice)
-    if not basis:
+    if not basis and not expected_outrigger_storeys:
         return "Shell panels selected. Nothing is converted."
     if not model_script or not Path(model_script).is_file():
         raise FileNotFoundError("Choose a model script first")
     folder = Path(model_script).resolve().parent
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    data = json.loads((folder / DATA_FILENAME).read_bytes())
+    identity = verify_expected_outrigger_storeys(input_identity(data), expected_outrigger_storeys)
+    if not basis:
+        return identity["label"] + ". Shell panels selected. Nothing is converted."
     path = demand_json_for_choice(demand_choice, folder, basis=basis, **context)
-    data = json.loads((folder / DATA_FILENAME).read_text(encoding="utf-8-sig"))
     plan = lintel_beam_hinge_plan(
         data, basis, demand_path=path or _find(ETABS_DEMAND), model_dir=folder,
         limit_state=context.get("limit_state"), support_case=context.get("support_case"),
         mass_policy=context.get("mass_policy"))
     vu = [r["vu_kN"] for r in plan.values()]
     first = next(iter(plan.values()))
-    return (f"{2 * len(plan)} shell panels replaced by {len(plan)} coupling beams "
+    reviews = [r["nbc105_5_5"] for r in plan.values()]
+    triggered = sum(r["diagonals_required"] is True for r in reviews)
+    unknown = sum(r["diagonals_required"] is None for r in reviews)
+    missing_vu = sum(r["factored_vu_kN"] is None for r in reviews)
+    failed = sum(bool(r["violations"]) for r in reviews)
+    return (f"Outrigger {identity['outrigger_storeys']}, cap {identity['cap_truss_storeys']} of {identity['n_storeys']}.\n"
+            f"{2 * len(plan)} shell panels replaced by {len(plan)} coupling beams "
             "(two halves, one mid-span shear hinge and six rigid links each).\n"
             f"{basis} stiffness. Vu spans {min(vu):.1f} to {max(vu):.1f} kN "
             f"from {first['demand_source']}.\nVn = Vu/0.87, fy {first['fy_mpa']:.0f} MPa. "
+            f"\nNBC 105 Annex A §5.5 screen with assumed fck {reviews[0]['assumed_fck_mpa']:g} MPa. "
+            f"{triggered} above the stress threshold, {unknown} unknown. "
+            f"Missing factored shear in {missing_vu} beams. Detailing discrepancies in {failed} beams. "
             "Candidate only. Engineering acceptance pending.")

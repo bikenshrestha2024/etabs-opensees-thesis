@@ -2,7 +2,7 @@
 
 [REF docs/source/tools/lintel_shear_demand_from_etabs.py.md]
 """
-import sys, tempfile, unittest
+import json, sys, tempfile, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -22,6 +22,24 @@ def make(path):
 
 
 class T(unittest.TestCase):
+    def test_extracted_schedule_and_units(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "s.xlsx"
+            output = Path(d) / "demand.json"
+            make(path)
+            self.assertEqual(m.main([str(path), "--out-json", str(output)]), 0)
+            result = json.loads(output.read_text())
+            self.assertEqual(result["schedule_basis"]["min_bars_per_group"], 4)
+            self.assertEqual(result["schedule_basis"]["max_confinement_spacing_mm"], 100)
+            self.assertEqual(len(result["source_workbook_sha256"]), 64)
+            self.assertIsNone(result["lintels"][0]["tau_ve_mpa"])
+            wb = openpyxl.load_workbook(path)
+            wb.active["I3"] = "N"
+            wb.save(path)
+            wb.close()
+            with self.assertRaisesRegex(ValueError, "kN"):
+                m.read_envelope(path)
+
     def test_envelope_and_trigger(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "s.xlsx"; make(p)
@@ -30,10 +48,11 @@ class T(unittest.TestCase):
             self.assertEqual(env[("Story1", "S1")][0], 2000.0)
             res = m.build(env, fck_mpa=55.8, ln_m=2.0, depth_m=1.5, tw_m=0.6)
             by = {(r["story"], r["spandrel"]): r for r in res["lintels"]}
-            self.assertTrue(by[("Story1", "S1")]["diagonals_required"])
-            self.assertFalse(by[("Story2", "S1")]["diagonals_required"])
+            self.assertIsNone(by[("Story1", "S1")]["diagonals_required"])
+            self.assertIsNone(by[("Story2", "S1")]["tau_ve_mpa"])
             self.assertAlmostEqual(by[("Story1", "S1")]["vn_nominal_kN"], 2000 / 0.87, delta=0.1)
-            self.assertEqual(res["n_above_trigger"], 1)
+            self.assertIsNone(res["n_above_trigger"])
+            self.assertEqual(res["n_combination_above_threshold"], 1)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 8f549cd7ce6e5421a23abb205035861904473232
+**Current Git blob SHA:** db4b4c74f5a88d9645f2cccfd38cdf0e1d406554
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -103,3 +103,7 @@ The GUI records the native process duration and its outcome from the case ledger
 The numbered NLTHA starts with SparseGeneral with partial pivoting. Select the alternative solver explicitly for comparisons. Each accepted orientation publishes its own summary JSON before the next orientation starts. Nonlinear Newton recovery, substepping, gravity and damping controls still apply. [OpenSees SparseGeneral SOE](https://opensees.berkeley.edu/OpenSees/manuals/usermanual/376.htm).
 
 Use **Stage independent Storey 13 FVD sizing** to create a separate inactive case from the source-bound elastic sizing evidence. The optional **Require an active 20-link Storey 13 FVD layout** checks the reviewed assignments and connected storey band before launching. It checks the instantiated axial links in the native domain before starting the transient. The readiness dialog can select a calibrated builder, open model-bound human sign-off, or open a separate exploratory setup. Candidate sizing leaves production approval pending. See [FVD sizing and handoff](../sections/fvd_nonlinear_resize.py.md) and [readiness workflow](../../../NLTHA_READINESS_WORKFLOW.md).
+
+## Taylor scenarios and model review
+
+The shared Taylor dialog stages candidates from a clean model and selects only a reviewed model. The solver checks live links after gravity. Each case records an Annex A audit and Taylor force and travel review when applicable. See the [workflow](../nonlinear_time_history/taylor_case.py.md).

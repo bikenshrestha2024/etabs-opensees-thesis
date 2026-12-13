@@ -415,7 +415,13 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
 
 
 # SECTION 18.3 — Build one fresh model, freeze gravity, and configure damping
-def _check_required_fvd(config):
+def _check_required_fvd(config, *, taylor=None):
+    from components.nonlinear_time_history import taylor_case
+    if taylor is None and config.get("model_script"):
+        taylor = taylor_case.preflight(Path(config["model_script"]).resolve().parent, dict(config, analysis_intent="THESIS_NLTHA"))
+    if taylor:
+        config["expected_taylor_review"] = taylor["review_sha256"]
+        return {link["tag"] for link in taylor["links"]}
     required = config.get("require_storey13_fvd", False)
     if not isinstance(required, bool):
         raise ValueError("require_storey13_fvd must be a JSON boolean.")
@@ -448,9 +454,14 @@ def _run_analysis(config):
     convergence_tol, max_iterations, _ = validate_convergence_settings(
         dict(config, analysis_intent="THESIS_NLTHA"))
     readiness = _require_nonlinear_readiness(config)
-    required_fvd = _check_required_fvd(config)
+    from components.nonlinear_time_history import taylor_case
+    from components.inputs.output_contract import atomic_json
+    taylor = taylor_case.preflight(Path(config["model_script"]).resolve().parent, dict(config, analysis_intent="THESIS_NLTHA"))
+    required_fvd = _check_required_fvd(config, taylor=taylor)
     start = time.perf_counter()
     out = Path(config["output_dir"]); out.mkdir(parents=True, exist_ok=True)
+    if taylor:
+        atomic_json(out/"Taylor_FVD_Preflight.json", taylor)
     motions, stories = _read_inputs(config)
     save_workload(motions,config)
     model_length_unit = config.get("model_length_unit", "m")
@@ -564,6 +575,10 @@ def _run_analysis(config):
             try:
                 _model_scope=runpy.run_path(str(model), run_name="opensees_ltha_model")
                 require_seismic_build_report(_model_scope.get("MODEL_REPORT"))
+                report = _model_scope.get("MODEL_REPORT") or {}
+                atomic_json(out/f"NBC105_NLTHA_{case}_Annex_A_Walls.json", {
+                    "walls":report.get("nbc_wall_review"), "basis":report.get("lintel_basis"),
+                    "coupling_beams":report.get("lintel_nbc105_5_5"), "code_accepted":False})
                 if basis and _model_scope["MODEL_REPORT"].get("lintel_basis") != basis:
                     raise RuntimeError("Model builder did not confirm the selected lintel conversion. Rebuild the export.")
                 from components.model.support_case_contract import solver_reaction_support_tags
@@ -704,6 +719,7 @@ def _run_analysis(config):
                     raise ValueError("Verified reaction support tags are missing from the assembled model.")
                 devices=[]
                 device_samplers=[]
+                taylor_baseline = taylor_case.live_baseline(taylor, ops, report)
                 device_history=[]
                 missing_recorder_evidence=[]
                 if source_model_data_path.is_file():
@@ -719,7 +735,7 @@ def _run_analysis(config):
                 else:
                     missing_recorder_evidence.append("OpenSees_Complete_Model_Data_V118.json unavailable: device channels not recorded")
                 if required_fvd and {d["tag"] for d in devices if d["kind"] == "FVD"} != required_fvd:
-                    raise ValueError("The assembled FVD tags differ from the checked Storey 13 layout.")
+                    raise ValueError("The assembled FVD tags differ from the checked layout.")
                 base_reaction_reference=(support_resultants(ops,support_nodes)
                                          if support_nodes else None)
                 csv_path=out / f"NBC105_NLTHA_{case}_history.csv"
@@ -813,6 +829,10 @@ def _run_analysis(config):
                 if devices and device_history:
                     device_path=out/f"NBC105_NLTHA_{case}_Device_Force_Stroke.csv"
                     demands_path=out/f"NBC105_NLTHA_{case}_Device_Demands.csv"
+                    if taylor:
+                        comparison = out/f"NBC105_NLTHA_{case}_Taylor_FVD_Demands.csv"
+                        write_rows(comparison, taylor_case.demand_rows(taylor, device_history, taylor_baseline))
+                        recorded_files.append((comparison.name,["Taylor force and incremental piston travel review"]))
                     write_rows(device_path,device_history)
                     write_rows(demands_path,summarize_device_demands(device_history,device_catalog=devices))
                     recorded_files.extend([
@@ -1072,6 +1092,7 @@ class NonlinearTimeHistoryGUI:
         self.damping_model=tk.StringVar(value="Rayleigh committed")
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
         self.require_storey13_fvd=tk.BooleanVar(value=False)
+        self.taylor_workbook=tk.StringVar(value="")
         self.strict_tolerance = tk.BooleanVar(value=False)
         # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
@@ -1313,6 +1334,8 @@ class NonlinearTimeHistoryGUI:
         self._entry(inputs, "Story master-node CSV", self.stories, lambda: self._browse(self.stories, "file", "Select story master-node mapping"))
         self._entry(inputs, "NLTHA readiness manifest", self.readiness, lambda: self._browse(self.readiness, "file", "Select completed OpenSees_Model_Readiness_V116.json"))
         ttk.Button(inputs,text="Prepare / inspect model-bound readiness checklist",command=lambda:__import__("OpenSees_Readiness_GUI_V134").launch(self.win,self.model.get(),self.readiness)).pack(anchor="w")
+        self._entry(inputs, "Taylor design workbook", self.taylor_workbook, self._open_taylor)
+        ttk.Button(inputs, text="Taylor Excel • copy, review and stage Storey 13 + cap", command=self._open_taylor).pack(anchor="w")
         ttk.Button(inputs, text="Stage independent Storey 13 FVD sizing…",
                    command=self._open_storey13_fvd_sizing).pack(anchor="w")
         ttk.Checkbutton(inputs, text="Require an active 20-link Storey 13 FVD layout for this run",
@@ -1587,6 +1610,20 @@ class NonlinearTimeHistoryGUI:
                    command=dialog.destroy).pack(side="right")
         return dialog
 
+    def _open_taylor(self):
+        from components.ui.taylor_design import launch
+        model = Path(self.model.get()).expanduser()
+        def select(folder, workbook):
+            self.taylor_workbook.set(str(workbook))
+            self.require_storey13_fvd.set(False)
+            if folder:
+                self.readiness.set("")
+                masters = folder/"OpenSees_Complete_Story_Masters_V118.csv"
+                self.stories.set(str(masters) if masters.is_file() else "")
+                self.model_length_unit.set("m")
+                self.model.set(str(folder/"OpenSees_Complete_Nonlinear_Model.py"))
+        launch(self.win, model.parent if model.is_file() else None, select, self.taylor_workbook.get())
+
     def _open_storey13_fvd_sizing(self):
         from components.sections.fvd_nonlinear_resize import launch
         model = Path(self.model.get()).expanduser()
@@ -1625,6 +1662,8 @@ class NonlinearTimeHistoryGUI:
                 "execute_nonlinear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA}
             if not x_only:values.update(self.pair_selector.config())
             values["require_storey13_fvd"] = bool(self.require_storey13_fvd.get())
+            if getattr(self, "taylor_workbook", None) is not None:
+                values["taylor_workbook"] = self.taylor_workbook.get().strip()
             values["damping_model"]=self.damping_model.get()
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)

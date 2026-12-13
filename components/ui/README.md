@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 28 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 29 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -42,5 +42,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [studio_workflow.py](studio_workflow.py)
 - [view_controls.py](view_controls.py)
 - [window_manager.py](window_manager.py)
+- [taylor_design.py](taylor_design.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/ui/` where available.

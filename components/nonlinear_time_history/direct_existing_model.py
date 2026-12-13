@@ -280,6 +280,15 @@ def preflight_existing_model(config):
             raise ValueError('Wall opening manifest conflicts with the selected wall mesh')
         opening_source = {'path': str(opening_path), 'sha256': hashlib.sha256(raw_openings).hexdigest(),
                           'declared_count': len(declarations), 'status': geometry['status']}
+    from components.nonlinear_time_history.taylor_case import preflight as check_taylor
+    from components.nonlinear_time_history.wall_boundary_mapping import review_nbc_wall_model
+    from components.model.lintel_beam_hinge import lintel_beam_hinge_basis, lintel_beam_hinge_plan
+    taylor = check_taylor(source, config)
+    wall_review = review_nbc_wall_model(data, fingerprints[data_path.name], boundary_plan=boundary_plan,
+                                        material_basis=config["material_basis"], material_overrides=overrides)
+    basis = lintel_beam_hinge_basis()
+    lintels = (lintel_beam_hinge_plan(data, basis, model_dir=source, limit_state=config["limit_state"],
+                                      support_case=config["support_case"]) if basis else {})
     schedule=literature_section_inventory(data,cfg)
     if source_file_fingerprints(source)!=fingerprints:
         raise ValueError("NLTHA source file set or SHA changed during preflight")
@@ -296,6 +305,8 @@ def preflight_existing_model(config):
         physical_support_count=32,
         wall_mesh_transfer_native_equivalence="NOT_VERIFIED",
         literature_section_inventory=schedule,
+        taylor_design=taylor, nbc_wall_review=wall_review,
+        lintel_basis=basis, lintel_nbc105_5_5={k:v.get("nbc105_5_5") for k,v in lintels.items()},
         wall_boundary_mapping=boundary_plan,
         wall_opening_source=opening_source,
         applied_material_basis=config["material_basis"],
@@ -659,6 +670,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
                 expected_source_fingerprints=preflight["model_files_sha256"])
+    if preflight.get("taylor_design"):
+        config["expected_taylor_review"] = preflight["taylor_design"]["review_sha256"]
     if preflight.get('wall_boundary_mapping'):
         config['expected_boundary_sha256']=preflight['wall_boundary_mapping']['manifest_sha256']
     if opening_source := preflight.get('wall_opening_source'):
@@ -974,6 +987,8 @@ def main(argv=None):
                "--package-results RESULTS --response-package OUTPUT.zip|auto, "
                "or --verify-package-results RESULTS [--response-package ARCHIVE.zip].")
     p.add_argument("--model-folder",required=True)
+    p.add_argument("--taylor-workbook",type=Path,
+                   help="Require this exact Excel design and its separately reviewed 40-link case")
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")
     p.add_argument("--output-dir",required=True)
@@ -1030,6 +1045,8 @@ def main(argv=None):
         event=opts.event,variant_id=opts.variant_id,
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
+    if opts.taylor_workbook:
+        config["taylor_workbook"] = str(opts.taylor_workbook.resolve(strict=True))
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
     if opts.expect_outrigger_storey is not None:

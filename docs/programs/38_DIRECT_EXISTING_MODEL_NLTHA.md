@@ -329,3 +329,11 @@ Both paths are illustrative. The first invocation writes only input/section pref
 ## 2026-12-05 — independent applied-command evidence integrity (Module 31)
 
 The independent saved-history verifier now requires the applied-command manifest's existing integer 3D model declaration, explicit false vertical-DOF flag, integer horizontal direction and command DOF identifiers, and non-Boolean scalar scale, unit factor and sampling interval. These are checks of the existing manifest schema written by `applied_motion_manifest`, not new physical restrictions or solver commands. Finite numeric strings remain compatible for scalar values; valid input conversion, mapping, numerical tolerance, source fingerprint, completion checks and engineering flags remain unchanged. Older incomplete or contradictory saved manifests cannot qualify as verified command evidence. Regression: `tests/test_nltha_full_duration_result_verification.py`. The local replay covered 11 JSON predicate fixtures, 3/11 baseline and 11/11 corrected; production CI and actual native execution remain separate.
+
+## Taylor cases and Annex A diagnostics
+
+Use the [Taylor workflow](../source/components/nonlinear_time_history/taylor_case.py.md) before selecting a Storey 13 plus cap case. Supply its reviewed folder to `--model-folder`. Add `--expect-outrigger-storey 13` to verify the intended model. Optionally add `--taylor-workbook PATH` to compare an external file to the staged workbook. Inspect `--check-only` first. The preflight includes the bound design, solid pier review and coupling checks. A normal export needs no Taylor options.
+
+A reviewed analysis writes Taylor_FVD_Preflight.json in the run folder and Taylor_FVD_Demands.csv in each orientation with accepted samples. NBC105_Annex_A_Walls.json records the assembly review. For shell modelling, see `walls.coupling_beams`. With the optional hinge enabled, compare the separate demand-based `coupling_beams` results and the actual source header geometry. No design acceptance follows from an empty violation list.
+
+Run the [NBC wall command](../source/components/nonlinear_time_history/wall_boundary_mapping.py.md) independently to check supporting design evidence or generate the conditional research map. The source mesh, support geometry, mass policy and gravity profiles stay separate from these detailing reviews.

@@ -15,7 +15,7 @@
 | S03 | Modal periods and mass participation | G03 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S04 | Frame concrete, reinforcement and confinement | G04 | SOURCE_CHECKED | USER_DECISION | 7 |
 | S05 | Shear walls and core | G05 | SOURCE_CHECKED | WINDOWS_RUN | 9 |
-| S06 | Dampers: FVD and BRB | G06 | SOURCE_CHECKED | USER_DECISION | 8 |
+| S06 | Dampers: FVD and BRB | G06 | SOURCE_CHECKED | USER_DECISION | 10 |
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
 | S09 | Transient integration and full-record completion | G07 | SOURCE_CHECKED | WINDOWS_RUN | 8 |
@@ -151,8 +151,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G06. **Clauses:** NBC105-2025 9.3.1.1; 9.3.1.5.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/sections/devices.py`, `components/sections/fvd_nonlinear_resize.py`, `components/nonlinear_time_history/device_recording.py`, `components/nonlinear_time_history/damped_nltha_input_register.py`, `components/nonlinear_time_history/steel02_carreno_reference.py`
-- **Tests:** `tests/test_native_device_laws_20261201.py`, `tests/test_brb_cumulative_ductility_hysteresis.py`, `tests/test_device_literature_diagnostics.py`, `tests/test_literature_device_register.py`, `tests/verify_device_recording.py`, `tests/verify_device_parameter_finiteness.py`, `tests/verify_fvd_measured_data_calibration_inputs.py`, `tests/test_fvd_prescribed_time_grid.py`
+- **Modules:** `components/sections/devices.py`, `components/sections/fvd_nonlinear_resize.py`, `components/nonlinear_time_history/device_recording.py`, `components/sections/fvd_placement.py`, `components/sections/taylor_workbook.py`, `components/nonlinear_time_history/taylor_case.py`, `components/nonlinear_time_history/damped_nltha_input_register.py`, `components/nonlinear_time_history/steel02_carreno_reference.py`
+- **Tests:** `tests/test_taylor_case.py`, `tests/test_taylor_workbook.py`, `tests/test_native_device_laws_20261201.py`, `tests/test_brb_cumulative_ductility_hysteresis.py`, `tests/test_device_literature_diagnostics.py`, `tests/test_literature_device_register.py`, `tests/verify_device_recording.py`, `tests/verify_device_parameter_finiteness.py`, `tests/verify_fvd_measured_data_calibration_inputs.py`, `tests/test_fvd_prescribed_time_grid.py`
 - **Verified (container):** Native OpenSeesPy checks: FVD terminal velocity follows P = Cd v^alpha, the Cd unit conversion gives the same physical force, BRB first-yield force and hardening slope match Fy*A and b*E0, and the BRB cumulative-ductility function is tested; the literature register lists the values and their limits.
 - **Open:**
   - Repo FVD C = 700 kN (s/mm)^0.3 is unsupported by the published Table 4 set.

@@ -23,6 +23,7 @@ REQUIRED_SOURCE_FILES = (
     "OpenSees_Element_Connectivity.json",
 )
 OPTIONAL_SOURCE_FILES = (
+    "Taylor_FVD_Input.xlsx", "Taylor_FVD_Review.json",
     "OpenSees_Complete_Story_Masters_V118.csv",
     "OpenSees_Element_Overrides_V125.json",
     ELEMENT_MAP_FILE,

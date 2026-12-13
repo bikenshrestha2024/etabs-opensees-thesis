@@ -3,6 +3,7 @@
 [REF docs/source/components/model/lintel_beam_hinge.py.md]
 """
 import json, os, sys, unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -16,7 +17,15 @@ class T(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = json.loads(DATA.read_text(encoding="utf-8"))
-        cls.plan = LB.lintel_beam_hinge_plan(cls.data, "TBI")
+        # Exercise the force law with synthetic loads, keeping the historical identity intact.
+        from components.model.input_identity import input_identity
+        rows = [dict(story=f"Story{floor}", spandrel=f"S{bay}", vu_kN=1000. + floor + bay)
+                for floor in range(1, 26) for bay in range(1, 5)]
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.json"
+            path.write_text(json.dumps(dict(input_identity=input_identity(cls.data), lintels=rows,
+                                            geometry=dict(fck_mpa=55.8))), encoding="utf-8")
+            cls.plan = LB.lintel_beam_hinge_plan(cls.data, "TBI", demand_path=path)
 
     def test_default_off_and_env_values(self):
         old = os.environ.pop("OPENSEES_LINTEL_BEAM_HINGE", None)
@@ -37,8 +46,13 @@ class T(unittest.TestCase):
         for r in self.plan.values():
             self.assertAlmostEqual(r["vn_kN"], r["vu_kN"] / 0.87, places=6)
             self.assertEqual(r["spandrel_bay_map"], "USER_CONFIRMED")
+            review = r["nbc105_5_5"]
+            self.assertIsNone(review["diagonals_required"])
+            self.assertIsNone(review["tau_ve_mpa"])
+            self.assertFalse(review["code_accepted"])
+            self.assertGreater(review["candidate_asd_mm2"], 0)
             self.assertAlmostEqual(r["ln_m"], 2.0, places=6)
-        self.assertGreater(max(r["vu_kN"] for r in self.plan.values()), 3300)
+        self.assertEqual(max(r["vu_kN"] for r in self.plan.values()), 1029.)
 
     def test_one_lintel_builds_and_deflects(self):
         import openseespy.opensees as ops
@@ -49,6 +63,7 @@ class T(unittest.TestCase):
             ops.node(r[k], *self.data["nodes"][str(r[k])])
         emap, labels = LB.build_lintel_beam_hinges(ops, self.data, {"351": r})
         self.assertEqual(len(emap["351"]), 9)
+        self.assertEqual(labels[emap["351"][2]]["nbc105_5_5"], r["nbc105_5_5"])
         self.assertEqual(sum(1 for v in labels.values() if v["category"] == "LINTEL_RIGID_LINK"), 6)
         self.assertTrue(all(t >= LB.RIGID_LINK_TAG_BASE for t, v in labels.items() if v["category"] == "LINTEL_RIGID_LINK"))
         for k in ("left_bottom", "left_top"):
@@ -71,7 +86,13 @@ class T(unittest.TestCase):
         self.assertEqual(LB.env_value_for_choice(ch[2]), "NAISH")
         self.assertEqual(LB.env_value_for_choice(None), "")
         self.assertIn("Nothing is converted", LB.preview_text(ch[0]))
-        self.assertIn("100 coupling beams", LB.preview_text(ch[1], str(DATA)))
+        with self.assertRaisesRegex(ValueError, r"ETABS.*13.*23"):
+            LB.preview_text(ch[1], str(DATA))
+
+    def test_historical_model_cannot_consume_storey13_forces(self):
+        with self.assertRaisesRegex(ValueError, r"ETABS.*13.*23"):
+            LB.lintel_beam_hinge_plan(self.data, "TBI")
+        self.assertEqual(len(LB.lintel_beam_hinge_plan(self.data, "TBI", with_demand=False)), 100)
 
     def test_rigid_links_excluded_from_rayleigh(self):
         from components.nonlinear_time_history import damping_regions as D

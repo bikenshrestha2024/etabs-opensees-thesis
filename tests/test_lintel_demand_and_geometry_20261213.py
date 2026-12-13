@@ -47,18 +47,70 @@ class T(unittest.TestCase):
         rows = [dict(object=o["id"], story=o["story"], bay=o["bay"], vu_kN=1000.0 + i) for i, o in enumerate(objs)]
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "v.json"; p.write_text(json.dumps(dict(
-                source="OpenSees elastic analysis", geometry=dict(fck_mpa=55.8), lintels=rows,
+                **LB.model_identity(DATA.parent), source="OpenSees elastic analysis", geometry=dict(fck_mpa=55.8), lintels=rows,
                 modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio={"X": .9, "Y": .91},
                 gravity_patterns_removed=True, basis="TBI", seismic_mass_policy="SOURCE_DISTRIBUTED")))
             with patch.dict(os.environ, OPENSEES_LINTEL_DEMAND_JSON=str(p),
                             OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED"):
-                plan = LB.lintel_beam_hinge_plan(data, "TBI")
+                plan = LB.lintel_beam_hinge_plan(data, "TBI", model_dir=DATA.parent)
         r = plan[objs[7]["id"]]
         self.assertAlmostEqual(r["vu_kN"], 1007.0)
+        review = r["nbc105_5_5"]
+        self.assertAlmostEqual(review["tau_ve_mpa"], 1007. / 900.)
+        self.assertTrue(review["diagonals_required"])
+        self.assertIsNone(review["asd_mm2"])
+        self.assertFalse(review["code_accepted"])
         self.assertEqual(r["demand_source"], "OpenSees elastic analysis")
         e = LB.lintel_beam_hinge_plan(data, "TBI", with_demand=False)
         self.assertIsNone(next(iter(e.values()))["backbone"])
         self.assertIn("NO_HINGE", next(iter(e.values()))["status"])
+
+
+def test_model_bound_two_diagonal_groups_and_gui(tmp_path, monkeypatch):
+    prop = dict(E=3e7, nu=.2, thickness=.6, material="synthetic")
+    data = dict(nodes={str(i): [i % 3, 0, 1.5 * (i // 3)] for i in range(6)},
+                shells=[dict(object="a", nodes=nodes, properties=prop)
+                        for nodes in ([0, 1, 4, 3], [1, 2, 5, 4])])
+    (tmp_path / DATA.name).write_text(json.dumps(data))
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("{}")
+    objects = tmp_path / "objects.json"
+    objects.write_text('{"objects":[{"id":"a","story":"Story1","bay":"W21"}]}')
+    monkeypatch.setenv("OPENSEES_LINTEL_OBJECTS_JSON", str(objects))
+    monkeypatch.setenv("OPENSEES_LINTEL_SPANDREL_BAY_MAP", '{"S1":"W21"}')
+    monkeypatch.setenv("OPENSEES_LINTEL_FY_MPA", "500")
+    monkeypatch.setenv("OPENSEES_LINTEL_ALPHA_DEG", "30")
+    monkeypatch.setenv("OPENSEES_SEISMIC_MASS_POLICY", "SOURCE_DISTRIBUTED")
+    group = dict(bar_count=4, diameter_mm=25., confinement_spacing_mm=100.,
+                 development_length_mm=400., anchorage_mm=600.)
+    evidence = dict(source="synthetic check", factored_vu_kN=800., tau_ve_mpa=.2,
+                    diagonals=[group, dict(group, confinement_spacing_mm=350., anchorage_mm=599.)])
+    demand = dict(LB.model_identity(tmp_path), geometry=dict(fck_mpa=45.), basis="TBI",
+                  lintels=[dict(object="a", story="Story1", bay="W21", vu_kN=2000.)],
+                  modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio={"X": .9, "Y": .91},
+                  gravity_patterns_removed=True, seismic_mass_policy="SOURCE_DISTRIBUTED",
+                  nbc105_5_5_evidence={"a": evidence})
+    path = tmp_path / LB.DEMAND_FILENAME
+    def plan():
+        path.write_text(json.dumps(demand))
+        return LB.lintel_beam_hinge_plan(data, "TBI", model_dir=tmp_path, demand_path=path)["a"]
+    r = plan()
+    review = r["nbc105_5_5"]
+    assert not review["diagonals_required"] and not review["code_accepted"]
+    assert review["asd_mm2"] == pytest.approx(800000 / (1.74 * 500 * .5))
+    assert review["candidate_asd_mm2"] == pytest.approx(2000000 / (1.74 * 500 * .5))
+    assert review["diagonals"][0]["violations"] == []
+    assert review["diagonals"][1]["violations"] == ["CONFINEMENT_SPACING_EXCEEDED", "INSUFFICIENT_WALL_ANCHORAGE"]
+    assert "Detailing discrepancies in 1 beam" in LB.preview_text("Coupling beam TBI", str(path), "OpenSees")
+    evidence["tau_ve_mpa"] = True
+    with pytest.raises(ValueError, match="tau_ve"):
+        plan()
+    evidence["tau_ve_mpa"] = .2
+    demand["geometry"]["ln_m"] = 1.
+    with pytest.raises(ValueError, match="geometry"):
+        plan()
+    demand["model_data_sha256"] = "stale"
+    with pytest.raises(ValueError, match="model_data_sha256 mismatch"):
+        plan()
 
 
 def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
@@ -164,7 +216,12 @@ def test_gui_passes_actual_run_choices(monkeypatch):
 def test_etabs_crosscheck_by_story_and_bay():
     rows = [dict(object=oid, story=o["story"], bay=o["bay"], vu_kN=1000.)
             for oid, o in reversed(list(LB.lintel_objects().items()))]
-    comparison = LB.compare_etabs_envelope(rows)
+    source = dict(n_storeys=25, outrigger_storeys=[13], cap_truss_storeys=[25])
+    for case in ({}, {**source, "outrigger_storeys": [23]}, {**source, "cap_truss_storeys": []}):
+        skipped = LB.compare_etabs_envelope(rows, identity=case)
+        assert skipped["matched"] == 0 and skipped["status"] == "ETABS_MODEL_MISMATCH"
+        assert all("delta_kN" not in r and "etabs_vu_kN" not in r for r in rows)
+    comparison = LB.compare_etabs_envelope(rows, identity=source)
     assert comparison["range_kN"] == [466.3, 3342.7]
     assert comparison["matched"] == 100
     assert next(r for r in rows if r["story"] == "Story1" and r["bay"] == "W21")["etabs_vu_kN"] == 2635.3

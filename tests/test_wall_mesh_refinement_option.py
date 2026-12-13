@@ -262,6 +262,9 @@ class SyntheticExportTests(unittest.TestCase):
             folder = Path(tmp)
             _write_export(folder, {})
             prepare_complete_export(folder, runtime_dir=ROOT)
+            template = Path("excel/verification/damper_design/Taylor_FVD_Design.xlsx")
+            self.assertEqual((folder / "OpenSees_Runtime_V118" / template).read_bytes(),
+                             (ROOT / template).read_bytes())
             for name in ("lintel_wall_objects.json", "lintel_shear_demand_etabs_storey13_case.json"):
                 relative = Path("engineering/model_candidates") / name
                 self.assertEqual((folder / "OpenSees_Runtime_V118" / relative).read_bytes(),

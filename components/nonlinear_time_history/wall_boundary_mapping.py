@@ -1,7 +1,7 @@
 """Source-bound wall macro-fiber mapping for exploratory E-SFI-MVLEM-3D.
 
 [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
-No inferred boundary lengths, no change to shell mesh or load/mass topology.
+No inferred design acceptance or change to shell mesh or load/mass topology.
 The boundary card represents the entire designated macro-fiber (PEER
 specimen idealization), not a separate through-thickness cover/core model.
 """
@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 
+from components.nbc105 import annex_a_rc_detailing as rc
 from components.sections.verified_source_values import peer_b3_wall_cards
 
 PROFILE = "PEER_B3_BOUNDARY_RESEARCH"
@@ -292,7 +293,10 @@ def derive_pier_manifest(data, model_sha256, layout, *, fibers=5):
                     if ir-il<=TOL:
                         continue
                     s,t=(il-a,ir-a) if b>a else (a-ir,a-il)
-                    intervals.append([max(0.,s),min(g["width_m"],t)])
+                    # Numeric projections of coincident edges can differ by a few ulps.
+                    # Use the actual local endpoint within the geometry tolerance.
+                    intervals.append([0. if s <= TOL else s,
+                                      g["width_m"] if g["width_m"]-t <= TOL else t])
                 if not intervals:
                     continue
                 intervals.sort()
@@ -417,7 +421,7 @@ def node_derived_pier_layout(data, model_sha256, *, end_panels=1):
     Boundary length at each end of a solid pier = the summed widths of the outermost ``end_panels``
     mesh panels, i.e. the distance between actual node coordinates. No length is typed in or taken from a
     code rule. A pier is a contiguous run of panels in one vertical wall plane and one elevation band.
-    A run that bridges a gap in the band directly below (a lintel or header) stays web-only.
+    Only the part bridging a gap below stays web-only. Aligned pier tops retain the end strips.
     This is a geometry idealization of the mesh, NOT reinforcement detailing or a design boundary zone.
     """
     if type(end_panels) is not int or end_panels < 1:
@@ -429,49 +433,101 @@ def node_derived_pier_layout(data, model_sha256, *, end_panels=1):
         g = wall_panel_geometry(data, index)
         p = g["coordinates_m"]
         axis = 0 if abs(p[0][1]-p[1][1]) <= TOL else 1
-        if abs(p[0][axis]-p[1][axis]) <= TOL:
+        if abs(p[0][axis]-p[1][axis]) <= TOL or abs(p[0][1-axis]-p[1][1-axis]) > TOL:
             raise ValueError("Wall panel is not axis-aligned in plan")
         coord = p[0][1-axis]
         a, b = sorted((p[0][axis], p[1][axis]))
         key = (axis, round(coord, 6))
-        cells.setdefault(key, []).append((a, b, round(p[0][2], 6), round(p[3][2], 6), g["source_object"]))
+        cells.setdefault(key, []).append((a, b, round(p[0][2], 6), round(p[3][2], 6), g["source_object"], index))
     runs = {}
     for key, items in cells.items():
         bands = {}
-        for a, b, z0, z1, obj in items:
-            bands.setdefault((z0, z1), []).append((a, b, obj))
+        for a, b, z0, z1, obj, index in items:
+            bands.setdefault((z0, z1), []).append((a, b, obj, index))
         for band, row in bands.items():
             row.sort()
             cur = [row[0]]
             for it in row[1:]:
+                if it[0] < cur[-1][1]-TOL:
+                    raise ValueError("Overlapping wall mesh in the same plane and elevation band")
                 if it[0]-cur[-1][1] > TOL:
                     runs.setdefault((key, band), []).append(cur); cur = []
                 cur.append(it)
             runs.setdefault((key, band), []).append(cur)
-    piers = []; headers = 0
+    piers = []
+    openings = []
+    headers = 0
+    by_extent = {}
     for (key, band), lst in sorted(runs.items()):
         axis, coord = key
         below = [(r[0][0], r[-1][1]) for (k2, b2), l2 in runs.items() if k2 == key and abs(b2[1]-band[0]) <= TOL for r in l2]
         for run in lst:
             lo, hi = run[0][0], run[-1][1]
             inside = sorted(v for v in below if v[1] > lo+TOL and v[0] < hi-TOL)
-            if len(inside) >= 2 and any(inside[i+1][0]-inside[i][1] > TOL for i in range(len(inside)-1)):
+            if len(inside) >= 2:
+                # Carry aligned pier strips up through the lintel elevation.
+                # Only panels spanning the void itself are headers.
+                if abs(inside[0][0]-lo) > TOL or abs(inside[-1][1]-hi) > TOL:
+                    raise ValueError("Unsupported partial overlap at lintel elevation")
                 headers += 1
+                for a, b in inside:
+                    pier = by_extent[key, band[0], a, b]
+                    top = [(x, y, obj, i) for x, y, obj, i in run if y > a+TOL and x < b-TOL]
+                    if not top or abs(top[0][0]-a) > TOL or abs(top[-1][1]-b) > TOL:
+                        raise ValueError("Lintel mesh crosses pier edge. Review source panel layout")
+                    pier["source_objects"] = sorted(set(pier["source_objects"]) | {e[2] for e in top})
+                    pier["source_shell_indices"].extend(e[3] for e in top)
+                    pier["z_max_m"] = band[1]
+                for (_, start), (end, _) in zip(inside, inside[1:]):
+                    header = [i for x, y, _, i in run if x >= start-TOL and y <= end+TOL]
+                    if not header:
+                        raise ValueError("Missing header over inferred opening")
+                    openings.append(dict(id=f"{'XY'[axis]}{coord:g}_Z{band[0]:g}_gap{start:g}-{end:g}",
+                                         width_m=end-start, header_shell_indices=header))
                 continue
             k = min(end_panels, len(run))
-            left = sum(b-a for a, b, _ in run[:k]); right = sum(b-a for a, b, _ in run[-k:])
+            left = sum(e[1]-e[0] for e in run[:k])
+            right = sum(e[1]-e[0] for e in run[-k:])
             if left+right > hi-lo+TOL:
                 left = right = (hi-lo)/2.
             elif left+right > hi-lo:
                 right = hi-lo-left
-            objects = sorted({o for _, _, o in run})
+            objects = sorted({e[2] for e in run})
             xy = (lambda v: [v, coord] if axis == 0 else [coord, v])
-            piers.append(dict(id=f"{'XY'[axis]}{coord:g}_Z{band[0]:g}-{band[1]:g}_X{lo:g}-{hi:g}",
+            pier = dict(id=f"{'XY'[axis]}{coord:g}_Z{band[0]:g}-{band[1]:g}_X{lo:g}-{hi:g}",
                 source=f"Mesh node positions: outermost {end_panels} panel(s) at each pier end; geometry idealization, NOT design detailing",
-                source_objects=objects, start_xy_m=xy(lo), end_xy_m=xy(hi),
-                z_min_m=band[0], z_max_m=band[1], start_boundary_m=left, end_boundary_m=right))
+                source_objects=objects, source_shell_indices=[e[3] for e in run],
+                start_xy_m=xy(lo), end_xy_m=xy(hi),
+                z_min_m=band[0], z_max_m=band[1], start_boundary_m=left, end_boundary_m=right)
+            by_extent[key, band[1], lo, hi] = pier
+            piers.append(pier)
     return dict(profile=PROFILE, model_sha256=model_sha256, unlisted_policy="UNCONFINED_WEB",
-                piers=piers, header_runs_web_only=headers, end_panels=end_panels)
+                piers=piers, openings=openings, header_runs_web_only=headers, end_panels=end_panels)
+
+
+def _nbc_layout(data, model_sha256):
+    layout = node_derived_pier_layout(data, model_sha256)
+    for pier in layout["piers"]:
+        length = math.dist(pier["start_xy_m"], pier["end_xy_m"])
+        width = rc.rc_wall_boundary_length_mm(length * 1000)/1000
+        pier.update(start_boundary_m=width, end_boundary_m=width,
+                    source="NBC 105:2025 Annex A §5.3(2), 0.2 lw at each solid pier end; "
+                           "conditional geometry only, gross-section stress and detailing unverified")
+    return layout
+
+
+def nbc_boundary_manifest(data, model_sha256, *, fibers=5):
+    """Opt-in all-pier research scenario, never inferred construction detailing.
+
+    [REF NBC105-2025 Annex A §5.3(2) printed p.78]
+    """
+    layout = _nbc_layout(data, model_sha256)
+    result = derive_pier_manifest(data, model_sha256, layout, fibers=fibers)
+    result.update(status="NBC_CONDITIONAL_GEOMETRY_PEER_FSAM_RESEARCH_ONLY",
+                  boundary_length_rule="0.2_lw_EACH_SOLID_PIER_END",
+                  header_runs_web_only=layout["header_runs_web_only"],
+                  pier_count=len(layout["piers"]), code_acceptance=False)
+    return result
 
 
 def node_derived_manifest(data, model_sha256, *, end_panels=1, fibers=5):
@@ -486,6 +542,258 @@ def node_derived_manifest(data, model_sha256, *, end_panels=1, fibers=5):
     return result
 
 
+def _mapped_as_required(pier, expected, actual):
+    """Compare both end strips on all rows, including reversed local axes."""
+    for i in pier["source_shell_indices"]:
+        target = expected.get(i, [])
+        current = sorted(actual[i]["boundary_intervals_m"]) if i in actual else []
+        if len(target) != len(current) or any(
+                abs(x-y) > TOL for a, b in zip(target, current) for x, y in zip(a, b)):
+            return False
+    return True
+
+
+def _pier_screen(pier, thickness, matched, evidence, coupled):
+    length = 1000*math.dist(pier["start_xy_m"], pier["end_xy_m"])
+    geometry = dict(thickness_mm=thickness, wall_length_mm=length)
+    shear = None
+    inputs = ("factored_shear_kn", "vertical_ratio", "fck_mpa", "fy_mpa", "horizontal_spacing_mm")
+    if (all(evidence.get(k) is not None for k in inputs) and evidence["vertical_ratio"] != 0
+            and (evidence.get("rectangular") or evidence.get("effective_depth_mm") is not None)):
+        shear = rc.rc_wall_shear_design(**geometry, **{k:evidence[k] for k in inputs},
+                                       rectangular=evidence.get("rectangular", False),
+                                       effective_depth_mm=evidence.get("effective_depth_mm"))
+    fields = ("horizontal_ratio", "vertical_ratio", "bar_diameter_mm", "bar_spacing_mm",
+              "reinforcement_curtains", "fck_mpa")
+    minima = rc.rc_wall_detailing_screen(**geometry, coupled=coupled,
+        shear_stress_mpa=shear and shear["shear_stress_mpa"], **{k:evidence.get(k) for k in fields})
+    violations = list(minima["violations"])
+    missing = list(minima["missing_evidence"])
+    if shear is None:
+        missing.append("5.2 factored wall shear, effective depth, vertical steel, strengths and spacing")
+    elif shear["redesign_required"]:
+        violations.append("WALL_SHEAR_REDESIGN_REQUIRED")
+    elif shear["at_maximum_review"]:
+        missing.append("5.2(4) equality at maximum shear stress")
+    elif evidence.get("horizontal_ratio") is not None:
+        provided = float(evidence["horizontal_ratio"])*thickness*float(evidence["horizontal_spacing_mm"])
+        if provided < shear["required_horizontal_mm2"]:
+            violations.append("INSUFFICIENT_HORIZONTAL_SHEAR_STEEL")
+    boundary = None
+    required = None
+    if evidence.get("fck_mpa") is not None and evidence.get("extreme_compression_mpa") is not None:
+        boundary = rc.rc_wall_boundary_element_requirement(
+            wall_length_mm=length, fck_mpa=evidence["fck_mpa"],
+            extreme_compression_mpa=evidence["extreme_compression_mpa"],
+            longitudinal_ratio=evidence.get("boundary_vertical_ratio"),
+            boundary_below=evidence.get("boundary_below", False))
+        required = boundary["boundary_required"]
+        if not required and not boundary["may_discontinue"] and "boundary_below" not in evidence:
+            required = None
+            missing.append("5.3 existing boundary continuation from below")
+        if required:
+            if not matched:
+                violations.append("BOUNDARY_MAP_MISMATCH")
+            if boundary["ratio_pass"] is None:
+                missing.append("5.3 boundary steel")
+            elif not boundary["ratio_pass"]:
+                violations.append("BOUNDARY_STEEL_OUT_OF_RANGE")
+
+    else:
+        missing.append("5.3 gross linear-elastic gravity + earthquake extreme compression and fck")
+    joint = None
+    if evidence.get("joint") is not None:
+        joint_data = dict(evidence["joint"])
+        provided = joint_data.pop("provided_vertical_mm2", None)
+        joint = rc.rc_wall_construction_joint(**joint_data)
+        if provided is None:
+            missing.append("5.7 vertical crossing bars")
+        elif _number(provided) <= 0 or provided < joint["minimum_vertical_mm2"]:
+            violations.append("INSUFFICIENT_JOINT_CROSSING_STEEL")
+    else:
+        missing.append("5.7 construction joint applicability, demands and crossing steel")
+    declarations = {
+        "uniform_rebar": "5.1 uniform reinforcement in both directions in each curtain",
+        "foundation": "5.1 foundation and vertical continuity",
+        "axial_flexure": "5.4 combined axial-flexural resistance by equilibrium, compatibility and constitutive laws",
+        "horizontal_anchorage": "5.8 horizontal bar anchorage at wall edges or confined core",
+        "splicing": "5.9 splice locations and details per 4.5",
+    }
+    if required or matched:
+        declarations.update(boundary_capacity="5.3 short-column capacity under combined actions",
+                            boundary_confinement="5.3 special confinement per 4.3")
+    for field, description in declarations.items():
+        value = evidence.get(field+"_verified")
+        if value is None:
+            missing.append(description)
+        elif type(value) is not bool:
+            raise ValueError(f"{field}_verified must be a boolean")
+        elif not value:
+            violations.append(field.upper()+"_UNVERIFIED")
+    return dict(id=pier["id"], source_objects=pier["source_objects"], **geometry,
+                z_min_m=pier["z_min_m"], z_max_m=pier["z_max_m"],
+                length_thickness_ratio=length/thickness, minima=minima, shear=shear,
+                boundary_required=required, boundary=boundary, construction_joint=joint,
+                conditional_boundary_each_end_mm=rc.rc_wall_boundary_length_mm(length),
+                matches_conditional_map=matched, violations=violations, missing_evidence=missing)
+
+
+def _model_steel(thicknesses, basis, overrides, mapped):
+    """Report model card ratios separately from drawing evidence. [REF R01 Appendix B.3]"""
+    from components.sections.definitions import wall_reinforcement_ratios
+    from components.nonlinear_time_history.material_source_sets import BASES, SINGLE_SOURCE_BASIS
+
+    if basis not in BASES:
+        return []
+    rows = []
+    for t in sorted(thicknesses):
+        if basis == SINGLE_SOURCE_BASIS:
+            ratios = peer_b3_wall_cards()["rho"]
+            x, y = ratios["rouXw"], ratios["rouYw"]
+        else:
+            ratios = wall_reinforcement_ratios(t)
+            x, y = ratios["fsam_rouX_horizontal"], ratios["fsam_rouY_vertical"]
+        rows.append(dict(region="WEB", thickness_mm=t, material_basis=basis,
+                         horizontal_ratio=overrides.get("wall.rho_x", x),
+                         vertical_ratio=overrides.get("wall.rho_y", y)))
+    if mapped and basis == SINGLE_SOURCE_BASIS:
+        card = peer_boundary_materials()
+        rows.append(dict(region="BOUNDARY", material_basis=basis,
+                         horizontal_ratio=card["rho_x"], vertical_ratio=card["rho_y"]))
+    return rows
+
+
+def _header_review(data, openings, evidence, missing, issues):
+    """Review the source shell headers even when beam-hinge conversion is off.
+
+    [REF NBC105-2025 Annex A §5.5, printed pp.78–80]
+    """
+    from components.model.lintel_beam_hinge import nbc_lintel_review
+    from components.sections.lintel_diagonal_design import trigger_shear_kN
+    rows = evidence.get("coupling_beams", {})
+    result = {}
+    for opening in openings:
+        ids = opening["header_shell_indices"]
+        panels = [wall_panel_geometry(data, i) for i in ids]
+        props = data["shells"][ids[0]]["properties"]
+        oid = panels[0]["source_object"]
+        depth = panels[0]["height_m"]
+        span = opening["width_m"]
+        if (oid in result or not math.isclose(sum(p["width_m"] for p in panels), span, abs_tol=TOL)
+                or any(p["source_object"] != oid or not math.isclose(p["height_m"], depth, abs_tol=TOL)
+                       or p["thickness_m"] != props["thickness"]
+                       or data["shells"][p["shell_index"]]["properties"].get("material") != props.get("material")
+                       for p in panels)):
+            missing.add("5.5 check discontinuous, multi-object or nonuniform headers manually")
+            continue
+        row = rows.get(oid, {})
+        if set(row) - {"fck_mpa", "fy_mpa", "alpha_deg", "tau_ve_mpa", "factored_vu_kN", "diagonals"}:
+            raise ValueError("Unexpected coupling beam evidence field")
+        fck, fy, alpha = (row.get(k) for k in ("fck_mpa", "fy_mpa", "alpha_deg"))
+        tau = row.get("tau_ve_mpa")
+        trigger = required = None
+        if fck is not None:
+            _, trigger = trigger_shear_kN(fck_mpa=fck, ln_m=span, depth_m=depth, tw_m=props["thickness"])
+        if tau is not None:
+            required = rc.coupling_beam_diagonal_required(shear_stress_mpa=tau, fck_mpa=fck,
+                                                        clear_span_mm=1000*span, depth_mm=1000*depth)
+        design = dict(tau_ve_mpa=tau, trigger_tau_mpa=trigger, diagonals_required=required)
+        check = nbc_lintel_review(design, modal=False, evidence=dict(row, source=evidence.get("source")),
+                                  prop=props, fck=fck, fy=fy, alpha=alpha, span=span, depth=depth)
+        check.update(opening=opening["id"], shell_indices=ids)
+        if tau is None:
+            check["stress_basis"] = "UNKNOWN"
+        if required is not False:
+            missing.update("5.5 " + v for v in check["missing_evidence"])
+            issues.update(check["violations"])
+        result[oid] = check
+    if set(rows) - result.keys():
+        raise ValueError("Unknown coupling beam source object")
+    return result
+
+
+def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_evidence=None,
+                          material_basis=None, material_overrides=None):
+    """Review assembled wall geometry and optional model-bound detailing evidence.
+
+    [REF NBC105-2025 Annex A §§5.1–5.4, 5.6–5.9 printed pp.76–80]
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    Shell coordinates are metres. The review assumes each solid strip is a
+    pier for screening, never certifies coupling, and never changes the model.
+    """
+    evidence = {} if wall_evidence is None else wall_evidence
+    if wall_evidence is not None and (evidence.get("model_sha256") != model_sha256
+            or not isinstance(evidence.get("source"), str) or not evidence["source"].strip()):
+        raise ValueError("Wall evidence requires a source and the exact model SHA")
+    if boundary_plan is not None and boundary_plan.get("model_sha256") != model_sha256:
+        raise ValueError("Wrong wall boundary plan model SHA")
+    actual = (boundary_plan or {}).get("mapped_panels", {})
+    issues = set()
+    missing = set()
+    piers, openings, thicknesses = [], [], set()
+    try:
+        layout = _nbc_layout(data, model_sha256)
+        manifest = derive_pier_manifest(data, model_sha256, layout) if layout["piers"] else None
+    except (ValueError, KeyError, TypeError, IndexError) as exc:
+        if wall_evidence is not None:
+            raise ValueError("Wall geometry cannot be matched to supplied evidence") from exc
+        missing.add(f"Unsupported wall geometry. Manual review required ({exc})")
+        layout, manifest = dict(piers=[], openings=[]), None
+    if not manifest:
+        missing.add("No reviewable solid wall pier geometry")
+    for key in ("piers", "openings"):
+        if set(evidence.get(key, {})) - {p["id"] for p in layout[key]}:
+            raise ValueError(f"Unknown wall evidence ID in {key}")
+    expected = {p["shell_index"]:p["boundary_intervals_m"] for p in (manifest or {}).get("panels", [])}
+    for pier in layout["piers"]:
+        values = {1000*float(data["shells"][i]["properties"]["thickness"])
+                  for i in pier["source_shell_indices"]}
+        thicknesses.update(values)
+        if len(values) != 1:
+            missing.add("Variable pier thickness requires individual section review")
+            continue
+        p = _pier_screen(pier, values.pop(), _mapped_as_required(pier, expected, actual),
+                         evidence.get("piers", {}).get(pier["id"], {}), evidence.get("coupled"))
+        piers.append(p)
+        issues.update(p["violations"])
+        missing.update(p["missing_evidence"])
+    for opening in layout["openings"]:
+        info = evidence.get("openings", {}).get(opening["id"])
+        detail = rc.rc_wall_opening_rebar_review(**info) if info is not None else None
+        if detail is None:
+            missing.add("5.6 opening critical planes, four-edge steel, storey extension and development")
+        else:
+            issues.update(detail["missing"])
+        if any(i in actual for i in opening["header_shell_indices"]):
+            issues.add("BOUNDARY_MAP_OVER_OPENING")
+        openings.append(dict(**opening, detailing=detail))
+    if not openings:
+        missing.add("Confirm opening inventory independently against source drawings")
+    headers = _header_review(data, openings, evidence, missing, issues)
+    model_steel = _model_steel(thicknesses, material_basis, material_overrides or {}, actual)
+    for card in model_steel:
+        for direction in ("horizontal", "vertical"):
+            ratio = _number(card[direction+"_ratio"])
+            if ratio < rc.WALL_WEB_MIN_RATIO:
+                issues.add("MODEL_"+direction.upper()+"_REBAR_RATIO_LT_0_0025")
+        if card["region"] == "BOUNDARY":
+            ratio = card["vertical_ratio"]
+            card["practical_ratio_exceeded"] = ratio > rc.BOUNDARY_PRACTICAL_UPPER_RATIO
+            if not rc.BOUNDARY_VERTICAL_MIN_RATIO <= ratio <= rc.BOUNDARY_VERTICAL_MAX_RATIO:
+                issues.add("MODEL_BOUNDARY_STEEL_OUT_OF_RANGE")
+    return dict(model_sha256=model_sha256, source=evidence.get("source"),
+                status="DISCREPANCIES" if issues else "REVIEW_REQUIRED",
+                scope="Conditional solid-pier screen. Verify wall grouping and openings. "
+                      "Model FSAM ratios are research assumptions, not drawing evidence.",
+                code_acceptance=False, issues=sorted(issues), missing_evidence=sorted(missing),
+                piers=piers, openings=openings, coupling_beams=headers, model_steel=model_steel,
+                summary=dict(pier_count=len(piers), opening_count=len(openings),
+                             short_pier_count=sum(p["length_thickness_ratio"] < 4 for p in piers),
+                             boundary_match_count=sum(p["matches_conditional_map"] for p in piers),
+                             boundary_required_count=sum(p["boundary_required"] is True for p in piers),
+                             boundary_unknown_count=sum(p["boundary_required"] is None for p in piers)))
+
+
 def _main():
     import argparse
     p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
@@ -495,11 +803,26 @@ def _main():
     mode.add_argument("--pier-layout",type=Path,help="Reviewed solid pier layout JSON; omit for unassigned inventory")
     mode.add_argument("--from-node-positions",action="store_true",
                       help="Boundary lengths read from wall mesh node coordinates (outermost --end-panels per pier end); research only")
+    mode.add_argument("--nbc-review", action="store_true", help="Review source wall piers and coupling beams")
+    p.add_argument("--evidence", type=Path, help="Optional model-bound NBC wall and header evidence JSON")
+    mode.add_argument("--nbc-boundaries", action="store_true",
+                      help="Research scenario: 0.2 lw per solid pier end, stress trigger unverified")
     mode.add_argument("--archived-v156-research",action="store_true",
                       help="Exact historical V156 900 mm research-only boundary sensitivity")
     p.add_argument("--macro-fibers",type=int,default=5)
     p.add_argument("--end-panels",type=int,default=1)
     args=p.parse_args()
+    if args.evidence and not args.nbc_review:
+        p.error("--evidence requires --nbc-review")
+    if args.nbc_review:
+        raw = args.model_data.read_bytes()
+        evidence = json.loads(args.evidence.read_text(encoding="utf-8-sig")) if args.evidence else None
+        result = review_nbc_wall_model(json.loads(raw.decode("utf-8-sig")),
+                                       hashlib.sha256(raw).hexdigest(), wall_evidence=evidence)
+        with args.output.open("x", encoding="utf-8") as f:
+            json.dump(result, f, indent=2, allow_nan=False)
+        print(result["status"], result["summary"], len(result["coupling_beams"]), "headers")
+        return
     if args.from_node_positions:
         raw=args.model_data.read_bytes()
         result=node_derived_manifest(json.loads(raw.decode('utf-8-sig')),hashlib.sha256(raw).hexdigest(),
@@ -508,7 +831,11 @@ def _main():
             json.dump(result,f,indent=2,allow_nan=False)
         print(result["status"],len(result["panels"]),"panels",result["pier_count"],"piers")
         return
-    if args.archived_v156_research:
+    if args.nbc_boundaries:
+        raw = args.model_data.read_bytes()
+        result = nbc_boundary_manifest(json.loads(raw.decode("utf-8-sig")),
+                                       hashlib.sha256(raw).hexdigest(), fibers=args.macro_fibers)
+    elif args.archived_v156_research:
         raw=args.model_data.read_bytes()
         result=archived_v156_research_manifest(json.loads(raw.decode('utf-8-sig')),
             hashlib.sha256(raw).hexdigest(),fibers=args.macro_fibers)

@@ -1,7 +1,7 @@
 # build_nltha_vv_register.py — NLTHA step-by-step V&V register generator
 
 **Python source:** [tools/build_nltha_vv_register.py](../../../tools/build_nltha_vv_register.py)
-**Current Git blob SHA:** c6671dc5a62fdafcb083848861465c3a8b0cb91c
+**Current Git blob SHA:** f5689e30c3b07ed9acca888b1bbaea54aa023367
 **Review status:** Source written and covered by `tests/test_nltha_vv_register.py`. Container run only; no native building run.
 
 ## What it implements

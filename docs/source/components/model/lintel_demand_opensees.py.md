@@ -1,7 +1,7 @@
 # Lintel shear demand in OpenSees
 
 **Python source:** [lintel_demand_opensees.py](../../../../components/model/lintel_demand_opensees.py)
-**Current Git blob SHA:** 46caa7c573a7097777def208c0c932d31fb97e42
+**Current Git blob SHA:** 771230bcc58fa3e04b5f8af1fbfdcca623d1be49
 
 ## Running a case
 
@@ -19,7 +19,7 @@ Supply soil, Z, I and limit_state. ULS uses rmu and omegau. SLS uses omegas. Dam
 2. An unpreloaded assembly still contains linear gravity patterns. Removing those patterns before any unit load step isolates the signed modal response. Seismic nodal mass remains in the domain. The tool owns and clears that domain.
 3. The shared eigen solver supplies frequencies. Each mode uses the signed static forces Γ Sa M φ and the third global force component at the identified zero-length element. The shared MRSM implementation combines modal shears by CQC separately in X and Y. Vu is the larger directional envelope in kN. The tool stops at frequencies requiring a missing-mass correction.
 4. [NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) §7.3 requires at least 90% mass in each direction under consideration. The JSON records unrounded ratios, the first qualifying mode per axis and all periods. The CLI exits with code 2 for insufficient coverage. Increase modes and rerun. Only a passing two-axis result is eligible for hinge sizing.
-5. The comparison matches each object to the recorded ETABS envelope by story and confirmed bay. The signed difference is OpenSees minus ETABS. Review the reference digest and the comparison status. ETABS includes design combinations. This diagnostic omits §7.5 scaling, gravity shear, accidental eccentricity and P-Delta. Neither matching the reference range nor passing the mass check establishes design acceptance.
+5. The comparison checks the storey count and outrigger and cap truss locations first. A different case returns `ETABS_MODEL_MISMATCH` without attaching reference shears. Matching cases use story and confirmed bay for each object. The signed difference is OpenSees minus ETABS. Review the reference digest and the comparison status. ETABS includes design combinations. This diagnostic omits §7.5 scaling, gravity shear, accidental eccentricity and P-Delta. Neither matching the reference range nor passing the mass check establishes design acceptance.
 
 ## Reproducing the V156 diagnostic
 
@@ -46,3 +46,7 @@ Separate three-mode sensitivity runs changed only the six vertical elastic links
 | 0.1 | 0.1 | 2.42265 |
 
 Reducing area alone reversed the sign of the T1 difference from the shell case. Changing inertia alone had little effect. The axial restraint of the links is a plausible contributor. These perturbations isolate sensitivity only. They do not identify a calibrated link stiffness. No link property was changed in the implementation.
+
+## Coupling beam review
+
+The result includes the model and configuration SHA-256 hashes and the geometric input identity. The [nonlinear plan](lintel_beam_hinge.py.md) requires those hashes to match. Its §5.5 earthquake stress screen uses the directional CQC envelope over the gross section. The modal result lacks the factored design combination required for steel sizing. The 55.8 MPa concrete value is a candidate assumption and must be reconciled with the actual material.

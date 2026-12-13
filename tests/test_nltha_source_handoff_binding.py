@@ -19,6 +19,10 @@ class HandoffBindingTests(unittest.TestCase):
         source, output = root / 'source', root / 'results'
         source.mkdir()
         initial = dict.fromkeys((*REQUIRED_SOURCE_FILES, *OPTIONAL_SOURCE_FILES), '{}')
+        # This beam-only case has no device scenario. An empty JSON placeholder
+        # is not an Excel workbook. Taylor handoff has its own byte-bound fixture.
+        for name in ("Taylor_FVD_Input.xlsx", "Taylor_FVD_Review.json"):
+            del initial[name]
         model_name = 'OpenSees_Complete_Model_Data_V118.json'
         initial['OpenSees_Complete_Model_Config_V118.json'] = json.dumps({
             'frame_section_mapping': {'fixture': 'RC_BEAM_600x800_FIBER'},

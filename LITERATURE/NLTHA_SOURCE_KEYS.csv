@@ -26,3 +26,4 @@ fib MC2020,text:fib MC2020,L067,INDEXED,fib Model Code for Concrete Structures 2
 EN 1992-1-1:2023,text:EN 1992-1-1:2023,L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Part 1-1,master index; clauses not read
 IS 456:2000,text:IS 456:2000,L069,INDEXED,"IS 456:2000 Plain and reinforced concrete, code of practice",master index; Ec and Fig. 21 text not legible in fetched copy
 Attard & Setunge 1996,text:Attard & Setunge 1996,L070,INDEXED,"Attard M.M., Setunge S. (1996) ACI Mater. J. 93(5):432-442, doi:10.14359/9847",master index
+Taylor manual,text:Taylor manual,T3 in excel/verification/damper_design/README.md,OFFICIAL_DOCUMENTATION,"Taylor Devices Inc. Fluid Viscous Dampers, General Guidelines for Engineers Including a Brief History. 3-24 digital edition, printed pp. 43–44, Eqs. 7.1.4–7.1.6 and Table 7.1.1. No DOI stated",Reviewed supplied copy identified by SHA-256 in workbook Sources

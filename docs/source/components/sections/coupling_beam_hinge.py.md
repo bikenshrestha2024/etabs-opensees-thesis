@@ -1,7 +1,7 @@
 # coupling_beam_hinge.py — Diagonally reinforced coupling-beam shear hinge (literature data)
 
 **Python source:** [components/sections/coupling_beam_hinge.py](../../../../components/sections/coupling_beam_hinge.py)
-**Current Git blob SHA:** 49dd53ac5cac31d1b87ddfd6bcec320d0bcde124
+**Current Git blob SHA:** ea1893b57dfe77c38836137f311cc0e16a15dac3
 **Review status:** Source content was inspected for these specific behaviors. Table 5 values were read from the rendered page 1074 of the private Naish 2013 PDF; physical validation not executed.
 
 ## What this file currently implements
@@ -9,7 +9,7 @@ Literature data and formulas for a diagonally reinforced coupling-beam shear hin
 
 ## Explicit assumptions and known deficiencies
 - **Vn is an input.** The [lintel design module](lintel_diagonal_design.py.md) estimates it from the selected shear demand. Installed reinforcement and its capacity remain unverified.
-- **Reinforcement type is stated by the user ("always diagonal, I think"), not verified.** IS 13920:2016 Cl. 10.5.2 (L078) asks for diagonal bars when tau > 0.1 sqrt(fck) ln/D; the stored demand schedule screens the trigger only.
+- The candidate assumes diagonal reinforcement. NBC 105:2025 Annex A §5.5 requires an independent earthquake stress check. The stored ETABS combinations include gravity and cannot establish that trigger.
 - The Table 5 rows are for ln/h <= 2.0, which covers the 1.33 lintels, but the project ratio is outside the cited full-scale stiffness test range. Treat the stiffness transfer as a hypothesis.
 - Plastic rotations a and b are chord rotations of the beam; the hinge spring displacement is rotation times ln.
 - Hysteresis is the OpenSees Hysteretic model with no pinching or damage; Naish's moment-hinge model captured unloading better. Slip/extension springs are not modelled (their effect is inside the effective stiffness).

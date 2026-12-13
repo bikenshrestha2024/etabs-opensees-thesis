@@ -1,0 +1,176 @@
+"""Synthetic geometry and runtime checks. [REF docs/source/components/nonlinear_time_history/taylor_case.py.md]"""
+from pathlib import Path
+import json
+import pytest
+from components.nonlinear_time_history import taylor_case as tc
+from components.sections import fvd_placement as layout
+
+
+def fixture(tmp_path, monkeypatch):
+    from components.nonlinear_time_history.source_model_handoff import REQUIRED_SOURCE_FILES
+    for name in REQUIRED_SOURCE_FILES:
+        (tmp_path / name).write_text("{}")
+    path = tmp_path / "inputs.xlsx"
+    path.write_bytes(b"synthetic interface fixture")
+    rows = [dict(bay=str(i//2),axis="X" if i<8 else "Y",export_tag=13001+i,cell=f"G{5+i}") for i in range(20)]
+    config = tmp_path/"OpenSees_Complete_Model_Config_V118.json"
+    config.write_text("{}")
+    coords, nodes, items, frames = {}, [], [], []
+    for i, r in enumerate(rows):
+        for storey in (13, 25):
+            tag = len(frames) + 1
+            ends = [2*tag, 2*tag+1]
+            for j, n in enumerate(ends):
+                pt = [10*(i//2) + 6*((j+i)%2), 1, 3.8*(storey-1+j)]
+                if r["axis"] == "Y":
+                    pt[0], pt[1] = pt[1], pt[0]
+                nodes.append(dict(opensees_node_tag=n, coordinates_m=pt))
+                coords[str(n)] = pt
+            items.append(dict(storey_number=storey, category="BRACE", node_tags=ends, etabs_object=str(tag),
+                              opensees_element_tag=r["export_tag"] if storey == 13 else 25999-i))
+            frames.append(dict(object=str(tag), nodes=ends, category="BRACE",properties={"section":"SHS"}))
+    coords.update({str(900+i):[0,0,3.8*i] for i in range(26)})
+    model = dict(frames=frames, nodes=coords, shells=[dict(category="SHEAR WALL",nodes=[2,3,913,912])],
+                 config_sha256=layout.sha256_file(config),
+                 diaphragms=[dict(storey_number=i, master_xyz=[0,0,3.8*i]) for i in (12,13,24,25)])
+    (tmp_path/"OpenSees_Complete_Model_Data_V118.json").write_text(json.dumps(model))
+    (tmp_path/"OpenSees_Element_Connectivity.json").write_text(json.dumps(dict(node_map=nodes,elements=items)))
+    placement=[dict(r,level=level,group=group,solver_tag=None)
+        for level in [13,25] for r in rows
+        for group in [("C" if r["axis"]=="X" else "D") if level==13 else ("E" if r["axis"]=="X" else "F")]]
+    for r in placement[20:]:
+        r["export_tag"]=None
+    groups={key:dict(K=10000.,Cd=1000.+i,alpha=.4,Cd_lower=800.,Cd_upper=1200.,units=2,model=17170,
+                     pin_length_mm=6500.,allowance_mm=5.,stroke_limit_mm=125.,force_limit_kN=1957.,status="Review")
+            for i,key in enumerate("CDEF")}
+    design=dict(groups=groups,placement=placement,workbook_sha256=layout.sha256_file(path))
+    monkeypatch.setattr(tc,"_read",lambda path: design)
+    return path,design,model
+
+
+def test_stage_and_verify(tmp_path,monkeypatch):
+    src=tmp_path/"source"
+    src.mkdir()
+    path,design,model=fixture(src,monkeypatch)
+    dest=tmp_path/"candidate"
+    tc.stage_case(src,path,dest)
+    inactive=json.loads((dest/tc.OVERRIDES).read_bytes())
+    assert inactive["active"] is False and len(inactive["assignments"])==40
+    assert not (src/tc.OVERRIDES).exists()
+    with pytest.raises(ValueError, match="inactive"):
+        tc.preflight(dest,{})
+    review=json.loads((dest/tc.REVIEW).read_bytes())
+    with pytest.raises(ValueError,match="review"):
+        tc.stage_case(src,path,tmp_path/"unreviewed",review_path=dest/tc.REVIEW)
+    review.update(reviewer="Synthetic test",evidence="Dummy fixture only",checks={k:True for k in review["checks"]})
+    checked=tmp_path/"signed.json"
+    checked.write_text(json.dumps(review))
+    active=tmp_path/"active"
+    tc.stage_case(src,path,active,review_path=checked)
+    result=tc.preflight(active,{"taylor_workbook":str(path)})
+    assert len(result["links"])==40
+    design["groups"]["C"]["status"]="Trial only"
+    with pytest.raises(ValueError,match="trial only"):
+        tc.preflight(active,{"analysis_intent":"THESIS_NLTHA"})
+    design["groups"]["C"]["status"]="Review"
+    settings=json.loads((active/tc.OVERRIDES).read_bytes())
+    settings["assignments"]["SOLVER:100001"]["parameters"]["Cd"]+=1
+    (active/tc.OVERRIDES).write_text(json.dumps(settings))
+    with pytest.raises(ValueError,match="differ"):
+        tc.preflight(active,{})
+    design["groups"]["F"]["pin_length_mm"]=7500
+    with pytest.raises(ValueError,match="Pin length"):
+        tc.stage_case(src,path,tmp_path/"too-long")
+    design["groups"]["F"]["pin_length_mm"]=6500
+    design["placement"][-1]["export_tag"]=555
+    with pytest.raises(ValueError,match="mismatch"):
+        tc.stage_case(src,path,tmp_path/"bad")
+
+
+def test_demand_projection():
+    review={"groups":{"C":dict(units=2,force_limit_kN=500,stroke_limit_mm=100,allowance_mm=5,K=10000,Cd=500,alpha=.4,model=17130)},
+            "links":[dict(tag=1,group="C",level=13,bay="4-AB")],"bound":"nominal"}
+    hist=[dict(element_tag=1,signed_force_kN=600,relative_displacement_m=.17)]
+    rows=tc.demand_rows(review,hist,{1:100})
+    assert rows[0]["piston_change_mm"]==pytest.approx(120)
+    assert rows[0]["force_ratio"]==pytest.approx(.60)
+    assert rows[0]["travel_ratio"]==pytest.approx(1.25)
+    assert rows[0]["envelope_row_16_kN"]==600
+    assert rows[0]["screen"]=="EXCEEDS"
+
+
+def test_template_to_native_dampers(tmp_path, monkeypatch):
+    """[REF OpenSees ViscousDamper and twoNodeLink] Fictitious units, loads and geometry."""
+    from test_taylor_workbook import _design
+    from components.nonlinear_time_history import runner_and_gui, device_recording
+    from components.sections.mapping_audit import add_device
+    ops = pytest.importorskip("openseespy.opensees")
+    src=tmp_path/"src"
+    src.mkdir()
+    with monkeypatch.context() as patch:
+        _,_,model=fixture(src,patch)
+    changes={f"Locations!G{r}":12996+r if r<25 else None for r in range(5,45)}
+    changes.update({f"Locations!H{r}":None for r in range(5,45)})
+    book=_design(tmp_path,changes)
+    dest=tmp_path/"candidate"
+    tc.stage_case(src,book,dest,bound="upper")
+    review=json.loads((dest/tc.REVIEW).read_bytes())
+    review.update(reviewer="Fictitious",evidence="Test fixture",checks=dict.fromkeys(tc.CHECKS,True))
+    checked=tmp_path/"fake.json"
+    checked.write_text(json.dumps(review))
+    active=tmp_path/"active"
+    with pytest.raises(ValueError,match="review"):
+        tc.stage_case(src,book,active,review_path=checked)
+    tc.stage_case(src,book,active,bound="upper",review_path=checked)
+    config=dict(model_script=str(active/"OpenSees_Complete_Nonlinear_Model.py"),taylor_workbook=str(book))
+    assert len(runner_and_gui._check_required_fvd(config))==40
+    plan=tc.preflight(active,config)
+    isolated=tmp_path/"isolated"
+    tc.stage_existing_model_sources(active,isolated)
+    assert tc.preflight(isolated,config)==plan
+    devices=tc.active_device_catalog(active,model["frames"],validate=True)
+    assignments=json.loads((active/tc.OVERRIDES).read_bytes())["assignments"]
+    report=dict(fvd_parameters={})
+    ops.wipe()
+    try:
+        ops.model("basic","-ndm",3,"-ndf",6)
+        ops.timeSeries("Linear",1)
+        ops.pattern("Plain",1,1)
+        for device in devices:
+            tag=device["tag"]
+            a,b=device["node_i"],device["node_j"]
+            for n in (a,b):
+                ops.node(n,*model["nodes"][str(n)])
+            ops.fix(a,1,1,1,1,1,1)
+            ops.fix(b,1,1,0,1,1,1)
+            ops.mass(b,0,0,1,0,0,0)
+            ops.load(b,0,0,100,0,0,0)
+            add_device(ops,tag,dict(nodes=[a,b]),assignments[f"SOLVER:{tag}"])
+            report["fvd_parameters"][str(tag)]={k:device["parameters"][k] for k in ("Cd","K","alpha")}
+        baseline=tc.live_baseline(plan,ops,report)
+        record=[device_recording.prepare_device_sampler(ops,d,model["nodes"]) for d in devices]
+        ops.constraints("Plain")
+        ops.numberer("Plain")
+        ops.system("BandGeneral")
+        ops.test("NormDispIncr",1e-10,20)
+        ops.algorithm("Newton")
+        ops.integrator("Newmark",.5,.25)
+        ops.analysis("Transient")
+        samples=[]
+        for _ in range(10):
+            assert ops.analyze(1,.0005)==0
+            samples.extend(f() for f in record)
+        results=tc.demand_rows(plan,samples,baseline)
+        assert len(results)==40 and all(r["peak_group_force_kN"]>0 for r in results)
+        assert all(r["signed_force_kN"]>0 for r in samples[:40])
+        assert results[0]["bound"]=="upper"
+    finally:
+        ops.wipe()
+    (active/"OpenSees_Load_Conversion_Audit.json").write_text('{"changed":true}')
+    with pytest.raises(ValueError, match="review"):
+        tc.preflight(active,config)
+
+
+def test_missing_staged_inputs(tmp_path):
+    with pytest.raises(ValueError,match="Stage"):
+        tc.preflight(tmp_path,{"expected_taylor_review":"reviewed"})

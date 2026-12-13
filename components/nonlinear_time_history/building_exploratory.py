@@ -630,6 +630,10 @@ def _run(config):
         os.environ.pop('OPENSEES_APPROVED_REINFORCEMENT_REGISTER',None)
     data=json.loads((model/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'));start=time.perf_counter();unit_factor={'g':GRAVITY_M_S2,'m/s2':1.};records=[]
     staged_config=json.loads((model/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig'))
+    from components.nonlinear_time_history import taylor_case
+    taylor = taylor_case.preflight(model, config)
+    if taylor:
+        (out/'Taylor_FVD_Preflight.json').write_text(json.dumps(taylor,indent=2,allow_nan=False),encoding='utf-8')
     section_ledger=literature_section_inventory(data,staged_config)
     (out/'NLTHA_Literature_Section_Basis.json').write_text(
         json.dumps(section_ledger,indent=2,allow_nan=False),encoding='utf-8')
@@ -829,6 +833,10 @@ def _run(config):
             research_profile=profile, gravity_system=gravity_system,
             element_map_output=runtime_element_map, **boundary_options)
         require_seismic_build_report(assembled_report)
+        from components.inputs.output_contract import atomic_json
+        atomic_json(case/'NBC105_Annex_A_Walls.json', {
+            'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
+            'coupling_beams':assembled_report.get('lintel_nbc105_5_5'), 'code_accepted':False})
         import openseespy.opensees as ops
         if focus_tags:
             write_focus('GRAVITY_FROZEN')
@@ -1056,6 +1064,7 @@ def _run(config):
         from components.nonlinear_time_history.device_recording import (
             active_device_catalog,prepare_device_sampler,summarize_device_demands)
         active_devices=active_device_catalog(model,data['frames'])
+        taylor_baseline=taylor_case.live_baseline(taylor,ops,assembled_report)
         component_mode=config.get('component_history','off')
         component_context=nullcontext()
         if component_mode!='off':
@@ -1260,6 +1269,8 @@ def _run(config):
                   'max_relative_error='+format(energy_summary.get('max_relative_error',float('nan')),'.4g'),flush=True)
         if device_rows:
             write_rows(case/'Device_Accepted_Step_History.csv',device_rows)
+            if taylor:
+                write_rows(case/'Taylor_FVD_Demands.csv', taylor_case.demand_rows(taylor, device_rows, taylor_baseline))
             demands=summarize_device_demands(device_rows,device_catalog=active_devices)
             write_rows(case/'Device_Demand_Summary.csv',demands)
             (case/'Device_Demand_Summary.json').write_text(json.dumps(demands,indent=2,allow_nan=False),encoding='utf-8')
