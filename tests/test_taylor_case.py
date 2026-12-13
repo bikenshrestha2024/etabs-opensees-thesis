@@ -241,3 +241,21 @@ def test_template_to_native_dampers(tmp_path, monkeypatch):
 def test_missing_staged_inputs(tmp_path):
     with pytest.raises(ValueError,match="Stage"):
         tc.preflight(tmp_path,{"expected_taylor_review":"reviewed"})
+
+
+def test_native_research_checks_every_chord_before_removing_any_brace():
+    from unittest.mock import Mock
+
+    from components.nonlinear_time_history.taylor_native_research import _attach_devices
+
+    ops = Mock()
+    ops.eleNodes.side_effect = lambda tag: [1, 3] if tag == 100040 else [1, 2]
+    plan = {
+        "bound": "nominal", "groups": {"C": {"K": 100., "Cd": 10., "alpha": .4}},
+        "links": [dict(tag=tag, nodes=[1, 2], source_frame=str(tag), group="C")
+                  for tag in range(100001, 100041)],
+    }
+    with pytest.raises(ValueError, match="100040"):
+        _attach_devices(ops, plan)
+    ops.remove.assert_not_called()
+    ops.uniaxialMaterial.assert_not_called()
