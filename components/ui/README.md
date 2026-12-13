@@ -30,6 +30,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio_module.py](opensees_studio_module.py)
 - [opensees_studio_project.py](opensees_studio_project.py) — Installed Studio handoff with literature materials and source-bound FVDs.
 - [opensees_studio_runs.py](opensees_studio_runs.py) — Shared case and result links for both Studio editions.
+- [opensees_studio_exchange.py](opensees_studio_exchange.py) — Local native project revisions and solver results linked to the converted assembly.
 - [opensees_studio_native.py](opensees_studio_native.py) — Thesis analysis and result panels inside the linked Studio windows.
 - [opensees_studio_fvd.py](opensees_studio_fvd.py)
 - [opensees_studio_view.py](opensees_studio_view.py)

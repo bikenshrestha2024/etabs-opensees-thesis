@@ -13,6 +13,9 @@ from components.inputs.export_mirror import is_linked_path, require_unlinked_exp
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
 from components.shared.file_hashing import sha256_file
+from components.ui.opensees_studio_exchange import (
+    exchange_artifacts, exchange_revisions, exchange_runs, revision_artifacts,
+)
 from components.ui.opensees_studio_fvd import studio_fvd_scenario
 
 
@@ -41,7 +44,7 @@ def matching_saved_runs(case):
             record = inspect_case_manifest(run, expected_stage=stage)
             if record["valid"] and record["model_sha256"] == case.model_sha256:
                 matches.append(record)
-    return matches
+    return matches + exchange_runs(case)
 
 
 def results_page(case):
@@ -78,11 +81,15 @@ def _recorded_links(run):
         return ["Output links could not be verified. See the run manifest."]
 
 
-def native_run_artifacts(case, record):
+def native_run_artifacts(case, record, *, verify=True):
     """Return local evidence files for a run rechecked against the selected assembly.
 
     [REF docs/source/components/ui/opensees_studio_runs.py.md]
     """
+    if record.get("stage") == "STUDIO":
+        return exchange_artifacts(case, record, verify=verify)
+    if record.get("stage") == "STUDIO_REVISION":
+        return revision_artifacts(case, record)
     run = Path(record["run"])
     checked = inspect_case_manifest(run, expected_stage=record["stage"])
     if not checked["valid"] or checked["model_sha256"] != case.model_sha256:
@@ -120,8 +127,13 @@ def native_run_artifacts(case, record):
     return tuple(dict.fromkeys(artifacts))
 
 
-def _run_row(record):
+def _run_row(record, case):
     run = Path(record["run"])
+    if record["stage"] == "STUDIO":
+        links = _anchor(run, "Run files")
+        cells = [escape(record["kind"]), escape(record["case_id"]),
+                 escape(record["solver_status"]), escape(record["revision"][:12]), links]
+        return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
     inputs = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
     result = run / "02_RESULTS"
     links = _recorded_links(run)
@@ -165,11 +177,20 @@ def publish_results_page(case, *, stale=False):
     runs = [] if stale else matching_saved_runs(case)
     sections = []
     for stage, label in STAGES.items():
-        stage_rows = [_run_row(row) for row in runs if row["stage"] == canonical_stage_folder(stage)]
+        stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
         sections.append(f"<section><h2>{escape(label)}</h2><table><thead><tr><th>State</th>"
                         "<th>Case</th><th>Solver status</th><th>Run</th><th>Results and evidence</th>"
                         f"</tr></thead><tbody>{rows}</tbody></table></section>")
+    native_rows = [_run_row(row, case) for row in runs if row["stage"] == "STUDIO"]
+    editions = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+    revisions = [] if stale else exchange_revisions(case)
+    models = "".join(f"<li>{escape(editions[row['producer']])} · {escape(row['revision'][:12])} · "
+                     f"{_anchor(Path(row['project_path']), 'Model revision')}</li>" for row in revisions)
+    sections.append("<section><h2>Studio model revisions</h2><ul>" + models + "</ul>"
+                    "<h2>Studio runs</h2><table><thead><tr><th>Analysis</th><th>Case</th>"
+                    "<th>Solver status</th><th>Revision</th><th>Outputs</th></tr></thead>"
+                    "<tbody>" + "".join(native_rows) + "</tbody></table></section>")
     status = ("The selected export changed. Open the current model in Module 37 to view its runs."
               if stale else _fvd_text(case))
     html = ("<!doctype html><html lang='en'><meta charset='utf-8'>"

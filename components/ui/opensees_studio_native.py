@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import csv
 from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
 from io import StringIO
 import json
 import os
@@ -17,12 +16,14 @@ import sys
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
+from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
 from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
 
 
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
+_STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 
 
 def _add_source_paths(source, edition):
@@ -51,7 +52,8 @@ def _run_snapshot(case):
     config = require_unlinked_export_path(case.config_path)
     if sha256_file(model) != case.model_sha256 or sha256_file(config) != case.config_sha256:
         raise ValueError("The saved assembly changed. Open its current Studio review from Module 37.")
-    return sorted(matching_saved_runs(case), key=lambda row: row["run_id"], reverse=True)
+    return sorted(matching_saved_runs(case) + exchange_revisions(case),
+                  key=lambda row: row["run_id"].replace("-", "").replace(":", ""), reverse=True)
 
 
 def _read_preview(path):
@@ -119,8 +121,13 @@ def _linked_runs(window, case, current_model):
                 self.pending = self.pool.submit(_run_snapshot, case)
 
         def label(self, row):
+            if row["stage"] == "STUDIO_REVISION":
+                return f"{_STUDIO_NAMES[row['producer']]} · Model revision {row['revision'][:12]}"
+            if row["stage"] == "STUDIO":
+                return (f"{_STUDIO_NAMES[row['producer']]} · {row['kind']} · {row['case_id']} · "
+                        f"rev {row['revision'][:12]} · {row['run_id']}")
             stage = _STAGE_LABELS[row["stage"]]
-            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} (GUI)"
+            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} (Thesis GUI)"
 
         def fill(self, combo):
             from PySide6.QtCore import QSignalBlocker
@@ -138,6 +145,73 @@ def _linked_runs(window, case, current_model):
                     combo.setCurrentIndex(combo.findData(key))
 
     return LinkedRuns()
+
+
+def _writer(window, case, edition, project_snapshot, belongs, log):
+    from PySide6.QtCore import QTimer
+
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="studio-exchange")
+    pending = []
+    last_snapshot = None
+    debounce = QTimer(window)
+    debounce.setSingleShot(True)
+    debounce.setInterval(450)
+    receipts = QTimer(window)
+    receipts.setInterval(250)
+
+    def snapshot():
+        if not belongs():
+            return None
+        # Capture independent inputs while the native UI owns the model.
+        return json.loads(json.dumps(project_snapshot(), allow_nan=False))
+
+    def save():
+        nonlocal last_snapshot
+        try:
+            project = snapshot()
+            if project is not None and project != last_snapshot:
+                last_snapshot = project
+                pending.append(pool.submit(publish_revision, case, edition, project))
+                receipts.start()
+        except (ValueError, OSError, TypeError) as exc:
+            log(f"Studio revision could not be shared: {exc}")
+
+    def capture():
+        try:
+            return snapshot()
+        except (ValueError, OSError, TypeError) as exc:
+            log(f"Studio run inputs could not be shared: {exc}")
+            return None
+
+    def result(project, kind, title, units, outputs, inputs):
+        if project is None:
+            return
+
+        def publish():
+            revision = publish_revision(case, edition, project)
+            return publish_run(case, edition, revision, kind, title, units, outputs, inputs)
+
+        pending.append(pool.submit(publish))
+        receipts.start()
+
+    def complete():
+        nonlocal last_snapshot
+        for task in pending[:]:
+            if not task.done():
+                continue
+            pending.remove(task)
+            try:
+                task.result()
+            except Exception as exc:
+                last_snapshot = None
+                log(f"Studio exchange could not publish the record: {exc}")
+        if not pending:
+            receipts.stop()
+
+    debounce.timeout.connect(save)
+    receipts.timeout.connect(complete)
+    window.destroyed.connect(lambda *_: pool.shutdown(wait=False, cancel_futures=False))
+    return debounce.start, capture, result
 
 
 def _result_controls(tabs, case, runs):
@@ -182,7 +256,7 @@ def _result_controls(tabs, case, runs):
         if row is None or path is None:
             return None
         chosen = Path(path)
-        if chosen not in native_run_artifacts(case, row):
+        if chosen not in native_run_artifacts(case, row, verify=chosen):
             raise ValueError("The recorded output changed since it was listed.")
         return chosen
 
@@ -232,7 +306,7 @@ def _result_controls(tabs, case, runs):
             selection, digest = key, row["manifest_sha256"]
             label = f"{runs.label(row)} · {row['solver_status']} · {row['units']}"
             try:
-                paths = native_run_artifacts(case, row)
+                paths = native_run_artifacts(case, row, verify=False)
             except (OSError, ValueError, KeyError, TypeError) as error:
                 paths = ()
                 label += f"\n{error}"
@@ -242,7 +316,8 @@ def _result_controls(tabs, case, runs):
                 for path in paths:
                     files.addItem(path.name, str(path))
                 if paths:
-                    index = next((i for i, path in enumerate(paths) if path.parent.name == "02_RESULTS"), 0)
+                    index = next((i for i, path in enumerate(paths)
+                                  if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
                     files.setCurrentIndex(index)
             preview()
         if tabs.indexOf(page) < 0:
@@ -462,7 +537,6 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
 
 def _ogunc(case, project):
     from opensees_studio import __version__, app
-    from opensees_studio.core.combinations import model_fingerprint
     from opensees_studio.views.controllers import analysis, results_view
 
     if __version__ != "0.0.93":
@@ -475,12 +549,51 @@ def _ogunc(case, project):
         if not window.files.open_project(project):
             raise ValueError("Ogunc Studio did not load the linked project.")
 
-        def signature():
-            model = window._vm.project
-            return window._vm.path, model_fingerprint(model) if model else None
+        initial = window._vm.project
 
-        window._gui_runs = _linked_runs(window, case, signature)
+        def belongs():
+            return window._vm.project is initial
+
+        def snapshot():
+            return initial.model_dump(mode="json", by_alias=True)
+
+        window._gui_runs = _linked_runs(window, case, belongs)
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
+        save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
+                                         window.results_view._shell.log)
+        window._vm.modelMutated.connect(save)
+        original_save = window._vm.save
+
+        def save_project(*args, **kwargs):
+            saved = original_save(*args, **kwargs)
+            save()
+            return saved
+
+        window._vm.save = save_project
+        solver_project = None
+        run_cases = {}
+        original_run = window._runner.run_cases
+
+        def run(model, analyses, *args, **kwargs):
+            nonlocal solver_project, run_cases
+            if not window._runner.is_running:
+                solver_project = capture() if model is initial else None
+                run_cases = ({str(row.id): row.model_dump(mode="json", by_alias=True) for row in analyses}
+                             if solver_project is not None else {})
+            return original_run(model, analyses, *args, **kwargs)
+
+        original_record = window.results_view._record
+
+        def recorded(result):
+            original_record(result)
+            if solver_project is not None:
+                publish(solver_project, type(result).__name__.removesuffix("Results"),
+                        getattr(result, "case_name", "") or "Studio analysis",
+                        solver_project["meta"]["units"], result,
+                        {"analysis_case": run_cases.get(str(getattr(result, "case_id", None)))})
+
+        window._runner.run_cases = run
+        window.results_view._record = recorded
         return window
 
     app._build_window = build
@@ -498,6 +611,43 @@ def _sumonrh(case, project):
         raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
 
     class LinkedWindow(MainWindow):
+        def _commit(self, label):
+            super()._commit(label)
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def _adopt(self, project_state):
+            super()._adopt(project_state)
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def file_save(self):
+            super().file_save()
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def file_save_as(self):
+            super().file_save_as()
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def _run_analysis(self, kind, config, title, on_finished):
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is None:
+                return super()._run_analysis(kind, config, title, on_finished)
+            project_snapshot = writer[1]()
+
+            def completed(result):
+                on_finished(result)
+                name = getattr(result, "case_name", None) or getattr(result, "scenario", None) or title
+                writer[2](project_snapshot, kind, name, "kN-mm-s", result, config)
+
+            return super()._run_analysis(kind, config, title, completed)
+
         def _show_results_dialog(self, selected=None):
             runs = getattr(self, "_gui_runs", None)
             if runs is None or not runs.rows or not runs.current():
@@ -541,13 +691,13 @@ def _sumonrh(case, project):
     if window.project.title != json.loads(project.read_bytes())["title"]:
         raise ValueError("Tcl-capable Studio did not load the linked project.")
 
-    def signature():
-        data = window.project.to_dict()
-        if "settings" in data:
-            data["settings"] = {k: v for k, v in data["settings"].items() if k != "last_case"}
-        return id(window.project), sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    initial = window.project
 
-    window._gui_runs = _linked_runs(window, case, signature)
+    def belongs():
+        return window.project is initial
+
+    window._gui_runs = _linked_runs(window, case, belongs)
+    window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
     return qt.exec()
 
 

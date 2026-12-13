@@ -1,4 +1,5 @@
 domain,existing_canonical_path,status,proposed_role,verification_state
+studio_exchange,components/ui/opensees_studio_exchange.py,NEW_WITH_JUSTIFICATION,Immutable local exchange for both native model formats and solver result families,NATIVE_SMALL_MODEL_TESTED
 etabs_source_export,OpenSees_Complete_Export_V118.py,EXISTING,ETABS source adapter pending ownership review,NOT_REVIEWED
 etabs_empirical_period_review,tools/etabs_period_review/reconcile.py,NEW_WITH_JUSTIFICATION,Read-only preliminary ETABS input staging and Rayleigh period selection,NATIVE_RERUN_PENDING
 lintel_conversion,components/model/lintel_beam_hinge.py,EXISTING,Shared lintel register and demand validation for beam conversion,NONLINEAR_VERIFICATION_PENDING

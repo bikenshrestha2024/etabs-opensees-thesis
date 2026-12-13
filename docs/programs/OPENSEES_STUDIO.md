@@ -101,11 +101,19 @@ From Module 37, open the linked case in the chosen edition.
 
 The lists refresh while Studio is open. Saved CSV tables and text are displayed
 in the viewer using the run's original units. Figures and workbooks open from
-their saved files. Switching or editing the model clears its linked runs.
+their saved files. Opening an unrelated project clears the linked list. Edits
+within a linked project publish a separate revision.
 Use the thesis GUI to execute these saved cases again. The linked launcher
 requires the configured source edition. [Native source adapter](../source/components/ui/opensees_studio_native.py.md)
 
 ### Workbench links
+
+Analysis launched in either linked Studio edition publishes its outputs and
+the original model revision to the same export. The other edition can select
+that run in its existing Results viewer. In the thesis GUI, choose
+**Find saved runs and revisions** to inspect the outputs or open an editable
+copy of a model revision in its originating Studio edition.
+[Studio exchange guide](../source/components/ui/opensees_studio_exchange.py.md)
 
 Keep the case selected in Module 37 and use **Numbered operations** to find
 launchers 01–37 by number, name, or filename. Gravity, Modal, ESM, MRSM, LTHA and

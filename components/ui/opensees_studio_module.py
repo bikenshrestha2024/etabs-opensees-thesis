@@ -17,9 +17,10 @@ from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
+from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_review
 from components.ui.opensees_studio_runs import (
-    STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, publish_results_page,
+    STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, native_run_artifacts, publish_results_page,
 )
 from components.ui.output_folder import open_folder
 
@@ -194,7 +195,7 @@ class StudioModule:
         matched.grid(row=0, column=3, sticky="ne", padx=(8, 0))
         runs.columnconfigure(3, weight=1)
         self._case_buttons.append(matched)
-        saved = ttk.Button(runs, text="Find saved runs…", command=self._find_saved_runs)
+        saved = ttk.Button(runs, text="Find saved runs and revisions…", command=self._find_saved_runs)
         saved.grid(row=1, column=3, sticky="ne", padx=(8, 0))
         self._case_buttons.append(saved)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
@@ -638,20 +639,21 @@ class StudioModule:
     def _find_saved_runs(self):
         if self.case is not None:
             case = self.case
-            self._background("Finding saved runs with the selected model SHA-256…",
-                             lambda: _matching_saved_runs(_same_case(case)),
+
+            def find():
+                verified = _same_case(case)
+                return _matching_saved_runs(verified) + exchange_revisions(verified)
+
+            self._background("Finding runs and Studio revisions for the selected export…", find,
                              lambda runs: self._show_matching_runs(case, runs))
 
     def _show_matching_runs(self, case, runs):
         import tkinter as tk
-        from tkinter import messagebox, ttk
+        from tkinter import ttk
 
-        self._status.set(f"Found {len(runs)} saved runs with the selected model SHA-256.")
-        if not runs:
-            messagebox.showinfo("Saved runs", "No saved runs record this assembled model SHA-256.", parent=self.window)
-            return
+        self._status.set(f"Found {len(runs)} saved runs and revisions for this export.")
         dialog = tk.Toplevel(self.window)
-        dialog.title(f"Saved runs · {case.root.name}")
+        dialog.title(f"Saved runs and revisions · {case.root.name}")
         table = ttk.Treeview(dialog, columns=("stage", "state", "case", "status"), show="headings", selectmode="browse")
         for key, label, width in (("stage", "Stage", 160), ("state", "State", 60),
                                   ("case", "Case", 250), ("status", "Solver status", 165)):
@@ -663,23 +665,96 @@ class StudioModule:
         scrollbar.grid(row=0, column=1, sticky="ns", pady=8, padx=(0, 8))
         dialog.columnconfigure(0, weight=1)
         dialog.rowconfigure(0, weight=1)
-        for index, run in enumerate(runs):
-            table.insert("", "end", iid=str(index),
-                         values=(run["stage"], run["state"], run["case_id"], run["solver_status"]))
-        table.selection_set("0")
+        status = ttk.Label(dialog)
+        status.grid(row=2, column=0, sticky="w", padx=8, pady=8)
+        current = {}
+
+        def render(records):
+            active = table.selection()
+            current.clear()
+            for index, record in enumerate(records):
+                current[record["run"]] = record
+                producer = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}.get(
+                    record.get("producer"))
+                values = (producer or record["stage"], record["state"], record["case_id"], record["solver_status"])
+                if table.exists(record["run"]):
+                    table.item(record["run"], values=values)
+                    table.move(record["run"], "", index)
+                else:
+                    table.insert("", index, iid=record["run"], values=values)
+            obsolete = [key for key in table.get_children() if key not in current]
+            if obsolete:
+                table.delete(*obsolete)
+            if current and (not active or active[0] not in current):
+                table.selection_set(next(iter(current)))
+            status.configure(text=f"{len(current)} saved runs and revisions" if current
+                             else "New runs and revisions will appear here.")
 
         def open_run():
             selection = table.selection()
             if not selection:
                 return
-            run = runs[int(selection[0])]
+            run = current[selection[0]]
+            if run["stage"] == "STUDIO_REVISION":
+                def prepare():
+                    verified = _same_case(case)
+                    if opensees_studio.native_studio_source(run["producer"]) is None:
+                        raise ValueError("Configure the owning Studio source edition before opening the linked revision.")
+                    return verified, write_revision_review(verified, run)
+
+                def launch(result):
+                    verified, project = result
+                    process, log = opensees_studio.launch_native_review(project, verified, run["producer"])
+                    self._track(process, "the linked Studio revision", log=log)
+
+                self._background("Verifying the saved Studio model revision…", prepare, launch)
+                return
+            if run["stage"] == "STUDIO":
+                native_run_artifacts(_same_case(case), run)
+                self._show_folder(run["run"], "Studio run folder")
+                return
             current = inspect_case_manifest(run["run"], expected_stage=run["stage"])
             if not current["valid"] or current["model_sha256"] != case.model_sha256:
                 raise ValueError("This saved run no longer matches the selected model.")
             self._show_folder(run["run"], "Saved run folder")
 
-        ttk.Button(dialog, text="Open selected run folder", command=lambda: self._guard(open_run)).grid(
+        ttk.Button(dialog, text="Open selected run or model", command=lambda: self._guard(open_run)).grid(
             row=1, column=0, sticky="w", padx=8, pady=(0, 8))
+        render(runs)
+        inbox = SimpleQueue()
+        token = None
+
+        def get_updates():
+            def read():
+                try:
+                    verified = _same_case(case)
+                    records = _matching_saved_runs(verified) + exchange_revisions(verified)
+                    inbox.put((records, None))
+                except (OSError, ValueError) as error:
+                    inbox.put(([], error))
+
+            nonlocal token
+            Thread(target=read, daemon=True).start()
+            token = dialog.after(250, poll_updates)
+
+        def poll_updates():
+            nonlocal token
+            try:
+                records, error = inbox.get_nowait()
+            except Empty:
+                token = dialog.after(250, poll_updates)
+                return
+            render(records)
+            if error is not None:
+                status.configure(text=str(error))
+            token = dialog.after(5000, get_updates)
+
+        def close(event):
+            if event.widget is dialog and token is not None:
+                dialog.after_cancel(token)
+
+        dialog.bind("<Destroy>", close, add="+")
+        token = dialog.after(5000, get_updates)
 
 
 def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False, open_case_in_studio=False):

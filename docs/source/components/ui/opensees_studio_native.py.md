@@ -10,9 +10,13 @@ tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.
-Editing or switching the Studio model clears the run list. Run outputs displays
+Opening an unrelated model clears the linked run list. A linked model edit
+publishes a revision. Run outputs displays
 solver statuses, bounded CSV and JSON/text previews, and links to the full
 recorders, reports, logs and workbooks.
 
 GUI case rows are read-only and open the recorded results in their original
 fields and units. Use Studio's own solver cases for native result overlays.
+Native model edits and successful solver outputs publish to the local
+[exchange](opensees_studio_exchange.py.md). Each native result retains its
+edition, solver input revision, and case settings.
