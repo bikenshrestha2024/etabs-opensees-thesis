@@ -164,6 +164,26 @@ def test_generated_history_link_tracks_exact_assembly(tmp_path):
     assert saved["valid"] and saved["model_sha256"] is None
 
 
+def test_native_results_use_verified_artifacts_of_the_selected_case(tmp_path):
+    from components.inputs.output_contract import inspect_case_manifest, record_gui_analysis_outputs
+    from components.ui.opensees_studio_runs import native_run_artifacts
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64)
+    output = tmp_path / "response.csv"
+    output.write_text("node_tag,displacement_m\n1,0.001\n", encoding="utf-8")
+    run = record_gui_analysis_outputs(tmp_path, "ESM", "XY", "ULS",
+                                      model_sha256=case.model_sha256, status="COMPLETED_SOLVER_ONLY",
+                                      files=[output], snapshot=True)
+    entry = inspect_case_manifest(run)
+    snapshot = run / "02_RESULTS" / output.name
+    assert snapshot in native_run_artifacts(case, entry)
+    snapshot.write_text("changed", encoding="utf-8")
+    assert snapshot not in native_run_artifacts(case, entry)
+    other = SimpleNamespace(root=tmp_path, model_sha256="b" * 64)
+    with pytest.raises(ValueError, match="no longer matches"):
+        native_run_artifacts(other, entry)
+
+
 def test_parent_owns_shared_event_loop_and_standalone_runs_its_own(monkeypatch):
     constructor = Mock()
     monkeypatch.setattr(studio, "StudioModule", constructor)

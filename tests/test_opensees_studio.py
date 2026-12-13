@@ -50,6 +50,54 @@ def test_source_launch_opens_absolute_project_in_separate_python(monkeypatch, tm
     assert project.read_text(encoding="utf-8") == "{}"
 
 
+def test_native_source_launch_preserves_edition_and_case_binding(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "preferences"))
+    monkeypatch.setenv("MPLBACKEND", "module://matplotlib_inline.backend_inline")
+    source = tmp_path / "Tcl Studio source"
+    (source / "app").mkdir(parents=True)
+    (source / "app" / "mainwindow.py").touch()
+    project = tmp_path / "Studio case.ospj"
+    case = SimpleNamespace(root=tmp_path / "ETABS export", model_sha256="a" * 64)
+
+    assert studio.launch_native_review(project, case, "tcl") is None
+    assert studio.configure_native_source(source, edition="tcl") == source
+    assert studio.native_studio_source("openseespy") is None
+    with patch.object(studio.subprocess, "Popen") as popen:
+        process, log = studio.launch_native_review(project, case, "tcl")
+    assert process is popen.return_value
+    assert log.name.endswith(".native-studio.log")
+    assert popen.call_args.args[0][1:] == [
+        "-m", "components.ui.opensees_studio_native", "--edition", "tcl",
+        "--source", str(source), "--project", str(project), "--export", str(case.root),
+        "--model-sha256", case.model_sha256,
+    ]
+    assert "MPLBACKEND" not in popen.call_args.kwargs["env"]
+
+
+def test_native_panel_refuses_an_edited_project_copy(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_native as native
+
+    case = SimpleNamespace(model_sha256="a" * 64)
+    monkeypatch.setattr(native, "load_case", lambda _: case)
+    project = tmp_path / "Review.osmodel"
+    project.write_bytes(b"{}")
+    project.with_suffix(".materials.json").write_text(json.dumps({
+        "model_sha256": case.model_sha256,
+        "studio_project_sha256": sha256(project.read_bytes()).hexdigest(),
+    }), encoding="utf-8")
+    args = SimpleNamespace(project=project, export=tmp_path, model_sha256=case.model_sha256)
+
+    assert native._load_link(args) == (case, project)
+    project.write_bytes(b'{"edited":true}')
+    with pytest.raises(ValueError, match="do not match"):
+        native._load_link(args)
+
+
 def test_windows_default_and_explicit_executable(monkeypatch, tmp_path):
     default = tmp_path / "Programs" / "OpenSees Studio" / "OpenSeesStudio.exe"
     default.parent.mkdir(parents=True)

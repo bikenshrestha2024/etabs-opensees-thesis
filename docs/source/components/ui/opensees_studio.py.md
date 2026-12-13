@@ -21,6 +21,10 @@ interpreter. Studio resolves its own modules from the source working directory.
 The child can resolve thesis modules through the launcher-controlled Python
 path. The upstream executable remains available for standalone `.ospj` projects.
 
+`configure_native_source` selects a pinned source edition for in-app thesis
+results. `launch_native_review` starts its verified project through the
+[native analysis and results adapter](opensees_studio_native.py.md).
+
 `configure_executable` checks the selected edition before atomically saving
 its executable. The ogunc build has the `_internal/opensees_studio/data`
 directory. `write_portable_case_project` delegates to the shared project

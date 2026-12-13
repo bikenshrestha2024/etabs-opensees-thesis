@@ -18,6 +18,10 @@ STUDIO_LABELS = {
 }
 _PROJECT_SUFFIXES = {"openseespy": ".osmodel", "tcl": ".ospj"}
 _EXECUTABLE_VARIABLES = {"openseespy": "OPENSEES_STUDIO_PY_EXE", "tcl": "OPENSEES_STUDIO_TCL_EXE"}
+_SOURCE_MARKERS = {
+    "openseespy": Path("src/opensees_studio/app.py"),
+    "tcl": Path("app/mainwindow.py"),
+}
 
 
 def _absolute_path(path: str | Path) -> Path:
@@ -63,6 +67,72 @@ def configure_executable(value: str | Path, *, edition: str | None = None) -> Pa
     finally:
         temp.unlink(missing_ok=True)
     return path
+
+
+def _native_source_preference(edition):
+    preference = _studio_preference(edition)
+    return preference.with_name(f"studio-{edition}-native-source.txt") if preference else None
+
+
+def _native_source_path(value, edition):
+    root = _absolute_path(value)
+    if not (root / _SOURCE_MARKERS[edition]).is_file():
+        raise ValueError(f"The linked {STUDIO_LABELS[edition]} source is missing at {root}.")
+    return root
+
+
+def configure_native_source(value, *, edition):
+    """Register the source edition that adds the native thesis run tabs.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    root = _native_source_path(value, edition)
+    preference = _native_source_preference(edition)
+    if preference is None:
+        raise ValueError("LOCALAPPDATA is required to save the linked Studio source preference.")
+    preference.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=preference.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(str(root))
+    try:
+        temporary.replace(preference)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return root
+
+
+def native_studio_source(edition):
+    """Read the explicit source preference, if configured for the edition.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    preference = _native_source_preference(edition)
+    if preference is None or not preference.is_file():
+        return None
+    return _native_source_path(preference.read_text(encoding="utf-8").strip(), edition)
+
+
+def launch_native_review(project, case, edition):
+    """Open a case-bound project with in-app thesis analysis and result tabs.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    source = native_studio_source(edition)
+    if source is None:
+        return None
+    root = Path(__file__).resolve().parents[2]
+    interpreter = Path(sys.executable)
+    if interpreter.name.casefold() == "pythonw.exe":
+        interpreter = interpreter.with_name("python.exe")
+    log = project.with_suffix(".native-studio.log")
+    command = [str(interpreter), "-m", "components.ui.opensees_studio_native",
+               "--edition", edition, "--source", str(source), "--project", str(project),
+               "--export", str(case.root), "--model-sha256", case.model_sha256]
+    with log.open("xb") as stream:
+        child = subprocess.Popen(command, cwd=root, env=_studio_environment(),
+                                 stdout=stream, stderr=subprocess.STDOUT,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return child, log
 
 
 def _legacy_studio_command() -> tuple[list[str], Path] | None:
@@ -275,7 +345,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Open the OpenSees Studio desktop modeler.")
     parser.add_argument("project", nargs="?", type=Path, help="Path to an existing .ospj or .osmodel project")
     parser.add_argument("--edition", choices=STUDIO_LABELS, help="Choose a Studio edition by name")
+    parser.add_argument("--configure-native-source", metavar="FOLDER",
+                        help="Register a compatible source edition with in-app thesis results")
     args = parser.parse_args(argv)
+    if args.configure_native_source:
+        if args.edition is None or args.project:
+            parser.error("--configure-native-source requires --edition and no project")
+        try:
+            print(configure_native_source(args.configure_native_source, edition=args.edition))
+        except (OSError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        return 0
     try:
         child = launch(args.project, edition=args.edition)
     except (OSError, ValueError) as exc:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+from hashlib import sha256
 from uuid import uuid4
 
 from components.inputs.output_contract import atomic_json, stage_new_report_bundle
@@ -353,6 +354,8 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
             project["meta"]["description"] += f" Linked analysis and results: {uri}"
         else:
             project["settings"]["thesis_linked_analysis_results"] = uri
+    project_bytes = json.dumps(project, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    evidence["studio_project_sha256"] = sha256(project_bytes).hexdigest()
     destination = (export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
                    if output_dir is None else output_dir)
     stem = f"Thesis_Materials_{case.model_sha256[:12]}_{uuid4().hex[:8]}"
@@ -363,7 +366,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
                   "import openseespy.opensees as ops", "ops.model('basic', '-ndm', 3, '-ndf', 6)", "", *lines]
         (staged / script_name).write_text("\n".join(script) + "\n", encoding="utf-8")
         atomic_json(staged / report_name, evidence)
-        (staged / project_name).write_text(json.dumps(project, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        (staged / project_name).write_bytes(project_bytes)
     return folder / project_name
 
 

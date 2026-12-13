@@ -77,6 +77,31 @@ the documented assumed bar layouts. The BRB entry is an unassigned reference.
 
 ## Return to the numbered operations and results
 
+### In-app Analysis and Results
+
+Register the source edition once to use the linked native tabs. The validated
+versions are ogunc `v0.0.93` and sumonrh `v1.0.34-alpha`. Their source checkouts
+must be able to run in the GUI's Python environment. For ogunc, install the
+upstream Qt visualization dependencies in that environment or in
+`.thesis-deps` inside its source checkout.
+
+```powershell
+python -m components.ui.opensees_studio --edition openseespy --configure-native-source 'C:\Studio Sources\ogunc'
+python -m components.ui.opensees_studio --edition tcl --configure-native-source 'C:\Studio Sources\sumonrh'
+```
+
+From Module 37, **Open linked case** now opens the chosen edition with
+**Thesis runs** in **Analyze / Analysis** and **Thesis results** in **Results**.
+Select a saved run to see its status, input files, and outputs. The panel
+refreshes while Studio remains open, displays CSV tables and text/JSON in
+the window, and opens full figures or workbooks from their saved files.
+Editing the Studio model or opening another project clears the bound list.
+The linked entries are saved thesis runs and the Run Analysis command keeps
+its own Studio case definitions. The installed executable paths still serve
+standalone launch actions. [Native source adapter](../source/components/ui/opensees_studio_native.py.md)
+
+### Workbench links
+
 Keep the case selected in Module 37 and use **Numbered operations** to find
 launchers 01–37 by number, name, or filename. Gravity, Modal, ESM, MRSM, LTHA and
 NLTHA also have direct controls under **Model and results**. **Open this case
@@ -87,9 +112,10 @@ external editor are saved to its own project. Gravity, NBC seismic mass,
 Kobe excitation and the full NLTHA setup belong to the case-bound thesis
 analysis. [Program index](00_PROGRAM_INDEX.md) · [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
 
-**Linked analysis and results** opens the same local report for either Studio
-edition. The workbench starts it with the model and refreshes it while
-Module 37 stays open. It shows each stage's recorded cases, solver status
+**Linked analysis and results** opens the local companion report on request.
+The packaged-executable routes also open it with the model when a source
+edition has not been configured. It refreshes while Module 37 stays open and
+shows each stage's recorded cases, solver status
 and links to the original results, reports and logs. Filtered results use the
 assembled-model SHA-256, including when rebuilds share stage folders.
 The external Studio project lists are reserved for their native analyses.

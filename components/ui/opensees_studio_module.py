@@ -152,7 +152,13 @@ class StudioModule:
         builds.pack(fill="x")
         for row, (edition, label) in enumerate(opensees_studio.STUDIO_LABELS.items()):
             ttk.Label(builds, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
-            inspect = ttk.Button(builds, text="Prepare project…" if edition == "openseespy" else "Open selected case",
+            try:
+                linked = opensees_studio.native_studio_source(edition) is not None
+            except (OSError, ValueError):
+                linked = False
+            caption = ("Open linked case" if linked else
+                       "Prepare project…" if edition == "openseespy" else "Open selected case")
+            inspect = ttk.Button(builds, text=caption,
                                  command=lambda edition=edition: self._view_case(edition))
             inspect.grid(row=row, column=1, sticky="ew", padx=(0, 5), pady=2)
             self._case_buttons.append(inspect)
@@ -409,7 +415,8 @@ class StudioModule:
         # Use native project opening where available. The older ogunc build
         # requires its File → Open dialog, which remains available in its row.
         try:
-            direct_open = opensees_studio.case_project_suffix("tcl") == ".ospj"
+            direct_open = (opensees_studio.native_studio_source("tcl") is not None
+                           or opensees_studio.case_project_suffix("tcl") == ".ospj")
         except FileNotFoundError:
             direct_open = False
         self._view_case("tcl" if direct_open else None)
@@ -421,18 +428,24 @@ class StudioModule:
 
         def prepare():
             case = _same_case(selected)
+            native = edition is not None and opensees_studio.native_studio_source(edition) is not None
             page = publish_results_page(case)
-            suffix = opensees_studio.case_project_suffix(edition)
+            suffix = {"openseespy": ".osmodel", "tcl": ".ospj"}[edition] if native else (
+                opensees_studio.case_project_suffix(edition))
             project = None
             if suffix == ".ospj":
                 from components.ui.opensees_studio_project import write_installed_case_project
                 project = write_installed_case_project(case, linked_results=page)
             elif suffix == ".osmodel":
                 project = opensees_studio.write_portable_case_project(case, linked_results=page)
-            return case, project, page
+            return case, project, page, native
 
         def start(result):
-            case, project, page = result
+            case, project, page, native = result
+            if native:
+                process, log = opensees_studio.launch_native_review(project, case, edition)
+                self._track(process, opensees_studio.STUDIO_LABELS[edition], log=log)
+                return
             self._start_results_refresh(case)
             if not self._results_open:
                 self._results_open = bool(webbrowser.open(page.as_uri()))

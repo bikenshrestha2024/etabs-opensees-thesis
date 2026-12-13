@@ -78,6 +78,48 @@ def _recorded_links(run):
         return ["Output links could not be verified. See the run manifest."]
 
 
+def native_run_artifacts(case, record):
+    """Return local evidence files for a run rechecked against the selected assembly.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
+    run = Path(record["run"])
+    checked = inspect_case_manifest(run, expected_stage=record["stage"])
+    if not checked["valid"] or checked["model_sha256"] != case.model_sha256:
+        raise ValueError("This run no longer matches the selected assembly.")
+    allowed = {".csv", ".json", ".txt", ".log", ".xlsx", ".pdf", ".html", ".png"}
+    inputs = run / "00_INPUT_SOURCE"
+    index = require_unlinked_export_path(inputs / "GUI_ANALYSIS_OUTPUTS.json")
+    artifacts = [require_unlinked_export_path(inputs / "CASE_MANIFEST.json")]
+    if index.is_file():
+        for item in json.loads(index.read_bytes()):
+            path = require_unlinked_export_path(Path(item["path"]))
+            if (path.is_absolute() and path.suffix.casefold() in allowed
+                    and path.is_file() and sha256_file(path) == item["sha256"]):
+                artifacts.append(path)
+
+    def collect(folder, depth):
+        if is_linked_path(folder) or not folder.is_dir():
+            return
+        for path in sorted(folder.iterdir()):
+            if is_linked_path(path):
+                continue
+            if depth and path.is_dir():
+                collect(path, depth - 1)
+            elif path.is_file() and path.suffix.casefold() in allowed:
+                expected = checked.get("modal_result_sha256") if path.name == "NBC105_Modal_V111.json" else None
+                if expected is None or sha256_file(path) == expected:
+                    artifacts.append(path)
+
+    for folder in ("00_INPUT_SOURCE", "01_LOGS", "02_RESULTS", "03_EXCEL", "04_FIGURES", "05_COMPARISONS"):
+        # Separate GUI receipts pin the results themselves. Only present verified
+        # receipt entries when one exists, even if a snapshot was later modified.
+        if index.is_file() and folder == "02_RESULTS":
+            continue
+        collect(run / folder, 2)
+    return tuple(dict.fromkeys(artifacts))
+
+
 def _run_row(record):
     run = Path(record["run"])
     inputs = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
