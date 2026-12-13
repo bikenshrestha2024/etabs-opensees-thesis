@@ -700,6 +700,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,UNKNOWN,Case 3 W42 source-mesh slab transfer (2026-12-13),engineering/agent_edits/20261213_case3_w42_slab_transfer.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Coupling-beam shear hinge from literature, diagonal reinforcement (20261213)",engineering/agent_edits/20261213_coupling_beam_hinge.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Coupling-beam probe: shell lintel versus beam with rigid links (20261213),engineering/agent_edits/20261213_coupling_beam_probe.md
+2026-12-13,Codex,GPT-6,Check the Storey 13 and cap FVD layout and component response and extend offline NLTHA review,engineering/agent_edits/20261213_damped_outrigger.json
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Optional beam-plus-hinge lintel wired into the assembly, default off (20261213)",engineering/agent_edits/20261213_lintel_beam_hinge_option.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel diagonal-reinforcement rule (20261213),engineering/agent_edits/20261213_lintel_diagonal_design.md
 2026-12-13,Codex,GPT-6,Check outrigger identity and seismic mass before combining lintel demands with a model,engineering/agent_edits/20261213_lintel_model_identity.json

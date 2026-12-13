@@ -28,7 +28,7 @@ class _Route:
 
 
 ROUTES = {
-    "main_gui": _Route("ETABS import and main workbench"),
+    "main_gui": _Route("ETABS import and main workbench", "conversion"),
     "input_readiness": _Route("Input readiness and Excel export", "export", "window", "OpenSees_Workflow_V144"),
     "organize_etabs_export": _Route("Organize ETABS export", "export", "command"),
     "audit_export_folders": _Route("Audit export folders", "export", "command"),
@@ -68,6 +68,7 @@ ROUTES = {
 }
 
 _CONTEXT = {
+    "conversion": "Import only · no case selected",
     "independent": "Standalone tool",
     "explicit": "Supply the tool’s inputs",
     "export": "Selected export",
@@ -99,6 +100,10 @@ def command_arguments(module_id, folder, arguments):
         option, alternate_modes = locked
         for token in entered:
             name = token.partition("=")[0]
+            # argparse accepts unique option abbreviations such as --et.
+            if (module_id == "nbc105_input_sync" and name.startswith("--")
+                    and len(name) > 2 and "--etabs-fallback".startswith(name)):
+                raise ValueError("Studio uses saved inputs only. Use standalone Module 05 for live ETABS fallback.")
             if name.startswith("--") and len(name) > 2 and any(
                 reserved.startswith(name) for reserved in (option, *alternate_modes)
             ):
@@ -123,6 +128,8 @@ def open_numbered_window(parent, module_id, folder):
     [REF docs/source/components/ui/studio_workflow.py.md]
     """
     route = ROUTES[module_id]
+    if route.context == "conversion" and folder is not None:
+        raise ValueError("Use Import in a separate Module 01 window to convert a new ETABS source.")
     if route.kind == "launcher":
         path = _launcher_path(module_id)
         command = [sys.executable, str(path)]
@@ -174,7 +181,7 @@ def start_numbered_command(module_id, folder, text, log_root):
         return process, Path(stream.name)
 
 
-def build_operation_browser(parent, open_selected):
+def build_operation_browser(parent, open_selected, *, review_selected=None):
     """Show registry operations with search and keyboard activation.
 
     [REF docs/source/components/ui/studio_workflow.py.md]
@@ -212,8 +219,27 @@ def build_operation_browser(parent, open_selected):
     button = ttk.Button(controls, text="Open selected operation", command=activate)
     button.pack(side="left")
 
+    if review_selected:
+        from components.ui.opensees_studio import STUDIO_LABELS
+
+        review = ttk.Menubutton(controls, text="Review model in Studio")
+        menu = tk.Menu(review, tearoff=False)
+        def review_case(edition):
+            selection = table.selection()
+            if selection:
+                review_selected(selection[0], edition)
+
+        for edition, label in STUDIO_LABELS.items():
+            menu.add_command(label=label, command=lambda edition=edition: review_case(edition))
+        review.configure(menu=menu)
+        review.pack(side="left", padx=6)
+
     def select(_event=None):
-        button.configure(state="normal" if table.selection() else "disabled")
+        selection = table.selection()
+        button.configure(state="normal" if selection else "disabled")
+        if review_selected:
+            enabled = selection and ROUTES[selection[0]].context != "conversion"
+            review.configure(state="normal" if enabled else "disabled")
 
     def filter_rows(*_):
         key = search.get().casefold().strip()

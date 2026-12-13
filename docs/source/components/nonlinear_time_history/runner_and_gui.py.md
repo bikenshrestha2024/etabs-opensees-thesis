@@ -1,7 +1,7 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** fb083c8181d5f19a4322f918749718b3e4f4534e
+**Current Git blob SHA:** eea6867caf068a0ac7519a1519d48b6f510ca8bf
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -105,3 +105,7 @@ The GUI records the native process duration and its outcome from the case ledger
 The numbered NLTHA starts with SparseGeneral with partial pivoting. Select the alternative solver explicitly for comparisons. Each accepted orientation publishes its own summary JSON before the next orientation starts. Nonlinear Newton recovery, substepping, gravity and damping controls still apply. [OpenSees SparseGeneral SOE](https://opensees.berkeley.edu/OpenSees/manuals/usermanual/376.htm).
 
 Use **Stage independent Storey 13 FVD sizing** to create a separate inactive case from the source-bound elastic sizing evidence. The optional **Require an active 20-link Storey 13 FVD layout** checks the reviewed assignments and connected storey band before launching. It checks the instantiated axial links in the native domain before starting the transient. The readiness dialog can select a calibrated builder, open model-bound human sign-off, or open a separate exploratory setup. Candidate sizing leaves production approval pending. See [FVD sizing and handoff](../sections/fvd_nonlinear_resize.py.md) and [readiness workflow](../../../NLTHA_READINESS_WORKFLOW.md).
+
+## Storey 13 review
+
+The two-level workbook option checks the same placement as direct execution. Selecting it together with the 20-device option fails before analysis. [Placement checks](../sections/fvd_placement.py.md)

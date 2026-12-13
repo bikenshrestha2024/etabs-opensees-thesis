@@ -419,6 +419,13 @@ def _check_required_fvd(config):
     required = config.get("require_storey13_fvd", False)
     if not isinstance(required, bool):
         raise ValueError("require_storey13_fvd must be a JSON boolean.")
+    if config.get("fvd_placement"):
+        if required:
+            raise ValueError("Select either the 20-link option or the two-level workbook, not both.")
+        from components.sections.fvd_placement import require_active_layout
+        folder = Path(config["model_script"]).resolve().parent
+        data = json.loads((folder / "OpenSees_Complete_Model_Data_V118.json").read_bytes())
+        return set(require_active_layout(config["fvd_placement"], folder, data)["solver_tags"])
     if not required:
         return set()
     from components.nonlinear_time_history.device_recording import active_device_catalog
@@ -1079,6 +1086,7 @@ class NonlinearTimeHistoryGUI:
         self.damping_model=tk.StringVar(value="Rayleigh committed")
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
         self.require_storey13_fvd=tk.BooleanVar(value=False)
+        self.fvd_placement=tk.StringVar(value="")
         self.strict_tolerance = tk.BooleanVar(value=False)
         # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
@@ -1340,6 +1348,8 @@ class NonlinearTimeHistoryGUI:
                    command=self._open_storey13_fvd_sizing).pack(anchor="w")
         ttk.Checkbutton(inputs, text="Require an active 20-link Storey 13 FVD layout for this run",
                         variable=self.require_storey13_fvd).pack(anchor="w")
+        self._entry(inputs, "Storey 13 + cap FVD workbook", self.fvd_placement,
+                    lambda: self._browse(self.fvd_placement, "file", "Select paired FVD placement workbook"))
         ttk.Button(inputs,text="Run separate literature nonlinear demo (no building approval)",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.win)).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
@@ -1648,6 +1658,7 @@ class NonlinearTimeHistoryGUI:
                 "execute_nonlinear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA}
             if not x_only:values.update(self.pair_selector.config())
             values["require_storey13_fvd"] = bool(self.require_storey13_fvd.get())
+            values["fvd_placement"] = self.fvd_placement.get().strip()
             values["damping_model"]=self.damping_model.get()
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)

@@ -227,6 +227,7 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         output = Path(report["output_dir"])
         manifest = json.loads((output.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
         self.assertEqual(manifest["solver_status"], "COMPLETED_SOLVER_ONLY")
+        self.assertTrue((output.parent / "03_EXCEL/NLTHA_JSON_Review.xlsx").is_file())
 
     def test_managed_short_trial_manifest_records_verified_diagnostic(self):
         from components.inputs.output_contract import inspect_case_manifest
@@ -296,6 +297,7 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
 
         status_file, = export.rglob(status_name)
         self.assertEqual(json.loads(status_file.read_bytes())["status"], "NATIVE_NLTHA_STARTED")
+        self.assertFalse(list(export.rglob("NLTHA_JSON_Review.xlsx")))
         manifest = status_file.parents[1] / "00_INPUT_SOURCE/CASE_MANIFEST.json"
         self.assertEqual(json.loads(manifest.read_bytes())["solver_status"], "FAILED")
         self.assertIn("simulated failure status publication error", " ".join(caught.exception.__notes__))
@@ -502,6 +504,35 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         self.cases[0]["physical_time_s"]=0.02
         with self.assertRaisesRegex(ValueError,"summary|time|duration"):
             native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+
+def test_direct_companion_preserves_final_status_and_original_exception(tmp_path, caplog):
+    import pytest
+    from openpyxl import load_workbook
+
+    config = dict(model_folder=str(tmp_path / 'source'), output_dir=str(tmp_path / 'check'),
+                  variant_id='M0', limit_state='ULS', pair_id='Kobe', analysis_intent='RESEARCH_DIAGNOSTIC')
+    preflight = {'model_files_sha256': {'OpenSees_Complete_Model_Data_V118.json': DIGEST_MODEL}}
+
+    def fail(_):
+        raise RuntimeError('solver failed')
+
+    with patch.object(native, 'preflight_existing_model', return_value=preflight):
+        native.run_existing_model_nltha(config, check_only=True)
+        with pytest.raises(RuntimeError, match='solver failed'):
+            native.run_existing_model_nltha(dict(config, output_dir=str(tmp_path / 'failed')), executor=fail)
+        for folder, expected in [('check', 'PREFLIGHT_ONLY_NO_SOLVER_RUN'), ('failed', 'NATIVE_NLTHA_INCOMPLETE')]:
+            book = load_workbook(tmp_path / folder / 'NLTHA_JSON_Review.xlsx')
+            statuses = {row[1]: row[4] for row in book['Sources'].values}
+            assert statuses['DIRECT_EXISTING_NLTHA_STATUS.json'] == expected
+            book.close()
+
+        with patch('components.model.case_review_workbook.export_nltha_review', side_effect=OSError('locked')):
+            with pytest.raises(RuntimeError, match='solver failed'):
+                native.run_existing_model_nltha(dict(config, output_dir=str(tmp_path / 'locked')), executor=fail)
+            status = json.loads((tmp_path / 'locked' / 'DIRECT_EXISTING_NLTHA_STATUS.json').read_bytes())
+            assert status['failed_reason'] == 'solver failed'
+            assert 'Could not export NLTHA JSON review workbook: locked' in caplog.text
 
 
 if __name__=="__main__":

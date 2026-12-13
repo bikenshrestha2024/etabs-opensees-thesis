@@ -326,7 +326,7 @@ def _portable_project(review, evidence, peer, brb):
                 sections=list(sections.values()), diaphragms=diaphragms, analyses=[])
 
 
-def write_case_project(case, suffix, *, output_dir=None):
+def write_case_project(case, suffix, *, output_dir=None, review_stage=None):
     """Publish one Studio edition's review and the shared OpenSeesPy material deck.
 
     [REF docs/source/components/ui/opensees_studio_project.py.md]
@@ -337,6 +337,11 @@ def write_case_project(case, suffix, *, output_dir=None):
     peer = peer_single_source()
     brb = guerrero2025_brb_steel02()["steel02"]
     project, evidence = _review_model(case, peer, brb)
+    if review_stage:
+        # Stage is navigation provenance only. The solver still owns loads and results.
+        project["title"] = f"{review_stage} - {project['title']}"
+        evidence.update(review_stage=review_stage, config_sha256=case.config_sha256,
+                        source_edb_sha256=case.source_edb_sha256)
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"

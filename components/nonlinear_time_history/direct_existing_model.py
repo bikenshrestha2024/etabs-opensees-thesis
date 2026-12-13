@@ -10,6 +10,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import logging
 import math
 import os
 import sys
@@ -289,6 +290,10 @@ def preflight_existing_model(config):
     if basis:
         lintel_beam_hinge_plan(data, basis, model_dir=source, limit_state=config["limit_state"],
                                support_case=config["support_case"])
+    layout = None
+    if config.get("fvd_placement"):
+        from components.sections.fvd_placement import require_active_layout
+        layout = require_active_layout(config["fvd_placement"], source, data)
     schedule=literature_section_inventory(data,cfg)
     if source_file_fingerprints(source)!=fingerprints:
         raise ValueError("NLTHA source file set or SHA changed during preflight")
@@ -319,6 +324,7 @@ def preflight_existing_model(config):
         input_motion_spectral_matching=(
             "REGISTERED_FILE_SHA256_ONLY_ORIGINAL_SCALING_EVIDENCE_PENDING"
             if paired_source else "NOT_VERIFIED_BY_THIS_PRECHECK"),
+        fvd_placement_review=layout,
         lintel_basis=basis,
         source_gravity_profile=profile,
         load_case_purpose_audit=purpose_audit,
@@ -645,6 +651,16 @@ def _verify_paired_saved_outputs(output_dir, config, cases, *, source_pair, tria
     return results
 
 
+def _write_review_companion(output, managed_run):
+    """Keep derived Excel failures separate from the authoritative solver outcome."""
+    try:
+        from components.model.case_review_workbook import export_nltha_review
+        directory = managed_run / "03_EXCEL" if managed_run is not None else output
+        export_nltha_review(output, directory / "NLTHA_JSON_Review.xlsx")
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Could not export NLTHA JSON review workbook: %s", exc)
+
+
 def run_existing_model_nltha(config, *, check_only=False, executor=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md]
     Run both orientations immediately in native current interpreter.
@@ -670,6 +686,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
                 expected_source_fingerprints=preflight["model_files_sha256"])
+    if layout := preflight.get("fvd_placement_review"):
+        config["expected_fvd_tags"] = layout["solver_tags"]
     if preflight.get('wall_boundary_mapping'):
         config['expected_boundary_sha256']=preflight['wall_boundary_mapping']['manifest_sha256']
     if opening_source := preflight.get('wall_opening_source'):
@@ -707,6 +725,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     if check_only:
         if managed_run is not None:
             record_case_status(managed_run, initial["status"])
+        _write_review_companion(output, managed_run)
         return initial
     try:
         if managed_run is not None:
@@ -754,7 +773,6 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         atomic_json(target, outcome)
         if managed_run is not None:
             record_case_status(managed_run, "COMPLETED_SOLVER_ONLY" if is_full else outcome["status"])
-        return outcome
     except BaseException as exc:
         if managed_run is not None:
             try:
@@ -768,7 +786,11 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
                 native_solver_passed=False, traceback=traceback.format_exc(limit=15)))
         except (OSError, TypeError, ValueError) as write_error:
             exc.add_note(f"Could not publish detailed NLTHA failure status: {write_error}")
+        else:
+            _write_review_companion(output, managed_run)
         raise
+    _write_review_companion(output, managed_run)
+    return outcome
 
 
 def _response_package_arguments(parser, *, required=False):
@@ -1025,6 +1047,8 @@ def main(argv=None):
     p.add_argument("--component-history", choices=("representative", "all", "off"),
                    default="representative",
                    help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
+    p.add_argument("--fvd-placement",type=Path,
+                   help="Require the 20 reviewed Storey 13 FVDs and 20 matching cap FVDs in this workbook")
     p.add_argument("--expect-outrigger-storey",nargs="+",type=int,default=None,metavar="N",
                    help="Declare the outrigger storey(s) you intend to run; the run refuses a model folder whose braces sit elsewhere")
     p.add_argument("--check-only",action="store_true",
@@ -1041,6 +1065,8 @@ def main(argv=None):
         event=opts.event,variant_id=opts.variant_id,
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
+    if opts.fvd_placement:
+        config["fvd_placement"] = str(opts.fvd_placement.resolve(strict=True))
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
     if opts.expect_outrigger_storey is not None:

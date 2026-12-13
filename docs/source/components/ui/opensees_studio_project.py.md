@@ -49,3 +49,9 @@ its native analysis overrides are read-only. [OpenSees Maxwell material](https:/
 The review omits native wall-edge transfer, complete frame releases, mass,
 gravity and seismic cases, reinforced frame assignments, and nonlinear wall
 and BRB assemblies.
+
+For stage requests, both project formats include the originating stage in
+the project title. The adjacent material trace adds `review_stage`, the
+configuration SHA-256 and the source EDB SHA-256 when known (null otherwise).
+The stage describes where the review was requested. It adds no solver case,
+load, analysis result or evidence of acceptance.

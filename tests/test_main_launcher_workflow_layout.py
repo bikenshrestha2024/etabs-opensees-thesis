@@ -139,6 +139,31 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         self.assertIs(namespace[method.name](app), app._launch_selected_tool.return_value)
         app._launch_selected_tool.assert_called_once_with("components.ui.opensees_studio_module")
 
+    def test_gravity_uses_only_saved_case_even_when_another_edb_is_selected(self):
+        from components.ui import application
+
+        controller = Mock()
+        controller._model_review_folder.return_value = "saved case"
+        controller.edb.get.return_value = "next import.edb"
+        gui = Mock()
+        with patch("components.gravity.gui_and_reports.launch", return_value=gui), \
+             patch("OpenSees_Complete_Export_V118.autoselect_inputs", return_value=True) as bind, \
+             patch.object(application, "messagebox") as messages:
+            self.assertIs(application.App._open_gravity_analysis(controller), gui)
+        controller.edb.get.assert_not_called()
+        gui.etabs_edb_path.set.assert_not_called()
+        bind.assert_called_once_with(gui, "saved case", "gravity_model_script")
+        messages.showerror.assert_not_called()
+
+    def test_conversion_controls_and_com_are_import_only(self):
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.Import) and any(item.name.startswith("comtypes") for item in node.names):
+                self.assertTrue(any(isinstance(owner, ast.FunctionDef) and owner.name == "_connect_etabs"
+                                    and node in ast.walk(owner) for owner in ast.walk(self.tree)))
+        self.assertIn("source=ttk.LabelFrame(stage_0", self.code)
+        self.assertIn("runbar=ttk.Frame(source)", self.code)
+        self.assertIn("review_stage=stage_tabs.tab(stage_tabs.select()", self.code)
+
     def test_all_module_audit_and_elastic_shortcuts_reuse_owners(self):
         self.assertIn("command=self._open_all_module_file_audit",self.code)
         self.assertIn("command=self._open_elastic_comparison_settings",self.code)

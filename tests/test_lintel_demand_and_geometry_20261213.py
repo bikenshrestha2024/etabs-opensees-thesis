@@ -151,7 +151,7 @@ def test_gui_passes_actual_run_choices(monkeypatch):
         var = Mock()
         var.get.return_value = value
         setattr(window, name, var)
-    for name in "manifest p1 p2 t1x tnx model python model_length_unit stories readiness output trial_duration damping linear_solver t1y tny nmodes torsion x_scale pair_scale require_storey13_fvd damping_model strict_tolerance damping_five_percent".split():
+    for name in "manifest p1 p2 t1x tnx model python model_length_unit stories readiness output trial_duration damping linear_solver t1y tny nmodes torsion x_scale pair_scale require_storey13_fvd fvd_placement damping_model strict_tolerance damping_five_percent".split():
         var = Mock()
         var.get.return_value = "1"
         setattr(window, name, var)

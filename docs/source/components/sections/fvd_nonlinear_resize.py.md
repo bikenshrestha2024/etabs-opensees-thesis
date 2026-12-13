@@ -1,7 +1,7 @@
 # fvd_nonlinear_resize.py — Re-size the outrigger FVD lot with a nonlinear exponent
 
 **Python source:** [components/sections/fvd_nonlinear_resize.py](../../../../components/sections/fvd_nonlinear_resize.py)
-**Current Git blob SHA:** 168799be9e800d1601a390dd98124781b5d9ccd2
+**Current Git blob SHA:** 1f350d128cc41830eb75d6ac4589e2e52c7925fc
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -35,3 +35,7 @@ The storey-13 figures above used the storey-3 modal periods and a proxy geometry
 Run `python -m components.sections.fvd_nonlinear_resize CURRENT_EXPORT ELASTIC_REFERENCE_EXPORT SIZING_EVIDENCE.json NEW_CASE` or use the Stage independent Storey 13 FVD sizing action. The input evidence comes from the independent two-orientation elastic modal projection of terminal motion and the Maxwell force replay. The command recomputes the selected nonlinear coefficients and stages the 20 ordered solver segments against the current exact model SHA. A changed fingerprint is accepted only if the assembled payload and every non-material-review configuration field are equal. The isolated result records both SHAs and preserves any previous inactive assignments for audit.
 
 The current force screen uses (C_d) in kN/(m/s)^α and (K) in kN/m. The nominal reference force is a comparison and does not qualify a damper or a parallel bank. Review force, stroke, fatigue, temperature, load sharing, connection stiffness and installed weight against the actual device and construction evidence before activating. The standard nonlinear solver reads the active mapping from the selected case folder and can explicitly require these 20 Storey 13 links. [Storey 13 method and literature](../../../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) · [OpenSees ViscousDamper](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html).
+
+## Storey 13 review
+
+The shared oscillator generator exposes displacement, velocity and acceleration for the component screen. Candidate staging checks the actual model identity and each diagonal elevation and direction before writing any inactive mapping. [Placement checks](../sections/fvd_placement.py.md)

@@ -96,3 +96,7 @@ opensees_studio,components/ui/opensees_studio_module.py,EXTEND,Module 37 case-bo
 ground_motion_provenance,tools/verify_original_matched_pairs.py,EXISTING,"Original and matched waveform lineage audit owner for numbered launcher 36",SOFTWARE_TESTED_SOURCE_DATA_PENDING
 thesis_delivery_workbook,tools/build_thesis_delivery_workbook.py,NEW_WITH_JUSTIFICATION,Build the private Excel inventory using saved Stage 38 status and existing source registers,UNIT_TESTED_NOT_PROJECT_VERIFIED
 steel_calibration_results,components/validation/steel_calibration_results.py,NEW_WITH_JUSTIFICATION,"Shared Steel02 completion artifact names and hash-checked saved result reader for the CLI and workbench",UNIT_TESTED_NOT_PROJECT_VERIFIED
+fvd_placement,components/sections/fvd_placement.py,NEW_WITH_JUSTIFICATION,Bind source tags to crossed diagonals at two levels using actual geometry and the frame catalog,UNIT_TESTED_PROJECT_EXPORT_PENDING
+fvd_component_screen,tools/screen_outrigger_fvd.py,NEW_WITH_JUSTIFICATION,Compare cycle heat and transient link forces with a separate Maxwell integration,COMPONENT_ONLY_NOT_BUILDING_VERIFIED
+literature_value_locations,tools/audit_value_citations.py,NEW_WITH_JUSTIFICATION,Join the verified register with tracked code and JSON and Excel locations,STATIC_INDEX_NO_NEW_SOURCE_APPROVAL
+literature_value_workbook,tools/build_value_citations.mjs,NEW_WITH_JUSTIFICATION,Render the static value location index in a private Excel workbook,OUTPUT_CHECKED

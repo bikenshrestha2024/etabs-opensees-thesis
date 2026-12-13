@@ -17,6 +17,12 @@ The direct runner resolves the requested output through the shared stage owner a
 
 The source preflight and initial status use the [shared staged publisher](../inputs/output_contract.py.md). Subsequent status updates use atomic JSON writes. The managed case manifest records `PREFLIGHT_ONLY_NO_SOLVER_RUN` after a successful input-only report. It records `EXPLORATORY_TRUNCATED_TRIAL_ONLY` after both saved short histories pass readback, and `COMPLETED_SOLVER_ONLY` after full-pair verification. A solver failure or interruption updates the case manifest and detailed status independently. A failed evidence write is attached to the original exception.
 
+### Excel review of saved JSON
+
+After saving a check-only, completed or incomplete status, Module 31 exports `NLTHA_JSON_Review.xlsx` to the managed run's `03_EXCEL` folder or beside the status for a flat output. Start on **Sources** and follow **First data** to the fields of interest. A workbook error logs a warning and leaves the JSON outcome and any original solver exception intact. A preflight rejection before run creation, a failed status write or a hard process exit can leave no workbook.
+
+This is a private snapshot taken before any optional response package publication. For older runs, later diagnostics or updated input copies, use the [JSON review command](../model/case_review_workbook.py.md#debug-nltha-inputs-and-results) with a new output name. Excel edits have no effect on model inputs, status or acceptance. The integration regressions in `tests/test_nltha_full_duration_result_verification.py` use synthetic evidence and exercise both managed and flat destinations.
+
 Stage 38 passes `--recovery-strategy` to the existing exploratory solver. `EARLY_ALTERNATIVES` remains the default. `BISECTION_FIRST` runs the bounded subdivision policy at the same convergence tolerance, motion, model and intended duration.
 
 ## 2026-11-22 — strict first-completed-case acceptance screen
@@ -115,3 +121,7 @@ The tracked Kobe checkout passed the runner's actual registered waveform gate at
 ## Lintel case identity
 
 Use `--expect-outrigger-storey 13` for the [Storey 13 case](../../../validation/OUTRIGGER_STOREY_DATA_REGISTER.md#storey-13-lintel-case). When TBI or Naish conversion is enabled, check-only also validates the selected demand against the actual model, independently of any expected storey. The archived V156 data carry Storey 23. A previous exploratory run on a rebuilt scratch copy used the Storey 13 envelope there. It was interrupted during the first XY transient, marked incomplete and excluded from the study. Preload equilibrium and modal coverage do not correct this source mismatch. The current preflight rejects that pairing before solver startup.
+
+## Storey 13 review
+
+The optional two-level workbook binds its hash and active solver tags to preflight. See the Storey 13 and cap command in the Stage 38 guide. [Placement checks](../sections/fvd_placement.py.md)

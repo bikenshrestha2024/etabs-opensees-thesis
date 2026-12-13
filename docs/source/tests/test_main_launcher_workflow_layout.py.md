@@ -13,3 +13,7 @@
 **Limitations:** Static tests cannot demonstrate actual Tk geometry at Windows DPI or native solver correctness. GUI hand-testing and source model verification remain mandatory.
 
 2026-12-05: execute the actual AST-extracted shortcut with a mock controller to verify explicit custom JSON routing and the missing-manifest return. Also check selected-folder guards and failed-binding cleanup ordering in modal, linear and nonlinear launchers. No native GUI is constructed. Local transcribed callback replay: baseline one pass/one failure; corrected two passes. Full repository CI required.
+
+The Import controls and deferred COM import are checked in the syntax tree.
+A mocked Gravity launch verifies that the saved manifest binds independently
+of the EDB selected for a later conversion.

@@ -24,3 +24,10 @@ Studio viewport opens this tab with `--operations`. [Operation routes](studio_wo
 **Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Find saved runs for this model…** searches manifested runs in the owning export and requires the assembled-model SHA-256. It displays the solver status recorded by the analysis tool. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence. The controller preserves result file locations.
 
 Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+A stage can request a specific edition via `launch(review_edition=..., review_stage=...)`.
+The controller waits for selection to succeed, checks the case again and
+only then prepares the project. Each analysis row exposes both editions.
+The numbered browser passes the stage key for analysis rows or the operation
+title for other rows. Review never dispatches the numbered operation. The
+optional source viewport continues to receive the assembly path and hash.

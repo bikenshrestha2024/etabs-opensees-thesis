@@ -49,6 +49,14 @@ def sdof_peak_response(acc_g, dt, period_s, zeta=0.025):
 
     [REF docs/source/components/sections/fvd_nonlinear_resize.py.md linear SDOF screening]
     """
+    return max(abs(u) for u, _, _ in sdof_history(acc_g, dt, period_s, zeta))
+
+
+def sdof_history(acc_g, dt, period_s, zeta=0.025):
+    """Yield each relative (u, v, a) in m, m/s and m/s² including the initial state.
+
+    [REF docs/source/components/sections/fvd_nonlinear_resize.py.md linear SDOF screening]
+    """
     if not (period_s > 0 and 0 <= zeta < 1 and dt > 0):
         raise ValueError("need period > 0, 0 <= zeta < 1, dt > 0")
     w = 2 * math.pi / period_s
@@ -57,7 +65,7 @@ def sdof_peak_response(acc_g, dt, period_s, zeta=0.025):
     keff = k + gamma / (beta * dt) * c + m / (beta * dt * dt)
     u = v = 0.0
     a = -acc_g[0] * G
-    peak = 0.0
+    yield u, v, a
     for ag in acc_g[1:]:
         p = -ag * G
         rhs = (p + m * (u / (beta * dt * dt) + v / (beta * dt) + (1 / (2 * beta) - 1) * a)
@@ -66,8 +74,7 @@ def sdof_peak_response(acc_g, dt, period_s, zeta=0.025):
         vn = gamma / (beta * dt) * (un - u) + (1 - gamma / beta) * v + dt * (1 - gamma / (2 * beta)) * a
         an = (un - u) / (beta * dt * dt) - v / (beta * dt) - (1 / (2 * beta) - 1) * a
         u, v, a = un, vn, an
-        peak = max(peak, abs(u))
-    return peak
+        yield u, v, a
 
 
 def cantilever_mode1(x):
@@ -155,6 +162,8 @@ def stage_storey13_candidate(source, baseline, sizing_evidence, destination):
     from components.sections.mapping_audit import ASSEMBLED_MODEL_DATA, OVERRIDES
     from components.sections.modelling_validation_literature import l158_rho
     from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    from components.sections.fvd_placement import verify_diagonal
 
     source, baseline, destination = map(Path, (source, baseline, destination))
 
@@ -177,6 +186,9 @@ def stage_storey13_candidate(source, baseline, sizing_evidence, destination):
     if any(old_ids.get(key) != value for key, value in evidence_ids.items()):
         raise ValueError("The reference export does not match the sizing evidence.")
     reference, model = read(baseline / ASSEMBLED_MODEL_DATA), read(source / ASSEMBLED_MODEL_DATA)
+    case = verify_expected_outrigger_storeys(input_identity(model), [13])
+    if case["n_storeys"] != 25 or case["cap_truss_storeys"] != [25]:
+        raise ValueError("Expected the 25-storey Storey 13 case with cap truss.")
     if reference.pop("config_sha256") != old_ids[config_name] or model.pop("config_sha256") != source_ids[config_name]:
         raise ValueError("An assembled model does not match its saved configuration.")
     material_review = {"nonlinear_materials_file", "nonlinear_wall_fsam_tags",
@@ -222,6 +234,7 @@ def stage_storey13_candidate(source, baseline, sizing_evidence, destination):
         if (key in seen or item["storey"] != 13 or frame["category"] != "BRACE"
                 or str(frame["object"]) != str(item["object"]) or frame["nodes"] != nodes):
             raise ValueError(f"Unmatched Storey 13 diagonal {tag}.")
+        verify_diagonal(model, nodes, 13, item["direction"])
         seen.add(key)
         # Remove a competing source-level mapping on this exact brace only.
         preserved.pop(f"FRAME:{frame['object']}", None)

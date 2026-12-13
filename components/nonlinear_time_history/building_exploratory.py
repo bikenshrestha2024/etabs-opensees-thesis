@@ -1056,6 +1056,11 @@ def _run(config):
         from components.nonlinear_time_history.device_recording import (
             active_device_catalog,prepare_device_sampler,summarize_device_demands)
         active_devices=active_device_catalog(model,data['frames'])
+        if config.get('expected_fvd_tags'):
+            expected = config['expected_fvd_tags']
+            actual = sorted(d['tag'] for d in active_devices if d['kind'] == 'FVD')
+            if actual != expected or any(ops.eleType(t).lower() != 'twonodelink' for t in expected):
+                raise ValueError('Live FVD elements differ from the Storey 13 and cap placement review')
         component_mode=config.get('component_history','off')
         component_context=nullcontext()
         if component_mode!='off':
