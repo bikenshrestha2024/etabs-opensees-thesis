@@ -60,7 +60,8 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
                     hinge_tags[key[5:]] = int(t)
     if not hinge_tags:
         raise ValueError("No converted lintels in the built model; check OPENSEES_LINTEL_BEAM_HINGE and the lintel object list")
-    ev = ops.eigen(int(nmodes))
+    from components.shared.eigen_solver import solve_eigen
+    ev = solve_eigen(ops, int(nmodes))   # PythonSparse; the bare ops.eigen default did not finish in 19 min on this model
     omegas = [math.sqrt(e) for e in ev]
     periods = [2 * math.pi / w for w in omegas]
     nodes = [int(n) for n in ops.getNodeTags()]
@@ -84,7 +85,7 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
             gamma = num / den
             eff += num ** 2 / den
             sa = design_cd(periods[mode - 1], spectrum_config) * GRAVITY
-            tag = 7000 + mode
+            tag = 8_100_000 + 1000 * dof + mode
             ops.timeSeries("Constant", tag); ops.pattern("Plain", tag, tag)
             for n in mass:
                 f = [mass[n][d] * phi[n][d] * gamma * sa for d in range(6)]
