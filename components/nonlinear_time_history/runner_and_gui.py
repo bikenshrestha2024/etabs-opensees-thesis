@@ -35,14 +35,13 @@ import math
 import os
 import re
 import subprocess
+
 import sys
 import threading
 import time
 import traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 from OpenSees_Runtime_Utilities_V117 import add_path_excitation, excel_cell
 from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MAX_LINEAR_DAMPING_RATIO
 
@@ -53,8 +52,11 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # as eight orthogonal pairs. The default runs both XY and YX orientations.
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
+LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
+LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 RUN_NONLINEAR_TIME_HISTORY = False
-LINEAR_SYSTEMS = ("UmfPack", "SparseGeneral", "BandGeneral")
+LINEAR_SYSTEMS = ("SparseGeneral", "UmfPack", "BandGeneral")
+DEFAULT_NLTHA_SYSTEM = "SparseGeneral"
 from OpenSees_Input_Records_V130 import (
     LTH_DEFAULT_MODE,LTH_X_ONLY_MODE,LTH_MATCHING_METADATA,
     LTH_DEFAULT_X_RECORDS,LTH_DEFAULT_Y_RECORDS,LTH_DEFAULT_PEER_PAIRS,
@@ -166,18 +168,39 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 
 
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
-                                   linear_solver="UmfPack"):
+                                   linear_solver=DEFAULT_NLTHA_SYSTEM, *, convergence_test="NormDispIncr"):
     """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
     if linear_solver not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     ops.wipeAnalysis()
     ops.constraints("Transformation")
     ops.numberer("RCM")
-    ops.system(linear_solver)
-    ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
+    if linear_solver == "SparseGeneral":
+        ops.system("SparseGeneral", "-piv")
+    else:
+        ops.system(linear_solver)
+    ops.test(convergence_test, float(tolerance), int(max_iterations), 0)
     ops.algorithm(str(algorithm))
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
+
+
+RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
+                       'LINE_SEARCH_ON_SUBDIVISION', 'SMART_ANALYZE')
+
+
+def _reported_test_norm(ops):
+    """Read the last active test norm, excluding unused trailing slots."""
+    # [REF OpenSees documentation: OpenSeesPy testNorm]
+    # https://openseespydoc.readthedocs.io/en/latest/src/testNorm.html
+    try:
+        iterations = int(ops.testIter())
+        if iterations > 0:
+            norms = ops.testNorm()
+            return f'{float(norms[min(iterations, len(norms)) - 1]):.6g}' if len(norms) else 'unavailable'
+    except (AttributeError, IndexError, TypeError, ValueError, OverflowError, RuntimeError):
+        pass
+    return 'unavailable'
 
 
 def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None):
@@ -199,14 +222,47 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # interval first, retaining Newton-only subdivision below it.
         algorithms = (fallback_algorithms[:3] if depth == 0 and
                       diagnostics.get("early_algorithm_fallback") else ("Newton",))
+        if algorithms[1:] and diagnostics.get("krylov_before_line_search"):
+            # KRYLOV_FIRST: isolated-panel coupon (docs/validation/20261212_ISOLATED_PANEL_COUPON.md)
+            # completed most cases with KrylovNewton; try it before NewtonLineSearch.
+            algorithms = ("Newton", "KrylovNewton", "NewtonLineSearch")
     else:
         algorithms = fallback_algorithms
+    if depth and diagnostics.get('recovery_strategy') == 'LINE_SEARCH_ON_SUBDIVISION':
+        # Kobe XY recovery accepted line search steps after Newton exhausted its iterations
+        # at the same dt. Try it first at reduced dt, with the same convergence test.
+        # [REF OpenSees documentation: NewtonLineSearch]
+        # https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html
+        algorithms = (('NewtonLineSearch', 'Newton', 'KrylovNewton', 'ModifiedNewton')
+                      if depth >= max_depth else ('NewtonLineSearch',))
+    if diagnostics.get('recovery_strategy') == 'SMART_ANALYZE':
+        # [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md]
+        # SmartAnalyze-style algorithm sweep before subdivision, with this runner's committed-time checks.
+        algorithms = ('Newton', 'KrylovNewton', 'NewtonLineSearch', 'Broyden')
+    if diagnostics.get('w42_primary_line_search') and depth == 0:
+        # [REF OpenSees NewtonLineSearch] Replay the same state with a line
+        # search before trying Newton. No tolerances or time limits change.
+        algorithms = ('NewtonLineSearch',) + tuple(a for a in algorithms if a != 'NewtonLineSearch')
+    test_name = diagnostics.get('convergence_test', 'NormDispIncr')
+    norm_label = 'disp_norm' if test_name == 'NormDispIncr' else 'energy_increment'
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
+    # [REF OpenSees Newmark displacement form, beta=1/4]
+    # https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html
+    # dA = dU/(beta*h*h). Keep the same correction scale on every cutback.
+    # This bounds the last correction, not truncation error or equilibrium.
+    reference=diagnostics.get('newmark_reference_dt_s')
+    if reference is not None:
+        if (test_name!='NormDispIncr' or diagnostics.get('final_relaxed_tolerance') is not None
+                or type(reference) not in (float,int) or not math.isfinite(reference) or reference<=0):
+            raise ValueError('Newmark correction control requires a positive reference step and displacement test without relaxation')
+        base_tol *= min(1.,dt/reference)**2
+        diagnostics['minimum_test_tolerance']=min(base_tol,diagnostics.get('minimum_test_tolerance',base_tol))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
     # Count accepted steps above the strict tolerance, including ordinary intervals.
-    attempts=[(a,base_tol,base_tol>STRICT_CONVERGENCE_TOLERANCE) for a in algorithms]
-    if relaxed_tol is not None and depth >= max_depth:
+    attempts=[(a,base_tol,test_name == 'NormDispIncr' and base_tol > STRICT_CONVERGENCE_TOLERANCE)
+              for a in algorithms]
+    if test_name == 'NormDispIncr' and relaxed_tol is not None and depth >= max_depth:
         attempts.append(("Newton",float(relaxed_tol),True))
     def recovery_log(message):
         try:
@@ -226,9 +282,9 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
             recovery_log(f"[NLTHA RECOVERY] algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} "
-                         f"tol={tolerance:.6g} relaxed={relaxed}")
+                         f"test={test_name} tol={tolerance:.6g} relaxed={relaxed}")
         try:
-            ops.test("NormDispIncr", tolerance, base_iters, 0)
+            ops.test(test_name, tolerance, base_iters, 0)
             ops.algorithm(algorithm)
             rc = int(ops.analyze(1, float(dt)))
         except Exception as exc:
@@ -240,6 +296,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     verify_committed_transient_increment)
                 accepted_clock=verify_committed_transient_increment(
                     attempt_start,ops.getTime(),dt)
+                diagnostics['accepted_test_tolerance']=tolerance
                 # A response recorder may discover NaN/Inf even when OpenSees
                 # reports success. Never increment accepted-step counters,
                 # clear failed evidence or log minimum accepted dt beforehand.
@@ -259,11 +316,16 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     diagnostics.setdefault('relaxed_tolerance_first_time_s',accepted_clock['end_time_s'])
                 diagnostics.setdefault('first_accepted_step',{
                     **accepted_clock,'algorithm':algorithm,'subdivision_depth':depth,
+                    'convergence_test':test_name,
                     'convergence_tolerance':tolerance,'relaxed_tolerance':relaxed,
                     'previous_failed_attempts':diagnostics.get('failed_attempts',0)})
                 try:diagnostics['max_convergence_iterations']=max(
                     ops.testIter(),diagnostics.get('max_convergence_iterations',0))
                 except (AttributeError,TypeError):pass
+                if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
+                    recovery_log(f"[NLTHA RECOVERY ACCEPTED] algorithm={algorithm} "
+                                 f"t_s={accepted_clock['end_time_s']:.12g} dt_s={dt:.12g} "
+                                 f"test={test_name} tol={tolerance:.6g} {norm_label}={_reported_test_norm(ops)}")
                 return 1
             failures.append(f"{algorithm}{'@relaxed' if relaxed else ''}: return code {rc}")
         diagnostics['failed_attempts']=diagnostics.get('failed_attempts',0)+1
@@ -279,7 +341,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if diagnostics.get("report_recovery"):
             recovery_log(f"[NLTHA RECOVERY] rejected algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} rc={rc} "
-                         f"tol={tolerance:.6g} relaxed={relaxed}")
+                         f"test={test_name} tol={tolerance:.6g} relaxed={relaxed} "
+                         f"{norm_label}={_reported_test_norm(ops)}")
         # Do not retry a domain whose trial state already contains NaN/Inf.
         # Such a retry can propagate a failed linear solve into every element;
         # it does not constitute a convergence recovery.
@@ -306,6 +369,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     "algorithm": algorithm,
                     "return_code": rc,
                     "subdivision_depth": depth,
+                    "convergence_test": test_name,
                     "convergence_tolerance": tolerance,
                     "evidence_file": str(archive),
                 }
@@ -367,17 +431,73 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
 
 
 # SECTION 18.3 — Build one fresh model, freeze gravity, and configure damping
+def _check_required_fvd(config, *, taylor=None):
+    from components.nonlinear_time_history import taylor_case
+    if taylor is None and config.get("model_script"):
+        taylor = taylor_case.preflight(Path(config["model_script"]).resolve().parent, dict(config, analysis_intent="THESIS_NLTHA"))
+    if taylor:
+        config["expected_taylor_review"] = taylor["review_sha256"]
+        return {link["tag"] for link in taylor["links"]}
+    required = config.get("require_storey13_fvd", False)
+    if not isinstance(required, bool):
+        raise ValueError("require_storey13_fvd must be a JSON boolean.")
+    if not required:
+        return set()
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+
+    folder = Path(config["model_script"]).resolve().parent
+    data = json.loads((folder / "OpenSees_Complete_Model_Data_V118.json").read_bytes())
+    devices = active_device_catalog(folder, data["frames"], validate=True)
+    fvd = [item for item in devices if item["kind"] == "FVD"]
+    if len(fvd) != 20:
+        raise ValueError("This run requires 20 active, reviewed Storey 13 FVDs. "
+                         "Stage preliminary sizing separately and review each device before activation.")
+    levels = {row["storey_number"]: row["master_xyz"][2] for row in data["diaphragms"]}
+    expected = [levels[12], levels[13]]
+    for item in fvd:
+        elevations = sorted(data["nodes"][str(item[key])][2] for key in ("node_i", "node_j"))
+        if not all(math.isclose(z, level, rel_tol=0., abs_tol=1e-7) for z, level in zip(elevations, expected)):
+            raise ValueError(f"FVD {item['tag']} does not span the Storey 12-to-13 diagonal band.")
+    return {item["tag"] for item in fvd}
+
+
+def _selected_model_identity(config):
+    folder = Path(config["model_script"]).resolve().parent
+    expected = config.get("expected_outrigger_storeys")
+    cap = config.get("expected_cap_truss_storeys")
+    bound = config.get("expected_geometry_sha256")
+    model = folder / "OpenSees_Complete_Model_Data_V118.json"
+    if not model.is_file() and not (expected or cap or bound):
+        return None
+    from components.model.input_identity import geometry_sha256, verify_assembly_identity
+    report = folder / "OpenSees_Complete_Export_Report_V118.json"
+    data = json.loads(model.read_text(encoding="utf-8-sig"))
+    digest = geometry_sha256(data)
+    if bound and digest != bound:
+        raise ValueError("NLTHA model geometry differs from the ETABS export selected in the main window.")
+    evidence = json.loads(report.read_text(encoding="utf-8-sig")) if report.is_file() else {}
+    identity = verify_assembly_identity(data, evidence, expected=expected, expected_cap=cap)
+    return dict(identity, model_geometry_sha256=digest)
+
+
 @timed_outputs('Nonlinear time history','config')
 def _run_analysis(config):
     if not config.get("execute_nonlinear_time_history", False):
         raise RuntimeError("Execution is OFF by default. Enable nonlinear time history only after completing the model-readiness manifest.")
-    if config.get("linear_solver", "UmfPack") not in LINEAR_SYSTEMS:
+    if config.get("linear_solver", DEFAULT_NLTHA_SYSTEM) not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     convergence_tol, max_iterations, _ = validate_convergence_settings(
         dict(config, analysis_intent="THESIS_NLTHA"))
+    identity = _selected_model_identity(config)
     readiness = _require_nonlinear_readiness(config)
+    from components.nonlinear_time_history import taylor_case
+    from components.inputs.output_contract import atomic_json
+    taylor = taylor_case.preflight(Path(config["model_script"]).resolve().parent, dict(config, analysis_intent="THESIS_NLTHA"))
+    required_fvd = _check_required_fvd(config, taylor=taylor)
     start = time.perf_counter()
     out = Path(config["output_dir"]); out.mkdir(parents=True, exist_ok=True)
+    if taylor:
+        atomic_json(out/"Taylor_FVD_Preflight.json", taylor)
     motions, stories = _read_inputs(config)
     save_workload(motions,config)
     model_length_unit = config.get("model_length_unit", "m")
@@ -413,6 +533,8 @@ def _run_analysis(config):
             # Each record/orientation starts with an independently rebuilt model.
             import runpy
             model = Path(config["model_script"]).resolve()
+            if _selected_model_identity(config) != identity:
+                raise ValueError("NLTHA model identity changed between orientations.")
             if not model.is_file(): raise FileNotFoundError(model)
             profiler.solver_diagnostics.update({
                 "convergence_tolerance": convergence_tol,
@@ -475,12 +597,28 @@ def _run_analysis(config):
             if mass_policy not in ('SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'):
                 raise ValueError('Unknown seismic mass policy')
             os.environ['OPENSEES_SEISMIC_MASS_POLICY']=mass_policy
+            from components.model.lintel_beam_hinge import env_value_for_choice
+            os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
+            from components.model.lintel_beam_hinge import demand_json_for_choice
+            basis = os.environ["OPENSEES_LINTEL_BEAM_HINGE"]
+            _lintel_demand = demand_json_for_choice(
+                config.get("lintel_demand_source"), model.parent, basis=basis,
+                support_case=os.environ["OPENSEES_SUPPORT_CASE"], mass_policy=mass_policy,
+                limit_state=config["limit_state"], spectrum=config.get("lintel_spectrum")) if basis else ""
+            if _lintel_demand: os.environ['OPENSEES_LINTEL_DEMAND_JSON']=_lintel_demand
+            else: os.environ.pop('OPENSEES_LINTEL_DEMAND_JSON',None)
             from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
             os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
             os.environ['OPENSEES_LIMIT_STATE']=config['limit_state']
             try:
                 _model_scope=runpy.run_path(str(model), run_name="opensees_ltha_model")
                 require_seismic_build_report(_model_scope.get("MODEL_REPORT"))
+                report = _model_scope.get("MODEL_REPORT") or {}
+                atomic_json(out/f"NBC105_NLTHA_{case}_Annex_A_Walls.json", {
+                    "walls":report.get("nbc_wall_review"), "basis":report.get("lintel_basis"),
+                    "coupling_beams":report.get("lintel_nbc105_5_5"), "code_accepted":False})
+                if basis and _model_scope["MODEL_REPORT"].get("lintel_basis") != basis:
+                    raise RuntimeError("Model builder did not confirm the selected lintel conversion. Rebuild the export.")
                 from components.model.support_case_contract import solver_reaction_support_tags
                 support_nodes=solver_reaction_support_tags(
                     _model_scope.get('MODEL_REPORT'),os.environ['OPENSEES_SUPPORT_CASE'])
@@ -505,6 +643,11 @@ def _run_analysis(config):
                 # being applied twice. See REVIEW_MAIN/00_MODEL/
                 # 20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md.
                 ops.loadConst("-time", 0.0)
+                from components.model.analysis_basis import history_initial_state_evidence
+                initial_state = history_initial_state_evidence(
+                    _model_scope, linear=False, case_folder=model.parent,
+                    support_case=os.environ["OPENSEES_SUPPORT_CASE"], mass_policy=mass_policy)
+                print("[HISTORY INITIAL STATE] " + json.dumps(initial_state), flush=True)
                 if first_step_diagnostic:
                     write_focus("GRAVITY_FROZEN")
                 periods = (float(config["damping_period_1_s"]), float(config["damping_period_2_s"]))
@@ -591,7 +734,7 @@ def _run_analysis(config):
                 nsteps = int(math.ceil(duration / dt))
                 # SECTION 18.4 — Nonlinear Newmark. NBC §9.3.2.4 keeps Tn as
                 # an independent step bound; it is not Tn/100.
-                linear_solver = config.get("linear_solver", "UmfPack")
+                linear_solver = config.get("linear_solver", DEFAULT_NLTHA_SYSTEM)
                 _configure_nonlinear_transient(ops, tolerance=convergence_tol,
                                                max_iterations=max_iterations, linear_solver=linear_solver)
                 if first_step_diagnostic:
@@ -614,6 +757,7 @@ def _run_analysis(config):
                     raise ValueError("Verified reaction support tags are missing from the assembled model.")
                 devices=[]
                 device_samplers=[]
+                taylor_baseline = taylor_case.live_baseline(taylor, ops, report)
                 device_history=[]
                 missing_recorder_evidence=[]
                 if source_model_data_path.is_file():
@@ -622,10 +766,14 @@ def _run_analysis(config):
                     for device in devices:
                         if device["tag"] not in ops.getEleTags():
                             raise ValueError("Activated FVD/BRB tag missing from model: "+str(device["tag"]))
+                        if required_fvd and device["kind"] == "FVD" and ops.eleType(device["tag"]).lower() != "twonodelink":
+                            raise ValueError(f"FVD {device['tag']} was not assembled as a twoNodeLink.")
                         device_samplers.append(prepare_device_sampler(
                             ops,device,source_model_data["nodes"]))
                 else:
                     missing_recorder_evidence.append("OpenSees_Complete_Model_Data_V118.json unavailable: device channels not recorded")
+                if required_fvd and {d["tag"] for d in devices if d["kind"] == "FVD"} != required_fvd:
+                    raise ValueError("The assembled FVD tags differ from the checked layout.")
                 base_reaction_reference=(support_resultants(ops,support_nodes)
                                          if support_nodes else None)
                 csv_path=out / f"NBC105_NLTHA_{case}_history.csv"
@@ -719,6 +867,10 @@ def _run_analysis(config):
                 if devices and device_history:
                     device_path=out/f"NBC105_NLTHA_{case}_Device_Force_Stroke.csv"
                     demands_path=out/f"NBC105_NLTHA_{case}_Device_Demands.csv"
+                    if taylor:
+                        comparison = out/f"NBC105_NLTHA_{case}_Taylor_FVD_Demands.csv"
+                        write_rows(comparison, taylor_case.demand_rows(taylor, device_history, taylor_baseline))
+                        recorded_files.append((comparison.name,["Taylor force and incremental piston travel review"]))
                     write_rows(device_path,device_history)
                     write_rows(demands_path,summarize_device_demands(device_history,device_catalog=devices))
                     recorded_files.extend([
@@ -740,6 +892,7 @@ def _run_analysis(config):
                     "scale_factor": motion["scale"], "acceleration_units": motion["units"], "record_dt_min_s": dt_record,
                     "analysis_dt_max_s": dt, "duration_s": duration, "requested_steps": nsteps,
                     "history_completion_gate": history_gate,
+                    "initial_state_evidence": initial_state,
                     "peak_roof_UX_m": max(abs(r[f"{stories[-1]['story_name']}_UX_m"]) for r in lines),
                     "peak_roof_UY_m": max(abs(r[f"{stories[-1]['story_name']}_UY_m"]) for r in lines),
                     "minimum_roof_UX_m": min(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
@@ -788,6 +941,8 @@ def _run_analysis(config):
                 profiler.add('case_exports_and_drift',phase_clock)
                 peak['performance']=profiler.finish()
                 records.append(peak)
+                from components.inputs.output_contract import atomic_json
+                atomic_json(out / f"NBC105_NLTH_{case}_Case_Summary.json", peak)
                 print(history_completion_message(case,history_gate,
                     f"steps={history_gate['accepted_states']}, dt={dt:.6g}s, full record={full_record_duration:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}",
                     declared_truncated=case_status=="COMPLETED_TRUNCATED_TRIAL"),flush=True)
@@ -844,8 +999,8 @@ def _run_analysis(config):
         "record_metadata": {"site_soil": "C", "period_range_s": [0.05, 6.0], "record_set": "User-selected X-only SeismoMatch/PEER screening records"} if config.get("motion_mode") == "X_ONLY_SCREENING" else LTH_MATCHING_METADATA,
         "model_length_unit": model_length_unit, "model_acceleration_unit": model_acceleration_unit,
         "clauses": ["3.2.3", "8.1.1", "8.1.2", "8.1.3", "9.3.2", "9.3.3"],
-        "model_script": config["model_script"], "model_readiness_manifest": readiness, "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
-        "linear_solver": config.get("linear_solver", "UmfPack"),
+        "model_script": config["model_script"], "input_identity": identity, "model_readiness_manifest": readiness, "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
+        "linear_solver": config.get("linear_solver", DEFAULT_NLTHA_SYSTEM),
         "convergence_tolerance": convergence_tol, "transient_max_iterations": max_iterations,
         "record_pairs": len(motions) if config.get("motion_mode") != "X_ONLY_SCREENING" else 0,
         "individual_record_count": len(motions), "motion_case_count": len(records),
@@ -955,6 +1110,9 @@ def _run_analysis(config):
 class NonlinearTimeHistoryGUI:
     """Provide the Tk window that configures and launches nonlinear time-history runs. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("OpenSeesPy — Nonlinear Time History | NBC 105:2025")
         self.win.geometry("1120x880"); self.win.minsize(900, 700)
@@ -962,9 +1120,20 @@ class NonlinearTimeHistoryGUI:
         self.model_length_unit = tk.StringVar(value="m")
         self.support_case=tk.StringVar(value="PHYSICAL_32")
         self.seismic_mass_policy=tk.StringVar(value="SOURCE_DISTRIBUTED")
+        self.lintel_model=tk.StringVar(value=LINTEL_MODEL_CHOICES[0])
+        self.lintel_demand=tk.StringVar(value=LINTEL_DEMAND_CHOICES[0])
+        self.lintel_spectrum=tk.StringVar(value="")
+        self.lintel_modes = tk.StringVar(value="30")
+        self._vu_process = None
+        self.win.bind("<Destroy>", self._stop_lintel_on_close, add="+")
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
         self.damping_model=tk.StringVar(value="Rayleigh committed")
-        self.linear_solver=tk.StringVar(value="UmfPack")
+        self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
+        self.require_storey13_fvd=tk.BooleanVar(value=False)
+        self.taylor_workbook=tk.StringVar(value="")
+        self.expected_outrigger = tk.StringVar(value="")
+        self.expected_cap = tk.StringVar(value="")
+        self.expected_geometry_sha256 = None
         self.strict_tolerance = tk.BooleanVar(value=False)
         # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
@@ -1001,6 +1170,95 @@ class NonlinearTimeHistoryGUI:
         else:
             from OpenSees_Linear_Autofill_V124 import populate_available
             populate_available(self,role='nonlinear_model_script')
+
+    def _model_options(self):
+        from components.model.input_identity import parse_storeys
+        outrigger = getattr(self, "expected_outrigger", None)
+        cap = getattr(self, "expected_cap", None)
+        return dict(expected_outrigger_storeys=parse_storeys(outrigger.get()) if outrigger is not None else None,
+                    expected_cap_truss_storeys=parse_storeys(cap.get()) if cap is not None else None,
+                    expected_geometry_sha256=getattr(self, "expected_geometry_sha256", None),
+                    support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
+                    lintel_model=self.lintel_model.get(), lintel_demand_source=self.lintel_demand.get(),
+                    lintel_spectrum=self.lintel_spectrum.get().strip())
+
+    def _preview_lintel_conversion(self):
+        from components.model.lintel_beam_hinge import preview_text
+        try:
+            config = dict(self._model_options(), model_script=self.model.get().strip())
+            _selected_model_identity(config)
+            text = preview_text(self.lintel_model.get(), self.model.get().strip(), self.lintel_demand.get(),
+                                limit_state=self.ls.get(), support_case=self.support_case.get(),
+                                mass_policy=self.seismic_mass_policy.get(), spectrum=self.lintel_spectrum.get().strip())
+        except Exception as exc:
+            messagebox.showerror("Lintel preview", str(exc), parent=self.win)
+            return
+        messagebox.showinfo("Lintel coupling-beam conversion", text, parent=self.win)
+
+    def _analyze_lintel_demand(self):
+        """Launch the selected interpreter. Poll from Tk and allow native cancellation."""
+        from tempfile import TemporaryFile
+        from components.model.lintel_beam_hinge import DEMAND_FILENAME, env_value_for_choice
+        from components.model.lintel_demand_opensees import spectrum_inputs
+        from components.shared.eigen_solver import validated_mode_count
+        from components.shared.repository_paths import runtime_repo_root
+        if self._vu_process is not None:
+            self._vu_process.kill()
+            self._vu_cancelled = True
+            return
+        try:
+            model = Path(self.model.get().strip()).resolve()
+            spectrum = Path(self.lintel_spectrum.get().strip()).resolve()
+            basis = env_value_for_choice(self.lintel_model.get())
+            if not model.is_file() or not spectrum.is_file() or not basis:
+                raise ValueError("Select the model script, a coupling beam stiffness and a spectrum JSON.")
+            cfg = spectrum_inputs(json.loads(spectrum.read_text(encoding="utf-8-sig")))
+            if cfg["limit_state"] != self.ls.get():
+                raise ValueError("The spectrum limit state must match the selected ULS/SLS context.")
+            modes = validated_mode_count(self.lintel_modes.get())
+            _selected_model_identity(dict(self._model_options(), model_script=str(model)))
+            out = model.parent / DEMAND_FILENAME
+            cmd = [self.python.get().strip(), "-m", "components.model.lintel_demand_opensees",
+                   "--folder", str(model.parent), "--spectrum", str(spectrum), "--basis", basis,
+                   "--nmodes", str(modes), "--out", str(out)]
+            env = dict(os.environ, OPENSEES_SUPPORT_CASE=self.support_case.get(),
+                       OPENSEES_SEISMIC_MASS_POLICY=self.seismic_mass_policy.get(), PYTHONUTF8="1")
+            root = runtime_repo_root(__file__, globals().get("_component_source"))
+            log = TemporaryFile()
+            try:
+                proc = subprocess.Popen(cmd, cwd=root, stdout=log, stderr=subprocess.STDOUT, env=env)
+            except Exception:
+                log.close()
+                raise
+        except Exception as exc:
+            messagebox.showerror("Lintel Vu analysis", str(exc), parent=self.win)
+            return
+        self._vu_process = proc
+        self._vu_cancelled = False
+        self.vu_button.configure(text="Cancel Vu analysis")
+
+        def poll():
+            code = proc.poll()
+            if code is None:
+                self.win.after(250, poll)
+                return
+            self._vu_process = None
+            self.vu_button.configure(text="Analyze lintel Vu in OpenSees")
+            log.seek(0)
+            tail = log.read().decode("utf-8", errors="replace")[-1500:]
+            log.close()
+            if self._vu_cancelled:
+                messagebox.showinfo("Lintel Vu analysis", "Cancelled.", parent=self.win)
+            elif code:
+                messagebox.showerror("Lintel Vu analysis", "Analysis failed or mass gate blocked use.\n" + tail, parent=self.win)
+            else:
+                messagebox.showinfo("Lintel Vu analysis", f"Written to {out}\n{tail}", parent=self.win)
+
+        self.win.after(250, poll)
+
+    def _stop_lintel_on_close(self, event):
+        if event.widget is self.win and self._vu_process is not None:
+            self._vu_process.kill()
 
     def _queue_period_refresh(self):
         if self._period_refresh_queued:
@@ -1086,6 +1344,19 @@ class NonlinearTimeHistoryGUI:
         ttk.Combobox(case_row,textvariable=self.seismic_mass_policy,
             values=("SOURCE_DISTRIBUTED","STORY_LUMPED_NBC"),
             state="readonly",width=22).pack(side="left")
+        lintel_row=ttk.Frame(inputs);lintel_row.pack(fill="x",pady=2)
+        ttk.Label(lintel_row,text="Lintel model").pack(side="left")
+        ttk.Combobox(lintel_row,textvariable=self.lintel_model,values=LINTEL_MODEL_CHOICES,state="readonly",width=46).pack(side="left",padx=5)
+        ttk.Button(lintel_row,text="Convert lintel shells to coupling beams: preview",command=self._preview_lintel_conversion).pack(side="left")
+        demand_row=ttk.Frame(inputs);demand_row.pack(fill="x",pady=2)
+        ttk.Combobox(demand_row,textvariable=self.lintel_demand,values=LINTEL_DEMAND_CHOICES,state="readonly",width=52).pack(side="left")
+        ttk.Entry(demand_row,textvariable=self.lintel_spectrum,width=34).pack(side="left",padx=5)
+        ttk.Button(demand_row,text="Spectrum JSON...",command=lambda:self.lintel_spectrum.set(filedialog.askopenfilename(parent=self.win,title="Spectrum inputs JSON (soil, Z, I, rmu, omegau, omegas, limit_state)") or self.lintel_spectrum.get())).pack(side="left")
+        ttk.Label(lintel_row, text="Vu modes").pack(side="left", padx=(12, 4))
+        ttk.Entry(lintel_row, textvariable=self.lintel_modes, width=6).pack(side="left")
+        self.vu_button = ttk.Button(demand_row, text="Analyze lintel Vu in OpenSees", command=self._analyze_lintel_demand)
+        self.vu_button.pack(side="left", padx=5)
+        ttk.Label(inputs,text="Shell panels are the default. Coupling beams use the selected Vu source. OpenSees demand requires at least 90% mass in both directions. Candidate only.",wraplength=980).pack(anchor="w")
         ttk.Label(inputs,text="32 physical foundations primary; 76/97 diagnostic restraints. Floor-lumped mass changes dynamics and requires independent ETABS validation.",
                   wraplength=980).pack(anchor="w")
         unit_row = ttk.Frame(inputs); unit_row.pack(fill="x", pady=3)
@@ -1113,6 +1384,18 @@ class NonlinearTimeHistoryGUI:
         self._entry(inputs, "Story master-node CSV", self.stories, lambda: self._browse(self.stories, "file", "Select story master-node mapping"))
         self._entry(inputs, "NLTHA readiness manifest", self.readiness, lambda: self._browse(self.readiness, "file", "Select completed OpenSees_Model_Readiness_V116.json"))
         ttk.Button(inputs,text="Prepare / inspect model-bound readiness checklist",command=lambda:__import__("OpenSees_Readiness_GUI_V134").launch(self.win,self.model.get(),self.readiness)).pack(anchor="w")
+        self._entry(inputs, "Taylor design workbook", self.taylor_workbook, self._open_taylor)
+        for label, variable in (("Expected outrigger storeys", self.expected_outrigger),
+                                ("Expected cap storeys", self.expected_cap)):
+            row = ttk.Frame(inputs)
+            row.pack(fill="x", pady=2)
+            ttk.Label(row, text=label).pack(side="left")
+            ttk.Entry(row, textvariable=variable, width=14).pack(side="left", padx=8)
+        ttk.Button(inputs, text="Taylor Excel • copy, review and stage Storey 13 + cap", command=self._open_taylor).pack(anchor="w")
+        ttk.Button(inputs, text="Stage independent Storey 13 FVD sizing…",
+                   command=self._open_storey13_fvd_sizing).pack(anchor="w")
+        ttk.Checkbutton(inputs, text="Require an active 20-link Storey 13 FVD layout for this run",
+                        variable=self.require_storey13_fvd).pack(anchor="w")
         ttk.Button(inputs,text="Run separate literature nonlinear demo (no building approval)",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.win)).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
@@ -1176,6 +1459,8 @@ class NonlinearTimeHistoryGUI:
         notes_panel = ttk.Frame(tabs)
         notes = tk.Text(notes_panel, wrap="word", font=("Segoe UI", 10)); notes.insert("1.0", "NBC 105:2025 nonlinear time-history guide\n\n• §9.3: nonlinear response-history analysis needs a 3D nonlinear model, gravity/P-Delta state, damping, compatible wall/brace material laws, and documented ground-motion scaling.\n• §9.3.2.2: use the ULS target C(T)/Ωu over Tn through √Rμ × T1; each scale factor is 0.33–3.0; a 3D pair uses the lower of X/Y factors for both components. Pre-matched SeismoMatch records are passed unchanged at factor 1.0 unless the verified project workflow says otherwise.\n• §9.3.2.4: Δt ≤ record digitization interval, T1/100, Tn and 0.01 s. Tn is its own upper bound (not Tn/100).\n• §9.3.2.3 / 9.3.3: run both horizontal component orientations within each record pair and apply the code response statistic to pair-level envelopes.\n• Soil spectra: §4.1.2, Eq. 4.1(2), Table 4-1. Select site class from geotechnical evidence under §4.1.3.3; Kirtipur Ward 10 is listed as D in Table 4-3, subject to site investigation.\n• Damping: two-term Rayleigh coefficients are calculated at user-entered periods; the five-percent limit is checked on selected modes. Explicit FVD dissipation must not be counted again as Rayleigh damping. Nonlinear model material damping is separate from record scaling.\n• Drift screen: NBC §5.5.3 states 0.025 ULS and 0.006 SLS; review the NBC §9.3.3.1 cross-reference discrepancy before treating the screen as design acceptance. This runner reports drift and histories only; no member design is performed.\n• Solver recovery: Newton, NewtonLineSearch, KrylovNewton and ModifiedNewton are attempted; only then is the requested step recursively divided, within a bounded subdivision depth. A failed case remains a failure; convergence recovery does not establish model validity.\n\nReadiness gate: the JSON sign-off manifest must be complete for wall openings/coupling beams, frame and wall material calibration, area loads, total floor seismic mass, slab/diaphragm representation, gravity/P-Delta, modal checks, brace/device scenario, and independent benchmark checks. This is a user review record, not automated verification.\n\nReferences\n• NBC 105:2025 §§4.1.1–4.1.3, 5.1, 5.2, 5.5.3, 8.1.1–8.1.3, 9.3.2–9.3.3. DUDBC: https://www.dudbc.gov.np/pages/building-code/\n• OpenSeesPy Path TimeSeries: https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html\n• OpenSeesPy UniformExcitation: https://openseespydoc.readthedocs.io/en/latest/src/uniformExcitation.html\n• OpenSeesPy Newmark: https://openseespydoc.readthedocs.io/en/latest/src/newmark.html\n• E-SFI-MVLEM-3D: Kolozvari, Lopez & Massone (2023), Eng. Struct. 294, 116700, doi:10.1016/j.engstruct.2023.116700; https://github.com/kkolozvari/E-SFI-MVLEM-3D\n\nMatched SeismoMatch/PEER input values, sampling intervals and units are read from the records and preserved. g-to-model-unit conversion is separate from spectrum scaling.")
         notes.configure(state="disabled"); attach_text_scrollbar(notes_panel, notes); tabs.add(notes_panel, text="NBC clauses + citations")
+        from components.nonlinear_time_history.headless_run_tab import build_tab as _headless_tab
+        tabs.add(_headless_tab(tabs), text="Exploratory full run (headless)")
 
     def _templates(self):
         folder = filedialog.askdirectory(title="Choose where to write CSV templates", parent=self.win)
@@ -1213,7 +1498,7 @@ class NonlinearTimeHistoryGUI:
                 "use_preloaded_peer_pairs": not x_only and not self.manifest.get().strip(),
                 "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
                 "motion_manifest": self.manifest.get().strip(),
-                "support_case": self.support_case.get(), "seismic_mass_policy": self.seismic_mass_policy.get(),
+                **self._model_options(),
                 "story_nodes_csv": self.stories.get().strip(),
                 "model_script": self.model.get().strip(),
                 "torsion_sensitive": True,
@@ -1353,8 +1638,26 @@ class NonlinearTimeHistoryGUI:
                 messagebox.showerror("Cannot open model-bound checklist",
                                      str(exc), parent=dialog)
 
+        def choose_reviewed_builder():
+            selected = filedialog.askopenfilename(parent=dialog,
+                title="Select the builder with calibrated project materials",
+                filetypes=[("OpenSeesPy builder", "*.py")])
+            if selected:
+                self.model.set(selected)
+                selected_stories = Path(selected).with_name("OpenSees_Complete_Story_Masters_V118.csv")
+                if selected_stories.is_file():
+                    self.stories.set(str(selected_stories))
+                self._sync_readiness_for_selected_model()
+                self._refresh_known()
+                dialog.destroy()
+
         ttk.Button(buttons, text="Open model-bound readiness checklist",
                    command=open_checklist).pack(side="left", padx=(0, 8))
+        ttk.Button(buttons, text="Select calibrated model…",
+                   command=choose_reviewed_builder).pack(side="left", padx=(0, 8))
+        ttk.Button(buttons, text="Open exploratory setup…",
+                   command=lambda: __import__("OpenSees_Building_Exploratory_GUI_V138").launch(
+                       self.win, Path(self.model.get()).parent, self.output.get())).pack(side="left", padx=(0, 8))
         ttk.Button(buttons, text="Copy all blockers",
                    command=copy_report).pack(side="left", padx=(0, 8))
         ttk.Button(buttons, text="Save report locally",
@@ -1363,8 +1666,33 @@ class NonlinearTimeHistoryGUI:
                    command=dialog.destroy).pack(side="right")
         return dialog
 
+    def _open_taylor(self):
+        from components.ui.taylor_design import launch
+        model = Path(self.model.get()).expanduser()
+        def select(folder, workbook):
+            self.taylor_workbook.set(str(workbook))
+            self.require_storey13_fvd.set(False)
+            if folder:
+                self.readiness.set("")
+                masters = folder/"OpenSees_Complete_Story_Masters_V118.csv"
+                self.stories.set(str(masters) if masters.is_file() else "")
+                self.model_length_unit.set("m")
+                self.model.set(str(folder/"OpenSees_Complete_Nonlinear_Model.py"))
+        launch(self.win, model.parent if model.is_file() else None, select, self.taylor_workbook.get())
+
+    def _open_storey13_fvd_sizing(self):
+        from components.sections.fvd_nonlinear_resize import launch
+        model = Path(self.model.get()).expanduser()
+        if not model.is_file():
+            messagebox.showerror("Select a model builder first", "Choose the current assembled case.", parent=self.win)
+            return
+        launch(self.win, model.parent)
+
     def _run(self):
         if self.running: return
+        if getattr(self, "_vu_process", None) is not None:
+            messagebox.showwarning("Lintel Vu", "Finish or cancel the Vu analysis first.", parent=self.win)
+            return
         try:
             if not self.execute.get():
                 self.log.delete("1.0", "end")
@@ -1376,7 +1704,7 @@ class NonlinearTimeHistoryGUI:
             if not x_only:required += [('NBC T1 Y (s)',self.t1y),('Tn Y at 90% mass (s)',self.tny)]
             missing=[label for label,var in required if not var.get().strip()]
             if missing:raise ValueError('Missing inputs: '+', '.join(missing)+'. Refresh project inputs or rerun Modal audit for the selected export and stiffness state.')
-            values = {"modal_input_reference_status": getattr(self,"modal_reference_status",{}), "model_script": self.model.get().strip(), "python": self.python.get().strip(), "model_length_unit": self.model_length_unit.get(), "motion_manifest": self.manifest.get().strip(),
+            values = {**self._model_options(), "modal_input_reference_status": getattr(self,"modal_reference_status",{}), "model_script": self.model.get().strip(), "python": self.python.get().strip(), "model_length_unit": self.model_length_unit.get(), "motion_manifest": self.manifest.get().strip(),
                 "story_nodes_csv": self.stories.get().strip(), "model_readiness_json": self.readiness.get().strip(), "output_dir": self.output.get().strip(), "limit_state": self.ls.get(),
                 "trial_duration_s": float(self.trial_duration.get()),
                 "damping_ratio_percent": float(self.damping.get()), "damping_period_1_s": float(self.p1.get()), "damping_period_2_s": float(self.p2.get()),
@@ -1389,10 +1717,15 @@ class NonlinearTimeHistoryGUI:
                 "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
                 "execute_nonlinear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA}
             if not x_only:values.update(self.pair_selector.config())
+            values["require_storey13_fvd"] = bool(self.require_storey13_fvd.get())
+            if getattr(self, "taylor_workbook", None) is not None:
+                values["taylor_workbook"] = self.taylor_workbook.get().strip()
             values["damping_model"]=self.damping_model.get()
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)
             values["inherent_damping_five_percent"]=bool(self.damping_five_percent.get())
+            if values["model_script"]:
+                _selected_model_identity(values)
             if values["model_script"] and not values["model_readiness_json"]:
                 # No file chosen: make the UNAPPROVED model-bound draft so the run reaches the
                 # real blocker list; this never approves anything.
@@ -1429,6 +1762,7 @@ class NonlinearTimeHistoryGUI:
                                 " source/engineering prerequisites; no solver launched. " +
                                 str(type(readiness_error).__name__) + "\n")
                 return
+            _check_required_fvd(values)
             from components.inputs.output_contract import prepare_history_run, record_case_status
             scope = _nltha_output_scope(values)
             self._run_contract_root=None
@@ -1468,6 +1802,7 @@ class NonlinearTimeHistoryGUI:
         except Exception as exc: messagebox.showerror("Input needs review", str(exc), parent=self.win)
 
     def _worker(self, python, cfg):
+        from tkinter import TclError
         from components.inputs.output_contract import log_history_presentation_warning
         from components.shared.case_status import attach_history_process, update_history_case
         current_case=None
@@ -1512,12 +1847,12 @@ class NonlinearTimeHistoryGUI:
                         warning = log_history_presentation_warning(log_path, error)
                         try:
                             self.win.after(0, self._append_log, warning)
-                        except (RuntimeError, tk.TclError):
+                        except (RuntimeError, TclError):
                             pass  # Warning is already in the persistent log.
             if gate["complete"]:
                 try:
                     self.win.after(0, lambda: __import__("OpenSees_History_Results_V134").launch(self.win, result_folder))
-                except (RuntimeError, tk.TclError) as exc:
+                except (RuntimeError, TclError) as exc:
                     log_history_presentation_warning(log_path, f"Could not open history results: {exc}")
         except Exception as exc:
             root=getattr(self,"_run_contract_root",None)

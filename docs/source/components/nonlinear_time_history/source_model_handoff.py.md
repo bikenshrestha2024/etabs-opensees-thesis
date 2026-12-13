@@ -47,3 +47,7 @@ Follow-up on PR #277 head `1387a47a059cb971f842af9924a35444fcd92c3d`. Selected r
 `missing_source_files(source)` lists every absent required file; `required_source_files` raises one `FileNotFoundError` that names
 all of them with the count and says they come from a fresh Windows ETABS conversion. Before this, the first missing file stopped the
 check and the next one appeared only after a rerun. Nothing is created or edited. [REF source_model_handoff]
+
+## Taylor scenarios and model review
+
+When present, Taylor_FVD_Input.xlsx and Taylor_FVD_Review.json travel with the active override file. Copy and verify the exact bytes before rebuilding. Recompute layout from the source inputs. See the [workflow](../nonlinear_time_history/taylor_case.py.md).

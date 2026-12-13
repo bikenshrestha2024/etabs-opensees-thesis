@@ -45,7 +45,7 @@ def chen2010_damper_coefficient(c: float, ell: float, mass_per_length: float, EI
 
 # ------------------------------------------------------------------ L017 Malik and Kolay 2023
 def malik2023_p(Ec: float, I_core: float, Ac_col: float, r: float) -> float:
-    """p = Ec I / (2 Ec Ac r^2) (Eq. 1): axial stiffness of the outrigger columns relative to the core flexural stiffness. [REF L017 Eq. 1]"""
+    """p = Ec I / (2 Ec Ac r^2) (Eq. 1): core flexural stiffness over equivalent column axial restraint. [REF L017 §§2.1–2.2, Eq. 1]"""
     return float(Ec) * float(I_core) / (2.0 * float(Ec) * float(Ac_col) * float(r) ** 2)
 
 

@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-13",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Reconcile Mander performance PR with current main",
+  "classification": "EXISTING_CANDIDATE_RECONCILIATION_NO_NEW_BENCHMARK",
+  "base_sha": "6908ec64da90dfa3e73a2165b3024f446b3e2806",
+  "previous_head": "0c969dc0dd02e3681d039dbf93d635106e195502",
+  "branch": "perf/20261209-mander-energy-shape",
+  "pr": 670,
+  "changed_paths": [
+    "components/sections/mander_confinement.py",
+    "docs/source/components/sections/mander_confinement.py.md",
+    "tests/test_mander_energy_shape_reuse.py",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "existing_code_search": "21 open PRs (6 drafts) inventoried; all 20 other file lists checked. No overlap with Mander source/test/guide. Derived index overlap with #523, #695 and #696; use current main rows, never copy their old index. Literature-use map overlaps #695/#696/#667/#373; left untouched.",
+  "read_first": "Root AGENTS, physical contract, repo preflight skill, handoff, core rules, engineering gates, performance standard, migration and module/program guides read. Current main source diff vs original benchmark base contains only verified existing citation and leg-direction documentation changes; both retained. Registry Mander key lines unchanged; preserve current registry and additional current tests.",
+  "source_identity": {
+    "source_before": "d3c43edb272a5d253d6f965bbf6e84055634c616",
+    "original_benchmark_record": "3df2034cca49265556d5042df6c6790918572e4a",
+    "original_regression": "fcb3717a621b6c395317f0a25d3ab3393734801a",
+    "EDB_workbook": "UNAVAILABLE"
+  },
+  "checks": {
+    "context_patch": "All original source/doc hunks applied once at unique exact matching context. Applying source patch to original base reproduced old candidate source exactly in dry run. Current main Eq. (22), p.1811 citation and leg-direction docs retained.",
+    "indexes": "Reproduced both current main indexes byte-for-byte from 723 existing rows after concurrent Studio commit. Added original candidate record and this checkpoint; full Python generator not run, require CI.",
+    "main_ci": "7/8 exact-main push workflows passed; 5351 passed, 1 failed, 16 skipped, 3097 subtests passed in headless suite. Failure test_committed_map_is_current in tests/test_nltha_literature_use_map.py; taylor_case.py 412 lines/6 tags/5 internal refs vs committed 299/5/4. Map left to separate scope; do not merge red.",
+    "main_failed_run": 49126706925,
+    "main_semantic": {
+      "ast_errors": 0,
+      "risk_pattern_queue": 1068,
+      "duplicate_blob_groups": 665,
+      "semantic_review": "NOT_VERIFIED",
+      "unmatched_dois": 58
+    },
+    "new_native_tests": "NOT_RUN",
+    "local_checkout": "DNS resolution unavailable; OpenSeesPy/XARA/comtypes absent",
+    "candidate_ci": "Required after branch update; not claimed"
+  },
+  "benchmark": {
+    "new_experiment": false,
+    "reason": "Reconcile previously twice-measured candidate; avoid duplicate profiling.",
+    "prior_20261209": {
+      "median_before_ms": 234.444,
+      "median_after_ms": 97.027,
+      "peak_before_B": 784,
+      "peak_after_B": 784
+    },
+    "prior_20261212": {
+      "median_before_ms": 224.544,
+      "median_after_ms": 105.866,
+      "peak_before_B": 1098,
+      "peak_after_B": 1098,
+      "exact_checks": "80/80 reported",
+      "scope": "Transcribed comparison kernel, not native or full production import",
+      "evidence": "PR #670 comment 7654602951"
+    }
+  },
+  "nltha": "Existing 20261213_w42_kobe.json reports selected truncated Kobe XY replays to 2.605 s; Newton-first quarter-step stopped at 2.592734375 s; LS-first replays no retry in diagnostic window. No full-duration, YX or native acceptance. No algorithm/default or model change here.",
+  "preservation": "32 physical supports + 44 connected mesh points, full 1D+1L incl roof, separate NBC 105:2025 Table 5-1, reviewed 12 m X wall policy, double precision, constitutive formula, integration, validation, material values, solver tolerances unchanged.",
+  "gates": {
+    "SOURCE_CHECKED": "SELECTED_SOURCE_AND_DIFF_ONLY",
+    "NUMERICALLY_CONVERGED": "NOT_VERIFIED",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "next": "Restore generated literature-use map with canonical tool and full checkout, confirm fresh candidate CI; then reconcile #523 without overwriting new index rows. Continue native wall/recorder profiling only with source-matched runtime.",
+  "initial_reviewed_base": "ba5deda34dbcdd9410f0afdd291af0704cbbf433",
+  "concurrent_update": {
+    "commit": "6908ec64da90dfa3e73a2165b3024f446b3e2806",
+    "description": "Share Studio model revisions and analysis results across apps",
+    "paths": 13,
+    "scope": "UI, new test/guide/registry and generated indexes; no Mander source/test/guide overlap. Preserve new record and all files via updated main tree.",
+    "initial_unpublished_commit": "07f54a2f29ab844256bd03c2143bd1125d639b95",
+    "latest_main_ci": "9 workflows in progress at initial inspection; earlier main 7/8 result below belongs to initial_reviewed_base."
+  }
+}

@@ -4,6 +4,7 @@ import unittest
 from components.model.load_case_purpose import (
     audit_load_case_purpose,
     classify_load_pattern,
+    fill_missing_seismic_pattern_factors,
     GRAVITY_ONLY_FACTORS,
     SEISMIC_FACTORS,
 )
@@ -57,6 +58,16 @@ class LoadCasePurposeTests(unittest.TestCase):
         self.assertIn("SEISMIC_MASS_FACTOR_MISMATCH",
                       next(x for x in audit["issues"]
                            if x["pattern"] == "Storage Live")["issues"])
+
+    def test_known_source_patterns_fill_legacy_config_without_changing_explicit_values(self):
+        cfg = {"gravity_factors": {"Live": 0.7}, "mass_factors": {},
+               "seismic_load_categories": {"Room Imposed A": "STORAGE_LIVE"}}
+        fill_missing_seismic_pattern_factors(
+            cfg, ["Dead", "Live", "Storage Live", "Roof Live", "Room Imposed A", "Unknown"])
+        self.assertEqual(cfg["gravity_factors"],
+                         {"Dead": 1.0, "Live": 0.7, "Storage Live": 0.6,
+                          "Roof Live": 0.0, "Room Imposed A": 0.6})
+        self.assertEqual(cfg["mass_factors"], {**cfg["gravity_factors"], "Live": 0.3})
 
     def test_unknown_names_require_review_and_declared_categories_are_supported(self):
         report = audit_load_case_purpose("AS_CONFIGURED",

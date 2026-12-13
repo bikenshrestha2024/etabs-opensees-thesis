@@ -136,6 +136,8 @@ def test_private_workbook_keeps_saved_statuses_and_current_registers(tmp_path):
     assert input_name.data_type == "s"
     assert workbook["Matched records"].max_row == 17
     assert workbook["Literature"].max_row > 100
+    literature_ids = {values[0] for values in workbook["Literature"].iter_rows(min_row=2, values_only=True)}
+    assert "L078" in literature_ids and "L104" not in literature_ids
     workbook.close()
 
     published = output.read_bytes()

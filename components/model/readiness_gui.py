@@ -2,6 +2,8 @@
 from pathlib import Path
 import json,hashlib
 
+SIGNED_PDELTA_REPORT = 'OpenSees_IS16700_Initial_PDelta_Results.json'
+
 
 def _is_reviewed_evidence_reference(value):
     """Only reviewer-supplied source references qualify, never UI placeholders.
@@ -10,7 +12,8 @@ def _is_reviewed_evidence_reference(value):
     This syntactic guard cannot independently authenticate a human review,
     experiment or nonlinear source material calibration.
     """
-    if not isinstance(value,str) or not value.strip():
+    from components.model.readiness import is_short_review_placeholder
+    if not isinstance(value,str) or not value.strip() or is_short_review_placeholder(value):
         return False
     normalized=value.strip().casefold()
     return not normalized.startswith((
@@ -29,6 +32,7 @@ def review_metadata_problems(checks, evidence, reviewers, review_dates):
     This is a UI documentation gate, not independent source certification.
     """
     from datetime import date
+    from components.model.readiness import is_short_review_placeholder
     issues=[]
     for key,flag in checks.items():
         if not flag:
@@ -37,7 +41,7 @@ def review_metadata_problems(checks, evidence, reviewers, review_dates):
             issues.append(key+': reviewer-cited evidence reference is required')
         who=str(reviewers.get(key,'')).strip()
         when=str(review_dates.get(key,'')).strip()
-        if not who:
+        if not who or is_short_review_placeholder(who):
             issues.append(key+': named reviewer is required')
         try:
             if not when or date.fromisoformat(when).isoformat()!=when:
@@ -97,10 +101,10 @@ def available_evidence(model_script, *, with_metadata=False, config=None):
     add('brace_fvd_brb_case_matches_selected_scenario',[folder/'OpenSees_Complete_Model_Config_V118.json'],'configuration available; scenario needs review')
     add('slab_and_diaphragm_idealization_compatible',[folder/'OpenSees_Complete_Model_Config_V118.json',folder/'LOAD_PATH_AND_DIAPHRAGM_AUDIT_V130.json'],'configured slab modifiers and constraints; compatibility needs engineering review')
     pdelta_stage=folder/'02_GRAVITY'
-    pdelta_candidates=(list(out.glob('*PDelta*.json'))
+    pdelta_candidates=([folder/SIGNED_PDELTA_REPORT]+list(out.glob('*PDelta*.json'))
                        +list(pdelta_stage.glob('RUNS/**/*PDelta*.json'))[:50])
     add('is16700_initial_pdelta_plus_minus_cases_completed',
-        pdelta_candidates,'saved files only; verify both signed cases and convergence')
+        pdelta_candidates,'saved elastic results; check all four cases, input fingerprint and nonlinear state transfer')
     lth_stage=folder/'06_LINEAR_TIME_HISTORY'
     add('record_pair_units_scales_and_nbc_limits_reviewed',
         list(out.glob('LTH*/*RunConfig*.json'))
@@ -149,6 +153,7 @@ def evidence_inventory(model_script):
             path=Path(raw)
             digest=hashlib.sha256(path.read_bytes()).hexdigest()
             identity="NOT_ASSERTED"
+            details={}
             if path.name.startswith("NBC105_Modal") and path.suffix.lower()==".json":
                 try:
                     source=json.loads(path.read_text(encoding="utf-8-sig"))
@@ -158,8 +163,33 @@ def evidence_inventory(model_script):
                 identity=("MATCHING_SERIALIZED_MODEL" if payload_sha and claim==payload_sha
                           else "MISMATCH" if payload_sha and claim
                           else "UNVERIFIED_NO_MODEL_HASH")
+            if path.name == SIGNED_PDELTA_REPORT:
+                from components.model.analysis_basis import history_initial_state_evidence
+                try:
+                    signed=json.loads(path.read_text(encoding='utf-8-sig'))
+                except (OSError,ValueError):
+                    signed=None
+                evidence=history_initial_state_evidence(
+                    {"IS16700_INITIAL_PDELTA_RESULTS":signed},linear=False,case_folder=model.parent)
+                status=evidence["signed_case_artifacts"]
+                if status == "STALE_FOR_CURRENT_MODEL_INPUTS_OR_SAVED_RUNTIME":
+                    identity="MISMATCH"
+                elif status == "FOUR_CONVERGED_MATCH_CURRENT_INPUTS_AND_SAVED_RUNTIME":
+                    identity="MATCHING_ELASTIC_INPUT_FINGERPRINT"
+                else:
+                    identity="UNVERIFIED_NO_MODEL_HASH"
+                fingerprints=sorted({row["input_sha256"] for row in signed.values()
+                                     if isinstance(row,dict) and isinstance(row.get("input_sha256"),str)}
+                                    ) if isinstance(signed,dict) else []
+                signed_detail=evidence["signed_case_detail"]
+                details=dict(signed_case_artifacts=status,saved_input_fingerprints=fingerprints,
+                             signed_pdelta_state_transfer=evidence["signed_pdelta_state_transfer"],
+                             reported_converged_cases=signed_detail.get("required_cases",[])
+                             if isinstance(signed_detail,dict) else [],
+                             expected_input_sha256=signed_detail.get("expected_input_sha256")
+                             if isinstance(signed_detail,dict) else None)
             items.append({"path":str(path),"sha256":digest,"bytes":path.stat().st_size,
-                          "model_identity":identity})
+                          "model_identity":identity,**details})
         output[key]={"status":"AVAILABLE_NOT_REVIEWED" if items else "MISSING",
                      "files":items,"review_status":"HUMAN_REVIEW_REQUIRED",
                      "hint":hints.get(key,"No source evidence found")}
@@ -309,6 +339,19 @@ def launch(parent,model_script,readiness_variable):
                 'Discovery only: source hashes and model identity recorded; no check approved.\\n'+str(target),parent=win)
         except Exception as exc:
             messagebox.showerror('Evidence index export',str(exc),parent=win)
+    def export_review_workbook_gui():
+        from tkinter import filedialog
+        try:
+            from components.model.readiness_workbook import export_review_workbook
+            target=filedialog.asksaveasfilename(parent=win,title='Save readiness review workbook (Excel)',
+                initialfile='NLTHA_Readiness_Review_UNAPPROVED.xlsx',defaultextension='.xlsx',filetypes=[('Excel','*.xlsx')])
+            if not target:return
+            if Path(target).exists():Path(target).unlink()
+            export_review_workbook(model,target,path)
+            messagebox.showinfo('Review workbook saved','All checks in one sheet; discovery only, nothing approved.\n'+str(target),parent=win)
+        except Exception as exc:
+            messagebox.showerror('Review workbook',str(exc),parent=win)
+    ttk.Button(grp_ev,text='Export MAIN review workbook (Excel)',command=export_review_workbook_gui).pack(anchor='w',fill='x',pady=(0,3))
     ttk.Button(grp_ev,text='Export evidence index (JSON)',
                command=export_evidence_index).pack(anchor='w')
 

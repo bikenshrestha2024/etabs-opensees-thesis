@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner:** `components/model/` · **Current Python modules:** 26 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/model/` · **Current Python modules:** 30 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -17,6 +17,9 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [active_model_selection.py](active_model_selection.py)
 - [analysis_basis.py](analysis_basis.py)
 - [assembly.py](assembly.py)
+- [model_data_workbook.py](model_data_workbook.py)
+- [case_review_workbook.py](case_review_workbook.py) exports the analysis-stage JSON index, model areas and material review to one workbook.
+- [load_audit_review.py](load_audit_review.py) compares ETABS and assembled area loads and exports the three load purposes to Excel and JSON.
 - [shell_mesh_quality.py](shell_mesh_quality.py)
 - [rigid_end_zones.py](rigid_end_zones.py)
 - [etabs_comparison_preset.py](etabs_comparison_preset.py)
@@ -25,9 +28,12 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [elastic_conversion_settings.py](elastic_conversion_settings.py)
 - [eq_pdelta_initial_tangent.py](eq_pdelta_initial_tangent.py)
 - [id_audit.py](id_audit.py)
+- [input_identity.py](input_identity.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
+- [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
+- [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.
 - [load_accounting.py](load_accounting.py)
 - [load_and_diaphragm_audit.py](load_and_diaphragm_audit.py)
 - [load_case_purpose.py](load_case_purpose.py)
@@ -38,6 +44,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [readiness_dashboard.py](readiness_dashboard.py)
 - [readiness_dashboard_gui.py](readiness_dashboard_gui.py)
 - [readiness_gui.py](readiness_gui.py)
+- [readiness_workbook.py](readiness_workbook.py)
 - [reinforcement_mapping.py](reinforcement_mapping.py)
 - [section_tags.py](section_tags.py)
 - [single_count_self_weight.py](single_count_self_weight.py)

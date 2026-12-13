@@ -1,0 +1,18 @@
+{
+  "study_id": "FVD_OUTRIGGER_PLACEMENT_STOREY3_FIRST",
+  "status": "PLANNED_NOT_RUN",
+  "purpose": "Optimization study of FVD outrigger placement. Start with the storey-3 outrigger (Tan lot), then the Malik variant adding the storey-25 cap truss and nonlinear alpha, then compare. Starting at storey 3 is a deliberate baseline: it lies outside Malik's eta 0.6-0.9 optimum (eta 0.12), as does the cap (eta 1.0).",
+  "ground_motion": "one registered SeismoMatch A/B Kobe pair, same for every run",
+  "runs": [
+    {"id": "R1_TAN_STOREY3", "lot": "FVD lot 2 (Tan 2014 sizing, 20 CO diagonals, storey 3)", "citation_contains": "L116", "expected_device_count": 20,
+     "requires": [], "alpha": 1.0, "levels": [3], "notes": "primary case; X 8 and Y 12 diagonals; cap truss stays elastic"},
+    {"id": "R2_MALIK_STOREY3_AND_CAP", "lot": "Malik-sized variant (this repo, 16 diagonals)", "citation_contains": "Malik and Kolay 2023", "expected_device_count": 16,
+     "requires": ["R1_TAN_STOREY3"], "alpha": 0.5, "levels": [3, 25], "notes": "sensitivity case: cap-truss FVD and nonlinear alpha; XZ-plane braces only"}
+  ],
+  "confounders": [
+    "R1 vs R2 differ in sizing method, alpha (1.0 vs 0.5), directions covered (X+Y vs X plane only) and the added cap truss; the comparison shows combined effect, not one factor.",
+    "To isolate one factor later, regenerate the Malik proposal with --levels 3 or --levels 25 and add a run that requires R1."
+  ],
+  "next_steps_after_R2": "Placement scan inside Malik eta 0.6-0.9 (storeys 15-22 of 25, from fvd_study.eta_levels) only after R1 and R2 are recorded; one new run per candidate level, each requiring R2.",
+  "acceptance": "None. Numerical comparison only; not engineering acceptance."
+}

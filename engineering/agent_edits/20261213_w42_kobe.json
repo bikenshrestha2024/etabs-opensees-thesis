@@ -1,0 +1,45 @@
+{
+  "task": "Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-13T08:44:54+00:00",
+  "branch": "main",
+  "base_sha": "55cbc548206ef8de4b732a51392c819561106832",
+  "head_sha": "See commit containing this entry",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.csv",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/model/assembly.py",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/coupling_beam_probe.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/nonlinear_time_history/building_exploratory.py.md",
+    "docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "tests/test_coupling_beam_probe_20261213.py",
+    "tests/test_nltha_relaxed_final_tolerance_20261124.py",
+    "engineering/agent_edits/20261213_w42_kobe.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "existing_code_search": "Reused the Lee strip law and geometry, existing massless offset constants, damping exclusions, trial stepper and native accepted-step clock.",
+  "findings": [
+    "The W42 trial replaces only AREA:831. Dynamic results and replay keys are documented in the coupling_beam_probe and building_exploratory guides.",
+    "Newton-first oscillations began at the first retry on two grids. LS-first replays match the corresponding prefix and complete the window without a retry. The native root cause is open."
+  ],
+  "preservation": "Source model untouched. Retained 32 physical supports, 44 other connected mesh points, full 1D+1L gravity benchmark and separate seismic load basis. No filtering, global changes to damping or production tolerances.",
+  "tests": [
+    "166 targeted tests and 136 subtests passed on the integrated branch.",
+    "OpenSeesPy 3.8.0 UmfPack W42 Kobe XY at 1e-6 and 1e-5, half-step pair and two LS-first replays reached 2.605 s. Newton-first quarter control stopped at 2.592734375 s.",
+    "Stored local CSV and JSON comparisons by physical time. 50 horizontal channels checked. Post-merge 0.015 s smoke verified the wall audit and actual step controls."
+  ],
+  "gates": {
+    "SOURCE_CHECKED": "CONFIG_AND_RESEARCH_TRANSFER_ONLY",
+    "NUMERICALLY_CONVERGED": "SELECTED_TRUNCATED_TRIALS_ONLY",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "pending": "Full duration, YX, P-Delta transfer, project reinforcement, cyclic calibration and independent engineering validation."
+}

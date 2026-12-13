@@ -644,10 +644,16 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         config_path=folder/'OpenSees_Complete_Model_Config_V118.json'
         default_factors={p:(0. if p.casefold()=='roof live' else .3 if p.casefold()=='live' else 1.)
                          for p in ('Self Weight','Dead','DL','Super Dead','SDead','Floor Finish','Wall','Partition','Live','Roof Live')}
-        cfg=_read(config_path) if config_path.exists() else dict(gravity_factors=default_factors,mass_factors=default_factors,
+        cfg=_read(config_path) if config_path.exists() else dict(gravity_factors=dict(default_factors),mass_factors=dict(default_factors),
               slab_bending_factor=.25,slab_stiffness_source='IS 16700:2023 Table 5 strength; 0.35 for serviceability',
               frame_section_mapping=frame_mapping or {},nonlinear_parameters_reviewed=False,
               nonlinear_materials_file='',nonlinear_wall_fsam_tags={},section_overrides={},area_property_overrides={})
+        from components.model.load_case_purpose import fill_missing_seismic_pattern_factors
+        source_patterns = [row['pattern'] for key in ('applied_area_loads', 'applied_frame_loads_as_equivalent_nodal_forces')
+                           for row in loads.get(key, ())]
+        source_patterns.extend(row['pattern'] for row in loads.get('etabs_load_pattern_self_weight_multipliers', ())
+                               if row.get('multiplier'))
+        fill_missing_seismic_pattern_factors(cfg, source_patterns)
         cfg.setdefault('floor_subdivisions',4)
         cfg.setdefault('joint_volume_weight_policy','AUDIT_ONLY')
         cfg.setdefault('joint_volume_geometry_verified',False)
@@ -1313,11 +1319,18 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         with story_file.open('w',encoding='utf-8',newline='') as f:
             w=csv.DictWriter(f,fieldnames=['story_number','story_name','master_node_tag','height_m','elevation_m']); w.writeheader()
             for g in groups:
-                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=g['master_xyz'][2]-payload['base_z_m'],elevation_m=g['master_xyz'][2]-payload['base_z_m']))
+                # Normalize sub-nanometre decimal noise in the CSV only. The
+                # solver geometry and its source fingerprints retain full precision.
+                height = round(g['master_xyz'][2] - payload['base_z_m'], 9)
+                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=height,elevation_m=height))
         fields=['story_number','story_name','height_m','master_node_tag','dead_load_kN','storage_live_load_kN','other_live_load_kN','roof_live_load_kN_ignored','input_note']
         with story_weights_file.open('w',encoding='utf-8',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(story_rows)
-        _write(folder/'OpenSees_Complete_Model_Data_V118.json',payload)
+        from components.model.input_identity import geometry_sha256, input_identity
+        data_path = folder/'OpenSees_Complete_Model_Data_V118.json'
+        _write(data_path,payload)
+        report['input_identity'] = input_identity({**payload, 'nodes': {str(n): xyz for n, xyz in nodes.items()}})
+        report['model_geometry_sha256'] = geometry_sha256(payload)
         report['elastic_assembled']=True
     except Exception as exc:
         import traceback
@@ -1335,6 +1348,18 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
     if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
         shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
+    from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
+    from components.sections.taylor_workbook import TEMPLATE_PATH, TEMPLATE_SHA256
+    from components.shared.file_hashing import sha256_file
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH):
+        # Only the published empty design is portable. Exclude edited project workbooks.
+        if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
+                                          or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
+            continue
+        source, target = runtime_dir / relative, runtime / relative
+        if source.is_file() and source.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     wall_sources=runtime_dir/'wall_validation_sources'
     if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
         shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
@@ -1347,6 +1372,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     for path in runtime_dir.iterdir():
         if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
             shutil.copy2(path,runtime/path.name)
+    from components.shared.workflow_registry import package_numbered_tools
+    package_numbered_tools(runtime_dir, runtime)
     specs={'gravity_model_script':('OpenSees_Complete_Gravity_Model.py','elastic',False),
            'modal_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
            'linear_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
@@ -1378,6 +1405,25 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     export_excel(folder)
     emit('[ASSEMBLY PHASE OK] Export and mapping workbook complete')
     return manifest,report
+
+
+def lintel_elastic_candidate_factors():
+    """Return {ETABS wall object id: stiffness factor} for the elastic lintel candidate.
+
+    [REF docs/source/components/model/assembly.py.md]
+    Default OFF. Set OPENSEES_LINTEL_ELASTIC_FACTOR (for example 0.15, the full-scale
+    effective bending stiffness of L112, Naish et al. 2013) to model the 1.5 m lintel wall
+    objects listed in engineering/model_candidates/lintel_wall_objects.json as ELASTIC
+    shells (E and in-plane stiffness scaled by the factor) instead of E_SFI_MVLEM_3D
+    panels. A model-hypothesis candidate: no nonlinear coupling-beam capacity, not ETABS
+    equivalence and not an acceptance model.
+    """
+    raw=os.environ.get('OPENSEES_LINTEL_ELASTIC_FACTOR','').strip()
+    if not raw: return {}
+    factor=float(raw)
+    if not 0.0<factor<=1.0: raise ValueError('OPENSEES_LINTEL_ELASTIC_FACTOR must be in (0, 1]')
+    from components.model.lintel_beam_hinge import lintel_objects
+    return {oid:factor for oid in lintel_objects()}
 
 
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
@@ -1447,7 +1493,7 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
-                        native_edge_gravity=False, element_map_output=None):
+                        native_edge_gravity=False, element_map_output=None, diagnostic_w42=False):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1457,9 +1503,21 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     research_elastic_walls=research_profile=='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
     if research_profile is not None and not research:raise ValueError('Unknown exploratory profile')
     if research and mode!='nonlinear':raise ValueError('Exploratory profile is only for the explicitly nonlinear research route')
-    folder=Path(folder); report=_read(folder/'OpenSees_Complete_Export_Report_V118.json')
+    from components.inputs.project_output_layout import has_incomplete_import, verify_import_completion
+    folder = Path(folder)
+    if has_incomplete_import(folder):
+        raise ValueError('Selected ETABS import is incomplete. Complete the import before analysis.')
+    report_path = folder/'OpenSees_Complete_Export_Report_V118.json'
+    report_bytes = report_path.read_bytes()
+    report = json.loads(report_bytes.decode('utf-8-sig'))
     if report['assembly_errors']: raise ValueError('Complete export blocked: '+'; '.join(report['assembly_errors']))
-    data=_read(folder/'OpenSees_Complete_Model_Data_V118.json'); cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    verify_import_completion(folder, report_name=report_path.name,
+                             report_sha256=hashlib.sha256(report_bytes).hexdigest())
+    data = _read(folder/'OpenSees_Complete_Model_Data_V118.json')
+    cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    from components.model.input_identity import verify_assembly_identity
+    identity = verify_assembly_identity(data, report)
+    print('[INPUT IDENTITY] ' + identity['label'] + ' | cap ' + str(identity['cap_truss_storeys']), flush=True)
     boundary_plan=None
     if wall_boundary_manifest:
         if research_profile!='LITERATURE_BUILDING_NL_V161' or mode!='nonlinear':
@@ -1609,6 +1667,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         raise ValueError('Nonlinear model requires reviewed frame and wall constitutive inputs. Set nonlinear_materials_file and nonlinear_wall_fsam_tags in OpenSees_Complete_Model_Config_V118.json after calibration. The elastic assembled model is available for conversion/gravity checks.')
     from OpenSees_Mapping_Audit_V125 import read as read_mapping,OVERRIDES,add_device
     scenario=read_mapping(folder,OVERRIDES)
+    if mode == 'nonlinear' and (scenario.get('taylor_workbook_sha256') or (folder/'Taylor_FVD_Input.xlsx').exists()):
+        from components.nonlinear_time_history.taylor_case import preflight as check_taylor
+        check_taylor(folder, {})
     overrides=scenario.get('assignments',{}) if scenario.get('active') else {}
     if mode=='elastic' and any(v.get('target') in ('FVD_MAXWELL','BRB_STEEL02') for v in overrides.values()):
         raise ValueError('Active FVD/BRB scenario requires a calibrated nonlinear model. Disable scenario activation to run the unchanged elastic baseline.')
@@ -1721,12 +1782,39 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops.beamIntegration('Lobatto',tag,sec,5)
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
+    lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
+    if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
+    from components.model.lintel_beam_hinge import lintel_beam_hinge_basis,lintel_beam_hinge_plan,build_lintel_beam_hinges
+    beam_hinge_basis=lintel_beam_hinge_basis()
+    # [REF L189 Lee (2022) §2.6, Fig. 2-19 and Tables 2-17 / 2-19]
+    # One bay only. Retain the original nodal load and mass vectors for this comparison.
+    w42_labels = {}
+    if diagnostic_w42:
+        if (diagnostic_w42 is not True or mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'
+                or beam_hinge_basis or lintel_factors or boundary_plan):
+            raise ValueError('W42 requires the unmodified nonlinear research wall profile')
+        from components.nonlinear_time_history.coupling_beam_probe import _building_w42
+        w42_labels = _building_w42(ops, data)
+        element_map['AREA:831'] = list(w42_labels)
+        element_labels.update(w42_labels)
+    beam_hinge_plan={}
+    if beam_hinge_basis:
+        if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
+        # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
+        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
+                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)
     for shell_index,e in enumerate(data['shells']):
+        if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']
+        # Preserve all other panel tags for comparisons and recorder selection.
+        if diagnostic_w42 and e['object']=='831' and e['category']=='SHEAR WALL':
+            continue
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
             nodes=e['nodes'], property=key)
-        if mode=='nonlinear' and e['category']=='SHEAR WALL' and not research_elastic_walls:
+        lintel_factor=lintel_factors.get(str(e['object'])) if e['category']=='SHEAR WALL' else None
+        if mode=='nonlinear' and e['category']=='SHEAR WALL' and not research_elastic_walls and lintel_factor is None:
             fsam=int(research_wall['property_tags'][key] if research_profile=='LITERATURE_BUILDING_NL_V161' else research_wall['tags']['fsam_web'] if research else cfg['nonlinear_wall_fsam_tags'][key]); width=math.dist(data['nodes'][str(e['nodes'][0])],data['nodes'][str(e['nodes'][1])])
             fibers=int(cfg.get('wall_macro_fibers',5))
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
@@ -1743,9 +1831,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
+            if lintel_factor is not None: section_key=(key,'LINTEL_ELASTIC',lintel_factor); element_labels[tag]['lintel_elastic_candidate_factor']=lintel_factor
             if section_key not in used_sections:
                 sec=500000+len(used_sections); used_sections[section_key]=sec
-                if shell_override:
+                if lintel_factor is not None:
+                    ops.section('ElasticMembranePlateSection',sec,p['E']*lintel_factor,p['nu'],p['thickness'],0.)
+                elif shell_override:
                     from components.model.linear_shell_stiffness import (
                         section_command, layered_elastic_candidate_command)
                     if shell_override.get('status')=='ELASTIC_COMPONENT_CANDIDATE_NOT_ETABS_EQUIVALENCE':
@@ -1782,6 +1873,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
+    hinge_labels={}
+    if beam_hinge_plan:
+        hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
+        for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
+        element_labels.update(hinge_labels)
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.
@@ -1906,7 +2002,20 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         _write(folder/'OpenSees_Complete_Gravity_Check_V118.json',gravity_report)
         export_gravity_beam_actions(ops,data,folder,limit_state,mode)
     _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
-    return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
+    wall_review = None
+    if mode == 'nonlinear':
+        from components.nonlinear_time_history.wall_boundary_mapping import review_nbc_wall_model
+        from components.shared.file_hashing import sha256_file
+        wall_review = review_nbc_wall_model(data, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
+            boundary_plan=boundary_plan,
+            material_basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE') if research_profile=='LITERATURE_BUILDING_NL_V161' else None,
+            material_overrides=material_overrides if research else {})
+    return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
+                nbc_wall_review=wall_review,
+                lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
+                fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
+                                for d in device_catalog if d['kind']=='FVD'},
+                diagnostic_w42_elements=w42_labels,
                 elements=len(ops.getEleTags()),analysis_ready=False,
                 applied_vertical_load_kN=data['total_downward_load_kN'],
                 gravity_base_support_tags=[int(n) for n,flags in data['supports'].items() if flags[2]],
@@ -1917,6 +2026,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 seismic_mass_policy=mass_policy,
                 load_case_purpose_audit=purpose_audit,
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},
+                lintel_hinge_tags={v["source_object"]: t for t,v in hinge_labels.items()
+                                   if v["category"]=="LINTEL_SHEAR_HINGE"},
+                lintel_basis=beam_hinge_basis,
                 model_config_sha256=data.get('config_sha256'),
                 research_profile=research_profile,
                 scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE'

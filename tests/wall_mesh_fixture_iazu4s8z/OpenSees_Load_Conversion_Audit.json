@@ -1,0 +1,1 @@
+{"direct_uniform_loads_status": "READ", "uniform_load_sets_status": "READ", "applied_area_loads": [{"object": "F", "pattern": "Live", "direction_code": 6, "coordinate_system": "Global", "value": -4.0}], "etabs_load_pattern_self_weight_multipliers": [{"pattern": "Self Weight", "multiplier": 1}], "base_supports": {"node_tags": [1, 2, 3, 7, 8]}}

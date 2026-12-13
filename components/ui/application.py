@@ -2348,6 +2348,8 @@ class App:
         toolbar=ttk.Frame(root,padding=(10,5)); toolbar.pack(fill="x")
         ttk.Button(toolbar,text="Open implementation files",command=lambda:os.startfile(str(source_folder))).pack(side="left",padx=(0,8))
         self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",self._DEFAULT_EXPORT_FOLDER))
+        self.expected_outrigger = tk.StringVar(value="")
+        self.expected_cap = tk.StringVar(value="")
         self.include_live=tk.BooleanVar(value=True)
         self.categorize_export=tk.BooleanVar(value=False)
         ttk.Label(toolbar,text='Active launcher: '+Path(__file__).name).pack(side="right",padx=8)
@@ -2390,6 +2392,11 @@ class App:
         self.include_live.set(True)
         ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
         ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
+        ttk.Label(source,text="Expected outrigger and cap storeys").grid(row=6,column=0,sticky="w")
+        levels=ttk.Frame(source)
+        levels.grid(row=6,column=1,sticky="w")
+        ttk.Entry(levels,textvariable=self.expected_outrigger,width=12).pack(side="left")
+        ttk.Entry(levels,textvariable=self.expected_cap,width=12).pack(side="left",padx=8)
         runbar=ttk.Frame(shell); runbar.pack(fill="x",pady=(0,8))
         self.runbtn=ttk.Button(runbar,text="RUN ETABS → OPENSEESPY EXPORT  |  Assemble model, loads, mass and analysis-file manifest",style="Primary.TButton",command=self._run)
         self.runbtn.pack(fill="x",ipady=5)
@@ -2506,6 +2513,7 @@ class App:
             if self._model_review_folder() is not None:
                 stage_tabs.select(stage_1)
         action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
+        action(group_0_1,text='Open converted model in Studio',command=self._open_converted_model_in_studio)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
@@ -2530,7 +2538,13 @@ class App:
         action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=self._open_material_device_validation)
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
+        action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
+        action(group_1_1,text="Taylor Excel — size and stage Storey 13 + cap FVDs",command=self._open_taylor_design)
+        action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
+        action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
+        action(group_1_1,text="Export all case JSON to Excel",command=lambda: self._export_assembled_model_workbook(all_case_json=True))
+        action(group_1_1,text="Export load purposes to Excel and JSON",command=self._export_load_purpose_review)
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
         action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
         action(group_2_0,text="Generate detailed storey-gravity Excel from saved model (no ETABS)",command=self._generate_storey_gravity_excel)
@@ -2737,6 +2751,49 @@ class App:
         from components.model.readiness_dashboard_gui import launch
         return launch(self.root, folder)
 
+    def _open_opensees_studio_module(self):
+        """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
+        return self._launch_selected_tool("components.ui.opensees_studio_module")
+
+    def _open_converted_model_in_studio(self):
+        """Open the linked Studio review. [REF docs/programs/OPENSEES_STUDIO.md]"""
+        return self._launch_selected_tool("components.ui.opensees_studio_module", open_case_in_studio=True)
+
+    def _open_opensees_studio(self, *, select_project=False, edition=None):
+        """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
+        from components.ui.opensees_studio import PROJECT_FILE_TYPES, copy_portable_project_path, launch
+
+        project = None
+        if select_project:
+            project = filedialog.askopenfilename(
+                parent=self.root, title="Select an OpenSees Studio project",
+                filetypes=PROJECT_FILE_TYPES,
+            )
+            if not project:
+                return
+
+        try:
+            process = launch(project, edition=edition)
+            if project and os.path.splitext(project)[1].casefold() == ".osmodel":
+                instructions = copy_portable_project_path(self.root, project)
+                messagebox.showinfo("Open project in Studio", instructions, parent=self.root)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("OpenSees Studio", str(exc), parent=self.root)
+            return
+
+        def check_exit():
+            status = process.poll()
+            if status is None:
+                self.root.after(500, check_exit)
+            elif status:
+                details = f"OpenSees Studio exited with code {status}."
+                log = os.environ.get("OPENSEES_STARTUP_LOG")
+                if log:
+                    details += f"\nStartup log: {log}"
+                messagebox.showerror("OpenSees Studio", details, parent=self.root)
+
+        self.root.after(500, check_exit)
+
     def _open_material_values(self):
         from OpenSees_Results_UI_V127 import library_window
         return library_window(self.root,self.out.get())
@@ -2809,9 +2866,6 @@ class App:
             from components.inputs.project_workbooks import _source_edb_path
             selected=self.edb.get().strip()
             exported=_source_edb_path(folder)
-            if selected and (not exported or Path(selected).resolve()!=Path(exported).resolve()):
-                raise ValueError("The selected EDB does not match this OpenSees export. "
-                                 "Run ETABS import for the selected EDB before opening Gravity.")
             from components.gravity.gui_and_reports import launch
             from OpenSees_Complete_Export_V118 import autoselect_inputs
             gui=launch(self.root)
@@ -2871,6 +2925,86 @@ class App:
         except Exception as exc:
             messagebox.showerror("Could not open linear time-history GUI",str(exc),parent=self.root)
 
+    def _open_taylor_design(self):
+        from components.ui.taylor_design import launch
+        if getattr(self, '_conversion_process', None) is not None:
+            messagebox.showwarning('Import in progress', 'Finish the import before staging a Taylor case.', parent=self.root)
+            return
+        launch(self.root, self.out.get().strip() or None)
+
+    def _open_storey13_fvd_stage(self):
+        folder = self._model_review_folder()
+        if folder is not None:
+            from components.sections.fvd_nonlinear_resize import launch
+            launch(self.root, folder)
+
+    def _export_assembled_model_workbook(self, *, all_case_json=False):
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        from components.model.model_data_workbook import export_model_data_workbook
+        import threading
+
+        source = Path(folder) / "OpenSees_Complete_Model_Data_V118.json"
+        exporter = export_model_data_workbook
+        suggested_name = source.with_suffix(".xlsx").name
+        if all_case_json:
+            from components.model.case_review_workbook import export_case_review
+            source = Path(folder)
+            exporter = export_case_review
+            suggested_name = "OpenSees_Case_Analysis_Review.xlsx"
+        elif not source.is_file():
+            messagebox.showerror("Model data missing", str(source), parent=self.root)
+            return
+        selected = filedialog.asksaveasfilename(parent=self.root, initialdir=folder,
+            initialfile=suggested_name, defaultextension=".xlsx",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not selected:
+            return
+
+        def export():
+            try:
+                result = exporter(source, selected)
+            except Exception as exc:
+                self.root.after(0, messagebox.showerror, "Model workbook export failed", str(exc))
+            else:
+                self.root.after(0, messagebox.showinfo, "Model workbook saved", str(result))
+
+        threading.Thread(target=export, daemon=True).start()
+
+    def _export_load_purpose_review(self):
+        """Review the two saved load audits without changing the analysis inputs."""
+        import threading
+        from tkinter import simpledialog
+
+        from components.model.load_audit_review import export_load_review
+
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        target = filedialog.askdirectory(parent=self.root, initialdir=folder,
+                                         title="Choose the parent folder for the load purpose review")
+        if not target:
+            return
+        story = simpledialog.askstring(
+            "Shared Live roof assignment",
+            "Enter the roof storey if you assigned its loads to the generic Live pattern. Leave blank otherwise.",
+            parent=self.root,
+        )
+        if story is None:
+            return
+        destination = Path(target) / "LOAD_PURPOSE_REVIEW"
+
+        def export():
+            try:
+                result = export_load_review(folder, destination, shared_roof_story=story.strip() or None)
+            except Exception as exc:
+                self.root.after(0, messagebox.showerror, "Load purpose review failed", str(exc))
+            else:
+                self.root.after(0, messagebox.showinfo, "Load purpose review saved", str(result))
+
+        threading.Thread(target=export, daemon=True).start()
+
     def _open_nonlinear_time_history(self):
         """Open V116 nonlinear paired-record runner, separate from the linear tool."""
         folder = self._model_review_folder()
@@ -2886,6 +3020,10 @@ class App:
             except Exception:
                 gui.win.destroy()
                 raise
+            from components.model.input_identity import geometry_sha256
+            from components.ui.opensees_studio_case import load_case
+            case = load_case(folder)
+            gui.expected_geometry_sha256 = geometry_sha256(case.payload)
             gui.run()
             return gui
         except Exception as exc:
@@ -3039,14 +3177,14 @@ class App:
         self._timing_report_running = True
         Thread(target=worker, daemon=True).start()
 
-    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
+    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False, **options):
         """One selected-folder boundary for case-dependent specialist actions."""
         folder = self._model_review_folder()
         if folder is None:
             return
         try:
             from importlib import import_module
-            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder)
+            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder, **options)
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
@@ -3311,10 +3449,19 @@ class App:
         def generate_source(q):
             # kN-m units: MPa -> kN/m^2 (multiply by 1000); mm -> m.
             fc=q['fc']*1000; fcc=q['fcc']*1000; fpcu=q['fpcu']*1000; fy=q['fy']*1000; Es=q['Es']*1000; area=math.pi*(q['db']/1000)**2/4
-            w=q['w']/1000; d=q['d']/1000; off=q['off']/1000; coreoff=q['coreoff']/1000
+            w=q['w']/1000; d=q['d']/1000; coreoff=q['coreoff']/1000
             ratio=max(w,d)/min(w,d); ratios=(1.0,1.2,1.5,2.0,2.5,3.0,4.0,5.0,10.0,1.0e6); betas=(0.1406,0.1661,0.1958,0.2287,0.2494,0.2633,0.2808,0.2913,0.3123,1.0/3.0)
             beta=betas[-1] if ratio>=ratios[-1] else (betas[0] if ratio<=1 else next((betas[i]+(betas[i+1]-betas[i])*(ratio-ratios[i])/(ratios[i+1]-ratios[i]) for i in range(len(ratios)-1) if ratios[i]<=ratio<=ratios[i+1]),betas[-1]))
             J=beta*max(w,d)*min(w,d)**3; G=5000*math.sqrt(q['fc'])/(2*(1+0.20))*1000; q['GJ']=G*J  # IS 456 Ec estimate; nu=0.20 assumption; kN/m^2 times m^4
+            transition = f"{q['R0']:.8g}, {q['cR1']:.8g}, {q['cR2']:.8g}"
+            if steel_model.get() == "Steel02":
+                steel_command = f"ops.uniaxialMaterial('Steel02', STEEL_TAG, {fy:.8g}, {Es:.8g}, {q['b']:.8g}, {transition})"
+            else:
+                # [REF PEER 2015/12 App. B.3; OpenSees SteelMPF] Both yield strengths are magnitudes.
+                steel_command = (
+                    f"ops.uniaxialMaterial('SteelMPF', STEEL_TAG, {fy:.8g}, {fy:.8g}, {Es:.8g}, "
+                    f"{q['b']:.8g}, {q['b']:.8g}, {transition}, 0.0, 1.0, 0.0, 1.0)"
+                )
             # Four cover patches form a non-overlapping cover ring around a confined core.
             lines=[
                 "# RC fiber section generated by ETABS -> OpenSeesPy GUI; units: kN, m",
@@ -3325,17 +3472,17 @@ class App:
                 f"SECTION_TAG = {q['sec']}", f"COVER_CONCRETE_TAG = {q['coverTag']}", f"CORE_CONCRETE_TAG = {q['coreTag']}", f"STEEL_TAG = {q['steelTag']}",
                 f"ops.uniaxialMaterial('Concrete01', COVER_CONCRETE_TAG, {-fc:.8g}, {q['epsc0']:.8g}, {-q['fcu_cover']*1000:.8g}, {q['epsU']:.8g})",
                 f"ops.uniaxialMaterial('Concrete01', CORE_CONCRETE_TAG, {-fcc:.8g}, {q['epsc0_core']:.8g}, {-fpcu:.8g}, {q['epsU_core']:.8g})",
-                (f"ops.uniaxialMaterial('Steel02', STEEL_TAG, {fy:.8g}, {Es:.8g}, {q['b']:.8g}, {q['R0']:.8g}, {q['cR1']:.8g}, {q['cR2']:.8g})" if steel_model.get()=="Steel02" else f"ops.uniaxialMaterial('SteelMPF', STEEL_TAG, {fy:.8g}, {-fy:.8g}, {Es:.8g}, {q['b']:.8g}, {q['b']:.8g}, a1=0.0, a2=1.0, a3=0.0, a4=1.0)"),
+                steel_command,
                 f"ops.section('Fiber', SECTION_TAG, '-GJ', {q['GJ']:.12g})",
                 "# Concrete cover ring: four non-overlapping rectangular patches to tie centreline; bars sit inward of that line.",
                 f"ops.patch('rect', COVER_CONCRETE_TAG, {q['nc']}, 1, {-w/2:.8g}, {-d/2:.8g}, {w/2:.8g}, {-d/2+coreoff:.8g})",
                 f"ops.patch('rect', COVER_CONCRETE_TAG, {q['nc']}, 1, {-w/2:.8g}, {d/2-coreoff:.8g}, {w/2:.8g}, {d/2:.8g})",
                 f"ops.patch('rect', COVER_CONCRETE_TAG, 1, {q['nc']}, {-w/2:.8g}, {-d/2+coreoff:.8g}, {-w/2+coreoff:.8g}, {d/2-coreoff:.8g})",
                 f"ops.patch('rect', COVER_CONCRETE_TAG, 1, {q['nc']}, {w/2-coreoff:.8g}, {-d/2+coreoff:.8g}, {w/2:.8g}, {d/2-coreoff:.8g})",
-                f"ops.patch('rect', CORE_CONCRETE_TAG, {q['ncore']}, {q['ncore']}, {-w/2+off:.8g}, {-d/2+coreoff:.8g}, {w/2-coreoff:.8g}, {d/2-coreoff:.8g})",
+                f"ops.patch('rect', CORE_CONCRETE_TAG, {q['ncore']}, {q['ncore']}, {-w/2+coreoff:.8g}, {-d/2+coreoff:.8g}, {w/2-coreoff:.8g}, {d/2-coreoff:.8g})",
                 f"BAR_AREA = {area:.12g}", f"# Longitudinal steel fibers: {q['layout']}; {len(q['coords'])} bars."]
             for x,y in q['coords']: lines.append(f"ops.fiber({x/1000:.10g}, {y/1000:.10g}, BAR_AREA, STEEL_TAG)")
-            lines += ["", "# NOTE: Fiber section only; no beam-column element, loads, or analysis is created.", "# Concrete01 parameters are placeholders; calibrate cover/core separately to test data.", "# SteelMPF uses symmetric +/- Fy and equal positive/negative hardening ratio here; calibrate if asymmetry is needed.", "# Core boundary offset is cover + tie_diameter/2; longitudinal bar centres use cover + tie_diameter + bar_diameter/2."]
+            lines += ["", "# NOTE: Fiber section only; no beam-column element, loads, or analysis is created.", "# Concrete01 parameters are placeholders; calibrate cover/core separately to test data.", "# SteelMPF uses equal yield magnitudes and hardening ratios in both directions.", "# Core boundary offset is cover + tie_diameter/2; longitudinal bar centres use cover + tie_diameter + bar_diameter/2."]
             return "\n".join(lines)+"\n"
         def generate_full_library_source():
             """Generate a thin runner that calls the separate Define_Section module."""
@@ -3386,6 +3533,13 @@ class App:
         refresh_from_define_section()
         redraw()
 
+    def _expected_project_storeys(self):
+        from components.model.input_identity import parse_storeys
+        outrigger = getattr(self, "expected_outrigger", None)
+        cap = getattr(self, "expected_cap", None)
+        return (parse_storeys(outrigger.get()) if outrigger is not None else None,
+                parse_storeys(cap.get()) if cap is not None else None)
+
     def _model_review_folder(self):
         """Return the selected model export once its Import worker is idle."""
         if getattr(self, '_conversion_process', None) is not None:
@@ -3406,6 +3560,16 @@ class App:
                 'Inspect the worker log and complete the Import again for this folder.',
                 parent=self.root,
             )
+            return None
+        try:
+            expected, cap = self._expected_project_storeys()
+            box = getattr(self, "edb", None)
+            selected_edb = box.get().strip() if box is not None else ""
+            if selected_edb or expected is not None or cap is not None:
+                from components.ui.opensees_studio_case import load_case
+                load_case(folder, expected_edb=selected_edb or None, expected=expected, expected_cap=cap)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("ETABS export mismatch", str(exc), parent=self.root)
             return None
         return str(folder)
 
@@ -3544,7 +3708,7 @@ class App:
                 import subprocess,sys
                 result=subprocess.run(
                     [sys.executable,"-m","components.gravity.storey_loads",
-                     "--workbook",str(folder)],
+                     "--workbook","--review-zip",str(folder)],
                     cwd=str(Path(__file__).resolve().parents[2]),
                     capture_output=True,text=True,errors="replace",
                     check=False)
@@ -3563,10 +3727,10 @@ class App:
                     messagebox.showerror("Gravity workbook",error,parent=self.root)
                 else:
                     messagebox.showinfo(
-                        "Gravity workbook ready",
-                        "Detailed workbook generated from the saved model:\n"+
-                        str(folder/"Gravity_Storey_Load_Breakdown_V131.xlsx")+
-                        "\nNo ETABS import or model assembly was executed.",
+                        "Gravity evidence ready",
+                        "Excel, CSV, JSON and review ZIP published under:\n"+
+                        str(folder/"02_GRAVITY"/"STOREY_LOADS")+
+                        "\nThe workbook describes applied source loads.",
                         parent=self.root)
             self.root.after(0,complete)
         threading.Thread(target=run_workbook,daemon=True).start()
@@ -3726,6 +3890,10 @@ class App:
             diagnostics.mkdir(parents=True, exist_ok=True)
             cmd = [sys.executable, "-u", str(worker),
                    "--edb", str(edb.resolve()), "--output", str(output.resolve())]
+            expected, cap = self._expected_project_storeys()
+            for flag, storeys in (("--expect-outrigger-storey", expected), ("--expect-cap-storey", cap)):
+                if storeys:
+                    cmd.extend([flag, *map(str, storeys)])
             if self.include_live.get():
                 cmd.append("--include-live")
             if self.categorize_export.get():
@@ -3921,7 +4089,7 @@ class App:
                     "ETABS conversion finished",
                     "The conversion worker completed.\n\n"
                     + mirror_message + "\n\n"
-                    "Use Continue to OpenSees Model on the Import tab to inspect the selected model. "
+                    "Use Open converted model in Studio on the Import tab to open this export. "
                     "ETABS equivalence and nonlinear readiness require engineering evidence.\n\n"
                     "Report: " + str(result.get("report")), parent=self.root
                 )
@@ -4060,7 +4228,21 @@ def main():
     menu=tk.Menu(root,tearoff=False)
     menu.add_command(label='Nonlinear performance objectives / acceptance',command=lambda:app._launch_selected_tool('components.validation.nonlinear_performance'))
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
-    existing.add_cascade(label='Performance assessment',menu=menu);root.config(menu=existing)
+    existing.add_cascade(label='Performance assessment',menu=menu)
+    studio_menu = tk.Menu(root, tearoff=False)
+    studio_menu.add_command(label="Open converted model in Studio",
+                            command=app._open_converted_model_in_studio)
+    studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
+    studio_menu.add_separator()
+    from components.ui.opensees_studio import STUDIO_LABELS
+    for edition, label in STUDIO_LABELS.items():
+        studio_menu.add_command(label=f"Launch {label}",
+                                command=lambda edition=edition: app._open_opensees_studio(edition=edition))
+    studio_menu.add_command(
+        label="Open Studio project…", command=lambda: app._open_opensees_studio(select_project=True),
+    )
+    existing.add_cascade(label="OpenSees Studio", menu=studio_menu)
+    root.config(menu=existing)
     if __import__('os').environ.get('OPENSEES_STARTUP_SMOKE')=='1':root.after(1500,root.destroy)
     root.mainloop()
 if __name__=="__main__": main()

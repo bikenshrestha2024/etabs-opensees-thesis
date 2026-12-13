@@ -33,6 +33,7 @@ def cqc_matrix(omega,zeta=.05):
 
     References:
         [REF components/nbc105/clause_07_modal_response_spectrum.py]
+        [REF Wilson, Der Kiureghian and Bayo (1981), pp. 187–192, doi:10.1002/eqe.4290090207]
         [REF docs/source/components/response_spectrum/model_analysis.py.md]
 
     Limitations:
@@ -441,7 +442,8 @@ def run_model_spectrum(folder,config,output_dir):
                     reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
                     force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
             with operation_timing(out, f"MRSM {case_axis} CQC combination and case exports"):
-                rho=cqc_matrix([r['omega_rad_s'] for r in rows],float(config.get('damping',.05)))
+                damping=float(config.get('damping',.05))
+                rho=cqc_matrix([r['omega_rad_s'] for r in rows],damping)
                 raw_V=float(combine(modal_V,rho));reference=calculate_esm(stories,period_s=float(config['T1_'+axis]),soil_type=config['soil'],zoning_factor_z=float(config['Z']),importance_factor_i=float(config['I']),limit_state=state,r_mu=float(config['rmu']),omega_u=float(config['omegau']),omega_s=float(config['omegas']),irregular=True,diagnostic_reference=True)
                 from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
                 scale=force_scale_factor(reference['base_shear_kN'],raw_V);u=combine(modal_u,rho);d=combine(modal_d,rho);shear=combine(modal_shear,rho)*scale;f=combine(modal_f,rho)*scale
@@ -474,6 +476,19 @@ def run_model_spectrum(folder,config,output_dir):
                 deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
                 deformation_digest=sha256_file(deformation_path)
                 result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
+                # NBC §7.5 uses the ESM reference calculated within this MRSM run.
+                # A separately saved ESM analysis may have different system factors.
+                result['spectrum_basis']={
+                    'source': 'NBC 105:2025 §§4.1–4.2 and 7.1–7.5, pp. 21–27 and 40–41',
+                    'cqc_doi': '10.1002/eqe.4290090207', 'modal_damping_ratio': damping,
+                    'soil': config['soil'], 'Z': float(config['Z']), 'I': float(config['I']),
+                    'R_mu': float(config['rmu']), 'Omega_u': float(config['omegau']),
+                    'Omega_s': float(config['omegas']),
+                    'esm_reference_period_s': reference['period_s'],
+                    'esm_reference_weight_kN': reference['total_seismic_weight_kN'],
+                    'esm_reference_design_cd': reference['design_coefficient_Cd'],
+                    'esm_reference_calculated_in_this_run': True,
+                }
                 result['deformation_sha256']=deformation_digest
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows
@@ -891,12 +906,15 @@ def launch(parent,folder):
     import threading,subprocess,sys
     from OpenSees_Project_Inputs_V123 import import_project_inputs
     from OpenSees_Research_UI_V123 import scrollable_form
+    from components.nbc105.clause_05_dynamic_characteristics import (
+        RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE)
     win=tk.Toplevel(parent);win.title('Model MRSM — SLS / ULS, reports and deformation');win.geometry('1100x820');form=scrollable_form(win)
     from components.inputs.project_workbooks import source_limit_state,require_source_state,analysis_output_folder
     model_state,model_state_evidence=source_limit_state(folder)
     initial_state=model_state or 'ULS'
     root=_runtime_repo_root()
-    values=import_project_inputs(root,folder,initial_state)['values'];fields={}
+    values=import_project_inputs(root,folder,initial_state,
+                                 structural_system_row=RC_DUAL_SHEAR_WALL_ROW)['values'];fields={}
     period_defaults,period_note=mrsm_period_defaults(folder,values,initial_state)
     defaults=dict(limit_state=initial_state,soil=values.get('soil',''),Z=values.get('Z',''),I=values.get('I',''),rmu=values.get('rmu',''),omegau=values.get('omegau',''),omegas=values.get('omegas',''),T1_X=period_defaults['T1_X'],T1_Y=period_defaults['T1_Y'],nmodes=40,damping=.05,support_case='PHYSICAL_32',seismic_mass_policy='SOURCE_DISTRIBUTED')
     ttk.Label(form,text='Model response spectrum: mode shapes + site spectrum → CQC actions, force scaling, drift and nodal envelopes',wraplength=1000,font=('Segoe UI',12,'bold')).pack(anchor='w')
@@ -904,7 +922,8 @@ def launch(parent,folder):
     for i,(name,value) in enumerate(defaults.items()):
         fields[name]=tk.StringVar(value=str(value));r=i//2;c=(i%2)*2;ttk.Label(grid,text=name,width=20).grid(row=r,column=c,sticky='w',pady=4)
         options=['ULS','SLS'] if name=='limit_state' else ['A','B','C','D'] if name=='soil' else ['PHYSICAL_32','SOURCE_76','WALL_BASE_97'] if name=='support_case' else ['SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'] if name=='seismic_mass_policy' else None
-        widget=ttk.Combobox(grid,textvariable=fields[name],values=options,state='readonly',width=25) if options else ttk.Entry(grid,textvariable=fields[name],width=25);widget.grid(row=r,column=c+1,sticky='ew',padx=6)
+        fixed=name in ('rmu','omegau','omegas')
+        widget=ttk.Combobox(grid,textvariable=fields[name],values=options,state='readonly',width=25) if options else ttk.Entry(grid,textvariable=fields[name],width=25,state='readonly' if fixed else 'normal');widget.grid(row=r,column=c+1,sticky='ew',padx=6)
     grid.columnconfigure(1,weight=1);grid.columnconfigure(3,weight=1)
     period_status=tk.StringVar(value=period_note)
     def refresh(*unused, periods_only=False):
@@ -920,7 +939,8 @@ def launch(parent,folder):
             messagebox.showwarning('Source state mismatch',str(exc),parent=win)
             return
         try:
-            v=import_project_inputs(root,folder,state)['values']
+            v=import_project_inputs(root,folder,state,
+                structural_system_row=RC_DUAL_SHEAR_WALL_ROW)['values']
             period_values,note=mrsm_period_defaults(folder,v,state)
             if not periods_only:
                 for name,key in [('soil','soil'),('Z','Z'),('I','I'),('rmu','rmu'),('omegau','omegau'),('omegas','omegas')]:
@@ -936,6 +956,7 @@ def launch(parent,folder):
     fields['limit_state'].trace_add('write',refresh)
     ttk.Label(form,text='Last adopted-period source lookup (manual edits remain user inputs):').pack(anchor='w')
     ttk.Label(form,textvariable=period_status,wraplength=1000).pack(anchor='w',pady=3)
+    ttk.Label(form,text=RC_DUAL_SHEAR_WALL_SOURCE+' · RC shear-wall dual system, X and Y').pack(anchor='w')
     ttk.Button(form,text='Refresh verified T1 X/Y',command=lambda:refresh(periods_only=True)).pack(anchor='w',pady=3)
     ttk.Label(form,text='32 physical foundations primary; 76/97 diagnostic restraints only. Optional floor-master mass changes eigenmodes and needs native ETABS verification.',wraplength=1000).pack(anchor='w',pady=3)
     ttk.Label(form,text='Each state runs X and Y, with E0 / Eplus / Eminus cases (6 cases/state). E0 is centered; Eplus/Eminus are signed 5% perpendicular-breadth eccentric inertia cases. Soil selection requires site evidence. Acceleration conversion is internal for the kN-m-s model. Workbook / PNG / PDF are exported automatically.',wraplength=1000).pack(anchor='w',pady=6)
@@ -965,7 +986,8 @@ def launch(parent,folder):
     import os
     def current_inputs():
         return dict({key:value.get() for key,value in fields.items()},
-                    gravity_profile='SEISMIC_SOURCE')
+                    gravity_profile='SEISMIC_SOURCE',
+                    structural_system_rows={axis:RC_DUAL_SHEAR_WALL_ROW for axis in ('X','Y')})
 
     selected_gui_fields=current_inputs()
     previous_status=output/'MRSM_Batch_Status_V151.json'

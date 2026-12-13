@@ -12,7 +12,18 @@ class RemainingLiteratureListTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertFalse([r["ID"] for r in rows if r["DOI_check"].startswith("TITLE_DIFFERS")])
         index = list(csv.DictReader(b.INDEX.open(encoding="utf-8", newline="")))
-        self.assertEqual({r["ID"] for r in index if not b.is_read(r)}, {r["ID"] for r in rows})
+        self.assertEqual({r["ID"] for r in b.pending_sources(index)}, {r["ID"] for r in rows})
+
+    def test_pending_list_uses_canonical_entry_for_alias(self):
+        from tools import build_remaining_literature_list as b
+
+        fields = {"Thesis_relevance": "", "Journal_or_report": "", "PDF_access_and_license": ""}
+        canonical = dict(fields, ID="L078", PDF_inventory="Full review pending.")
+        alias = dict(fields, ID="L104", PDF_inventory="Alias of L078")
+        unresolved = dict(fields, ID="L105", PDF_inventory="Alias of L999")
+
+        self.assertEqual(list(b.pending_sources([alias, canonical, unresolved])),
+                         [canonical, unresolved])
 
     def test_full_read_access_notes_and_partial_scope(self):
         from tools import build_remaining_literature_list as b

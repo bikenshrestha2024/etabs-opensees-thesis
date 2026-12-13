@@ -1,0 +1,6 @@
+# Edit evidence
+Model: Claude Sonnet 5.5 (session label). Date 2026-12-10. Mode SOFTWARE_ONLY.
+Preflight: AGENTS.md, CLAUDE.md, physical-model contract (32 supports + 44 wall mesh points; full gravity 1.0D+1.0L differs from NBC 105 Table 5-1 seismic weight).
+Changed: new components/sections/fvd_study.py, tests/test_fvd_study.py, study file engineering/proposals/fvd_optimization_study/, doc stub; run plan reordered (Tan storey 3 first, Malik second).
+Not done: full suite, CANONICAL_MODULES row, native runs. Tan lot numbers come from repo docs, not rerun here.
+Review pass (2026-12-10): full suite run with scipy installed in the session container; openseespy absent, so tests/verify_review_fixes.py, verify_v130.py, verify_complete_export_v118.py and test_steel02_coupon_source_integrity.py were not collected. Fixed: components/sections/README.md catalog links; [REF] tags on public functions; gravity now components.nbc105.constants.GRAVITY_M_S2 (report rho and C1 rescaled by 9.80665/9.81); LITERATURE_CODE_MAP regenerated. Result: 5 failed, 4623 passed. The 5 remaining failures are outside these files (workbench/tkinter tests that pass when run alone, autofill and review-ledger tests that also fail at 59f48bb).

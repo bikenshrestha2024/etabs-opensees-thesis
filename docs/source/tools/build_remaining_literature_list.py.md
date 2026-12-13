@@ -2,6 +2,8 @@
 
 Generates `LITERATURE/REMAINING_VERIFICATION_LIST.csv` and `.md` from `LITERATURE/MASTER_LITERATURE_INDEX.csv`.
 
+- Set `PDF_inventory` to `Alias of L078` (with the appropriate source ID) for a historical ID that points to a canonical work. When the canonical row exists, its entry tracks the reading status. Unresolved aliases remain visible for review.
+
 - A paper is listed until its index note records full-text wording or an inherited reading marker. Explicit `PRIMARY_READ_SCOPE`, `PRIMARY_READ_PARTIAL` and date-stamped equation-only access notes remain pending. Explicit full-read wording in `PDF_access_and_license` also counts; it does not establish redistribution rights. Legacy markers elsewhere are retained pending a structured evidence-state migration. The classifier lowercases the combined text once and uses precompiled evidence patterns.
 - `DOI_check` compares the index title with the Crossref title (cache `LITERATURE/.doi_check_cache.json`). Rows without a DOI are standards, manuals, software or reports. DOIs that Crossref does not hold but the publisher page prints are listed in `PUBLISHER_CONFIRMED`.
 - Run `python tools/build_remaining_literature_list.py` (network) or add `--offline` to reuse the cache.

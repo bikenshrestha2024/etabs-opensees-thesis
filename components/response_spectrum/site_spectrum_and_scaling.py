@@ -17,8 +17,6 @@ from components.nbc105.constants import GRAVITY_M_S2
 import csv
 import math
 from pathlib import Path
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
 
@@ -238,13 +236,21 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
 class SpectrumScalingGUI:
     """Build the Tk window for site spectrum generation and record scale checks. [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("NBC 105:2025 — Soil Spectrum + Scale Check")
         self.win.geometry("1040x760"); self.win.minsize(850, 650)
         self.soil = tk.StringVar(value="C")
         self.location = tk.StringVar(value="Kirtipur Municipality (confirm ward)")
         self.z = tk.StringVar(); self.imp = tk.StringVar(value="1.0")
-        self.omega = tk.StringVar(); self.omegas=tk.StringVar(); self.rmu = tk.StringVar()
+        from components.nbc105.clause_05_dynamic_characteristics import (
+            RC_DUAL_SHEAR_WALL_ROW, table_5_2_system_factors)
+        dual=table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+        self.omega = tk.StringVar(value=str(dual['Omega_u']))
+        self.omegas = tk.StringVar(value=str(dual['Omega_s']))
+        self.rmu = tk.StringVar(value=str(dual['Rmu']))
         self.t1x = tk.StringVar(); self.tnx = tk.StringVar()
         self.t1y = tk.StringVar(); self.tny = tk.StringVar()
         self.source_folder = tk.StringVar()
@@ -287,7 +293,7 @@ class SpectrumScalingGUI:
         ttk.Entry(source_row,textvariable=self.source_folder).pack(side="left",fill="x",expand=True,padx=4)
         ttk.Button(source_row,text="Browse…",command=self._choose_project_folder).pack(side="left",padx=3)
         ttk.Button(source_row,text="Refresh periods",command=self._reload_project_periods).pack(side="left",padx=3)
-        box = ttk.LabelFrame(root, text="Project spectra: SLS / ULS; record matching diagnostic is ULS", padding=8); box.pack(fill="x", pady=5)
+        box = ttk.LabelFrame(root, text="Project spectra · RC shear-wall dual system · NBC Table 5-2 row 19", padding=8); box.pack(fill="x", pady=5)
         fields = [("Location / ward", self.location), ("Zoning factor Z (verified)", self.z),
                   ("Importance factor I", self.imp), ("ULS overstrength Ωu", self.omega),
                   ("ULS ductility Rμ", self.rmu), ("SLS overstrength Ωs",self.omegas), ("T1 X (s), NBC-adopted", self.t1x),
@@ -299,7 +305,8 @@ class SpectrumScalingGUI:
         for i, (label, var) in enumerate(fields):
             r = i // 2 + 1; c = (i % 2) * 2
             ttk.Label(box, text=label).grid(row=r, column=c, sticky="w", padx=4, pady=3)
-            ttk.Entry(box, textvariable=var, width=26).grid(row=r, column=c+1, sticky="ew", padx=4, pady=3)
+            state="readonly" if var in (self.omega,self.rmu,self.omegas) else "normal"
+            ttk.Entry(box, textvariable=var, width=26,state=state).grid(row=r, column=c+1, sticky="ew", padx=4, pady=3)
         box.columnconfigure(1, weight=1); box.columnconfigure(3, weight=1)
         ttk.Label(root,textvariable=self.period_source,wraplength=1000,
                   foreground="#174a7e").pack(anchor="w",pady=(1,5))
@@ -396,6 +403,7 @@ class SpectrumScalingGUI:
             messagebox.showerror("Cannot calculate candidate factor", str(exc), parent=self.win)
 
     def _save(self):
+        from tkinter import filedialog, messagebox
         path = filedialog.asksaveasfilename(parent=self.win, title="Save NBC spectrum data", defaultextension=".csv", filetypes=[("CSV", "*.csv")])
         if not path: return
         from OpenSees_Timing_V130 import StageTimer

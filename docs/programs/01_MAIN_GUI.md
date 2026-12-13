@@ -10,6 +10,9 @@ The latest startup log is recorded by the local `09_SOFTWARE_DIAGNOSTICS/STARTUP
 
 Import targets the original export root. Project-dependent tools use the selected export, including when the workbench also contains a previously opened case.
 
+From **Model**, open **37 — OpenSees Studio — converted model and analyses** to
+pass the selected export to the Studio workbench. [Standalone Module 37 guide](OPENSEES_STUDIO.md)
+
 Run `python -m pytest -q tests/test_main_launcher_short_alias.py` to check startup and archival integrity. On Windows, set `OPENSEES_STARTUP_SMOKE=1` before running `01_MAIN_GUI.py` to open the Tk window briefly and verify startup.
 
 [Startup pointer review and exact-blob inventory checkpoint](../review/ledger/20261129_B9D7210_STARTUP_POINTER.json).

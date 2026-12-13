@@ -20,6 +20,8 @@ Relevant register IDs: See module's underlying computational dependencies. Consu
 ## Regression acceptance
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
+The RC fiber-section exporter passes both SteelMPF yield stresses as positive magnitudes and uses positional curvature and hardening arguments. Its concrete core and surrounding cover patches share the hoop-centreline boundary. The export regression executes the generated Python with OpenSeesPy and checks compression after reversal and the sum of the concrete patch areas. [SteelMPF command](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/SteelMPF.html) · [PEER report, Appendix B.3](https://peer.berkeley.edu/publications/2015-12)
+
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
 ## 13 November 2026 — Main launcher information architecture
@@ -123,3 +125,21 @@ The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elas
 ## 2026-12-08 — research component results destination
 
 The workbench's saved component graphs action validates the selected export and passes it to Module 14 as the owner of new baseline runs. A blank selection or missing default placeholder uses the standalone repository diagnostics location. Current and archived saved results can still be selected in the viewer. [Module 14 guide](../../../programs/08_COMPONENT_RESULTS.md)
+
+## OpenSees Studio menu
+
+From **Model**, open **37 — OpenSees Studio — converted model and analyses** to
+pass the selected export through the existing project tool boundary. Module 37
+also runs directly as its own workbench. [Module 37 guide](../../../programs/OPENSEES_STUDIO.md)
+
+Use **Launch OpenSeesPy Studio (ogunc)** or **Launch Tcl-capable Studio
+(sumonrh)** in the OpenSees Studio menu. **Open Studio project…** routes
+`.osmodel` and `.ospj` files to their respective editions. The menu delegates
+launching and checks child processes through Tk's event loop.
+[Module 37 setup](../../../programs/OPENSEES_STUDIO.md)
+
+The Studio owns its own project files. These menu actions require only the Studio setup and use no ETABS case selection or engineering evidence. [Studio launcher source guide](opensees_studio.py.md)
+
+## Taylor scenarios and model review
+
+The Load path and devices group launches the same workbook inspector used in the NLTHA window. Import must finish before staging. Each candidate uses a fresh folder outside the export. See the [workflow](../nonlinear_time_history/taylor_case.py.md).

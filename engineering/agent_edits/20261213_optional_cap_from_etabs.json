@@ -1,0 +1,36 @@
+{
+  "task": "Derive cap presence from ETABS roof-storey geometry for capped and cap-free variants",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6.2-sol",
+  "utc": "2026-12-13T11:59:44+00:00",
+  "base_sha": "c9de8628a1f763722c1ff6a6a3583375f2cc9e08",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/model/input_identity.py",
+    "components/sections/brace_lot_plan.py",
+    "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md",
+    "docs/source/components/model/input_identity.py.md",
+    "docs/source/components/sections/brace_lot_plan.py.md",
+    "docs/source/tools/etabs_conversion_worker.py.md",
+    "docs/validation/OUTRIGGER_STOREY_DATA_REGISTER.md",
+    "engineering/agent_edits/20261213_optional_cap_from_etabs.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_brace_lot_plan_20261210.py",
+    "tests/test_input_identity_20261212.py"
+  ],
+  "existing_code_search": [
+    "Reviewed ETABS connectivity classification, assembled brace roles, source identity, optional cap declarations and Taylor two-level placement."
+  ],
+  "tests": [
+    "Four no-cap fixtures reproduced the false roof classification before correction. Focused suite 112 passed and 137 subtests passed.",
+    "Exact role agreement between raw and assembled V156 metadata. Archived geometry reports 20 CO, 36 BT and 56 CT. An in-memory variant with roof braces omitted reports the same 20 CO and 36 BT with no cap and outrigger Storey 23."
+  ],
+  "scientific_gates": [
+    "Preserve source geometry, 32 physical foundations, 44 mesh points, full benchmark gravity and distinct NBC seismic mass. Classification only. Native project ETABS conversion and nonlinear response unverified.",
+    "Cap-free variants can leave cap expectation blank. If a prior export bound an incorrect cap identity regenerate the assembly from the same selected source. The Taylor two-level device layout requires real cap geometry."
+  ]
+}

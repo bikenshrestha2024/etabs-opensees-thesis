@@ -1,0 +1,2 @@
+story_number,story_name,height_m,master_node_tag,dead_load_kN,storage_live_load_kN,other_live_load_kN,roof_live_load_kN_ignored,input_note
+1,Storey_1,3.8,2068,391.9839383994,0.0,96.0,0.0,"All active nodal source weights included; storey_mass_allocation_convention=ETABS_BASE_ROW_LINEAR_SPLIT (opt-in, see storey_mass_convention.py); fixed-base masses excluded."

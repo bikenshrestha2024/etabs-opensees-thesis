@@ -36,6 +36,37 @@ def prepared(root,state="ULS",source=None):
     return path
 
 class TestDirectExcelReference(unittest.TestCase):
+    def test_linked_calculator_selects_dual_wall_row_in_its_working_copy(self):
+        from shutil import copy2
+        from openpyxl import load_workbook
+        from components.equivalent_static.etabs_linked_excel import _select_project_dual_wall
+
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            template=root/"template.xlsx"
+            copy=root/"working.xlsx"
+            wb=Workbook()
+            wb.active.title="NBC Calculator"
+            wb.active["E10"]="RC Shear wall"
+            tab=wb.create_sheet("NBC Parameters")
+            for row,record in ((24,("RC Shear wall",3.,1.3,1.15)),
+                               (34,("RC Shear wall — Dual System",3.5,1.4,1.2))):
+                for col,value in enumerate(record,1):
+                    tab.cell(row,col,value)
+            wb.save(template)
+            wb.close()
+            copy2(template,copy)
+            original=template.read_bytes()
+            selected=_select_project_dual_wall(copy)
+            self.assertEqual(selected["row"],19)
+            self.assertEqual(selected["factor_cells"],["NBC Parameters!B34","NBC Parameters!C34","NBC Parameters!D34"])
+            self.assertEqual(template.read_bytes(),original)
+            checked=load_workbook(copy,read_only=True)
+            try:
+                self.assertEqual(checked["NBC Calculator"]["E10"].value,"RC Shear wall — Dual System")
+            finally:
+                checked.close()
+
     def test_reads_actual_shifted_workbook_cells_and_hash(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);path=prepared(root)

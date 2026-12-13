@@ -1,0 +1,11 @@
+{
+  "artifact": "OpenSees_Complete_Nonlinear_Model.py",
+  "elapsed_seconds": 0.31942623499998035,
+  "error": null,
+  "finished_at": "2026-12-12T07:44:50.272+05:45",
+  "size_bytes": 863,
+  "stage": "Model assembly and export",
+  "started_at": "2026-12-12T07:44:49.953+05:45",
+  "status": "completed",
+  "time_scope": "Entire named processing stage, not individual file-write latency"
+}

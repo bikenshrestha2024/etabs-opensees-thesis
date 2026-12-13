@@ -34,3 +34,12 @@ def test_existing_matched_etabs_value_is_never_hidden():
     source = {**_open_row(), "etabs_value": 29500.0,
               "status": "NOT_COMPARABLE", "percent_difference": 1.18}
     assert comparison_display_rows([source], native_loaded=False) == [source]
+
+
+def test_status_columns_are_wide_enough_for_longest_identity_strings():
+    """Screenshot 2026-12-10 truncated ETABS_DATA_NOT_LOADED and SOURCE_IDENTIFIED_NOT_*."""
+    from components.validation.etabs_comparison import _COLUMN_WIDTHS
+    px_per_char = 8  # conservative Tk default-font width
+    assert _COLUMN_WIDTHS["status"] >= len("ETABS_DATA_NOT_LOADED") * px_per_char
+    assert (_COLUMN_WIDTHS["source_execution_status"]
+            >= len("SOURCE_IDENTIFIED_NOT_NATIVE_ETABS_APPROVED") * px_per_char - 30)

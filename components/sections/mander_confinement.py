@@ -65,7 +65,7 @@ def confinement_effectiveness_rectangular(core_width, core_depth, clear_hoop_spa
                                           longitudinal_ratio_core):
     """Return ke for a rectangular hoop section.
 
-    [REF Mander et al. (1988) Eq. 2.1-2.2 form]
+    [REF L031 Mander et al. (1988) Eq. (22), printed p. 1811]
     ke = (1 - sum(w'^2)/(6 bc dc)) (1 - s'/(2 bc)) (1 - s'/(2 dc)) / (1 - rho_cc)
 
     ``core_width``/``core_depth`` (bc, dc) are measured to hoop centrelines,
@@ -166,8 +166,9 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
     and MPa. ``cover_mm`` is the CLEAR cover to the OUTER face of the hoop. Bars sit
     on a regular perimeter grid of ``bars_per_side`` per face; EVERY bar is assumed
     engaged by a hoop leg or cross-tie (so each clear bar gap counts as a restrained
-    gap) and ``legs_x``/``legs_y`` are the numbers of hoop legs crossing a section
-    plane in each direction. Strength and strain use the smaller directional
+    gap). ``legs_x`` runs along x and is distributed across the hoop-centreline depth.
+    ``legs_y`` runs along y and is distributed across the hoop-centreline width.
+    Strength and strain use the smaller directional
     pressure (see module docstring). ``ecu_coefficients`` is a required tuple of the
     explicit eps_cu coefficients to report; none is chosen here. Returns a dict of
     inputs and results; the values are CANDIDATE inputs, never a calibration.

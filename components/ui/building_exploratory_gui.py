@@ -108,7 +108,8 @@ def launch(parent,model_folder,output_folder=None):
     strict_recovery=tk.BooleanVar(value=False)
     transient_iterations=tk.StringVar(value='40')
     ttk.Label(recovery,text='Recovery strategy').grid(row=0,column=0,sticky='w',padx=4,pady=3)
-    ttk.Combobox(recovery,textvariable=recovery_strategy,values=['EARLY_ALTERNATIVES','BISECTION_FIRST'],state='readonly',width=23).grid(row=0,column=1,sticky='w')
+    from components.nonlinear_time_history.runner_and_gui import RECOVERY_STRATEGIES
+    ttk.Combobox(recovery,textvariable=recovery_strategy,values=RECOVERY_STRATEGIES,state='readonly',width=28).grid(row=0,column=1,sticky='w')
     ttk.Label(recovery,text='Maximum halvings').grid(row=0,column=2,sticky='w',padx=(12,4))
     ttk.Combobox(recovery,textvariable=subdivision_depth,values=['3','4','5','6','7','8'],state='readonly',width=4).grid(row=0,column=3,sticky='w')
     ttk.Checkbutton(recovery,text='Strict tolerance (1e-7)',variable=strict_recovery).grid(row=1,column=0,columnspan=2,sticky='w',padx=4,pady=3)
@@ -211,10 +212,10 @@ def launch(parent,model_folder,output_folder=None):
               foreground='#8a3412',wraplength=1100).pack(anchor='w')
     sensitivity=ttk.Frame(win);sensitivity.pack(fill='x',padx=8,pady=(2,0))
     sensitivity_parameter=tk.StringVar(value='brace.fy_mpa')
-    sensitivity_values=tk.StringVar(value='310.5, 345, 379.5')
+    sensitivity_values=tk.StringVar(value='310, 345, 355, 379.5')
     sensitivity_units=tk.StringVar(value='Candidate values (MPa)')
     candidate_reason=tk.StringVar(value='')
-    candidates_by_parameter={'brace.fy_mpa':'310.5, 345, 379.5'}
+    candidates_by_parameter={'brace.fy_mpa':'310, 345, 355, 379.5','brace.b':'0.003, 0.01, 0.02'}
     last_sensitivity_parameter={'value':sensitivity_parameter.get()}
     parameter_units={
         'brace.fy_mpa':'MPa','brace.E_mpa':'MPa','brace.b':'ratio',

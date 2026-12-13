@@ -1,0 +1,39 @@
+{
+  "schema": "physical-slab-weight-audit-v1",
+  "slab_object_count": 1,
+  "slab_mesh_cell_count": 36,
+  "total_source_floor_area_m2": 24.0,
+  "gross_slab_self_weight_kN": 89.97335999999999,
+  "equivalent_nodal_slab_self_weight_kN": 89.97336,
+  "source_floor_overlap_floor_kN": 0.0,
+  "slab_physical_weight_rule": "Area of each original floor polygon * physical thickness * weight density",
+  "slab_mesh_load_rule": "Each ShellMITC4 child has -gamma * thickness * cell area as a net vertical load, distributed to 4 cell nodes",
+  "default_slab_weight_correction": "NONE",
+  "analyzed_joint_ownership": "AUDIT_ONLY: source section insertion geometry not verified",
+  "full_beam_depth_m": 0.8,
+  "full_slab_thickness_m": 0.15,
+  "hypothetical_full_overlap_net_beam_depth_m": 0.65,
+  "depth_650_mm_status": "CONDITIONAL_GEOMETRY_ONLY",
+  "caution": "A rectangular 800mm beam is reduced to 650mm below slab ONLY when a physically 150mm slab occupies the full beam top depth across a verified common length/width. This is NOT established by beam end offsets, slab bending factor, or a generic top-center insertion label. Do not subtract the slab volume again from the slab.",
+  "records": [
+    {
+      "etabs_area_object": "F",
+      "original_floor_area_m2": 24.0,
+      "mesh_floor_area_m2": 24.0,
+      "cell_count": 36,
+      "physical_thickness_m": 0.15,
+      "material_weight_density_kN_m3": 24.9926,
+      "physical_slab_volume_m3": 3.5999999999999996,
+      "gross_slab_self_weight_kN": 89.97335999999999,
+      "equivalent_nodal_self_weight_kN": 89.97336,
+      "joint_overlap_slab_net_hypothesis_kN": 84.5187250500002,
+      "potential_slab_overlap_with_column_kN": 0.16870005000000085,
+      "potential_slab_overlap_with_wall_kN": 5.285934900000015,
+      "potential_slab_overlap_with_other_floor_kN": 0.0,
+      "slab_bending_factor_affects_weight": false,
+      "application": "full physical self weight before source load-pattern multiplier",
+      "status": "MESH_AREA_AND_PHYSICAL_WEIGHT_CONSERVED"
+    }
+  ],
+  "acceptance": "SLAB_AREA_WEIGHT_SOURCE_CHECK_ONLY_NOT_ETABS_EQUIVALENCE"
+}

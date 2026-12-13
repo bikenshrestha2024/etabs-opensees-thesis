@@ -1,0 +1,46 @@
+{
+  "area_load_records": [
+    {
+      "object": "F",
+      "pattern": "Live",
+      "area_m2": 24.0,
+      "q_global_z_kN_m2": -4.0,
+      "unfactored_vertical_force_kN": -96.0,
+      "resultant_and_moment_error": 0.0,
+      "beam_wall_connection_nodes": 13,
+      "method": "Consistent uniform-load nodal vector for supported parallelogram ShellMITC4 cells; one application only",
+      "gravity_factor": 0.3,
+      "seismic_mass_weight_factor": 0.3
+    }
+  ],
+  "area_unfactored_global_z_kN_by_pattern": {
+    "Live": -96.0
+  },
+  "diaphragms": [
+    {
+      "master": 2068,
+      "z_m": 3.8,
+      "slaves": 49,
+      "constrained_dofs": [
+        1,
+        2,
+        6
+      ],
+      "unconstrained_slab_vertical_dof": 3,
+      "kinematics": "ux=Ux-dy*Rz; uy=Uy+dx*Rz; rz=Rz (small rotation)"
+    }
+  ],
+  "coverage": {
+    "floor_nodes": 49,
+    "in_rigid_diaph": 49,
+    "without_rigid_diaph": 0
+  },
+  "notes": [
+    "No roof-live area assignment was present in the supplied source audit. No roof-live load was invented. Refresh ETABS extraction if an assignment is expected."
+  ],
+  "load_path": "Slab shell flexure to shared beam/wall/column nodes, not a duplicated tributary beam load",
+  "limitations": [
+    "This connectivity/equilibrium audit does not establish member-by-member ETABS load-sharing equivalence.",
+    "Rigid diaphragm constrains in-plane motion only; slab vertical bending remains active."
+  ]
+}

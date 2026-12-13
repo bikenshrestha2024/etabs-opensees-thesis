@@ -10,7 +10,13 @@ constraints or prove the solver's native equivalence.
 """
 from __future__ import annotations
 
-from components.gravity.etabs_reaction_support_filter import PROJECT_PRIMARY_32
+# User-confirmed 32 OpenSees support tags for the present November 2026
+# 25-storey project ONLY. Do not silently substitute for other EDB exports.
+PROJECT_PRIMARY_32 = (
+    76,1,2,75,72,4,5,73,71,3,74,6,7,14,63,70,
+    35,42,25,26,51,52,23,24,53,54,8,64,13,69,36,41
+)
+assert len(PROJECT_PRIMARY_32)==len(set(PROJECT_PRIMARY_32))==32
 
 DEFAULT_SUPPORT_CASE = "PHYSICAL_32"
 CHOICES = ("PHYSICAL_32", "SOURCE_76", "WALL_BASE_97")

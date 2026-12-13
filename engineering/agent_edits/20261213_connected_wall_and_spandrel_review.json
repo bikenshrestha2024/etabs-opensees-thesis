@@ -1,0 +1,52 @@
+{
+  "task": "Distinguish connected wall returns from spandrels and check Storey 13 screening values under NBC 105 Annex A",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "utc": "2026-12-13T07:36:48+00:00",
+  "base_sha": "a6a54bf22dde6e944d353c4c64557cf05fe034a4",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/model/lintel_beam_hinge.py",
+    "components/nbc105/annex_a_rc_detailing.py",
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/sections/lintel_diagonal_design.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/nbc105/annex_a_rc_detailing.py.md",
+    "docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md",
+    "docs/source/components/sections/lintel_diagonal_design.py.md",
+    "docs/source/tools/lintel_shear_demand_from_etabs.py.md",
+    "docs/source/tools/pier_demand_from_etabs.py.md",
+    "engineering/agent_edits/20261213_connected_wall_and_spandrel_review.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.csv",
+    "engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json",
+    "engineering/model_candidates/pier_demand_etabs_storey13_case.json",
+    "excel/verification/damper_design/README.md",
+    "tests/test_lintel_shear_demand_20261213.py",
+    "tests/test_nbc105_wall_model.py",
+    "tests/test_pier_demand_20261213.py",
+    "tools/lintel_shear_demand_from_etabs.py",
+    "tools/pier_demand_from_etabs.py"
+  ],
+  "existing_code_search": [
+    "Reviewed Annex A helpers, wall layout, PEER specimen and reference steel, shell and hinge paths, archived Storey 13 summaries and both ETABS extraction tools. Extended the existing routines."
+  ],
+  "tests": [
+    "Regression tests first reproduced missing grouping, capacity and spacing checks, incorrect archived trigger labels and missing separation of concurrent stresses. The synthetic signed-action case confirms M3 about the weak axis governs the first assignment.",
+    "python -m pytest focused on pier and lintel demand, beam hinges, wall model, reference tags, documentation and support reactions. 72 passed, 16 subtests passed.",
+    "Native nonlinear 3D research build without preload, scratch Storey 23 case 87b1d859. 14262 elements, 32 physical supports. 75 connected sections each of three strips. 100 short returns and 100 headers each with the 100 mm design rule.",
+    "Independent comparison against a6a54bf preserved the 75 sets of pier actions and 100 spandrel demands, nominal strengths and bar choices. Recomputed all 100 proposed steel-only resistances and demand ratios.",
+    "Literature maps and verified values register checked. No source workbook, private export, raw model or transient output published.",
+    "Broader pytest selection for wall, pier, coupling, NBC, direct runner, device, support and documentation checks. 1102 passed, 4 skipped, 4187 deselected, 1 warning, 726 subtests passed in 142.27s (0:02:22)"
+  ],
+  "scientific_gates": [
+    "100 mm project spacing and 6 percent inclusive ceiling. Above 4 percent is a congestion advisory. No geometry, reinforcement, stiffness, 32 support / 44 mesh topology or gravity and seismic load changes.",
+    "Archived Storey 13 maxima carry no simultaneous gross-section load cases. Assumed 55.8 MPa, grade and angle require verification. Do not apply these demands to the historical Storey 23 native build.",
+    "Confirm effective wall section, gross elastic demands, material grades, actual reinforcement, confinement, development length and shear plus axial-flexural resistance. No construction, ETABS equivalence or NLTHA approval."
+  ]
+}

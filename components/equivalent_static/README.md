@@ -1,6 +1,6 @@
 # Equivalent static method (ESM) and source-linked Aw calculation
 
-**Active owner:** `components/equivalent_static/` · **Current Python modules:** 7 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/equivalent_static/` · **Current Python modules:** 8 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [aw_reconciliation.py](aw_reconciliation.py)
+- [aw_review.py](aw_review.py)
 - [calculation_and_gui.py](calculation_and_gui.py)
 - [code_basis.py](code_basis.py)
 - [etabs_linked_excel.py](etabs_linked_excel.py)

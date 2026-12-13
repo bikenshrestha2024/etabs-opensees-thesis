@@ -8,6 +8,47 @@ from OpenSees_History_Inspection_V133 import floor_snapshot,envelope_points
 from OpenSees_Nonlinear_Time_History_NBC105_V116 import _advance_nonlinear_interval,_configure_nonlinear_transient
 
 class V133Checks(unittest.TestCase):
+    def test_numbered_history_defaults_to_pivoted_sparse_solver(self):
+        from unittest.mock import Mock
+        from components.linear_time_history.runner_and_gui import DEFAULT_LINEAR_TRANSIENT_SOLVER
+        from components.nonlinear_time_history.runner_and_gui import _configure_nonlinear_transient
+        self.assertEqual(DEFAULT_LINEAR_TRANSIENT_SOLVER, "SparseGeneral")
+        ops = Mock()
+        _configure_nonlinear_transient(ops)
+        ops.system.assert_called_once_with("SparseGeneral", "-piv")
+        ops.reset_mock()
+        _configure_nonlinear_transient(ops, linear_solver="UmfPack")
+        ops.system.assert_called_once_with("UmfPack")
+
+    def test_model_workbook_normalizes_story_for_display_without_editing_source(self):
+        from openpyxl import load_workbook
+        from components.model.model_data_workbook import export_model_data_workbook
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source, result = folder / "model.json", folder / "model.xlsx"
+            model = dict(base_z_m=0., nodes={"8": [0., 0., 94.99999999999999]}, frames=[], shells=[],
+                diaphragms=[dict(storey_number=25, master_xyz=[0., 0., 94.99999999999999], master_tag=8)])
+            text = json.dumps(model)
+            source.write_text(text, encoding="utf-8")
+            export_model_data_workbook(source, result)
+            workbook = load_workbook(result, read_only=True)
+            try:
+                row = list(workbook["Storeys"].values)[1]
+                self.assertEqual(row[6], 95)
+                self.assertEqual(row[8], "94.99999999999999")
+            finally:
+                workbook.close()
+            self.assertEqual(source.read_text(encoding="utf-8"), text)
+
+    def test_required_fvd_rejects_inactive_layout_before_model_build(self):
+        from components.nonlinear_time_history.runner_and_gui import _check_required_fvd
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "OpenSees_Complete_Model_Data_V118.json").write_text('{"frames":[]}', encoding="utf-8")
+            (folder / "OpenSees_Element_Overrides_V125.json").write_text('{"active":false,"assignments":{}}', encoding="utf-8")
+            config = {"model_script": str(folder / "builder.py"), "require_storey13_fvd": True}
+            with self.assertRaisesRegex(ValueError, "20 active, reviewed Storey 13 FVDs"):
+                _check_required_fvd(config)
     def test_legacy_solver_uses_canonical_implementation(self):
         import OpenSees_Analysis_Stack_V108 as old
         import OpenSees_Analysis_Stack_V110 as current
@@ -25,6 +66,55 @@ class V133Checks(unittest.TestCase):
     def test_invalid_bound_rejected(self):
         m=dict(pair_id='a',x=[0.,0.],dt_x=.01,mode='X_ONLY')
         with self.assertRaises(ValueError):workload([m],dict(T1_x_s=0.,Tn_x_s=.1))
+    def test_trial_workload_uses_requested_duration_and_keeps_full_record_count(self):
+        motion = dict(pair_id='Kobe', x=[0.] * 101, y=[0.] * 101, dt_x=.005, dt_y=.005)
+        config = dict(T1_x_s=1., T1_y_s=2., Tn_x_s=.05, Tn_y_s=.06, trial_duration_s=.025)
+        report = workload([motion], config)
+        self.assertEqual(report['total_requested_steps'], 10)
+        self.assertEqual(report['total_full_record_steps'], 200)
+        self.assertTrue(all(row['is_truncated_trial'] for row in report['cases']))
+    def test_signed_static_cases_do_not_claim_history_initial_state_transfer(self):
+        from components.model.analysis_basis import history_initial_state_evidence, initial_pdelta_combinations
+        scope = {
+            "MODEL_REPORT": {"stiffness_basis": "LEGACY_GROSS_SHELL"},
+            "IS16700_INITIAL_PDELTA_RESULTS": {
+                case: {"converged": True, "result_note": "static diagnostic only"}
+                for case in initial_pdelta_combinations()
+            },
+        }
+        report = history_initial_state_evidence(scope, linear=True)
+        self.assertEqual(report["signed_case_detail"]["completed_cases"], 4)
+        self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
+        self.assertEqual(report["elastic_wall_review"], "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED")
+    def test_signed_static_fingerprint_changes_when_model_config_changes(self):
+        from components.model.analysis_basis import history_initial_state_evidence, initial_pdelta_combinations
+        from components.model.initial_pdelta import _initial_pdelta_fingerprint
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            runtime = folder / "OpenSees_Runtime_V118" / "components"
+            inputs = [folder / name for name in (
+                "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json",
+                "OpenSees_Initial_PDelta_Input_V124.json")]
+            sources = [runtime / name for name in ("model/initial_pdelta.py",
+                "model/assembly.py", "gravity/solver_stack.py", "model/load_case_purpose.py")]
+            for path in inputs + sources:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("case data", encoding="utf-8")
+            fingerprint = _initial_pdelta_fingerprint(inputs, sources, support_case="PHYSICAL_32",
+                mass_policy="SOURCE_DISTRIBUTED", limit_state="ULS")
+            scope = {"MODEL_REPORT": {}, "IS16700_INITIAL_PDELTA_RESULTS": {
+                case: dict(converged=True, result_note="synthetic", input_sha256=fingerprint,
+                           support_case="PHYSICAL_32", seismic_mass_policy="SOURCE_DISTRIBUTED",
+                           limit_state="ULS") for case in initial_pdelta_combinations()
+            }}
+            report = history_initial_state_evidence(scope, linear=False, case_folder=folder)
+            self.assertEqual(report["signed_case_artifacts"],
+                             "FOUR_CONVERGED_MATCH_CURRENT_INPUTS_AND_SAVED_RUNTIME")
+            self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
+            inputs[1].write_text("changed wall config", encoding="utf-8")
+            report = history_initial_state_evidence(scope, linear=False, case_folder=folder)
+            self.assertEqual(report["signed_case_artifacts"], "STALE_FOR_CURRENT_MODEL_INPUTS_OR_SAVED_RUNTIME")
+            self.assertEqual(len(report["signed_case_detail"]["stale_cases"]), 4)
     def test_display_decimation_keeps_peak(self):
         x=np.arange(20000);y=np.zeros(20000);y[19876]=12.;y[3]=-20.
         xx,yy=envelope_points(x,y,200);self.assertLessEqual(len(xx),202);self.assertEqual(yy.min(),-20.);self.assertEqual(yy.max(),12.);self.assertTrue(np.all(np.diff(xx)>0))

@@ -153,16 +153,18 @@ def resolve_ecu_coefficient(value: float | str | None = None) -> float:
 def column_detailing(cfg: Mapping[str, Any]) -> dict:
     """Annex A Cl. 4.3 minimum hoop spacing and leg counts for a column template.
 
-    [REF NBC105-2025 Annex A §4.3 (repo citation)] spacing min(Bc/4, 8 db, 100 mm), leg spacing at most 300 mm.
+    [REF NBC105-2025 Annex A §§4.2.3(d), 4.3(b)] Hoop pitch along the column is min(Bc/4, 8 db, 100 mm).
+    Parallel legs are at most 300 mm apart across the perpendicular core dimension.
     """
     b, d = float(cfg["width_mm"]), float(cfg["depth_mm"])
     cover, dh, db = float(cfg["cover_mm"]), float(cfg["tie_diameter_mm"]), float(cfg["bar_diameter_mm"])
     spacing = min(min(b, d) / 4.0, 8.0 * db, 100.0)
     core_cl_x = b - 2.0 * cover - dh
     core_cl_y = d - 2.0 * cover - dh
-    legs_x = math.ceil(core_cl_x / 300.0) + 1
-    legs_y = math.ceil(core_cl_y / 300.0) + 1
-    leg_spacing = max(core_cl_x / (legs_x - 1), core_cl_y / (legs_y - 1))
+    # [REF L031 Eqs. 23–24] The x-directed steel is distributed across dc (y), and vice versa.
+    legs_x = math.ceil(core_cl_y / 300.0) + 1
+    legs_y = math.ceil(core_cl_x / 300.0) + 1
+    leg_spacing = max(core_cl_y / (legs_x - 1), core_cl_x / (legs_y - 1))
     return {"hoop_spacing_mm": spacing, "legs_x": legs_x, "legs_y": legs_y, "max_leg_spacing_mm": leg_spacing}
 
 

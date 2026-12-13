@@ -1,0 +1,14 @@
+﻿storey,source,component,pattern,classification,load_class,gravity_factor,unfactored_kN,applied_kN
+BASE,AREA:A1,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,85.47469199999998,85.47469199999998
+BASE,AREA:A2,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,85.47469199999998,85.47469199999998
+BASE,AREA:B1,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,34.489788005998214,34.489788005998214
+BASE,AREA:B2,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,34.48978799999999,34.48978799999999
+BASE,FRAME:C1,self_weight_column,Self Weight,column_self_weight_kN,DEAD,1.0,17.094938399999997,17.094938399999997
+Storey 1,AREA:A1,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,85.47469199999998,85.47469199999998
+Storey 1,AREA:A2,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,85.47469199999998,85.47469199999998
+Storey 1,AREA:B1,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,79.47646799400178,79.47646799400178
+Storey 1,AREA:B2,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,34.48978799999999,34.48978799999999
+Storey 1,AREA:B3,self_weight_shear wall,Self Weight,shear_wall_self_weight_kN,DEAD,1.0,44.98668,44.98668
+Storey 1,AREA:F,area_load,Live,live_kN,LIVE,0.3,95.99999999999987,28.79999999999996
+Storey 1,AREA:F,self_weight_floor,Self Weight,slab_self_weight_kN,DEAD,1.0,89.9733600000001,89.9733600000001
+Storey 1,FRAME:C1,self_weight_column,Self Weight,column_self_weight_kN,DEAD,1.0,17.094938399999997,17.094938399999997

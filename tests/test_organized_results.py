@@ -17,6 +17,9 @@ class OrganizedReviewTests(unittest.TestCase):
             raw = run / "02_RESULTS"
             raw.mkdir(parents=True)
             (run / "06_REVIEW").mkdir()
+            inputs = run / "00_INPUT_SOURCE"
+            inputs.mkdir()
+            (inputs / "MRSM_Config_V132.json").write_text('{"rmu":3.5}', encoding="utf-8")
             destinations = {
                 "MRSM_Results_V132.json": "MRSM/02_RESULTS/MRSM_Results_V132.json",
                 "ULS_X_E0_Drift_V132.csv": "MRSM/02_RESULTS/ULS/X/E0/ULS_X_E0_Drift_V132.csv",
@@ -37,15 +40,27 @@ class OrganizedReviewTests(unittest.TestCase):
                 source = raw / relative
                 source.parent.mkdir(parents=True, exist_ok=True)
                 source.write_text(relative, encoding="utf-8")
+            copied = raw / "Modal_Y/Modal_Output.json"
+            copied.parent.mkdir()
+            copied.write_bytes((raw / "Modal_X/Modal_Output.json").read_bytes())
             report = publish_mrsm_review(raw)
             self.assertEqual(set(report["zip_files"]), {"MRSM_RUN"})
             self.assertEqual(report["module_counts"]["Unclassified"], 0)
             self.assertEqual(Path(report["folder"]).parent, run / "06_REVIEW" / "Organized_Results")
             with zipfile.ZipFile(report["zip_files"]["MRSM_RUN"]) as archive:
-                self.assertEqual(set(archive.namelist()), set(destinations.values())
-                                 | {"README_FIRST.txt", "EVIDENCE_MANIFEST.json"})
+                recorded = json.loads(archive.read("EVIDENCE_MANIFEST.json"))
+                self.assertEqual(len(recorded["duplicate_paths"]),1)
+                alias = recorded["duplicate_paths"][0]
+                expected = set(destinations.values()) | {"Modal/Modal_Y/Modal_Output.json"}
+                expected.remove(alias["snapshot"])
+                self.assertEqual(set(archive.namelist()), expected
+                                 | {"README_FIRST.txt", "EVIDENCE_MANIFEST.json",
+                                    "MRSM/00_INPUT_SOURCE/MRSM_Config_V132.json"})
+                self.assertEqual(json.loads(archive.read("MRSM/00_INPUT_SOURCE/MRSM_Config_V132.json")),
+                                 {"rmu":3.5})
                 for relative, snapshot in destinations.items():
-                    self.assertEqual(archive.read(snapshot), (raw / relative).read_bytes())
+                    member = alias["same_content_as"] if snapshot == alias["snapshot"] else snapshot
+                    self.assertEqual(archive.read(member), (raw / relative).read_bytes())
 
     def test_failed_combined_zip_preserves_previous_publication(self):
         with tempfile.TemporaryDirectory() as tmp:

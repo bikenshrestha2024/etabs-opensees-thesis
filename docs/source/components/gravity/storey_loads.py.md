@@ -37,6 +37,8 @@ python -m components.gravity.storey_loads --workbook "D:\Thesis Opensees\ETABS 1
 
 The generator requires a complete error-free `OpenSees_Complete_Export_Report_V118.json`, model JSON, matching exact config SHA256, original load audit, and retains native ETABS load-pattern classifications from `OpenSees_Source_Model_Metadata_V118.json`. The detailed formula XLSX is generated **only on explicit request**. This is separate from the `Slab_Load_Path_Formulas_V141.xlsx` mesh study export; the two must not be conflated. A full formula spreadsheet can still take substantial CPU/memory/disk and is deliberately outside mandatory conversion.
 
+Use `--review-zip` to publish an isolated review snapshot and a checksummed ZIP. See the [review export guide](../../../validation/GRAVITY_AND_SETTINGS_REVIEW_EXPORTS.md) for folder layout, options and model evidence.
+
 **Compatibility:** Existing direct callers of `export_storey_gravity` still default to `generate_workbook=True`; the assembler explicitly selects the deferred mode unless `export_gravity_formula_workbook_on_import=true` is recorded in the source config. Only an actual Boolean is permitted. This prevents silently rewriting other callers' semantics. The loaded-model results and gravity mass/classifications remain computed identically.
 
 **Performance validation:** Compare `[TIMING] Storey gravity load classification and workbook`, `[ASSEMBLY PHASE]` and final worker duration before/after under the same source SHA, four mesh divisions and a fresh output. No claim about the new Windows wall clock is made without a measured native run.

@@ -86,7 +86,46 @@ def prepare(source, destination, basis='PEER_2015_12_SINGLE_SOURCE',
     for name in ('OpenSees_Element_Overrides_V125.json','OpenSees_Complete_Story_Masters_V118.csv'):
         if (source/name).is_file(): shutil.copy2(source/name,destination/name)
     (destination/'Research_Wall_Parameters.json').write_text(json.dumps(card,indent=2),encoding='utf-8')
-    material_source = '''"""Unapproved research wall material; see Research_Wall_Parameters.json for sources."""\nfrom pathlib import Path\nimport json\ndef define_materials(ops):\n    d=json.loads((Path(__file__).parent/'Research_Wall_Parameters.json').read_text(encoding='utf-8'))\n    s=d['steel']; c=d['concrete']; f=d['fsam']\n    sk=('fyp','fyn','E0','bp','bn','R0','cR1','cR2','a1','a2','a3','a4')\n    ck=('fpcc','epcc','Ec','rc','xcrn','ft','et','rt','xcrp')\n    ops.uniaxialMaterial('SteelMPF',961001,*[s[k]*(1000 if k in ('fyp','fyn','E0') else 1) for k in sk])\n    ops.uniaxialMaterial('ConcreteCM',961002,*[c[k]*(1000 if k in ('fpcc','Ec','ft') else 1) for k in ck])\n    for name,tag in d['fsam_tags'].items():\n        rho=d['assumed_rho'][name]\n        ops.nDMaterial('FSAM',tag,0.,961001,961001,961002,rho,rho,f['nu'],f['alpha'])\n'''
+    from components.nonlinear_time_history.wall_material_review import (
+        ESFI_CITATION, ESFI_DOI, PARENT_WALL_CITATION, PARENT_WALL_DOI,
+        PEER_AUTHOR, PEER_PUBLICATION, PEER_REPORT_URL, PEER_TITLE,
+    )
+    material_source = f'''"""Unapproved research wall material in kN–m–s.
+
+[REF R01/L006] {PEER_AUTHOR}. {PEER_TITLE}.
+{PEER_PUBLICATION}. {PEER_REPORT_URL}
+Appendix B.3, printed pp. 89–91 (PDF pp. 102–104), specimen RW-A15-P10-S78.
+The generated research card declares which specimen values it transfers.
+Printed A1/R0 is used for cR1 on the converted PEER steel basis. Optional
+isotropic hardening terms are runtime defaults. The FSAM web assignment
+requires project reinforcement and confinement evidence.
+
+[REF L007] {ESFI_CITATION}
+https://doi.org/{ESFI_DOI} (Section 2 and Fig. 2, PDF pp. 2–3, element formulation).
+[REF L047] {PARENT_WALL_CITATION}
+https://doi.org/{PARENT_WALL_DOI} (Section 4, p. 5, and Table 1, p. 7, parent element defaults).
+Research_Wall_Parameters.json contains the active values and their basis.
+"""
+from pathlib import Path
+import json
+
+
+def define_materials(ops):
+    """Load the adjacent card and convert MPa to kN/m² exactly once."""
+    d = json.loads((Path(__file__).parent / 'Research_Wall_Parameters.json').read_text(encoding='utf-8'))
+    s, c, f = d['steel'], d['concrete'], d['fsam']
+    sk = ('fyp', 'fyn', 'E0', 'bp', 'bn', 'R0', 'cR1', 'cR2', 'a1', 'a2', 'a3', 'a4')
+    ck = ('fpcc', 'epcc', 'Ec', 'rc', 'xcrn', 'ft', 'et', 'rt', 'xcrp')
+    ops.uniaxialMaterial('SteelMPF', 961001, *[
+        s[key] * (1000 if key in ('fyp', 'fyn', 'E0') else 1) for key in sk
+    ])
+    ops.uniaxialMaterial('ConcreteCM', 961002, *[
+        c[key] * (1000 if key in ('fpcc', 'Ec', 'ft') else 1) for key in ck
+    ])
+    for name, tag in d['fsam_tags'].items():
+        rho = d['assumed_rho'][name]
+        ops.nDMaterial('FSAM', tag, 0., 961001, 961001, 961002, rho, rho, f['nu'], f['alpha'])
+'''
     (destination/'Research_Wall_Materials.py').write_text(material_source,encoding='utf-8')
     cfg['nonlinear_materials_file']='Research_Wall_Materials.py'; cfg['nonlinear_wall_fsam_tags']=tags
     cfg['nonlinear_parameters_reviewed']=False

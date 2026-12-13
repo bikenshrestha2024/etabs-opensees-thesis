@@ -161,9 +161,9 @@ class PairScalingTests(unittest.TestCase):
         for destination in targets:
             with self.subTest(destination=destination):
                 before=(x.read_bytes(),y.read_bytes())
-                with patch("components.response_spectrum.site_spectrum_and_scaling.filedialog.asksaveasfilename",
+                with patch("tkinter.filedialog.asksaveasfilename",
                            return_value=str(destination)), patch(
-                     "components.response_spectrum.site_spectrum_and_scaling.messagebox.showerror") as error, patch(
+                     "tkinter.messagebox.showerror") as error, patch(
                      "OpenSees_Timing_V130.StageTimer"):
                     SpectrumScalingGUI._save(app)
                 self.assertEqual((x.read_bytes(),y.read_bytes()),before)
@@ -180,7 +180,7 @@ class PairScalingTests(unittest.TestCase):
         app=Mock()
         app.xfile.get.return_value=str(x)
         app.yfile.get.return_value=str(y)
-        with patch("components.response_spectrum.site_spectrum_and_scaling.filedialog.asksaveasfilename",
+        with patch("tkinter.filedialog.asksaveasfilename",
                    return_value=str(destination)), patch("OpenSees_Timing_V130.StageTimer"):
             SpectrumScalingGUI._save(app)
         self.assertEqual((x.read_bytes(),y.read_bytes()),before)

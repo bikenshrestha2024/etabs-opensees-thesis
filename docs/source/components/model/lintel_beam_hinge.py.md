@@ -1,0 +1,36 @@
+# lintel_beam_hinge.py — Optional beam-plus-shear-hinge lintel (default OFF)
+
+**Python source:** [components/model/lintel_beam_hinge.py](../../../../components/model/lintel_beam_hinge.py)
+**Current Git blob SHA:** 0f50201b3451d37c0a03959bf5539b9ddca5b3f3
+**Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
+
+## What this file currently implements
+`OPENSEES_LINTEL_BEAM_HINGE=TBI|NAISH` (read inside `assembly.py`, elastic and nonlinear modes) replaces each 2-panel lintel wall object listed in `engineering/model_candidates/lintel_wall_objects.json` by two `ElasticTimoshenkoBeam` halves on the mid-height axis, a mid-span `zeroLength` shear hinge and six stiff `elasticBeamColumn` rigid links. The elastic stage uses a stiff mid-span spring. The nonlinear stage uses a `Hysteretic` envelope from `components/sections/lintel_diagonal_design.hinge_for_demand`: Vn = Vu/0.87 with Vu from `lintel_shear_demand_etabs_storey13_case.json` or the [checked modal result](lintel_demand_opensees.py.md), Naish 2013 Table 5 post-yield and TBI (or Naish) stiffness. Default (variable unset): the 200 `E_SFI_MVLEM_3D` panels are unchanged. It is mutually exclusive with `OPENSEES_LINTEL_ELASTIC_FACTOR`.
+
+## GUI
+The nonlinear time-history GUI has a "Lintel model" dropdown (shell panels default, coupling beam with TBI or Naish stiffness) and a preview button that reports how many lintels convert and the Vu range, building nothing. The choice is stored as `lintel_model` in the run config and the runner sets `OPENSEES_LINTEL_BEAM_HINGE` before the model script runs.
+
+## Wiring choices
+- Rigid links are elastic beams, not `rigidLink` MP constraints, because floor-level nodes may already be diaphragm slaves. Their tags (9,500,000+) are excluded from Rayleigh damping in `damping_regions.classify_elements`; the hinge is a `ZeroLength` and already excluded.
+- The six original lintel nodes keep their mass and gravity: the mid-top node is tied to one side of the hinge and the mid-bottom node to the other, so these loads enter opposite halves. Read element tags from the current build report and element map.
+- `element_map['AREA:<id>']` points at the nine new elements; `element_labels` carry categories LINTEL_BEAM, LINTEL_SHEAR_HINGE and LINTEL_RIGID_LINK.
+
+## Explicit assumptions and known deficiencies
+- The spandrel-to-bay map S1..S4 -> W21, W22, W37, W42 is USER-CONFIRMED (override with `OPENSEES_LINTEL_SPANDREL_BAY_MAP`). Keep all four values separate even when their rounded displays coincide. Overrides are explicitly labelled.
+- fy 500 MPa (user-confirmed Fe500) and diagonal angle 33 degrees (assumed) are overridable with `OPENSEES_LINTEL_FY_MPA` and `OPENSEES_LINTEL_ALPHA_DEG`.
+- The mid-span bending is continuous (only shear yields), Table 5 is used at ln/h 1.33 within its stated row, piers stay E_SFI. Elastic modal evidence does not validate nonlinear convergence.
+- Candidate only: not an ETABS equivalence claim, not engineering acceptance; no readiness flag is changed.
+
+## NBC 105:2025 Annex A §5.5 review
+
+The ETABS envelope must match the selected model's outrigger and cap truss storeys and storey count. The historical Storey 13 declaration has no verified native model digest and cannot size the Storey 23 saved model. A supplied model digest must match. OpenSees demand needs matching model and configuration digests. The planner checks the shell pair's properties and compares any declared demand dimensions with the actual span, depth and thickness.
+
+Each nonlinear plan row and hinge label carries `nbc105_5_5`. The preview counts triggered, unknown and discrepant beams. Elastic assembly reads no demand. The review distinguishes the mixed ETABS envelope from modal earthquake shear. It ignores legacy trigger flags and proposed bars. The latter cannot stand in for drawings. The [detailing equations](../sections/lintel_diagonal_design.py.md) use a separate factored shear for `asd_mm2`. The exploratory hinge uses `candidate_asd_mm2` derived from the selected demand. The demand file's concrete strength and the relation to the shell material and the hinge's cylinder strength require verification.
+
+A model-hashed demand JSON can supply `nbc105_5_5_evidence` keyed by lintel object ID. Each entry requires a nonempty `source` and may include `tau_ve_mpa`, `factored_vu_kN` and `diagonals`. If supplied, `diagonals` contains exactly two objects. Each accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. Use the shortest wall anchorage per group. Evidence affects the review only. Missing information and violations are listed independently and `code_accepted` remains false.
+
+The output distinguishes the 100 mm design spacing from the transverse spacing entered for each group. With two supplied bar sets it reports their controlling shear resistance and, if factored demand is supplied, its demand-to-resistance ratio. A hinge sized from Vu and an area proposed from the same Vu cannot verify installed strength.
+
+## Storey 13 comparison restriction
+
+The original ETABS force tables reproduce the published envelopes, including a duplicated earthquake combination. The archived data are for historical comparison only. See the [signed case check](../validation/etabs_wall_combinations.py.md) before regeneration.

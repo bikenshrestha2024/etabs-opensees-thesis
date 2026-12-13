@@ -13,6 +13,8 @@ The **BIS Standard Details catalog for IS 16700:2023 explicitly lists "First Ame
 
 BIS catalog: https://standards.bis.gov.in/website/standard-details (search for IS 16700:2023). Catalog discovery is confirmed; the amendment's affected clauses have **not** been determined.
 
+**2026-12-12 follow-up:** Item 5 on page 3 of the [official Gazette notice](https://egazette.gov.in/WriteReadData/2025/260405.pdf#page=3) records the amendment's establishment on 14 January 2025 and the 13 July 2025 withdrawal date for the unamended standard. The notice contains publication metadata. The official [2023 base text, printed p. 7, PDF p. 9](https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=9) remains the traceable source for the currently coded §7.2(d) and Table 5 values. Substantive reconciliation requires the published amendment text. Retain `AMENDMENT_TEXT_NOT_YET_RECONCILED` in acceptance records.
+
 ## Uploaded 2023 PDF evidence crosswalk — clause text independently consulted
 
 | Page in printed standard (PDF page) | Clause | Source-derived summary (not verbatim) | Model implication / check | Status |

@@ -60,9 +60,13 @@ from collections import deque
 from pathlib import Path
 
 if __package__:
-    from .build_remaining_literature_list import RECORDED_READING_EVIDENCE, recorded_reading_evidence
+    from .build_remaining_literature_list import (
+        RECORDED_READING_EVIDENCE, recorded_reading_evidence, resolved_catalogue_aliases,
+    )
 else:
-    from build_remaining_literature_list import RECORDED_READING_EVIDENCE, recorded_reading_evidence
+    from build_remaining_literature_list import (
+        RECORDED_READING_EVIDENCE, recorded_reading_evidence, resolved_catalogue_aliases,
+    )
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = "docs/00_RESEARCH_REFERENCES.md"
@@ -717,7 +721,10 @@ def inventory_coverage(root):
     expected = {s["source"] for s in report["sources"]}
     if set(catalogue) != expected:
         raise ValueError("Master inventory and citation coverage disagree")
-    evidence_by_source = {sid: recorded_reading_evidence(row) for sid, row in catalogue.items()}
+    aliases = resolved_catalogue_aliases(catalogue.values())
+    evidence_by_source = {
+        sid: recorded_reading_evidence(row) for sid, row in catalogue.items() if sid not in aliases
+    }
     unread = {sid for sid, evidence in evidence_by_source.items() if evidence not in RECORDED_READING_EVIDENCE}
     with pending.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
@@ -732,33 +739,42 @@ def inventory_coverage(root):
     for entry in report["sources"]:
         sid = entry["source"]
         row = catalogue[sid]
-        evidence = evidence_by_source[sid]
-        reading_counts[evidence] += 1
+        canonical_id = aliases.get(sid, sid)
+        evidence = evidence_by_source[canonical_id]
+        if sid == canonical_id:
+            reading_counts[evidence] += 1
         entry["inventory"] = {
             "category": row["Category"], "authors": row["Authors"],
             "publication": row["Journal_or_report"],
             "publication_date_or_status": row["Publication_date_or_status"],
-            "recorded_read_status": "NOT_READ_IN_FULL" if sid in unread else "RECORDED_READ_IN_FULL",
+            "recorded_read_status": "NOT_READ_IN_FULL" if canonical_id in unread else "RECORDED_READ_IN_FULL",
             "reading_evidence": evidence,
             "access_and_license_note_present": bool(row["PDF_access_and_license"].strip()),
             "pdf_inventory_note_present": bool(row["PDF_inventory"].strip()),
             "thesis_relevance": row["Thesis_relevance"], "record_location": MASTER,
         }
+        if sid in aliases:
+            entry["inventory"]["canonical_source_id"] = canonical_id
     report["scope"] = "CATALOGUE_READING_CITATION_AND_NUMERICAL_COVERAGE_ONLY"
-    report["recorded_full_text_count"] = len(expected) - len(unread)
+    report["recorded_full_text_count"] = len(evidence_by_source) - len(unread)
     report["pending_full_text_count"] = len(unread)
+    report["reading_aliases"] = aliases
     report["reading_evidence_counts"] = reading_counts
     report["pending_source_ids"] = sorted(unread)
     report["input_sha256"] = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in (index, pending, root / report["value_register"])}
     uploaded = root / "LITERATURE" / "UPLOADED_PDF_INVENTORY_20261203.csv"
     if uploaded.is_file():
-        report["uploaded_pdf_inventory"] = uploaded_pdf_coverage(uploaded, expected, unread)
+        pending_including_aliases = unread | {sid for sid, target in aliases.items() if target in unread}
+        report["uploaded_pdf_inventory"] = uploaded_pdf_coverage(
+            uploaded, expected, pending_including_aliases,
+        )
         report["input_sha256"][uploaded.relative_to(root).as_posix()] = hashlib.sha256(uploaded.read_bytes()).hexdigest()
     else:
         report["uploaded_pdf_inventory"] = {"scope": "DATED_FILE_REGISTER_UNAVAILABLE"}
     report["limitations"].extend([
         "Reading status is inherited from the catalogue classifier, not an independent re-read.",
+        "Resolved aliases inherit their canonical reading status and are excluded from reading totals.",
         "The index includes standards, software and metadata-only resources.",
         "No PDF identity, access permission, material adoption or native verification is inferred.",
         "PDF source notes are not copied to this derived JSON."
@@ -789,7 +805,7 @@ def publish_project_inventory(root, project):
             with (staged / csv_name).open("w", encoding="utf-8-sig", newline="") as stream:
                 writer = csv.writer(stream)
                 writer.writerow(("source_id", "recorded_read_status", "citation_status", "numerical_rows",
-                                 *status_columns, "project_acceptance", "reading_evidence"))
+                                 *status_columns, "project_acceptance", "reading_evidence", "canonical_source_id"))
                 for source in report["sources"]:
                     source_id = source["source"]
                     if source_id.lstrip().startswith(("=", "+", "-", "@")):
@@ -797,14 +813,17 @@ def publish_project_inventory(root, project):
                     writer.writerow((source_id, source["inventory"]["recorded_read_status"],
                                      source["citation_status"], source["numerical_rows"],
                                      *(source["numerical_status_counts"][status] for status in status_columns),
-                                     source["project_acceptance"], source["inventory"]["reading_evidence"]))
+                                     source["project_acceptance"], source["inventory"]["reading_evidence"],
+                                     source["inventory"].get("canonical_source_id", "")))
             reading_counts = report["reading_evidence_counts"]
             readme = ["# Literature inventory", "",
                       f"- Catalogue sources ({report['source_count']:,})",
+                      f"- Resolved aliases ({len(report['reading_aliases']):,})",
                       *(f"- {label} ({reading_counts[status]:,})"
                         for status, label in READING_EVIDENCE_LABELS.items()),
                       f"- Numerical evidence rows ({report['numerical_row_count']:,})", "",
                       f"Filter the [coverage table]({csv_name}) by source ID or `reading_evidence`. "
+                      "Only alias rows have a `canonical_source_id`. "
                       f"The [JSON inventory]({json_name}) includes source details and input hashes.",
                       "Reading status comes from the catalogue. Project engineering acceptance remains unverified.", ""]
             (staged / readme_name).write_text("\n".join(readme), encoding="utf-8")

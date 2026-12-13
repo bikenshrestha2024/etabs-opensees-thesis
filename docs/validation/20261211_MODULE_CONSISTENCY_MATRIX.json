@@ -1,0 +1,89 @@
+{
+ "rows": [
+  {
+   "item": "model SHA-256",
+   "a": "modal=e57279466f780998f61d5ba667a69a867e8077ac028f665a9148eb80cc86a36d",
+   "b": "MRSM=e57279466f780998f61d5ba667a69a867e8077ac028f665a9148eb80cc86a36d",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "support case",
+   "a": "modal=PHYSICAL_32",
+   "b": "MRSM=PHYSICAL_32",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "seismic mass policy",
+   "a": "modal=SOURCE_DISTRIBUTED",
+   "b": "MRSM=SOURCE_DISTRIBUTED",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "gravity profile",
+   "a": "modal=SEISMIC_SOURCE",
+   "b": "MRSM=SEISMIC_SOURCE",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "limit state",
+   "a": "modal=ULS",
+   "b": "MRSM=ULS",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "mass participation X %",
+   "a": "modal=91.72979116347209",
+   "b": "MRSM=91.72979116347209",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "reference ESM base shear kN",
+   "a": "ESM=29849.61878824551",
+   "b": "MRSM reference=29849.61878824551",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "MRSM scaled base shear = ESM",
+   "a": "MRSM scaled=29849.618788245505",
+   "b": "ESM=29849.61878824551",
+   "status": "CONSISTENT",
+   "note": "NBC 105 \u00a77.5 scaling"
+  },
+  {
+   "item": "ESM support case",
+   "a": "ESM=PHYSICAL_32",
+   "b": "MRSM=PHYSICAL_32",
+   "status": "CONSISTENT",
+   "note": ""
+  },
+  {
+   "item": "seismic weight vs full gravity",
+   "a": "ESM Table 5-1 weight=284691.56 kN",
+   "b": "gravity applied=286419.76 kN",
+   "status": "DIFFERENT_BY_DESIGN",
+   "note": "+1728.20 kN (+0.61 %): seismic weight (Table 5-1) is a different case from 1.0D+1.0L, plus fixed-node weight"
+  },
+  {
+   "item": "gravity equilibrium",
+   "a": "error=2.06e-09 %",
+   "b": "tolerance=0.5 %",
+   "status": "CONSISTENT",
+   "note": "total reaction balance only; not native ETABS acceptance"
+  },
+  {
+   "item": "period register",
+   "a": "{\"X\": {\"rayleigh\": 1.7031298875501197, \"empirical_amplified\": 1.9812808850260906, \"adopted\": 1.7031298875501197, \"modal_candidate\": 1.704897972984139}, \"Y\": {\"rayleigh\": 2.4009996958491655, \"empirical_amplified\": 1.921979776706312, \"adopted\": 1.921979776706312, \"modal_candidate\": 2.4011983218718176}, \"nonlinear_T1_s\": 2.0054955397129306, \"nonlinear_first_modes_s\": [2.0054955397129306, 1.4289010655201466, 0.9983750723151648]}",
+   "b": "stiffness basis modal: LEGACY_GROSS_SHELL",
+   "status": "DIFFERENT_BY_BASIS",
+   "note": "Linear modal (gross shell) and the nonlinear fibre model have different stiffness; compare only like with like."
+  }
+ ],
+ "flags": []
+}

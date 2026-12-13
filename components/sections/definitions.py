@@ -200,8 +200,8 @@ def _define_rc_materials(ops, q, unit_system):
                          q["steel_b"], q["steel_R0"], q["steel_cR1"], q["steel_cR2"])
 
 
-def _define_rc(ops, key, unit_system="kN-m"):
-    q = dict(RC_SECTION_CONFIG[key])
+def _define_rc(ops, key, unit_system="kN-m", *, material_parameters=None):
+    q = {**RC_SECTION_CONFIG[key], **(material_parameters or {})}
     ls, _ = _unit_scales(unit_system)
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls
@@ -423,6 +423,17 @@ WALL_REINFORCEMENT_LAYOUT = {
 }
 
 
+# FALLBACK WALL / BOUNDARY REINFORCEMENT (user instruction, 2026-12-11): where no project schedule exists, take 25 mm bars at
+# 200 mm centres in both directions, two curtains. Not a project drawing; boundary-zone lengths are NOT defined by it.
+WALL_FALLBACK_D25_S200_LAYOUT = {
+    "source": "User instruction in Claude session 2026-12-11 (fallback when no schedule is available)",
+    "vertical_bar_diameter_mm": 25.0, "horizontal_bar_diameter_mm": 25.0,
+    "vertical_spacing_mm": 200.0, "horizontal_spacing_mm": 200.0,
+    "curtains": 2, "clear_cover_each_face_mm": 25.0,
+    "cover_definition": "clear distance from concrete face to outermost bar surface",
+    "steel_grade": "not stated; takes the run's wall steel card", "steel_fy_MPa": None,
+}
+
 def wall_reinforcement_ratios(thickness_mm, layout=None):
     """Return gross-section web reinforcement ratios for a two-curtain wall.
 
@@ -490,18 +501,21 @@ def define_wall_reference_materials(ops, unit_system="kN-m", tags=None):
     def stress(value_ksi):
         return float(value_ksi) * k * stress_scale
 
+    # PEER 2015/12 prints the absolute Menegotto-Pinto form R = R0 - a1*xi/(a2+xi) with a1 = 18.5, a2 = 0.0015. OpenSees SteelMPF
+    # uses R = R0*(1 - cR1*xi/(cR2+xi)), so cR1 = a1/R0 = 0.925. Passing 18.5 as cR1 makes R negative and gave stresses far above
+    # fy after the first reversal (checked natively 2026-12-12). Same conversion as material_source_sets.peer_single_source().
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_x"]),
                          stress(steel["fy_web_x_ksi"]), stress(steel["fy_web_x_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_web_x"], steel["b_web_x"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_y_web"]),
                          stress(steel["fy_web_y_ksi"]), stress(steel["fy_web_y_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_web_y"], steel["b_web_y"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
     ops.uniaxialMaterial("SteelMPF", int(tags["steel_y_boundary"]),
                          stress(steel["fy_boundary_y_ksi"]), stress(steel["fy_boundary_y_ksi"]),
                          stress(steel["E0_ksi"]), steel["b_boundary_y"], steel["b_boundary_y"],
-                         steel["R0"], steel["a1"], steel["a2"])
+                         steel["R0"], steel["a1"] / steel["R0"], steel["a2"])
 
     for key, tag_key in (("concrete_unconfined", "concrete_web"),
                          ("concrete_confined", "concrete_boundary")):

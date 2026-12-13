@@ -4,6 +4,12 @@
 
 ## Folder layout and contents
 
+- [2026-12-13 FVD/FNA/NLTHA source intake](FVD/20261213_FVD_FNA_NLTHA_INTAKE.md) — 20 publications, six existing IDs and 14 new IDs; research-only applicability and verification gaps.
+
+- [Thesis reading register](THESIS_READING_REGISTER.csv) records findings, page and table references, thesis application and reading depth. [Module value verification](THESIS_VALUE_VERIFICATION.md) has worked calculations for the Storey 13 FVD, wall, steel and seismic-weight inputs.
+- [Direct-source value recheck](THESIS_VALUE_RECHECK.md) records the full-article checks and corrections, including the actual finite-stiffness Maxwell cycle energy.
+- [2026-12-12 coupling beam and short-wall intake](../docs/validation/20261212_COUPLING_BEAM_INTAKE.md) — ten supplied publications, eight existing IDs, two new entries (L187–L188), selected reference benchmarks and lintel applicability safeguards.
+
 - [2026-12-07 component literature integration](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) — material and device sourcing, reference setups and project evidence gaps.
 - [2026-12-07 supplied file inventory](../docs/validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) — file identities, duplicate editions and recorded reading coverage.
 
@@ -65,7 +71,7 @@ The curated master catalog includes **103 indexed records** (L001-L103) as of 20
 
 ## Actual repository-source citation audit
 
-- [Code citation occurrences](CODE_CITATION_OCCURRENCES.csv) — generated reference, category, source filename, **line number**, and matched curated ID where available
+- [Code citation occurrences](CODE_CITATION_OCCURRENCES.csv) — generated reference, category, source filename, **line number**, and matched curated ID where available. The inventory omits copy-level file details and private collaboration-session links.
 - [Uncatalogued DOIs](UNCATALOGUED_DOIS.csv) — source-discovered DOIs not yet matched to an individually verified master record; these require bibliographic review
 - [Scan coverage](CODE_CITATION_SCAN_SCOPE.json) — actual counts, scope and exclusions
 - [Offline scanner](tools/audit_source_citations.py) — run from Python 3.12 with no third-party dependencies
@@ -130,3 +136,7 @@ The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by
 ### Recorded reading evidence — 2026-12-05
 
 The pinned 105-entry index (including L105 NBC 105:2025) contains 25 prose full-text assertions, 20 inherited/structured reading markers, 55 entries pending without full-read evidence and five pending scope-only. These are catalog classifications, not independently established full-text reads. The generated 60-entry pending list retains exactly the existing IDs and order. The classifier excludes known immediate negation and table/equation locators; it is not a natural-language proof of reading. No model values or engineering gates are changed. See [classifier guide](../docs/source/tools/build_remaining_literature_list.py.md).
+
+Elsevier/ScienceDirect reading list (26 papers, priority, read status, code usage, DOI links): [ELSEVIER_READING_LIST.html](ELSEVIER_READING_LIST.html) (searchable), [CSV](ELSEVIER_READING_LIST.csv), built by `tools/build_elsevier_reading_list.py` ([guide](../docs/source/tools/build_elsevier_reading_list.py.md)); an Excel copy is made with `--xlsx`.
+
+Plain-text paper digests readable by any assistant or person (Claude, Codex, ChatGPT, Gemini, DeepSeek and others): [PAPER_DIGESTS](PAPER_DIGESTS/README.md), with a machine-readable [CSV](PAPER_DIGESTS/INDEX.csv) and [JSON](PAPER_DIGESTS/INDEX.json) index built by `tools/build_paper_digest_index.py` ([guide](../docs/source/tools/build_paper_digest_index.py.md)).

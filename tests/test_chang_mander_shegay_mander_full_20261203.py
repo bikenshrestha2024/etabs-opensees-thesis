@@ -340,6 +340,18 @@ class ChangManderFlexureShear(unittest.TestCase):
 
 
 class TsaiRegression(unittest.TestCase):
+    def test_limit_at_r_equal_one_matches_report_and_unloading_helper(self):
+        fc = 15.08
+        self.assertAlmostEqual(C.tsai_r(fc), 1.0)
+        eps_c, n = C.strain_at_peak(fc), C.tsai_n(fc)
+        for x in (.3, 1.0, 2.5):
+            expected = fc * n * x / (1.0 + x * (n - 1.0 + math.log(x)))
+            for r in (None, 1.0, 1.0 - 1e-10, 1.0 + 1e-10):
+                self.assertAlmostEqual(C.tsai_stress(x * eps_c, fc, r=r), expected, places=8)
+            self.assertAlmostEqual(fc * CR.tsai_y(x, n, 1.0), expected)
+        self.assertEqual(C.tsai_stress(0.0, fc, r=1.0), 0.0)
+        self.assertEqual(CR.tsai_z(0.0, n, 1.0), 1.0)
+
     def test_tsai_never_exceeds_peak_and_has_zero_slope_there(self):
         for fc in (20.0, 30.0, 50.0):
             e0 = C.strain_at_peak(fc)

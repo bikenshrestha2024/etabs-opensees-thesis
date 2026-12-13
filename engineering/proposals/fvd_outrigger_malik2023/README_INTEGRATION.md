@@ -21,3 +21,5 @@ Done: module in `components/sections/fvd_outrigger_integration.py`, test in `tes
 Not done: `CANONICAL_MODULES.csv` row, `verified_source_values` keys, full-suite run, any native run.
 Native next step: a linear alpha=1 run gives omega*u0; rerun the module with --damper-velocity-m-s, review, then use the proposed override and brace-role CSV with direct_existing_model.py --check-only before any Kobe run. (Exact CLI flags unverified.)
 Full suite: `python3 -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`
+
+Note 2026-12-10: `OpenSees_Brace_Role_Review_PROPOSED.csv` is a review sheet, not a `--brace-role-candidates` file. See RUN_PLAN_FVD_STOREY3_AND_CAP.md and `components/sections/fvd_run_setup.py`.

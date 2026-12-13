@@ -47,7 +47,7 @@ def _append_timing(folder, metadata, artifact_count):
         stream.write(line + "\n")
 
 
-def _write_metadata(folder, files, metadata):
+def _write_metadata(folder, files, metadata, *, hash_artifacts=False):
     root=_metadata_root(folder)
     root.mkdir(parents=True,exist_ok=True)
     records=root/"ARTIFACTS"
@@ -70,6 +70,9 @@ def _write_metadata(folder, files, metadata):
         if any(p.is_symlink() for p in (child,child.parent,records)):
             raise ValueError("Refusing linked processing metadata target")
         record=dict(metadata,artifact=relative.as_posix(),size_bytes=path.stat().st_size)
+        if hash_artifacts:
+            from components.shared.file_hashing import sha256_file
+            record["sha256"] = sha256_file(path)
         # The durable index below carries this same record; skip the sidecar fsync.
         atomic_json(child,record,durable=False)
         index[relative.as_posix()]=record
@@ -311,12 +314,13 @@ def write_operation_timing_report(folder):
     return report, len(rows)
 
 
-def timed_outputs(stage,argument):
+def timed_outputs(stage,argument,*,hash_artifacts=False):
     """Record stage duration and new or changed derived artifacts.
 
     Args:
         stage: Human-readable processing stage.
         argument: Wrapped function argument identifying the output folder.
+        hash_artifacts: Include the SHA-256 of each changed output in its sidecar.
 
     Returns:
         Decorator preserving the wrapped function's result and exception.
@@ -348,7 +352,7 @@ def timed_outputs(stage,argument):
                         after=_snapshot_derived_files(folder)
                         files=[p for p,signature in after.items()
                                if before.get(p)!=signature]
-                        _write_metadata(folder,files,metadata)
+                        _write_metadata(folder,files,metadata,hash_artifacts=hash_artifacts)
                     except Exception as exc:print(f'[TIMING METADATA ERROR] {stage}: {exc}',flush=True)
                 print(f'[TIMING] {stage} | {status} | elapsed={elapsed:.3f} s | start={started} | finish={metadata["finished_at"]}',flush=True)
         return wrapped

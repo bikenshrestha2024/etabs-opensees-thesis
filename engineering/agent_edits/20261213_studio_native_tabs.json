@@ -1,0 +1,20 @@
+{
+  "date_local": "2026-12-13",
+  "task": "Show same-assembly thesis runs and saved results inside both Studio ribbon workflows",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "039c299d888282647b1e48dc43879fad71465de3",
+  "owners": [
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_project.py",
+    "components/ui/opensees_studio_runs.py"
+  ],
+  "existing_code_review": "Reused the assembly-bound case tracker, native project writers, case manifests, and local artifact index. Added read-only views through each original Studio window's ribbon. The Studio solver and the thesis solver are unchanged.",
+  "verification": {
+    "source_versions": "ogunc v0.0.93 and sumonrh v1.0.34-alpha",
+    "native_smoke": "Each Studio displayed a saved fixture run, opened its CSV as a Qt table, picked up a new run without reopening and cleared case links after a model change.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

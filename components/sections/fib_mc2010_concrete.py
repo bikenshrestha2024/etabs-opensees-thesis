@@ -6,8 +6,8 @@ Sec. 7.4.3.4 (Eqs. 7.4-29, 7.4-31 to 7.4-36, 7.4-38, 7.4-39).
 [REF components/sections/verified_source_values.py (register keys fib2010.*)]
 [REF docs/source/components/sections/fib_mc2010_concrete.py.md]
 
-Comparison-only module: it states what the printed Model Code gives. It does not replace the grade the building model uses
-(``concrete_grade.grade_properties``). Source coefficients are read from the register; structural constants of the relations (the C50 and C100 class switches, the 1000 per-mille conversions, and the 6.0 and 2 of the confinement terms) are typed in the functions. The Table 7.2-1 relations reuse fib2010.fctm.class_limit (50 MPa) as their C50 switch. Strains are returned positive
+This module provides the printed Model Code equations. ``concrete_grade.grade_properties`` uses ``fctm`` for its wall tensile input.
+Source coefficients are read from the register. The Table 7.2-1 relations reuse fib2010.fctm.class_limit (50 MPa) as their C50 switch. Strains are returned positive
 (magnitudes; the Model Code prints them negative). Stresses in MPa, moduli in MPa.
 
 Limitations:
@@ -18,7 +18,7 @@ Limitations:
 - Sec. 7.2.3.1 and 7.4.3.4 are DESIGN/ASSESSMENT relations (characteristic or design strengths, fcc of the confined core); they are kept
   separate from the mean-value Sec. 5.1 relations. Table 7.2-1 prints its own eps_c1 row that differs from Table 5.1-8 at six grades
   (register key fib2010.discrepancy.t721_vs_t518_eps_c1_C50); this module uses Table 5.1-8 for eps_c1 everywhere.
-- Every function is REFERENCE_ONLY: nothing in the building model calls them.
+- Other equations remain available for reference and sensitivity comparisons.
 - Interpolation between grades is linear and is NOT in the Model Code; it is provided only to match ``concrete_grade.mc2010_eps_c1``.
 """
 from __future__ import annotations

@@ -86,6 +86,8 @@ class GravityComparisonProfileTests(unittest.TestCase):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         source=(root/'components/gravity/gui_and_reports.py').read_text(encoding='utf-8')
+        # The generated runner text moved to the tk-free runner_source module (shared with the direct OpenSees entry).
+        source+=(root/'components/gravity/runner_source.py').read_text(encoding='utf-8')
         ast.parse(source)
         self.assertIn('tk.StringVar(value="GRAVITY_1.0D_1.0L")',source)
         self.assertIn("'OPENSEES_GRAVITY_PROFILE':profile",source)

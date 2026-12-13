@@ -1,0 +1,5 @@
+# Edit record 2026-12-11: capacity screen, reviewed Loma Prieta / Gorkha configs
+Model: Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ
+Files: tools/fvd_brb_capacity_check.py, tests/test_fvd_brb_capacity_check.py, docs/validation/20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md (+ .json), docs/validation/20261211_CONSISTENCY_AUDIT.md rows 2 and 5, docs/00_NLTHA_WORKFLOW_HUB.md, engineering/run_configs/RunConfig_{LOMA_PRIETA,GORKHA}_0P5S_REVIEWED_PAIR_20261211.json.
+Decision recorded: the user stated in the session that Gorkha is corrected and the Loma Prieta one-sample difference is accepted as is. The configs use the repo's existing reviewed route (`loma_end_policy: append_zero_reviewed`, `gorkha_processing_reviewed: true`, reviewer = the user's handle with the session date). The strict gate is NOT loosened and no waveform file is edited. `plan` accepts both configs; runs not yet done.
+Not done: FVD temperature/fatigue values (no source in repo), BRB yield deformation. No engineering acceptance claimed.

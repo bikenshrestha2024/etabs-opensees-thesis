@@ -1,0 +1,26 @@
+{
+  "schema": "gravity-physical-stiffness-mass-separation-v1",
+  "status": "NATIVE_WEIGHT_OR_MASS_EVIDENCE_INCOMPLETE",
+  "mode": "READ_ONLY_GRAVITY_ACCOUNTING",
+  "physical_weight_source": "source material gamma times original geometric member volume",
+  "stiffness_policy": "independent elastic ULS/SLS section analysis modifiers",
+  "mass_policy": "independent NBC105 seismic mass factors, not a reduction of physical gravity",
+  "full_gravity_dead_weight_coefficient": 1.0,
+  "native_records_count": 0,
+  "native_extraction_complete": false,
+  "evidence_issues": [
+    "A fresh original ETABS API modifier export is required",
+    "metadata absent"
+  ],
+  "modifiers": [],
+  "patterns": [
+    {
+      "pattern": "Self Weight",
+      "self_weight_multiplier": 1.0
+    }
+  ],
+  "physical_self_weight_not_scaled_by_cracked_section": true,
+  "source_weight_modifier_verified": false,
+  "full_gravity_weight_allocation_unity": true,
+  "source_weight_conflict": false
+}

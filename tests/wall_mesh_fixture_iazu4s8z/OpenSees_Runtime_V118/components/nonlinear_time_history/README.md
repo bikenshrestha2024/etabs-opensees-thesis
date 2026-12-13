@@ -1,0 +1,60 @@
+# Nonlinear time-history analysis and M0–M6 investigations
+
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 35 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+
+## Responsibilities and interfaces
+
+**Inputs and authority:** Verified gravity state, nonlinear constitutive models, damping and native motion records.
+
+**Cross-module contracts:** NLTHA responses, convergence diagnostics, device and energy evidence.
+
+**Output ownership:** 07_NONLINEAR_TIME_HISTORY; first-step X-wall and full-duration acceptance remain open.
+
+All modules follow [the active integration and latest-source policy](../../docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) and [the uniform output structure](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md). Source EDB and workbook identity require actual SHA-256 verification; source file names, modification times and passing syntax tests never establish structural equivalence. Historical V134 module indexes are compatibility history, not an authoritative current file inventory.
+
+## Current Python source files
+
+- [batch_execution.py](batch_execution.py)
+- [building_exploratory.py](building_exploratory.py)
+- [component_response.py](component_response.py)
+- [direct_existing_model.py](direct_existing_model.py)
+- [damping_regions.py](damping_regions.py)
+- [device_recording.py](device_recording.py)
+- [energy_balance.py](energy_balance.py)
+- [failure_evidence.py](failure_evidence.py)
+- [first_step_transition.py](first_step_transition.py)
+- [full_record_gate.py](full_record_gate.py)
+- [headless_run_tab.py](headless_run_tab.py)
+- [ground_acceleration.py](ground_acceleration.py)
+- [literature_demo.py](literature_demo.py)
+- [literature_materials.py](literature_materials.py)
+- [lot_comparison.py](lot_comparison.py)
+- [material_draft.py](material_draft.py)
+- [material_source_sets.py](material_source_sets.py)
+- [source_purity.py](source_purity.py)
+- [nbc105_2025_audit.py](nbc105_2025_audit.py)
+- [nbc105_horizontal_input.py](nbc105_horizontal_input.py)
+- [one_storey_wall_probe.py](one_storey_wall_probe.py)
+- [paper_specimen_sources.py](paper_specimen_sources.py)
+- [research_building_materials.py](research_building_materials.py)
+- [runner_and_gui.py](runner_and_gui.py)
+- [seismomatch_audit.py](seismomatch_audit.py)
+- [soil_c_nltha_suite.py](soil_c_nltha_suite.py)
+- [soil_c_physics_preflight.py](soil_c_physics_preflight.py)
+- [soil_c_run_matrix.py](soil_c_run_matrix.py)
+- [source_model_handoff.py](source_model_handoff.py)
+- [steel02_carreno_reference.py](steel02_carreno_reference.py)
+- [thesis_quality.py](thesis_quality.py)
+- [variant_comparison.py](variant_comparison.py)
+- [wall_boundary_mapping.py](wall_boundary_mapping.py) — explicit source-bound wall macro-fiber regions (research only)
+- [wall_diagnostics.py](wall_diagnostics.py)
+- [wall_topology.py](wall_topology.py)
+
+> This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nonlinear_time_history/` where available.
+
+
+## Direct full-model NLTHA from saved OpenSees export
+
+The [numbered launcher 31](../../31_DIRECT_EXISTING_NLTHA.py) delegates to [tools/run_existing_nltha.py](../../tools/run_existing_nltha.py). The CLI selects an existing exported model and actual matched A/B records, routes XY/YX to [direct_existing_model.py](direct_existing_model.py) and the shared [building_exploratory.py](building_exploratory.py) solver, stages topology and writes literature-section provenance through [source_model_handoff.py](source_model_handoff.py). Apply the read-first engineering contract and verify project rebar, FSAM walls, P-Delta and M0–M6 completion independently. See the [full existing-model NLTHA workflow](../../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
+
+Review the [component outputs](../../docs/source/components/nonlinear_time_history/component_response.py.md) and [three-lot comparison](../../docs/source/components/nonlinear_time_history/lot_comparison.py.md) for completed conventional, FVD and BRB runs.

@@ -115,3 +115,54 @@ The archived preset is reapplied on top of the newer ordered `partition_panel` i
 The historical V156 preset now prepares each panel's ordered horizontal bounds, bottom/top elevations and exact source object once, during the existing geometry validation pass. All 225 pier searches retain the same plane grouping, overlap arithmetic, tolerance, source-object sorting, coverage checks and panel ordering. No source geometry, boundary width, material, support, load or mesh change. The archive regression compares all 225 declared source-object lists with the former coordinate-sorting loop before checking the existing area, counts, source hash and manifest reload gates.
 
 Executed an isolated CPython 3.13.5 Linux transcribed lookup benchmark on a deterministic synthetic 3,400-panel fixture (680 panels per plane; random story, horizontal extent and orientation, seed 1203). Seven alternating pairs, including projection preparation: median 44.113 to 19.267 ms, 2.29x speedup. All 225 source-object lists matched exactly. Pair sorts reduced from 153,000 to 3,400 in this fixture; actual archive timing and native building response are not measured. Existing historical archive SHA and all physical acceptance limits remain unchanged. Fresh CI required. Evidence: `engineering/agent_edits/2026-12-03/wall-pier-projections.json`.
+
+## Boundary lengths read from wall mesh node positions (2026-12-12)
+
+`node_derived_pier_layout` / `node_derived_manifest` / CLI `--from-node-positions --end-panels K` build the pier layout from the
+wall mesh itself. A pier is a contiguous run of wall panels in one vertical plane and one elevation band; the boundary length at each
+end is the summed width of the outermost K mesh panels, i.e. the distance between actual node coordinates. Only the panels bridging a gap in
+the band below (lintel or header) stay web-only. Aligned pier tops retain the strips from below. Nothing is typed in or taken from a code rule, so no reviewed manifest file is needed.
+
+Limits: a geometry idealization of the mesh, not reinforcement detailing or a design boundary zone. Status
+`NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY`, `project_verified=False`. K is explicit (default 1). The PEER boundary FSAM remains a
+specimen transfer. On the storey-3 model: 225 piers, 50 header runs web-only.
+
+## NBC 105:2025 conditional boundary scenario and model review
+
+[REF R10 NBC 105:2025 Annex A §§5.1–5.4 and 5.6–5.9, printed pp.76–80, reviewed 2026-12-13] See the [rule helpers and source hash](../nbc105/annex_a_rc_detailing.py.md). For §5.5 use the separate coupling-beam checks.
+
+The mesh routine used to exclude the whole horizontal band above a row of openings. It now retains the upper portions of the adjacent piers and excludes just the panels over the gaps. The automated route accepts ordered, axis-aligned rectangular quads with aligned opening jambs. Review unsupported geometry manually. Existing saved manifests remain unchanged. Regenerate explicitly if an old manifest omitted these strips.
+
+To generate a separate sensitivity manifest using **0.2 lw at each end of every solid pier**, run
+
+    python -m components.nonlinear_time_history.wall_boundary_mapping --model-data MODEL/OpenSees_Complete_Model_Data_V118.json --nbc-boundaries --output NBC_Conditional_Boundaries.json
+
+Use the existing boundary manifest input to opt in with the unchanged PEER single-source basis. This is a conditional research case. A gross-section linear-elastic analysis with gravity plus earthquake establishes the actual trigger and continuation. The short solid strips around openings need an engineer's determination of the applicable wall grouping. No 12 m wall line is shortened or divided in the source. No new restraints, shell edges or material cards are created.
+
+`review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_evidence=None, material_basis=None, material_overrides=None)` compares the loaded plan's intervals at every shell strip to this geometry in local i→j coordinates. It reports the count of unknown stress triggers separately from known triggers. Model steel refers only to the selected research FSAM cards. A model match cannot verify project reinforcement. The status remains `REVIEW_REQUIRED` or `DISCREPANCIES`, with `code_acceptance=False`. Unsupported source geometry without evidence produces an explicit review gap.
+
+Optional Python evidence is a dictionary carrying the exact `model_sha256`, a drawing/calculation `source`, the building-wide `coupled` boolean, and `piers` and `openings` dictionaries keyed by the IDs from an initial review. Unrecognized IDs or a mismatched hash are refused. Supply one consistent factored load case or documented governing envelope.
+
+- Pier fields follow the rule helpers. Use `fck_mpa`, `fy_mpa`, `vertical_ratio`, `horizontal_ratio`, `bar_diameter_mm`, `bar_spacing_mm`, `reinforcement_curtains`, `factored_shear_kn`, `horizontal_spacing_mm` and `effective_depth_mm` or a verified `rectangular=True`. Use `extreme_compression_mpa`, `boundary_below` and `boundary_vertical_ratio` for §5.3. The optional `joint` dictionary takes the construction-joint helper inputs plus `provided_vertical_mm2`.
+- The optional boolean fields `uniform_rebar_verified`, `foundation_verified`, `boundary_capacity_verified`, `boundary_confinement_verified`, `axial_flexure_verified`, `horizontal_anchorage_verified`, and `splicing_verified` record separate checks. These declarations cannot substitute for documented §4.3 confinement, §4.5 splice checks or §5.4 strain compatibility and section equilibrium.
+- Opening values use `rc_wall_opening_rebar_review` arguments. For unequal edge steel use the lesser area of each opposite pair. Confirm the critical horizontal planes through the opening independently. This inferred inventory does not replace the source opening manifest.
+
+The local rebuilt geometry check covered 225 pier-storeys with 100 openings. All 225 matched the regenerated conditional strips and all 200 header panels remained excluded. At 600 mm thickness, the 100 outer 2 m pier-storeys have lw/tw of 3.33, below 4 under this interpretation. Confirm the wall grouping before using that indication for design. No project stress envelope or reinforcement schedule was established by the geometry run.
+
+### Check source walls and coupling beams without changing the analysis
+
+    python -m components.nonlinear_time_history.wall_boundary_mapping --model-data MODEL/OpenSees_Complete_Model_Data_V118.json --nbc-review --output WallReview.json
+
+Use a fresh output filename. The geometry-only report identifies pier and opening IDs and the source objects for uniform headers. It gives clear span, thickness and depth for each modelled opening even with beam-hinge conversion disabled. Multi-object or irregular headers require manual review. This inspection has no loaded boundary scenario. Use direct NLTHA preflight with the chosen boundary manifest to measure the match against that scenario.
+
+For a second review include `--evidence WallEvidence.json` with the model SHA, source identification and optional pier and opening inputs described above. Provide a `coupling_beams` object keyed by the exported header object IDs. Supply `fck_mpa`, `fy_mpa`, `alpha_deg`, earthquake-only `tau_ve_mpa`, factored `factored_vu_kN` and a `diagonals` array of two groups. Each group accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. See the [§5.5 rule and page references](../sections/lintel_diagonal_design.py.md). The check retains missing engineering evidence even when the numerical screens are satisfied.
+
+### Connected sections and reinforcement
+
+The report groups solid strips that share the same vertical node line at both elevations. Horizontal headers are excluded. Coincident coordinates alone cannot join disconnected tags. This inventory identifies possible composite sections. Verify intermediate edge transfer, effective lengths, flange participation and pier labels before assigning the design section. No sum of return lengths is substituted for the design wall length.
+
+In the historical Storey 23 model, 225 strips yield 75 connected sections (three per storey). The 100 short 2 m returns have a separate isolated ratio of 3.33. At 600 mm thickness an isolated wall would need at least 2.4 m length. Thickening would reduce this ratio. Their isolated result stays in each strip's minima and the connected case requires review. A disconnected short wall retains the violation. There are separately 100 headers spanning 2 m. The conditional 0.2 lw research map still works strip by strip and verifies no stress trigger.
+
+For a coupling beam supply either earthquake-only stress in MPa or positive magnitude `earthquake_shear_kN`. The latter uses the actual header thickness and overall depth for gross shear stress. Factored shear for diagonal area stays separate. If a wider header is selected after analysis, re-export and reanalyse the changed stiffness, forces, mass and connections. The review never resizes a member or infers a required width from the diagonal trigger.
+
+In the 600 mm historical case the reference web layout has two curtains of D20 at 200 mm both ways. Its ratio is 0.5236% each way versus 0.7400% in the PEER web material. The report identifies that difference and keeps the historical bar layout separate from the active material. The optional PEER boundary model uses 5.87% longitudinal steel. Under Annex A §5.3(4), 0.8% through 6% is the permitted ratio interval. Above 4% the report adds a congestion advisory. Neither material card establishes installed bars. The Storey 13 demand files are separate from this geometry check.

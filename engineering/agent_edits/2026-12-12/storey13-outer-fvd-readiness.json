@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-12T07:28:11Z",
+  "editor": "Codex",
+  "model": "UNKNOWN",
+  "task": "Record the Storey 13 exterior FVD screen and export one worksheet per NLTHA readiness check",
+  "branch": "main",
+  "base_sha": "710c193c565ed1947c5413e0bb329a1a99dff447",
+  "edited_paths": [
+    "components/model/readiness_workbook.py",
+    "docs/source/components/model/readiness_workbook.py.md",
+    "tests/test_readiness_workbook_20261212.py",
+    "engineering/proposals/fvd_storey13_exterior_diagonals/README.md"
+  ],
+  "existing_code_search": "Read the existing readiness exporter, FVD lot setup, CO and BT sizing routines, and the prior nonlinear resize record before publication.",
+  "tests": "19 passed across readiness workbook, FVD nonlinear sizing, lot setup and periphery screening tests.",
+  "native_evidence": "The local Storey 13 case passed source and record preflight. A preloaded ULS elastic modal run and two isolated 40.94-second OpenSees link replays completed.",
+  "acceptance": {
+    "source_checked": "LOCAL_CASE_VERIFIED",
+    "numerically_converged": "BASELINE_MODES_AND_ISOLATED_LINKS_ONLY",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "publication_scope": "The raw ETABS export, private case workbook, and individual hash-bound element assignments remain local."
+}

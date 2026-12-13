@@ -91,7 +91,7 @@ def launch(parent, folder):
     table.column("#0", width=280, minwidth=180)
     table.column("status", width=220, minwidth=170)
     table.column("evidence", width=60, stretch=False, anchor="center")
-    table.column("review", width=75, stretch=False, anchor="center")
+    table.column("review", width=120, stretch=False, anchor="center")
     vert = ttk.Scrollbar(left, orient="vertical", command=table.yview)
     table.configure(yscrollcommand=vert.set)
     table.pack(side="left", fill="both", expand=True)
@@ -99,6 +99,8 @@ def launch(parent, folder):
     table.tag_configure("MISSING_EVIDENCE", foreground="#9c3030")
     table.tag_configure("EVIDENCE_FOUND_REVIEW_REQUIRED", foreground="#98601b")
     table.tag_configure("REVIEWED_SIGNOFF_CLAIM", foreground="#98601b")
+    table.tag_configure("SIGNOFF_CLAIM_WITHOUT_EVIDENCE", foreground="#b00020")
+    table.tag_configure("SIGNOFF_CLAIM_PLACEHOLDER_ENTRY", foreground="#b00020")
 
     detail = ScrolledText(right, wrap="word", width=55)
     detail.pack(fill="both", expand=True)
@@ -213,12 +215,16 @@ def launch(parent, folder):
                     for g in result["groups"]:
                         table.insert("", "end", iid=g["id"], text=g["title"],
                                      values=(g["status"], len(g["evidence"]),
-                                             "Yes*" if g["review_claim_present"] else "No"),
+                                             ("Yes (placeholder)" if g["status"] == "SIGNOFF_CLAIM_PLACEHOLDER_ENTRY"
+                                              else "Yes (no files)" if g["status"] == "SIGNOFF_CLAIM_WITHOUT_EVIDENCE"
+                                              else "Yes*" if g["review_claim_present"] else "No")),
                                      tags=(g["status"],))
                     counts = result["counts"]
                     overview.set(
                         "READINESS: " + result["readiness_level"] +
                         " | Reviewed claims: " + str(counts["REVIEWED_SIGNOFF_CLAIM"]) +
+                        " | Claims without files: " + str(counts["SIGNOFF_CLAIM_WITHOUT_EVIDENCE"]) +
+                        " | Placeholder claims: " + str(counts["SIGNOFF_CLAIM_PLACEHOLDER_ENTRY"]) +
                         " | Available for review: " + str(counts["EVIDENCE_FOUND_REVIEW_REQUIRED"]) +
                         " | No discovered files: " + str(sum(not group["evidence"]
                                                             for group in result["groups"])) +
@@ -263,6 +269,7 @@ def launch(parent, folder):
                         "Size: " + str(item["bytes"]) + " bytes"]
         if not g["evidence"]:
             display.append("No candidate evidence found in current export folders.")
+        if g.get("claim_problem"):display += ["", "CLAIM PROBLEM: " + g["claim_problem"]]
         display += ["", "NEXT: " + g["next_action"]]
         detail.configure(state="normal")
         detail.delete("1.0", "end")

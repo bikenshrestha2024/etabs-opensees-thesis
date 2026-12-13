@@ -13,13 +13,9 @@ from components.validation.gravity_etabs_offline import read_etabs_joint_reactio
 
 PROFILE = "1. DL + LL"
 MODE = "ETABS_NONZERO_REACTION_DIAGNOSTIC"
-# User-confirmed 32 OpenSees support tags for the present November 2026
-# 25-storey project ONLY. Do not silently substitute for other EDB exports.
-PROJECT_PRIMARY_32 = (
-    76,1,2,75,72,4,5,73,71,3,74,6,7,14,63,70,
-    35,42,25,26,51,52,23,24,53,54,8,64,13,69,36,41
-)
-assert len(PROJECT_PRIMARY_32)==len(set(PROJECT_PRIMARY_32))==32
+# The 32 user-confirmed support tags now live in the ETABS-free model contract (components/model/support_case_contract.py), so
+# the direct OpenSees path does not import this ETABS-table module. Re-exported here for existing importers.
+from components.model.support_case_contract import PROJECT_PRIMARY_32
 
 
 

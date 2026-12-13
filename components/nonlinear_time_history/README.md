@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 34 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 41 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -17,6 +17,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [batch_execution.py](batch_execution.py)
 - [building_exploratory.py](building_exploratory.py)
 - [component_response.py](component_response.py)
+- [damped_nltha_input_register.py](damped_nltha_input_register.py)
 - [direct_existing_model.py](direct_existing_model.py)
 - [damping_regions.py](damping_regions.py)
 - [device_recording.py](device_recording.py)
@@ -24,17 +25,22 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [failure_evidence.py](failure_evidence.py)
 - [first_step_transition.py](first_step_transition.py)
 - [full_record_gate.py](full_record_gate.py)
+- [headless_run_tab.py](headless_run_tab.py)
 - [ground_acceleration.py](ground_acceleration.py)
 - [literature_demo.py](literature_demo.py)
 - [literature_materials.py](literature_materials.py)
 - [lot_comparison.py](lot_comparison.py)
 - [material_draft.py](material_draft.py)
+- [wall_material_review.py](wall_material_review.py) reconciles saved draft and run material values against the printed source register.
 - [material_source_sets.py](material_source_sets.py)
 - [source_purity.py](source_purity.py)
 - [nbc105_2025_audit.py](nbc105_2025_audit.py)
 - [nbc105_horizontal_input.py](nbc105_horizontal_input.py)
 - [one_storey_wall_probe.py](one_storey_wall_probe.py)
+- [coupling_beam_probe.py](coupling_beam_probe.py)
+- [outrigger_rom.py](outrigger_rom.py)
 - [paper_specimen_sources.py](paper_specimen_sources.py)
+- [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
 - [research_building_materials.py](research_building_materials.py)
 - [runner_and_gui.py](runner_and_gui.py)
 - [seismomatch_audit.py](seismomatch_audit.py)
@@ -48,6 +54,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_boundary_mapping.py](wall_boundary_mapping.py) — explicit source-bound wall macro-fiber regions (research only)
 - [wall_diagnostics.py](wall_diagnostics.py)
 - [wall_topology.py](wall_topology.py)
+- [taylor_case.py](taylor_case.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nonlinear_time_history/` where available.
 

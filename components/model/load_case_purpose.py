@@ -68,6 +68,19 @@ def classify_load_pattern(pattern, *, explicit_category=None):
     return "UNCLASSIFIED"
 
 
+def fill_missing_seismic_pattern_factors(config, patterns):
+    """Complete recognized load-pattern factors while preserving explicit inputs.
+
+    [REF NBC 105:2025 §5.2, Table 5-1; §§8.1.1.2 and 9.3.1.2]
+    """
+    categories = config.get("seismic_load_categories", {})
+    for pattern in sorted(set(patterns)):
+        category = classify_load_pattern(pattern, explicit_category=categories.get(pattern))
+        if category in SEISMIC_FACTORS:
+            for mapping in ("gravity_factors", "mass_factors"):
+                config[mapping].setdefault(pattern, SEISMIC_FACTORS[category])
+
+
 def seismic_story_load_column(pattern, factor, *, explicit_category=None):
     """Map a source category to its unfactored ESM ledger column.
 

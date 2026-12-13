@@ -1,0 +1,36 @@
+{
+  "task": "Document ETABS P-Delta factors and validate signed dependent cases and explicit combination labels",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "utc": "2026-12-13T08:03:10+00:00",
+  "base_sha": "220060ed09cac694653dd6c4b0e20500af9667bd",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/validation/eq_pdelta_case_contract.py",
+    "components/validation/etabs_wall_combinations.py",
+    "docs/source/components/validation/eq_pdelta_case_contract.py.md",
+    "docs/source/components/validation/etabs_wall_combinations.py.md",
+    "engineering/agent_edits/20261213_signed_pdelta_factors.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_pier_demand_20261213.py",
+    "tests/verify_eq_pdelta_case_comparison.py"
+  ],
+  "existing_code_search": [
+    "Reviewed handoff, open PRs, governing code matrix, IS amendment tracker and existing native P-Delta case and wall combination checks. Reused the existing case labels in both validators."
+  ],
+  "tests": [
+    "17 new regression cases reproduced unsupported signed labels and dependent negative roles before the change.",
+    "Focused pytest for P-Delta, pier demand, lintel and reference tags. 86 passed, 5 subtests passed in 10.28s",
+    "Checked both original exports and in-memory reconstructions. Original conflicts held for review. Synthetic corrected combinations passed. No private exports committed.",
+    "Literature maps, verified values register and component guide coverage checked."
+  ],
+  "scientific_gates": [
+    "Confirm factor, direction and initial stiffness source in ETABS. Re-export after rerunning. Signed reconstructions are diagnostic only.",
+    "NBC 105:2025 \u00a73.6.1 parallel system and non-storage assumptions. Project IS 16700:2023 \u00a77.2(d) base factors pending amendment verification. No transient state transfer inferred.",
+    "Unchanged 32 physical supports, 44 mesh points, full 1D+1L gravity benchmark and separate NBC Table 5-1 seismic weight. No model edits or native solves."
+  ]
+}

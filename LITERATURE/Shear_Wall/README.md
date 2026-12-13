@@ -11,6 +11,7 @@
 | L014 | Axial tension-shear walls | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 | L015 | Asymmetric openings | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 | L016 | U/H wall multidirectional benchmark | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
+| L175 | Nonlinear response of an RC core-wall prototype with a friction-damped roof outrigger and controlled-rocking variants | [Study context and limits](../20261211_OUTRIGGER_SEISMIC_SYNTHESIS.md#building-response-and-force-redistribution) |
 
 ## Newly verified code-cited works (2026-11-12)
 

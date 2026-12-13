@@ -1,0 +1,34 @@
+{
+  "task": "Audit and repair ETABS combinations 6, 10, 12, 18 and 20 on an isolated EDB copy and gate optional reanalysis",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "utc": "2026-12-13T08:12:44+00:00",
+  "base_sha": "70dafa26d22f3080be41d02cb38d582b632f71fe",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "docs/source/components/validation/etabs_wall_combinations.py.md",
+    "docs/source/tools/correct_etabs_pdelta.py.md",
+    "engineering/agent_edits/20261213_etabs_pdelta_copy_repair.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_correct_etabs_pdelta.py",
+    "tools/correct_etabs_pdelta.py"
+  ],
+  "existing_code_search": [
+    "Reviewed open work, ETABS native extraction and gravity COM lifecycle, signed case validator, combination schedule and modal preset review. Reused the private session and factor helpers. Existing extractors remain read-only."
+  ],
+  "tests": [
+    "Initial test import failed before implementation. Additional negative tests reproduced missing unclassified combination checks and nonfinite spectrum JSON handling. All 27 new COM fixture tests now pass.",
+    "Focused pytest for ETABS gravity, P-Delta, pier demand, lintel and reference tags. 130 passed, 5 subtests passed in 13.34s",
+    "Python CLI help, literature maps, verified values register, documentation coverage and local guide links checked."
+  ],
+  "scientific_gates": [
+    "No installed native ETABS or project EDB in this Linux environment. Windows COM, solver completion and native case definitions remain unverified. Check incremental load exclusion, NBC source actions and approved spectrum factors independently.",
+    "NBC 105:2025 \u00a73.6.1 parallel non-storage project. IS 16700:2023 \u00a77.2(d) base initial factors pending amendment reconciliation. Static correction does not certify spectrum, dynamic state transfer or compliance.",
+    "Source EDB stays read-only. Unchanged 32 support and 44 mesh topology, full gravity 1D+1L and NBC Table 5-1 seismic mass distinction. No NLTHA or model data publication."
+  ]
+}

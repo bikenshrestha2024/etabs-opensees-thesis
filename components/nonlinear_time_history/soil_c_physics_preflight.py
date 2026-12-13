@@ -12,20 +12,23 @@ This pure Python module does not solve or approve any structural model.
 from __future__ import annotations
 
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.clause_05_dynamic_characteristics import (
+    RC_DUAL_SHEAR_WALL_ROW, table_5_2_system_factors)
 import math
 
 from components.nonlinear_time_history.nbc105_2025_audit import (
     nbc105_time_step_limit, scaling_period_range,
 )
 
+_DUAL_WALL_FACTORS = table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
 SOIL_C_INPUT_BASIS = {
     "soil": "C",
     "system": "RC_DUAL_RC_SHEAR_WALL",
     "Z": 0.35,
     "I": 1.0,
-    "R_mu": 3.5,
-    "omega_u": 1.4,
-    "omega_s": 1.2,
+    "R_mu": _DUAL_WALL_FACTORS["Rmu"],
+    "omega_u": _DUAL_WALL_FACTORS["Omega_u"],
+    "omega_s": _DUAL_WALL_FACTORS["Omega_s"],
     "target_plateau_g": 0.625,
     "matched_min_period_s": 0.05,
     "matched_max_period_s": 6.0,
@@ -85,6 +88,11 @@ def audit_soil_c_analysis_config(config):
     declared_target = config.get("target_spectrum_kind")
     if declared_target is not None and declared_target != "SOIL_C_ULS_C_OVER_OMEGA_U":
         raise ValueError("Soil C target must be the declared ULS C(T)/Omega_u curve")
+    design_evidence=config.get("nbc105_2025_design_evidence")
+    if isinstance(design_evidence,dict):
+        for key,basis_key in (("r_mu","R_mu"),("omega_u","omega_u"),("omega_s","omega_s")):
+            if key in design_evidence:
+                _close(design_evidence[key],SOIL_C_INPUT_BASIS[basis_key],key+" (NBC Table 5-2 row 19)")
     if config.get("input_record_class") not in (
         None, "MATCHED_SEISMOMATCH_SOIL_C"):
         raise ValueError("Soil C input record class must not be relabeled")

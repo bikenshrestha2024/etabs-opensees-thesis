@@ -17,6 +17,8 @@ Detailing is ASSUMED at the code minimum (hoop spacing min(Bc/4, 8 db, 100 mm), 
 ## Tests
 `tests/test_column_confinement_option.py`; inputs table: `docs/validation/20261202_COLUMN_CONFINEMENT_CASE_PAIR.md` (`tools/build_column_confinement_case_pair.py`).
 
+The rectangular template spaces each set of parallel hoop legs across the perpendicular clear core dimension. The 300 mm spacing comes from NBC Annex A §4.2.3(d), and the separate vertical pitch comes from §4.3(b). The per-axis steel areas follow Mander Eqs. (23)–(24). The rectangular regression includes the original and rotated orientations.
+
 ## 2026-12-02 — optional Concrete04 core law and the Concrete01 stiffness finding
 OpenSees `Concrete01` fixes its initial tangent at 2 f'c / eps_c0. For a Mander core (eps_cc = eps_co[1 + 5(r - 1)], r = f'cc / f'co) the core tangent is therefore only roughly 0.4 to 0.5 of the cover tangent, so a confined core is modelled softer than unconfined cover in the elastic range. The module reports this as `initial_tangent_ratio_concrete01`.
 

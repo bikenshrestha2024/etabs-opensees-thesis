@@ -21,8 +21,6 @@ def _runtime_repo_root():
     naming the facade. Their _component_source points to the real module.
     """
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 
 
 def _runner_source(model, output, nmodes, solver, period_inputs, mode_x, mode_y, limit_state='ULS', support_case='PHYSICAL_32', mass_policy='SOURCE_DISTRIBUTED'):
@@ -160,7 +158,11 @@ def _export_plot_and_excel(result, output, *, run_root=None):
             ("Cumulative UX (%)", result["cumulative_UX_percent"]), ("Cumulative UY (%)", result["cumulative_UY_percent"]),
             ("UX 90% reached", result["UX_90_percent_reached"]), ("UY 90% reached", result["UY_90_percent_reached"]),
             ("First mode reaching target", str(result["first_mode_reaching_target"])),
-            ("Modes >=33 Hz", str(result["modes_at_or_above_33_Hz"])),
+            ("Combination cutoff (Hz, exclusive)", result.get(
+                "modal_combination_cutoff_hz_exclusive",
+                result.get("minimum_modal_combination_frequency_hz"))),
+            ("Modes at or above cutoff", str(result["modes_at_or_above_33_Hz"])),
+            ("NBC reference", "§7.3 pp. 40–41 and §§7.4–7.5 p. 41"),
             ("Missing-mass correction", result["missing_mass_correction"]),
             ("Modal combination", result["modal_combination"]), ("Base-shear scaling", result["base_shear_scaling"]),
             ("Interpretation", "Eigen/modal-mass audit only; not a complete NBC response-spectrum analysis."),
@@ -453,6 +455,9 @@ class ModalAuditGUI:
     coverage; native ETABS/OpenSees equivalence and code acceptance stay NOT_VERIFIED.
     """
     def __init__(self, parent=None):
+        global tk, ttk, filedialog, messagebox
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
         self._owns_root = parent is None
         self.root = tk.Toplevel(parent) if parent is not None else tk.Tk()
         self.root.title("NBC 105:2025 — OpenSees Modal Audit")
@@ -605,16 +610,17 @@ class ModalAuditGUI:
     def _sync_project_system(self):
         try:
             from OpenSees_Project_Inputs_V123 import import_project_inputs
-            data=import_project_inputs(_runtime_repo_root(),Path(self.model.get()).parent)
-            system=str(data['values'].get('system_excel','')).strip()
-            if not system:return
-            text=system.lower()
-            if 'wall' in text:self.period_system.set('concrete shear-wall building')
-            elif 'concrete' in text or 'rc ' in text:self.period_system.set('concrete moment-resisting frame')
-            elif 'steel' in text and 'eccentr' in text:self.period_system.set('steel eccentrically braced frame')
-            elif 'steel' in text and 'moment' in text:self.period_system.set('steel moment-resisting frame')
-            else:self.period_system.set('other structural system')
-            self.project_system.set('Excel structural system: '+system+' | Corresponding period formula shown below; review applicability. ESM system factors remain separate.')
+            from components.nbc105.clause_05_dynamic_characteristics import (
+                RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE)
+            state='SLS' if self.limit_state.get()=='SLS' else 'ULS'
+            data=import_project_inputs(_runtime_repo_root(),Path(self.model.get()).parent,state,
+                                       structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
+            workbook_system=str(data['values'].get('system_excel','')).strip()
+            self.period_system.set('concrete shear-wall building')
+            note='Project: RC shear-wall dual system, '+RC_DUAL_SHEAR_WALL_SOURCE
+            if workbook_system:
+                note+=' | Workbook system label: '+workbook_system
+            self.project_system.set(note)
         except Exception as exc:
             self.project_system.set('Structural-system import unavailable: '+str(exc))
 

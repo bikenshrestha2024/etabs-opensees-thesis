@@ -43,3 +43,11 @@ def test_peer_steelmpf_cR1_is_the_printed_a1_over_R0_not_a_conflict():
     esfi = json.loads((root / "PEER_Web_ESFI_Patch.json").read_text(encoding="utf-8"))["wall_steel"]
     assert abs(mpf["cR1"] / mpf["R0"] - esfi["cR1"]) < 1e-12
     assert mpf["cR2"] == esfi["cR2"] and mpf["R0"] == esfi["R0"]
+def test_high_strength_wall_uses_fib_logarithmic_tensile_strength_branch():
+    import math
+    from components.sections.concrete_grade import grade_properties
+
+    result = grade_properties("M60", cylinder_factor=1.0)
+    expected = 2.12 * math.log(1 + 68.0 / 10)
+    assert abs(result["wall_concrete_updates"]["ft"] - expected) < 1e-10
+    assert abs(result["wall_concrete_updates"]["et"] - expected / result["Ec_mpa"]) < 1e-12

@@ -1,0 +1,23 @@
+{
+  "date_local": "2026-12-13",
+  "task": "Link numbered GUI analysis outputs and reviewed FVD devices to both Studio editions",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "9223ba7045221b385810e8ec6b39a1697074912e",
+  "branch": "fix/studio-run-results",
+  "owners": [
+    "components/inputs/output_contract.py",
+    "components/gravity/gui_and_reports.py",
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_runs.py",
+    "components/ui/opensees_studio_fvd.py",
+    "components/ui/opensees_studio_project.py"
+  ],
+  "existing_code_review": "Reused stage case manifests, solver status, ESM saved-response validation, generated-history provenance, and the frame-device catalog. Read the matching upstream result readers and kept the original thesis solver artifacts as the result authority.",
+  "verification": {
+    "focused_pytest": "185 passed, 8 skipped for symlink permissions, 215 subtests passed",
+    "case_review": "Both Studio project writers emitted 20 inactive reviewed Maxwell links for the selected assembly. The companion indexed all six stages in the test fixture and refused a foreign assembly and changed linked evidence.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

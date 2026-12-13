@@ -1,0 +1,16 @@
+name: PR coordination signal
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed, ready_for_review, converted_to_draft]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # The completion event tells the trusted workflow on main to read current PRs.
+      - name: Signal pull request activity
+        run: "true"

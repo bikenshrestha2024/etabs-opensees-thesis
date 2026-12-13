@@ -5,3 +5,5 @@ Attach this context manually when working on `bikenshrestha2024/etabs-opensees-t
 Find the active implementation before changing or adding code. Read the relevant source guide, decision and tests. Preserve original EDB and Excel provenance, and report only observed test and native run results. Identify the actual editor when recording changes. [Repository navigation](../../engineering/README_START_HERE.md) · [Core rules](../../engineering/rules/CORE_RULES.md) · [Shared handoff and output locations](../README.md)
 
 For literature-based nonlinear values and NLTHA, use the verified source values module, keep one source per component and record conflicting papers. [Literature and NLTHA rules](../../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md)
+
+Before editing or resuming work, follow the [shared handoff protocol](../../engineering/agent_edits/HANDOFF.md). When using a read-only session, verify the revision and return the review to the shared task for an authorized writer.

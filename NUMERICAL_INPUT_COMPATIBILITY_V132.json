@@ -26,5 +26,21 @@
   "5b8b07581666171f6eeba5b513c0c0c410dc47cc91fa456d8e30a079a4e0cb2f": {
     "release": 133,
     "scope": "Exact payload and stiffness case still required. V134 changes presentation, reporting, and a separate irregularity reference solve; existing model/eigen equations retained."
+  },
+  "b335398ac5a26e7ddd904994c618acdb4c2c2fc820e97fc80219788c932c501b": {
+    "release": 135,
+    "scope": "Compatible with elastic modal results saved before the 2026-12-11 default-off elastic lintel candidate (assembly.py, nonlinear mode only) and the 2026-12-12 SteelMPF cR1 fix (definitions.define_wall_reference_materials, nonlinear benchmark path only). Neither changes elastic eigen inputs; exact payload and stiffness case are still required."
+  },
+  "e9e4d4d7aae846f72dd4940eb01274c7b2ed6218e3493f816b908ff32535385d": {
+    "release": 135,
+    "scope": "Compatible with elastic modal results saved before the 2026-12-11 default-off elastic lintel candidate (assembly.py, nonlinear mode only) and the 2026-12-12 SteelMPF cR1 fix (definitions.define_wall_reference_materials, nonlinear benchmark path only). Neither changes elastic eigen inputs; exact payload and stiffness case are still required."
+  },
+  "24159c9f6bb55a4fad8670d8af47cd2f6a7339e9f150a0cce4086798adf095eb": {
+    "release": 135,
+    "scope": "Compatible with elastic modal results saved before the 2026-12-11 default-off elastic lintel candidate (assembly.py, nonlinear mode only) and the 2026-12-12 SteelMPF cR1 fix (definitions.define_wall_reference_materials, nonlinear benchmark path only). Neither changes elastic eigen inputs; exact payload and stiffness case are still required."
+  },
+  "7fc3df7975b120b13279e9ecafb4b6cd5b99585b3ec00816d1b70742c40d931e": {
+    "release": 135,
+    "scope": "Compatible with elastic modal results saved before the 2026-12-11 default-off elastic lintel candidate (assembly.py, nonlinear mode only) and the 2026-12-12 SteelMPF cR1 fix (definitions.define_wall_reference_materials, nonlinear benchmark path only). Neither changes elastic eigen inputs; exact payload and stiffness case are still required."
   }
 }

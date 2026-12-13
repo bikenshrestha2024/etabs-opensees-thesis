@@ -90,3 +90,56 @@ The positional `recover_saved_report(source, output_dir)` call retains the flat 
 The exploratory runner packages the final local frame actions, recorder index and case summary in the existing orientation directory. It verifies the native clock against the last accepted history sample and checks each twelve-component force vector for finite values. The CSV retains the native order of N, Vy, Vz, T, My and Mz for ends I and J. The case summary records availability for the requested frame tags, and its response-artifact digests include the CSV when present. The runner stages all three files before publishing them in that order. The run summary is written atomically after the orientation summaries and quality report. [Module 27 outputs](../../../programs/15_BUILDING_NONLINEAR_TRIAL.md#review-a-finished-trial)
 
 The accepted-step callback can stream [source-identified component histories](component_response.py.md) without changing the transient solver settings. The recorder uses the same committed time as the existing floor response. The direct runner enables representative capture and can capture all frame/wall tags by request.
+## Kobe convergence comparison
+
+Set `recovery_strategy` to `SMART_ANALYZE` for a fixed-criterion recovery trial. Keep `final_relaxed_tolerance` null. Use `convergence_tolerance: 1e-6` to match the saved Kobe XY trial. The existing stricter displacement setting is `1e-7`. Use fresh output directories and the same builder hash, motion pair, 0.005 s requested step, solver, damping and model settings. A trial ending at 2.605 s brackets the reported stall. Its status describes a shortened exploratory history.
+
+For a separate trial, add `diagnostic_energy_incr_tolerance: 0.0005` and retain the other settings, including the iteration limit. The runner records `active_convergence_test` and `active_convergence_tolerance` in `RunConfig.json` and the actual criterion in the summary and first-rejection report. The numerical value in this trial is interpreted in the active model system. OpenSees `EnergyIncr` checks an algebraic work increment, whose usually work-like units and magnitude depend on the integrator and constraints. `NormDispIncr` checks the solution-increment norm. They have no universal conversion or accuracy ordering. The suggested number also appears in Yadav and Shrestha's example input under a different model and unit basis. [OpenSees EnergyIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormEnergyIncr.html) · [OpenSees NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) · [Yadav and Shrestha example](https://github.com/nirajkyadav/Framework_for_Seismic_Assessment_of_RC_Buildings/blob/main/Final_Codes/NBC_105_2020/NBC_105_2020_parallel_runs.py#L1014-L1021)
+
+Compare elapsed solver time at the same accepted analysis time, failed attempts, bisections, peak drifts, base shears and absolute floor accelerations. Use the native response histories and record whether the accepted time reaches the planned endpoint. An energy-based trial requires a short requested duration before the record end. This trial provides no basis for production approvals.
+
+For a matched looser displacement-norm trial, keep the original 1e-6 base setting in the configuration and set diagnostic_norm_disp_incr_tolerance to 1e-5. The solver uses 1e-5 for each attempt and the run captures it as active_convergence_tolerance. This requires an explicit trial duration and excludes thesis intent, an EnergyIncr override, and a separate final fallback. Use common accepted time points and compare displacements, forces and accelerations. Faster acceptance alone is insufficient to adopt a new tolerance.
+
+In an isolated OpenSeesPy 3.8.0 bilinear oscillator, all profiles completed the same 160 increments of 0.005 s. The fixed-displacement profiles at `1e-6` and `1e-7` produced identical peak displacement and acceleration for the selected pulse. At `EnergyIncr 5e-4`, peak displacement changed from 0.026669 m to 0.026662 m, and the largest difference over the accepted history was 6.74 × 10⁻⁶ m. This isolated test verifies native command dispatch and comparative reporting. It does not establish building-level response equivalence.
+
+## Taylor scenarios and model review
+
+Recheck staged devices before building and check the live solver links after gravity. Save the conditional wall and header audit and per-orientation damper demand comparisons independently of the full-record verdict. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## Kobe XY W42 trial
+
+In a fresh copy of the exploratory full-wall replay configuration, select the same paired records, source model, gravity, support case and material assignment. Use a separate empty output directory per run. Merge the following keys for the half-step trial. Run `python tools/run_nltha_headless.py run Replay_Config.json` from the repository root.
+
+```json
+{
+  "diagnostic_w42": true,
+  "orientations": ["XY"],
+  "diagnostic_excitation": "XY",
+  "nonlinear_walls": true,
+  "component_history": "off",
+  "gravity_system": "UmfPack",
+  "transient_system": "UmfPack",
+  "dt_s": 0.005,
+  "duration_s": 2.605,
+  "transient_max_iterations": 40,
+  "max_subdivision_depth": 5,
+  "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+  "convergence_tolerance": 1e-6,
+  "final_relaxed_tolerance": null,
+  "diagnostic_refine_from_s": 2.50,
+  "diagnostic_refine_divisions": 2
+}
+```
+
+- Remove both refinement keys to replay the coarse control. Use 4 divisions for the quarter-step sensitivity. These options require a bounded research run.
+- For the looser comparison only, add `"diagnostic_norm_disp_incr_tolerance": 1e-5`. With refinement, this sets the **base** tolerance. [The stepper](runner_and_gui.py.md) tightens it on each reduced step, including cutbacks. Read the actual step and test from the history.
+- Review `W42_Elements.json`, `NLTHA_Resolved_Integration_Step.json`, `Building_Nonlinear_history.csv`, `W42_Kinematics.json` and the case summary. Storey acceleration is relative under [UniformExcitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html). The absolute recorder adds simultaneous applied ground acceleration. Cross-check both horizontal axes at each accepted time against the velocity and displacement identities. Mixed solver RHS norms are diagnostics only.
+- Compare common physical times. Include extrema from unmatched substeps separately. A retry calls for an independent replay from gravity with a smaller step before the first failed interval. Kinematic consistency alone cannot qualify a response.
+
+[W42 case assumptions and observations](coupling_beam_probe.py.md)
+
+### Replaying the first rejected interval
+
+Set `diagnostic_line_search_from_s` only with W42 and `LINE_SEARCH_ON_SUBDIVISION`. At the first nominal step starting at or after this time, the runner tries [NewtonLineSearch](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) first. Retries keep the same test. The stepper does not split the mesh of time points at this switch. The case diagnostics record the actual start in `w42_line_search_started_s`.
+
+For the fixed 5 ms Kobe control, remove both refinement keys and set this switch to 2.565 s. For the 1.25 ms control, retain 4 divisions from 2.50 s and switch at 2.590 s. These switch times come from the first rejected intervals in the original W42 tests. They are case-specific diagnostic settings. Run each replay in a fresh domain from gravity, with the full input prefix, never from a failed native state.

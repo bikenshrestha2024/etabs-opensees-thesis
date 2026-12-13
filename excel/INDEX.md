@@ -6,6 +6,7 @@ To verify local workbook bytes or check which Git LFS payloads are available, se
 
 | Workbook | Size (MiB) | SHA256 prefix | Kind |
 |---|---:|---|---|
+| [verification/damper_design/Taylor_FVD_Design.xlsx](<verification/damper_design/Taylor_FVD_Design.xlsx>) | 0.042 | `21caf4f58dcc` | PRELIMINARY_DESIGN |
 | [historical/Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx](<historical/Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx>) | 0.025 | `fe932f6959c2` | HISTORICAL_WORKBOOK |
 | [historical/New_Export_Viewer_Diagnostic/OpenSees_ID_and_Support_Audit.xlsx](<historical/New_Export_Viewer_Diagnostic/OpenSees_ID_and_Support_Audit.xlsx>) | 0.136 | `e9c909d1acad` | HISTORICAL_WORKBOOK |
 | [historical/Research_Components/results/Components_20261028_061102/BRB/Parameter_Study.xlsx](<historical/Research_Components/results/Components_20261028_061102/BRB/Parameter_Study.xlsx>) | 0.010 | `b2f842ac1925` | HISTORICAL_WORKBOOK |

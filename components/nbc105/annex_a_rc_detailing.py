@@ -1,6 +1,6 @@
 """NBC 105:2025 Annex A — strictly scoped RC shear-wall and column detailing helpers.
 
-[REF NBC105-2025 Annex A §§5.1,5.3,5.5, printed pp.76–79]
+[REF NBC105-2025 Annex A §§5.1–5.9, printed pp.76–80]
 These calculate only explicit, independently checkable geometric and material
 minima for the user's wall interpretation. They do not design the full wall,
 boundary zone, coupling beam, opening reinforcement, or verify demand/capacity.
@@ -16,7 +16,9 @@ import math
 __all__=[
     "rc_wall_detailing_minima","rc_wall_boundary_element_requirement",
     "coupling_beam_diagonal_required","rc_wall_opening_rebar_review",
-    "rc_column_confinement_requirement",
+    "rc_column_confinement_requirement","rc_wall_shear_design",
+    "rc_wall_construction_joint","rc_wall_boundary_length_mm",
+    "rc_wall_detailing_screen","boundary_steel_screen",
 ]
 
 def _positive(value,name):
@@ -39,6 +41,73 @@ def _nonnegative(value,name):
         raise ValueError(f"{name} must be finite nonnegative")
     return f
 
+WALL_WEB_MIN_RATIO = .0025
+BOUNDARY_VERTICAL_MIN_RATIO = .008
+BOUNDARY_VERTICAL_MAX_RATIO = .06
+BOUNDARY_PRACTICAL_UPPER_RATIO = .04
+
+
+def rc_wall_shear_design(*, thickness_mm, wall_length_mm, fck_mpa, fy_mpa,
+                         vertical_ratio, horizontal_spacing_mm, factored_shear_kn,
+                         rectangular=False, effective_depth_mm=None):
+    """Factored shear magnitude (kN) and total horizontal steel per spacing (mm²).
+
+    [REF NBC105-2025 Annex A Eqs. 5.2.1–5.2.4, printed p.77]
+    An effective depth is compulsory unless an explicitly rectangular section is
+    declared. The code uses percent vertical steel, inputs are fractional ratios.
+    """
+    t = _positive(thickness_mm, "thickness_mm")
+    length = _positive(wall_length_mm, "wall_length_mm")
+    fck = _positive(fck_mpa, "fck_mpa")
+    fy = _positive(fy_mpa, "fy_mpa")
+    pt = 100 * _positive(vertical_ratio, "vertical_ratio")
+    if pt >= 100 or type(rectangular) is not bool:
+        raise ValueError("Expected a fractional steel ratio and explicit rectangular flag")
+    spacing = _positive(horizontal_spacing_mm, "horizontal_spacing_mm")
+    force_n = 1000 * _nonnegative(factored_shear_kn, "factored_shear_kn")
+    if effective_depth_mm is None and rectangular:
+        effective_depth_mm = .8 * length
+    d = _positive(effective_depth_mm, "effective_depth_mm")
+    if d > length:
+        raise ValueError("Effective depth exceeds wall length")
+    tau = force_n / (t*d)
+    beta = max(.8*fck/(6.89*pt), 1.)
+    tc = .85*math.sqrt(.8*fck)*(math.sqrt(1+5*beta)-1)/(6*beta)
+    limit = .62*math.sqrt(fck)
+    minimum = WALL_WEB_MIN_RATIO*t*spacing
+    required = max(minimum, (force_n-tc*t*d)/(.87*fy*(d/spacing)))
+    # Printed §5.2(4) distinguishes > and < only. Flag exact equality.
+    return dict(effective_depth_mm=d, shear_stress_mpa=tau, beta=beta,
+                concrete_shear_strength_mpa=tc, maximum_shear_strength_mpa=limit,
+                redesign_required=tau > limit, at_maximum_review=tau == limit,
+                minimum_horizontal_mm2=minimum,
+                required_horizontal_mm2=required if tau < limit else None)
+
+
+def rc_wall_construction_joint(*, gross_area_mm2, shear_stress_mpa, axial_force_kn, fy_mpa):
+    """Horizontal construction joint only. Signed Pu in kN, compression positive.
+
+    [REF NBC105-2025 Annex A Eq. 5.7 printed p.80]
+    A nonpositive expression does not waive the requirement for crossing bars.
+    """
+    area = _positive(gross_area_mm2, "gross_area_mm2")
+    tau = _nonnegative(shear_stress_mpa, "shear_stress_mpa")
+    fy = _positive(fy_mpa, "fy_mpa")
+    if isinstance(axial_force_kn, bool):
+        raise ValueError("axial_force_kn must be finite")
+    pu = float(axial_force_kn)
+    if not math.isfinite(pu):
+        raise ValueError("axial_force_kn must be finite")
+    ratio = max(0., .92/fy*(tau-1000*pu/area))
+    return dict(minimum_vertical_ratio=ratio, minimum_vertical_mm2=ratio*area,
+                crossing_vertical_bars_required=True)
+
+
+def rc_wall_boundary_length_mm(wall_length_mm):
+    """Each physical end of a required zone. [REF NBC105-2025 Annex A §5.3(2)]"""
+    return .2 * _positive(wall_length_mm, "wall_length_mm")
+
+
 def rc_wall_detailing_minima(*,thickness_mm,wall_length_mm,coupled,
                              fck_mpa,shear_stress_mpa,horizontal_ratio,
                              vertical_ratio,bar_diameter_mm,bar_spacing_mm,
@@ -46,54 +115,101 @@ def rc_wall_detailing_minima(*,thickness_mm,wall_length_mm,coupled,
     """Annex A §5.1 pp.76–77: minimum special RC shear wall checks.
 
     [REF NBC105-2025 Annex A §5.1, printed p.76]
-    A fully coupled wall needs >=300 mm; otherwise special wall >=150 mm.
+    A building with coupled walls needs >=300 mm; otherwise special wall >=150 mm.
     l_w/t_w>=4; reinforcement ratio >=0.0025 each direction.
     Two curtains if t>=200 mm or tau_v>0.25sqrt(fck).
     Longitudinal bar diameter <=t/10; maximum spacing
     min(l_w/5,3t_w,450 mm).
     """
-    t=_positive(thickness_mm,"thickness_mm")
-    length=_positive(wall_length_mm,"wall_length_mm")
-    if type(coupled) is not bool:raise ValueError("coupled must be bool")
-    strength=_positive(fck_mpa,"fck_mpa")
-    tau=_nonnegative(shear_stress_mpa,"shear_stress_mpa")
-    rh=_nonnegative(horizontal_ratio,"horizontal_ratio")
-    rv=_nonnegative(vertical_ratio,"vertical_ratio")
-    db=_positive(bar_diameter_mm,"bar_diameter_mm")
-    spacing=_positive(bar_spacing_mm,"bar_spacing_mm")
-    if (isinstance(reinforcement_curtains,bool)
-        or not isinstance(reinforcement_curtains,int)
-        or reinforcement_curtains<1):
+    if any(x is None for x in (coupled, fck_mpa, shear_stress_mpa, horizontal_ratio,
+                                vertical_ratio, bar_diameter_mm, bar_spacing_mm, reinforcement_curtains)):
+        raise ValueError("Complete wall minima require all inputs")
+    return rc_wall_detailing_screen(thickness_mm=thickness_mm, wall_length_mm=wall_length_mm,
+        coupled=coupled, fck_mpa=fck_mpa, shear_stress_mpa=shear_stress_mpa,
+        horizontal_ratio=horizontal_ratio, vertical_ratio=vertical_ratio,
+        bar_diameter_mm=bar_diameter_mm, bar_spacing_mm=bar_spacing_mm,
+        reinforcement_curtains=reinforcement_curtains)
+
+
+def rc_wall_detailing_screen(*, thickness_mm, wall_length_mm, coupled=None,
+                             fck_mpa=None, shear_stress_mpa=None, horizontal_ratio=None,
+                             vertical_ratio=None, bar_diameter_mm=None, bar_spacing_mm=None,
+                             reinforcement_curtains=None):
+    """Partial §5.1 screen. No pass is possible with incomplete inputs.
+
+    [REF NBC105-2025 Annex A §5.1 printed p.76]
+    Coupled denotes a building with coupled walls. Use the maximum spacing
+    across directions and maximum longitudinal bar size in the wall part.
+    """
+    t = _positive(thickness_mm, "thickness_mm")
+    length = _positive(wall_length_mm, "wall_length_mm")
+    if coupled is not None and type(coupled) is not bool:
+        raise ValueError("coupled must be bool")
+    minimum = 300 if coupled else 150
+    max_dia = t/10.
+    max_spacing = min(length/5., 3.*t, 450.)
+    violations = []
+    missing = []
+    if coupled is None:
+        missing.append("coupled")
+    if t < minimum:
+        violations.append("THICKNESS_LT_COUPLED_MINIMUM" if coupled else "THICKNESS_LT_SPECIAL_MINIMUM")
+    if length/t < 4.:
+        violations.append("WALL_LENGTH_TO_THICKNESS_LT_4")
+    for name, ratio in (("horizontal", horizontal_ratio), ("vertical", vertical_ratio)):
+        if ratio is None:
+            missing.append(name+"_ratio")
+        elif _nonnegative(ratio, name+"_ratio") < WALL_WEB_MIN_RATIO:
+            violations.append(name.upper()+"_REBAR_RATIO_LT_0_0025")
+        elif float(ratio) >= 1:
+            raise ValueError("Expected fractional area ratios below 1")
+    for name, value, limit, violation in (
+        ("bar_diameter_mm", bar_diameter_mm, max_dia, "LONGITUDINAL_BAR_DIAMETER_TOO_LARGE"),
+        ("bar_spacing_mm", bar_spacing_mm, max_spacing, "BAR_SPACING_TOO_LARGE"),
+    ):
+        if value is None:
+            missing.append(name)
+        elif _positive(value, name) > limit:
+            violations.append(violation)
+    curtains_required = True if t >= 200 else None
+    tau = None if shear_stress_mpa is None else _nonnegative(shear_stress_mpa, "shear_stress_mpa")
+    strength = None if fck_mpa is None else _positive(fck_mpa, "fck_mpa")
+    if tau is not None and strength is not None:
+        curtains_required = t >= 200 or tau > .25 * math.sqrt(strength)
+    elif curtains_required is None:
+        missing.append("factored_shear_and_fck_for_curtains")
+    if reinforcement_curtains is None:
+        missing.append("reinforcement_curtains")
+    elif type(reinforcement_curtains) is not int or reinforcement_curtains < 1:
         raise ValueError("reinforcement_curtains must be a positive integer")
-    minimum=300 if coupled else 150
-    max_dia=t/10.
-    max_spacing=min(length/5.,3.*t,450.)
-    curtains_required=t>=200. or tau>0.25*math.sqrt(strength)
-    violations=[]
-    if t<minimum:violations.append("THICKNESS_LT_COUPLED_MINIMUM" if coupled
-                                  else "THICKNESS_LT_SPECIAL_MINIMUM")
-    if length/t<4.:violations.append("WALL_LENGTH_TO_THICKNESS_LT_4")
-    if rh<.0025:violations.append("HORIZONTAL_REBAR_RATIO_LT_0_0025")
-    if rv<.0025:violations.append("VERTICAL_REBAR_RATIO_LT_0_0025")
-    if db>max_dia:violations.append("LONGITUDINAL_BAR_DIAMETER_TOO_LARGE")
-    if spacing>max_spacing:violations.append("BAR_SPACING_TOO_LARGE")
-    if curtains_required and reinforcement_curtains<2:
+    elif curtains_required and reinforcement_curtains < 2:
         violations.append("TWO_REINFORCEMENT_CURTAINS_REQUIRED")
     return {
-        "geometry_and_rebar_minima_pass":not violations,
-        "violations":violations,
-        "min_thickness_mm":minimum,
+        "geometry_and_rebar_minima_pass":not violations and not missing,
+        "violations":violations, "missing_evidence":missing,
+        "min_thickness_mm":minimum if coupled is not None else None,
         "min_wall_length_over_thickness":4.,
-        "min_horizontal_ratio":.0025,
-        "min_vertical_ratio":.0025,
+        "min_horizontal_ratio":WALL_WEB_MIN_RATIO,
+        "min_vertical_ratio":WALL_WEB_MIN_RATIO,
         "max_bar_diameter_mm":max_dia,
         "max_bar_spacing_mm":max_spacing,
         "two_curtains_required":curtains_required,
         "scope":"ONLY_ANNEX_A_5_1_MINIMA_NOT_SHEAR_FLEXURE_OR_COUPLING_APPROVAL",
     }
 
+
+def boundary_steel_screen(longitudinal_ratio):
+    """[REF NBC105-2025 Annex A §5.3(4), p.78] 4% is a congestion advisory."""
+    ratio = None if longitudinal_ratio is None else _nonnegative(longitudinal_ratio, "longitudinal_ratio")
+    return dict(ratio_pass=None if ratio is None else BOUNDARY_VERTICAL_MIN_RATIO <= ratio <= BOUNDARY_VERTICAL_MAX_RATIO,
+                practical_ratio_exceeded=None if ratio is None else ratio > BOUNDARY_PRACTICAL_UPPER_RATIO,
+                practical_ratio_upper=BOUNDARY_PRACTICAL_UPPER_RATIO,
+                minimum_vertical_ratio=BOUNDARY_VERTICAL_MIN_RATIO, maximum_vertical_ratio=BOUNDARY_VERTICAL_MAX_RATIO)
+
+
 def rc_wall_boundary_element_requirement(*,fck_mpa,extreme_compression_mpa,
-                                          wall_length_mm,longitudinal_ratio):
+                                          wall_length_mm,longitudinal_ratio=None,
+                                          boundary_below=False):
     """Annex A §5.3 p.78: >0.2fck triggers boundaries, length 0.2lw each end.
 
     [REF NBC105-2025 Annex A §5.3, printed p.78]
@@ -103,13 +219,14 @@ def rc_wall_boundary_element_requirement(*,fck_mpa,extreme_compression_mpa,
     fck=_positive(fck_mpa,"fck_mpa")
     stress=_nonnegative(extreme_compression_mpa,"extreme_compression_mpa")
     length=_positive(wall_length_mm,"wall_length_mm")
-    ratio=_nonnegative(longitudinal_ratio,"longitudinal_ratio")
-    required=stress>.2*fck
+    if type(boundary_below) is not bool:
+        raise ValueError("boundary_below must be bool")
+    required=stress>.2*fck or (boundary_below and stress>=.15*fck)
     return {
         "boundary_required":required,
-        "boundary_length_each_end_mm":.2*length,
-        "ratio_pass":.008<=ratio<=.06,
-        "practical_ratio_upper":.04,
+        "boundary_length_each_end_mm":rc_wall_boundary_length_mm(length),
+        "may_discontinue":stress<.15*fck,
+        **boundary_steel_screen(longitudinal_ratio),
         "stress_trigger_mpa":.2*fck,
         "discontinuation_stress_below_mpa":.15*fck,
         "scope":"GROSS_SECTION_LINEAR_COMPRESSION_REQUIRED_NOT_FULL_BOUNDARY_CAPACITY",
@@ -159,9 +276,9 @@ def rc_wall_opening_rebar_review(*,interrupted_vertical_mm2,
     if any(type(v) is not bool for v in flags.values()):
         raise ValueError("opening installation and shear checks must be explicit booleans")
     missing=[]
-    if add_v<inter_v/2.:
+    if add_v<=0 or add_v<inter_v/2.:
         missing.append("VERTICAL_ADDITIONAL_BAR_AREA_EACH_SIDE_INSUFFICIENT")
-    if add_h<inter_h/2.:
+    if add_h<=0 or add_h<inter_h/2.:
         missing.append("HORIZONTAL_ADDITIONAL_BAR_AREA_EACH_SIDE_INSUFFICIENT")
     if not vertical_bars_full_storey:
         missing.append("VERTICAL_BARS_NOT_FULL_STOREY")

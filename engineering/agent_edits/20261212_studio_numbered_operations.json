@@ -1,0 +1,25 @@
+{
+  "date_local": "2026-12-12",
+  "task": "Integrate every numbered thesis workflow launcher with the Studio workbench",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "46fb0ba48c48ceacadc4ab6a62109f5284d31852",
+  "previous_studio_head": "8dd61a1b3fbba579db289122eacc7a9f1801bc2f",
+  "branch": "fix/portable-studio-workflow-excel",
+  "pull_request": 692,
+  "owners": [
+    "37_OPENSEES_STUDIO.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/studio_workflow.py",
+    "components/ui/opensees_studio_view.py",
+    "components/shared/workflow_registry.py",
+    "components/model/assembly.py"
+  ],
+  "existing_code_review": "Kept the canonical numbered registry, case-binding controls, validation owners and standalone commands. Extended the existing runtime copy step with the dependencies of Modules 35 and 36.",
+  "verification": {
+    "focused_pytest": "126 passed, 4 skipped, 56 subtests passed",
+    "command_help": "All 18 canonical CLI help paths returned usage",
+    "windows_runtime": "Verified the operations tab, case-bound command help and Module 02 navigation in the installed V118 runtime",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

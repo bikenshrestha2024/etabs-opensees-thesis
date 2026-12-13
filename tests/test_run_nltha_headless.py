@@ -3,8 +3,10 @@
 [REF NBC105-2025 notation list p. 7: g = 9.81 m/s^2]
 [REF components/model/load_case_purpose.py require_nbc_seismic_basis]
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import sys
 import tempfile
@@ -238,9 +240,6 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(result["completion_status_per_case"], [])
 
     def test_managed_cli_publishes_fresh_runs_with_auditable_status(self):
-        import contextlib
-        import io
-
         from components.nonlinear_time_history import building_exploratory
         from tools.audit_output_layout import audit_run_layout
 
@@ -309,6 +308,76 @@ class ManifestTests(unittest.TestCase):
         case = json.loads(case_path.read_bytes())
         self.assertEqual(case["solver_status"], "INCOMPLETE")
         self.assertIn("receipt write failed", case["message"])
+
+    def test_batch_isolates_native_exit_and_finishes_all_jobs(self):
+        self.out.mkdir()
+        # The batch starts real Python processes using the production CLI and
+        # managed output. The fake solver exercises a fatal process exit.
+        worker = self.config_path.with_name("fake_worker.py")
+        worker.write_text(f"""
+import os
+import sys
+import time
+from pathlib import Path
+sys.path.insert(0, {str(ROOT)!r})
+from components.nonlinear_time_history import building_exploratory
+from tools import run_nltha_headless
+
+def solve(config):
+    print(f"worker pid={{os.getpid()}}", flush=True)
+    ready = Path(config["parallel_worker_ready"])
+    if config.get("crash"):
+        deadline = time.monotonic() + 10
+        while not ready.exists():
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Second worker did not start in parallel")
+            time.sleep(0.02)
+        os._exit(17)
+    if config.get("signal_ready"):
+        ready.touch()
+    return {{"cases": [{{"orientation": direction,
+                       "completion_gate": {{"status": "TRUNCATED_DIAGNOSTIC"}}}}
+                       for direction in config["orientations"]]}}
+
+building_exploratory.run = solve
+raise SystemExit(run_nltha_headless.main())
+""", encoding="utf-8")
+        configs = []
+        ready = str(worker.with_suffix(".ready"))
+        options_per_job = ({"crash": True}, {"signal_ready": True}, {}, {"expected_model_sha256": "0" * 64})
+        for index, options in enumerate(options_per_job):
+            config = self.config_path.with_name(f"case_{index}.json")
+            config.write_text(json.dumps({**self.config, "orientations": ["XY"],
+                                          "parallel_worker_ready": ready, **options}), encoding="utf-8")
+            configs.append(config)
+        printed = io.StringIO()
+        args = ["batch", *map(str, configs), "--output-root", str(self.out), "--workers", "2",
+                "--seconds-per-step", "1"]
+        with patch.object(hl, "__file__", str(worker)), contextlib.redirect_stdout(printed):
+            self.assertEqual(hl.main(args), 1)
+        result = json.loads(printed.getvalue())
+        self.assertEqual(json.loads(Path(result["batch_receipt"]).read_bytes()), result)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["workers"], 2)
+        jobs = result["jobs"]
+        self.assertEqual([job["config_path"] for job in jobs], list(map(str, configs)))
+        self.assertEqual([job["exit_code"] for job in jobs], [17, 0, 0, 1])
+        self.assertEqual([job["solver_status"] for job in jobs], [
+            "FAILED", "EXPLORATORY_TRUNCATED_TRIAL_ONLY", "EXPLORATORY_TRUNCATED_TRIAL_ONLY", None,
+        ])
+        self.assertEqual(len({job["managed_run"] for job in jobs[:3]}), 3)
+        self.assertEqual(len({job["pid"] for job in jobs[:3]}), 3)
+        for job in jobs[:3]:
+            run = Path(job["managed_run"])
+            manifest = json.loads((run / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
+            self.assertEqual(manifest["solver_status"], job["solver_status"])
+            self.assertEqual(manifest["structural_acceptance"], "NOT_VERIFIED")
+            self.assertIn(f"worker pid={job['pid']}", Path(job["log_path"]).read_text(encoding="utf-8"))
+        self.assertIsNone(jobs[0]["run_receipt"])
+        self.assertTrue(Path(jobs[1]["run_receipt"]).is_file())
+        self.assertIsNone(jobs[-1]["managed_run"])
+        rejected_log = Path(jobs[-1]["log_path"]).read_text(encoding="utf-8")
+        self.assertIn("does not match expected_model_sha256", rejected_log)
 
 
 if __name__ == "__main__":

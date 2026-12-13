@@ -11,11 +11,13 @@ Classifies every brace of an exported `OpenSees_Element_Connectivity.json` and b
 |---|---|---:|---|---|---|
 | CO conventional outrigger | one end on a core-wall joint | 20 | elastic brace | `FVD_MAXWELL` | `BRB_STEEL02` |
 | BT belt truss | both ends on perimeter-column joints | 36 | elastic brace | elastic brace | elastic brace |
-| CT cap truss | every brace of the topmost braced storey (owner designation) | 56 | elastic brace | elastic brace | elastic brace |
+| CT cap truss | brace within the roof-storey band, reaching the roof | 56 | elastic brace | elastic brace | elastic brace |
 
 Checked against the saved V156 export (Storey 23/25 variant): 20 CO and 36 BT at the lower braced level, 56 CT at the roof. The
 repo's Storey 3/25 ETABS review reports the same 20/36/56 split by exact shared joints; apply the same rule to the Storey 3
 connectivity once its handoff files exist.
+
+For this 25-storey study the cap, when present, is at Storey 25. A conventional outrigger plus belt truss export can have an unbraced roof. Both the ETABS connectivity reader and the assembled-model reader identify that case with zero CT members.
 
 ## Placement basis and rulings
 - Devices replace only the CO diagonals (the outrigger-to-column load path). The belt and cap trusses stay elastic so they keep
@@ -57,3 +59,18 @@ write_lot_scenarios(lots, "lot_scenarios")   # copy one file to the run folder's
 periphery braces, leaving the cap truss CT elastic. `write_lot_scenarios` writes it as `lot4_fvd_periphery.json` when the key
 `FVD_PERIPHERY` is in the lots. It is a study variant beside lot 2 (L172 caution about fixed-below-damped outriggers). BT braces
 carry no K, Cd or alpha until screened; `readiness` reports them missing. [REF L172; L116; L158]
+
+## Outrigger storey follows the supplied ETABS file (2026-12-12)
+
+The owner chose the mid-height outrigger at storey 13 of the 25-storey building. No module fixes a storey number: roles, levels and
+heights come from the supplied `OpenSees_Element_Connectivity.json` / model data, so a different ETABS file (storey 3, 13, 23, or
+any other) needs no code change. `outrigger_level_summary(connectivity)` reports H, each braced level (storey, mean elevation, eta,
+CO/BT/CT counts) and the `placement_check` of every level that carries CO diagonals. The "Storey 3" and "Storey 23" wording elsewhere
+in this guide describes the saved V138 and V156 exports only, not a fixed assumption.
+
+The area-inventory upload of 2026-12-12 (`...NEPAL - 13 - BELT TRUSS, OUTRIGGER CAP TRUSS.EDB`, local only) gives CO 20 and BT 36 braces
+at storey 13 (mean z 47.5 m, eta 0.50 of H = 95 m) and the 56-brace cap truss at storey 25 (93.1 m). Its nodes equal the V156 export;
+only the 56 brace connectivities differ (storey 13 against 23). Malik 2023 ranges (damped 0.6 to 0.9, conventional 0.65 to 1.0) do not
+contain eta 0.50, so `placement_check` reports it outside them: the mid-height choice rests on the owner's decision and other studies, not
+on that range. Saved_Project_V156 stays immutable historical evidence and is not the storey-13 model; a fresh conversion of the storey-13 EDB
+is needed before any native run.

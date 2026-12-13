@@ -1,0 +1,6 @@
+# Coupling-beam shear hinge from literature, diagonal reinforcement (20261213)
+Model: Claude Sonnet 5.5 (session label)
+Branch: claude/ml-surrogate-nltha-20261213
+Files: components/sections/coupling_beam_hinge.py, components/nonlinear_time_history/coupling_beam_probe.py (run_hinge_pushover), docs for both, tests/test_coupling_beam_hinge_20261213.py, components/sections/README.md (56 modules).
+Evidence: Naish 2013 (L112) Table 5 and the effective-stiffness text read from the private PDF pages 1069-1074; TBI coupling-beam factors and IS 13920 Cl. 10.5.2 from the repository's verified-source register; Kolozvari and Wallace 2016, Kolozvari 2018, the PEER 2019 poster and Broberg's thesis read in part. 6 tests pass; probe pushover shows the hinge capping at Vn, falling to 0.3 Vn near the Table 5 b rotation, then flat.
+Limits: Vn is an input because the diagonal bar area and angle are not in the repository. Diagonal reinforcement is the user's statement, unverified. Table 5 low-aspect rows used for ln/h 1.33. Broberg's hinge values (composite steel beams) were not used. assembly.py and the 200 lintel panels are unchanged; nothing registered in verified_source_values; no readiness flag changed.

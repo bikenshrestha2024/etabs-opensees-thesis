@@ -1,0 +1,41 @@
+name: Open PR coordination
+
+on:
+  workflow_run:
+    workflows: [PR coordination signal]
+    types: [completed]
+  push:
+    branches: [main]
+  schedule:
+    # Refresh stacked PRs when their own target moves independently of main.
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: open-pr-coordination
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # This workflow publishes statuses. Execute only the script from trusted main.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: tools/audit_pr_coordination.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare open pull requests and publish advisory statuses
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/audit_pr_coordination.py

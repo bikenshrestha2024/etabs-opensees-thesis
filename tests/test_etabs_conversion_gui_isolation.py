@@ -171,6 +171,8 @@ class TestConversionGuiIsolation(unittest.TestCase):
             isolated.mkdir(parents=True)
             gui = Mock()
             gui._conversion_process = None
+            gui._expected_project_storeys.return_value = (None, None)
+            gui.edb.get.return_value = ""
 
             with patch.object(application.messagebox, 'showwarning') as warning:
                 gui.out.get.return_value = str(partial)
@@ -223,6 +225,8 @@ class TestConversionGuiIsolation(unittest.TestCase):
             gui._source_view_refresh_running = False
             gui._storey_gravity_excel_running = False
             gui._assembled_view_running = False
+            gui._expected_project_storeys.return_value = (None, None)
+            gui.edb.get.return_value = ""
             gui._model_review_folder.side_effect = lambda: application.App._model_review_folder(gui)
 
             with (

@@ -25,7 +25,7 @@ The window includes a notebook/tab search, horizontal and vertical scrollbars, a
 
 ## Reproducible output
 
-Explicit export writes **new** locally timestamped `NBC105_Settings_Reference_<UTC>.json` and `.xlsx` under `09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS`. The workbook uses the repository's common `style_workbook` formatting and separate tabs. It contains user-project source paths; **do not commit/upload** local evidence without removing sensitive details.
+Explicit export writes `NBC105_Settings_Reference.json` and `.xlsx` in separate format folders under `09_SOFTWARE_DIAGNOSTICS/ANALYSIS_SETTINGS/RUNS/<UTC>`. The Excel workbook includes an actual pattern ledger when the saved model and configuration match. The review ZIP includes a checksum manifest and any matching signed EL diagnostic snapshot. Both settings entry points use this viewer. See the [review export guide](../../../validation/GRAVITY_AND_SETTINGS_REVIEW_EXPORTS.md) for the data and reference contracts.
 
 V135 window now displays `Path(__file__)` and the actual new output directory. It resolves nested stage-folder selections to the active export root instead of creating another shadow results folder.
 

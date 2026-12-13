@@ -1,0 +1,11 @@
+{
+  "artifact": "OpenSees_Runtime_V118/components/shared/eigen_solver.py",
+  "elapsed_seconds": 0.1805187569999589,
+  "error": null,
+  "finished_at": "2026-12-12T07:44:49.745+05:45",
+  "size_bytes": 9784,
+  "stage": "Model assembly and export",
+  "started_at": "2026-12-12T07:44:49.564+05:45",
+  "status": "completed",
+  "time_scope": "Entire named processing stage, not individual file-write latency"
+}

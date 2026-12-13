@@ -2,11 +2,12 @@
 
 For a private inventory of the evidence currently on your machine, use the [thesis delivery workbook](../docs/source/tools/build_thesis_delivery_workbook.py.md). It links saved run statuses, record and literature registers, and local files.
 
-All 68 distributed Excel workbooks are organized here. [Browse every workbook](INDEX.md). No source workbook was
+All 69 distributed Excel workbooks are organized here. [Browse every workbook](INDEX.md). No source workbook was
 recalculated, redacted, recompressed or edited during publication.
 
 | Folder | Contents |
 |---|---|
+| [`verification/damper_design/`](verification/damper_design/README.md) | [Taylor FVD sizing, paired locations and NBC 105:2025 wall review](verification/damper_design/Taylor_FVD_Design.xlsx) |
 | `source/` | Original NBC calculator, ULS/SLS scaling workbooks, supplied assignment/full ETABS tables and supplied slab load-path workbook |
 | `verification/20261110_primary32/` | Newly generated gravity and ETABS reaction-comparison reports; numerical evidence, not structural acceptance |
 | `historical/` | Existing example, calibration, saved-runtime and research workbooks, preserving their previous relative folder hierarchy |

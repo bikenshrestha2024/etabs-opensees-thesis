@@ -935,7 +935,8 @@ def source_workbooks(root, export_dir,limit_state='ULS'):
     return [calculator,scaling_book]
 
 
-def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=False):
+def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=False,
+                          structural_system_row=None):
     """Read source-attributed ESM inputs and optionally audit wall geometry.
 
     Inputs: ETABS export JSONs + selected or auto-discovered spreadsheets.
@@ -949,6 +950,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
     and metadata match; ETABS eigenperiods remain references, not Rayleigh T.
     geometry_only skips workbook discovery and cached Rayleigh reads for
     independent model-aligned registration; never use it as a full input audit.
+    A declared Table 5-2 row supplies active factors; workbook values and
+    cell references remain in the output as historical source evidence.
     Side effects: none on the source ETABS files or Excel workbooks.
 
     [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
@@ -990,7 +993,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
         notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect the labelled Source EDB and X/Y Aw rows (legacy B4/B14/B15 or shifted layout) and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
     if not geometry_only and source_books[0] is None:
-        notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
+        notes.append('No NBC Calculator workbook selected: review soil, Z, I and any undeclared Table 5-2 factors.')
     # The calculator and scaling roles can refer to the same workbook.
     # Read it once, and never let an incidental scaling-book calculator
     # tab overwrite the independently selected calculator role.
@@ -1155,13 +1158,38 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 notes.append('Live wall Aw reconstruction unavailable; imported workbook Aw remains a review input: '+str(exc))
     if geometry_only:
         return dict(values=values,audit=audit,notes=notes)
-    read_verified_rayleigh(folder,state,values,audit,notes)
+    expected_factors=None
+    if structural_system_row is not None:
+        from components.nbc105.clause_05_dynamic_characteristics import table_5_2_system_factors
+        adopted=table_5_2_system_factors(structural_system_row)
+        source=f"NBC 105:2025 Table 5-2, row {structural_system_row}, printed p. 32"
+        expected_factors={}
+        for workbook_key,table_key,settings_key in (
+                ('rmu','Rmu','r_mu'),('omegau','Omega_u','omega_u'),('omegas','Omega_s','omega_s')):
+            value=adopted[table_key]
+            if workbook_key in values:
+                old=values[workbook_key]
+                values['workbook_'+workbook_key]=old
+                if not math.isclose(old,value,rel_tol=0,abs_tol=1e-10):
+                    notes.append(f"Workbook {workbook_key}={old:g} retained as source evidence. Adopted {value:g} from {source}.")
+            for record in audit:
+                if record['field']==workbook_key:
+                    record['field']='workbook_'+workbook_key
+            values[workbook_key]=expected_factors[settings_key]=value
+            audit.append(dict(field=workbook_key,value=value,source=source,
+                              sheet='Table 5-2',cell=table_key))
+        values['structural_system_rows']={'X':structural_system_row,'Y':structural_system_row}
+        values['structural_system_basis']=dict(adopted,source=source)
+        notes.append(f"Both axes use {adopted['system']} from {source}.")
+    read_verified_rayleigh(folder,state,values,audit,notes,
+                           expected_system_factors=expected_factors)
     notes.append('Regularity is not inferred from Excel or model symmetry. Confirm NBC §5.4 for the asymmetric building.')
     return dict(values=values,audit=audit,notes=notes)
 
 
 def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=None,
-                           expected_settings=None,support_case=None,mass_policy=None):
+                           expected_settings=None,support_case=None,mass_policy=None,
+                           expected_system_factors=None):
     """Import the paired directional result against independently selected source inputs.
 
     [REF docs/source/components/inputs/project_workbooks.py.md]
@@ -1194,6 +1222,11 @@ def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=No
     if ray.is_file() and data.is_file():
         from components.shared.file_hashing import sha256_file
         result=json.loads(ray.read_text(encoding='utf-8-sig'))
+        recorded_settings=result.get('empirical_esm_settings')
+        factor_match=(expected_system_factors is None or
+                      (isinstance(recorded_settings,dict) and
+                       all(recorded_settings.get(key)==value
+                           for key,value in expected_system_factors.items())))
         ledger=folder/'NBC105_ESM_Story_Weights_Assembled_V118.csv'
         config=folder/'OpenSees_Complete_Model_Config_V118.json'
         valid=(config.is_file()
@@ -1207,6 +1240,7 @@ def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=No
                and (selected_ledger is None or (selected_ledger.is_file()
                     and result.get('story_weights_sha256')==sha256_file(selected_ledger)))
                and (expected_settings is None or result.get('empirical_esm_settings')==expected_settings)
+               and factor_match
                and (support_case is None or result.get('support_case')==support_case)
                # Older V127 results did not record this field. Only the default
                # GUI policy is eligible to load legacy evidence.
@@ -1261,6 +1295,8 @@ def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=No
         if valid:
             return True
         else:
+            if not factor_match:
+                notes.append(f'Saved {state} Rayleigh seed factors differ from the adopted NBC Table 5-2 row. Rerun the preliminary analysis.')
             notes.append(f'Saved {state} Rayleigh results are stale, incomplete, or inconsistent with the current model, seismic weights, or wall Aw; rerun the preliminary analysis.')
             saved_g=result.get('gravity_acceleration_m_s2')
             from components.nbc105.constants import GRAVITY_M_S2,SUPERSEDED_GRAVITY_M_S2
@@ -1275,7 +1311,10 @@ def populate(gui, root, folder):
     state=getattr(gui,'ls',getattr(gui,'limit_state',getattr(gui,'state',None)))
     state=state.get() if state is not None else 'ULS'
     import_state='ULS' if str(state).strip().upper()=='BOTH' else state
-    data=import_project_inputs(root,folder,import_state);v=data['values']
+    from components.nbc105.clause_05_dynamic_characteristics import (
+        RC_DUAL_SHEAR_WALL_LABEL, RC_DUAL_SHEAR_WALL_ROW)
+    data=import_project_inputs(root,folder,import_state,
+                               structural_system_row=RC_DUAL_SHEAR_WALL_ROW);v=data['values']
     if str(state).strip().upper()=='BOTH':
         data['notes'].append('Both ULS and SLS selected; shared project/workbook inputs are sourced from the ULS case. State-specific Rayleigh results remain separate.')
     for key in ('soil','Z','I','awx','awy','rmu','omegau','omegas','period_factor','rayleigh_tx','rayleigh_ty'):
@@ -1284,8 +1323,7 @@ def populate(gui, root, folder):
     # The project's explicitly stated location, not a municipality inferred
     # from a filename or an unverified zoning lookup.
     if hasattr(gui,'location') and not gui.location.get():gui.location.set('Kirtipur')
-    if 'Dual' in str(v.get('system_excel','')) and 'Shear wall' in str(v.get('system_excel','')):
-        if hasattr(gui,'system'):gui.system.set('RC dual system with shear wall')
+    if hasattr(gui,'system'):gui.system.set(RC_DUAL_SHEAR_WALL_LABEL)
     for target,source in [('aw_x','awx'),('aw_y','awy'),('tr_x','rayleigh_tx'),('tr_y','rayleigh_ty')]:
         if hasattr(gui,target) and source in v:getattr(gui,target).set(str(v[source]))
     if hasattr(gui,'bdim'):

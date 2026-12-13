@@ -263,5 +263,20 @@ class EQTests(unittest.TestCase):
             self.assertEqual(result["status"],"BLOCKED_NOT_COMPARABLE")
             self.assertIn("STORY_ID_SET_MISMATCH",result["blockers"])
 
+    def test_negative_dependent_earthquake_requires_own_axis_sign_and_stiffness(self):
+        for axis in ("X", "Y"):
+            name = f"EQ{axis}- P Delta Initial"
+            case = dict(analysis_type="Linear Static", use_nonlinear_case_stiffness=True,
+                        initial_case_loads_included=False, stiffness_source_case=name,
+                        load_pattern_factors={"EQ"+axis: -1.0})
+            def issues(**overrides):
+                return check_etabs_case_contract(dict(case, **overrides), axis=axis,
+                                                 role="dependent_negative", initial_case=name)
+            self.assertEqual(issues(), [])
+            assert "DEPENDENT_EQ_UNIT_FACTOR_MISMATCH" in issues(load_pattern_factors={"EQ"+axis: 1.0})
+            assert "DEPENDENCY_CASE_MISMATCH" in issues(stiffness_source_case=name.replace("-", "+"))
+            assert "DEPENDENT_MUST_EXCLUDE_INITIAL_LOADS" in issues(initial_case_loads_included=True)
+
+
 if __name__=="__main__":
     unittest.main()

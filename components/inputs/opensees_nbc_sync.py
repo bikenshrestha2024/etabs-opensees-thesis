@@ -83,7 +83,9 @@ def _source_snapshot(export_dir,state):
             raise ValueError("Invalid recorded export EDB SHA256 in project context")
         if source_edb_hash and source_edb_hash != recorded_edb_hash:
             raise ValueError("Current source bytes differ from the recorded export EDB SHA256")
-    data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state)
+    from components.nbc105.clause_05_dynamic_characteristics import RC_DUAL_SHEAR_WALL_ROW
+    data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state,
+                               structural_system_row=RC_DUAL_SHEAR_WALL_ROW)
     v=data['values']
     profile=v.get('wall_aw_profile')
     diagnostic=None

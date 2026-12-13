@@ -26,3 +26,15 @@ Select an existing local export directory. Refresh clears stale status and obtai
 ## Background refresh
 
 Select an export or press Refresh available data to begin a read-only background scan. The displayed evidence is cleared immediately on selection change. Export displayed inventory becomes available after the current scan completes and saves that exact advisory snapshot; refresh before export if source files changed. No analysis or engineering approval is performed.
+
+**Export all to Excel** saves the same snapshot as an `.xlsx` in
+`01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS`. The workbook includes Evidence
+checks, Launcher index, Available values, and Obtain missing values. Available
+values use JSON pointers for nested fields. Join successive parts for long
+text. For entries marked `str (JSON escaped)`, decode the joined text as a
+JSON string to recover characters Excel cannot store in XML. The JSON
+inventory export remains available.
+
+**Studio workbench** opens Module 37 with the selected export. Its two Studio
+editions and all numbered operations use the same saved-case selection.
+[Module 37 and both Studio editions](OPENSEES_STUDIO.md)

@@ -1,0 +1,22 @@
+{
+  "date_local": "2026-12-12",
+  "task": "Support portable OpenSees Studio and export all Module 02 workflow tabs to Excel",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "46fb0ba48c48ceacadc4ab6a62109f5284d31852",
+  "branch": "fix/portable-studio-workflow-excel",
+  "owners": [
+    "OpenSees_Workflow_V144.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_module.py"
+  ],
+  "existing_code_review": "Extended the current snapshot writer, launcher registry and case-bound Studio workbench. Checked open work for matching Studio or Input Readiness scope.",
+  "verification": {
+    "focused_pytest": "81 passed, 4 skipped, 7 subtests passed",
+    "installed_studio_0_0_93_parser": "Loaded a generated local geometry project",
+    "excel_round_trip": "Exported and reopened the four workbook sheets on Windows",
+    "portable_viewport": "Studio startup observed. Interactive project rendering pending."
+  },
+  "native_engineering_acceptance": "NOT_VERIFIED"
+}

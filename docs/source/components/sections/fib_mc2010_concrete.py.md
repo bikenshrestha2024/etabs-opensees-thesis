@@ -2,8 +2,7 @@
 
 [REF L066] fib Model Code 2010 final text (Ernst & Sohn 2013). Sec. 5.1 read in full (book pp. 75-110); Secs. 7.2.3.1 (pp. 199-204) and
 7.4.3.3-7.4.3.4 (pp. 260-262) read; the rest of the volume not read (index PARTIAL). L101 (Bulletin 65, March 2012 final draft) prints the
-same Sec. 5.1 tables and equations that were compared. Comparison/reference only: the building model keeps `concrete_grade`; nothing calls
-these functions in production.
+same Sec. 5.1 tables and equations that were compared. `concrete_grade.grade_properties` uses the `fctm` function for the ConcreteCM wall tensile input. The other listed relations support reference and sensitivity studies.
 
 ## Contents
 Sec. 5.1 (mean values, sign convention: magnitudes returned)

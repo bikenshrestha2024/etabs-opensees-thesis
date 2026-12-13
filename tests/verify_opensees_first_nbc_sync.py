@@ -260,7 +260,8 @@ class SyncIntegrityTests(unittest.TestCase):
                 root = Path(tmp)
                 data = SyncTests().with_snapshot(root, True)
 
-                def mutate(*args):
+                def mutate(*args, **kwargs):
+                    self.assertEqual(kwargs["structural_system_row"], 19)
                     path = root / filename
                     path.write_bytes(path.read_bytes() + b"\n")
                     return data
@@ -278,7 +279,7 @@ class SyncIntegrityTests(unittest.TestCase):
             path=root/"OpenSees_Element_Connectivity.json"
             path.write_text("{}")
 
-            def mutate(*args):
+            def mutate(*args, **kwargs):
                 path.write_text('{"changed": true}')
                 return data
 
@@ -296,7 +297,7 @@ class SyncIntegrityTests(unittest.TestCase):
             edb=root/"ULTIMATE.EDB"
             edb.write_bytes(b"initial")
 
-            def mutate(*args):
+            def mutate(*args, **kwargs):
                 edb.write_bytes(b"changed")
                 return data
 

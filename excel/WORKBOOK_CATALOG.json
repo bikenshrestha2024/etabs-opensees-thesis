@@ -4,6 +4,14 @@
   "original_files_unchanged": true,
   "workbooks": [
     {
+      "path": "excel/verification/damper_design/Taylor_FVD_Design.xlsx",
+      "legacy_path": null,
+      "sha256": "21caf4f58dcce155772b1288a4fa7632d099710eabd221ff2dd18936b9b99bc0",
+      "bytes": 44041,
+      "kind": "PRELIMINARY_DESIGN",
+      "zip_container": true
+    },
+    {
       "path": "excel/historical/Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx",
       "legacy_path": "Calibration_Steel02/results/Native_Curve_Export/Material_Curve_V151.xlsx",
       "sha256": "fe932f6959c2d7dd1100dc4b551ac5b7965192b3739b32e7817a132ba42c415e",

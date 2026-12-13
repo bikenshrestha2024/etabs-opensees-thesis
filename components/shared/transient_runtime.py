@@ -21,6 +21,12 @@ def workload(motions,config):
     Limitations:
         Nonlinear substeps and iterations are additional; not a runtime guarantee.
     """
+    trial = config.get('trial_duration_s')
+    if trial in (None, ''):
+        trial = 0.0
+    trial = float(trial)
+    if not math.isfinite(trial) or trial < 0:
+        raise ValueError('Trial duration must be finite and nonnegative.')
     rows=[]
     for m in motions:
         single=m.get('mode')=='X_ONLY'
@@ -28,10 +34,18 @@ def workload(motions,config):
         axes=('x',) if single else ('x','y')
         bounds=dict(digitization=digit,T1_over_100=min(float(config['T1_'+a+'_s']) for a in axes)/100,Tn=min(float(config['Tn_'+a+'_s']) for a in axes),absolute_maximum=.01)
         if not all(math.isfinite(v) and v>0 for v in bounds.values()):raise ValueError('Time-step bounds must be positive and finite')
-        dt=min(bounds.values());duration=(len(m['x'])-1)*m['dt_x'] if single else max((len(m['x'])-1)*m['dt_x'],(len(m['y'])-1)*m['dt_y'])
+        dt=min(bounds.values())
+        full_duration=(len(m['x'])-1)*m['dt_x'] if single else max((len(m['x'])-1)*m['dt_x'],(len(m['y'])-1)*m['dt_y'])
+        duration = min(trial, full_duration) if trial else full_duration
         for orient in (('X_ONLY',) if single else ('XY','YX')):
-            rows.append(dict(case=m['pair_id']+'_'+orient,dt_s=dt,duration_s=duration,requested_steps=math.ceil(duration/dt),controlling_bounds=[k for k,v in bounds.items() if math.isclose(v,dt)],bounds_s=bounds))
-    return dict(cases=rows,total_cases=len(rows),total_requested_steps=sum(r['requested_steps'] for r in rows),note='One selected pair runs both XY and YX. Nonlinear substeps/iterations are additional; elapsed nonlinear time cannot be inferred from linear time alone.')
+            rows.append(dict(case=m['pair_id']+'_'+orient,dt_s=dt,duration_s=duration,
+                requested_steps=math.ceil(duration/dt), full_record_duration_s=full_duration,
+                full_record_steps=math.ceil(full_duration/dt),
+                is_truncated_trial=duration < full_duration - 1e-9,
+                controlling_bounds=[k for k,v in bounds.items() if math.isclose(v,dt)],bounds_s=bounds))
+    return dict(cases=rows,total_cases=len(rows),total_requested_steps=sum(r['requested_steps'] for r in rows),
+                total_full_record_steps=sum(r['full_record_steps'] for r in rows),
+                note='One selected pair runs both XY and YX. Nonlinear substeps/iterations are additional; elapsed nonlinear time cannot be inferred from linear time alone.')
 
 
 def save_workload(motions,config):

@@ -1,0 +1,628 @@
+{
+  "schema_version": 125,
+  "active": true,
+  "assignments": {
+    "FRAME:1370": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1371": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1372": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1373": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1378": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1379": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1380": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1381": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 485838.2081409651,
+        "Cd": 734888.6650584039,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1384": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1385": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1386": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1387": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1388": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1389": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1390": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1391": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1420": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1421": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1422": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1423": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": true,
+        "K": 474103.89697928284,
+        "Cd": 658870.2046643497,
+        "alpha": 1.0,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L116",
+              "setup": "Tan et al. 2014 optimal outrigger damper, linear exponent 1; K from the L158 series damper-brace rule (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 11, 12, 29 (Cd); L158 Eq. 12-15 (K); screening in fvd_screening_from_model",
+              "use": "Diagonal FVD replacing a conventional-outrigger (CO) brace at storey 3",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_by": "bikenshrestha2024 (user instruction in Claude session 2026-12-11)",
+          "review_note": "Signed for EXPLORATORY TEST-RUN use only, on the user's instruction to take the Tan 2014 literature screen as the test lot. Not an independent engineering review. Capacity screen: Cd needs 20-98 catalogue 750 kN devices per diagonal at 0.02-0.1 m/s; temperature and fatigue data missing.",
+          "reviewed_on": "2026-12-11"
+        }
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "REVIEWED_BY_NAMED_ENGINEER; linear alpha=1 literature screen; not calibrated; native confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    }
+  },
+  "lot": "FVD",
+  "note": "Signed off by a named reviewer; copy only into a COPY of the run folder (never the source export)."
+}

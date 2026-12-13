@@ -1,4 +1,4 @@
-"""Headless, guarded NLTHA workflow: preflight, rebuild, plan and run, with a run manifest.
+"""Guarded headless NLTHA workflow for single runs and parallel batches.
 
 [REF docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md] RunConfig keys;
 [REF components/model/load_case_purpose.py require_nbc_seismic_basis] mass gate;
@@ -24,6 +24,8 @@ Usage:
   python tools/run_nltha_headless.py plan RunConfig.json [--seconds-per-step S] [--gravity-seconds G]
   python tools/run_nltha_headless.py run  RunConfig.json [--output-root EXPORT_FOLDER]
       [--seconds-per-step S] [--max-hours H] [--allow-long]
+  python tools/run_nltha_headless.py batch CONFIG [CONFIG ...] --output-root EXPORT_FOLDER
+      [--workers N] [--seconds-per-step S] [--max-hours H] [--allow-long]
 """
 from __future__ import annotations
 
@@ -36,6 +38,7 @@ import subprocess
 import sys
 import time
 import types
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -45,6 +48,9 @@ sys.path.insert(0, str(ROOT))
 DATA_NAME = "OpenSees_Complete_Model_Data_V118.json"
 CONFIG_NAME = "OpenSees_Complete_Model_Config_V118.json"
 MANIFEST_NAME = "Run_Manifest.json"
+BATCH_MANIFEST_NAME = "Batch_Manifest.json"
+HEADLESS_CASE = "HEADLESS_NLTHA"
+BATCH_CASE = "HEADLESS_NLTHA_BATCH"
 EVIDENCE_PATH = ROOT / "docs" / "validation" / "20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json"
 POLICY_KEYS = ("etabs_beam_weight_policy", "joint_volume_weight_policy", "wall_base_restraint_policy",
                "etabs_clear_beam_weight_confirmed", "joint_volume_geometry_verified",
@@ -233,7 +239,7 @@ def _openseespy_version() -> str:
 
 
 def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS,
-        allow_long=False, output_root=None) -> dict:
+        allow_long=False, output_root=None, _batch_run_path=None) -> dict:
     """Run preflight and publish headless output under the selected owner.
 
     [REF docs/source/tools/run_nltha_headless.py.md]
@@ -261,10 +267,28 @@ def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS,
         owner = require_unlinked_export_path(output_root)
         if not owner.is_dir():
             raise NotADirectoryError(f"Select an existing export root: {owner}")
-        managed_run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", "HEADLESS_NLTHA",
+        if _batch_run_path is not None:
+            from components.inputs.output_layout import canonical_stage_folder, export_root_for
+
+            _batch_run_path = require_unlinked_export_path(_batch_run_path)
+            batch_root = (export_root_for(owner) / canonical_stage_folder("SOFTWARE_DIAGNOSTICS")
+                          / "RUNS" / "AS_CONFIGURED" / BATCH_CASE)
+            logs = _batch_run_path.parent
+            if (logs.name != "01_LOGS" or logs.parent.parent != batch_root or not logs.is_dir()
+                    or _batch_run_path.suffixes != [".run", ".json"]
+                    or not _batch_run_path.name.removesuffix(".run.json").isdigit()
+                    or _batch_run_path.exists()):
+                raise ValueError("Use a fresh worker handoff in the managed batch logs folder")
+        managed_run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", HEADLESS_CASE,
                                       state=config.get("limit_state", "ULS"), model_sha256=model_hash)
         out_dir = managed_run / "02_RESULTS"
         config["output_dir"] = str(out_dir)
+        if _batch_run_path is not None:
+            try:
+                atomic_json(_batch_run_path, {"managed_run": str(managed_run)})
+            except (OSError, ValueError) as exc:
+                record_case_status(managed_run, "FAILED", message=f"Worker handoff failed: {exc}")
+                raise
         record_case_status(managed_run, "RUNNING")
         print(f"Managed headless NLTHA run: {managed_run}", file=sys.stderr, flush=True)
     else:
@@ -322,6 +346,137 @@ def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS,
     return manifest
 
 
+def _record_batch_exit(job, handoff, runs_root, exit_code, *, interrupted=False):
+    from components.inputs.output_contract import inspect_case_manifest, record_case_status
+
+    job["exit_code"] = exit_code
+    job["status"] = "INTERRUPTED" if interrupted else "FAILED" if exit_code else "INCOMPLETE"
+    if exit_code:
+        job["error"] = f"Worker exited with code {exit_code}. See the job log."
+    if not handoff.is_file():
+        return
+    try:
+        run_dir = Path(json.loads(handoff.read_bytes())["managed_run"])
+        if run_dir.parent.name != HEADLESS_CASE or run_dir.parents[2] != runs_root:
+            raise ValueError(f"Unexpected managed run directory: {run_dir}")
+        inspected = inspect_case_manifest(run_dir, expected_stage="SOFTWARE_DIAGNOSTICS")
+        if not inspected["valid"]:
+            raise ValueError(", ".join(inspected["issues"]))
+        job["managed_run"] = str(run_dir)
+        solver_status = inspected["solver_status"]
+        if solver_status in {"CREATED", "RUNNING"}:
+            solver_status = job["status"]
+            record_case_status(run_dir, solver_status, message=job["error"])
+        job["solver_status"] = solver_status
+        receipt = run_dir / "02_RESULTS" / MANIFEST_NAME
+        if receipt.is_file():
+            job["run_receipt"] = str(receipt)
+            if exit_code == 0 and not interrupted and solver_status in {
+                "COMPLETED_SOLVER_ONLY", "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
+            }:
+                job["status"] = "PUBLISHED"
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        job["error"] = f"Could not reconcile managed run status: {exc}"
+
+
+def batch(config_paths, *, output_root, workers=1, seconds_per_step=None,
+          max_hours=DEFAULT_MAX_HOURS, allow_long=False) -> dict:
+    """Schedule each config in a fresh process and write an ordered batch receipt.
+
+    [REF docs/source/tools/run_nltha_headless.py.md]
+    Each child uses the ordinary run command and owns its OpenSees domain.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
+
+    if type(workers) is not int or workers < 1:
+        raise ValueError("workers must be a positive integer")
+    configs = [str(Path(path).expanduser().absolute()) for path in config_paths]
+    if not configs:
+        raise ValueError("Provide at least one run config")
+    owner = require_unlinked_export_path(output_root)
+    if not owner.is_dir():
+        raise NotADirectoryError(f"Select an existing export root: {owner}")
+    started = time.monotonic()
+    batch_dir = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", BATCH_CASE)
+    runs_root = batch_dir.parents[2]
+    receipt = batch_dir / "02_RESULTS" / BATCH_MANIFEST_NAME
+    print(f"Managed headless NLTHA batch: {receipt}", file=sys.stderr, flush=True)
+    jobs = [
+        {"config_path": path, "log_path": str(batch_dir / "01_LOGS" / f"{index:04d}.log"),
+         "status": "QUEUED", "pid": None, "exit_code": None, "managed_run": None,
+         "run_receipt": None, "solver_status": None, "error": None}
+        for index, path in enumerate(configs, start=1)
+    ]
+    result = {"batch_receipt": str(receipt), "workers": workers, "status": "RUNNING", "wall_seconds": None,
+              "jobs": jobs, "max_hours": max_hours, "allow_long": allow_long,
+              "seconds_per_step": seconds_per_step}
+    options = ["--output-root", str(owner), "--max-hours", str(max_hours)]
+    if seconds_per_step is not None:
+        options.extend(["--seconds-per-step", str(seconds_per_step)])
+    if allow_long:
+        options.append("--allow-long")
+    queue = deque(jobs)
+    active = {}
+    interrupted = False
+    atomic_json(receipt, result)
+    record_case_status(batch_dir, "RUNNING")
+    try:
+        while queue or active:
+            while queue and len(active) < workers:
+                job = queue.popleft()
+                log = Path(job["log_path"])
+                handoff = log.with_suffix(".run.json")
+                command = [sys.executable, "-u", str(Path(__file__).resolve()), "run", job["config_path"],
+                           *options, "--_batch-run-path", str(handoff)]
+                try:
+                    with log.open("xb") as stream:
+                        process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                                                   stdout=stream, stderr=subprocess.STDOUT)
+                        active[process] = job, handoff
+                    job.update(status="RUNNING", pid=process.pid)
+                except OSError as exc:
+                    job.update(status="FAILED", error=f"Could not start worker: {exc}")
+                atomic_json(receipt, result)
+            for process, (job, handoff) in list(active.items()):
+                exit_code = process.poll()
+                if exit_code is not None:
+                    _record_batch_exit(job, handoff, runs_root, exit_code)
+                    del active[process]
+                    atomic_json(receipt, result)
+            if active and (not queue or len(active) >= workers):
+                time.sleep(0.2)
+    except KeyboardInterrupt:
+        interrupted = True
+    finally:
+        for process in active:
+            process.terminate()
+        for process, (job, handoff) in active.items():
+            try:
+                exit_code = process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                exit_code = process.wait()
+            _record_batch_exit(job, handoff, runs_root, exit_code, interrupted=True)
+        for job in jobs:
+            if job["status"] == "QUEUED":
+                job["status"] = "NOT_STARTED"
+        result["wall_seconds"] = round(time.monotonic() - started, 1)
+        status = "INCOMPLETE"
+        if interrupted:
+            result["status"] = status = "INTERRUPTED"
+        elif all(job["status"] == "PUBLISHED" for job in jobs):
+            result["status"] = "COMPLETED"
+            status = "COMPLETED_SOLVER_ONLY"
+            if any(job["solver_status"] == "EXPLORATORY_TRUNCATED_TRIAL_ONLY" for job in jobs):
+                status = "EXPLORATORY_TRUNCATED_TRIAL_ONLY"
+        else:
+            result["status"] = "INCOMPLETE"
+        record_case_status(batch_dir, status)
+        atomic_json(receipt, result)
+    return result
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -330,16 +485,23 @@ def main(argv=None) -> int:
     p = sub.add_parser("rebuild")
     p.add_argument("source")
     p.add_argument("dest")
-    for name in ("plan", "run"):
+    for name in ("plan", "run", "batch"):
         p = sub.add_parser(name)
-        p.add_argument("config")
+        if name == "batch":
+            p.add_argument("configs", nargs="+", help="Independent run configurations")
+            p.add_argument("--workers", type=int, default=1, help="Maximum simultaneous solver processes")
+        else:
+            p.add_argument("config")
         p.add_argument("--seconds-per-step", type=float, default=None)
         if name == "plan":
             p.add_argument("--gravity-seconds", type=float, default=None)
         else:
             p.add_argument("--max-hours", type=float, default=DEFAULT_MAX_HOURS)
             p.add_argument("--allow-long", action="store_true")
-            p.add_argument("--output-root", type=Path, help="Publish a fresh managed case under this export root")
+            p.add_argument("--output-root", type=Path, required=name == "batch",
+                           help="Publish fresh managed cases under this export root")
+            if name == "run":
+                p.add_argument("--_batch-run-path", type=Path, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     if args.cmd == "preflight":
         result = preflight_export(args.folder)
@@ -353,8 +515,15 @@ def main(argv=None) -> int:
         sps = args.seconds_per_step if args.seconds_per_step is not None else recorded_seconds_per_step()
         print(json.dumps(plan(config, seconds_per_step=sps, gravity_seconds=args.gravity_seconds), indent=2))
         return 0
-    print(json.dumps(run(args.config, seconds_per_step=args.seconds_per_step, max_hours=args.max_hours,
-                         allow_long=args.allow_long, output_root=args.output_root), indent=2, sort_keys=True))
+    options = dict(seconds_per_step=args.seconds_per_step, max_hours=args.max_hours,
+                   allow_long=args.allow_long, output_root=args.output_root)
+    if args.cmd == "batch":
+        if args.workers < 1:
+            ap.error("--workers must be a positive integer")
+        result = batch(args.configs, workers=args.workers, **options)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return {"COMPLETED": 0, "INCOMPLETE": 1, "INTERRUPTED": 130}[result["status"]]
+    print(json.dumps(run(args.config, _batch_run_path=args._batch_run_path, **options), indent=2, sort_keys=True))
     return 0
 
 

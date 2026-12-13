@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 7 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 60 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -17,14 +17,22 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [area_elements.py](area_elements.py)
 - [definitions.py](definitions.py)
 - [devices.py](devices.py)
+- [lintel_diagonal_design.py](lintel_diagonal_design.py)
+- [lintel_diagonal_geometry.py](lintel_diagonal_geometry.py)
 - [library_excel.py](library_excel.py)
 - [mander_confinement.py](mander_confinement.py)
+- [coupling_beam_hinge.py](coupling_beam_hinge.py)
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
 - [brace_lot_plan.py](brace_lot_plan.py)
+- [fvd_outrigger_integration.py](fvd_outrigger_integration.py)
 - [fvd_screening_from_model.py](fvd_screening_from_model.py)
+- [fvd_nonlinear_resize.py](fvd_nonlinear_resize.py)
+- [fvd_lot2_setup.py](fvd_lot2_setup.py)
+- [fvd_run_setup.py](fvd_run_setup.py)
+- [fvd_study.py](fvd_study.py)
 - [brb_literature.py](brb_literature.py)
 - [aguaguina2020_results.py](aguaguina2020_results.py)
 - [literature_parameter_sets.py](literature_parameter_sets.py)
@@ -64,5 +72,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [mapping_audit.py](mapping_audit.py)
 - [mapping_gui.py](mapping_gui.py)
 - [wall_adapters.py](wall_adapters.py)
+- [fvd_placement.py](fvd_placement.py)
+- [taylor_workbook.py](taylor_workbook.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/sections/` where available.

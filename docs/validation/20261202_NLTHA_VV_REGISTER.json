@@ -241,6 +241,7 @@
         "components/nonlinear_time_history/material_source_sets.py",
         "components/nonlinear_time_history/source_purity.py",
         "components/nonlinear_time_history/material_draft.py",
+        "components/nonlinear_time_history/wall_material_review.py",
         "components/sections/column_confinement_option.py",
         "components/sections/mander_confinement.py",
         "components/nbc105/annex_a_rc_detailing.py"
@@ -275,7 +276,7 @@
       "id": "S05",
       "literature": [
         {
-          "authors": "Kolozvari; Orakcal; Wallace",
+          "authors": "Kristijan Kolozvari; Kutay Orakcal; John Wallace",
           "doi": "none recorded",
           "id": "L006",
           "role": "FSAM formulation for RC walls and columns.",
@@ -331,6 +332,13 @@
           "title": "Coupled axial tension-shear behavior of reinforced concrete walls"
         },
         {
+          "authors": "Kyoungyeon Lee",
+          "doi": "none recorded",
+          "id": "L189",
+          "role": "Lee 2022, Sec. 2.6: separate coupling-beam shear hinge and static slab-strip sensitivity.",
+          "title": "Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams"
+        },
+        {
           "authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; Leonardo M. Massone; John W. Wallace",
           "doi": "10.1007/s10518-019-00658-5",
           "id": "L094",
@@ -343,13 +351,14 @@
         "components/nonlinear_time_history/wall_boundary_mapping.py",
         "components/nonlinear_time_history/wall_diagnostics.py",
         "components/nonlinear_time_history/one_storey_wall_probe.py",
+        "components/nonlinear_time_history/coupling_beam_probe.py",
         "components/nonlinear_time_history/paper_specimen_sources.py",
         "components/model/shell_mesh_quality.py"
       ],
       "next_step": "Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.",
       "open_items": [
         "X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.",
-        "No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence."
+        "The W42 separate beam transfers slab load in an isolated static comparison. Project hinge calibration, wall boundary details and whole-building adoption remain open."
       ],
       "tests": [
         "tests/verify_wall_openings.py",
@@ -359,7 +368,8 @@
         "tests/verify_project_wall_material_gate.py",
         "tests/test_peer_direct_literature_fsam_transfer_20261122.py",
         "tests/verify_wall_base_restraints.py",
-        "tests/test_wall_boundary_mapping.py"
+        "tests/test_wall_boundary_mapping.py",
+        "tests/test_coupling_beam_probe_20261213.py"
       ],
       "title": "Shear walls and core",
       "verified": "Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested."
@@ -463,7 +473,12 @@
       ],
       "modules": [
         "components/sections/devices.py",
+        "components/sections/fvd_nonlinear_resize.py",
         "components/nonlinear_time_history/device_recording.py",
+        "components/sections/fvd_placement.py",
+        "components/sections/taylor_workbook.py",
+        "components/nonlinear_time_history/taylor_case.py",
+        "components/nonlinear_time_history/damped_nltha_input_register.py",
         "components/nonlinear_time_history/steel02_carreno_reference.py"
       ],
       "next_step": "Decide which published device set to adopt and the K mapping, then run a native single-device cycle test against it.",
@@ -473,6 +488,8 @@
         "Mapping from k_db,NL to the ViscousDamper K is undecided; no device qualification data."
       ],
       "tests": [
+        "tests/test_taylor_case.py",
+        "tests/test_taylor_workbook.py",
         "tests/test_native_device_laws_20261201.py",
         "tests/test_brb_cumulative_ductility_hysteresis.py",
         "tests/test_device_literature_diagnostics.py",
@@ -624,7 +641,8 @@
         "components/nonlinear_time_history/first_step_transition.py",
         "components/nonlinear_time_history/full_record_gate.py",
         "components/nonlinear_time_history/failure_evidence.py",
-        "components/nonlinear_time_history/soil_c_run_matrix.py"
+        "components/nonlinear_time_history/soil_c_run_matrix.py",
+        "components/nonlinear_time_history/headless_run_tab.py"
       ],
       "next_step": "Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output. Use tools/run_nltha_headless.py preflight, plan and run as in docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md.",
       "open_items": [
@@ -639,7 +657,8 @@
         "tests/verify_failure_evidence.py",
         "tests/verify_soil_c_run_matrix.py",
         "tests/test_integrated_research_nltha_upgrade.py",
-        "tests/verify_soil_c_case_completion.py"
+        "tests/verify_soil_c_case_completion.py",
+        "tests/test_headless_run_tab.py"
       ],
       "title": "Transient integration and full-record completion",
       "verified": "The step clock, first-step transition, full-record completion gate and failure evidence are tested; the 112-config run matrix is generated, never executed here."
@@ -836,6 +855,8 @@
     }
   ],
   "unmapped_modules": {
-    "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path."
+    "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
+    "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
+    "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver."
   }
 }

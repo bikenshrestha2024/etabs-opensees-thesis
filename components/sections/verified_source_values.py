@@ -43,8 +43,9 @@ _UNITS = {
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
     "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "N/(m/s)^a": ("damping_si", 0.001), "%": ("ratio", 0.01),
+    "kN*s2/mm2": ("damping_slope", 1.0),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
-    "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
+    "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2), "km": ("length", 1000.0),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
     "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
     "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N*m": ("moment", 1e-3), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
@@ -66,7 +67,8 @@ _UNITS = {
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
              "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg",
-             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC"}
+             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC",
+             "damping_slope": "kN*s2/mm2"}
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ _add("en2023.eps_cu1_cap", 3.5, "per_mille", _EN, "Eq. 5.10", "upper limit of ep
 
 # ------------------------------------------------------------------ Carreno 2020 Table 12, unmachined A615 / A706 (L091)
 _CA = "L091"
-_t12 = "Table 12 (unmachined reinforcing bars)"
+_t12 = "Table 12 (unmachined reinforcing bars), printed p. 04019205-16 (PDF p. 16)"
 _add("carreno.E", 202.0, "GPa", _CA, _t12, "elastic modulus, A615 and A706", "F02")
 _add("carreno.fy_A615", 480.0, "MPa", _CA, _t12, "recommended yield strength, A615", "F01")
 _add("carreno.fy_A706", 476.0, "MPa", _CA, _t12, "recommended yield strength, A706", "F01")
@@ -136,7 +138,10 @@ _add("carreno.a4", 1.0, "1", _CA, _t12, "isotropic hardening a4", "F05")
 
 # ------------------------------------------------------------------ PEER 2015/12 Appendix B.3 (L006), printed in ksi
 _P = "L006"
-_b3 = "Appendix B.3 input listing, printed pp. 90-91"
+_b3 = "Appendix B.3 material input listing, printed p. 90 (PDF p. 103)"
+_b3_steel = "Appendix B.3 SteelMPF input listing, printed pp. 89-90 (PDF pp. 102-103)"
+_b3_fsam = "Appendix B.3 FSAM input listing, printed p. 91 (PDF p. 104)"
+_b3_element = "Appendix B.3 SFI_MVLEM element lines, printed p. 91 (PDF p. 104)"
 for k, v, m in (("fpc", 8.09, "unconfined (web) peak stress"), ("fpcc", 10.479723, "confined (boundary) peak stress"),
                 ("Ec", 5403.2172, "unconfined Young's modulus"), ("Ecc", 5953.9187, "confined Young's modulus"),
                 ("ft", 0.335798, "peak tensile stress")):
@@ -147,16 +152,16 @@ for k, v, m in (("ec0", -0.002371, "strain at peak, unconfined"), ("ec0c", -0.00
                 ("rt", 1.2, "tension shape")):
     _add(f"peer_b3.concrete.{k}", v, "1", _P, _b3, m, "W02 W08")
 for k, v, m in (("fyX", 58.4103, "X-bar and Y web yield"), ("fyYb", 69.0, "Y boundary yield"), ("Es", 29000.0, "Young's modulus")):
-    _add(f"peer_b3.steel.{k}", v, "ksi", _P, _b3, m, "W04")
+    _add(f"peer_b3.steel.{k}", v, "ksi", _P, _b3_steel, m, "W04")
 for k, v, m in (("bx", 0.02, "hardening X"), ("byw", 0.02, "hardening Y web"), ("byb", 0.005, "hardening Y boundary"), ("R0", 20.0, "SteelMPF R0"),
                 ("A1", 18.5, "SteelMPF a1 as printed (absolute); Steel02-style cR1 = A1 / R0"), ("A2", 0.0015, "SteelMPF a2 as printed")):
-    _add(f"peer_b3.steel.{k}", v, "1", _P, _b3, m, "W04")
+    _add(f"peer_b3.steel.{k}", v, "1", _P, _b3_steel, m, "W04")
 for k, v, m in (("rouXw", 0.0074, "X web"), ("rouXb", 0.0082, "X boundary"), ("rouYw", 0.0074, "Y web"), ("rouYb", 0.0587, "Y boundary")):
-    _add(f"peer_b3.rho.{k}", v, "1", _P, "Appendix B.3 FSAM listing", f"reinforcing ratio, {m}", "W07")
-_add("peer_b3.fsam.nu", 0.8, "1", _P, "Appendix B.3 FSAM listing", "shear-friction coefficient", "W05")
-_add("peer_b3.fsam.alfadow", 0.01, "1", _P, "Appendix B.3 FSAM listing", "dowel-action stiffness parameter", "W05")
-_add("peer_b3.element.c", 0.4, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "centre-of-rotation factor (CoR)", "W06")
-_add("peer_b3.element.m", 5.0, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "fibres (macro-fibres) per element", "W01")
+    _add(f"peer_b3.rho.{k}", v, "1", _P, _b3_fsam, f"reinforcing ratio, {m}", "W07")
+_add("peer_b3.fsam.nu", 0.8, "1", _P, _b3_fsam, "shear-friction coefficient", "W05")
+_add("peer_b3.fsam.alfadow", 0.01, "1", _P, _b3_fsam, "dowel-action stiffness parameter", "W05")
+_add("peer_b3.element.c", 0.4, "1", _P, _b3_element, "centre-of-rotation factor (CoR)", "W06")
+_add("peer_b3.element.m", 5.0, "1", _P, _b3_element, "fibres (macro-fibres) per element", "W01")
 
 # ------------------------------------------------------------------ PEER TBI 2017 (L046), printed in psi and as factors
 _T = "L046"
@@ -691,8 +696,8 @@ _add("smith2007.example.stroke_2475yr_eq", 200.0, "mm", _SW, "Section 6.2 'Dampe
 _add("smith2007.example.peak_force", 2200.0, "kN", _SW, "Section 6.2 'Damper strokes and forces'", "peak force per damper (2.2 MN), two dampers per outrigger", "O02")
 
 _MK = "L017"
-_add("malik2023.Kd_over_Kc", 10.0, "1", _MK, "Section 2.2 and Section 5 text", "damper spring stiffness Kd = 10 Kc (gives delta = 0.91)", "O03")
-_add("malik2023.delta_for_Kd_10Kc", 0.91, "1", _MK, "Section 5 text", "delta = Kd/(Kd+Kc) at Kd = 10 Kc (printed 0.91; 10/11 = 0.909)", "O03")
+_add("malik2023.Kd_over_Kc", 10.0, "1", _MK, "Sections 2.2–3, pp. 5–7 (PDF pp. 5–7)", "damper spring stiffness Kd = 10 Kc (gives delta = 0.91)", "O03")
+_add("malik2023.delta_for_Kd_10Kc", 0.91, "1", _MK, "Sections 2.2–3, pp. 5–7 (PDF pp. 5–7)", "delta = Kd/(Kd+Kc) at Kd = 10 Kc (printed 0.91; 10/11 = 0.909)", "O03")
 _add("malik2023.eta_opt.min", 0.6, "1", _MK, "Section 6 and conclusion 3", "optimum outrigger location eta = z/H, damped outrigger, lower", "O03")
 _add("malik2023.eta_opt.max", 0.9, "1", _MK, "Section 6 and conclusion 3", "optimum outrigger location eta, damped outrigger, upper", "O03")
 _add("malik2023.chi1_opt.min", 0.2, "1", _MK, "Section 6 combined range, conclusion 3", "optimum non-dimensional damping chi1, lower (seismic-only 0.1-0.3, wind-only 0.2-0.5)", "O03")
@@ -775,7 +780,7 @@ for _fid, _f, _c, _s, _k in ((100, 100.0, 150.0, 7.6, 33095.0), (250, 250.0, 369
     _add(f"korkmaz2026.table4.F{_fid}.rated_force", _f, "kN", _KK, "Table 4", f"rated force of the {_fid} kN FVD", "O06")
     _add(f"korkmaz2026.table4.F{_fid}.C", _c, "kN/(m/s)^a", _KK, "Table 4", f"damping coefficient of the {_fid} kN FVD (a = 0.3)", "O06")
     _add(f"korkmaz2026.table4.F{_fid}.stroke", _s, "cm", _KK, "Table 4", f"stroke limit of the {_fid} kN FVD", "O06")
-    _add(f"korkmaz2026.table4.F{_fid}.brace_k", _k, "kN/m", _KK, "Table 4", f"stiffness k_db,NL of the brace paired with the {_fid} kN FVD", "O06")
+    _add(f"korkmaz2026.table4.F{_fid}.brace_k", _k, "kN/m", _KK, "Table 4, printed p. 12 (PDF p. 12); §3", f"stiffness k_db,NL of the combined brace and {_fid} kN nonlinear FVD", "O06")
 
 _GB = "L012"
 _add("guerrero2025.brb.Ac", 635.0, "1", _GB, "Table 2", "core area, mm2 (printed number; no area unit in this module)", "O07")
@@ -2335,8 +2340,8 @@ _add("naseri2024.site.T0", 0.15, "1", _NA, "Table 8", "T0 (s)", "W05")
 _add("naseri2024.site.Ts", 0.77, "1", _NA, "Table 8", "TS (s)", "W05")
 _add("naseri2024.site.TL", 12.0, "1", _NA, "Table 8", "TL (s)", "W05")
 _add("naseri2024.records.n", 3.0, "1", _NA, "Table 9", "number of far-fault records", "W05")
-_add("naseri2024.records.distance_min_km", 15.0, "1", _NA, "Table 9", "distance to the seismic source, lower limit (km)", "W05")
-_add("naseri2024.records.distance_max_km", 40.0, "1", _NA, "Table 9", "upper limit (km)", "W05")
+_add("naseri2024.records.distance_min_km", 15.0, "km", _NA, "Table 9 (PDF p. 6)", "distance to the seismic source, lower limit", "W05")
+_add("naseri2024.records.distance_max_km", 40.0, "km", _NA, "Table 9 (PDF p. 6)", "distance to the seismic source, upper limit", "W05")
 _add("naseri2024.records.vs30_min", 183.0, "1", _NA, "Table 9", "Vs30 lower limit (m/s)", "W05")
 _add("naseri2024.records.vs30_max", 366.0, "1", _NA, "Table 9", "Vs30 upper limit (m/s)", "W05")
 _add("naseri2024.records.mw_min", 5.0, "1", _NA, "Table 9", "magnitude lower limit", "W05")
@@ -2419,7 +2424,7 @@ _add("kolozvari2023.box.fc.sd0600", 30.7, "MPa", _KB, "Table 3", "f'c of SD-06-0
 _add("kolozvari2023.box.fc.sd0645", 33.2, "MPa", _KB, "Table 3", "f'c of SD-06-45", "W06")
 _add("kolozvari2023.box.eps_c", 0.003, "1", _KB, "Table 3", "strain at peak stress used", "W06")
 _add("kolozvari2023.box.fy", 357.0, "MPa", _KB, "Table 3", "steel yield strength", "W06")
-_add("kolozvari2023.conv.increment_in", 0.01, "1", _KB, "Table 1", "analysis displacement increment in inches, as printed", "W06")
+_add("kolozvari2023.conv.increment_in", 0.01, "in", _KB, "Table 1, printed p. 5 (PDF p. 5)", "analysis displacement increment", "W06")
 _add("kolozvari2023.conv.steps", 2636.0, "1", _KB, "Table 1", "analysis steps", "W06")
 _add("kolozvari2023.conv.rate.sfi_mvlem", 0.402, "1", _KB, "Table 1", "current-tangent convergence rate, SFI-MVLEM", "W06")
 _add("kolozvari2023.conv.rate.sfi_mvlem3d", 0.453, "1", _KB, "Table 1", "SFI-MVLEM-3D", "W06")
@@ -4918,7 +4923,7 @@ for _n, _v, _u, _loc, _m in (
     ("steel.fy", 355.0, "MPa", "Sec. 2.1.1, p. 4381", _DP + "S355 yield"),
     ("pdelta.tol", 1e-4, "1", "Sec. 2.1.2, p. 4381", _DP + "P-Delta convergence tolerance"),
     ("fvd.alpha", 0.4, "1", "Sec. 2.2, Table 6", _DP + "velocity exponent"),
-    ("fvd.C_printed_kN_per_mps_alpha", 2639.0, "kN/(m/s)^a", "Table 6, p. 4388", _DP + "C = 2639 kN(s/m)^alpha as printed, SI velocity basis kN/(m/s)^a; cross-basis value in the derived key (merge 2026-12-06: was stored dimensionless; canonical for the former ozkaya2026.device.C_si)"),
+    ("fvd.C_printed_kN_per_mps_alpha", 2639.0, "kN/(m/s)^a", "Table 6, printed p. 4388 (PDF p. 12)", _DP + "C = 2639 kN(s/m)^alpha as printed. Table 6 identifies C as derived from capacity; the cross-basis value is a separate derived key."),
     ("fvd.C", 2639.0 / 1000.0 ** 0.4, "kN/(mm/s)^a", "Table 6, p. 4388", _DD + "2639 kN/(m/s)^0.4 converted to kN/(mm/s)^0.4 (divide by 1000^0.4)"),
     ("fvd.Fmax", 2000.0, "kN", "Table 6, p. 4388", _DP + "maximum force capacity (~2000 kN)"),
     ("fvd.Fmax_kips", 440.0, "kip", "Table 6, p. 4388", _DP + "nominal 440 kips"),
@@ -4934,17 +4939,17 @@ for _n, _v, _u, _loc, _m in (
     ("nltha.window", 11.29, "s", "Sec. 3.4.2, p. 4392", _DP + "analysed window including the ramp"),
     ("nltha.pga", 0.43, "g", "Sec. 3.4.2, p. 4392", _DP + "PGA reached in the window"),
     ("nltha.pga_fraction", 0.72, "1", "Sec. 3.4.2, p. 4392", _DP + "72 percent of the record's maximum intensity"),
-    ("table8.input", 8353.39, "kN*m", "Table 8, p. 4394", _DP + "input energy (printed kN-m)"),
-    ("table8.kinetic", 4060.554, "kN*m", "Table 8", _DP + "kinetic energy"),
-    ("table8.potential", 3849.887, "kN*m", "Table 8", _DP + "potential energy"),
-    ("table8.global_damping", 3432.193, "kN*m", "Table 8", _DP + "global damping energy"),
-    ("table8.link_damper", 713.0205, "kN*m", "Table 8", _DP + "link damper energy"),
-    ("table8.link_hysteresis", 2.2754, "kN*m", "Table 8", _DP + "link hysteresis energy"),
+    ("table8.input", 8353.39, "kN*m", "Table 8, printed p. 4394 (PDF p. 18), Max row", _DP + "reported input energy maximum; compare only like statistics"),
+    ("table8.kinetic", 4060.554, "kN*m", "Table 8, p. 4394, Max row", _DP + "reported kinetic energy maximum"),
+    ("table8.potential", 3849.887, "kN*m", "Table 8, p. 4394, Max row", _DP + "reported potential energy maximum"),
+    ("table8.global_damping", 3432.193, "kN*m", "Table 8, p. 4394, Max row", _DP + "reported global damping energy maximum"),
+    ("table8.link_damper", 713.0205, "kN*m", "Table 8, p. 4394, Max row", _DP + "reported link damper energy maximum"),
+    ("table8.link_hysteresis", 2.2754, "kN*m", "Table 8, p. 4394, Max row", _DP + "reported link hysteresis energy maximum"),
     ("table8.error_min", -29.3, "1", "Table 8", _DP + "minimum energy error as printed (no unit printed)"),
-    ("result.xi_eff_low", 0.20, "1", "Sec. 4.4, p. 4403", _DP + "estimated effective damping of ESS 6, lower"),
-    ("result.xi_eff_high", 0.25, "1", "Sec. 4.4, p. 4403", _DP + "upper"),
+    ("result.xi_eff_low", 0.20, "1", "Sec. 4.4, p. 4403 (PDF p. 27); Table 9, p. 4395 (PDF p. 19)", _DX + "lower prose estimate uses 40–50% drift reduction, while Table 9 gives ESS6 a 29.9% reduction"),
+    ("result.xi_eff_high", 0.25, "1", "Sec. 4.4, p. 4403 (PDF p. 27); Table 9, p. 4395 (PDF p. 19)", _DX + "upper prose estimate; the stated drift-reduction basis conflicts with Table 9"),
     ("result.ess6_fewer_devices", 0.78, "1", "Sec. 5, p. 4405", _DP + "ESS 6 uses 78 percent fewer devices than ESS 7"),
-    ("discrepancy.hysteresis_share", 0.0002, "1", "Sec. 3.4.2, p. 4395", _DX + "text says hysteresis is 'approximately 0.02%' of input; Table 8 gives 2.2754/8353.39 = 0.027 percent"),
+    ("discrepancy.hysteresis_share", 0.0002, "1", "Sec. 3.4.2, p. 4395", _DX + "prose estimates 0.02 percent. Dividing the printed maxima gives 0.027 percent; the table supplies no shared response time for an energy balance"),
     ("discrepancy.table9_drift_054p6", 0.546, "1", "Table 9, p. 4395", _DX + "ESS 4 and ESS 7 both print drift 0.40 percent but reductions 54.5 and 54.6 percent (printed ratios are rounded)"),
     ("discrepancy.table5_ess2_ritz", 303.0, "1", "Table 5, p. 4388", _DX + "every other row prints Ritz vectors = dampers + 60; ESS 2 prints 303 for 240 dampers (Tables 5 and 7), "
      "not 300 if 240 is right. Cleanup 2026-12-06: see discrepancy.table7_ess3_union; 303 = 243 dampers + 60 would also fit, so the ESS 2 damper count "
@@ -5014,7 +5019,7 @@ for _mdl, _fs in (("SSW", (6.06, 17.96, 28.13, 36.37, 41.12)), ("SSW3", (5.41, 1
         _add(f"rezapour2026.table6.{_mdl}.f{_j}", _f, "Hz", _RZ, "Table 6, p. 1848", _DP + f"mode {_j} frequency, {_mdl}", "context")
 for _eq, _ms, _dist, _pga in (("Northridge1994", 6.8, 69.5, 0.36), ("Kobe1995", 6.9, 25.4, 0.51), ("ImperialValley1979", 6.5, 29.2, 0.34)):
     _add(f"rezapour2026.table7.{_eq}.Ms", _ms, "1", _RZ, "Table 7, p. 1848", _DP + f"magnitude Ms, {_eq}", "context")
-    _add(f"rezapour2026.table7.{_eq}.distance_km", _dist, "1", _RZ, "Table 7, p. 1848", _DP + f"distance in km as printed, {_eq}", "context")
+    _add(f"rezapour2026.table7.{_eq}.distance_km", _dist, "km", _RZ, "Table 7, printed p. 1848 (PDF p. 30)", _DP + f"source station distance, {_eq}", "context")
     _add(f"rezapour2026.table7.{_eq}.pga", _pga, "g", _RZ, "Table 7, p. 1848", _DP + f"PGA, {_eq}", "context")
 for _lt, _sm, _sM, _am, _aM in (("monotonic", 443, 14, 485, 16), ("cyclic", 2362, 84, 2612, 102), ("kobe", 1069, 57, 1210, 71), ("northridge", 735, 44, 843, 52), ("imperial_valley", 921, 51, 1084, 63)):
     _add(f"rezapour2026.table8.{_lt}.SSW_micro", _sm, "min", _RZ, "Table 8, p. 1849", _DP + f"CPU time, micro SSW, {_lt}", "context")
@@ -5098,7 +5103,7 @@ for _n, _v, _u, _m in (
         ("fsam.alfadow_range_max_listing", 0.1, "1", "listing comment '0.0 < alfadow < 0.1' (Appendix A.3 prints < 0.05: DOCUMENTED_DISCREPANCY)"),
         ("ground_motion.pga", 0.30, "g", "PGA of the wall-frame record (Sec. 3.3.3.3)")):
     _pref = _DX if "range_max" in _n else _DP
-    _add(f"peer2015_12.appC1.{_n}", _v, _u, _PR2, "Appendix C.1 listing, printed pp. 104-105 (PDF pp. 118-119); Secs. 3.3.3.1-3.3.3.3", _pref + _m + " (wall-frame example)", "W02 W04 W05")
+    _add(f"peer2015_12.appC1.{_n}", _v, _u, _PR2, "Appendix C.1 listing, printed pp. 105-106 (PDF pp. 118-119); Secs. 3.3.3.1-3.3.3.3", _pref + _m + " (wall-frame example)", "W02 W04 W05")
 for _n, _v, _u, _m in (("thickness", 6.0, "in", "RW-A15-P10-S78 thickness"), ("length", 48.0, "in", "length"), ("height", 72.0, "in", "height"), ("aspect", 1.5, "1", "shear-span-to-depth ratio"),
                        ("n_elements", 5.0, "1", "SFI-MVLEM elements"), ("hinge_element_h", 12.0, "in", "height of each of the two bottom elements"), ("n_panels", 5.0, "1", "RC panels (2 confined, 3 web)"),
                        ("yield_load", 180.0, "kip", "approximate lateral load at flexural/shear yielding")):
@@ -5540,6 +5545,8 @@ for _i, (_name, _mw, _vs) in enumerate(_A_REC, 1):
 # ---- L122 Lak, Zahrai, Mirhosseini and Zeighami 2023, Earthq Eng Eng Vib 22(4):1065-1080, doi:10.1007/s11803-023-2209-5 (16 pages)
 _LK = "L122"
 _LP = "Lak et al. 2023 "
+_LAK_TABLE2 = "Table 2 and Fig. 21, printed p. 1078 (PDF p. 14)"
+_LAK_EQ10 = "Sec. 2.1, Eq. (10), printed p. 1068 (PDF p. 4)"
 for _k, _v, _u, _loc, _m in (
         ("linear.Dc", 125.0, "mm", "Sect. 3 (damper geometry)", "cylinder diameter of the tested viscous damper"),
         ("linear.Ds", 50.0, "mm", "Sect. 3", "piston-rod diameter"),
@@ -5551,17 +5558,16 @@ for _k, _v, _u, _loc, _m in (
         ("linear.mu", 0.35, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, linear damper"),
         ("nonlinear.mu", 2.0, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, nonlinear damper (one-way pressure-responsive valve)"),
         ("fluid.rho", 1000.0, "kg/m3", "Sect. 3", "fluid density used in the closed-form and CFD models"),
-        ("eq10.c0", 1.42, "kN*s/mm", "Eq. 10", "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
-        ("eq10.c1", 0.004, "1", "Eq. 10", "slope of C = 1.42 + 0.004 udot, units kN s^2/mm^2 (velocity-dependent part of the closed-form coefficient)"),
-        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
-        ("table2.cfd_linear.alpha", 1.0, "1", "Table 2", "CFD exponent, linear damper"),
-        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", "Table 2", "test damping coefficient, linear damper"),
-        ("table2.test_linear.alpha", 1.0, "1", "Table 2", "test exponent, linear damper"),
-        ("table2.cfd_nonlinear.C", 1.22, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, nonlinear damper"),
-        ("table2.cfd_nonlinear.alpha", 0.41, "1", "Table 2", "CFD exponent, nonlinear damper"),
-        ("table2.test_nonlinear.C", 1.30, "kN/(mm/s)^a", "Table 2", "test damping coefficient, nonlinear damper"),
-        ("table2.test_nonlinear.alpha", 0.35, "1", "Table 2", "test exponent, nonlinear damper"),
-        ("test.harmonic_protocols", 24.0, "1", "Table 1", "harmonic protocols (0.25-1.0 Hz, 10-90 mm, 2-10 cycles)"),
+        ("eq10.c0", 1.42, "kN*s/mm", _LAK_EQ10, "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
+        ("eq10.c1", 0.004, "kN*s2/mm2", _LAK_EQ10, "slope of C = 1.42 + 0.004 udot; unit inferred from the equation"),
+        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", _LAK_TABLE2, "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
+        ("table2.cfd_linear.alpha", 1.0, "1", _LAK_TABLE2, "CFD exponent, linear damper"),
+        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", _LAK_TABLE2, "test damping coefficient, linear damper"),
+        ("table2.test_linear.alpha", 1.0, "1", _LAK_TABLE2, "test exponent, linear damper"),
+        ("table2.cfd_nonlinear.C", 22.0, "kN/(mm/s)^a", _LAK_TABLE2, "CFD damping coefficient, nonlinear damper"),
+        ("table2.cfd_nonlinear.alpha", 0.41, "1", _LAK_TABLE2, "CFD exponent, nonlinear damper"),
+        ("table2.test_nonlinear.C", 30.0, "kN/(mm/s)^a", _LAK_TABLE2, "test damping coefficient, nonlinear damper"),
+        ("table2.test_nonlinear.alpha", 0.35, "1", _LAK_TABLE2, "test exponent, nonlinear damper"),
         ("test.seismic_waveforms", 3.0, "1", "Table 1", "seismic waveforms (Cape Mendocino, Manjil, Erzincan)"),
         ("test.wind.cycles", 1300.0, "1", "Sect. 3 (wind protocol)", "cycles of the wind-type heating test"),
         ("test.wind.amplitude", 8.0, "mm", "Sect. 3", "amplitude of the wind-type test"),
@@ -5571,8 +5577,13 @@ for _k, _v, _u, _loc, _m in (
         ("cfd.orifice_velocity_max", 170.0, "m/s", "Sect. 4", "fluid velocity in the orifices, up to about"),
 ):
     _add("lak2023." + _k, _v, _u, _LK, _LP + _loc, _DP + _m)
-_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, linear damper = 1.56/1.85 (about 16 % below CFD)")
-_add("lak2023.test_over_cfd.nonlinear", 1.30 / 1.22, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, nonlinear damper = 1.30/1.22 (about 7 % above CFD)")
+_add("lak2023.test.harmonic_protocols", 21.0, "1", _LK, _LP + "Table 1, printed p. 1073 (PDF p. 9)",
+     _DF + "count of harmonic protocols in rows 1-21; the remaining three rows are seismic")
+_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + _LAK_TABLE2, _DF + "test C / CFD C for the common linear exponent = 1.56/1.85")
+_lak_test = _TABLE["lak2023.table2.test_nonlinear.C"].value * 100.0 ** _TABLE["lak2023.table2.test_nonlinear.alpha"].value
+_lak_cfd = _TABLE["lak2023.table2.cfd_nonlinear.C"].value * 100.0 ** _TABLE["lak2023.table2.cfd_nonlinear.alpha"].value
+_add("lak2023.test_over_cfd.nonlinear.force_at_100_mm_s", _lak_test / _lak_cfd, "1", _LK, _LP + _LAK_TABLE2,
+     _DF + "force ratio (30 x 100^0.35)/(22 x 100^0.41) at a common illustrative piston speed of 100 mm/s")
 
 # ---- L123 Kim and Kang 2017, Int J Steel Struct 17(4):1263-1272, doi:10.1007/s13296-017-1201-1 (10 pages)
 _KM = "L123"
@@ -6743,6 +6754,15 @@ def _main():  # python -m components.sections.verified_source_values
         v = _TABLE[k]
         print(f"{k:42s} {v.value:>14.6g} {v.unit:6s} (printed {v.printed_value:g} {v.printed_unit}) {v.source} {v.locator}")
 
+
+# L189: Lee's Pinching4 specimen transfer for the isolated Case 3 bay check.
+for _i, (_slip, _force) in enumerate(((2.3, 539), (22.9, 615), (160.0, 646), (228.6, 185)), 1):
+    _add(f'lee2022.hinge_stroke_{_i}', _slip, 'mm', 'L189', 'p. 62, Table 2-19, Floor 17', 'Printed hinge deformation for the separate research specimen')
+    _add(f'lee2022.hinge_force_{_i}', _force, 'kN', 'L189', 'p. 62, Table 2-19, Floor 17', 'Printed hinge shear for the separate research specimen')
+for _name, _printed in (('rDisp', 0.05), ('rForce', 0.55), ('uForce', 0.01),
+                        ('gK1', 0.5), ('gK2', 0.45), ('gK3', 0.4), ('gK4', 0.35), ('gKLim', 1.0)):
+    _add(f'lee2022.{_name}', _printed, '1', 'L189', 'p. 59, Table 2-17', 'Printed positive-side Pinching4 parameter')
+_add('lee2022.flexure_coefficient', 0.07, '1', 'L189', 'p. 57, Section 2.6', 'Coefficient multiplying clear span/depth for effective bending stiffness')
 
 if __name__ == "__main__":
     _main()

@@ -1,0 +1,723 @@
+"""Show thesis analysis runs inside the original Studio desktop applications.
+
+[REF docs/source/components/ui/opensees_studio_native.py.md]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import sys
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.shared.file_hashing import sha256_file
+from components.ui.opensees_studio_case import load_case
+from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
+from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
+from components.inputs.output_layout import canonical_stage_folder
+
+
+_PREVIEW_BYTES = 196_608
+_STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
+_STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+
+
+def _add_source_paths(source, edition):
+    root = source / "src" if edition == "openseespy" else source
+    extras = source / ".thesis-deps"
+    paths = [str(root)]
+    if extras.is_dir():
+        paths.append(str(extras))
+    sys.path[:0] = paths
+    os.environ["PYTHONPATH"] = os.pathsep.join(paths)
+
+
+def _load_link(args):
+    project_path = require_unlinked_export_path(args.project.expanduser().absolute())
+    trace = require_unlinked_export_path(project_path.with_suffix(".materials.json"))
+    evidence = json.loads(trace.read_bytes())
+    case = load_case(args.export)
+    if (case.model_sha256 != args.model_sha256 or evidence.get("model_sha256") != case.model_sha256
+            or evidence.get("studio_project_sha256") != sha256_file(project_path)):
+        raise ValueError("The Studio project and selected thesis assembly do not match. Open a fresh case review.")
+    return case, project_path
+
+
+def _run_snapshot(case):
+    model = require_unlinked_export_path(case.model_path)
+    config = require_unlinked_export_path(case.config_path)
+    if sha256_file(model) != case.model_sha256 or sha256_file(config) != case.config_sha256:
+        raise ValueError("The saved assembly changed. Open its current Studio review from Module 37.")
+    return sorted(matching_saved_runs(case) + exchange_revisions(case),
+                  key=lambda row: row["run_id"].replace("-", "").replace(":", ""), reverse=True)
+
+
+def _read_preview(path):
+    path = require_unlinked_export_path(path)
+    with path.open("rb") as stream:
+        raw = stream.read(_PREVIEW_BYTES + 1)
+    clipped = len(raw) > _PREVIEW_BYTES
+    text = raw[:_PREVIEW_BYTES].decode("utf-8-sig", errors="replace")
+    if path.suffix.casefold() == ".csv":
+        rows = list(csv.reader(StringIO(text)))
+        if clipped and rows:
+            rows.pop()
+        return rows[:251], clipped or len(rows) > 251
+    if path.suffix.casefold() == ".json" and not clipped:
+        try:
+            text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+        except ValueError:
+            pass
+    return text, clipped
+
+
+def _linked_runs(window, case, current_model):
+    from PySide6.QtCore import QObject, Signal, QTimer
+
+    class LinkedRuns(QObject):
+        changed = Signal()
+
+        def __init__(self):
+            super().__init__(window)
+            self.rows = {}
+            self.original_model = current_model()
+            self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="thesis-studio-results")
+            self.pending = self.pool.submit(_run_snapshot, case)
+            self.ticks = 0
+            self.timer = QTimer(self)
+            self.timer.timeout.connect(self.refresh)
+            self.timer.start(1250)
+            window.destroyed.connect(
+                lambda *_: self.pool.shutdown(wait=False, cancel_futures=True))
+
+        def current(self):
+            return current_model() == self.original_model
+
+        def get(self, key):
+            return self.rows.get(key) if self.current() else None
+
+        def update_rows(self, rows):
+            updated = {f"gui:{row['run']}": row for row in rows}
+            if updated != self.rows:
+                self.rows = updated
+                self.changed.emit()
+
+        def refresh(self):
+            self.ticks += 1
+            if not self.current():
+                self.update_rows([])
+                return
+            if self.pending is not None and self.pending.done():
+                try:
+                    self.update_rows(self.pending.result())
+                except (OSError, ValueError):
+                    self.update_rows([])
+                self.pending = None
+            if self.pending is None and self.ticks % 4 == 0:
+                self.pending = self.pool.submit(_run_snapshot, case)
+
+        def label(self, row):
+            if row["stage"] == "STUDIO_REVISION":
+                return f"{_STUDIO_NAMES[row['producer']]} · Model revision {row['revision'][:12]}"
+            if row["stage"] == "STUDIO":
+                return (f"{_STUDIO_NAMES[row['producer']]} · {row['kind']} · {row['case_id']} · "
+                        f"rev {row['revision'][:12]} · {row['run_id']}")
+            stage = _STAGE_LABELS[row["stage"]]
+            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} (Thesis GUI)"
+
+        def fill(self, combo):
+            from PySide6.QtCore import QSignalBlocker
+
+            key = combo.currentData()
+            with QSignalBlocker(combo):
+                for index in range(combo.count() - 1, -1, -1):
+                    data = combo.itemData(index)
+                    if isinstance(data, str) and data.startswith("gui:"):
+                        combo.removeItem(index)
+                for run_key, row in self.rows.items():
+                    combo.addItem(self.label(row), run_key)
+                    combo.setItemData(combo.count() - 1, row["solver_status"], 3)
+                if key in self.rows:
+                    combo.setCurrentIndex(combo.findData(key))
+
+    return LinkedRuns()
+
+
+def _writer(window, case, edition, project_snapshot, belongs, log):
+    from PySide6.QtCore import QTimer
+
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="studio-exchange")
+    pending = []
+    last_snapshot = None
+    debounce = QTimer(window)
+    debounce.setSingleShot(True)
+    debounce.setInterval(450)
+    receipts = QTimer(window)
+    receipts.setInterval(250)
+
+    def snapshot():
+        if not belongs():
+            return None
+        # Capture independent inputs while the native UI owns the model.
+        return json.loads(json.dumps(project_snapshot(), allow_nan=False))
+
+    def save():
+        nonlocal last_snapshot
+        try:
+            project = snapshot()
+            if project is not None and project != last_snapshot:
+                last_snapshot = project
+                pending.append(pool.submit(publish_revision, case, edition, project))
+                receipts.start()
+        except (ValueError, OSError, TypeError) as exc:
+            log(f"Studio revision could not be shared: {exc}")
+
+    def capture():
+        try:
+            return snapshot()
+        except (ValueError, OSError, TypeError) as exc:
+            log(f"Studio run inputs could not be shared: {exc}")
+            return None
+
+    def result(project, kind, title, units, outputs, inputs):
+        if project is None:
+            return
+
+        def publish():
+            revision = publish_revision(case, edition, project)
+            return publish_run(case, edition, revision, kind, title, units, outputs, inputs)
+
+        pending.append(pool.submit(publish))
+        receipts.start()
+
+    def complete():
+        nonlocal last_snapshot
+        for task in pending[:]:
+            if not task.done():
+                continue
+            pending.remove(task)
+            try:
+                task.result()
+            except Exception as exc:
+                last_snapshot = None
+                log(f"Studio exchange could not publish the record: {exc}")
+        if not pending:
+            receipts.stop()
+
+    debounce.timeout.connect(save)
+    receipts.timeout.connect(complete)
+    window.destroyed.connect(lambda *_: pool.shutdown(wait=False, cancel_futures=False))
+    return debounce.start, capture, result
+
+
+def _result_controls(tabs, case, runs):
+    from PySide6.QtCore import QSignalBlocker, Qt, QUrl
+    from PySide6.QtGui import QDesktopServices
+    from PySide6.QtWidgets import (
+        QComboBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
+        QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    )
+
+    page = QWidget(tabs)
+    page.setObjectName("guiRunOutput")
+    page.hide()
+    layout = QVBoxLayout(page)
+    status = QLabel(page)
+    status.setTextFormat(Qt.TextFormat.PlainText)
+    status.setWordWrap(True)
+    layout.addWidget(status)
+    bar = QHBoxLayout()
+    files = QComboBox(page)
+    files.setObjectName("guiRunArtifacts")
+    files.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    files.setMinimumContentsLength(24)
+    open_file = QPushButton("Open full file", page)
+    bar.addWidget(files, 1)
+    bar.addWidget(open_file)
+    layout.addLayout(bar)
+    stack = QStackedWidget(page)
+    note = QPlainTextEdit(stack)
+    note.setReadOnly(True)
+    table = QTableWidget(stack)
+    table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+    stack.addWidget(note)
+    stack.addWidget(table)
+    layout.addWidget(stack, 1)
+    selection = None
+    digest = None
+
+    def path_for_selection():
+        row = runs.get(selection)
+        path = files.currentData()
+        if row is None or path is None:
+            return None
+        chosen = Path(path)
+        if chosen not in native_run_artifacts(case, row, verify=chosen):
+            raise ValueError("The recorded output changed since it was listed.")
+        return chosen
+
+    def preview():
+        open_file.setEnabled(False)
+        stack.setCurrentWidget(note)
+        try:
+            path = path_for_selection()
+            if path is None:
+                note.setPlainText("No verified result file is selected.")
+                return
+            open_file.setEnabled(True)
+            if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
+                note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
+                return
+            content, clipped = _read_preview(path)
+            files.setToolTip("Preview is limited. Open full file for all values." if clipped else path.name)
+            if isinstance(content, list):
+                headings = content[0][:32] if content else []
+                table.clear()
+                table.setColumnCount(len(headings))
+                table.setHorizontalHeaderLabels(headings)
+                table.setRowCount(max(0, len(content) - 1))
+                for row, values in enumerate(content[1:]):
+                    for column, value in enumerate(values[:len(headings)]):
+                        table.setItem(row, column, QTableWidgetItem(value))
+                stack.setCurrentWidget(table)
+            else:
+                note.setPlainText(content + ("\n\nPreview limited. Open full file for all values." if clipped else ""))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            note.setPlainText(str(error))
+
+    def show(key):
+        nonlocal selection, digest
+        row = runs.get(key)
+        if row is None:
+            selection = digest = None
+            index = tabs.indexOf(page)
+            if index >= 0:
+                tabs.removeTab(index)
+            page.hide()
+            with QSignalBlocker(files):
+                files.clear()
+            preview()
+            return False
+        if key != selection or row["manifest_sha256"] != digest:
+            selection, digest = key, row["manifest_sha256"]
+            label = f"{runs.label(row)} · {row['solver_status']} · {row['units']}"
+            try:
+                paths = native_run_artifacts(case, row, verify=False)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                paths = ()
+                label += f"\n{error}"
+            status.setText(label)
+            with QSignalBlocker(files):
+                files.clear()
+                for path in paths:
+                    files.addItem(path.name, str(path))
+                if paths:
+                    index = next((i for i, path in enumerate(paths)
+                                  if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
+                    files.setCurrentIndex(index)
+            preview()
+        if tabs.indexOf(page) < 0:
+            tabs.addTab(page, "Run outputs")
+        tabs.setCurrentWidget(page)
+        return True
+
+    def on_runs_changed():
+        if selection is not None:
+            show(selection)
+
+    def open_full():
+        try:
+            path = path_for_selection()
+            if path is not None:
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            status.setText(str(error))
+
+    files.currentIndexChanged.connect(lambda *_: preview())
+    open_file.clicked.connect(open_full)
+    # Receiver-scoped connection keeps the polling process independent of dialogs.
+    from PySide6.QtCore import QObject, Slot
+
+    class PageUpdates(QObject):
+        @Slot()
+        def refresh(self):
+            on_runs_changed()
+
+    updates = PageUpdates(page)
+    runs.changed.connect(updates.refresh)
+    return show
+
+
+def _ogunc_controls(window, case, runs):
+    from PySide6.QtCore import QSignalBlocker
+    from PySide6.QtWidgets import QDockWidget
+
+    controller = window.results_view
+    combo = controller.case_combo
+    dock = window.findChild(QDockWidget, "resultsDock")
+    show = _result_controls(controller.panel._tabs, case, runs)
+    original_refresh = controller.refresh_case_combo
+
+    def fill():
+        runs.fill(combo)
+        combo.setEnabled(bool(combo.count()))
+
+    def select(key):
+        if runs.get(key) is None:
+            show(None)
+            controller._refresh_step_buttons()
+            return
+        if controller._results.latest is not None:
+            controller._results.latest = None
+            controller._back_to_model()
+            controller.panel.show_results(None, controller._vm.project)
+            controller.refresh_reactions()
+            controller._shell.refresh_actions()
+        show(key)
+        with QSignalBlocker(combo):
+            combo.setCurrentIndex(combo.findData(key))
+        controller.step_back.setEnabled(False)
+        controller.step_forward.setEnabled(False)
+        controller.step_label.clear()
+        dock.show()
+        dock.raise_()
+
+    def refresh():
+        show(None)
+        original_refresh()
+        fill()
+
+    controller.refresh_case_combo = refresh
+    combo.currentIndexChanged.connect(lambda _: select(combo.currentData()))
+    runs.changed.connect(fill)
+    fill()
+    return select
+
+
+def _ogunc_dialog_hooks(analysis, results_view):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QDialogButtonBox, QInputDialog, QListWidgetItem
+
+    original_pick = results_view.ResultsViewController.pick
+
+    class AnalysisCases(analysis.AnalysisCaseManagerDialog):
+        def __init__(self, vm, parent=None):
+            self._linked = getattr(parent, "_gui_runs", None)
+            super().__init__(vm, parent)
+            if self._linked is not None:
+                buttons = self.findChild(QDialogButtonBox)
+                self._view_outputs = buttons.addButton("View results", QDialogButtonBox.ButtonRole.ActionRole)
+                self._view_outputs.clicked.connect(self._show_saved)
+                self._list.itemDoubleClicked.connect(lambda _: self._show_saved())
+                self._linked.changed.connect(self._refresh_list)
+                self._on_row_changed(self._list.currentRow())
+                self.finished.connect(self.deleteLater)
+
+        def _refresh_list(self):
+            previous = self._saved_key()
+            super()._refresh_list()
+            if self._linked is None or self._renaming:
+                return
+            for key, row in self._linked.rows.items():
+                entry = QListWidgetItem(self._linked.label(row))
+                entry.setData(Qt.ItemDataRole.UserRole, key)
+                entry.setToolTip(row["solver_status"])
+                self._list.addItem(entry)
+                if key == previous:
+                    self._list.setCurrentItem(entry)
+            if self._list.currentRow() < 0 and self._list.count():
+                self._list.setCurrentRow(0)
+
+        def _saved_key(self):
+            item = self._list.currentItem()
+            key = item.data(Qt.ItemDataRole.UserRole) if item else None
+            return key if isinstance(key, str) and key.startswith("gui:") else None
+
+        def _on_row_changed(self, row):
+            key = self._saved_key()
+            if key is None:
+                super()._on_row_changed(row)
+            saved = key is not None
+            self._scroll.setVisible(not saved)
+            self._apply_btn.setEnabled(not saved)
+            self._rename_btn.setEnabled(not saved)
+            self._delete_btn.setEnabled(not saved)
+            if hasattr(self, "_view_outputs"):
+                self._view_outputs.setVisible(saved)
+            if saved:
+                self._type_label.setText("Saved GUI run")
+                record = self._linked.get(key)
+                if record:
+                    self._message.show_message(f"{record['solver_status']} · {record['units']}")
+
+        def _show_saved(self):
+            key = self._saved_key()
+            if key is not None and self._linked.get(key):
+                show = self.parentWidget()._show_gui_run
+                self.accept()
+                show(key)
+
+    def pick(controller):
+        window = controller._window
+        runs = getattr(window, "_gui_runs", None)
+        if runs is None or not runs.rows or not runs.current():
+            return original_pick(controller)
+        choices = dict(controller._results.choices(controller._vm.project))
+        choices.update((runs.label(row), key) for key, row in runs.rows.items())
+        label, accepted = QInputDialog.getItem(window, "Show Results Of", "Results:", list(choices), 0, False)
+        if accepted:
+            key = choices[label]
+            if key in runs.rows:
+                window._show_gui_run(key)
+            else:
+                controller.show_results_of(key)
+
+    analysis.AnalysisCaseManagerDialog = AnalysisCases
+    results_view.ResultsViewController.pick = pick
+
+
+def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
+    from PySide6.QtCore import Slot
+    from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton
+
+    box = QComboBox(dialog)
+    box.setObjectName("guiAnalysisCase")
+    box.addItem("Select a saved GUI run", None)
+    box.setMinimumContentsLength(27)
+    row = QHBoxLayout()
+    label = QLabel("Saved analysis case", dialog)
+    label.setBuddy(box)
+    row.addWidget(label)
+    row.addWidget(box, 1)
+
+    if open_run is not None:
+        view = QPushButton("View results", dialog)
+
+        def open_selected():
+            key = box.currentData()
+            if runs.get(key) is not None:
+                dialog.reject()
+                open_run(key)
+
+        view.clicked.connect(open_selected)
+        box.currentIndexChanged.connect(lambda _: view.setEnabled(bool(box.currentData())))
+        view.setEnabled(False)
+        row.addWidget(view)
+        dialog.body.insertLayout(1, row)
+    else:
+        box.currentIndexChanged.connect(lambda _: show(box.currentData()))
+        dialog.layout().insertLayout(1, row)
+
+    def refresh():
+        runs.fill(box)
+        box.setEnabled(box.count() > 1)
+        if open_run is not None:
+            view.setEnabled(bool(box.currentData()))
+
+    # Bind to a dialog-owned receiver so closed dialogs do not retain subscriptions.
+    from PySide6.QtCore import QObject
+
+    class PickerUpdates(QObject):
+        @Slot()
+        def update(self):
+            refresh()
+
+    updates = PickerUpdates(dialog)
+    runs.changed.connect(updates.update)
+    refresh()
+    if selected is not None:
+        index = box.findData(selected)
+        if index >= 0:
+            box.setCurrentIndex(index)
+
+
+def _ogunc(case, project):
+    from opensees_studio import __version__, app
+    from opensees_studio.views.controllers import analysis, results_view
+
+    if __version__ != "0.0.93":
+        raise ValueError("The linked ogunc adapter requires OpenSees Studio v0.0.93.")
+    _ogunc_dialog_hooks(analysis, results_view)
+    original = app._build_window
+
+    def build(qapp, splash, stages):
+        window = original(qapp, splash, stages)
+        if not window.files.open_project(project):
+            raise ValueError("Ogunc Studio did not load the linked project.")
+
+        initial = window._vm.project
+
+        def belongs():
+            return window._vm.project is initial
+
+        def snapshot():
+            return initial.model_dump(mode="json", by_alias=True)
+
+        window._gui_runs = _linked_runs(window, case, belongs)
+        window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
+        save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
+                                         window.results_view._shell.log)
+        window._vm.modelMutated.connect(save)
+        original_save = window._vm.save
+
+        def save_project(*args, **kwargs):
+            saved = original_save(*args, **kwargs)
+            save()
+            return saved
+
+        window._vm.save = save_project
+        solver_project = None
+        run_cases = {}
+        original_run = window._runner.run_cases
+
+        def run(model, analyses, *args, **kwargs):
+            nonlocal solver_project, run_cases
+            if not window._runner.is_running:
+                solver_project = capture() if model is initial else None
+                run_cases = ({str(row.id): row.model_dump(mode="json", by_alias=True) for row in analyses}
+                             if solver_project is not None else {})
+            return original_run(model, analyses, *args, **kwargs)
+
+        original_record = window.results_view._record
+
+        def recorded(result):
+            original_record(result)
+            if solver_project is not None:
+                publish(solver_project, type(result).__name__.removesuffix("Results"),
+                        getattr(result, "case_name", "") or "Studio analysis",
+                        solver_project["meta"]["units"], result,
+                        {"analysis_case": run_cases.get(str(getattr(result, "case_id", None)))})
+
+        window._runner.run_cases = run
+        window.results_view._record = recorded
+        return window
+
+    app._build_window = build
+    return app.run([sys.argv[0]])
+
+
+def _sumonrh(case, project):
+    from app import icons, runcontrol, theme
+    from app.mainwindow import MainWindow
+    from app.results import ResultsDialog
+    from app.version import APP_VERSION
+    from PySide6.QtWidgets import QApplication, QPushButton
+
+    if APP_VERSION != "1.0.34-alpha":
+        raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
+
+    class LinkedWindow(MainWindow):
+        def _commit(self, label):
+            super()._commit(label)
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def _adopt(self, project_state):
+            super()._adopt(project_state)
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def file_save(self):
+            super().file_save()
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def file_save_as(self):
+            super().file_save_as()
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is not None:
+                writer[0]()
+
+        def _run_analysis(self, kind, config, title, on_finished):
+            writer = getattr(self, "_exchange_writer", None)
+            if writer is None:
+                return super()._run_analysis(kind, config, title, on_finished)
+            project_snapshot = writer[1]()
+
+            def completed(result):
+                on_finished(result)
+                name = getattr(result, "case_name", None) or getattr(result, "scenario", None) or title
+                writer[2](project_snapshot, kind, name, "kN-mm-s", result, config)
+
+            return super()._run_analysis(kind, config, title, completed)
+
+        def _show_results_dialog(self, selected=None):
+            runs = getattr(self, "_gui_runs", None)
+            if runs is None or not runs.rows or not runs.current():
+                return super()._show_results_dialog()
+            dlg = ResultsDialog(self.project, self.static_results, self.modal_results,
+                                self.results_scenario, self)
+            dlg.plotStatic.connect(self._plot_static)
+            dlg.plotMode.connect(self._plot_mode)
+            show = _result_controls(dlg.tabs, case, runs)
+            native_actions = [button for button in dlg.findChildren(QPushButton)
+                              if button.text() in ("Export CSV…", "Show deformed shape", "Animate mode shape")]
+
+            def sync_native_actions(_index):
+                page = dlg.tabs.currentWidget()
+                enabled = page is not None and page.objectName() != "guiRunOutput"
+                for button in native_actions:
+                    button.setEnabled(enabled)
+
+            dlg.tabs.currentChanged.connect(sync_native_actions)
+            sync_native_actions(dlg.tabs.currentIndex())
+            _tcl_case_picker(dlg, runs, show=show, selected=selected)
+            dlg.exec()
+            dlg.deleteLater()
+
+    class RunControl(runcontrol.RunControlDialog):
+        def __init__(self, native_project, static_scenario="", parent=None):
+            super().__init__(native_project, static_scenario, parent)
+            runs = getattr(parent, "_gui_runs", None)
+            if runs is not None:
+                _tcl_case_picker(self, runs, open_run=parent._show_results_dialog)
+
+    runcontrol.RunControlDialog = RunControl
+    qt = QApplication([sys.argv[0]])
+    qt.setApplicationName("OpenSees Studio")
+    qt.setOrganizationName("OpenSees Studio")
+    theme.apply_theme(qt)
+    qt.setWindowIcon(icons.app_icon())
+    window = LinkedWindow()
+    window.show()
+    window.open_path(str(project))
+    if window.project.title != json.loads(project.read_bytes())["title"]:
+        raise ValueError("Tcl-capable Studio did not load the linked project.")
+
+    initial = window.project
+
+    def belongs():
+        return window.project is initial
+
+    window._gui_runs = _linked_runs(window, case, belongs)
+    window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
+    return qt.exec()
+
+
+def main(argv=None):
+    """Launch one source edition with GUI runs in its Analysis and Results controls.
+
+    [REF docs/source/components/ui/opensees_studio_native.py.md]
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--edition", choices=("openseespy", "tcl"), required=True)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--project", type=Path, required=True)
+    parser.add_argument("--export", type=Path, required=True)
+    parser.add_argument("--model-sha256", required=True)
+    args = parser.parse_args(argv)
+    case, project = _load_link(args)
+    _add_source_paths(args.source, args.edition)
+    run = _ogunc if args.edition == "openseespy" else _sumonrh
+    return run(case, project)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

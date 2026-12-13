@@ -1,0 +1,23 @@
+{
+  "date_local": "2026-12-12",
+  "task": "Prefer ogunc OpenSeesPy Studio and interlink both Studio editions with the numbered thesis workflow",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "99bac7d482ed22681d61898e3d1ec01aad8f8feb",
+  "branch": "main",
+  "owners": [
+    "OpenSees_Workflow_V144.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_project.py"
+  ],
+  "existing_code_review": "Extended the shared Studio handoff and the existing case-bound 01–37 routes. Read the tagged ogunc 0.0.93 schema, launcher, element and engine source and the installed sumonrh manual.",
+  "verification": {
+    "focused_pytest": "113 passed, 6 skipped, 41 subtests passed",
+    "windows_native": "ogunc 0.0.93 parsed and built the Storey 13 review model with its OpenSeesPy engine. The optional stability diagnostic reached stiffness capture and ended indeterminate on its time limit. The installed sumonrh executable reopened the second project, exported every matched Maxwell link in Tcl, and ran the shared OpenSeesPy material script.",
+    "physical_basis": "Both review formats use the same saved geometry, support mapping and FVD bindings. Canonical cases and numerical analysis owners use their existing input and solver contracts.",
+    "full_building_nltha": "NOT_EXECUTED",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -1,11 +1,15 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 6afe272f396f25a124d2122b6172967bfe891601
+**Current Git blob SHA:** 13a1dc64731eb71f8bcfe3762309815514ac121f
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
 Contains a separate, execution-off-by-default nonlinear case runner, input-record audit, readiness gate, adaptive nonlinear interval stepping, per-case output and GUI orchestration.
+
+## Lintel settings
+
+The duration preview and the saved run use the same support case, seismic mass policy, lintel model and demand source. The [Vu analysis](../model/lintel_demand_opensees.py.md) runs in the selected Python interpreter with its own mode count. Its cancel button stops the native process. A shell run ignores optional hinge inputs. For coupling beams, the runner verifies that the builder reports the selected stiffness. The preview uses the selected model folder and demand source. No readiness or material approval follows from an elastic analysis.
 
 ## Explicit assumptions and known deficiencies
 Unlike exploratory runner, this route requests reviewed nonlinear material and model readiness. It must not be silently replaced with the exploratory model simply because the latter starts or fails differently.
@@ -23,6 +27,10 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 ## Saved workbook publication
 
 The reviewed runner uses the shared history workbook publisher. A valid NLTHA manifest places the workbook in `03_EXCEL` next to `02_RESULTS`. Flat runs save it in their selected output directory. The publisher checks the workbook's sheet list and replaces the destination only after validation. The summary records `PENDING`, `FAILED`, or `PUBLISHED` with a workbook SHA-256. The GUI excludes this workbook from presentation copying and verifies the recorded digest before opening it. Review ZIPs retain run evidence, including any preceding workbook kept after a failed retry, and include the summary’s current publication status. [Shared output contract](../inputs/output_contract.py.md) · [Saved-results lookup](../ui/history_review_tools.py.md)
+
+The exploratory GUI and direct runner offer `LINE_SEARCH_ON_SUBDIVISION`. The initial interval uses the same Newton, NewtonLineSearch and KrylovNewton sequence as `EARLY_ALTERNATIVES`. On reduced intervals it tries NewtonLineSearch first. The deepest retry still offers the other algorithms. Use identical motion, tolerances and models to compare recovery orders. Compare a transient solver change separately. In the recovery log, `disp_norm` is the last `NormDispIncr` value returned by OpenSees. It measures the displacement increment under this convergence test. A force-equilibrium residual needs its own measurement. An accepted recovery must pass the solver test, the committed-clock check and the finite-response check. [Newton with line search](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) · [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html)
+
+`SMART_ANALYZE` applies the SmartAnalyze recovery pattern within the shared runner. It tries Newton, KrylovNewton, NewtonLineSearch and Broyden in that order before bisecting a failed interval. Each accepted half-step retains the shared state and response checks. It uses the selected convergence test and tolerance for every attempt, including at the depth limit. The upstream package remains an independent reference. The `relaxed_steps` counter for `NormDispIncr` counts steps accepted above the repository's stricter `1e-7` benchmark, including regular steps when the base is `1e-6`. The optional energy trial reports `energy_increment` and keeps displacement-based fallback counts separate. [opstool SmartAnalyze source](https://github.com/yexiang92/opstool/blob/master/opstool/anlys/_smart_analyze.py) · [Exploratory convergence trial](building_exploratory.py.md#kobe-convergence-comparison)
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
@@ -86,3 +94,22 @@ Reject JSON Boolean durations in both the reviewed output-scope selector and the
 ## Elapsed operation time
 
 The GUI records the native process duration and its outcome from the case ledger, including cancellation. Per-case profiling retains assembly, damping, transient integration, and response export timings. Batch overview plots, Excel export, and presentation copy have separate elapsed times. These records describe software operations and preserve the numerical case status.
+
+## 2026-12-12 KRYLOV_FIRST recovery option (default unchanged)
+`recovery_strategy: KRYLOV_FIRST` tries Newton, then KrylovNewton, then NewtonLineSearch at the original dt, before the usual Newton bisection. The default `EARLY_ALTERNATIVES` order (Newton, NewtonLineSearch, KrylovNewton) is unchanged. Basis: the isolated-panel coupon (docs/validation/20261212_ISOLATED_PANEL_COUPON.md), where KrylovNewton at 1e-6 completed the most cases. Tolerance, iteration cap, subdivision depth and every model property are unchanged. This is a solver-order experiment, not a model validation; it needs a building run before any claim.
+
+## Solver, partial results and FVD handoff
+
+The numbered NLTHA starts with SparseGeneral with partial pivoting. Select the alternative solver explicitly for comparisons. Each accepted orientation publishes its own summary JSON before the next orientation starts. Nonlinear Newton recovery, substepping, gravity and damping controls still apply. [OpenSees SparseGeneral SOE](https://opensees.berkeley.edu/OpenSees/manuals/usermanual/376.htm).
+
+Use **Stage independent Storey 13 FVD sizing** to create a separate inactive case from the source-bound elastic sizing evidence. The optional **Require an active 20-link Storey 13 FVD layout** checks the reviewed assignments and connected storey band before launching. It checks the instantiated axial links in the native domain before starting the transient. The readiness dialog can select a calibrated builder, open model-bound human sign-off, or open a separate exploratory setup. Candidate sizing leaves production approval pending. See [FVD sizing and handoff](../sections/fvd_nonlinear_resize.py.md) and [readiness workflow](../../../NLTHA_READINESS_WORKFLOW.md).
+
+## Taylor scenarios and model review
+
+The shared Taylor dialog stages candidates from a clean model and selects only a reviewed model. The solver checks live links after gravity. Each case records an Annex A audit and Taylor force and travel review when applicable. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## W42 sensitivity control in the shared stepper
+
+The exploratory runner alone supplies `newmark_reference_dt_s`. For displacement-based [Newmark](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html) with β = 1/4, a translation correction Δu implies Δa = 4Δu/h². On a reduced trial step h, scale the base [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) tolerance by min(1, h/h₀)². Each recursive retry uses its actual step and the original reference h₀. This restricts the scale of the final correction only. The displacement test includes rotational DOFs and cannot establish equilibrium, accuracy of a peak or convergence under grid refinement. Keep the time-history production defaults unchanged.
+
+[Headless W42 controls](building_exploratory.py.md)

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 20 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 29 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -25,6 +25,15 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [literature_demo_gui.py](literature_demo_gui.py)
 - [nbc105_settings_panel.py](nbc105_settings_panel.py)
 - [nltha_batch_gui.py](nltha_batch_gui.py)
+- [opensees_studio.py](opensees_studio.py)
+- [opensees_studio_case.py](opensees_studio_case.py)
+- [opensees_studio_module.py](opensees_studio_module.py)
+- [opensees_studio_project.py](opensees_studio_project.py) — Installed Studio handoff with literature materials and source-bound FVDs.
+- [opensees_studio_runs.py](opensees_studio_runs.py) — Shared case and result links for both Studio editions.
+- [opensees_studio_exchange.py](opensees_studio_exchange.py) — Local native project revisions and solver results linked to the converted assembly.
+- [opensees_studio_native.py](opensees_studio_native.py) — Thesis analysis and result panels inside the linked Studio windows.
+- [opensees_studio_fvd.py](opensees_studio_fvd.py)
+- [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
 - [output_folder.py](output_folder.py)
 - [plot_utilities.py](plot_utilities.py)
@@ -33,7 +42,9 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [results.py](results.py)
 - [saved_view_refresh.py](saved_view_refresh.py)
 - [source_view_compaction.py](source_view_compaction.py)
+- [studio_workflow.py](studio_workflow.py)
 - [view_controls.py](view_controls.py)
 - [window_manager.py](window_manager.py)
+- [taylor_design.py](taylor_design.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/ui/` where available.

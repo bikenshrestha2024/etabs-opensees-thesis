@@ -220,7 +220,7 @@ class AuditTests(unittest.TestCase):
         self.assertFalse(result["numbered_alias_conflicts"])
         self.assertEqual(result["root_numbering"]["status"], "CLEAN")
         self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
-        self.assertEqual(list(CANONICAL), list(range(1, 37)))
+        self.assertEqual(list(CANONICAL), list(range(1, 38)))
     def test_syntax_error_is_evidence_not_silent_fallback(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

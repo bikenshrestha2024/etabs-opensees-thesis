@@ -1,0 +1,45 @@
+{
+  "task": "Bind the selected ETABS source to OpenSees geometry and enforce the intended outrigger and cap storeys",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6.2-sol",
+  "utc": "2026-12-13T11:53:56+00:00",
+  "base_sha": "cee60ed797864fa1723d775819809df731078133",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/model/assembly.py",
+    "components/model/input_identity.py",
+    "components/nonlinear_time_history/direct_existing_model.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/sections/brace_lot_plan.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio_case.py",
+    "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md",
+    "docs/source/components/model/input_identity.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "docs/source/tools/etabs_conversion_worker.py.md",
+    "engineering/agent_edits/20261213_storey_identity_handoff.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_etabs_conversion_gui_isolation.py",
+    "tests/test_etabs_conversion_worker_report.py",
+    "tests/test_input_identity_20261212.py",
+    "tests/test_opensees_studio_case.py",
+    "tools/etabs_conversion_worker.py"
+  ],
+  "existing_code_search": [
+    "Reviewed selected project paths, Studio case reader, ETABS worker completion receipt, complete model assembly, existing Storey geometry helpers and the direct and GUI NLTHA entry points."
+  ],
+  "tests": [
+    "188 passed, 178 subtests passed in 38.97s",
+    "Ran direct check-only with registered Kobe pair and 3 s bound on the same archival export. Declared 13 with cap 25 rejected before solver initialization. Declared 23 with cap 25 passed preflight.",
+    "Fixtures verify native-independent EDB byte binding, Storey 13 and cap 25 acceptance, stale Storey 23 rejection, and shared builder rejection for elastic and nonlinear modes."
+  ],
+  "scientific_gates": [
+    "No complete source-bound Storey 13 plus cap project export available in Linux. No native ETABS conversion or coupled 3 s Storey 13 solve was credited.",
+    "The geometry check does not confer mechanical equivalence or FVD qualification. It changes no gravity, seismic mass, support topology, constitutive law or damping values."
+  ]
+}

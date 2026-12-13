@@ -48,8 +48,13 @@ E_SFI_REFERENCE = "Kolozvari, Lopez & Massone (2023), Eng. Struct. 294, 116700, 
 
 def _load_topology(path: str | Path) -> tuple[dict[int, tuple[float, float, float]], list[dict[str, Any]]]:
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-    node_map = {int(n["opensees_node_tag"]): tuple(float(x) for x in n["coordinates_m"])
-                for n in data.get("node_map", [])}
+    node_map = {}
+    for row in data.get("node_map", []):
+        tag = int(row["opensees_node_tag"])
+        xyz = tuple(float(x) for x in row["coordinates_m"])
+        if tag in node_map or len(xyz) != 3 or not all(map(math.isfinite, xyz)):
+            raise ValueError(f"Duplicate or invalid topology node {tag}.")
+        node_map[tag] = xyz
     elements = list(data.get("elements", []))
     if not node_map or not elements:
         raise ValueError("Topology JSON must contain node_map and elements from OpenSees_Element_Connectivity.json.")
@@ -60,7 +65,10 @@ def _area_assignments(path: str | Path) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     with Path(path).open(newline="", encoding="utf-8-sig") as stream:
         for row in csv.DictReader(stream):
-            result[str(row["etabs_area_object"]).strip()] = row
+            obj = row["etabs_area_object"].strip()
+            if not obj or obj in result:
+                raise ValueError(f"Missing or duplicate ETABS area assignment ID {obj!r}.")
+            result[obj] = row
     return result
 
 
@@ -93,8 +101,83 @@ def _quad_geometry(node_tags: list[int], xyz: dict[int, tuple[float, float, floa
         raise ValueError(f"Non-planar area quad (warpage {plane_error:g} m); repair the ETABS mesh before conversion.")
     if horizontal and max(q[2] for q in p) - min(q[2] for q in p) > max(tolerance, 1.0e-6 * scale):
         raise ValueError("Floor ShellMITC4 input is not horizontal; this helper handles horizontal floor quads only.")
+    for a, b, c in zip(p, p[1:] + p[:1], p[2:] + p[:2]):
+        ab = [y - x for x, y in zip(a, b)]
+        bc = [z - y for y, z in zip(b, c)]
+        turn = sum(unit[i] * (ab[(i + 1) % 3] * bc[(i + 2) % 3]
+                              - ab[(i + 2) % 3] * bc[(i + 1) % 3]) for i in range(3))
+        if turn <= tolerance**2:
+            raise ValueError("Area quad must be convex with perimeter-ordered nodes.")
     return {"edge_ij_m": distances[0], "edge_jk_m": distances[1], "area_m2": 0.5 * area2,
             "normal_z": unit[2], "warpage_m": plane_error}
+
+
+def _reject_existing_area_overlap(ops, used_tags, planned, source_xyz, tolerance=1e-6):
+    """Reject positive-area overlap with existing shells or wall panels before changing the domain."""
+    def footprint(points):
+        p, q, r, _ = points
+        a, b = (tuple(y - x for x, y in zip(p, point)) for point in (q, r))
+        normal = tuple(a[(i + 1) % 3] * b[(i + 2) % 3] -
+                       a[(i + 2) % 3] * b[(i + 1) % 3] for i in range(3))
+        norm = math.hypot(*normal)
+        if norm <= tolerance**2:
+            return None
+        normal = tuple(x / norm for x in normal)
+        if max(abs(sum(a * (b - c) for a, b, c in zip(normal, point, p)))
+               for point in points) > tolerance:
+            return None
+        return points, normal, tuple((min(axis), max(axis)) for axis in zip(*points))
+
+    def positive_overlap(left, right):
+        p, normal, bounds = left
+        q, _, other_bounds = right
+        if any(hi < other_lo - tolerance or other_hi < lo - tolerance
+               for (lo, hi), (other_lo, other_hi) in zip(bounds, other_bounds)):
+            return False
+        if max(abs(sum(a * (b - c) for a, b, c in zip(normal, point, p[0])))
+               for point in q) > tolerance:
+            return False
+        drop = max(range(3), key=lambda i: abs(normal[i]))
+        i, j = [k for k in range(3) if k != drop]
+        xy = [(r[i], r[j]) for r in p]
+        uv = [(r[i], r[j]) for r in q]
+        # A separating edge axis, including a shared boundary, rules out overlap.
+        for poly in (xy, uv):
+            for (x, y), (u, v) in zip(poly, poly[1:] + poly[:1]):
+                dx, dy = u - x, v - y
+                a = [dx * yy - dy * xx for xx, yy in xy]
+                b = [dx * yy - dy * xx for xx, yy in uv]
+                if min(max(a), max(b)) - max(min(a), min(b)) <= tolerance * math.hypot(dx, dy):
+                    return False
+        return True
+
+    proposals = []
+    for row in planned:
+        panel = footprint([source_xyz[n] for n in row["nodes"]])
+        if panel is None:
+            raise ValueError(f"Cannot verify planar footprint of ETABS area {row['object']}.")
+        for other, other_panel in proposals:
+            if positive_overlap(panel, other_panel):
+                raise ValueError(f"ETABS areas {row['object']} and {other} overlap in the same plane.")
+        proposals.append((row["object"], panel))
+    coordinates = {}
+    for tag in used_tags:
+        kind = ops.eleType(tag).upper()
+        if "SHELL" not in kind and "MVLEM" not in kind:
+            continue
+        nodes = ops.eleNodes(tag)
+        if len(nodes) != 4:
+            continue
+        for n in nodes:
+            if n not in coordinates:
+                coordinates[n] = tuple(ops.nodeCoord(n))
+        panel = footprint([coordinates[n] for n in nodes])
+        if panel is None:
+            continue
+        for obj, candidate in proposals:
+            if positive_overlap(candidate, panel):
+                raise ValueError(f"ETABS area {obj} overlaps existing OpenSees element {tag}. "
+                                 "Use the complete model builder or an unmeshed target region.")
 
 
 def _area_audit_path(config_path, config):
@@ -128,7 +211,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
 
     Required config schema is documented in ``OpenSees_Area_Model_Config_TEMPLATE_V116.json``.
     Floor sections are linear shell sections. Wall panels use E-SFI-MVLEM_3D
-    with one macro-fiber per ETABS quad, and require pre-defined FSAM tags.
+    with multiple axial macro-fibers per ETABS quad and pre-defined FSAM tags.
 
     [REF R02 Kolozvari, Lopez and Massone (2023) E-SFI-MVLEM-3D]
     """
@@ -173,6 +256,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
     if nonlinear_wall_panels:
         selected_categories.add('SHEAR WALL')
     used_tags = set(int(t) for t in ops.getEleTags())
+    original_tags = tuple(sorted(used_tags))
     section_defs: dict[str, int] = {}
     floor_count = wall_count = 0
     warnings: list[str] = []
@@ -197,7 +281,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
             if not isinstance(spec, dict):
                 raise ValueError(f"No floor_sections entry for ETABS property {prop!r} (object {obj}).")
             e, nu, thickness = float(spec["E_kN_m2"]), float(spec["poisson_ratio"]), float(spec["thickness_m"])
-            if e <= 0 or not -0.99 < nu < 0.5 or thickness <= 0:
+            if not math.isfinite(e) or not math.isfinite(thickness) or e <= 0 or not -0.99 < nu < 0.5 or thickness <= 0:
                 raise ValueError(f"Invalid elastic slab section for property {prop!r}.")
             # rho=0 is deliberate: do not silently double count mass. Transfer
             # seismic mass once from the verified project story-weight ledger.
@@ -228,10 +312,17 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
             except (KeyError, TypeError, ValueError) as exc:
                 raise ValueError(f"OpenSees wall target {target_name or prop!r} has no usable FSAM material tag. Define calibrated ConcreteCM/SteelMPF/FSAM materials first, then enter the FSAM tag in the OpenSees area config.") from exc
             source = str(spec.get("material_calibration_source", "")).strip()
-            if thickness <= 0 or fsam <= 0 or not source:
+            if not math.isfinite(thickness) or thickness <= 0 or fsam <= 0 or not source:
                 raise ValueError(f"Wall {prop!r} requires positive thickness, existing FSAM tag, and a traceable calibration citation.")
-            if float(spec.get("quad_width_tolerance_m", 0.0)) < 0:
+            width_tolerance = float(spec.get("quad_width_tolerance_m", 0.001))
+            if not math.isfinite(width_tolerance) or width_tolerance < 0:
                 raise ValueError(f"Invalid quad width tolerance for wall property {prop!r}.")
+            p, q, r, s = [xyz[node] for node in nodes]
+            if (not math.isclose(p[2], q[2], rel_tol=0.0, abs_tol=1e-6)
+                    or not math.isclose(r[2], s[2], rel_tol=0.0, abs_tol=1e-6)
+                    or r[2] <= p[2] + 1e-6
+                    or abs(math.dist(r, s) - geom["edge_ij_m"]) > width_tolerance + 1e-6):
+                raise ValueError(f"Wall {obj} requires a lower i–j edge and equal-width upper k–l edge.")
             # Multiple separated axial fibers are required to represent flexure.
             fibers=int(spec.get("macro_fibers",5))
             if fibers<2:raise ValueError("Use at least two separated E_SFI axial fibers; verify discretization convergence")
@@ -247,6 +338,11 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
                                   "nodes": nodes, "area_m2": geom["area_m2"], "thickness_m": thickness,
                                   "fsam_material_tag": fsam, "material_calibration_source": source,
                                   "reference": E_SFI_REFERENCE})
+
+    _reject_existing_area_overlap(ops, original_tags, element_audit, xyz)
+    for node in {n for row in element_audit for n in row["nodes"]}:
+        if math.dist(ops.nodeCoord(node), xyz[node]) > 1e-6:
+            raise ValueError(f"Active OpenSees node {node} differs from the selected ETABS coordinates.")
 
     if floor_shells and floor_count == 0:
         warnings.append("No FLOOR area quads were instantiated.")
@@ -495,18 +591,18 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
         ('Node count in topology',len(xyz)),
         ('Area polygon objects',sum(rec.get('dimension')=='area_polygon' for rec in records)),
         ('Mesh semantics','These are exported ETABS source quads, NOT newly subdivided ShellMITC4 floor mesh'),
-        ('Required implementation','Nodes and materials first; call instantiate_area_elements only once'),
+        ('Optional standalone build','Predefine nodes and materials, then add selected areas only to an unmeshed region'),
         ('Floor formulation','ElasticMembranePlateSection + ShellMITC4; no automatic gravity loads or mass'),
         ('Wall formulation','E-SFI-MVLEM-3D; reviewed FSAM and nonlinear material definitions required'),
-        ('Avoid duplicate elements','Do not add source floor/wall quads over an already assembled floor/wall mesh'),
+        ('Complete-model workflow','Use this inventory for review. The complete builder already creates its own floor and wall mesh'),
         ('Load path','Separate full-gravity 1D+1L, seismic preload, and mass; compare native ETABS reactions'),
         ('Source topology',str(paths['topology'])),
         ('Source area assignments',str(paths['area_assignments'])),
         ('Area config',str(paths['config']))
     ]:summary.append(row)
     areas=wb.create_sheet('Area objects')
-    areas.append(['ETABS area object','Category','OpenSees preview tag','Section property','Node tags',
-                  'Area m2','Normal Z','Warp m','Validation','Note'])
+    areas.append(['ETABS area object','Category','Reserved topology tag','Section property','Node tags',
+                  'Area m2','Normal Z','Warp m','Validation','Note','Storey','Source material','Physical thickness m'])
     errors=[];counts={'FLOOR':0,'SHEAR WALL':0,'OTHER':0}
     for rec in records:
         if rec.get('dimension')!='area_polygon':continue
@@ -519,12 +615,15 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
             area=geom['area_m2'];nz=geom['normal_z'];warp=geom['warpage_m']
         except (ValueError,TypeError,KeyError) as exc:
             val='INVALID GEOMETRY';note=str(exc);errors.append(dict(object=obj,error=note))
-        prop=str(assignments.get(obj,{}).get('assigned_property',''))
+        source=assignments.get(obj,{})
+        prop=str(source.get('assigned_property',''))
         if not prop:
             val='MISSING SOURCE PROPERTY' if val!='INVALID GEOMETRY' else val
             note=(note+'; ' if note else '')+'No area section assignment'
         areas.append([obj,cat,rec.get('opensees_element_tag') or rec.get('element_tag'),
-                      prop,','.join(map(str,tags)),area,nz,warp,val,note])
+                      prop,','.join(map(str,tags)),area,nz,warp,val,note,rec.get('storey_number'),
+                      source.get('material_name'),
+                      float(source['thickness_m']) if source.get('thickness_m') else None])
     warnings=wb.create_sheet('Engineering limitations')
     for title in [
         'This workbook documents source topology and property assignments only.',
@@ -532,7 +631,7 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
         'Floor ShellMITC4 is linear elastic under ElasticMembranePlateSection; nonlinear RC slab response is not supplied.',
         'FSAM material tags must be previously defined and calibrated. A config name is not physical validation.',
         'Opening gaps are intentionally preserved; coupling beams/junctions need independent modeling checks.',
-        'Calling this helper on a domain that already has the same floor/wall panels risks duplicate stiffness and mass.',
+        'The complete model already creates its floor and wall mesh. The optional builder refuses overlapping existing shells or wall panels.',
         'Area loads and seismic mass are separate operations; neither is applied by instantiate_area_elements.',
         'Check exact source joint IDs, element tags, units, element winding, section mapping and restraints.',
         'For seismic cases, verify 100% dead + occupation-specific fractions of live and 0% roof live per NBC 105:2025 Table 5-1.',
@@ -779,7 +878,7 @@ def launch_area_integration_gui(parent=None, export_dir=None):
     )
     root = ttk.Frame(win, padding=14); root.pack(fill="both", expand=True)
     ttk.Label(root, text="Area integration", font=("Segoe UI", 15, "bold")).pack(anchor="w")
-    ttk.Label(root, text="Review the ETABS area inventory before preparing an optional floor or nonlinear wall script. The source mesh preserves opening gaps.", wraplength=940).pack(anchor="w", pady=(6, 12))
+    ttk.Label(root, text="Review imported ETABS slab and wall areas, openings, and assigned properties. The complete model builder already creates its own shell mesh for gravity and seismic analysis.", wraplength=940).pack(anchor="w", pady=(6, 12))
     for label, key, title in rows:
         row = ttk.Frame(root); row.pack(fill="x", pady=4)
         ttk.Label(row, text=label, width=28).pack(side="left")
@@ -790,7 +889,7 @@ def launch_area_integration_gui(parent=None, export_dir=None):
     walls = tk.BooleanVar(value=True)
     ttk.Checkbutton(root,text="Add floor ShellMITC4 elements (leave off if floors already exist)",variable=floors).pack(anchor="w")
     ttk.Checkbutton(root,text="Add nonlinear wall panels",variable=walls).pack(anchor="w")
-    ttk.Label(root,text="Walls-only adds no floor elements and does not remove existing floors or diaphragm constraints. Do not run this additive helper over existing wall elements. Rigid in-plane constraints do not replace slab vertical bending/load transfer.",wraplength=1000).pack(anchor="w")
+    ttk.Label(root,text="Use the optional script for a custom OpenSees model with an unmeshed target region. It checks for overlapping panels before adding elements. The complete-model load and mass ledgers are handled in the gravity and seismic stages.",wraplength=1000).pack(anchor="w")
     def write_call():
         if not all(paths[k].get().strip() for k in ("topology", "audit", "config")):
             messagebox.showerror("Select inputs", "Choose the topology JSON, area section audit CSV and reviewed config JSON.", parent=win); return

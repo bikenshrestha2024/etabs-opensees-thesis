@@ -297,8 +297,36 @@ def publish_organized_results(results_root, *, gravity_root=None,
                 "bytes": path.stat().st_size, "sha256": sha256(path),
                 "source_root": str(source_root),
             })
+    if mrsm_case_layout and root.name == "02_RESULTS":
+        # Capture the actual spectrum settings, alongside the completion record.
+        # Only these two exact sibling files belong to the selected run.
+        for name in ("CASE_MANIFEST.json", "MRSM_Config_V132.json"):
+            path = _refuse_linked_chain(root.parent / "00_INPUT_SOURCE" / name)
+            if path.is_file():
+                target = f"MRSM/00_INPUT_SOURCE/{name}"
+                if target.casefold() in planned:
+                    raise ValueError("Organized review destinations collide: " + target)
+                manifest["entries"].append({
+                    "module": "MRSM", "source": str(path), "snapshot": target,
+                    "bytes": path.stat().st_size, "sha256": sha256(path),
+                    "source_root": str(root.parent),
+                })
     if not manifest["entries"]:
         raise ValueError("No classifiable saved results. No ZIPs generated; check module output roots.")
+    if mrsm_case_layout:
+        retained = {}
+        duplicate_paths = []
+        for item in manifest["entries"]:
+            key = (item["module"], Path(item["snapshot"]).suffix.casefold(),
+                   item["bytes"], item["sha256"])
+            existing = retained.setdefault(key, item)
+            if existing is not item:
+                duplicate_paths.append({
+                    "snapshot": item["snapshot"], "same_content_as": existing["snapshot"],
+                    "sha256": item["sha256"],
+                })
+        manifest["entries"] = list(retained.values())
+        manifest["duplicate_paths"] = duplicate_paths
     counts = {module: sum(x["module"] == module for x in manifest["entries"])
               for module in MODULES}
     manifest["modules"] = counts

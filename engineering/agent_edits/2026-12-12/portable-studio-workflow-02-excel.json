@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-12T06:01:25+00:00",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "branch": "codex/portable-studio-workflow-02-excel",
+  "base_sha": "46fb0ba48c48ceacadc4ab6a62109f5284d31852",
+  "task": "Locate a portable OpenSees Studio executable and export all Workflow 02 tabs to Excel.",
+  "prior_source_search": "Reviewed the Studio launcher and both GUI callers, the numbered workflow snapshot, the registry, and the existing XLSX writer. Checked open PR files for scope overlap.",
+  "edited_paths": [
+    "OpenSees_Workflow_V144.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_module.py",
+    "docs/programs/02_INPUT_READINESS.md",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/OpenSees_Workflow_V144.py.md",
+    "docs/source/components/ui/opensees_studio.py.md",
+    "tests/test_opensees_studio.py",
+    "tests/test_workflow_evidence_status.py",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "tests": [
+    "The focused pytest run passed 82 tests and 7 subtests, with one opt-in benchmark skipped.",
+    "Linux Tk smoke tests invoked the Module 01 and 37 Studio controls with a simulated Windows process and reopened the four-sheet workbook from the Module 02 button.",
+    "The full pytest run passed 5113 tests and reported nine failed test IDs. Replaying all nine after adding the reference tags produced the same failures on the branch and on the pinned base."
+  ],
+  "model_source_identity": "UNAVAILABLE. Tests used synthetic case and executable paths.",
+  "physical_model_impact": "Preserved the 32 physical supports, 44 shear-wall mesh points, full 1.0D + 1.0L gravity and NBC 105:2025 Table 5-1 seismic weight.",
+  "native_windows_etabs": "NOT_RUN",
+  "native_windows_studio": "NOT_RUN",
+  "thesis_engineering_acceptance": "NOT_VERIFIED"
+}

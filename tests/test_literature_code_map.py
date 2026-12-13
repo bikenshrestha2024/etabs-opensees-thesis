@@ -568,17 +568,22 @@ class IntegrationCoverageTests(unittest.TestCase):
 
     def test_real_inventory_covers_every_master_row(self):
         report = tool.inventory_coverage(ROOT)
-        self.assertEqual(report["recorded_full_text_count"] + report["pending_full_text_count"],
-                         report["source_count"])
+        sources = {row["source"]: row["inventory"] for row in report["sources"]}
+        aliases = report["reading_aliases"]
+        canonical = [inventory for sid, inventory in sources.items() if sid not in aliases]
+        self.assertEqual(aliases.get("L104"), "L078")
+        self.assertEqual(report["recorded_full_text_count"] + report["pending_full_text_count"]
+                         + len(aliases), report["source_count"])
+        self.assertEqual(sources["L104"]["canonical_source_id"], "L078")
+        self.assertEqual(sources["L104"]["recorded_read_status"], sources["L078"]["recorded_read_status"])
         self.assertEqual(len(report["pending_source_ids"]), report["pending_full_text_count"])
-        self.assertEqual(sum(r["inventory"]["recorded_read_status"] == "NOT_READ_IN_FULL"
-                             for r in report["sources"]), report["pending_full_text_count"])
+        self.assertEqual(sum(row["recorded_read_status"] == "NOT_READ_IN_FULL" for row in canonical),
+                         report["pending_full_text_count"])
         counts = report["reading_evidence_counts"]
-        self.assertEqual(sum(counts.values()), report["source_count"])
+        self.assertEqual(sum(counts.values()), len(canonical))
         for status, count in counts.items():
             with self.subTest(status=status):
-                self.assertEqual(count, sum(source["inventory"]["reading_evidence"] == status
-                                            for source in report["sources"]))
+                self.assertEqual(count, sum(row["reading_evidence"] == status for row in canonical))
 
 
 if __name__ == "__main__":

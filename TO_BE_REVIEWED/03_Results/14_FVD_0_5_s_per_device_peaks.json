@@ -1,0 +1,249 @@
+{
+ "scope": "EXPLORATORY 0.5 s Kobe, FVD lot 2, per-device peaks from Device_Accepted_Step_History.csv",
+ "data": {
+  "XY": {
+   "1370": {
+    "peak_force_kN": 74.6,
+    "peak_velocity_m_s": 0.000547026215944801,
+    "peak_disp_m": 0.00018519324533288552,
+    "samples": 51
+   },
+   "1371": {
+    "peak_force_kN": 57.55,
+    "peak_velocity_m_s": 0.00045518226928892915,
+    "peak_disp_m": 0.00014331236040786906,
+    "samples": 51
+   },
+   "1372": {
+    "peak_force_kN": 51.1,
+    "peak_velocity_m_s": 0.0004773935396792317,
+    "peak_disp_m": 0.00012567275205827564,
+    "samples": 51
+   },
+   "1373": {
+    "peak_force_kN": 62.23,
+    "peak_velocity_m_s": 0.0005480481778412992,
+    "peak_disp_m": 0.00015284736822140268,
+    "samples": 51
+   },
+   "1378": {
+    "peak_force_kN": 62.07,
+    "peak_velocity_m_s": 0.0005467164005776444,
+    "peak_disp_m": 0.00015241460910043892,
+    "samples": 51
+   },
+   "1379": {
+    "peak_force_kN": 50.79,
+    "peak_velocity_m_s": 0.000476928954650391,
+    "peak_disp_m": 0.00012488364818348248,
+    "samples": 51
+   },
+   "1380": {
+    "peak_force_kN": 58.07,
+    "peak_velocity_m_s": 0.00045772663003819966,
+    "peak_disp_m": 0.00014461405583277107,
+    "samples": 51
+   },
+   "1381": {
+    "peak_force_kN": 74.92,
+    "peak_velocity_m_s": 0.000548060688594027,
+    "peak_disp_m": 0.0001860052582199858,
+    "samples": 51
+   },
+   "1384": {
+    "peak_force_kN": 47.67,
+    "peak_velocity_m_s": 0.00037231224718616105,
+    "peak_disp_m": 0.000125171945917384,
+    "samples": 51
+   },
+   "1385": {
+    "peak_force_kN": 30.92,
+    "peak_velocity_m_s": 0.0003005423097710352,
+    "peak_disp_m": 8.246192269509653e-05,
+    "samples": 51
+   },
+   "1386": {
+    "peak_force_kN": 8.11,
+    "peak_velocity_m_s": 0.00026674295233170936,
+    "peak_disp_m": 1.758442115327015e-05,
+    "samples": 51
+   },
+   "1387": {
+    "peak_force_kN": 16.71,
+    "peak_velocity_m_s": 0.00033520384211475755,
+    "peak_disp_m": 3.945986141031275e-05,
+    "samples": 51
+   },
+   "1388": {
+    "peak_force_kN": 16.8,
+    "peak_velocity_m_s": 0.00033683550357389586,
+    "peak_disp_m": 3.9666604321128264e-05,
+    "samples": 51
+   },
+   "1389": {
+    "peak_force_kN": 8.28,
+    "peak_velocity_m_s": 0.0002678861936128153,
+    "peak_disp_m": 1.7997111632928823e-05,
+    "samples": 51
+   },
+   "1390": {
+    "peak_force_kN": 31.74,
+    "peak_velocity_m_s": 0.0003016016871125454,
+    "peak_disp_m": 8.446795569408216e-05,
+    "samples": 51
+   },
+   "1391": {
+    "peak_force_kN": 48.16,
+    "peak_velocity_m_s": 0.0003732278001677471,
+    "peak_disp_m": 0.0001263635237804487,
+    "samples": 51
+   },
+   "1420": {
+    "peak_force_kN": 17.1,
+    "peak_velocity_m_s": 0.0001800922296477133,
+    "peak_disp_m": 4.271470436767986e-05,
+    "samples": 51
+   },
+   "1421": {
+    "peak_force_kN": 14.2,
+    "peak_velocity_m_s": 0.00016990017722851315,
+    "peak_disp_m": 3.526169959558814e-05,
+    "samples": 51
+   },
+   "1422": {
+    "peak_force_kN": 14.47,
+    "peak_velocity_m_s": 0.0001708378426793139,
+    "peak_disp_m": 3.594845261794226e-05,
+    "samples": 51
+   },
+   "1423": {
+    "peak_force_kN": 17.25,
+    "peak_velocity_m_s": 0.00018116843628240628,
+    "peak_disp_m": 4.3376743556767074e-05,
+    "samples": 51
+   }
+  },
+  "YX": {
+   "1370": {
+    "peak_force_kN": 42.84,
+    "peak_velocity_m_s": 0.000331622077015667,
+    "peak_disp_m": 0.00010812963939731056,
+    "samples": 51
+   },
+   "1371": {
+    "peak_force_kN": 29.54,
+    "peak_velocity_m_s": 0.00028915397921330094,
+    "peak_disp_m": 7.534014464070454e-05,
+    "samples": 51
+   },
+   "1372": {
+    "peak_force_kN": 8.45,
+    "peak_velocity_m_s": 0.00020950596013063192,
+    "peak_disp_m": 1.9438013407899885e-05,
+    "samples": 51
+   },
+   "1373": {
+    "peak_force_kN": 5.43,
+    "peak_velocity_m_s": 0.00021018014401954363,
+    "peak_disp_m": 1.1764241103461595e-05,
+    "samples": 51
+   },
+   "1378": {
+    "peak_force_kN": 5.17,
+    "peak_velocity_m_s": 0.0002053807489637934,
+    "peak_disp_m": 1.1158342491469014e-05,
+    "samples": 51
+   },
+   "1379": {
+    "peak_force_kN": 8.22,
+    "peak_velocity_m_s": 0.00020665788522930849,
+    "peak_disp_m": 1.8864108126899145e-05,
+    "samples": 51
+   },
+   "1380": {
+    "peak_force_kN": 30.02,
+    "peak_velocity_m_s": 0.0002901624639646287,
+    "peak_disp_m": 7.64919185049889e-05,
+    "samples": 51
+   },
+   "1381": {
+    "peak_force_kN": 43.29,
+    "peak_velocity_m_s": 0.0003326756971797912,
+    "peak_disp_m": 0.00010917851885137871,
+    "samples": 51
+   },
+   "1384": {
+    "peak_force_kN": 58.69,
+    "peak_velocity_m_s": 0.0005294153219924736,
+    "peak_disp_m": 0.000156987356642366,
+    "samples": 51
+   },
+   "1385": {
+    "peak_force_kN": 43.0,
+    "peak_velocity_m_s": 0.0004891258133638595,
+    "peak_disp_m": 0.00011679118883947706,
+    "samples": 51
+   },
+   "1386": {
+    "peak_force_kN": 35.46,
+    "peak_velocity_m_s": 0.00039210921530026364,
+    "peak_disp_m": 8.75844635912629e-05,
+    "samples": 51
+   },
+   "1387": {
+    "peak_force_kN": 39.64,
+    "peak_velocity_m_s": 0.0004056509583222273,
+    "peak_disp_m": 0.00010077163266988497,
+    "samples": 51
+   },
+   "1388": {
+    "peak_force_kN": 39.41,
+    "peak_velocity_m_s": 0.0004045461616986836,
+    "peak_disp_m": 9.848649003569161e-05,
+    "samples": 51
+   },
+   "1389": {
+    "peak_force_kN": 35.13,
+    "peak_velocity_m_s": 0.00039111177500747375,
+    "peak_disp_m": 8.6799083655259e-05,
+    "samples": 51
+   },
+   "1390": {
+    "peak_force_kN": 44.44,
+    "peak_velocity_m_s": 0.0004902060231590931,
+    "peak_disp_m": 0.00012052236514527564,
+    "samples": 51
+   },
+   "1391": {
+    "peak_force_kN": 59.82,
+    "peak_velocity_m_s": 0.0005306396955482891,
+    "peak_disp_m": 0.0001597428167718164,
+    "samples": 51
+   },
+   "1420": {
+    "peak_force_kN": 47.27,
+    "peak_velocity_m_s": 0.00045434408480914015,
+    "peak_disp_m": 0.00012739256422247754,
+    "samples": 51
+   },
+   "1421": {
+    "peak_force_kN": 38.51,
+    "peak_velocity_m_s": 0.00042854912618367675,
+    "peak_disp_m": 9.80972016665261e-05,
+    "samples": 51
+   },
+   "1422": {
+    "peak_force_kN": 39.12,
+    "peak_velocity_m_s": 0.0004296178847792877,
+    "peak_disp_m": 0.00010215686056573581,
+    "samples": 51
+   },
+   "1423": {
+    "peak_force_kN": 48.5,
+    "peak_velocity_m_s": 0.0004555042515490043,
+    "peak_disp_m": 0.00013037694065277543,
+    "samples": 51
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "date_local": "2026-12-13",
+  "task": "Link GUI runs in both Studio case selectors and bind Taylor FVD locations",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "fb44e1cfeac9cd9de53db6ce0ee11ef51787052b",
+  "owners": [
+    "components/ui/opensees_studio_native.py",
+    "components/ui/taylor_design.py",
+    "components/nonlinear_time_history/taylor_case.py",
+    "components/sections/mapping_audit.py"
+  ],
+  "existing_code_review": "Reused the run manifests, upstream analysis and results controls, verified brace chord matcher, Taylor workbook rules and case-bound solver tag catalog.",
+  "verification": {
+    "studio": "Windows source-edition smoke tests selected a saved fixture run in existing Analysis and Results controls, displayed its CSV, found newly saved runs and cleared the links after a model change.",
+    "geometry": "The selected Storey 13 and cap export matched twenty paired placement tags and forty distinct assembled solver tags. The sizing inputs were blank.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -177,13 +177,10 @@ def lump_to_reference_supports(reactions, coordinates, reference, *, tolerance_m
 
 
 def _runner_source_function():
-    """Load ``_runner_source`` from the gravity GUI module without importing tkinter."""
-    path = ROOT / "components" / "gravity" / "gui_and_reports.py"
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_runner_source")
-    namespace = {}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), namespace)
-    return namespace["_runner_source"]
+    """Return the shared headless gravity worker generator."""
+    from components.gravity.runner_source import runner_source
+
+    return runner_source
 
 
 def prepare_step(base_export, step_dir, updates):

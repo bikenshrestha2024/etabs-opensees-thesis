@@ -123,9 +123,8 @@ class NBCSettingsPanelV12Tests(unittest.TestCase):
                                 "not a valid number" in x for x in report["warnings"]))
             self.assertTrue(any("SLS slab bending factor" in x and
                                 "not a valid number" in x for x in report["warnings"]))
-            self.assertTrue(any("Self Weight" in x and "Wall" in x and
-                                "missing from illustrative mass aliases" in x
-                                for x in report["warnings"]))
+            self.assertTrue(any("model/config identity" in x for x in report["warnings"]))
+            self.assertEqual(report["assembled_pattern_values"], [])
             self.assertEqual(len([r for r in report["tables"]["Review & project"]
                                   if r["Topic"]=="Mandatory signed P-Delta"]),4)
             self.assertTrue(any("PD_INIT_EL_X_PLUS" in x
@@ -143,6 +142,58 @@ class NBCSettingsPanelV12Tests(unittest.TestCase):
             slab=next(x for x in report["rows"]
                       if x["item"]=="Conventional slab bending factors")
             self.assertIn("No source recorded",slab["basis"])
+
+    def test_settings_archive_binds_actual_patterns_and_signed_results(self):
+        from hashlib import sha256
+        from zipfile import ZipFile
+        from components.model.initial_pdelta import _initial_pdelta_fingerprint
+
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            config=root/"OpenSees_Complete_Model_Config_V118.json"
+            model=root/"OpenSees_Complete_Model_Data_V118.json"
+            initial=root/"OpenSees_Initial_PDelta_Input_V124.json"
+            factors={"Self Weight":1.0,"Storage Live":0.6,"SDead":1.0}
+            config.write_text(json.dumps(dict(gravity_factors=factors,mass_factors=factors)))
+            raw={"Self Weight":{"1":[0,0,-10,0,0,0]},"Storage Live":{"1":[0,0,-5,0,0,0]}}
+            model.write_text(json.dumps(dict(config_sha256=sha256(config.read_bytes()).hexdigest(),
+                nodes={"1":[0,0,0]},unfactored_patterns=raw,
+                gravity={"Self Weight":raw["Self Weight"],"Storage Live":{"1":[0,0,-3,0,0,0]}},
+                gravity_by_pattern_kN={"Self Weight":10,"Storage Live":3},
+                nodal_mass={"1":13/9.81},total_downward_load_kN=13)))
+            initial.write_text("{}")
+            repo=Path(__file__).resolve().parents[1]
+            runtime=[repo/path for path in ("components/model/initial_pdelta.py",
+                "components/model/assembly.py","components/gravity/solver_stack.py",
+                "components/model/load_case_purpose.py")]
+            fingerprint=_initial_pdelta_fingerprint(
+                [model,config,initial],runtime,support_case="PHYSICAL_32",
+                mass_policy="SOURCE_DISTRIBUTED",limit_state="ULS")
+            name="PD_INIT_EL_X_PLUS"
+            artifact=root/"OpenSees_IS16700_Initial_PDelta_Results.json"
+            artifact.write_text(json.dumps({name:dict(converged=True,input_sha256=fingerprint,
+                support_case="PHYSICAL_32",seismic_mass_policy="SOURCE_DISTRIBUTED",
+                limit_state="ULS",result_note="Diagnostic fixture")}))
+            report=build_analysis_settings_review(root)
+            self.assertEqual([x["pattern"] for x in report["assembled_pattern_values"]],
+                             ["Self Weight","Storage Live"])
+            self.assertIn("ASSEMBLED LEDGER VERIFIED",[row["Evidence status"] for row in
+                report["tables"]["Mass source & patterns"]])
+            self.assertEqual(report["signed_pdelta_evidence"]["verified_cases"],[name])
+            _,xlsx,archive=export_analysis_settings_review(report,include_zip=True)
+            with ZipFile(archive) as saved:
+                self.assertIsNone(saved.testzip())
+                self.assertTrue(any(entry.endswith(artifact.name) for entry in saved.namelist()))
+                self.assertFalse(any(entry.endswith(model.name) for entry in saved.namelist()))
+            book=load_workbook(xlsx,read_only=True,data_only=True)
+            try:
+                rows=list(book["Assembled patterns"].values)
+                self.assertEqual(rows[2][2],5)
+            finally:
+                book.close()
+            initial.write_text('{"changed":true}')
+            self.assertEqual(build_analysis_settings_review(root)["signed_pdelta_evidence"]
+                             ["verified_cases"],[])
 
     def test_main_gui_delegates_to_new_panel(self):
         source=Path(__file__).resolve().parents[1]/"components"/"ui"/"application.py"

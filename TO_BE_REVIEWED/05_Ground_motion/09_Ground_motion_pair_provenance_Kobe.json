@@ -1,0 +1,27 @@
+{
+  "status": "MATCHED_EXPORTS_ONLY_UNIT_CONVERSION_AT_IMPORT",
+  "both_headers_identify_matched_outputs": true,
+  "source_files": [
+    {
+      "source_path": "/home/user/etabs-opensees-thesis/Input_Records_V141/RSN1120_KOBE_TAK000/X.txt",
+      "source_sha256": "a27d71b1b783cc8a61dadfe7f3c434dbcc6b48858700cf75838b07e75433a48d",
+      "export_header_identifies_seismomatch": true,
+      "contains_independent_original_pair_factors": false,
+      "source_unit_label": "g"
+    },
+    {
+      "source_path": "/home/user/etabs-opensees-thesis/Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt",
+      "source_sha256": "19e92567de243721b4ab9e86b5e372d771cf2dabbe32e0d9bb1d2265377a89d2",
+      "export_header_identifies_seismomatch": true,
+      "contains_independent_original_pair_factors": false,
+      "source_unit_label": "g"
+    }
+  ],
+  "additional_opensees_spectral_scale": 1.0,
+  "source_unit_conversion_required": true,
+  "independent_seismomatch_scale_factors_verified": false,
+  "nbc105_lower_of_pair_rule_verified": false,
+  "matching_target_formula_verified": false,
+  "target_period_window_coverage_verified": false,
+  "warning": "SeismoMatch output waveform does not contain its original scale-factor log. Do not treat a PGA before/after ratio as the SeismoMatch amplitude-scale factor when time-domain wavelets modify the spectral shape."
+}

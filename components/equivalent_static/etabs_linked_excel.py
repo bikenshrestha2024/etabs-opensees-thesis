@@ -207,7 +207,37 @@ def _read_reviewed_first_storey(eng, sap, stories, audit_dir, log):
     return xb, yb, grid, evidence
 
 
-def run_etabs_excel(edb,workbook,engine_path,output_dir,log=print,*,wall_policy=None):
+def _select_project_dual_wall(workbook):
+    """Select the verified dual-wall row in the generated calculator copy."""
+    from openpyxl import load_workbook
+    from components.nbc105.clause_05_dynamic_characteristics import (
+        RC_DUAL_SHEAR_WALL_ROW, RC_DUAL_SHEAR_WALL_SOURCE, table_5_2_system_factors)
+
+    basis=table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
+    factors=load_workbook(workbook)
+    try:
+        table=factors["NBC Parameters"]
+        for row in table.iter_rows(min_row=16,max_row=36,max_col=4):
+            label=row[0].value
+            words=str(label).casefold()
+            if all(word in words for word in ("dual","shear","wall")) and (
+                    "rc" in words.split() or "reinforced concrete" in words) and (
+                    "steel" not in words and "composite" not in words):
+                expected=tuple(basis[key] for key in ("Rmu","Omega_u","Omega_s"))
+                if tuple(cell.value for cell in row[1:])!=expected:
+                    raise ValueError(f"Workbook {table.title}!{row[0].coordinate} disagrees with {RC_DUAL_SHEAR_WALL_SOURCE}.")
+                factors["NBC Calculator"]["E10"]=label
+                factors.save(workbook)
+                return dict(basis,source=RC_DUAL_SHEAR_WALL_SOURCE,
+                            calculator_cell="NBC Calculator!E10",
+                            factor_cells=[f"{table.title}!{cell.coordinate}" for cell in row[1:]])
+    finally:
+        factors.close()
+    raise ValueError(f"The generated calculator is missing the RC shear-wall dual system from {RC_DUAL_SHEAR_WALL_SOURCE}.")
+
+
+def run_etabs_excel(edb,workbook,engine_path,output_dir,log=print,*,wall_policy=None,
+                   use_project_dual_system=False):
     """Populate original calculator from ETABS, read ORIGINAL calculator method.
 
     Read-only ETABS: no EQ pattern writes, no analysis or EDB save.
@@ -275,8 +305,12 @@ def run_etabs_excel(edb,workbook,engine_path,output_dir,log=print,*,wall_policy=
         eng.update_excel_from_etabs(str(target),stories,xb,yb,grid)
         if grouped:
             apply_reviewed_grouped_walls(target,wall_policy)
+        system_basis=_select_project_dual_wall(target) if use_project_dual_system else None
         inp=eng.read_calculator_inputs(str(target))
         try:
+            if system_basis and any(float(inp[field])!=system_basis[key] for field,key in
+                                    (("Rmu","Rmu"),("Ou","Omega_u"),("Os","Omega_s"))):
+                raise ValueError("The native Excel engine did not read the selected NBC Table 5-2 row 19 factors.")
             x=eng.calculate_direction(inp,"X",inp["x_rows"],inp["x_source"])
             y=eng.calculate_direction(inp,"Y",inp["y_rows"],inp["y_source"])
             condition_x,condition_y=eng.read_conditions(inp["wb"])
@@ -335,6 +369,7 @@ def run_etabs_excel(edb,workbook,engine_path,output_dir,log=print,*,wall_policy=
                "wall_basis":wall_policy["method"] if grouped else "ORIGINAL_EXCEL_WALL_ROWS",
                "native_wall_geometry":geometry_evidence,
                "assembled_model_sha256":wall_policy.get("assembled_model_sha256") if grouped else None,
+               "structural_system_basis":system_basis,
                "coefficients":summary}
         audit_path=target.with_suffix(".provenance.json")
         audit_path.write_text(json.dumps(audit,indent=2,default=str),encoding="utf-8")

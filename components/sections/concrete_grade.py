@@ -7,7 +7,7 @@
 Derived values and their basis:
 - f'c (cylinder) = 0.8 fck : ASSUMED cube-to-cylinder conversion already used by this repo for M30 (24 MPa); not a measured value. Override with OPENSEES_CYLINDER_FACTOR (0.6-1.0), e.g. 0.83 or a value from project tests.
 - Ec = 5000 sqrt(fck) : IS 456 estimate (the repo uses it for section torsion and the Concrete04 core).
-- fctm = 0.3 f'c^(2/3) : fib Model Code 2010 Eq. 5.1-3a for grades up to C50 (draft chapter 5.1 text read, extraction partly garbled) and EN 1992-1-1:2004 Table 3.1 (secondary tables);
+- fctm uses fib Model Code 2010 Eqs. 5.1-3a,b on the adopted characteristic cylinder strength, with the logarithmic branch above 50 MPa.
   EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, confirmed in the standard text (BS EN 1992-1-1:2023 Table 5.1, read by OCR) and as coded in structuralcodes v0.7.3. Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
 - eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (printed in the final text, L066, and in the March 2010 draft) gives 2.1 / 2.3 / 2.4 per mille for C20 / C30 / C40, reported by mc2010_eps_c1 (interpolated, not applied); the final text prints 2.5 at C45 and 2.6 at C50 (the draft chapter printed 2.5 at C50), which matches the structuralcodes v0.7.3 values at every grade. EN 1992-1-1:2023 Eq. 5.9 (as coded there): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille; Eq. 5.1: Ecm = kE fcm^(1/3), kE default 9500.
@@ -23,6 +23,7 @@ import os
 import re
 
 from components.sections import verified_source_values as vsv
+from components.sections.fib_mc2010_concrete import fctm as fib2010_fctm
 
 # EN 1992-1-1 Table 3.1 strength classes (characteristic cylinder fck, cube fck,cube, mean tension fctm), as printed in secondary
 # design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The EN 1992-1-1:2023 text was read separately (Table 5.1, Eqs. 5.1, 5.9, 5.10).
@@ -146,7 +147,7 @@ def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     fck = parse_grade(grade)
     fc = float(cylinder_factor) * fck
     ec = vsv.value("is456_2000.cl6_2_3_1.Ec_coeff") * math.sqrt(fck)  # [REF L069 Cl. 6.2.3.1]
-    fctm = 0.3 * fc ** (2.0 / 3.0)
+    fctm = fib2010_fctm(fc)
     return {
         "grade": f"M{int(fck)}", "fck_cube_mpa": fck, "fc_cylinder_mpa": fc, "cylinder_factor": float(cylinder_factor),
         "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "eps_c1_en1992_not_applied": en1992_eps_c1(fc), "eps_c1_mc2010_not_applied": mc2010_eps_c1(fc) if 12.0 <= fc <= 120.0 else None,
