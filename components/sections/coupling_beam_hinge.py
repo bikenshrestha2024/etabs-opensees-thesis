@@ -22,13 +22,19 @@ NAISH_FULL_SCALE_FLEX = 0.15
 
 
 def shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_mpa):
-    """V / (tw * lw * sqrt(fc')) in the psi units of Naish Table 5 (lw taken as the beam depth)."""
+    """V / (tw * lw * sqrt(fc')) in the psi units of Naish Table 5 (lw taken as the beam depth).
+
+    [REF L112 Naish et al. 2013 Table 5, repo citation]
+    """
     tau_mpa = vn_kN / 1000.0 / (tw_m * depth_m)
     return tau_mpa / math.sqrt(fc_mpa) * PSI_SQRT_PER_MPA_SQRT
 
 
 def table5_parameters(ratio_psi_units, ln_over_h):
-    """Plastic rotations a, b, residual c for ln/h <= 2.0 (linear in the shear-stress ratio between 6 and 8, constant outside, ASCE 41 practice)."""
+    """Plastic rotations a, b, residual c for ln/h <= 2.0 (linear in the shear-stress ratio between 6 and 8, constant outside, ASCE 41 practice).
+
+    [REF L112 Naish et al. 2013 Table 5, repo citation]
+    """
     if ln_over_h > 2.0:
         raise ValueError("Table 5 low-aspect rows only: ln/h must be <= 2.0")
     lo, hi = TABLE5_LOW_ASPECT[6.0], TABLE5_LOW_ASPECT[8.0]
@@ -40,6 +46,7 @@ def stiffness_factors(ln_over_h, basis="TBI"):
     """(bending factor on EcIg, shear stiffness factor on G*Av_gross-basis) from a published rule.
 
     'TBI': 0.07 ln/h (cap 0.3) and shear 0.4 EcAg (L046). 'NAISH': 0.15 EcIg (L112, full scale, tested ln/h 2.0-4.0 only) with gross shear.
+    [REF L046 Table 4-3 and L112 conclusion 1, repo citations]
     """
     if basis == "TBI":
         return min(TBI_FLEX_CAP, TBI_FLEX_COEFF * ln_over_h), TBI_SHEAR
@@ -53,6 +60,7 @@ def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_mpa, k_beam_kN_per_m,
 
     The hinge is rigid up to Vn (spring stiffness = rigidity x the elastic beam shear stiffness), so the elastic stiffness comes from the literature
     rule and the post-yield part from Table 5, whose a and b are PLASTIC chord rotations: plateau at Vn to a, fall to c Vn at b, then c Vn.
+    [REF L112 Naish et al. 2013 Table 5 and Fig. 5(b), repo citation]
     """
     ratio = shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_mpa)
     p = table5_parameters(ratio, ln_m / depth_m)
@@ -63,7 +71,10 @@ def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_mpa, k_beam_kN_per_m,
 
 
 def beam_shear_stiffness(*, e_kpa, nu, ln_m, depth_m, tw_m, bending_factor, shear_factor):
-    """Fixed-fixed (guided) beam shear stiffness kN/m including shear flexibility; shear_factor multiplies 5/6 G A (None -> gross)."""
+    """Fixed-fixed (guided) beam shear stiffness kN/m including shear flexibility; shear_factor multiplies 5/6 G A (None -> gross).
+
+    [REF docs/source/components/sections/coupling_beam_hinge.py.md]
+    """
     g = e_kpa / (2 * (1 + nu))
     area = tw_m * depth_m
     i_eff = tw_m * depth_m ** 3 / 12.0 * bending_factor

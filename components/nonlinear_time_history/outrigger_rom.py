@@ -16,11 +16,14 @@ import math
 
 import numpy as np
 
-G = 9.80665
+from components.nbc105.constants import GRAVITY_M_S2 as G
 
 
 def build_cantilever(n_storey, height_m, period_s, storey_mass, zeta=0.025):
-    """(M, K, C, h): 2N-DOF matrices (u_i, theta_i for i = 1..N) with EI scaled so the first period equals ``period_s``."""
+    """(M, K, C, h): 2N-DOF matrices (u_i, theta_i for i = 1..N) with EI scaled so the first period equals ``period_s``.
+
+    [REF docs/source/components/nonlinear_time_history/outrigger_rom.py.md]
+    """
     n = int(n_storey)
     h = height_m / n
     m = np.asarray(storey_mass, float)
@@ -52,7 +55,10 @@ def build_cantilever(n_storey, height_m, period_s, storey_mass, zeta=0.025):
 
 
 def maxwell_force(u, ud_old, dt, K, Cd, alpha, v_floor=1e-7):
-    """Maxwell link (spring K in series with dashpot Cd|v|^alpha): (force, new dashpot elongation, dF/du) for the total stroke ``u``."""
+    """Maxwell link (spring K in series with dashpot Cd|v|^alpha): (force, new dashpot elongation, dF/du) for the total stroke ``u``.
+
+    [REF L158, damper and brace in series, repo citation]
+    """
     def f_d(ud):
         v = (ud - ud_old) / dt
         return Cd * max(abs(v), v_floor) ** alpha * math.copysign(1.0, v) if v != 0 else 0.0
@@ -76,6 +82,7 @@ def simulate(acc_g, dt_rec, *, n_storey, height_m, period_s, storey_mass, outrig
 
     ``n_links`` is the total number of identical Maxwell links (diagonals x dampers in parallel); K and Cd are per link. K, Cd = None runs
     the bare cantilever. ``acc_g`` is the ground acceleration in g sampled at ``dt_rec``.
+    [REF Newmark 1959, average acceleration, repo citation]
     """
     mass, k, c, h, (t1, t2) = build_cantilever(n_storey, height_m, period_s, storey_mass, zeta)
     n2 = mass.shape[0]
@@ -140,7 +147,10 @@ def simulate(acc_g, dt_rec, *, n_storey, height_m, period_s, storey_mass, outrig
 
 
 def sweep(acc_g, dt_rec, base, cases):
-    """Run ``simulate`` for each dict in ``cases`` (override of base keyword arguments) and return the list of result dicts with the case."""
+    """Run ``simulate`` for each dict in ``cases`` (override of base keyword arguments) and return the list of result dicts with the case.
+
+    [REF docs/source/components/nonlinear_time_history/outrigger_rom.py.md]
+    """
     rows = []
     for case in cases:
         kw = dict(base)

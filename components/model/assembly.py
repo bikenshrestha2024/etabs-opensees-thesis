@@ -1344,6 +1344,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
     if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
         shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
+    from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND):
+        source, target = runtime_dir / relative, runtime / relative
+        if source.is_file() and source.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     wall_sources=runtime_dir/'wall_validation_sources'
     if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
         shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
@@ -1406,13 +1412,8 @@ def lintel_elastic_candidate_factors():
     if not raw: return {}
     factor=float(raw)
     if not 0.0<factor<=1.0: raise ValueError('OPENSEES_LINTEL_ELASTIC_FACTOR must be in (0, 1]')
-    name=Path('engineering')/'model_candidates'/'lintel_wall_objects.json'
-    override=os.environ.get('OPENSEES_LINTEL_OBJECTS_JSON','').strip()
-    here=Path(__file__).resolve()
-    path=next((q for q in ([Path(override)] if override else [])+[b/name for b in (here,*here.parents)]+[Path.cwd()/name] if q.is_file()),None)
-    if path is None: raise FileNotFoundError('lintel_wall_objects.json not found; set OPENSEES_LINTEL_OBJECTS_JSON')
-    ids=[str(o['id']) for o in json.loads(path.read_text(encoding='utf-8'))['objects']]
-    return {i:factor for i in ids}
+    from components.model.lintel_beam_hinge import lintel_objects
+    return {oid:factor for oid in lintel_objects()}
 
 
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
@@ -1764,8 +1765,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if beam_hinge_basis:
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
         # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
-        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'))
-        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map='USER_CONFIRMED')),flush=True)
+        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
+                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']
@@ -1832,6 +1834,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
+    hinge_labels={}
     if beam_hinge_plan:
         hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
         for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
@@ -1971,6 +1974,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 seismic_mass_policy=mass_policy,
                 load_case_purpose_audit=purpose_audit,
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},
+                lintel_hinge_tags={v["source_object"]: t for t,v in hinge_labels.items()
+                                   if v["category"]=="LINTEL_SHEAR_HINGE"},
+                lintel_basis=beam_hinge_basis,
                 model_config_sha256=data.get('config_sha256'),
                 research_profile=research_profile,
                 scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE'

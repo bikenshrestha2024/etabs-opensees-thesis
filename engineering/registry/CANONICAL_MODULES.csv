@@ -1,6 +1,8 @@
 domain,existing_canonical_path,status,proposed_role,verification_state
 etabs_source_export,OpenSees_Complete_Export_V118.py,EXISTING,ETABS source adapter pending ownership review,NOT_REVIEWED
 etabs_empirical_period_review,tools/etabs_period_review/reconcile.py,NEW_WITH_JUSTIFICATION,Read-only preliminary ETABS input staging and Rayleigh period selection,NATIVE_RERUN_PENDING
+lintel_conversion,components/model/lintel_beam_hinge.py,EXISTING,Shared lintel register and demand validation for beam conversion,NONLINEAR_VERIFICATION_PENDING
+lintel_vu,components/model/lintel_demand_opensees.py,EXISTING,Elastic directional modal shear and ETABS reference comparison,PROJECT_SPECTRUM_PENDING
 model_assembly,components/model/assembly.py,EXISTING,neutral model conversion candidate NOT migrated,NOT_REVIEWED
 case_json_review,components/model/case_review_workbook.py,NEW_WITH_JUSTIFICATION,Locally index and export distinct analysis JSON across the entire selected case,SOFTWARE_REGRESSION
 load_audit_review,components/model/load_audit_review.py,NEW_WITH_JUSTIFICATION,Reconcile saved load audits and report separate case-purpose factors and contributions,SOFTWARE_REGRESSION

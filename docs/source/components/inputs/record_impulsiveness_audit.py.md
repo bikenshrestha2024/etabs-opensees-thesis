@@ -1,7 +1,7 @@
 # record_impulsiveness_audit.py — Sharpest acceleration reversals in an input record
 
 **Python source:** [components/inputs/record_impulsiveness_audit.py](../../../../components/inputs/record_impulsiveness_audit.py)
-**Current Git blob SHA:** 5f4f53382d03b18cc39f74263ca1db7ed9592d9a
+**Current Git blob SHA:** 094c7cc0c34ee86c7ffa8ed9e17d398709663842
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements

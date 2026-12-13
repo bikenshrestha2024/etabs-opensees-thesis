@@ -54,8 +54,7 @@ REGION_MASS_NODES = 9102
 # [REF OpenSees TwoNodeLink / Truss / CorotTruss manual: '-doRayleigh' flag]
 # Rigid links of the optional beam-plus-hinge lintel (components/model/lintel_beam_hinge.py) are elastic beams with a huge K:
 # stiffness-proportional damping on them is not physical, so tags from this base upward are excluded.
-RIGID_LINK_TAG_BASE = 9_500_000
-RIGID_LINK_TAG_END = 9_800_000
+from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
 EXCLUDED_ELEMENT_TYPES = frozenset({
     'TwoNodeLink', 'ZeroLength', 'ZeroLengthSection', 'ZeroLengthND',
     'Truss', 'CorotTruss', 'TrussSection', 'CorotTrussSection',

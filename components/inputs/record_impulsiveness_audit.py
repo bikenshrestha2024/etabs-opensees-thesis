@@ -13,7 +13,10 @@ from pathlib import Path
 
 
 def read_at2(path):
-    """(acceleration list in g, dt s) from a PEER AT2-style 'time acc' text file. Takes the second column of data lines."""
+    """(acceleration list in g, dt s) from a PEER AT2-style 'time acc' text file. Takes the second column of data lines.
+
+    [REF docs/source/components/inputs/record_impulsiveness_audit.py.md]
+    """
     acc, dt = [], None
     for line in Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines():
         parts = line.split()
@@ -36,7 +39,10 @@ def read_at2(path):
 
 
 def swing_report(acc_g, dt, window_s=0.05, top=5):
-    """Largest single-step jumps and window swings (g) with their start times."""
+    """Largest single-step jumps and window swings (g) with their start times.
+
+    [REF docs/source/components/inputs/record_impulsiveness_audit.py.md]
+    """
     if not acc_g or dt <= 0 or not math.isfinite(dt):
         raise ValueError("record and dt must be valid")
     n = max(1, round(window_s / dt))
@@ -50,7 +56,10 @@ def swing_report(acc_g, dt, window_s=0.05, top=5):
 
 
 def failures_after_impulses(report, failure_times_s, lag_max_s=0.5):
-    """For each failure time, the nearest earlier window swing and the lag; a diagnostic pairing, not proof of cause."""
+    """For each failure time, the nearest earlier window swing and the lag; a diagnostic pairing, not proof of cause.
+
+    [REF docs/source/components/inputs/record_impulsiveness_audit.py.md]
+    """
     out = []
     for tf in failure_times_s:
         prior = [(tw, v) for v, tw in report["largest_window_swings_g"] if tw <= tf and tf - tw <= lag_max_s]
@@ -59,6 +68,10 @@ def failures_after_impulses(report, failure_times_s, lag_max_s=0.5):
 
 
 def main(argv=None):
+    """Run the command-line interface.
+
+    [REF docs/source/components/inputs/record_impulsiveness_audit.py.md]
+    """
     a = sys.argv[1:] if argv is None else argv
     if not a:
         raise SystemExit("Usage: python -m components.inputs.record_impulsiveness_audit RECORD.txt [failure_time_s ...]")

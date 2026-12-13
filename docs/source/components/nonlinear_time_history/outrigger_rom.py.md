@@ -1,10 +1,12 @@
 # outrigger_rom.py — Reduced-order model for damper sweeps
 
 **Python source:** [components/nonlinear_time_history/outrigger_rom.py](../../../../components/nonlinear_time_history/outrigger_rom.py)
-**Current Git blob SHA:** cabe821a7b15b585ccfb1e01350d3fda24a95876
+**Current Git blob SHA:** 4888b2d62bed114fec5c0bb5282f99d4524192fe
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed against the full OpenSees model.
 
 ## What this file currently implements
+
+The screening model converts input acceleration in g to m/s² using the shared `GRAVITY_M_S2` constant, 9.81. Earlier sweeps used 9.80665. Regenerate them for comparisons that depend on the acceleration scale.
 One lateral direction of the outrigger building as a uniform Euler-Bernoulli cantilever with 25 lumped storey masses, massless rotation DOFs and Rayleigh damping at the model's first two periods. EI is scaled so T1 equals the period given for that direction. Each outrigger diagonal is a Maxwell link (spring K in series with a dashpot Cd|v|^alpha) on stroke u = c*theta at the outrigger node; the moment back is n_links*F*c. Newmark average acceleration with Newton iteration. Returns peak roof displacement, peak link force, peak stroke, dashpot energy and ground input work. About 1 s for the 16,000-step Kobe record.
 
 ## Explicit assumptions and known deficiencies

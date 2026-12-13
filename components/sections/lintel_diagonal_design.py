@@ -20,13 +20,19 @@ PARTIAL_FACTOR = 0.87     # 1.74 = 2 x 0.87
 
 
 def trigger_shear_kN(*, fck_mpa, ln_m, depth_m, tw_m):
-    """Shear force at which tau_ve = 0.1 sqrt(fck) ln/D: above it diagonal bars are required."""
+    """Shear force at which tau_ve = 0.1 sqrt(fck) ln/D: above it diagonal bars are required.
+
+    [REF NBC105-2025 Annex A §5.5.2(a), repo citation]
+    """
     tau_mpa = TRIGGER_COEFF * math.sqrt(fck_mpa) * ln_m / depth_m
     return tau_mpa * 1000.0 * tw_m * depth_m, tau_mpa
 
 
 def diagonal_design(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m, depth_m, tw_m, n_diagonal_groups=2):
-    """Trigger, code diagonal area Asd (mm2, per diagonal group) and nominal strength Vn from a given design shear Vu (kN)."""
+    """Trigger, code diagonal area Asd (mm2, per diagonal group) and nominal strength Vn from a given design shear Vu (kN).
+
+    [REF L078 IS 13920:2016 §10.5.2(a), repo citation]
+    """
     if min(vu_kN, fck_mpa, fy_mpa, ln_m, depth_m, tw_m) <= 0 or not 0 < alpha_deg < 90:
         raise ValueError("positive inputs and 0 < alpha < 90 degrees required")
     sin_a = math.sin(math.radians(alpha_deg))
@@ -41,7 +47,10 @@ def diagonal_design(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m, depth_m, tw_m, n
 
 
 def hinge_for_demand(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m=2.0, depth_m=1.5, tw_m=0.6, e_kpa=33541020.0, nu=0.2, basis="TBI"):
-    """Diagonal design plus the Naish Table 5 shear hinge backbone for it (stiffness from the chosen published rule)."""
+    """Diagonal design plus the Naish Table 5 shear hinge backbone for it (stiffness from the chosen published rule).
+
+    [REF components/sections/coupling_beam_hinge.py shear_hinge_backbone]
+    """
     d = diagonal_design(vu_kN=vu_kN, fck_mpa=fck_mpa, fy_mpa=fy_mpa, alpha_deg=alpha_deg, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m)
     bf, sf = H.stiffness_factors(ln_m / depth_m, basis)
     kb = H.beam_shear_stiffness(e_kpa=e_kpa, nu=nu, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, bending_factor=bf, shear_factor=sf)
