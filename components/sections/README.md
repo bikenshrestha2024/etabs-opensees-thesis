@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 55 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 56 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [devices.py](devices.py)
 - [library_excel.py](library_excel.py)
 - [mander_confinement.py](mander_confinement.py)
+- [coupling_beam_hinge.py](coupling_beam_hinge.py)
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)

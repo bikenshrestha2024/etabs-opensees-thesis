@@ -174,3 +174,90 @@ def run_all(refines=(1, 2)):
 
 if __name__ == "__main__":
     print(json.dumps(run_all(), indent=1))
+
+
+def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps=400, fc_mpa=55.8):
+    """Monotonic displacement-controlled pushover of the probe with the lintel as beam + mid-span shear hinge (literature backbone, Vn an input).
+
+    Elastic stiffness from a published rule (TBI or Naish), post-yield from Naish 2013 Table 5 (diagonally reinforced, ln/h <= 2.0).
+    Returns roof drift, base shear, hinge force and hinge plastic chord rotation at each step. Piers stay elastic; no damping; not acceptance.
+    """
+    import openseespy.opensees as ops
+    from components.sections import coupling_beam_hinge as H
+    ln = 2.0
+    bf, sf = H.stiffness_factors(ln / LINTEL_DEPTH, basis)
+    kb = H.beam_shear_stiffness(e_kpa=E_KPA, nu=NU, ln_m=ln, depth_m=LINTEL_DEPTH, tw_m=T_M, bending_factor=bf, shear_factor=sf)
+    bb = H.shear_hinge_backbone(vn_kN=vn_kN, ln_m=ln, depth_m=LINTEL_DEPTH, tw_m=T_M, fc_mpa=fc_mpa, k_beam_kN_per_m=kb)
+    (s1, f1), (s2, f2), (s3, f3) = bb["points"]
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    refine = int(refine)
+    zl = _zlev(refine)
+    xa, xb = _grid(*PIER_A, 0.5, refine), _grid(*PIER_B, 0.5, refine)
+    tag = {}
+
+    def node(x, z, extra=False):
+        key = (round(x, 6), round(z, 6), extra)
+        if key not in tag:
+            tag[key] = len(tag) + 1
+            ops.node(tag[key], x, 6.0, z)
+        return tag[key]
+
+    ops.section("ElasticMembranePlateSection", 1, E_KPA, NU, T_M, 0.0)
+    et = [0]
+    for xs in (xa, xb):
+        for i in range(len(xs) - 1):
+            for j in range(len(zl) - 1):
+                et[0] += 1
+                ops.element("ShellMITC4", 10000 + et[0], node(xs[i], zl[j]), node(xs[i + 1], zl[j]), node(xs[i + 1], zl[j + 1]), node(xs[i], zl[j + 1]), 1)
+    zmid = min(zl, key=lambda z: abs(z - 3.05))
+    z_lint = [z for z in zl if z >= 2.3 - 1e-9]
+    g = E_KPA / (2 * (1 + NU)); area = T_M * LINTEL_DEPTH
+    iy = T_M * LINTEL_DEPTH ** 3 / 12.0 * bf
+    ga = (sf * E_KPA * area) if sf is not None else 5.0 / 6.0 * g * area
+    av = ga / g
+    ia, ib = node(8.0, zmid), node(10.0, zmid)
+    m1, m2 = node(9.0, zmid), node(9.0, zmid, True)
+    ops.geomTransf("Linear", 1, 0.0, 0.0, 1.0)
+    ops.element("ElasticTimoshenkoBeam", 90001, ia, m1, E_KPA, g, area, 1.0e-3 * area, iy, iy, av, av, 1)
+    ops.element("ElasticTimoshenkoBeam", 90002, m2, ib, E_KPA, g, area, 1.0e-3 * area, iy, iy, av, av, 1)
+    ext = bb["residual_extent_m"]
+    # Hysteretic envelope; beyond the third point the material is extended by a flat residual leg
+    ops.uniaxialMaterial("Hysteretic", 1, f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, 1.0, 1.0, 0.0, 0.0, 0.0)
+    ops.element("zeroLength", 90003, m1, m2, "-mat", 1, "-dir", 3)
+    for dof in (1, 2, 4, 5, 6):
+        ops.equalDOF(m1, m2, dof)
+    for x, m in ((8.0, ia), (10.0, ib)):
+        for z in z_lint:
+            if abs(z - zmid) > 1e-9:
+                ops.rigidLink("beam", m, node(x, z))
+    for key, n in tag.items():
+        x, z, ex = key
+        if z < 1e-9:
+            ops.fix(n, 1, 1, 1, 1, 1, 1)
+        else:
+            ops.fix(n, 0, 1, 0, 1, 0, 1)
+    top = [n for (x, z, ex), n in tag.items() if abs(z - H_STOREY) < 1e-9 and not ex]
+    ctrl = max(top, key=lambda n: ops.nodeCoord(n, 1))
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for n in top:
+        ops.load(n, 1.0 / len(top), 0, 0, 0, 0, 0)
+    ops.system("BandGeneral"); ops.numberer("RCM"); ops.constraints("Penalty", 1e12, 1e12)   # DisplacementControl fails with Transformation here
+    ops.test("NormDispIncr", 1e-8, 60); ops.algorithm("Newton")
+    d_total = target_drift * H_STOREY
+    ops.integrator("DisplacementControl", ctrl, 1, d_total / steps)
+    ops.analysis("Static")
+    rows = []
+    base_nodes = [n for (x, z, ex), n in tag.items() if z < 1e-9]
+    for _ in range(steps):
+        if ops.analyze(1) != 0:
+            rows.append(dict(failed=True)); break
+        ops.reactions()
+        ux = ops.nodeDisp(ctrl, 1)
+        vb = -sum(ops.nodeReaction(n, 1) for n in base_nodes)
+        fh = ops.eleResponse(90003, "force")[2]
+        dh = ops.nodeDisp(m1, 3) - ops.nodeDisp(m2, 3)
+        rows.append(dict(drift=ux / H_STOREY, base_shear_kN=vb, hinge_force_kN=abs(fh), hinge_defl_mm=abs(dh) * 1000, hinge_rot=abs(dh) / ln))
+    ops.wipe()
+    return dict(vn_kN=vn_kN, basis=basis, backbone=bb, k_beam_kN_per_m=kb, history=rows, status="ELASTIC_PIERS_LITERATURE_HINGE_DIAGNOSTIC_NOT_ACCEPTANCE")
