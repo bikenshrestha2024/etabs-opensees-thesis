@@ -26,16 +26,18 @@ from tempfile import TemporaryDirectory
 
 @contextmanager
 def _converted_model(basis):
-    key = "OPENSEES_LINTEL_BEAM_HINGE"
-    previous = os.environ.get(key)
+    from components.model.load_case_purpose import require_seismic_profile
+    settings = {"OPENSEES_LINTEL_BEAM_HINGE": basis, "OPENSEES_GRAVITY_PROFILE": require_seismic_profile()}
+    previous = {key: os.environ.get(key) for key in settings}
     try:
-        os.environ[key] = basis
+        os.environ.update(settings)
         yield
     finally:
-        if previous is None:
-            os.environ.pop(key, None)
-        else:
-            os.environ[key] = previous
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def cqc_matrix(omegas, zeta=0.05):
@@ -84,13 +86,15 @@ def spectrum_inputs(config):
     return inputs
 
 
-def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=("X", "Y"), output_json=None, scratch_dir=None):
+def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=("X", "Y"),
+                      output_json=None, scratch_dir=None, expected_outrigger_storeys=None):
     """Own a fresh elastic domain. Only biaxial results can be selected for hinge sizing.
 
     [REF NBC105-2025 §§7.2–7.4, pp. 40–41]
     """
     from components.inputs.output_contract import atomic_json
     from components.model.assembly import build_complete_model
+    from components.model.load_case_purpose import require_seismic_build_report
     from components.model.lintel_beam_hinge import DATA_FILENAME, compare_etabs_envelope, model_identity
     from components.shared.eigen_solver import validated_mode_count
     import openseespy.opensees as ops
@@ -105,13 +109,18 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
         raise ValueError("Select TBI or NAISH and distinct X or Y axes")
     nmodes = validated_mode_count(nmodes)
     cfg = spectrum_inputs(spectrum_config)
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
     identity = model_identity(folder)
+    case = verify_expected_outrigger_storeys(
+        input_identity(json.loads((folder / DATA_FILENAME).read_bytes())), expected_outrigger_storeys)
+    print("[INPUT IDENTITY]", case["label"], "cap truss", case["cap_truss_storeys"], flush=True)
     if scratch_dir is not None:
         Path(scratch_dir).mkdir(parents=True, exist_ok=True)
     try:
         with TemporaryDirectory(dir=scratch_dir) as scratch, _converted_model(basis):
             built = build_complete_model(folder, mode="elastic", preload=False, limit_state=cfg["limit_state"],
                                          element_map_output=Path(scratch) / "element_map.json")
+        audit = require_seismic_build_report(built)
         # preload=False skips the gravity solve, but assembly still installs Linear
         # patterns. A unit LoadControl step would apply all of them to every mode.
         for tag in ops.getPatterns():
@@ -123,9 +132,11 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
         ops.wipe()
     if identity != model_identity(folder):
         raise RuntimeError("Model changed during the lintel analysis")
-    result.update(identity, basis=basis, spectrum_config=cfg, support_case=built["gravity_support_strategy"],
-                  seismic_mass_policy=built["seismic_mass_policy"], stiffness_status=built.get("stiffness_basis"))
-    result["etabs_comparison"] = compare_etabs_envelope(result["lintels"])
+    result.update(identity, load_case_purpose_audit=audit, basis=basis, spectrum_config=cfg,
+                  support_case=built["gravity_support_strategy"], seismic_mass_policy=built["seismic_mass_policy"],
+                  stiffness_status=built.get("stiffness_basis"))
+    result["input_identity"] = case
+    result["etabs_comparison"] = compare_etabs_envelope(result["lintels"], identity=case, model_dir=folder)
     if output_json:
         atomic_json(output_json, result)
     return result
@@ -220,14 +231,16 @@ def main(argv=None):
     ap.add_argument("--folder", required=True)
     ap.add_argument("--spectrum", required=True, help="JSON with soil, Z, I, rmu, omegau, omegas, limit_state (the MRSM spectrum inputs)")
     ap.add_argument("--basis", default="TBI", choices=["TBI", "NAISH"])
+    ap.add_argument("--expect-outrigger-storey", nargs="+", type=int, dest="expected_outrigger_storeys")
     ap.add_argument("--nmodes", type=int, default=30)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     cfg = json.loads(Path(a.spectrum).read_text(encoding="utf-8-sig"))
     if Path(a.out).resolve() == Path(a.spectrum).resolve():
         ap.error("Spectrum and output must be different files")
-    res = run_lintel_demand(a.folder, cfg, basis=a.basis, nmodes=a.nmodes, output_json=a.out)
-    summary = dict(out=a.out, modal_mass_gate=res["modal_mass_gate"], mass=res["effective_modal_mass_ratio"],
+    res = run_lintel_demand(a.folder, cfg, basis=a.basis, nmodes=a.nmodes, output_json=a.out,
+                            expected_outrigger_storeys=a.expected_outrigger_storeys)
+    summary = dict(out=a.out, model=res["input_identity"]["label"], modal_mass_gate=res["modal_mass_gate"], mass=res["effective_modal_mass_ratio"],
                    max_vu_kN=max(r["vu_kN"] for r in res["lintels"]), etabs=res["etabs_comparison"])
     print("[LINTEL DEMAND]", json.dumps(summary), flush=True)
 

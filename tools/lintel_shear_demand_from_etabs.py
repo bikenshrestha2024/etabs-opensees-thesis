@@ -91,6 +91,8 @@ def main(argv=None):
     p.add_argument("spandrel_xlsx", type=Path)
     p.add_argument("--out-json", type=Path, required=True)
     p.add_argument("--out-csv", type=Path)
+    p.add_argument("--model-data", type=Path, help="Matching assembled model data JSON for hinge sizing")
+    p.add_argument("--expect-outrigger-storey", type=int, nargs="+", help="Storey or storeys of the ETABS case")
     p.add_argument("--fck", type=float, default=55.8)
     p.add_argument("--ln", type=float, default=2.0)
     p.add_argument("--depth", type=float, default=1.5)
@@ -98,9 +100,24 @@ def main(argv=None):
     p.add_argument("--alpha-deg", type=float, default=33.0, help="assumed diagonal angle: atan((D - 2 x 100 mm)/ln) = 33 deg for 100 mm bar-centre cover")
     p.add_argument("--fy", type=float, default=500.0, help="assumed bar grade (IS 13920 permits 415, 500, 550); the project grade is not in the repository")
     a = p.parse_args(argv)
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    from components.shared.file_hashing import sha256_file
+    if bool(a.model_data) != bool(a.expect_outrigger_storey):
+        p.error("Supply --model-data and --expect-outrigger-storey together for a model-bound envelope.")
+    paths = [f.resolve() for f in (a.model_data, a.spandrel_xlsx, a.out_json, a.out_csv) if f]
+    if len(set(paths)) != len(paths):
+        p.error("Use distinct workbook, model data, JSON and CSV paths.")
+    evidence = {"source_workbook_sha256": sha256_file(a.spandrel_xlsx)}
+    if a.model_data:
+        import hashlib
+        raw = a.model_data.read_bytes()
+        case = verify_expected_outrigger_storeys(input_identity(json.loads(raw)), a.expect_outrigger_storey)
+        evidence.update(input_identity=case, model_data_sha256=hashlib.sha256(raw).hexdigest())
     env, n = read_envelope(a.spandrel_xlsx)
+    if sha256_file(a.spandrel_xlsx) != evidence["source_workbook_sha256"]:
+        raise ValueError("Spandrel workbook changed during extraction")
     res = build(env, fck_mpa=a.fck, ln_m=a.ln, depth_m=a.depth, tw_m=a.tw)
-    res["source_rows_combination"] = n
+    res.update(evidence, source_rows_combination=n)
     add_schedule(res, alpha_deg=a.alpha_deg, fy_mpa=a.fy)
     a.out_json.write_text(json.dumps(res, indent=1), encoding="utf-8")
     if a.out_csv:

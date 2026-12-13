@@ -280,6 +280,15 @@ def preflight_existing_model(config):
             raise ValueError('Wall opening manifest conflicts with the selected wall mesh')
         opening_source = {'path': str(opening_path), 'sha256': hashlib.sha256(raw_openings).hexdigest(),
                           'declared_count': len(declarations), 'status': geometry['status']}
+    # Match the seismic build before creating a case or starting a solver.
+    from components.model.load_case_purpose import require_nbc_seismic_basis, require_seismic_profile
+    profile = require_seismic_profile(config.get("gravity_profile"))
+    purpose_audit = require_nbc_seismic_basis(data, cfg)
+    from components.model.lintel_beam_hinge import lintel_beam_hinge_basis, lintel_beam_hinge_plan
+    basis = lintel_beam_hinge_basis()
+    if basis:
+        lintel_beam_hinge_plan(data, basis, model_dir=source, limit_state=config["limit_state"],
+                               support_case=config["support_case"])
     schedule=literature_section_inventory(data,cfg)
     if source_file_fingerprints(source)!=fingerprints:
         raise ValueError("NLTHA source file set or SHA changed during preflight")
@@ -310,7 +319,9 @@ def preflight_existing_model(config):
         input_motion_spectral_matching=(
             "REGISTERED_FILE_SHA256_ONLY_ORIGINAL_SCALING_EVIDENCE_PENDING"
             if paired_source else "NOT_VERIFIED_BY_THIS_PRECHECK"),
-        source_gravity_profile="AS_CONFIGURED_SEPARATE_FROM_FULL_1D_1L_COMPARISON",
+        lintel_basis=basis,
+        source_gravity_profile=profile,
+        load_case_purpose_audit=purpose_audit,
         matrix_config_sha256=config.get("matrix_config_sha256"),
     )
 

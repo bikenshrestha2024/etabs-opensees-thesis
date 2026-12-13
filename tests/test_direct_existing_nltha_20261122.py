@@ -74,10 +74,18 @@ class ExistingModelNLTHATests(unittest.TestCase):
             root = Path(folder).resolve()
             source = self._source(root / "export")
             source_config = source / REQUIRED[1]
-            source_config.write_text("{}", encoding="utf-8")
+            from components.nbc105.constants import GRAVITY_M_S2
+            source_config.write_text(json.dumps({
+                "gravity_factors": {"Dead": 1.0}, "mass_factors": {"Dead": 1.0}
+            }), encoding="utf-8")
+            loads = {"Dead": {"1": [0, 0, -GRAVITY_M_S2, 0, 0, 0]}}
             (source / REQUIRED[0]).write_text(json.dumps({
                 "config_sha256": hashlib.sha256(source_config.read_bytes()).hexdigest(),
                 "supports": {tag: True for tag in PROJECT_PRIMARY_32},
+                "nodes": {"1": [0, 0, 0]}, "nodal_mass": {"1": 1.0},
+                "unfactored_patterns": loads, "gravity": loads,
+                "gravity_by_pattern_kN": {"Dead": GRAVITY_M_S2},
+                "total_downward_load_kN": GRAVITY_M_S2,
             }), encoding="utf-8")
             report = source / REQUIRED[2]
             report.write_text('{"assembly_errors": [], "elastic_assembled": true}', encoding="utf-8")
@@ -118,7 +126,18 @@ class ExistingModelNLTHATests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unreadable ETABS import completion receipt"):
                     preflight_existing_model(config)
                 marker.unlink()
-                self.assertIsNone(preflight_existing_model(config)["etabs_import_completion"])
+                clean = preflight_existing_model(config)
+                self.assertIsNone(clean["etabs_import_completion"])
+                data_path = source / REQUIRED[0]
+                data = json.loads(data_path.read_bytes())
+                data["nodal_mass"]["1"] = GRAVITY_M_S2 / 9.80665
+                data_path.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Inconsistent assembled nodal mass 1"):
+                    run_existing_model_nltha(dict(config, output_dir=root / "stale"), check_only=True)
+                self.assertFalse((root / "stale").exists())
+                self.assertEqual(clean["source_gravity_profile"], "SEISMIC_SOURCE")
+                self.assertEqual(clean["load_case_purpose_audit"]["seismic_weight_including_fixed_nodes_kN"],
+                                 GRAVITY_M_S2)
 
     def test_real_reaction_set_is_from_live_solver_not_76_source_rows(self):
         primary=sorted(PROJECT_PRIMARY_32)

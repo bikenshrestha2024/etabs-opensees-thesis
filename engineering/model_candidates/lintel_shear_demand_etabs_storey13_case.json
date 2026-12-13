@@ -1,4 +1,10 @@
 {
+ "input_identity": {
+  "n_storeys": 25,
+  "outrigger_storeys": [13],
+  "cap_truss_storeys": [25],
+  "basis": "DECLARED_STOREY_13_CASE_NATIVE_MODEL_HASH_UNVERIFIED"
+ },
  "trigger_tau_mpa": 0.996,
  "trigger_shear_kN": 896.4,
  "geometry": {

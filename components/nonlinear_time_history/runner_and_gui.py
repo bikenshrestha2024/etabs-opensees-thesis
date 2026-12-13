@@ -52,7 +52,7 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # as eight orthogonal pairs. The default runs both XY and YX orientations.
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
-LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
+LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (Storey 13)','Vu: OpenSees elastic analysis of the converted model')
 LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 RUN_NONLINEAR_TIME_HISTORY = False
 LINEAR_SYSTEMS = ("SparseGeneral", "UmfPack", "BandGeneral")
@@ -447,6 +447,13 @@ def _run_analysis(config):
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     convergence_tol, max_iterations, _ = validate_convergence_settings(
         dict(config, analysis_intent="THESIS_NLTHA"))
+    from components.model.lintel_beam_hinge import env_value_for_choice, preview_text
+    if config.get("expected_outrigger_storeys") or env_value_for_choice(config.get("lintel_model")):
+        print("[MODEL PREVIEW]", preview_text(
+            config.get("lintel_model"), config["model_script"], config.get("lintel_demand_source"),
+            expected_outrigger_storeys=config.get("expected_outrigger_storeys"),
+            limit_state=config.get("limit_state"), support_case=config.get("support_case"),
+            mass_policy=config.get("seismic_mass_policy"), spectrum=config.get("lintel_spectrum")), flush=True)
     readiness = _require_nonlinear_readiness(config)
     required_fvd = _check_required_fvd(config)
     start = time.perf_counter()
@@ -548,7 +555,6 @@ def _run_analysis(config):
             if mass_policy not in ('SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'):
                 raise ValueError('Unknown seismic mass policy')
             os.environ['OPENSEES_SEISMIC_MASS_POLICY']=mass_policy
-            from components.model.lintel_beam_hinge import env_value_for_choice
             os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
             from components.model.lintel_beam_hinge import demand_json_for_choice
             basis = os.environ["OPENSEES_LINTEL_BEAM_HINGE"]
@@ -1066,6 +1072,7 @@ class NonlinearTimeHistoryGUI:
         self.lintel_demand=tk.StringVar(value=LINTEL_DEMAND_CHOICES[0])
         self.lintel_spectrum=tk.StringVar(value="")
         self.lintel_modes = tk.StringVar(value="30")
+        self.expected_outrigger = tk.StringVar(value="")
         self._vu_process = None
         self.win.bind("<Destroy>", self._stop_lintel_on_close, add="+")
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
@@ -1109,8 +1116,18 @@ class NonlinearTimeHistoryGUI:
             from OpenSees_Linear_Autofill_V124 import populate_available
             populate_available(self,role='nonlinear_model_script')
 
+    def _expected_storeys(self):
+        text = self.expected_outrigger.get().strip()
+        if not text:
+            return None
+        values = text.replace(",", " ").split()
+        if not values or any(not v.isdecimal() or int(v) < 1 for v in values):
+            raise ValueError("Enter positive outrigger storey numbers separated by spaces.")
+        return [int(v) for v in values]
+
     def _model_options(self):
-        return dict(support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
+        return dict(expected_outrigger_storeys=self._expected_storeys(),
+                    support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
                     lintel_model=self.lintel_model.get(), lintel_demand_source=self.lintel_demand.get(),
                     lintel_spectrum=self.lintel_spectrum.get().strip())
 
@@ -1118,6 +1135,7 @@ class NonlinearTimeHistoryGUI:
         from components.model.lintel_beam_hinge import preview_text
         try:
             text = preview_text(self.lintel_model.get(), self.model.get().strip(), self.lintel_demand.get(),
+                                expected_outrigger_storeys=self._expected_storeys(),
                                 limit_state=self.ls.get(), support_case=self.support_case.get(),
                                 mass_policy=self.seismic_mass_policy.get(), spectrum=self.lintel_spectrum.get().strip())
         except Exception as exc:
@@ -1150,6 +1168,9 @@ class NonlinearTimeHistoryGUI:
             cmd = [self.python.get().strip(), "-m", "components.model.lintel_demand_opensees",
                    "--folder", str(model.parent), "--spectrum", str(spectrum), "--basis", basis,
                    "--nmodes", str(modes), "--out", str(out)]
+            expected = self._expected_storeys()
+            if expected:
+                cmd.extend(["--expect-outrigger-storey", *map(str, expected)])
             env = dict(os.environ, OPENSEES_SUPPORT_CASE=self.support_case.get(),
                        OPENSEES_SEISMIC_MASS_POLICY=self.seismic_mass_policy.get(), PYTHONUTF8="1")
             root = runtime_repo_root(__file__, globals().get("_component_source"))
@@ -1273,6 +1294,8 @@ class NonlinearTimeHistoryGUI:
         ttk.Combobox(case_row,textvariable=self.seismic_mass_policy,
             values=("SOURCE_DISTRIBUTED","STORY_LUMPED_NBC"),
             state="readonly",width=22).pack(side="left")
+        ttk.Label(case_row, text="Expected outrigger storey").pack(side="left", padx=(12, 4))
+        ttk.Entry(case_row, textvariable=self.expected_outrigger, width=7).pack(side="left")
         lintel_row=ttk.Frame(inputs);lintel_row.pack(fill="x",pady=2)
         ttk.Label(lintel_row,text="Lintel model").pack(side="left")
         ttk.Combobox(lintel_row,textvariable=self.lintel_model,values=LINTEL_MODEL_CHOICES,state="readonly",width=46).pack(side="left",padx=5)

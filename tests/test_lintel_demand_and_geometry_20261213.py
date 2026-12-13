@@ -17,6 +17,9 @@ from components.sections import lintel_diagonal_geometry as G
 DATA = ROOT / "Saved_Project_V156" / "OpenSees_Complete_Model_Data_V118.json"
 
 
+AUDIT = dict(profile="SEISMIC_SOURCE", status="NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED", issues=[])
+
+
 class T(unittest.TestCase):
     def test_cqc_single_mode_and_well_separated(self):
         rho = D.cqc_matrix([1.0, 10.0])
@@ -49,7 +52,7 @@ class T(unittest.TestCase):
             p = Path(d) / "v.json"; p.write_text(json.dumps(dict(
                 source="OpenSees elastic analysis", geometry=dict(fck_mpa=55.8), lintels=rows,
                 modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio={"X": .9, "Y": .91},
-                gravity_patterns_removed=True, basis="TBI", seismic_mass_policy="SOURCE_DISTRIBUTED")))
+                gravity_patterns_removed=True, load_case_purpose_audit=AUDIT, basis="TBI", seismic_mass_policy="SOURCE_DISTRIBUTED")))
             with patch.dict(os.environ, OPENSEES_LINTEL_DEMAND_JSON=str(p),
                             OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED"):
                 plan = LB.lintel_beam_hinge_plan(data, "TBI")
@@ -68,6 +71,7 @@ def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
     from components.shared import eigen_solver
 
     def build(folder, *, element_map_output, **kwargs):
+        assert os.environ["OPENSEES_GRAVITY_PROFILE"] == "SEISMIC_SOURCE"
         ops.wipe()
         ops.model("basic", "-ndm", 3, "-ndf", 6)
         for n in (1, 2):
@@ -82,12 +86,13 @@ def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
         ops.pattern("Plain", 700001, 700001)
         ops.load(2, 0, 0, -12, 0, 0, 0)
         element_map_output.write_text('{"AREA:1":[9000001]}')
-        return dict(lintel_hinge_tags={"1": 9000001}, gravity_support_strategy="PHYSICAL_32",
+        return dict(load_case_purpose_audit=AUDIT, lintel_hinge_tags={"1": 9000001}, gravity_support_strategy="PHYSICAL_32",
                     seismic_mass_policy="SOURCE_DISTRIBUTED", model_config_sha256="test")
 
     monkeypatch.setattr(assembly, "build_complete_model", build)
     monkeypatch.setattr(eigen_solver, "solve_eigen", lambda ops, n: ops.eigen("-fullGenLapack", n))
     monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", "OFF")
+    monkeypatch.setenv("OPENSEES_GRAVITY_PROFILE", "GRAVITY_1.0D_1.0L")
     objects = tmp_path / "objects.json"
     objects.write_text('{"objects":[{"id":"1","story":"Story1","bay":"W21"}]}')
     monkeypatch.setenv("OPENSEES_LINTEL_OBJECTS_JSON", str(objects))
@@ -96,6 +101,10 @@ def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
     cfg = dict(soil="C", Z=.3, I=1, rmu=3, omegau=1.5, omegas=1, limit_state="ULS")
     try:
         result = D.run_lintel_demand(tmp_path, cfg, nmodes=2)
+        assert os.environ["OPENSEES_GRAVITY_PROFILE"] == "GRAVITY_1.0D_1.0L"
+        assert result["load_case_purpose_audit"] == AUDIT
+        assert result["input_identity"]["outrigger_storeys"] == []
+        assert result["etabs_comparison"]["matched"] == 0
         assert result["lintels"][0]["vu_kN"] == 0.0
         assert result["modal_mass_gate"] == "PASS_90_PERCENT"
         assert os.environ["OPENSEES_LINTEL_BEAM_HINGE"] == "OFF"
@@ -137,7 +146,7 @@ def test_gui_passes_actual_run_choices(monkeypatch):
     window.running = False
     window.x_record_paths = []
     for name, value in dict(execute=True, motion_mode=gui.LTH_X_ONLY_MODE, lintel_model=gui.LINTEL_MODEL_CHOICES[2],
-                            lintel_demand=gui.LINTEL_DEMAND_CHOICES[0], support_case="PHYSICAL_32",
+                            expected_outrigger="13", lintel_demand=gui.LINTEL_DEMAND_CHOICES[0], support_case="PHYSICAL_32",
                             seismic_mass_policy="STORY_LUMPED_NBC", ls="ULS", lintel_spectrum="").items():
         var = Mock()
         var.get.return_value = value
@@ -155,6 +164,7 @@ def test_gui_passes_actual_run_choices(monkeypatch):
     monkeypatch.setattr(gui, "_read_inputs", capture)
     with pytest.raises(ReachedPreflight):
         window._run()
+    assert seen["expected_outrigger_storeys"] == [13]
     assert seen["lintel_model"] == gui.LINTEL_MODEL_CHOICES[2]
     assert seen["lintel_demand_source"] == gui.LINTEL_DEMAND_CHOICES[0]
     assert seen["seismic_mass_policy"] == "STORY_LUMPED_NBC"
@@ -164,7 +174,12 @@ def test_gui_passes_actual_run_choices(monkeypatch):
 def test_etabs_crosscheck_by_story_and_bay():
     rows = [dict(object=oid, story=o["story"], bay=o["bay"], vu_kN=1000.)
             for oid, o in reversed(list(LB.lintel_objects().items()))]
-    comparison = LB.compare_etabs_envelope(rows)
+    source = dict(n_storeys=25, outrigger_storeys=[13], cap_truss_storeys=[25])
+    for case in ({}, {**source, "outrigger_storeys": [23]}, {**source, "cap_truss_storeys": []}):
+        skipped = LB.compare_etabs_envelope(rows, identity=case)
+        assert skipped["matched"] == 0 and skipped["status"] == "ETABS_MODEL_MISMATCH"
+        assert all("delta_kN" not in r and "etabs_vu_kN" not in r for r in rows)
+    comparison = LB.compare_etabs_envelope(rows, identity=source)
     assert comparison["range_kN"] == [466.3, 3342.7]
     assert comparison["matched"] == 100
     assert next(r for r in rows if r["story"] == "Story1" and r["bay"] == "W21")["etabs_vu_kN"] == 2635.3
@@ -178,6 +193,15 @@ def test_missing_objects_override_rejected_by_both_options(tmp_path, monkeypatch
         lintel_elastic_candidate_factors()
     with pytest.raises(FileNotFoundError):
         LB.lintel_objects()
+
+
+def test_wrong_storey_refused_before_lintel_analysis(tmp_path):
+    cfg = dict(soil="C", Z=.3, I=1, rmu=3, omegau=1.5, limit_state="ULS")
+    with patch("components.model.assembly.build_complete_model") as build:
+        with pytest.raises(ValueError, match=r"declared outrigger storey.*13.*23"):
+            D.run_lintel_demand(DATA.parent, cfg, expected_outrigger_storeys=[13], output_json=tmp_path/"vu.json")
+        build.assert_not_called()
+    assert not (tmp_path/"vu.json").exists()
 
 
 def test_output_and_input_cannot_be_same(tmp_path):
@@ -195,10 +219,15 @@ def test_result_identity_and_axis_checks(tmp_path):
                    limit_state="ULS")
     result = dict(LB.model_identity(tmp_path), basis="TBI", support_case="PHYSICAL_32",
                   seismic_mass_policy="SOURCE_DISTRIBUTED", spectrum_config={"limit_state": "ULS"},
-                  gravity_patterns_removed=True, effective_modal_mass_ratio={"X": .9, "Y": .92},
+                  gravity_patterns_removed=True, load_case_purpose_audit=AUDIT, effective_modal_mass_ratio={"X": .9, "Y": .92},
                   modal_mass_gate="PASS_90_PERCENT")
     LB.validate_modal_demand(result, **context)
-    for key, value in [("gravity_patterns_removed", False), ("basis", "NAISH"), ("support_case", "SOURCE_76"),
+    legacy = result.copy()
+    del legacy["load_case_purpose_audit"]
+    with pytest.raises(ValueError, match="assembled load/mass evidence missing"):
+        LB.validate_modal_demand(legacy, **context)
+    for key, value in [("load_case_purpose_audit", {**AUDIT, "issues": ["mass"]}),
+                       ("gravity_patterns_removed", False), ("basis", "NAISH"), ("support_case", "SOURCE_76"),
                        ("model_data_sha256", "stale"), ("model_config_sha256", "stale"),
                        ("spectrum_config", {"limit_state":"SLS"}), ("seismic_mass_policy", "STORY_LUMPED_NBC"),
                        ("effective_modal_mass_ratio", {"X": True, "Y": .91})]:
@@ -215,7 +244,7 @@ def test_spectrum_validation_and_stale_selection(tmp_path):
     spectrum = tmp_path / "spectrum.json"
     spectrum.write_text(json.dumps({**cfg, "Z": .4}))
     result = dict(spectrum_config=D.spectrum_inputs(cfg), modal_mass_gate="PASS_90_PERCENT",
-                  gravity_patterns_removed=True, effective_modal_mass_ratio={"X": .9, "Y": .92})
+                  gravity_patterns_removed=True, load_case_purpose_audit=AUDIT, effective_modal_mass_ratio={"X": .9, "Y": .92})
     with pytest.raises(ValueError, match="spectrum mismatch"):
         LB.validate_modal_demand(result, spectrum=spectrum)
 

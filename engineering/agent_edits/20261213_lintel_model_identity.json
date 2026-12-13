@@ -1,0 +1,56 @@
+{
+  "task": "Check outrigger identity and seismic mass before combining lintel demands with a model",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-13T06:05:37+00:00",
+  "branch": "verify/lintel-link-sensitivity",
+  "base_sha": "c81f49a27268f8e117735f3a3e4dfa9433098801",
+  "head_sha": "See the pull request head for this record",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/model/lintel_beam_hinge.py",
+    "components/model/lintel_demand_opensees.py",
+    "components/model/load_case_purpose.py",
+    "components/nonlinear_time_history/direct_existing_model.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/model/lintel_demand_opensees.py.md",
+    "docs/source/components/model/load_case_purpose.py.md",
+    "docs/source/components/nonlinear_time_history/direct_existing_model.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "docs/source/tools/lintel_shear_demand_from_etabs.py.md",
+    "docs/validation/OUTRIGGER_STOREY_DATA_REGISTER.md",
+    "engineering/agent_edits/20261213_lintel_model_identity.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json",
+    "tests/test_direct_existing_nltha_20261122.py",
+    "tests/test_lintel_beam_hinge_20261213.py",
+    "tests/test_lintel_demand_and_geometry_20261213.py",
+    "tests/test_lintel_shear_demand_20261213.py",
+    "tests/test_nbc105_load_case_purpose.py",
+    "tools/lintel_shear_demand_from_etabs.py"
+  ],
+  "existing_code_search": "Follow-up to #694. Reviewed open work, the outrigger register and the earlier Storey 13 local-only screening record. Reused input_identity, verify_expected_outrigger_storeys, the shared seismic ledger and the modal solver.",
+  "findings": [
+    "V156 carries Storey 23. A research trial there used the Storey 13 ETABS reference before this check existed. It was interrupted in XY and excluded. The current preflight refuses the pairing.",
+    "All 100 Storey 13 JSON force rows agree with the CSV and were retained. The added level declaration is not a native fingerprint.",
+    "The V156 nodal mass ledger uses 9.80665 m/s\u00b2. It fails the current ledger even with a matching historical config. A fresh temporary rebuild from audits passed.",
+    "The optional 3D axial sensitivity check applies to historical Storey 23 only. No Storey 13 period or nonlinear conclusion follows from it."
+  ],
+  "tests": [
+    "Reproduced mismatched model selection before the fix. Verified both explicit Storey 13 and implicit ETABS rejection using check-only and a Linux Tk window.",
+    "33 lintel tests passed with one opt-in test skipped. The nine-case historical opt-in check passed separately. The later exploratory extension was stopped and removed.",
+    "Historical normalized force check covered 6000 signed elastic shears at unit acceleration. No project spectrum or Vu assumed."
+  ],
+  "preservation": "Frozen V156, all demand rows, structural stiffness, solver controls, 32 physical supports, 44 wall mesh points, full 1D+1L gravity and separate seismic mass rules preserved.",
+  "gates": {
+    "SOURCE_CHECKED": "DERIVED_TABLE_AND_SOFTWARE_ONLY",
+    "NUMERICALLY_CONVERGED": "HISTORICAL_ELASTIC_DIAGNOSTIC_ONLY",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "pending": "Storey 13 original model, source workbook, approved spectrum, matching 3D period check, actual Vu and hinge-on paired trial, full nonlinear run and native ETABS verification."
+}

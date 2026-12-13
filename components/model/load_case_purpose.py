@@ -272,7 +272,7 @@ def require_seismic_build_report(report):
     [REF docs/source/components/model/load_case_purpose.py.md]
     """
     audit = report.get("load_case_purpose_audit", {}) if isinstance(report,dict) else {}
-    if (audit.get("profile") != "SEISMIC_SOURCE"
+    if (not isinstance(audit, dict) or audit.get("profile") != "SEISMIC_SOURCE"
             or audit.get("status") != "NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED"
             or audit.get("issues") != []):
         raise ValueError("Rebuild the selected export with the current runtime: NBC Table 5-1 assembled load/mass evidence missing")

@@ -2,7 +2,7 @@
 
 [REF docs/source/tools/lintel_shear_demand_from_etabs.py.md]
 """
-import sys, tempfile, unittest
+import sys, tempfile, unittest, json, hashlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -22,6 +22,35 @@ def make(path):
 
 
 class T(unittest.TestCase):
+    def test_storey13_envelope_is_consistent_across_formats(self):
+        import csv
+        from components.model.lintel_beam_hinge import ETABS_DEMAND
+        path = ROOT / ETABS_DEMAND
+        report = json.loads(path.read_bytes())
+        self.assertEqual(report["input_identity"]["outrigger_storeys"], [13])
+        self.assertEqual(report["input_identity"]["cap_truss_storeys"], [25])
+        with path.with_suffix(".csv").open(encoding="utf-8-sig") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 100)
+        self.assertEqual(rows, [{k: str(v) for k, v in row.items()} for row in report["lintels"]])
+        self.assertEqual(sum(row["vu_kN"] > report["trigger_shear_kN"] for row in report["lintels"]),
+                         report["n_above_trigger"])
+
+    def test_workbook_binding_checks_declared_outrigger_before_writing(self):
+        data = ROOT / "Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json"
+        with tempfile.TemporaryDirectory() as folder:
+            book, out = Path(folder) / "synthetic.xlsx", Path(folder) / "envelope.json"
+            make(book)
+            args = [str(book), "--out-json", str(out), "--model-data", str(data), "--expect-outrigger-storey"]
+            with self.assertRaisesRegex(ValueError, "declared outrigger storey.*13.*23"):
+                m.main(args + ["13"])
+            self.assertFalse(out.exists())
+            m.main(args + ["23"])
+            result = json.loads(out.read_bytes())
+            self.assertEqual(result["input_identity"]["outrigger_storeys"], [23])
+            self.assertEqual(result["model_data_sha256"], hashlib.sha256(data.read_bytes()).hexdigest())
+            self.assertEqual(result["source_workbook_sha256"], hashlib.sha256(book.read_bytes()).hexdigest())
+
     def test_envelope_and_trigger(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "s.xlsx"; make(p)

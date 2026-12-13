@@ -1,13 +1,15 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 8f549cd7ce6e5421a23abb205035861904473232
+**Current Git blob SHA:** fb083c8181d5f19a4322f918749718b3e4f4534e
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
 Contains a separate, execution-off-by-default nonlinear case runner, input-record audit, readiness gate, adaptive nonlinear interval stepping, per-case output and GUI orchestration.
 
 ## Lintel settings
+
+Enter 13 in **Expected outrigger storey** for the mid-height case. The preview, Vu subprocess and analysis check the selected geometry. Leave the field blank for automatic identification or enter multiple space-separated levels for a multi-outrigger model. The bundled ETABS envelope still requires the declared Storey 13 and cap 25 layout. Wrong-case previews identify both levels. No stiffness or brace is moved by this setting.
 
 The duration preview and the saved run use the same support case, seismic mass policy, lintel model and demand source. The [Vu analysis](../model/lintel_demand_opensees.py.md) runs in the selected Python interpreter with its own mode count. Its cancel button stops the native process. A shell run ignores optional hinge inputs. For coupling beams, the runner verifies that the builder reports the selected stiffness. The preview uses the selected model folder and demand source. No readiness or material approval follows from an elastic analysis.
 
