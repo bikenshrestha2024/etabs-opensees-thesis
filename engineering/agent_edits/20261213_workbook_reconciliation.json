@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-13T16:50:15Z",
+  "task": "Restore case review geometry and clarify serialized model workbook load bases",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "c5ec260ba1f8c3391bba3384a192070ed383b396",
+  "edited_paths": [
+    "components/model/case_review_workbook.py",
+    "components/model/model_data_workbook.py",
+    "docs/source/components/model/case_review_workbook.py.md",
+    "docs/source/components/model/model_data_workbook.py.md",
+    "tests/test_case_review_workbook.py"
+  ],
+  "existing_code": "The main GUI already calls both exporters. The case review now reads baseline shell geometry even without a runtime element map. The model workbook uses the existing serialized load and mass ledgers and the shared gravity constant. Draft PR #696 adds a dedicated NLTHA exporter in the same module.",
+  "tests": [
+    "Two workbook regressions reproduced the missing geometry and load basis before the fix.",
+    "Focused case review, model workbook and history checks: 26 passed, one skipped.",
+    "Reference tag verification: four passed.",
+    "Regenerated both workbooks from a private export without changing the source model or running a new analysis."
+  ],
+  "gates": {
+    "source_checked": true,
+    "numerically_converged": "NOT_RETESTED",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "next_action": "Use a run-specific element map for solver tag verification, and its support and load-purpose ledger for foundation and gravity comparisons."
+}
