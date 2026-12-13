@@ -19,7 +19,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3029.1,
    "asd_sin_alpha_mm2_fy415": 3650.0,
-   "asd_sin_alpha_mm2_fy500": 3029.0
+   "asd_sin_alpha_mm2_fy500": 3029.0,
+   "asd_per_group_mm2": 5562.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story1",
@@ -30,7 +33,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3079.0,
    "asd_sin_alpha_mm2_fy415": 3710.0,
-   "asd_sin_alpha_mm2_fy500": 3079.0
+   "asd_sin_alpha_mm2_fy500": 3079.0,
+   "asd_per_group_mm2": 5653.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story1",
@@ -41,7 +47,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3029.1,
    "asd_sin_alpha_mm2_fy415": 3650.0,
-   "asd_sin_alpha_mm2_fy500": 3029.0
+   "asd_sin_alpha_mm2_fy500": 3029.0,
+   "asd_per_group_mm2": 5562.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story1",
@@ -52,7 +61,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3079.0,
    "asd_sin_alpha_mm2_fy415": 3710.0,
-   "asd_sin_alpha_mm2_fy500": 3079.0
+   "asd_sin_alpha_mm2_fy500": 3079.0,
+   "asd_per_group_mm2": 5653.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story2",
@@ -63,7 +75,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3803.2,
    "asd_sin_alpha_mm2_fy415": 4582.0,
-   "asd_sin_alpha_mm2_fy500": 3803.0
+   "asd_sin_alpha_mm2_fy500": 3803.0,
+   "asd_per_group_mm2": 6983.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story2",
@@ -74,7 +89,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3825.6,
    "asd_sin_alpha_mm2_fy415": 4609.0,
-   "asd_sin_alpha_mm2_fy500": 3826.0
+   "asd_sin_alpha_mm2_fy500": 3826.0,
+   "asd_per_group_mm2": 7024.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story2",
@@ -85,7 +103,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3803.1,
    "asd_sin_alpha_mm2_fy415": 4582.0,
-   "asd_sin_alpha_mm2_fy500": 3803.0
+   "asd_sin_alpha_mm2_fy500": 3803.0,
+   "asd_per_group_mm2": 6983.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story2",
@@ -96,7 +117,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3825.6,
    "asd_sin_alpha_mm2_fy415": 4609.0,
-   "asd_sin_alpha_mm2_fy500": 3826.0
+   "asd_sin_alpha_mm2_fy500": 3826.0,
+   "asd_per_group_mm2": 7024.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story3",
@@ -107,7 +131,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3823.8,
    "asd_sin_alpha_mm2_fy415": 4607.0,
-   "asd_sin_alpha_mm2_fy500": 3824.0
+   "asd_sin_alpha_mm2_fy500": 3824.0,
+   "asd_per_group_mm2": 7021.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story3",
@@ -118,7 +145,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3842.2,
    "asd_sin_alpha_mm2_fy415": 4629.0,
-   "asd_sin_alpha_mm2_fy500": 3842.0
+   "asd_sin_alpha_mm2_fy500": 3842.0,
+   "asd_per_group_mm2": 7055.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story3",
@@ -129,7 +159,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3823.6,
    "asd_sin_alpha_mm2_fy415": 4607.0,
-   "asd_sin_alpha_mm2_fy500": 3824.0
+   "asd_sin_alpha_mm2_fy500": 3824.0,
+   "asd_per_group_mm2": 7021.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story3",
@@ -140,7 +173,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3842.2,
    "asd_sin_alpha_mm2_fy415": 4629.0,
-   "asd_sin_alpha_mm2_fy500": 3842.0
+   "asd_sin_alpha_mm2_fy500": 3842.0,
+   "asd_per_group_mm2": 7055.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story4",
@@ -151,7 +187,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3740.0,
    "asd_sin_alpha_mm2_fy415": 4506.0,
-   "asd_sin_alpha_mm2_fy500": 3740.0
+   "asd_sin_alpha_mm2_fy500": 3740.0,
+   "asd_per_group_mm2": 6867.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story4",
@@ -162,7 +201,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3748.2,
    "asd_sin_alpha_mm2_fy415": 4516.0,
-   "asd_sin_alpha_mm2_fy500": 3748.0
+   "asd_sin_alpha_mm2_fy500": 3748.0,
+   "asd_per_group_mm2": 6882.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story4",
@@ -173,7 +215,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3739.9,
    "asd_sin_alpha_mm2_fy415": 4506.0,
-   "asd_sin_alpha_mm2_fy500": 3740.0
+   "asd_sin_alpha_mm2_fy500": 3740.0,
+   "asd_per_group_mm2": 6867.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story4",
@@ -184,7 +229,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3748.3,
    "asd_sin_alpha_mm2_fy415": 4516.0,
-   "asd_sin_alpha_mm2_fy500": 3748.0
+   "asd_sin_alpha_mm2_fy500": 3748.0,
+   "asd_per_group_mm2": 6882.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story5",
@@ -195,7 +243,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3639.3,
    "asd_sin_alpha_mm2_fy415": 4385.0,
-   "asd_sin_alpha_mm2_fy500": 3639.0
+   "asd_sin_alpha_mm2_fy500": 3639.0,
+   "asd_per_group_mm2": 6682.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story5",
@@ -206,7 +257,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3635.6,
    "asd_sin_alpha_mm2_fy415": 4380.0,
-   "asd_sin_alpha_mm2_fy500": 3636.0
+   "asd_sin_alpha_mm2_fy500": 3636.0,
+   "asd_per_group_mm2": 6675.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story5",
@@ -217,7 +271,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3639.1,
    "asd_sin_alpha_mm2_fy415": 4385.0,
-   "asd_sin_alpha_mm2_fy500": 3639.0
+   "asd_sin_alpha_mm2_fy500": 3639.0,
+   "asd_per_group_mm2": 6682.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story5",
@@ -228,7 +285,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3635.6,
    "asd_sin_alpha_mm2_fy415": 4380.0,
-   "asd_sin_alpha_mm2_fy500": 3636.0
+   "asd_sin_alpha_mm2_fy500": 3636.0,
+   "asd_per_group_mm2": 6675.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story6",
@@ -239,7 +299,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3542.8,
    "asd_sin_alpha_mm2_fy415": 4268.0,
-   "asd_sin_alpha_mm2_fy500": 3543.0
+   "asd_sin_alpha_mm2_fy500": 3543.0,
+   "asd_per_group_mm2": 6505.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story6",
@@ -250,7 +313,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3526.4,
    "asd_sin_alpha_mm2_fy415": 4249.0,
-   "asd_sin_alpha_mm2_fy500": 3526.0
+   "asd_sin_alpha_mm2_fy500": 3526.0,
+   "asd_per_group_mm2": 6475.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story6",
@@ -261,7 +327,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3542.6,
    "asd_sin_alpha_mm2_fy415": 4268.0,
-   "asd_sin_alpha_mm2_fy500": 3543.0
+   "asd_sin_alpha_mm2_fy500": 3543.0,
+   "asd_per_group_mm2": 6505.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story6",
@@ -272,7 +341,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3526.3,
    "asd_sin_alpha_mm2_fy415": 4249.0,
-   "asd_sin_alpha_mm2_fy500": 3526.0
+   "asd_sin_alpha_mm2_fy500": 3526.0,
+   "asd_per_group_mm2": 6475.0,
+   "proposed_bars_per_group": "10-D32",
+   "provided_area_mm2": 8042.0
   },
   {
    "story": "Story7",
@@ -283,7 +355,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3453.3,
    "asd_sin_alpha_mm2_fy415": 4161.0,
-   "asd_sin_alpha_mm2_fy500": 3453.0
+   "asd_sin_alpha_mm2_fy500": 3453.0,
+   "asd_per_group_mm2": 6340.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story7",
@@ -294,7 +369,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3423.8,
    "asd_sin_alpha_mm2_fy415": 4125.0,
-   "asd_sin_alpha_mm2_fy500": 3424.0
+   "asd_sin_alpha_mm2_fy500": 3424.0,
+   "asd_per_group_mm2": 6286.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story7",
@@ -305,7 +383,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3453.1,
    "asd_sin_alpha_mm2_fy415": 4160.0,
-   "asd_sin_alpha_mm2_fy500": 3453.0
+   "asd_sin_alpha_mm2_fy500": 3453.0,
+   "asd_per_group_mm2": 6340.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story7",
@@ -316,7 +397,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3423.7,
    "asd_sin_alpha_mm2_fy415": 4125.0,
-   "asd_sin_alpha_mm2_fy500": 3424.0
+   "asd_sin_alpha_mm2_fy500": 3424.0,
+   "asd_per_group_mm2": 6286.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story8",
@@ -327,7 +411,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3368.3,
    "asd_sin_alpha_mm2_fy415": 4058.0,
-   "asd_sin_alpha_mm2_fy500": 3368.0
+   "asd_sin_alpha_mm2_fy500": 3368.0,
+   "asd_per_group_mm2": 6184.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story8",
@@ -338,7 +425,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3325.8,
    "asd_sin_alpha_mm2_fy415": 4007.0,
-   "asd_sin_alpha_mm2_fy500": 3326.0
+   "asd_sin_alpha_mm2_fy500": 3326.0,
+   "asd_per_group_mm2": 6106.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story8",
@@ -349,7 +439,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3368.1,
    "asd_sin_alpha_mm2_fy415": 4058.0,
-   "asd_sin_alpha_mm2_fy500": 3368.0
+   "asd_sin_alpha_mm2_fy500": 3368.0,
+   "asd_per_group_mm2": 6184.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story8",
@@ -360,7 +453,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3325.6,
    "asd_sin_alpha_mm2_fy415": 4007.0,
-   "asd_sin_alpha_mm2_fy500": 3326.0
+   "asd_sin_alpha_mm2_fy500": 3326.0,
+   "asd_per_group_mm2": 6106.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story9",
@@ -371,7 +467,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3276.7,
    "asd_sin_alpha_mm2_fy415": 3948.0,
-   "asd_sin_alpha_mm2_fy500": 3277.0
+   "asd_sin_alpha_mm2_fy500": 3277.0,
+   "asd_per_group_mm2": 6016.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story9",
@@ -382,7 +481,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3221.6,
    "asd_sin_alpha_mm2_fy415": 3881.0,
-   "asd_sin_alpha_mm2_fy500": 3222.0
+   "asd_sin_alpha_mm2_fy500": 3222.0,
+   "asd_per_group_mm2": 5915.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story9",
@@ -393,7 +495,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3276.6,
    "asd_sin_alpha_mm2_fy415": 3948.0,
-   "asd_sin_alpha_mm2_fy500": 3277.0
+   "asd_sin_alpha_mm2_fy500": 3277.0,
+   "asd_per_group_mm2": 6016.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story9",
@@ -404,7 +509,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3221.5,
    "asd_sin_alpha_mm2_fy415": 3881.0,
-   "asd_sin_alpha_mm2_fy500": 3221.0
+   "asd_sin_alpha_mm2_fy500": 3221.0,
+   "asd_per_group_mm2": 5915.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story10",
@@ -415,7 +523,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3138.7,
    "asd_sin_alpha_mm2_fy415": 3782.0,
-   "asd_sin_alpha_mm2_fy500": 3139.0
+   "asd_sin_alpha_mm2_fy500": 3139.0,
+   "asd_per_group_mm2": 5763.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story10",
@@ -426,7 +537,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3071.0,
    "asd_sin_alpha_mm2_fy415": 3700.0,
-   "asd_sin_alpha_mm2_fy500": 3071.0
+   "asd_sin_alpha_mm2_fy500": 3071.0,
+   "asd_per_group_mm2": 5639.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story10",
@@ -437,7 +551,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3138.5,
    "asd_sin_alpha_mm2_fy415": 3781.0,
-   "asd_sin_alpha_mm2_fy500": 3139.0
+   "asd_sin_alpha_mm2_fy500": 3139.0,
+   "asd_per_group_mm2": 5763.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story10",
@@ -448,7 +565,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 3070.8,
    "asd_sin_alpha_mm2_fy415": 3700.0,
-   "asd_sin_alpha_mm2_fy500": 3071.0
+   "asd_sin_alpha_mm2_fy500": 3071.0,
+   "asd_per_group_mm2": 5638.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story11",
@@ -459,7 +579,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2705.2,
    "asd_sin_alpha_mm2_fy415": 3259.0,
-   "asd_sin_alpha_mm2_fy500": 2705.0
+   "asd_sin_alpha_mm2_fy500": 2705.0,
+   "asd_per_group_mm2": 4967.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story11",
@@ -470,7 +593,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2638.3,
    "asd_sin_alpha_mm2_fy415": 3179.0,
-   "asd_sin_alpha_mm2_fy500": 2638.0
+   "asd_sin_alpha_mm2_fy500": 2638.0,
+   "asd_per_group_mm2": 4844.0,
+   "proposed_bars_per_group": "8-D28",
+   "provided_area_mm2": 4926.0
   },
   {
    "story": "Story11",
@@ -481,7 +607,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2705.0,
    "asd_sin_alpha_mm2_fy415": 3259.0,
-   "asd_sin_alpha_mm2_fy500": 2705.0
+   "asd_sin_alpha_mm2_fy500": 2705.0,
+   "asd_per_group_mm2": 4967.0,
+   "proposed_bars_per_group": "8-D32",
+   "provided_area_mm2": 6434.0
   },
   {
    "story": "Story11",
@@ -492,7 +621,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2638.3,
    "asd_sin_alpha_mm2_fy415": 3179.0,
-   "asd_sin_alpha_mm2_fy500": 2638.0
+   "asd_sin_alpha_mm2_fy500": 2638.0,
+   "asd_per_group_mm2": 4844.0,
+   "proposed_bars_per_group": "8-D28",
+   "provided_area_mm2": 4926.0
   },
   {
    "story": "Story12",
@@ -503,7 +635,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 878.0,
    "asd_sin_alpha_mm2_fy415": 1058.0,
-   "asd_sin_alpha_mm2_fy500": 878.0
+   "asd_sin_alpha_mm2_fy500": 878.0,
+   "asd_per_group_mm2": 1612.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story12",
@@ -514,7 +649,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 848.6,
    "asd_sin_alpha_mm2_fy415": 1022.0,
-   "asd_sin_alpha_mm2_fy500": 849.0
+   "asd_sin_alpha_mm2_fy500": 849.0,
+   "asd_per_group_mm2": 1558.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story12",
@@ -525,7 +663,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 877.8,
    "asd_sin_alpha_mm2_fy415": 1058.0,
-   "asd_sin_alpha_mm2_fy500": 878.0
+   "asd_sin_alpha_mm2_fy500": 878.0,
+   "asd_per_group_mm2": 1612.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story12",
@@ -536,7 +677,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 848.6,
    "asd_sin_alpha_mm2_fy415": 1022.0,
-   "asd_sin_alpha_mm2_fy500": 849.0
+   "asd_sin_alpha_mm2_fy500": 849.0,
+   "asd_per_group_mm2": 1558.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story13",
@@ -547,7 +691,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1712.9,
    "asd_sin_alpha_mm2_fy415": 2064.0,
-   "asd_sin_alpha_mm2_fy500": 1713.0
+   "asd_sin_alpha_mm2_fy500": 1713.0,
+   "asd_per_group_mm2": 3145.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story13",
@@ -558,7 +705,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1766.1,
    "asd_sin_alpha_mm2_fy415": 2128.0,
-   "asd_sin_alpha_mm2_fy500": 1766.0
+   "asd_sin_alpha_mm2_fy500": 1766.0,
+   "asd_per_group_mm2": 3243.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story13",
@@ -569,7 +719,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1712.9,
    "asd_sin_alpha_mm2_fy415": 2064.0,
-   "asd_sin_alpha_mm2_fy500": 1713.0
+   "asd_sin_alpha_mm2_fy500": 1713.0,
+   "asd_per_group_mm2": 3145.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story13",
@@ -580,7 +733,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1766.3,
    "asd_sin_alpha_mm2_fy415": 2128.0,
-   "asd_sin_alpha_mm2_fy500": 1766.0
+   "asd_sin_alpha_mm2_fy500": 1766.0,
+   "asd_per_group_mm2": 3243.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story14",
@@ -591,7 +747,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1758.3,
    "asd_sin_alpha_mm2_fy415": 2118.0,
-   "asd_sin_alpha_mm2_fy500": 1758.0
+   "asd_sin_alpha_mm2_fy500": 1758.0,
+   "asd_per_group_mm2": 3228.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story14",
@@ -602,7 +761,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1758.4,
    "asd_sin_alpha_mm2_fy415": 2119.0,
-   "asd_sin_alpha_mm2_fy500": 1758.0
+   "asd_sin_alpha_mm2_fy500": 1758.0,
+   "asd_per_group_mm2": 3229.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story14",
@@ -613,7 +775,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1758.1,
    "asd_sin_alpha_mm2_fy415": 2118.0,
-   "asd_sin_alpha_mm2_fy500": 1758.0
+   "asd_sin_alpha_mm2_fy500": 1758.0,
+   "asd_per_group_mm2": 3228.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story14",
@@ -624,7 +789,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1758.3,
    "asd_sin_alpha_mm2_fy415": 2118.0,
-   "asd_sin_alpha_mm2_fy500": 1758.0
+   "asd_sin_alpha_mm2_fy500": 1758.0,
+   "asd_per_group_mm2": 3228.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story15",
@@ -635,7 +803,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2466.0,
    "asd_sin_alpha_mm2_fy415": 2971.0,
-   "asd_sin_alpha_mm2_fy500": 2466.0
+   "asd_sin_alpha_mm2_fy500": 2466.0,
+   "asd_per_group_mm2": 4528.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story15",
@@ -646,7 +817,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2428.1,
    "asd_sin_alpha_mm2_fy415": 2925.0,
-   "asd_sin_alpha_mm2_fy500": 2428.0
+   "asd_sin_alpha_mm2_fy500": 2428.0,
+   "asd_per_group_mm2": 4458.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story15",
@@ -657,7 +831,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2465.8,
    "asd_sin_alpha_mm2_fy415": 2971.0,
-   "asd_sin_alpha_mm2_fy500": 2466.0
+   "asd_sin_alpha_mm2_fy500": 2466.0,
+   "asd_per_group_mm2": 4528.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story15",
@@ -668,7 +845,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2428.0,
    "asd_sin_alpha_mm2_fy415": 2925.0,
-   "asd_sin_alpha_mm2_fy500": 2428.0
+   "asd_sin_alpha_mm2_fy500": 2428.0,
+   "asd_per_group_mm2": 4458.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story16",
@@ -679,7 +859,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2363.9,
    "asd_sin_alpha_mm2_fy415": 2848.0,
-   "asd_sin_alpha_mm2_fy500": 2364.0
+   "asd_sin_alpha_mm2_fy500": 2364.0,
+   "asd_per_group_mm2": 4340.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story16",
@@ -690,7 +873,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2314.7,
    "asd_sin_alpha_mm2_fy415": 2789.0,
-   "asd_sin_alpha_mm2_fy500": 2315.0
+   "asd_sin_alpha_mm2_fy500": 2315.0,
+   "asd_per_group_mm2": 4250.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story16",
@@ -701,7 +887,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2363.8,
    "asd_sin_alpha_mm2_fy415": 2848.0,
-   "asd_sin_alpha_mm2_fy500": 2364.0
+   "asd_sin_alpha_mm2_fy500": 2364.0,
+   "asd_per_group_mm2": 4340.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story16",
@@ -712,7 +901,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2314.7,
    "asd_sin_alpha_mm2_fy415": 2789.0,
-   "asd_sin_alpha_mm2_fy500": 2315.0
+   "asd_sin_alpha_mm2_fy500": 2315.0,
+   "asd_per_group_mm2": 4250.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story17",
@@ -723,7 +915,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2191.2,
    "asd_sin_alpha_mm2_fy415": 2640.0,
-   "asd_sin_alpha_mm2_fy500": 2191.0
+   "asd_sin_alpha_mm2_fy500": 2191.0,
+   "asd_per_group_mm2": 4023.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story17",
@@ -734,7 +929,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2146.4,
    "asd_sin_alpha_mm2_fy415": 2586.0,
-   "asd_sin_alpha_mm2_fy500": 2146.0
+   "asd_sin_alpha_mm2_fy500": 2146.0,
+   "asd_per_group_mm2": 3941.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story17",
@@ -745,7 +943,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2191.1,
    "asd_sin_alpha_mm2_fy415": 2640.0,
-   "asd_sin_alpha_mm2_fy500": 2191.0
+   "asd_sin_alpha_mm2_fy500": 2191.0,
+   "asd_per_group_mm2": 4023.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story17",
@@ -756,7 +957,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2146.4,
    "asd_sin_alpha_mm2_fy415": 2586.0,
-   "asd_sin_alpha_mm2_fy500": 2146.0
+   "asd_sin_alpha_mm2_fy500": 2146.0,
+   "asd_per_group_mm2": 3941.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story18",
@@ -767,7 +971,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1983.3,
    "asd_sin_alpha_mm2_fy415": 2389.0,
-   "asd_sin_alpha_mm2_fy500": 1983.0
+   "asd_sin_alpha_mm2_fy500": 1983.0,
+   "asd_per_group_mm2": 3641.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story18",
@@ -778,7 +985,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1943.6,
    "asd_sin_alpha_mm2_fy415": 2342.0,
-   "asd_sin_alpha_mm2_fy500": 1944.0
+   "asd_sin_alpha_mm2_fy500": 1944.0,
+   "asd_per_group_mm2": 3569.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story18",
@@ -789,7 +999,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1983.1,
    "asd_sin_alpha_mm2_fy415": 2389.0,
-   "asd_sin_alpha_mm2_fy500": 1983.0
+   "asd_sin_alpha_mm2_fy500": 1983.0,
+   "asd_per_group_mm2": 3641.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story18",
@@ -800,7 +1013,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1943.6,
    "asd_sin_alpha_mm2_fy415": 2342.0,
-   "asd_sin_alpha_mm2_fy500": 1944.0
+   "asd_sin_alpha_mm2_fy500": 1944.0,
+   "asd_per_group_mm2": 3569.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story19",
@@ -811,7 +1027,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1756.3,
    "asd_sin_alpha_mm2_fy415": 2116.0,
-   "asd_sin_alpha_mm2_fy500": 1756.0
+   "asd_sin_alpha_mm2_fy500": 1756.0,
+   "asd_per_group_mm2": 3225.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story19",
@@ -822,7 +1041,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1721.8,
    "asd_sin_alpha_mm2_fy415": 2074.0,
-   "asd_sin_alpha_mm2_fy500": 1722.0
+   "asd_sin_alpha_mm2_fy500": 1722.0,
+   "asd_per_group_mm2": 3161.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story19",
@@ -833,7 +1055,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1756.2,
    "asd_sin_alpha_mm2_fy415": 2116.0,
-   "asd_sin_alpha_mm2_fy500": 1756.0
+   "asd_sin_alpha_mm2_fy500": 1756.0,
+   "asd_per_group_mm2": 3225.0,
+   "proposed_bars_per_group": "6-D28",
+   "provided_area_mm2": 3695.0
   },
   {
    "story": "Story19",
@@ -844,7 +1069,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1721.8,
    "asd_sin_alpha_mm2_fy415": 2074.0,
-   "asd_sin_alpha_mm2_fy500": 1722.0
+   "asd_sin_alpha_mm2_fy500": 1722.0,
+   "asd_per_group_mm2": 3161.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story20",
@@ -855,7 +1083,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1509.9,
    "asd_sin_alpha_mm2_fy415": 1819.0,
-   "asd_sin_alpha_mm2_fy500": 1510.0
+   "asd_sin_alpha_mm2_fy500": 1510.0,
+   "asd_per_group_mm2": 2772.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story20",
@@ -866,7 +1097,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1480.7,
    "asd_sin_alpha_mm2_fy415": 1784.0,
-   "asd_sin_alpha_mm2_fy500": 1481.0
+   "asd_sin_alpha_mm2_fy500": 1481.0,
+   "asd_per_group_mm2": 2719.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story20",
@@ -877,7 +1111,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1509.8,
    "asd_sin_alpha_mm2_fy415": 1819.0,
-   "asd_sin_alpha_mm2_fy500": 1510.0
+   "asd_sin_alpha_mm2_fy500": 1510.0,
+   "asd_per_group_mm2": 2772.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story20",
@@ -888,7 +1125,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1480.7,
    "asd_sin_alpha_mm2_fy415": 1784.0,
-   "asd_sin_alpha_mm2_fy500": 1481.0
+   "asd_sin_alpha_mm2_fy500": 1481.0,
+   "asd_per_group_mm2": 2719.0,
+   "proposed_bars_per_group": "4-D32",
+   "provided_area_mm2": 3217.0
   },
   {
    "story": "Story21",
@@ -899,7 +1139,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1239.0,
    "asd_sin_alpha_mm2_fy415": 1493.0,
-   "asd_sin_alpha_mm2_fy500": 1239.0
+   "asd_sin_alpha_mm2_fy500": 1239.0,
+   "asd_per_group_mm2": 2275.0,
+   "proposed_bars_per_group": "4-D28",
+   "provided_area_mm2": 2463.0
   },
   {
    "story": "Story21",
@@ -910,7 +1153,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1214.8,
    "asd_sin_alpha_mm2_fy415": 1464.0,
-   "asd_sin_alpha_mm2_fy500": 1215.0
+   "asd_sin_alpha_mm2_fy500": 1215.0,
+   "asd_per_group_mm2": 2231.0,
+   "proposed_bars_per_group": "4-D28",
+   "provided_area_mm2": 2463.0
   },
   {
    "story": "Story21",
@@ -921,7 +1167,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1238.9,
    "asd_sin_alpha_mm2_fy415": 1493.0,
-   "asd_sin_alpha_mm2_fy500": 1239.0
+   "asd_sin_alpha_mm2_fy500": 1239.0,
+   "asd_per_group_mm2": 2275.0,
+   "proposed_bars_per_group": "4-D28",
+   "provided_area_mm2": 2463.0
   },
   {
    "story": "Story21",
@@ -932,7 +1181,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 1214.8,
    "asd_sin_alpha_mm2_fy415": 1464.0,
-   "asd_sin_alpha_mm2_fy500": 1215.0
+   "asd_sin_alpha_mm2_fy500": 1215.0,
+   "asd_per_group_mm2": 2231.0,
+   "proposed_bars_per_group": "4-D28",
+   "provided_area_mm2": 2463.0
   },
   {
    "story": "Story22",
@@ -943,7 +1195,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 925.2,
    "asd_sin_alpha_mm2_fy415": 1115.0,
-   "asd_sin_alpha_mm2_fy500": 925.0
+   "asd_sin_alpha_mm2_fy500": 925.0,
+   "asd_per_group_mm2": 1699.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story22",
@@ -954,7 +1209,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 906.2,
    "asd_sin_alpha_mm2_fy415": 1092.0,
-   "asd_sin_alpha_mm2_fy500": 906.0
+   "asd_sin_alpha_mm2_fy500": 906.0,
+   "asd_per_group_mm2": 1664.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story22",
@@ -965,7 +1223,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 925.1,
    "asd_sin_alpha_mm2_fy415": 1115.0,
-   "asd_sin_alpha_mm2_fy500": 925.0
+   "asd_sin_alpha_mm2_fy500": 925.0,
+   "asd_per_group_mm2": 1698.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story22",
@@ -976,7 +1237,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 906.2,
    "asd_sin_alpha_mm2_fy415": 1092.0,
-   "asd_sin_alpha_mm2_fy500": 906.0
+   "asd_sin_alpha_mm2_fy500": 906.0,
+   "asd_per_group_mm2": 1664.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story23",
@@ -987,7 +1251,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 536.0,
    "asd_sin_alpha_mm2_fy415": 646.0,
-   "asd_sin_alpha_mm2_fy500": 536.0
+   "asd_sin_alpha_mm2_fy500": 536.0,
+   "asd_per_group_mm2": 984.0,
+   "proposed_bars_per_group": "4-D20",
+   "provided_area_mm2": 1257.0
   },
   {
    "story": "Story23",
@@ -998,7 +1265,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 536.0,
    "asd_sin_alpha_mm2_fy415": 646.0,
-   "asd_sin_alpha_mm2_fy500": 536.0
+   "asd_sin_alpha_mm2_fy500": 536.0,
+   "asd_per_group_mm2": 984.0,
+   "proposed_bars_per_group": "4-D20",
+   "provided_area_mm2": 1257.0
   },
   {
    "story": "Story23",
@@ -1009,7 +1279,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 536.0,
    "asd_sin_alpha_mm2_fy415": 646.0,
-   "asd_sin_alpha_mm2_fy500": 536.0
+   "asd_sin_alpha_mm2_fy500": 536.0,
+   "asd_per_group_mm2": 984.0,
+   "proposed_bars_per_group": "4-D20",
+   "provided_area_mm2": 1257.0
   },
   {
    "story": "Story23",
@@ -1020,7 +1293,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 536.0,
    "asd_sin_alpha_mm2_fy415": 646.0,
-   "asd_sin_alpha_mm2_fy500": 536.0
+   "asd_sin_alpha_mm2_fy500": 536.0,
+   "asd_per_group_mm2": 984.0,
+   "proposed_bars_per_group": "4-D20",
+   "provided_area_mm2": 1257.0
   },
   {
    "story": "Story24",
@@ -1031,7 +1307,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 902.6,
    "asd_sin_alpha_mm2_fy415": 1087.0,
-   "asd_sin_alpha_mm2_fy500": 903.0
+   "asd_sin_alpha_mm2_fy500": 903.0,
+   "asd_per_group_mm2": 1657.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story24",
@@ -1042,7 +1321,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 890.3,
    "asd_sin_alpha_mm2_fy415": 1073.0,
-   "asd_sin_alpha_mm2_fy500": 890.0
+   "asd_sin_alpha_mm2_fy500": 890.0,
+   "asd_per_group_mm2": 1635.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story24",
@@ -1053,7 +1335,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 902.6,
    "asd_sin_alpha_mm2_fy415": 1087.0,
-   "asd_sin_alpha_mm2_fy500": 903.0
+   "asd_sin_alpha_mm2_fy500": 903.0,
+   "asd_per_group_mm2": 1657.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story24",
@@ -1064,7 +1349,10 @@
    "diagonals_required": false,
    "vn_nominal_kN": 890.3,
    "asd_sin_alpha_mm2_fy415": 1073.0,
-   "asd_sin_alpha_mm2_fy500": 890.0
+   "asd_sin_alpha_mm2_fy500": 890.0,
+   "asd_per_group_mm2": 1635.0,
+   "proposed_bars_per_group": "4-D25",
+   "provided_area_mm2": 1963.0
   },
   {
    "story": "Story25",
@@ -1075,7 +1363,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2089.0,
    "asd_sin_alpha_mm2_fy415": 2517.0,
-   "asd_sin_alpha_mm2_fy500": 2089.0
+   "asd_sin_alpha_mm2_fy500": 2089.0,
+   "asd_per_group_mm2": 3836.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story25",
@@ -1086,7 +1377,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2089.8,
    "asd_sin_alpha_mm2_fy415": 2518.0,
-   "asd_sin_alpha_mm2_fy500": 2090.0
+   "asd_sin_alpha_mm2_fy500": 2090.0,
+   "asd_per_group_mm2": 3837.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story25",
@@ -1097,7 +1391,10 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2089.0,
    "asd_sin_alpha_mm2_fy415": 2517.0,
-   "asd_sin_alpha_mm2_fy500": 2089.0
+   "asd_sin_alpha_mm2_fy500": 2089.0,
+   "asd_per_group_mm2": 3836.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   },
   {
    "story": "Story25",
@@ -1108,9 +1405,26 @@
    "diagonals_required": true,
    "vn_nominal_kN": 2089.8,
    "asd_sin_alpha_mm2_fy415": 2518.0,
-   "asd_sin_alpha_mm2_fy500": 2090.0
+   "asd_sin_alpha_mm2_fy500": 2090.0,
+   "asd_per_group_mm2": 3837.0,
+   "proposed_bars_per_group": "6-D32",
+   "provided_area_mm2": 4825.0
   }
  ],
  "status": "ETABS_COMBINATION_ENVELOPE_AS_EXPORTED_NOT_A_DESIGN_ALPHA_AND_BAR_LAYOUT_NOT_INCLUDED",
- "source_rows_combination": 8800
+ "source_rows_combination": 8800,
+ "schedule_basis": {
+  "alpha_deg": 33.0,
+  "fy_mpa": 500.0,
+  "status": "PROPOSED_UNREVIEWED_ASSUMED_ALPHA_AND_FY_ENGINEER_MUST_CHECK_FIT_ANCHORAGE_CONFINEMENT",
+  "min_bars_per_group": 4,
+  "bar_diameters_mm": [
+   16,
+   20,
+   25,
+   28,
+   32
+  ]
+ },
+ "n_not_fitting": 0
 }

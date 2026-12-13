@@ -54,6 +54,38 @@ def build(env, *, fck_mpa, ln_m, depth_m, tw_m, fy_grades=(415.0, 500.0)):
                 status="ETABS_COMBINATION_ENVELOPE_AS_EXPORTED_NOT_A_DESIGN_ALPHA_AND_BAR_LAYOUT_NOT_INCLUDED")
 
 
+BAR_DIAMETERS_MM = (16, 20, 25, 28, 32)
+MIN_BARS_PER_GROUP = 4   # common practice (ACI 318 18.10.7); the IS 13920 / NBC minimum is not registered in the repository
+
+
+def propose_bars(asd_mm2):
+    """Fewest-bars choice (even count >= 4, at most 16) from BAR_DIAMETERS_MM covering asd_mm2; ties go to the smaller diameter; None if nothing fits."""
+    import math
+    best = None
+    for dia in BAR_DIAMETERS_MM:
+        area = math.pi * dia * dia / 4.0
+        n = max(MIN_BARS_PER_GROUP, 2 * math.ceil(asd_mm2 / area / 2.0))
+        if n <= 16 and (best is None or n < best[0]):
+            best = (n, dia, n * area)
+    return best
+
+
+def add_schedule(res, *, alpha_deg, fy_mpa):
+    """Add a PROPOSED diagonal bar schedule for every lintel (including those below the trigger): Asd = Vu/(1.74 fy sin alpha) per diagonal group."""
+    import math
+    sin_a = math.sin(math.radians(alpha_deg))
+    for r in res["lintels"]:
+        asd = r["vu_kN"] * 1000.0 / (L.ASD_COEFF * fy_mpa * sin_a)
+        r["asd_per_group_mm2"] = round(asd, 0)
+        pb = propose_bars(asd)
+        r["proposed_bars_per_group"] = f"{pb[0]}-D{pb[1]}" if pb else "DOES_NOT_FIT_16_BARS_REVISE_SECTION"
+        r["provided_area_mm2"] = round(pb[2], 0) if pb else None
+    res["schedule_basis"] = dict(alpha_deg=alpha_deg, fy_mpa=fy_mpa, status="PROPOSED_UNREVIEWED_ASSUMED_ALPHA_AND_FY_ENGINEER_MUST_CHECK_FIT_ANCHORAGE_CONFINEMENT",
+                                 min_bars_per_group=MIN_BARS_PER_GROUP, bar_diameters_mm=list(BAR_DIAMETERS_MM))
+    res["n_not_fitting"] = sum(1 for r in res["lintels"] if r["proposed_bars_per_group"].startswith("DOES_NOT"))
+    return res
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     p.add_argument("spandrel_xlsx", type=Path)
@@ -63,16 +95,19 @@ def main(argv=None):
     p.add_argument("--ln", type=float, default=2.0)
     p.add_argument("--depth", type=float, default=1.5)
     p.add_argument("--tw", type=float, default=0.6)
+    p.add_argument("--alpha-deg", type=float, default=33.0, help="assumed diagonal angle: atan((D - 2 x 100 mm)/ln) = 33 deg for 100 mm bar-centre cover")
+    p.add_argument("--fy", type=float, default=500.0, help="assumed bar grade (IS 13920 permits 415, 500, 550); the project grade is not in the repository")
     a = p.parse_args(argv)
     env, n = read_envelope(a.spandrel_xlsx)
     res = build(env, fck_mpa=a.fck, ln_m=a.ln, depth_m=a.depth, tw_m=a.tw)
     res["source_rows_combination"] = n
+    add_schedule(res, alpha_deg=a.alpha_deg, fy_mpa=a.fy)
     a.out_json.write_text(json.dumps(res, indent=1), encoding="utf-8")
     if a.out_csv:
         with a.out_csv.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(res["lintels"][0]))
             w.writeheader(); w.writerows(res["lintels"])
-    print(f"{res['n_above_trigger']} of {res['n']} above the {res['trigger_shear_kN']} kN trigger")
+    print(f"{res['n_above_trigger']} of {res['n']} above the {res['trigger_shear_kN']} kN trigger; {res['n_not_fitting']} do not fit 16 bars")
     return 0
 
 

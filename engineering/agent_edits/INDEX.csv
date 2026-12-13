@@ -703,4 +703,5 @@ Date,Editor,Model,Title,Path
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel shear envelope from ETABS spandrel forces (20261213),engineering/agent_edits/20261213_lintel_shear_demand_etabs.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),NLTHA mechanism comparison (20261213),engineering/agent_edits/20261213_nltha_mechanism_comparison.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Outrigger reduced-order model for damper sweeps (20261213),engineering/agent_edits/20261213_outrigger_rom.md
+2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Pier-force check and proposed diagonal schedule for all lintels (20261213),engineering/agent_edits/20261213_pier_check_and_lintel_schedule.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Record impulsiveness audit and ML surrogate plan (20261213),engineering/agent_edits/20261213_record_impulsiveness_and_ml_plan.md
