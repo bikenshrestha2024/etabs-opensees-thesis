@@ -292,9 +292,17 @@ def _ogunc_controls(window, case, runs):
         combo.setEnabled(bool(combo.count()))
 
     def select(key):
-        if not show(key):
+        if runs.get(key) is None:
+            show(None)
             controller._refresh_step_buttons()
             return
+        if controller._results.latest is not None:
+            controller._results.latest = None
+            controller._back_to_model()
+            controller.panel.show_results(None, controller._vm.project)
+            controller.refresh_reactions()
+            controller._shell.refresh_actions()
+        show(key)
         with QSignalBlocker(combo):
             combo.setCurrentIndex(combo.findData(key))
         controller.step_back.setEnabled(False)
@@ -484,7 +492,7 @@ def _sumonrh(case, project):
     from app.mainwindow import MainWindow
     from app.results import ResultsDialog
     from app.version import APP_VERSION
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton
 
     if APP_VERSION != "1.0.34-alpha":
         raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
@@ -499,6 +507,17 @@ def _sumonrh(case, project):
             dlg.plotStatic.connect(self._plot_static)
             dlg.plotMode.connect(self._plot_mode)
             show = _result_controls(dlg.tabs, case, runs)
+            native_actions = [button for button in dlg.findChildren(QPushButton)
+                              if button.text() in ("Export CSV…", "Show deformed shape", "Animate mode shape")]
+
+            def sync_native_actions(_index):
+                page = dlg.tabs.currentWidget()
+                enabled = page is not None and page.objectName() != "guiRunOutput"
+                for button in native_actions:
+                    button.setEnabled(enabled)
+
+            dlg.tabs.currentChanged.connect(sync_native_actions)
+            sync_native_actions(dlg.tabs.currentIndex())
             _tcl_case_picker(dlg, runs, show=show, selected=selected)
             dlg.exec()
             dlg.deleteLater()
