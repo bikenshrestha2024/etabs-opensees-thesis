@@ -186,7 +186,8 @@ class LoadCasePurposeTests(unittest.TestCase):
 
     def test_missing_or_legacy_runtime_basis_is_not_verified(self):
         from components.model.load_case_purpose import require_seismic_build_report
-        for report in (None, {}, {"gravity_context":{"profile":"AS_CONFIGURED"}}):
+        for report in (None, {}, {"gravity_context":{"profile":"AS_CONFIGURED"}},
+                       {"load_case_purpose_audit": None}, {"load_case_purpose_audit": []}):
             with self.subTest(report=report), self.assertRaisesRegex(ValueError, "Rebuild"):
                 require_seismic_build_report(report)
 

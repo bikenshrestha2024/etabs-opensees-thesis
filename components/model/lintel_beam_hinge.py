@@ -114,6 +114,11 @@ def validate_modal_demand(demand, *, model_dir=None, basis=None, limit_state=Non
         raise ValueError("Lintel Vu needs at least 90% effective mass in both X and Y. Increase modes and rerun.")
     if demand.get("gravity_patterns_removed") is not True:
         raise ValueError("Rerun lintel Vu with gravity patterns removed")
+    from components.model.load_case_purpose import require_seismic_build_report
+    try:
+        require_seismic_build_report(demand)
+    except ValueError as exc:
+        raise ValueError(f"Rerun lintel Vu with the current seismic model. {exc}") from exc
     expected = dict(basis=basis, support_case=support_case, seismic_mass_policy=mass_policy)
     if model_dir is not None:
         expected.update(model_identity(model_dir))
@@ -156,7 +161,24 @@ def _demand_values(demand, objects, bay_map, **context):
     return values, demand.get("source") or ("OpenSees elastic analysis" if modal else "ETABS spandrel envelope")
 
 
-def compare_etabs_envelope(rows):
+def _require_etabs_case(demand, identity, model_dir=None):
+    reference = demand.get("input_identity")
+    if not isinstance(reference, dict) or not reference.get("outrigger_storeys"):
+        raise ValueError("ETABS lintel envelope lacks outrigger identity. Regenerate it with --model-data.")
+    keys = ("outrigger_storeys", "cap_truss_storeys", "n_storeys")
+    if not identity or any(k not in reference or reference[k] != identity.get(k) for k in keys):
+        raise ValueError(f"ETABS lintel envelope requires outrigger {reference['outrigger_storeys']}, "
+                         f"cap {reference.get('cap_truss_storeys')} of {reference.get('n_storeys')}. "
+                         f"Selected model has outrigger {(identity or {}).get('outrigger_storeys')}, "
+                         f"cap {(identity or {}).get('cap_truss_storeys')} of {(identity or {}).get('n_storeys')}. "
+                         "Select the matching export or use its own OpenSees Vu.")
+    if "model_data_sha256" in demand:
+        from components.shared.file_hashing import sha256_file
+        if not model_dir or sha256_file(Path(model_dir) / DATA_FILENAME) != demand["model_data_sha256"]:
+            raise ValueError("ETABS lintel envelope model SHA-256 mismatch")
+
+
+def compare_etabs_envelope(rows, *, identity=None, model_dir=None):
     """Attach reference shears by object location, never scale or replace the computed Vu.
 
     [REF engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json]
@@ -167,6 +189,10 @@ def compare_etabs_envelope(rows):
     except FileNotFoundError:
         return dict(matched=0, status="ETABS_REFERENCE_UNAVAILABLE")
     demand = json.loads(path.read_text(encoding="utf-8-sig"))
+    try:
+        _require_etabs_case(demand, identity, model_dir)
+    except ValueError as exc:
+        return dict(matched=0, status="ETABS_MODEL_MISMATCH", reason=str(exc))
     objects = lintel_objects()
     mapping = spandrel_bay_map()
     expected = {(o["story"], o["bay"]) for o in objects.values()}
@@ -202,6 +228,9 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             demand, by_id, bay_to_spandrel, basis=basis, model_dir=model_dir,
             limit_state=limit_state, support_case=support_case,
             mass_policy=mass_policy or os.environ.get("OPENSEES_SEISMIC_MASS_POLICY", "SOURCE_DISTRIBUTED").strip().upper())
+        if not any("object" in row for row in demand["lintels"]):
+            from components.model.input_identity import input_identity
+            _require_etabs_case(demand, input_identity(data), model_dir)
     fy = float(os.environ.get("OPENSEES_LINTEL_FY_MPA", FY_MPA_DEFAULT))
     alpha = float(os.environ.get("OPENSEES_LINTEL_ALPHA_DEG", ALPHA_DEG_DEFAULT))
     shells = {}
@@ -344,26 +373,31 @@ def demand_json_for_choice(choice, model_dir, **context):
     return str(path)
 
 
-def preview_text(choice, model_script="", demand_choice="", **context):
+def preview_text(choice, model_script="", demand_choice="", *, expected_outrigger_storeys=None, **context):
     """Preview the selected model and source without changing the process environment.
 
     [REF docs/source/components/model/lintel_beam_hinge.py.md]
     """
     basis = env_value_for_choice(choice)
-    if not basis:
+    if not basis and not expected_outrigger_storeys:
         return "Shell panels selected. Nothing is converted."
     if not model_script or not Path(model_script).is_file():
         raise FileNotFoundError("Choose a model script first")
     folder = Path(model_script).resolve().parent
+    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    data = json.loads((folder / DATA_FILENAME).read_bytes())
+    identity = verify_expected_outrigger_storeys(input_identity(data), expected_outrigger_storeys)
+    if not basis:
+        return identity["label"] + ". Shell panels selected. Nothing is converted."
     path = demand_json_for_choice(demand_choice, folder, basis=basis, **context)
-    data = json.loads((folder / DATA_FILENAME).read_text(encoding="utf-8-sig"))
     plan = lintel_beam_hinge_plan(
         data, basis, demand_path=path or _find(ETABS_DEMAND), model_dir=folder,
         limit_state=context.get("limit_state"), support_case=context.get("support_case"),
         mass_policy=context.get("mass_policy"))
     vu = [r["vu_kN"] for r in plan.values()]
     first = next(iter(plan.values()))
-    return (f"{2 * len(plan)} shell panels replaced by {len(plan)} coupling beams "
+    return (f"Outrigger {identity['outrigger_storeys']}, cap {identity['cap_truss_storeys']} of {identity['n_storeys']}.\n"
+            f"{2 * len(plan)} shell panels replaced by {len(plan)} coupling beams "
             "(two halves, one mid-span shear hinge and six rigid links each).\n"
             f"{basis} stiffness. Vu spans {min(vu):.1f} to {max(vu):.1f} kN "
             f"from {first['demand_source']}.\nVn = Vu/0.87, fy {first['fy_mpa']:.0f} MPa. "

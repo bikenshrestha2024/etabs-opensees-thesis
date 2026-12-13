@@ -31,3 +31,5 @@ Explicit SEISMIC_SOURCE checks source gravity and mass factors, serialized six-c
 
 ## Independent ESM category binding (2026-11-30)
 Storage/warehouse/stock labels no longer override explicit permanent-load words; mixed dead/live or unrelated action names require source review. `seismic_story_load_column` checks a source category against its Table 5-1 coefficient before the ESM ledger is written. Explicit reviewed categories remain supported. This is a software classification check, not proof of actual occupancy or native mass equivalence.
+
+The direct NLTHA preflight reconciles the serialized ledger before publishing a case. The elastic lintel analysis and the downstream modal demand reader both call `require_seismic_build_report`. A missing, malformed or unverified audit stops reuse of that result. Rebuild stale input and regenerate the demand before hinge sizing.
