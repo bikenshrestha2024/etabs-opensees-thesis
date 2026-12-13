@@ -30,7 +30,11 @@ L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1,
 L074,INDEXED,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates,source_purity,1
 L094,INDEXED,Shear-flexure-interaction models for planar and flanged reinforced concrete walls,source_purity,2
 L105,INDEXED,NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision),nbc105_2025_audit,1
+L112,INDEXED,Reinforced Concrete Coupling Beams—Part II: Modeling,coupling_beam_probe,1
+L116,INDEXED,Dynamic characteristics of a novel damped outrigger system,outrigger_rom,1
 L158,INDEXED,Multi-level performance-based design optimisation of steel frames with nonlinear viscous dampers,device_recording,1
+L158,INDEXED,Multi-level performance-based design optimisation of steel frames with nonlinear viscous dampers,outrigger_rom,1
+L189,INDEXED,Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams,coupling_beam_probe,2
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),building_exploratory,2
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),damping_regions,3
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),runner_and_gui,3
@@ -49,6 +53,7 @@ NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",soil_c_physics_preflight,4
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",thesis_quality,1
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",variant_comparison,2
+Newmark 1959,CITED_NOT_INDEXED,"Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94",outrigger_rom,1
 Newmark 1959,CITED_NOT_INDEXED,"Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94",runner_and_gui,2
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",building_exploratory,3
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",damped_nltha_input_register,1

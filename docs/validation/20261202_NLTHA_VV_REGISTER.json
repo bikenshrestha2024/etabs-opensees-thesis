@@ -332,6 +332,13 @@
           "title": "Coupled axial tension-shear behavior of reinforced concrete walls"
         },
         {
+          "authors": "Kyoungyeon Lee",
+          "doi": "none recorded",
+          "id": "L189",
+          "role": "Lee 2022, Sec. 2.6: separate coupling-beam shear hinge and static slab-strip sensitivity.",
+          "title": "Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams"
+        },
+        {
           "authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; Leonardo M. Massone; John W. Wallace",
           "doi": "10.1007/s10518-019-00658-5",
           "id": "L094",
@@ -344,13 +351,14 @@
         "components/nonlinear_time_history/wall_boundary_mapping.py",
         "components/nonlinear_time_history/wall_diagnostics.py",
         "components/nonlinear_time_history/one_storey_wall_probe.py",
+        "components/nonlinear_time_history/coupling_beam_probe.py",
         "components/nonlinear_time_history/paper_specimen_sources.py",
         "components/model/shell_mesh_quality.py"
       ],
       "next_step": "Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.",
       "open_items": [
         "X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.",
-        "No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence."
+        "The W42 separate beam transfers slab load in an isolated static comparison. Project hinge calibration, wall boundary details and whole-building adoption remain open."
       ],
       "tests": [
         "tests/verify_wall_openings.py",
@@ -360,7 +368,8 @@
         "tests/verify_project_wall_material_gate.py",
         "tests/test_peer_direct_literature_fsam_transfer_20261122.py",
         "tests/verify_wall_base_restraints.py",
-        "tests/test_wall_boundary_mapping.py"
+        "tests/test_wall_boundary_mapping.py",
+        "tests/test_coupling_beam_probe_20261213.py"
       ],
       "title": "Shear walls and core",
       "verified": "Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested."

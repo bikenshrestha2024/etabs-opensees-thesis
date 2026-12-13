@@ -200,3 +200,4 @@ L185,MASTER,10.7764/rdlc.19.3.224,,UNKNOWN,UNIMPLEMENTED,,,,Simplified nonlinear
 L186,MASTER,10.3390/buildings15020191,,UNKNOWN,UNIMPLEMENTED,,,,Coupling Beams' Shear Capacity Prediction by Hybrid Support Vector Regression and Particle Swarm Optimization
 L187,MASTER,10.1007/s40069-017-0221-8,,UNKNOWN,UNIMPLEMENTED,,,,Hysteretic Behavior of Conventionally Reinforced Concrete Coupling Beams in Reinforced Concrete Coupled Shear Wall
 L188,MASTER,10.1061/(asce)st.1943-541x.0000316,,UNKNOWN,UNIMPLEMENTED,,,,Performance of Conventionally Reinforced Coupling Beams Subjected to Cyclic Loading
+L189,MASTER,,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/coupling_beam_probe.py;components/sections/verified_source_values.py,,ID;REF-tag,Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams

@@ -2,6 +2,7 @@
 
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6): effective stiffness 0.15 EcIg, FEMA 356 shear 0.4 EcAcw (pointer only, no table value used)]
 [REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
+[REF L189 Kyoungyeon Lee (2022), UC San Diego, Section 2.6: separate Case 3 slab-strip option]
 Geometry is the storey-1 wall line y = 6 m of the V156 export (pier x 6-8 m, opening x 8-10 m, pier x 10-14 m, storey 3.8 m, lintel z 2.3-3.8 m,
 t = 0.6 m, E = 33.54 GPa, nu = 0.2). The piers are the same elastic shell mesh in every case; only the lintel changes:
   A  two ShellMITC4 panels sharing nodes with the piers (what the repository does now), optionally with an elastic stiffness factor;
@@ -37,7 +38,9 @@ def _zlev(refine):
 
 
 def run_case(kind, *, refine=1, lintel_factor=1.0, bending_factor=0.15, shear_factor=1.0, load_kN=1000.0, shear_model="timoshenko"):
-    """Return roof drift, lateral stiffness and the pier axial couple for one lintel treatment (kind 'A' shell, 'B' beam, 'NONE' no lintel)."""
+    """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
+
+    Return roof drift, lateral stiffness and the pier axial couple for one lintel treatment (kind 'A' shell, 'B' beam, 'NONE' no lintel)."""
     import openseespy.opensees as ops
     refine = int(refine)
     ops.wipe()
@@ -132,7 +135,9 @@ def _couple(tag, ops):
 
 
 def dispbeam_ignores_shear():
-    """Cantilever tip deflection with dispBeamColumn for two aggregated shear stiffnesses, and with ElasticTimoshenkoBeam: shows which element sees shear."""
+    """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
+
+    Cantilever tip deflection with dispBeamColumn for two aggregated shear stiffnesses, and with ElasticTimoshenkoBeam: shows which element sees shear."""
     import openseespy.opensees as ops
     res = {}
     for label, build in (("dispBeamColumn_GAs_x1", ("disp", 1.0)), ("dispBeamColumn_GAs_x0.01", ("disp", 0.01)),
@@ -161,6 +166,7 @@ def dispbeam_ignores_shear():
 
 
 def run_all(refines=(1, 2)):
+    """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md] Run the original elastic reference suite."""
     cases = []
     for r in refines:
         cases.append(run_case("NONE", refine=r))
@@ -172,12 +178,10 @@ def run_all(refines=(1, 2)):
     return dict(status="ELASTIC_DIAGNOSTIC_NOT_ACCEPTANCE", cases=cases, element_check=dispbeam_ignores_shear())
 
 
-if __name__ == "__main__":
-    print(json.dumps(run_all(), indent=1))
-
-
 def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps=400, fc_mpa=55.8):
-    """Monotonic displacement-controlled pushover of the probe with the lintel as beam + mid-span shear hinge (literature backbone, Vn an input).
+    """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
+
+    Monotonic displacement-controlled pushover of the probe with the lintel as beam + mid-span shear hinge (literature backbone, Vn an input).
 
     Elastic stiffness from a published rule (TBI or Naish), post-yield from Naish 2013 Table 5 (diagonally reinforced, ln/h <= 2.0).
     Returns roof drift, base shear, hinge force and hinge plastic chord rotation at each step. Piers stay elastic; no damping; not acceptance.
@@ -261,3 +265,293 @@ def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps
         rows.append(dict(drift=ux / H_STOREY, base_shear_kN=vb, hinge_force_kN=abs(fh), hinge_defl_mm=abs(dh) * 1000, hinge_rot=abs(dh) / ln))
     ops.wipe()
     return dict(vn_kN=vn_kN, basis=basis, backbone=bb, k_beam_kN_per_m=kb, history=rows, status="ELASTIC_PIERS_LITERATURE_HINGE_DIAGNOSTIC_NOT_ACCEPTANCE")
+
+
+def lee_pinching4_arguments(*, half_span_slip=False):
+    """[REF L189 pp. 59, 62] Numerical specimen transfer, in kN and m."""
+    from components.sections.verified_source_values import value
+
+    scale = 0.5 if half_span_slip else 1.0
+    envelope = [
+        number
+        for index in range(1, 5)
+        for number in (value(f"lee2022.hinge_force_{index}", "kN"),
+                       scale * value(f"lee2022.hinge_stroke_{index}", "m"))
+    ]
+    cycle_values = [value(f"lee2022.{name}", "1") for name in
+                    ("rDisp", "rForce", "uForce", "gK1", "gK2", "gK3", "gK4", "gKLim")]
+    # Symmetric branches; the table does not report gD, gF, gE or damage type.
+    # Disable deformation and strength damage and use cycle-based stiffness degradation.
+    return [*envelope, *cycle_values, *([0.0] * 10), 10.0, "cycle"]
+
+
+def _case3_strip(data):
+    """Select W42 object 831, its two adjacent piers, and four shared-edge floor cells."""
+    from math import isclose
+
+    coords = {int(tag): xyz for tag, xyz in data["nodes"].items()}
+    shells = data["shells"]
+    lintel = [e for e in shells if e["object"] == "831" and e["category"] == "SHEAR WALL"]
+    lintel_nodes = {n for e in lintel for n in e["nodes"]}
+    if len(lintel) != 2 or len(lintel_nodes) != 6:
+        raise ValueError("Expected two Case 3 lintel quads for AREA:831")
+    top_z = max(coords[n][2] for n in lintel_nodes)
+    top = sorted((n for n in lintel_nodes if isclose(coords[n][2], top_z, abs_tol=1e-7)),
+                 key=lambda n: coords[n][0])
+    bottom = sorted(lintel_nodes.difference(top), key=lambda n: coords[n][0])
+    if (len(top) != 3 or len(bottom) != 3
+            or any(not all(isclose(v, target, abs_tol=1e-7)
+                           for v, target in zip(coords[n], (14.0 + i, 12.0, z)))
+                   for nodes, z in ((top, 64.6), (bottom, 63.1)) for i, n in enumerate(nodes))):
+        raise ValueError("AREA:831 does not match the Storey 17 W42 source geometry")
+    floor = [e for e in shells if e["category"] == "FLOOR"
+             and len(set(e["nodes"]).intersection(top)) == 2]
+    piers = {
+        name: [e for e in shells if e["object"] == source and e["category"] == "SHEAR WALL"]
+        for name, source in (("pier_left", "541"), ("pier_right", "565"))
+    }
+    if len(floor) != 4 or {e["object"] for e in floor} != {"153", "876"}:
+        raise ValueError("The four slab-to-lintel edge cells do not match the Case 3 export")
+    cuts = {"slab_outer": sorted({n for e in floor for n in e["nodes"]}.difference(top))}
+    for side, panel in enumerate(piers.values()):
+        nodes = {n for e in panel for n in e["nodes"]}
+        if not {top[2 * side], bottom[2 * side]} <= nodes:
+            raise ValueError("The adjacent wall pier does not share the full lintel end edge")
+    for name, panel in piers.items():
+        cuts[name] = sorted({n for e in panel for n in e["nodes"]
+                             if isclose(coords[n][2], 60.8, abs_tol=1e-7)})
+        if len(cuts[name]) < 2:
+            raise ValueError("Missing Storey 17 pier cut")
+    return coords, lintel, floor, piers, cuts, top, bottom
+
+
+def _slab_strip_loads(floor, audit, data):
+    """Integrate original full slab pressures and physical slab self-weight once."""
+    from collections import defaultdict
+    from math import isclose
+
+    floor_objects = {cell["object"] for cell in floor}
+    pressures = defaultdict(dict)
+    for row in audit["applied_area_loads"]:
+        key = str(row["object"])
+        if key not in floor_objects:
+            continue
+        if row["coordinate_system"].lower() != "global" or row["direction_code"] not in (6, 10):
+            raise ValueError("The bay probe requires global vertical area pressure")
+        pattern = row["pattern"]
+        pressures[key][pattern] = pressures[key].get(pattern, 0.0) + (
+            row["value"] if row["direction_code"] == 10 else -row["value"])
+    weight = [(r["pattern"], r["multiplier"]) for r in audit["etabs_load_pattern_self_weight_multipliers"]
+              if r["multiplier"]]
+    if not audit["units_requested"].startswith("kN-m") or len(weight) != 1:
+        raise ValueError("A kN-m source audit and one self-weight multiplier are required")
+    weight_pattern, multiplier = weight[0]
+    loads = defaultdict(float)
+    by_pattern = defaultdict(float)
+    for cell in floor:
+        key = cell["object"]
+        if not pressures[key]:
+            raise ValueError(f"No uniform pressure assignments for source floor {key}")
+        pressure = pressures[key].copy()
+        p = cell["properties"]
+        pressure[weight_pattern] = pressure.get(weight_pattern, 0) + multiplier * p["thickness"] * p["weight"]
+        for pattern, q in pressure.items():
+            force = q * cell["area"]
+            by_pattern[pattern] += force
+            for tag in cell["nodes"]:
+                loads[tag] -= force / 4.0
+
+    # An independent full area-per-pattern reconciliation catches duplicated pressures or
+    # different source units before extracting the selected cells from that area.
+    area_by_object = defaultdict(float)
+    for cell in data["shells"]:
+        if cell["category"] == "FLOOR":
+            area_by_object[cell["object"]] += cell["area"]
+    ledger = defaultdict(float)
+    for row in data["load_provenance"]:
+        if row["component"] == "area_load":
+            ledger[row["source"], row["pattern"]] += row["downward_kN"]
+    for key, pattern_values in pressures.items():
+        for pattern, q in pattern_values.items():
+            if not isclose(q * area_by_object[key], ledger["AREA:" + key, pattern], abs_tol=1e-6):
+                raise ValueError(f"Source pressure differs from assembled load ledger for AREA:{key} {pattern}")
+    return dict(loads), dict(by_pattern)
+
+
+def _trial_wall_material(ops, assignment, property_name):
+    from components.validation.parameter_studies import CM, MPF
+
+    concrete = assignment["wall_concrete"]
+    steel = assignment["wall_steel"]
+    fsam = assignment["fsam"]
+    ratios, = [row["reinforcement"] for row in assignment["wall_regions"]
+               if row["property"] == property_name]
+    ops.uniaxialMaterial("SteelMPF", 1, *(steel[k] * (1000.0 if k in ("fyp", "fyn", "E0") else 1) for k in MPF))
+    ops.uniaxialMaterial("ConcreteCM", 2, *(concrete[k] * (1000.0 if k in ("fpcc", "Ec", "ft") else 1) for k in CM))
+    ops.nDMaterial("FSAM", 3, 0.0, 1, 1, 2, ratios["fsam_rouX_horizontal"],
+                   ratios["fsam_rouY_vertical"], fsam["nu"], fsam["alpha"])
+
+
+def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element):
+    """Two Lee shear springs in series, with a retained central slab load node."""
+    from components.sections.definitions import rectangular_torsion_J
+    from components.sections.verified_source_values import value
+
+    left, right, center, mid_left, mid_right = range(first_node, first_node + 5)
+    level = (coords[top[1]][2] + coords[bottom[1]][2]) / 2.0
+    for node, original in ((left, top[0]), (right, top[2]), (center, top[1]),
+                           (mid_left, top[1]), (mid_right, top[1])):
+        ops.node(node, *coords[original][:2], level)
+    for retained, constrained in ((left, top[0]), (left, bottom[0]), (right, top[2]),
+                                  (right, bottom[2]), (center, top[1])):
+        ops.rigidLink("beam", retained, constrained)
+    for node in (mid_left, mid_right):
+        ops.equalDOF(center, node, 1, 2, 4, 5, 6)
+    depth = coords[top[1]][2] - coords[bottom[1]][2]
+    span = coords[top[2]][0] - coords[top[0]][0]
+    thick, elastic, nu = (properties[key] for key in ("thickness", "E", "nu"))
+    bending = value("lee2022.flexure_coefficient", "1") * span / depth
+    ops.geomTransf("Linear", 1, 0.0, 1.0, 0.0)  # local z is global Y, the in-plane bending axis
+    ops.uniaxialMaterial("Pinching4", 4, *lee_pinching4_arguments(half_span_slip=True))
+    tags = tuple(range(first_element, first_element + 4))
+    for tag, i, j in ((tags[0], left, mid_left), (tags[1], mid_right, right)):
+        ops.element("elasticBeamColumn", tag, i, j, thick * depth, elastic, elastic / (2 * (1 + nu)),
+                    rectangular_torsion_J(thick, depth), depth * thick**3 / 12,
+                    bending * thick * depth**3 / 12, 1)
+    for tag, i, j in ((tags[2], mid_left, center), (tags[3], center, mid_right)):
+        ops.element("zeroLength", tag, i, j, "-mat", 4, "-dir", 3)
+    return tags[2:], bending
+
+
+def _solve_slab_strip(ops, strip, config, assignment, loads, *, separate, tolerance):
+    from math import dist, sqrt
+
+    coords, lintel, floor, piers, cuts, top, bottom = strip
+    wall = piers["pier_left"] + piers["pier_right"] + ([] if separate else lintel)
+    shell_nodes = sorted({n for e in floor + wall for n in e["nodes"]})
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    for n in shell_nodes:
+        ops.node(n, *coords[n])
+    for n in sorted({n for group in cuts.values() for n in group}):
+        ops.fix(n, 1, 1, 1, 1, 1, 1)
+    p = lintel[0]["properties"]
+    if assignment["wall_boundary_mapping"] or any(e["properties"]["property"] != p["property"] for e in wall):
+        raise ValueError("This trial supports homogeneous archived FSAM web panels only")
+    _trial_wall_material(ops, assignment, p["property"])
+    fibers = int(config.get("wall_macro_fibers", 5))
+    for tag, e in enumerate(wall, 1):
+        nodes = e["nodes"]
+        widths = [dist(coords[nodes[0]], coords[nodes[1]]) / fibers] * fibers
+        ops.element("E_SFI_MVLEM_3D", tag, *nodes, fibers, "-thick", *([p["thickness"]] * fibers),
+                    "-width", *widths, "-mat", *([3] * fibers), "-Density", 0.0)
+    root = sqrt(config["slab_bending_factor"])
+    slab_elements = {}
+    for tag, e in enumerate(floor, 1 + len(wall)):
+        props = e["properties"]
+        ops.section("ElasticMembranePlateSection", tag, props["E"] / root, props["nu"],
+                    root * props["thickness"], 0.0)
+        ops.element("ShellMITC4", tag, *e["nodes"], tag)
+        slab_elements[tag] = e["nodes"]
+
+    hinge_tags, bending = ((), None)
+    if separate:
+        hinge_tags, bending = _case3_beam(ops, coords, top, bottom, p,
+                                         max(shell_nodes) + 1, max(slab_elements) + 1)
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", tolerance, 40)
+    ops.algorithm("Newton")
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for n, z in loads.items():
+        ops.load(n, 0.0, 0.0, z, 0.0, 0.0, 0.0)
+    ops.integrator("LoadControl", 0.1)
+    ops.analysis("Static")
+    iterations = []
+    for step in range(10):
+        if ops.analyze(1) != 0:
+            raise RuntimeError(f"Bay gravity failed at step {step + 1}, separate={separate}, tol={tolerance}")
+        iterations.append(ops.testIter())
+    ops.reactions()
+    reactions = {name: {n: list(ops.nodeReaction(n)) for n in nodes} for name, nodes in cuts.items()}
+    bearing = {name: sum(r[2] for r in group.values()) for name, group in reactions.items()}
+    delivery = dict.fromkeys(top, 0.0)
+    for elem, nodes in slab_elements.items():
+        forces = ops.eleForce(elem)
+        for i, n in enumerate(nodes):
+            if n in delivery:
+                delivery[n] += forces[6 * i + 2]
+    delivery = {n: z - loads[n] for n, z in delivery.items()}
+    applied = -sum(loads.values())
+    return dict(tolerance=tolerance, iterations_by_step=iterations, beam_flexural_factor=bending,
+                Fz_kN_by_cut=bearing, reactions_kN_kNm=reactions, applied_down_kN=applied,
+                slab_to_lintel_edge_kN=delivery, global_Fz_error_kN=sum(bearing.values()) - applied,
+                interface_Fz_error_kN=sum(delivery.values()) - bearing["pier_left"] - bearing["pier_right"],
+                edge_Uz_m={n: ops.nodeDisp(n, 3) for n in top},
+                hinge_end_1_Fz_kN={tag: ops.eleForce(tag, 3) for tag in hinge_tags})
+
+
+def case3_slab_transfer(folder, material_assignment):
+    """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
+
+    Run the two source-mesh bay alternatives against the same local 1D+1L slab load."""
+    from hashlib import sha256
+    from pathlib import Path
+    import openseespy.opensees as ops
+
+    root = Path(folder)
+    paths = [root / name for name in ("OpenSees_Complete_Model_Data_V118.json",
+                                     "OpenSees_Complete_Model_Config_V118.json",
+                                     "OpenSees_Load_Conversion_Audit.json")]
+    paths.append(Path(material_assignment))
+    raw = [p.read_bytes() for p in paths]
+    data, config, audit, assignment = (json.loads(b) for b in raw)
+    digests = [sha256(b).hexdigest() for b in raw]
+    if data["config_sha256"] != digests[1]:
+        raise ValueError("The selected model JSON and slab configuration do not match")
+    if assignment["serialized_model_sha256"] != digests[0]:
+        raise ValueError("Wall material assignment is not bound to the selected model JSON")
+    strip = _case3_strip(data)
+    loads, by_pattern = _slab_strip_loads(strip[2], audit, data)
+    results = {}
+    try:
+        for tolerance in (1e-6, 1e-5):
+            results[str(tolerance)] = {
+                name: _solve_slab_strip(ops, strip, config, assignment, loads,
+                                        separate=separate, tolerance=tolerance)
+                for name, separate in (("existing_E_SFI_panels", False), ("separate_Pinching4_beam", True))
+            }
+    finally:
+        ops.wipe()
+    return dict(scope="CASE_3_W42_STATIC_SLAB_STRIP_RESEARCH_ONLY", units="kN-m-s",
+                source_sha256={p.name: digest for p, digest in zip(paths, digests)},
+                included_floor_source_objects=sorted({e["object"] for e in strip[2]}),
+                slab_area_m2=sum(e["area"] for e in strip[2]), slab_down_kN_by_pattern=by_pattern,
+                retained_slab_node_tags=strip[5], fixed_cut_nodes=strip[4], solver=ops.version(),
+                results=results)
+
+
+def _main():
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case3-model", type=Path)
+    parser.add_argument("--material-assignment", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.case3_model:
+        if not args.material_assignment or not args.output:
+            parser.error("--case3-model requires --material-assignment and --output")
+        result = case3_slab_transfer(args.case3_model, args.material_assignment)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x", encoding="utf-8") as handle:
+            json.dump(result, handle, indent=2, allow_nan=False)
+    else:
+        print(json.dumps(run_all(), indent=1))
+
+
+if __name__ == "__main__":
+    _main()

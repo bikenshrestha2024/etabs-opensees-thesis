@@ -6755,5 +6755,14 @@ def _main():  # python -m components.sections.verified_source_values
         print(f"{k:42s} {v.value:>14.6g} {v.unit:6s} (printed {v.printed_value:g} {v.printed_unit}) {v.source} {v.locator}")
 
 
+# L189: Lee's Pinching4 specimen transfer for the isolated Case 3 bay check.
+for _i, (_slip, _force) in enumerate(((2.3, 539), (22.9, 615), (160.0, 646), (228.6, 185)), 1):
+    _add(f'lee2022.hinge_stroke_{_i}', _slip, 'mm', 'L189', 'p. 62, Table 2-19, Floor 17', 'Printed hinge deformation for the separate research specimen')
+    _add(f'lee2022.hinge_force_{_i}', _force, 'kN', 'L189', 'p. 62, Table 2-19, Floor 17', 'Printed hinge shear for the separate research specimen')
+for _name, _printed in (('rDisp', 0.05), ('rForce', 0.55), ('uForce', 0.01),
+                        ('gK1', 0.5), ('gK2', 0.45), ('gK3', 0.4), ('gK4', 0.35), ('gKLim', 1.0)):
+    _add(f'lee2022.{_name}', _printed, '1', 'L189', 'p. 59, Table 2-17', 'Printed positive-side Pinching4 parameter')
+_add('lee2022.flexure_coefficient', 0.07, '1', 'L189', 'p. 57, Section 2.6', 'Coefficient multiplying clear span/depth for effective bending stiffness')
+
 if __name__ == "__main__":
     _main()

@@ -14,7 +14,7 @@
 | S02 | Gravity state and seismic mass | G02 | SOURCE_CHECKED | USER_DATA | 5 |
 | S03 | Modal periods and mass participation | G03 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S04 | Frame concrete, reinforcement and confinement | G04 | SOURCE_CHECKED | USER_DECISION | 7 |
-| S05 | Shear walls and core | G05 | SOURCE_CHECKED | WINDOWS_RUN | 8 |
+| S05 | Shear walls and core | G05 | SOURCE_CHECKED | WINDOWS_RUN | 9 |
 | S06 | Dampers: FVD and BRB | G06 | SOURCE_CHECKED | USER_DECISION | 8 |
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
@@ -128,12 +128,12 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G05. **Clauses:** NBC105-2025 9.3.1.1.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `WINDOWS_RUN`.
-- **Modules:** `components/nonlinear_time_history/wall_topology.py`, `components/nonlinear_time_history/wall_boundary_mapping.py`, `components/nonlinear_time_history/wall_diagnostics.py`, `components/nonlinear_time_history/one_storey_wall_probe.py`, `components/nonlinear_time_history/paper_specimen_sources.py`, `components/model/shell_mesh_quality.py`
-- **Tests:** `tests/verify_wall_openings.py`, `tests/verify_wall_geometry_preflight.py`, `tests/verify_one_storey_wall_probe.py`, `tests/verify_peer_b3_materials.py`, `tests/verify_project_wall_material_gate.py`, `tests/test_peer_direct_literature_fsam_transfer_20261122.py`, `tests/verify_wall_base_restraints.py`, `tests/test_wall_boundary_mapping.py`
+- **Modules:** `components/nonlinear_time_history/wall_topology.py`, `components/nonlinear_time_history/wall_boundary_mapping.py`, `components/nonlinear_time_history/wall_diagnostics.py`, `components/nonlinear_time_history/one_storey_wall_probe.py`, `components/nonlinear_time_history/coupling_beam_probe.py`, `components/nonlinear_time_history/paper_specimen_sources.py`, `components/model/shell_mesh_quality.py`
+- **Tests:** `tests/verify_wall_openings.py`, `tests/verify_wall_geometry_preflight.py`, `tests/verify_one_storey_wall_probe.py`, `tests/verify_peer_b3_materials.py`, `tests/verify_project_wall_material_gate.py`, `tests/test_peer_direct_literature_fsam_transfer_20261122.py`, `tests/verify_wall_base_restraints.py`, `tests/test_wall_boundary_mapping.py`, `tests/test_coupling_beam_probe_20261213.py`
 - **Verified (container):** Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested.
 - **Open:**
   - X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.
-  - No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence.
+  - The W42 separate beam transfers slab load in an isolated static comparison. Project hinge calibration, wall boundary details and whole-building adoption remain open.
 - **Next verification step:** Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.
 - **Literature:**
   - L006, Kristijan Kolozvari; Kutay Orakcal; John Wallace, *Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, DOI none recorded. Use: FSAM formulation for RC walls and columns.
@@ -144,6 +144,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - L009, Joshua Stokley; Laura N. Lowes, *Evaluation and Calibration of an OpenSees Layered Shell Element Model for Simulating the Earthquake Response of Flexure-Controlled Reinforced Concrete Walls*, DOI 10.55461/AMQF4907. Use: Layered-shell wall model evaluation.
   - L008, Xiaodong Ji; Lei Sun; Shuo Wang; Kristijan Kolozvari, *Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force ratios*, DOI 10.1002/eqe.4060. Use: T-shaped RC walls under high axial force ratio: axial-load sensitivity; not a calibration of this core.
   - L014, Xiaodong Ji; Xiaowei Cheng; Mengchao Xu, *Coupled axial tension-shear behavior of reinforced concrete walls*, DOI 10.1016/j.engstruct.2018.04.015. Use: Six low-aspect-ratio walls under axial tension and cyclic shear (ji2018.* register values); not this building's walls.
+  - L189, Kyoungyeon Lee, *Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams*, DOI none recorded. Use: Lee 2022, Sec. 2.6: separate coupling-beam shear hinge and static slab-strip sensitivity.
   - L094, Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; Leonardo M. Massone; John W. Wallace, *Shear-flexure-interaction models for planar and flanged reinforced concrete walls*, DOI 10.1007/s10518-019-00658-5. Use: SFI-MVLEM calibration inputs (Section 5.2: FSAM eta, alpha, SteelMPF a2, Concrete02 tension); a different element family from L036.
 
 ## S06 Dampers: FVD and BRB
