@@ -84,6 +84,30 @@ def launch(parent, source=None, select=None, workbook=""):
             except OSError as exc:
                 messagebox.showerror("Choose a new file", str(exc), parent=win)
 
+    def import_placement():
+        if not model.get().strip() or not book.get().strip():
+            messagebox.showwarning("Source required", "Choose a clean model folder and workbook.", parent=win)
+            return
+        source_placement = filedialog.askopenfilename(
+            parent=win, title="Select the Storey 13 FVD placement sheet",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not source_placement:
+            return
+        target = filedialog.asksaveasfilename(
+            parent=win, title="Save a new Taylor workbook with verified locations",
+            defaultextension=".xlsx", initialfile="Taylor_FVD_Locations_Verified.xlsx")
+        if not target:
+            return
+
+        def imported(design):
+            book.set(target)
+            preview(design)
+            status.set("Verified 20 Storey 13 diagonals and 20 matching cap diagonals. "
+                       "Complete the separate sizing inputs for groups C–F before staging a case.")
+
+        run(lambda b, m, _: taylor_case.import_placement_workbook(m, b, source_placement, target),
+            imported)
+
     def clear(*_):
         table.delete(*table.get_children())
         status.set("Inputs changed. Inspect again before staging.")
@@ -94,8 +118,9 @@ def launch(parent, source=None, select=None, workbook=""):
             values = [row.get(key) for key in ("model", "units", "K", taylor_case.BOUNDS[bound.get()], "alpha", "status")]
             table.insert("", "end", values=[group] + [
                 "—" if v is None else f"{v:.6g}" if isinstance(v, float) else v for v in values])
-        ids = sum(r["export_tag"] is not None for r in design["placement"][:20])
-        status.set(f"{ids}/20 Storey 13 IDs entered. Values are per diagonal. Geometry and engineering review are separate.")
+        ids = [sum(r["export_tag"] is not None for r in design["placement"] if r["level"] == level)
+               for level in (13, 25)]
+        status.set(f"{ids[0]}/20 Storey 13 and {ids[1]}/20 cap IDs entered. Each value is per diagonal.")
 
     def stage(reviewed):
         if not model.get().strip() or not book.get().strip():
@@ -135,6 +160,7 @@ def launch(parent, source=None, select=None, workbook=""):
     bar = ttk.Frame(body)
     bar.grid(row=3, column=0, columnspan=3, sticky="w", pady=10)
     button(bar, "Save template copy…", copy).pack(side="left")
+    button(bar, "Import FVD placement…", import_placement).pack(side="left", padx=(8, 0))
     button(bar, "Inspect workbook", lambda: run(lambda b, *_: read_design(b), preview)).pack(side="left", padx=8)
     ttk.Label(bar, text="Group Cd bound").pack(side="left", padx=6)
     ttk.Combobox(bar, textvariable=bound, values=tuple(taylor_case.BOUNDS), state="readonly", width=10).pack(side="left")

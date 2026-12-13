@@ -3,6 +3,8 @@
 [REF docs/source/components/nonlinear_time_history/taylor_case.py.md]
 """
 from datetime import date
+from hashlib import sha256
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -37,6 +39,117 @@ def _read(path):
 
 def _json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _placement_tags(payload):
+    from openpyxl import load_workbook
+
+    tags = {}
+    bay = None
+    with BytesIO(payload) as stream:
+        book = load_workbook(stream, read_only=True, keep_links=False)
+        try:
+            matches = [sheet for sheet in book.worksheets
+                       if str(sheet["B2"].value).strip().casefold() == "opensees tag"]
+            if len(matches) != 1:
+                raise ValueError("Expected one placement sheet with an OpenSees tag header in B2")
+            sheet = matches[0]
+            for index, (tag, _, label) in enumerate(sheet.iter_rows(
+                    min_row=3, max_col=4, min_col=2, values_only=True), 3):
+                if label is not None:
+                    bay = "".join(str(label).upper().split())
+                    if not bay or bay in tags:
+                        raise ValueError(f"Invalid or duplicate bay in {sheet.title}!D{index}")
+                    tags[bay] = []
+                if tag is None:
+                    continue
+                if type(tag) is not int or tag <= 0 or bay is None or len(tags[bay]) == 2:
+                    raise ValueError(f"Invalid paired export tag in {sheet.title}!B{index}")
+                tags[bay].append((tag, f"{sheet.title}!B{index}"))
+        finally:
+            book.close()
+    if len(tags) != 10 or any(len(pair) != 2 for pair in tags.values()):
+        raise ValueError("Expected 10 bays with two Storey 13 export tags per bay")
+    if len({tag for pair in tags.values() for tag, _ in pair}) != 20:
+        raise ValueError("Duplicate Storey 13 export tags in the placement workbook")
+    return tags
+
+
+def import_placement_workbook(source, sizing, placement, destination):
+    """Write a new Taylor workbook with 20 Storey 13 IDs and 20 matching cap IDs.
+
+    [REF docs/source/components/nonlinear_time_history/taylor_case.py.md]
+    """
+    from openpyxl import load_workbook
+    from openpyxl.styles import Font
+    from components.sections.taylor_workbook import read_design
+
+    source = Path(source).resolve(strict=True)
+    sizing = require_unlinked_export_path(Path(sizing).absolute())
+    placement = require_unlinked_export_path(Path(placement).absolute())
+    destination = require_unlinked_export_path(Path(destination).absolute())
+    if destination.suffix.casefold() != ".xlsx" or destination.exists():
+        raise ValueError("Choose a new .xlsx file for the verified Taylor schedule")
+    design = read_design(sizing)
+    sizing_bytes = sizing.read_bytes()
+    if sha256(sizing_bytes).hexdigest() != design["workbook_sha256"]:
+        raise ValueError("The Taylor sizing workbook changed during the import")
+    placement_bytes = placement.read_bytes()
+    slots = design["placement"]
+    tags = _placement_tags(placement_bytes)
+    if set(tags) != {row["bay"] for row in slots[:20]}:
+        raise ValueError("The placement workbook bays differ from the Taylor schedule")
+    rows = []
+    for slot in slots[:20]:
+        tag, cell = tags[slot["bay"]]["AB".index(slot["pair"])]
+        rows.append({**slot, "export_tag": tag, "cell": cell})
+    binding = bind_pairs(rows, source)
+
+    with BytesIO(sizing_bytes) as stream:
+        book = load_workbook(stream, keep_links=False)
+        try:
+            schedule = book["Locations"]
+            if "Placement evidence" in book:
+                del book["Placement evidence"]
+            trace = book.create_sheet("Placement evidence")
+            trace.append(["Placement workbook SHA-256", sha256(placement_bytes).hexdigest()])
+            trace.append(["Assembled model SHA-256", binding["files"][ASSEMBLED_MODEL_DATA]])
+            trace.append(["Assembly connectivity SHA-256", binding["files"][CONNECT]])
+            trace.append(["Geometry verified. Enter the sizing inputs separately for each level and axis."])
+            trace.append(["Storey", "Axis", "Bay", "Placement cell", "Export tag", "Solver tag",
+                          "ETABS object", "Node i", "Node j", "Chord length (mm)"])
+            for row in trace[5]:
+                row.font = Font(bold=True)
+            trace.freeze_panes = "A6"
+            for i, slot in enumerate(slots):
+                pair = binding["placement"][i % 20]
+                member = pair["storey13" if i < 20 else "cap25"]
+                if (slot["level"] != (13 if i < 20 else 25)
+                        or any(slot[key] != pair[key] for key in ("bay", "axis", "pair"))
+                        or any(slot[key] not in (None, member[key]) for key in ("export_tag", "solver_tag"))):
+                    raise ValueError(f"Existing Taylor schedule conflicts with verified geometry at {slot['cell']}")
+                schedule[f"G{i + 5}"] = member["export_tag"]
+                schedule[f"H{i + 5}"] = member["solver_tag"]
+                trace.append([slot["level"], slot["axis"], slot["bay"], pair["cell"],
+                              member["export_tag"], member["solver_tag"], member["object"],
+                              *member["nodes"], member["length_mm"]])
+            trace.auto_filter.ref = "A5:J45"
+            for column, width in zip("ABCDEFGHIJ", (12, 10, 14, 22, 14, 14, 17, 13, 13, 20)):
+                trace.column_dimensions[column].width = width
+            with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".taylor-placement-") as temp:
+                candidate = Path(temp) / "Taylor_FVD.xlsx"
+                book.save(candidate)
+                verified = read_design(candidate)
+                with candidate.open("rb") as content, destination.open("xb") as target:
+                    try:
+                        shutil.copyfileobj(content, target)
+                    except OSError:
+                        target.close()
+                        destination.unlink()
+                        raise
+        finally:
+            book.close()
+    return verified
 
 
 def _resolve(folder, path, bound):

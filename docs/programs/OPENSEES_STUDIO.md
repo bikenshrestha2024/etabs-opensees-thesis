@@ -79,7 +79,7 @@ the documented assumed bar layouts. The BRB entry is an unassigned reference.
 
 ### In-app Analysis and Results
 
-Register the source edition once to use the linked native tabs. The validated
+Register the source edition once to link the existing Analysis and Results controls. The validated
 versions are ogunc `v0.0.93` and sumonrh `v1.0.34-alpha`. Their source checkouts
 must be able to run in the GUI's Python environment. For ogunc, install the
 upstream Qt visualization dependencies in that environment or in
@@ -90,15 +90,20 @@ python -m components.ui.opensees_studio --edition openseespy --configure-native-
 python -m components.ui.opensees_studio --edition tcl --configure-native-source 'C:\Studio Sources\sumonrh'
 ```
 
-From Module 37, **Open linked case** now opens the chosen edition with
-**Thesis runs** in **Analyze / Analysis** and **Thesis results** in **Results**.
-Select a saved run to see its status, input files, and outputs. The panel
-refreshes while Studio remains open, displays CSV tables and text/JSON in
-the window, and opens full figures or workbooks from their saved files.
-Editing the Studio model or opening another project clears the bound list.
-The linked entries are saved thesis runs and the Run Analysis command keeps
-its own Studio case definitions. The installed executable paths still serve
-standalone launch actions. [Native source adapter](../source/components/ui/opensees_studio_native.py.md)
+From Module 37, open the linked case in the chosen edition.
+
+- In ogunc, select a GUI run in **Analyze → Cases**, the toolbar **Case** selector,
+  or **Results → Show Results Of**. Its files are available under **Run outputs**
+  in the existing Results dock.
+- In sumonrh, select a GUI run in **Analysis → Run Analysis → Saved analysis case**
+  and choose **View results**. The same selector is available directly from the
+  existing **Analysis Results** viewer.
+
+The lists refresh while Studio is open. Saved CSV tables and text are displayed
+in the viewer using the run's original units. Figures and workbooks open from
+their saved files. Switching or editing the model clears its linked runs.
+Use the thesis GUI to execute these saved cases again. The linked launcher
+requires the configured source edition. [Native source adapter](../source/components/ui/opensees_studio_native.py.md)
 
 ### Workbench links
 

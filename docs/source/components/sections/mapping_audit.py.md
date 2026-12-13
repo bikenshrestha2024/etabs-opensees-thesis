@@ -60,6 +60,11 @@ The code in this module cites these indexed papers. A citation records provenanc
 
 ## Active device source provenance
 
+The Library parameters sheet includes source-bound FVD values from the selected
+export's device overrides, keyed by OpenSees solver tag. Each row shows its
+assignment state and citation. The generic library and published benchmark rows
+document the required fields and their units.
+
 For an active FVD or BRB assignment, `parameters.source_provenance` can record a review date (`reviewed_on`, YYYY-MM-DD) and one or more `groups`. Each group supplies `source` (master ID with author or a project evidence ID), `setup` (device, specimen or numerical model), `locator` (page/table/test sheet), `use` (how the value was taken, converted or inferred), and `parameters` (the exact keys it supplies). Give every active key one group. Add a top-level `mix_reason` when multiple source setups supply values, including separate specimens or models in the same paper. Cite the calibration in the existing assignment `citation` and explicitly review device weight.
 
 - FVD keys are `K` in kN/m, `Cd` in kN/(m/s)^alpha, and dimensionless `alpha`. Document whether the stiffness is for the device alone or the device and extenders/connections as a series assembly.

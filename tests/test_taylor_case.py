@@ -99,6 +99,48 @@ def test_demand_projection():
     assert rows[0]["screen"]=="EXCEEDS"
 
 
+def test_import_placement_resolves_bays_without_transferring_sizing(tmp_path, monkeypatch):
+    from openpyxl import Workbook, load_workbook
+    from test_taylor_workbook import TEMPLATE
+    from components.sections.taylor_workbook import read_design
+
+    source = tmp_path / "source"
+    source.mkdir()
+    fixture(source, monkeypatch)
+    placements = read_design(TEMPLATE)["placement"][:20]
+    book = Workbook()
+    sheet = book.active
+    sheet["B2"] = "Opensees Tag"
+    # The placement sheet is allowed to order its crossed bays differently.
+    row = 3
+    for i in range(18, -1, -2):
+        sheet[f"D{row}"] = placements[i]["bay"].replace("-", "- ")
+        sheet[f"B{row}"] = 13001 + i
+        sheet[f"B{row + 1}"] = 13002 + i
+        row += 3
+    placement = tmp_path / "placement.xlsx"
+    book.save(placement)
+    book.close()
+    before = TEMPLATE.read_bytes(), placement.read_bytes()
+
+    output = tmp_path / "bound.xlsx"
+    result = tc.import_placement_workbook(source, TEMPLATE, placement, output)
+    assert (TEMPLATE.read_bytes(), placement.read_bytes()) == before
+    assert [r["export_tag"] for r in result["placement"][:20]] == list(range(13001, 13021))
+    assert [r["export_tag"] for r in result["placement"][20:]] == list(range(25999, 25979, -1))
+    assert len({r["solver_tag"] for r in result["placement"]}) == 40
+    assert all(r["K"] is r["Cd"] is None for r in result["groups"].values())
+    evidence = load_workbook(output, read_only=True)
+    try:
+        trace = evidence["Placement evidence"]
+        assert trace["D6"].value == "Sheet!B30"
+        assert trace["B2"].value == layout.sha256_file(source / tc.ASSEMBLED_MODEL_DATA)
+    finally:
+        evidence.close()
+    with pytest.raises(ValueError, match="new .xlsx"):
+        tc.import_placement_workbook(source, TEMPLATE, placement, output)
+
+
 def test_template_to_native_dampers(tmp_path, monkeypatch):
     """[REF OpenSees ViscousDamper and twoNodeLink] Fictitious units, loads and geometry."""
     from test_taylor_workbook import _design
@@ -130,6 +172,11 @@ def test_template_to_native_dampers(tmp_path, monkeypatch):
     assert tc.preflight(isolated,config)==plan
     devices=tc.active_device_catalog(active,model["frames"],validate=True)
     assignments=json.loads((active/tc.OVERRIDES).read_bytes())["assignments"]
+    from components.sections.mapping_audit import _fvd_parameter_rows
+    audited=_fvd_parameter_rows(active, model["frames"], dict(active=True, assignments=assignments))
+    assert len(audited)==120
+    assert [row["value"] for row in audited[:3]]==[
+        assignments["SOLVER:100001"]["parameters"][key] for key in ("K","Cd","alpha")]
     report=dict(fvd_parameters={})
     ops.wipe()
     try:

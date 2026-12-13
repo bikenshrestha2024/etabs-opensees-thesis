@@ -202,6 +202,34 @@ def summarize_assembly_warnings(warnings):
     return remaining
 
 
+def _fvd_parameter_rows(folder, frames, selections):
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+
+    assignments = {key: entry for key, entry in selections.get('assignments', {}).items()
+                   if entry.get('target') == 'FVD_MAXWELL'}
+    if not assignments or not frames:
+        return []
+    scenario = dict(selections, assignments=assignments)
+    try:
+        devices = active_device_catalog(folder, frames, scenario=scenario, include_inactive=True)
+    except ValueError as exc:
+        return [dict(family='Project FVD', parameter='Binding', value=None, unit='',
+                     status=str(exc), source=OVERRIDES)]
+    rows = []
+    state = 'Active override' if selections.get('active') else 'Inactive candidate'
+    for device in devices:
+        key = f"SOLVER:{device['tag']}"
+        setting = assignments.get(key) or assignments[f"FRAME:{device['source_frame']}"]
+        for name, unit in (('K', 'kN/m'), ('Cd', 'kN/(m/s)^alpha'), ('alpha', 'dimensionless')):
+            value = device['parameters'].get(name)
+            present = type(value) in (int, float) and math.isfinite(value) and value > 0
+            rows.append(dict(family=f'Project FVD {key}', parameter=name,
+                             value=value if present else None, unit=unit,
+                             status=state if present else 'Sizing input required',
+                             source=setting.get('citation') or OVERRIDES))
+    return rows
+
+
 def collect(folder):
     """Collect the current source topology, properties and assembled mapping audit.
 
@@ -287,8 +315,9 @@ def collect(folder):
                 E_kN_m2=physical.get('E',a.get('E_kN_m2')),area_m2=physical.get('A',a.get('A_m2')),count=0,
                 source='OpenSees_Section_Assignment_Audit.json / topology / assembled payload')
         properties[group]['count']+=1
+    parameters = parameter_sources() + _fvd_parameter_rows(folder, payload.get('frames', []), selections)
     return dict(folder=str(folder),source_edb=topology.get('source_edb'),properties=list(properties.values()),elements=rows,
-                solver_elements=solver_rows,nodes=nodes,selections=selections,library=library(),parameters=parameter_sources(),
+                solver_elements=solver_rows,nodes=nodes,selections=selections,library=library(),parameters=parameters,
                 load_audit=read(folder,'OpenSees_Load_Conversion_Audit.json'),assembly=read(folder,'OpenSees_Complete_Export_Report_V118.json'))
 
 
