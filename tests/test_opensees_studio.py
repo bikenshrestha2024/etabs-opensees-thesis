@@ -29,6 +29,7 @@ def test_source_launch_opens_absolute_project_in_separate_python(monkeypatch, tm
         "Path('receipt.json').write_text(json.dumps({\n"
         "    'args': sys.argv[1:], 'pythonpath': os.environ.get('PYTHONPATH'),\n"
         "    'pythonhome': os.environ.get('PYTHONHOME'),\n"
+        "    'backend': os.environ.get('MPLBACKEND'),\n"
         "}))\n"
         "raise SystemExit(7)\n",
         encoding="utf-8",
@@ -40,10 +41,12 @@ def test_source_launch_opens_absolute_project_in_separate_python(monkeypatch, tm
     monkeypatch.setenv("OPENSEES_STUDIO_PYTHON", sys.executable)
     monkeypatch.setenv("PYTHONPATH", "workbench-path")
     monkeypatch.setenv("PYTHONHOME", "workbench-python")
+    monkeypatch.setenv("MPLBACKEND", "module://matplotlib_inline.backend_inline")
 
     assert studio.main([project.name]) == 7
     receipt = json.loads((source / "receipt.json").read_text(encoding="utf-8"))
-    assert receipt == {"args": ["--open", str(project)], "pythonpath": None, "pythonhome": None}
+    assert receipt == {"args": ["--open", str(project)], "pythonpath": None, "pythonhome": None, "backend": None}
+    assert studio.os.environ["MPLBACKEND"] == "module://matplotlib_inline.backend_inline"
     assert project.read_text(encoding="utf-8") == "{}"
 
 

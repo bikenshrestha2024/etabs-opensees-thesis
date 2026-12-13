@@ -2,8 +2,8 @@
 
 The controller opens a standalone Tk window or a child of the thesis workbench. It selects a saved ETABS export, reads its assembly and configuration fingerprints, and shows the converted node, frame segment and shell panel counts. The launcher's optional `--model-sha256` lets a returning Studio viewport reopen the same saved model. The controller verifies the selected case again before dispatching a view, analysis, or evidence action. [Controller](../../../../components/ui/opensees_studio_module.py) · [Case loader](opensees_studio_case.py.md)
 
-**View in preferred Studio** uses the configured OpenSeesPy Studio (ogunc)
-first. Each edition's **View selected case** action selects its own format,
+**Open converted model in Studio** uses the configured Tcl-capable
+edition when it can open a project directly. Each edition's project action selects its own format,
 preserving the same model fingerprint and FVD configuration. **Set
 executable…** saves each edition independently. **Open saved Studio
 project…** routes by extension. For ogunc 0.0.93, the generated project
@@ -21,6 +21,6 @@ the assembly exists. Case-based operations check assembly identity, and
 command dialogs refuse a changed selection before dispatch. The attached
 Studio viewport opens this tab with `--operations`. [Operation routes](studio_workflow.py.md)
 
-**Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Find saved runs for this model…** searches manifested runs in the owning export and requires the assembled-model SHA-256. It displays the solver status recorded by the analysis tool. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence. The controller preserves result file locations.
+**Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Linked analysis and results** opens the shared [live report](opensees_studio_runs.py.md). The workbench verifies the selected export and updates the report in the background while it is open. **Find saved runs…** searches manifested runs in the owning export and requires the assembled-model SHA-256. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence.
 
 Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

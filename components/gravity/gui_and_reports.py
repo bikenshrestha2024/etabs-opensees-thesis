@@ -2231,7 +2231,11 @@ class GravityAnalysisGUI:
         def work():
             try:
                 from components.gravity.direct_opensees import run_direct_gravity
+                studio_binding = self._gravity_studio_binding(model)
                 summary = run_direct_gravity(model, python_exe=py, support_case=case, profile=profile, steps=steps, output_root=out)
+                self._link_gravity_result(model, studio_binding, profile, case, summary.get("ok"),
+                                          (summary["result_json"], summary["log"],
+                                           Path(summary["case_folder"]) / "Direct_OpenSees_Gravity_Summary.json"))
                 self.win.after(0, lambda: self._direct_finished(summary, None))
             except Exception as exc:
                 self.win.after(0, lambda e=str(exc): self._direct_finished(None, e))
@@ -2292,6 +2296,7 @@ class GravityAnalysisGUI:
             str(section(out,"LOGS")/"Gravity_GUI_Actions.log"))
         self.log.insert("end",f"Support tags: {supports}\n")
         self.win.update_idletasks()
+        studio_binding = self._gravity_studio_binding(model)
         from components.gravity.output_ownership import case_directory
         # Fresh, collision-safe folder for EVERY independent 32/76/97 run.
         # No new files go at workspace root or overwrite another strategy.
@@ -2310,9 +2315,33 @@ class GravityAnalysisGUI:
         thread = threading.Thread(target=self._worker,
             args=(py, runner_path, result_path, log_path, out,
                   self.gravity_profile_var.get(),
-                  self._selected_wall_support_strategy(),source_etabs_table),
+                  self._selected_wall_support_strategy(),source_etabs_table, model, studio_binding),
             daemon=True)
         thread.start()
+
+    def _gravity_studio_binding(self, model):
+        from components.inputs.output_contract import assembled_builder_fingerprints
+
+        try:
+            return assembled_builder_fingerprints(model, "gravity_model_script")
+        except (OSError, ValueError, TypeError, AttributeError):
+            return None
+
+    def _link_gravity_result(self, model, binding, profile, strategy, ok, files):
+        from components.inputs.output_contract import record_gui_analysis_outputs
+
+        if not binding:
+            return
+        try:
+            if self._gravity_studio_binding(model) != binding:
+                raise ValueError("Gravity builder or assembly changed during the solver run")
+            record_gui_analysis_outputs(
+                model.parent, "GRAVITY", f"{profile}_{strategy}", "AS_CONFIGURED",
+                model_sha256=binding["model_sha256"],
+                status="COMPLETED_SOLVER_ONLY" if ok else "FAILED", files=files,
+            )
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            self.win.after(0, self._gravity_action_log, "STUDIO_RESULT_LINK", str(error))
 
     def _selected_wall_support_strategy(self):
         """Convert visible gravity strategy label to stable legacy solver ID.
@@ -2391,6 +2420,7 @@ class GravityAnalysisGUI:
         """
         records={}
         for mode in scenarios:
+            studio_binding = self._gravity_studio_binding(model)
             out=root/mode
             runner=out/"Gravity_Run_V110.py"
             result=out/"Gravity_Result_V110.json"
@@ -2420,8 +2450,10 @@ class GravityAnalysisGUI:
                 records[mode]=dict(payload=payload,out=str(out),error=None)
             except Exception as exc:
                 records[mode]=dict(payload=None,out=str(out),error=str(exc))
+                self._link_gravity_result(model, studio_binding, "GRAVITY_1.0D_1.0L", mode, False, (result, log))
                 # Retain earlier successful run; do not claim dual completion.
                 break
+            self._link_gravity_result(model, studio_binding, "GRAVITY_1.0D_1.0L", mode, True, (result, log))
         self.win.after(0,lambda:self._finished_both_wall_supports(records,root,scenarios))
 
     def _finished_both_wall_supports(self,records,root,scenarios):
@@ -2539,7 +2571,8 @@ class GravityAnalysisGUI:
             messagebox.showerror("Dual gravity export failed",str(exc),parent=self.win)
 
     def _worker(self, py, runner, result_path, log_path, out, profile,
-                support_strategy="ETABS_SOURCE_SUPPORTS", source_etabs_table=""):
+                support_strategy="ETABS_SOURCE_SUPPORTS", source_etabs_table="",
+                source_model=None, studio_binding=None):
         try:
             with operation_timing(out, "Gravity solver process") as operation:
                 proc = subprocess.run([str(py), str(runner)], cwd=str(out), capture_output=True, text=True, errors="replace", env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1','OPENSEES_GRAVITY_PROFILE':profile,
@@ -2558,6 +2591,8 @@ class GravityAnalysisGUI:
                 if not payload.get("ok"):
                     operation.finish("failed", error=payload.get("error") or
                                      f"Gravity process exited {proc.returncode}; inspect the solver log.")
+            self._link_gravity_result(source_model, studio_binding, profile, support_strategy,
+                                      payload.get("ok"), (result_path, log_path))
             self.win.after(0, lambda: self._finished(payload, combined, out))
         except Exception as exc:
             detail = traceback.format_exc()

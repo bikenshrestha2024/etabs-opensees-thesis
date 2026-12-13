@@ -28,7 +28,7 @@ class _Route:
 
 
 ROUTES = {
-    "main_gui": _Route("ETABS import and main workbench"),
+    "main_gui": _Route("ETABS import and main workbench", "optional"),
     "input_readiness": _Route("Input readiness and Excel export", "export", "window", "OpenSees_Workflow_V144"),
     "organize_etabs_export": _Route("Organize ETABS export", "export", "command"),
     "audit_export_folders": _Route("Audit export folders", "export", "command"),
@@ -126,6 +126,8 @@ def open_numbered_window(parent, module_id, folder):
     if route.kind == "launcher":
         path = _launcher_path(module_id)
         command = [sys.executable, str(path)]
+        if module_id == "main_gui" and folder is not None:
+            return subprocess.Popen(command, cwd=path.parent, env={**os.environ, "OPENSEES_PROJECT_FOLDER": str(folder)})
         if module_id == "verification_studio" and folder is not None:
             destination = require_unlinked_export_path(owned_run_destination(folder, "SOFTWARE_DIAGNOSTICS", "VERIFICATION_STUDIO"))
             command.extend(("--output", str(destination)))

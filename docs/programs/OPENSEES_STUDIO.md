@@ -1,8 +1,11 @@
 # 37 — OpenSees Studio
 
-Open Module 37 from the **Model** tab in Module 01 or the **Studio workbench**
-button in Module 02. Both pass the current export to the workbench. You can
-also start Module 37 directly.
+After conversion, use **Open converted model in Studio** on Module 01's
+**Import** tab or **OpenSees Studio** menu. It opens Module 37 with the
+selected export and sends the converted project to the Tcl-capable edition
+when it supports opening a project at startup. To inspect the case first,
+open Module 37 from the **Model** tab or the **Studio workbench** button in
+Module 02. You can also start Module 37 directly.
 
 ```powershell
 python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export'
@@ -13,14 +16,13 @@ python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export' --operations
 
 | Module 37 name | Native project | How to open the selected case |
 | --- | --- | --- |
-| OpenSeesPy Studio (ogunc) | `.osmodel`, kN–m–tonne–s | Preferred. The workbench launches 0.0.93 and copies the generated path. Press **Ctrl+O** in Studio and paste it. [ogunc v0.0.93](https://github.com/ogunc/opensees-studio/tree/v0.0.93) |
+| OpenSeesPy Studio (ogunc) | `.osmodel`, kN–m–tonne–s | **Prepare project…** copies the generated path and starts 0.0.93. Press **Ctrl+O** in Studio and paste it. [ogunc v0.0.93](https://github.com/ogunc/opensees-studio/tree/v0.0.93) |
 | Tcl-capable Studio (sumonrh) | `.ospj`, kN–mm–tonne–s | The workbench opens the project directly. The installed Windows build provides Tcl import/export and a Python/Tcl Script Console with OpenSeesPy. [sumonrh v1.0.34-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha) |
 
 Use **Set executable…** in each edition's row to select its own
 `OpenSeesStudio.exe`. The paths are saved independently for your Windows
-account. **View in preferred Studio** picks the configured ogunc build first.
-Use the individual rows to choose explicitly. **Open saved Studio project…**
-routes by file extension.
+account. Use the individual rows to choose an edition or **Start blank** for
+an independent project. **Open saved Studio project…** routes by file extension.
 
 For ogunc, **Options → Solver** selects the OpenSeesPy engine. On Windows,
 ogunc 0.0.93 uses 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
@@ -56,7 +58,13 @@ Maxwell FVD links at their verified brace endpoints and 92 conventional
 braces. ogunc stores a `ViscousDamper` material for each `TwoNodeLink`.
 sumonrh exposes the same link under **Devices** and emits Maxwell and
 `twoNodeLink` commands in Tcl. The existing override keeps its saved activation
-state. [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
+state. To use the reviewed devices on a separately converted assembly, use
+**Link FVD review…** and select the saved FVD case folder. Linking requires
+matching model inputs, frames, shells, restraints, loads and configuration.
+The review records both source EDB fingerprints. Open a fresh Studio project
+to see the linked devices. The link lives in diagnostics and leaves the
+solver assignment file and its activation state under the thesis workflow.
+[Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
 
 The neighboring `.materials.py` defines the complete OpenSeesPy RC fiber
@@ -71,16 +79,24 @@ the documented assumed bar layouts. The BRB entry is an unassigned reference.
 
 Keep the case selected in Module 37 and use **Numbered operations** to find
 launchers 01–37 by number, name, or filename. Gravity, Modal, ESM, MRSM, LTHA and
-NLTHA also have direct controls under **Model and results**. Their inputs and
+NLTHA also have direct controls under **Model and results**. **Open this case
+in main GUI** preselects the same assembly folder in Module 01. Their inputs and
 saved results remain with the numbered thesis workflows. The two Studio
-projects are material and geometry review copies. Gravity, NBC seismic mass,
+projects are material and geometry review copies. Edits saved in either
+external editor are saved to its own project. Gravity, NBC seismic mass,
 Kobe excitation and the full NLTHA setup belong to the case-bound thesis
 analysis. [Program index](00_PROGRAM_INDEX.md) · [Thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md)
 
-**Find saved runs for this model…** filters run manifests by the selected
-assembly SHA-256. **Open latest command log** opens the output of the most
-recent numbered command from the workbench. Module 35 opens the independent
-B01–B12 benchmarks. [Verification Studio](35_VERIFICATION_STUDIO.md)
+**Linked analysis and results** opens the same local report for either Studio
+edition. The workbench starts it with the model and refreshes it while
+Module 37 stays open. It shows each stage's recorded cases, solver status
+and links to the original results, reports and logs. Filtered results use the
+assembled-model SHA-256, including when rebuilds share stage folders.
+The external Studio project lists are reserved for their native analyses.
+**Find saved runs…** opens the same matching runs from the workbench.
+**Open latest command log** opens the most recent numbered command log.
+Module 35 opens the independent B01–B12 benchmarks.
+[Verification Studio](35_VERIFICATION_STUDIO.md)
 
 ## Attached source viewport
 

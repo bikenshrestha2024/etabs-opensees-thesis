@@ -7,26 +7,22 @@ from __future__ import annotations
 from importlib import import_module
 from pathlib import Path
 from queue import Empty, SimpleQueue
-from threading import Thread
+from threading import Event, Thread
 import webbrowser
 
 from components.inputs.export_mirror import require_unlinked_export_path
-from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
+from components.inputs.output_contract import inspect_case_manifest
 from components.inputs.output_layout import canonical_stage_folder, existing_export_root, export_root_for
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
+from components.ui.opensees_studio_fvd import link_fvd_review
+from components.ui.opensees_studio_runs import (
+    STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, publish_results_page,
+)
 from components.ui.output_folder import open_folder
 
-_STAGES = {
-    "GRAVITY": "Gravity",
-    "MODAL": "Modal",
-    "ESM": "Equivalent static (ESM)",
-    "MRSM": "Response spectrum (MRSM)",
-    "LTHA": "Linear time history",
-    "NLTHA": "Nonlinear time history",
-}
 _BOUND_ANALYSES = {
     "GRAVITY": ("components.gravity.gui_and_reports", "GravityAnalysisGUI", "gravity_model_script", "win", None),
     "MODAL": ("components.modal.gui_and_reports", "ModalAuditGUI", "modal_model_script", "root", "limit_state"),
@@ -90,29 +86,13 @@ def _launch_analysis(parent, case: StudioCase, stage):
     return gui
 
 
-def _matching_saved_runs(case: StudioCase):
-    # Rebuild analyses may write into their owning export's stage folders.
-    # The assembled-model digest, rather than the shared directory, binds a run.
-    root = export_root_for(case.root)
-    matches = []
-    for stage in _STAGES:
-        folder = root / canonical_stage_folder(stage)
-        for run, linked_level in iter_stage_case_runs(folder):
-            if linked_level is not None:
-                continue
-            record = inspect_case_manifest(run, expected_stage=stage)
-            if record["valid"] and record["model_sha256"] == case.model_sha256:
-                matches.append(record)
-    return matches
-
-
 class StudioModule:
     """Bind a local Studio viewport and existing analysis controls to a saved case.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
 
-    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None):
+    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None, open_case_in_studio=False):
         import tkinter as tk
 
         self.window = tk.Toplevel(parent) if parent is not None else tk.Tk()
@@ -124,6 +104,8 @@ class StudioModule:
         self._last_operation_log = None
         self._pending = None
         self._poll_token = None
+        self._results_stop = None
+        self._results_open = False
         self._processes = []
         self._case_buttons = []
         self._analysis_buttons = []
@@ -134,7 +116,8 @@ class StudioModule:
         self._build()
         self._update_buttons()
         if folder is not None:
-            self._select(folder, expected_model_sha256=expected_model_sha256)
+            self._select(folder, expected_model_sha256=expected_model_sha256,
+                         open_case_in_studio=open_case_in_studio)
 
     def _build(self):
         from tkinter import ttk
@@ -169,22 +152,27 @@ class StudioModule:
         builds.pack(fill="x")
         for row, (edition, label) in enumerate(opensees_studio.STUDIO_LABELS.items()):
             ttk.Label(builds, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
-            inspect = ttk.Button(builds, text="View selected case", command=lambda edition=edition: self._view_case(edition))
+            inspect = ttk.Button(builds, text="Prepare project…" if edition == "openseespy" else "Open selected case",
+                                 command=lambda edition=edition: self._view_case(edition))
             inspect.grid(row=row, column=1, sticky="ew", padx=(0, 5), pady=2)
             self._case_buttons.append(inspect)
-            ttk.Button(builds, text="Start", command=lambda edition=edition: self._start_studio(edition=edition)).grid(
+            ttk.Button(builds, text="Start blank", command=lambda edition=edition: self._start_studio(edition=edition)).grid(
                 row=row, column=2, sticky="ew", padx=(0, 5), pady=2)
             ttk.Button(builds, text="Set executable…", command=lambda edition=edition: self._choose_executable(edition)).grid(
                 row=row, column=3, sticky="ew", pady=2)
         studio_actions = ttk.Frame(view)
         studio_actions.pack(fill="x", pady=(4, 0))
-        self._button(studio_actions, "View in preferred Studio", self._view_case, case_button=True)
+        self._button(studio_actions, "Open converted model in Studio",
+                     lambda: self._guard(self._view_linked_case), case_button=True)
         self._button(studio_actions, "Open saved Studio project…", self._choose_project)
+        self._button(studio_actions, "Open this case in main GUI",
+                     lambda: self._open_operation("main_gui"), case_button=True)
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
         self._button(evidence, "Load conversion audit", self._open_assignments, case_button=True)
         self._button(evidence, "Export folder", self._open_export, case_button=True)
+        self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
@@ -196,10 +184,13 @@ class StudioModule:
             folder = ttk.Button(runs, text="Browse stage folder", command=lambda stage=stage: self._open_stage_folder(stage))
             folder.grid(row=row, column=2, sticky="ew", padx=(6, 0))
             self._case_buttons.append(folder)
-        matched = ttk.Button(runs, text="Find saved runs for this model…", command=self._find_saved_runs)
+        matched = ttk.Button(runs, text="Linked analysis and results", command=self._open_linked_results)
         matched.grid(row=0, column=3, sticky="ne", padx=(8, 0))
         runs.columnconfigure(3, weight=1)
         self._case_buttons.append(matched)
+        saved = ttk.Button(runs, text="Find saved runs…", command=self._find_saved_runs)
+        saved.grid(row=1, column=3, sticky="ne", padx=(8, 0))
+        self._case_buttons.append(saved)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -226,7 +217,9 @@ class StudioModule:
         if folder:
             self._select(folder)
 
-    def _select(self, folder, *, expected_model_sha256=None):
+    def _select(self, folder, *, expected_model_sha256=None, open_case_in_studio=False):
+        self._stop_results_refresh()
+        self._results_open = False
         self.case = None
         self.export = None
         self._folder.set(str(folder))
@@ -245,6 +238,8 @@ class StudioModule:
             self.export, case, error = selection
             if case is not None:
                 self._show_case(case)
+                if open_case_in_studio:
+                    self._view_linked_case()
             else:
                 self._identity.set("Saved assembly unavailable.")
                 self._status.set(error)
@@ -315,9 +310,72 @@ class StudioModule:
             self._schedule_poll()
 
     def _destroyed(self, event):
-        if event.widget is self.window and self._poll_token is not None:
-            self.window.after_cancel(self._poll_token)
-            self._poll_token = None
+        if event.widget is self.window:
+            self._stop_results_refresh()
+            if self._poll_token is not None:
+                self.window.after_cancel(self._poll_token)
+                self._poll_token = None
+
+    def _stop_results_refresh(self):
+        stop = getattr(self, "_results_stop", None)
+        if stop is not None:
+            stop.set()
+            self._results_stop = None
+
+    def _start_results_refresh(self, case):
+        if self._results_stop is not None:
+            return
+        stop = self._results_stop = Event()
+
+        def refresh():
+            while not stop.wait(6):
+                try:
+                    _same_case(case)
+                except (OSError, ValueError):
+                    publish_results_page(case, stale=True)
+                    return
+                try:
+                    publish_results_page(case)
+                except OSError:
+                    # A browser or another Studio window may be reading this file.
+                    continue
+
+        Thread(target=refresh, daemon=True).start()
+
+    def _open_linked_results(self):
+        case = self.case
+        if case is None:
+            return
+
+        def show(page):
+            self._start_results_refresh(case)
+            self._results_open = bool(webbrowser.open(page.as_uri()))
+            if not self._results_open:
+                raise OSError(f"Could not open linked results at {page}")
+
+        self._background("Reading results for the selected assembly…",
+                         lambda: publish_results_page(_same_case(case)), show)
+
+    def _choose_fvd_review(self):
+        from tkinter import filedialog
+
+        case = self.case
+        if case is None:
+            return
+        source = filedialog.askdirectory(parent=self.window, title="Select the saved FVD review case",
+                                         mustexist=True)
+        if not source:
+            return
+
+        def prepare():
+            selected = _same_case(case)
+            saved = link_fvd_review(selected, load_case(source))
+            publish_results_page(selected)
+            return saved
+
+        self._background("Checking the FVD review against the selected assembly…", prepare,
+                         lambda saved: self._status.set(
+                             f"Linked the inactive FVD review. Reopen either Studio project to see its devices. {saved.name}"))
 
     def _show_error(self, error):
         from tkinter import messagebox
@@ -347,6 +405,15 @@ class StudioModule:
             case = self.case
             self._background("Verifying the selected export…", lambda: _same_case(case), on_success)
 
+    def _view_linked_case(self):
+        # Use native project opening where available. The older ogunc build
+        # requires its File → Open dialog, which remains available in its row.
+        try:
+            direct_open = opensees_studio.case_project_suffix("tcl") == ".ospj"
+        except FileNotFoundError:
+            direct_open = False
+        self._view_case("tcl" if direct_open else None)
+
     def _view_case(self, edition=None):
         if self.case is None:
             return
@@ -354,17 +421,21 @@ class StudioModule:
 
         def prepare():
             case = _same_case(selected)
+            page = publish_results_page(case)
             suffix = opensees_studio.case_project_suffix(edition)
             project = None
             if suffix == ".ospj":
                 from components.ui.opensees_studio_project import write_installed_case_project
-                project = write_installed_case_project(case)
+                project = write_installed_case_project(case, linked_results=page)
             elif suffix == ".osmodel":
-                project = opensees_studio.write_portable_case_project(case)
-            return case, project
+                project = opensees_studio.write_portable_case_project(case, linked_results=page)
+            return case, project, page
 
         def start(result):
-            case, project = result
+            case, project, page = result
+            self._start_results_refresh(case)
+            if not self._results_open:
+                self._results_open = bool(webbrowser.open(page.as_uri()))
             if project is not None:
                 self._start_studio(project, edition=edition)
             else:
@@ -376,12 +447,17 @@ class StudioModule:
     def _start_studio(self, project=None, *, edition=None):
         def start():
             label = opensees_studio.STUDIO_LABELS.get(edition, "Studio")
-            self._track(opensees_studio.launch(project, edition=edition), label)
             if project and Path(project).suffix.casefold() == ".osmodel":
                 instructions = opensees_studio.copy_portable_project_path(self.window, project)
-                self._status.set(f"{instructions} The material script and source trace are beside {project}.")
-            elif project and Path(project).with_suffix(".materials.json").is_file():
-                self._status.set(f"Opened the Studio material review. The native definitions and source trace are beside {project}.")
+                from tkinter import messagebox
+
+                messagebox.showinfo("Open the converted model in OpenSeesPy Studio", instructions, parent=self.window)
+                self._track(opensees_studio.launch(project, edition=edition), label)
+                self._status.set(f"{instructions} Project: {project}")
+            else:
+                self._track(opensees_studio.launch(project, edition=edition), label)
+                if project and Path(project).with_suffix(".materials.json").is_file():
+                    self._status.set(f"Sent the selected model to Studio. Its material definitions and source trace are beside {project}.")
 
         self._guard(start)
 
@@ -462,7 +538,7 @@ class StudioModule:
                 self._open_analysis(route.entry)
             elif route.kind == "command":
                 self._configure_command(module_id, route)
-            elif route.context == "runnable":
+            elif route.context == "runnable" or (module_id == "main_gui" and self.case is not None):
                 self._use_case(lambda case: self._open_numbered_window(module_id, route, case.root))
             else:
                 self._open_numbered_window(module_id, route, self.export)
@@ -593,12 +669,13 @@ class StudioModule:
             row=1, column=0, sticky="w", padx=8, pady=(0, 8))
 
 
-def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False):
+def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False, open_case_in_studio=False):
     """Open the numbered Studio workbench from this module or the main GUI.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
-    module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256)
+    options = {"open_case_in_studio": True} if open_case_in_studio else {}
+    module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256, **options)
     if show_operations:
         module._pages.select(module._operations_page)
     if parent is None:

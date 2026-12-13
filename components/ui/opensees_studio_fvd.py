@@ -11,8 +11,87 @@ import json
 import math
 from pathlib import Path
 
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
+
 OVERRIDES_FILE = "OpenSees_Element_Overrides_V125.json"
 FVD_TARGET = "FVD_MAXWELL"
+
+
+def _preview_path(case):
+    return require_unlinked_export_path(
+        case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" /
+        case.model_sha256 / "FVD_Review.json")
+
+
+def _scenario(path):
+    path = require_unlinked_export_path(path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or not isinstance(data.get("assignments", {}), dict):
+        raise ValueError("Invalid FVD assignment document")
+    return data
+
+
+def studio_fvd_scenario(case):
+    """Use native assignments first, then the explicitly linked Studio review."""
+    scenario = _scenario(case.root / OVERRIDES_FILE)
+    if any(isinstance(item, dict) and item.get("target") == FVD_TARGET
+           for item in scenario.get("assignments", {}).values()):
+        return scenario
+    review = _scenario(_preview_path(case))
+    if review and (review.get("studio_review_only") is not True or review.get("active") is not False):
+        raise ValueError("Studio-only FVD review must be inactive")
+    return review
+
+
+def _comparable_assembly(data):
+    # ETABS may enumerate the audit's pattern rows in a different order.
+    # Compare every row and every other assembly value, including all loads.
+    audit = data.get("single_count_self_weight_audit")
+    if not isinstance(audit, dict) or "etabs_pattern_rows" not in audit:
+        return data
+    rows = sorted(audit["etabs_pattern_rows"], key=lambda row: json.dumps(row, sort_keys=True))
+    return {**data, "single_count_self_weight_audit": {**audit, "etabs_pattern_rows": rows}}
+
+
+def link_fvd_review(case, source_case):
+    """Link verified device assignments as a Studio-only, inactive review."""
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+
+    if (case.config_sha256 != source_case.config_sha256
+            or _comparable_assembly(case.payload) != _comparable_assembly(source_case.payload)):
+        raise ValueError("The FVD review source has different assembly or input values")
+    source = _scenario(source_case.root / OVERRIDES_FILE)
+    assignments = {key: item for key, item in source.get("assignments", {}).items()
+                   if isinstance(item, dict) and item.get("target") == FVD_TARGET}
+    if not assignments or any(
+        not key.startswith("SOLVER:") or item.get("source_model_sha256") != source_case.model_sha256
+        for key, item in assignments.items()
+    ):
+        raise ValueError("Select a saved FVD case with solver tags bound to that assembly")
+    native = _scenario(case.root / OVERRIDES_FILE)
+    if any(isinstance(item, dict) and item.get("target") == FVD_TARGET
+           for item in native.get("assignments", {}).values()):
+        raise ValueError("The selected case already provides its own FVD assignments")
+    scenario = {
+        "schema_version": 125, "active": False, "studio_review_only": True,
+        "source_model_sha256": source_case.model_sha256,
+        "source_edb_sha256": source_case.source_edb_sha256,
+        "display_edb_sha256": case.source_edb_sha256,
+        "source_was_active": bool(source.get("active")),
+        "assignments": {key: {**item, "source_model_sha256": case.model_sha256}
+                        for key, item in assignments.items()},
+    }
+    devices = active_device_catalog(case.root, case.payload["frames"],
+                                    scenario=scenario, include_inactive=True)
+    if len(devices) != len(assignments):
+        raise ValueError("Some FVD assignments did not resolve to selected brace segments")
+    target = _preview_path(case)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(target, scenario)
+    return target
 
 
 def _object_id(key):

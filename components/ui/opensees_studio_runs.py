@@ -1,0 +1,145 @@
+"""Build the live case and result links shared by both Studio editions.
+
+[REF docs/source/components/ui/opensees_studio_runs.py.md]
+"""
+from __future__ import annotations
+
+from html import escape
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
+from components.inputs.output_layout import canonical_stage_folder, export_root_for
+from components.shared.file_hashing import sha256_file
+from components.ui.opensees_studio_fvd import studio_fvd_scenario
+
+
+STAGES = {
+    "GRAVITY": "Gravity",
+    "MODAL": "Modal",
+    "ESM": "Equivalent static (ESM)",
+    "MRSM": "Response spectrum (MRSM)",
+    "LTHA": "Linear time history",
+    "NLTHA": "Nonlinear time history",
+}
+
+
+def matching_saved_runs(case):
+    """Discover all six stages on the owning export using the assembly hash."""
+    owner = export_root_for(case.root)
+    matches = []
+    for stage in STAGES:
+        folder = owner / canonical_stage_folder(stage)
+        for run, linked_level in iter_stage_case_runs(folder):
+            if linked_level is not None:
+                continue
+            record = inspect_case_manifest(run, expected_stage=stage)
+            if record["valid"] and record["model_sha256"] == case.model_sha256:
+                matches.append(record)
+    return matches
+
+
+def results_page(case):
+    """Give each verified assembly in a case its own stable local URL."""
+    return require_unlinked_export_path(
+        case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" /
+        case.model_sha256 / "Linked_Analysis_Results.html")
+
+
+def _anchor(path, label):
+    return f'<a href="{escape(path.as_uri(), quote=True)}" target="_blank">{escape(label)}</a>'
+
+
+def _recorded_links(run):
+    manifest = require_unlinked_export_path(run / "00_INPUT_SOURCE" / "GUI_ANALYSIS_OUTPUTS.json")
+    if not manifest.is_file():
+        return None
+    try:
+        evidence = json.loads(manifest.read_bytes())
+        if not isinstance(evidence, list):
+            raise ValueError("Invalid results index")
+        links = []
+        for item in evidence:
+            path = require_unlinked_export_path(Path(item["path"]))
+            if path.is_absolute() and path.is_file() and sha256_file(path) == item["sha256"]:
+                links.append(_anchor(path, path.name))
+            else:
+                links.append(escape(f"Changed or unavailable: {path.name}"))
+        return links
+    except (OSError, KeyError, TypeError, ValueError):
+        return ["Output links could not be verified. See the run manifest."]
+
+
+def _run_row(record):
+    run = Path(record["run"])
+    inputs = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+    result = run / "02_RESULTS"
+    links = _recorded_links(run)
+    if links is None:
+        links = []
+        for path in sorted(result.iterdir()):
+            if is_linked_path(path) or not path.is_file() or path.suffix.casefold() not in (".json", ".html", ".csv"):
+                continue
+            expected = record.get("modal_result_sha256") if path.name == "NBC105_Modal_V111.json" else None
+            if expected and sha256_file(path) != expected:
+                links.append(escape(f"Changed or unavailable: {path.name}"))
+            else:
+                links.append(_anchor(path, path.name))
+    links.extend([_anchor(inputs, "Run manifest"), _anchor(run, "Run folder")])
+    cells = [escape(record["state"]), escape(record["case_id"]),
+             escape(record["solver_status"]), escape(record["run_id"]), " · ".join(dict.fromkeys(links))]
+    return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
+
+
+def _fvd_text(case):
+    try:
+        scenario = studio_fvd_scenario(case)
+        devices = sum(isinstance(item, dict) and item.get("target") == "FVD_MAXWELL"
+                      for item in scenario.get("assignments", {}).values())
+        if scenario.get("studio_review_only"):
+            return f"{devices} FVD links in the Studio review. The thesis solver uses the saved case's assignments."
+        if devices:
+            state = "enabled in the saved override" if scenario.get("active") else "staged for review"
+            return f"{devices} FVD assignments {state}. Check each run's evidence for applied devices."
+        return "The saved assembly has no linked FVD assignments."
+    except (OSError, ValueError, TypeError):
+        return "FVD assignment evidence could not be read."
+
+
+def publish_results_page(case, *, stale=False):
+    """Refresh the Studio companion from current local evidence, without copying solver data."""
+    destination = results_page(case)
+    runs = [] if stale else matching_saved_runs(case)
+    sections = []
+    for stage, label in STAGES.items():
+        stage_rows = [_run_row(row) for row in runs if row["stage"] == canonical_stage_folder(stage)]
+        rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
+        sections.append(f"<section><h2>{escape(label)}</h2><table><thead><tr><th>State</th>"
+                        "<th>Case</th><th>Solver status</th><th>Run</th><th>Results and evidence</th>"
+                        f"</tr></thead><tbody>{rows}</tbody></table></section>")
+    status = ("The selected export changed. Open the current model in Module 37 to view its runs."
+              if stale else _fvd_text(case))
+    html = ("<!doctype html><html lang='en'><meta charset='utf-8'>"
+            "<meta http-equiv='refresh' content='8'>"
+            "<title>Linked OpenSees analysis results</title>"
+            "<style>body{font:16px system-ui,sans-serif;margin:2rem;color:#172437}"
+            "section{margin:1.3rem 0}table{border-collapse:collapse;width:100%}"
+            "td,th{padding:.6rem;text-align:left;border:1px solid #cbd5e1}"
+            "th{background:#edf2f7}code{overflow-wrap:anywhere}a{color:#174f8b}</style>"
+            f"<h1>Linked OpenSees analysis results</h1><p>{escape(str(case.root))}</p>"
+            f"<p>Assembly SHA-256 <code>{escape(case.model_sha256)}</code></p>"
+            f"<p>{escape(status)}</p>" + "".join(sections) + "</html>")
+    if destination.is_file() and destination.read_bytes() == html.encode("utf-8"):
+        return destination
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile("w", encoding="utf-8", newline="\n",
+                            dir=destination.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(html)
+    try:
+        temporary.replace(require_unlinked_export_path(destination))
+    finally:
+        temporary.unlink(missing_ok=True)
+    return destination

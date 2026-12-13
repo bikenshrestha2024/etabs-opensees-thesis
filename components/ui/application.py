@@ -2513,6 +2513,7 @@ class App:
             if self._model_review_folder() is not None:
                 stage_tabs.select(stage_1)
         action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
+        action(group_0_1,text='Open converted model in Studio',command=self._open_converted_model_in_studio)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
@@ -2753,6 +2754,10 @@ class App:
     def _open_opensees_studio_module(self):
         """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module")
+
+    def _open_converted_model_in_studio(self):
+        """Open the linked Studio review. [REF docs/programs/OPENSEES_STUDIO.md]"""
+        return self._launch_selected_tool("components.ui.opensees_studio_module", open_case_in_studio=True)
 
     def _open_opensees_studio(self, *, select_project=False, edition=None):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
@@ -3172,14 +3177,14 @@ class App:
         self._timing_report_running = True
         Thread(target=worker, daemon=True).start()
 
-    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
+    def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False, **options):
         """One selected-folder boundary for case-dependent specialist actions."""
         folder = self._model_review_folder()
         if folder is None:
             return
         try:
             from importlib import import_module
-            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder)
+            return getattr(import_module(module_name),entry)(self.root, Path(folder) if path_arg else folder, **options)
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
@@ -4084,7 +4089,7 @@ class App:
                     "ETABS conversion finished",
                     "The conversion worker completed.\n\n"
                     + mirror_message + "\n\n"
-                    "Use Continue to OpenSees Model on the Import tab to inspect the selected model. "
+                    "Use Open converted model in Studio on the Import tab to open this export. "
                     "ETABS equivalence and nonlinear readiness require engineering evidence.\n\n"
                     "Report: " + str(result.get("report")), parent=self.root
                 )
@@ -4225,6 +4230,8 @@ def main():
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
     existing.add_cascade(label='Performance assessment',menu=menu)
     studio_menu = tk.Menu(root, tearoff=False)
+    studio_menu.add_command(label="Open converted model in Studio",
+                            command=app._open_converted_model_in_studio)
     studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
     studio_menu.add_separator()
     from components.ui.opensees_studio import STUDIO_LABELS

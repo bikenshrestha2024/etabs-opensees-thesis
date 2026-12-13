@@ -481,6 +481,61 @@ def _run_subfolders(stage_folder, run_layout):
     return RUN_SUBFOLDERS
 
 
+def assembled_builder_fingerprints(model_script, role):
+    """Bind a generated local builder to the assembly and config it reads."""
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
+
+    model = require_unlinked_export_path(Path(model_script).absolute())
+    folder = model.parent
+    manifest_path = require_unlinked_export_path(folder / "OpenSees_Export_Manifest_V118.json")
+    if not manifest_path.is_file():
+        return None
+    manifest = _parse_case_manifest(manifest_path.read_bytes())
+    if manifest.get(role) != model.name or manifest.get("elastic_assembled") is not True:
+        return None
+    source = model.read_bytes()
+    if not (source.startswith(b"# Generated complete-model entry;")
+            and b"MODEL_REPORT = build_complete_model(HERE," in source):
+        return None
+    assembly = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Data_V118.json")
+    config = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Config_V118.json")
+    model_bytes = assembly.read_bytes()
+    config_sha256 = sha256_file(config)
+    if json.loads(model_bytes).get("config_sha256") != config_sha256:
+        raise ValueError("Selected builder's model and assembly config disagree")
+    from hashlib import sha256
+    return {"model_sha256": sha256(model_bytes).hexdigest(),
+            "source_script_sha256": sha256(source).hexdigest(),
+            "model_config_sha256": config_sha256}
+
+
+def record_gui_analysis_outputs(export, stage, case_id, state, *, model_sha256, status, files, snapshot=False):
+    """Register existing GUI outputs by digest without moving them or rerunning the solver."""
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
+
+    paths = [require_unlinked_export_path(Path(path).absolute()) for path in files]
+    run = create_case_run(export, stage, case_id, state=state, model_sha256=model_sha256)
+    evidence = []
+    for path in paths:
+        if not path.is_file():
+            continue
+        digest = sha256_file(path)
+        if snapshot:
+            from shutil import copyfile
+            saved = run / "02_RESULTS" / path.name
+            copyfile(path, saved)
+            if sha256_file(saved) != digest or sha256_file(path) != digest:
+                record_case_status(run, "INCOMPLETE", message="The GUI output changed during publication")
+                raise ValueError("GUI output changed during publication: " + path.name)
+            path = saved
+        evidence.append({"path": str(path), "sha256": digest})
+    atomic_json(run / "00_INPUT_SOURCE" / "GUI_ANALYSIS_OUTPUTS.json", evidence)
+    record_case_status(run, status)
+    return run
+
+
 def _has_direct_manifest(run):
     from components.inputs.export_mirror import is_linked_path
 
@@ -884,22 +939,29 @@ def prepare_history_run(model_script, stage, state, scope, *, model_length_unit)
     # Short source-fingerprinted ID: retain the full model filename and digest
     # in HISTORY_INPUT_PROVENANCE instead of building a >120-char run folder.
     model_digest=hashlib.sha256(model.read_bytes()).hexdigest()
+    role = {"LTHA": "linear_model_script", "NLTHA": "nonlinear_model_script"}[method]
+    binding = assembled_builder_fingerprints(model, role) if model_length_unit == "m" else None
+    if binding is not None and binding["source_script_sha256"] != model_digest:
+        raise ValueError("History model builder changed while its inputs were bound")
+    assembly_sha = binding["model_sha256"] if binding else None
     case_id=compact_case_id(method,scope,model_digest)
     export=export_root_for(model.parent)
     run=create_case_run(export,method,case_id,state=state,
                         source_script_sha256=model_digest,
+                        model_sha256=assembly_sha,
                         units="kN-m-s" if model_length_unit=="m" else "kN-mm-s",
                         run_layout="STATE_RUN")
     atomic_json(run/"00_INPUT_SOURCE"/"HISTORY_INPUT_PROVENANCE.json",{
         "model_script":str(model),
         "model_script_sha256":model_digest,
-        "assembled_model_sha256":None,
+        "assembled_model_sha256":assembly_sha,
+        "model_config_sha256":binding["model_config_sha256"] if binding else None,
         "source_edb_sha256":None,
         "state":state,
         "method":method,
         "scope":scope,
         "model_length_unit":model_length_unit,
-        "status":"SOURCE_SCRIPT_FINGERPRINT_ONLY_NOT_NATIVE_VERIFIED",
+        "status":"GENERATED_ASSEMBLY_BOUND" if binding else "SOURCE_SCRIPT_FINGERPRINT_ONLY_NOT_NATIVE_VERIFIED",
     })
     return run
 
@@ -933,6 +995,23 @@ def record_case_status(run_dir, status, *, message=None):
     data["updated_utc"] = datetime.now(timezone.utc).isoformat()
     if message is not None:
         data["message"] = str(message)
+    method = {canonical_stage_folder("LTHA"): "linear_model_script",
+              canonical_stage_folder("NLTHA"): "nonlinear_model_script"}.get(data["stage"])
+    if method and data.get("model_sha256") and status not in ("CREATED", "RUNNING"):
+        provenance = run / "00_INPUT_SOURCE" / "HISTORY_INPUT_PROVENANCE.json"
+        if provenance.is_file():
+            _refuse_linked_output_target(provenance)
+            source = _parse_case_manifest(provenance.read_bytes())
+            if source.get("status") == "GENERATED_ASSEMBLY_BOUND":
+                try:
+                    binding = assembled_builder_fingerprints(source["model_script"], method)
+                except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                    binding = None
+                if binding != {"model_sha256": source["assembled_model_sha256"],
+                               "model_config_sha256": source["model_config_sha256"],
+                               "source_script_sha256": source["model_script_sha256"]}:
+                    data["model_sha256"] = None
+                    data["studio_binding_status"] = "SOURCE_CHANGED_DURING_RUN"
     # Solver completion is explicitly not equivalence. This can only be
     # certified with externally reviewed source/physical comparison evidence.
     if status != "VERIFIED_ETABS_EQUIVALENCE":

@@ -8,7 +8,6 @@ import json
 import math
 from uuid import uuid4
 
-from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
@@ -179,15 +178,15 @@ def _material_commands(evidence, peer, brb):
 
 def _apply_fvd_preview(project, lines, evidence, case):
     from components.nonlinear_time_history.device_recording import active_device_catalog
-    from components.sections.mapping_audit import OVERRIDES, read
+    from components.ui.opensees_studio_fvd import studio_fvd_scenario
 
     device_rows = []
     problems = []
     elements = {element["tag"]: element for element in project["elements"]}
     trace = {row["studio_element"]: row for row in evidence["element_assignments"]}
+    scenario = {}
     try:
-        require_unlinked_export_path(case.root / OVERRIDES)
-        scenario = read(case.root, OVERRIDES)
+        scenario = studio_fvd_scenario(case)
         for key, assignment in scenario.get("assignments", {}).items():
             if (key.startswith("SOLVER:") and assignment.get("target") == "FVD_MAXWELL"
                     and assignment.get("source_model_sha256") != case.model_sha256):
@@ -227,6 +226,11 @@ def _apply_fvd_preview(project, lines, evidence, case):
         lines.append(f"ops.uniaxialMaterial{command!r}")
     evidence["fvd_reference_materials"] = device_rows
     evidence["fvd_override_problems"] = problems
+    evidence["fvd_review_source"] = scenario.get("source_model_sha256")
+    evidence["fvd_review_only"] = bool(scenario.get("studio_review_only"))
+    if evidence["fvd_review_only"]:
+        evidence["fvd_review_source_edb"] = scenario.get("source_edb_sha256")
+        evidence["fvd_review_display_edb"] = scenario.get("display_edb_sha256")
 
 
 def _portable_axis_angle(vector, node_i, node_j):
@@ -326,7 +330,7 @@ def _portable_project(review, evidence, peer, brb):
                 sections=list(sections.values()), diaphragms=diaphragms, analyses=[])
 
 
-def write_case_project(case, suffix, *, output_dir=None):
+def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     """Publish one Studio edition's review and the shared OpenSeesPy material deck.
 
     [REF docs/source/components/ui/opensees_studio_project.py.md]
@@ -342,6 +346,13 @@ def write_case_project(case, suffix, *, output_dir=None):
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+    if linked_results is not None:
+        uri = linked_results.as_uri()
+        evidence["linked_analysis_results"] = uri
+        if suffix == ".osmodel":
+            project["meta"]["description"] += f" Linked analysis and results: {uri}"
+        else:
+            project["settings"]["thesis_linked_analysis_results"] = uri
     destination = (export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
                    if output_dir is None else output_dir)
     stem = f"Thesis_Materials_{case.model_sha256[:12]}_{uuid4().hex[:8]}"
@@ -356,6 +367,6 @@ def write_case_project(case, suffix, *, output_dir=None):
     return folder / project_name
 
 
-def write_installed_case_project(case, *, output_dir=None):
+def write_installed_case_project(case, *, output_dir=None, linked_results=None):
     """Publish the sumonrh review project. [REF docs/source/components/ui/opensees_studio_project.py.md]"""
-    return write_case_project(case, ".ospj", output_dir=output_dir)
+    return write_case_project(case, ".ospj", output_dir=output_dir, linked_results=linked_results)

@@ -188,6 +188,8 @@ def _studio_environment() -> dict[str, str]:
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
+    # Spyder's inline backend belongs to its kernel, not the standalone Qt app.
+    env.pop("MPLBACKEND", None)
     return env
 
 
@@ -231,14 +233,14 @@ def copy_portable_project_path(window, project) -> str:
     return "Project path copied. In Studio, press Ctrl+O and paste the path."
 
 
-def write_portable_case_project(case, *, output_dir=None) -> Path:
+def write_portable_case_project(case, *, output_dir=None, linked_results=None) -> Path:
     """Write an ogunc project and its shared case-bound material companions.
 
     [REF docs/source/components/ui/opensees_studio.py.md]
     """
     from components.ui.opensees_studio_project import write_case_project
 
-    return write_case_project(case, ".osmodel", output_dir=output_dir)
+    return write_case_project(case, ".osmodel", output_dir=output_dir, linked_results=linked_results)
 
 
 def launch_case_view(

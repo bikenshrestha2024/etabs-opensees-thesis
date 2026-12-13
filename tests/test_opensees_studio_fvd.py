@@ -1,6 +1,11 @@
 """[REF docs/source/components/ui/opensees_studio_fvd.py.md]"""
 import json, shutil, tempfile, unittest
 from pathlib import Path
+from hashlib import sha256
+from types import SimpleNamespace
+
+import pytest
+
 from components.ui import opensees_studio_fvd as f
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +15,42 @@ LOT = ROOT / "engineering/proposals/fvd_tan2014_lot2_storey3_runperiod_SIGNED_TE
 def _payload(ids):
     return {"frames": [{"object": str(i), "category": "BRACE", "nodes": [1, 2]} for i in ids]
             + [{"object": "7", "category": "COLUMN", "nodes": [1, 2]}]}
+
+
+def test_linked_review_only_allows_audit_row_reordering(tmp_path):
+    folders = [tmp_path / name for name in ("candidate", "display")]
+    cases = []
+    for index, folder in enumerate(folders):
+        folder.mkdir()
+        rows = [{"pattern": pattern} for pattern in ("Dead", "Live")]
+        if index:
+            rows.reverse()
+        data = {
+            "frames": [{"object": "12", "category": "BRACE", "nodes": [1, 2],
+                        "properties": {"section": "SHS"}}],
+            "single_count_self_weight_audit": {"etabs_pattern_rows": rows},
+            "loads": [10.0],
+        }
+        model = json.dumps(data).encode()
+        (folder / "OpenSees_Complete_Model_Data_V118.json").write_bytes(model)
+        cases.append(SimpleNamespace(root=folder, payload=data, model_sha256=sha256(model).hexdigest(),
+                                     config_sha256="c" * 64, source_edb_sha256=str(index) * 64))
+    source, case = cases
+    assignment = {"target": "FVD_MAXWELL", "parameters": {"K": 1, "Cd": 1, "alpha": 1},
+                  "source_frame": "12", "source_nodes": [1, 2], "source_property": "SHS",
+                  "source_model_sha256": source.model_sha256}
+    original = json.dumps({"active": False, "assignments": {"SOLVER:100001": assignment}}).encode()
+    override = source.root / f.OVERRIDES_FILE
+    override.write_bytes(original)
+    review = json.loads(f.link_fvd_review(case, source).read_bytes())
+    assert review["active"] is False and review["studio_review_only"] is True
+    assert review["source_edb_sha256"] != review["display_edb_sha256"]
+    assert review["assignments"]["SOLVER:100001"]["source_model_sha256"] == case.model_sha256
+    assert override.read_bytes() == original
+    assert not (case.root / f.OVERRIDES_FILE).exists()
+    case.payload["loads"] = [11.0]
+    with pytest.raises(ValueError, match="different assembly"):
+        f.link_fvd_review(case, source)
 
 
 class StudioFvd(unittest.TestCase):

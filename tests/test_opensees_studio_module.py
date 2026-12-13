@@ -111,6 +111,59 @@ def test_model_snapshot_changes_block_case_actions(monkeypatch, tmp_path):
         studio._same_case(case)
 
 
+def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_path):
+    from components.inputs.output_contract import record_gui_analysis_outputs
+    from components.ui.opensees_studio_runs import STAGES, publish_results_page
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64)
+    page = publish_results_page(case)
+    assert "No verified run links" in page.read_text(encoding="utf-8")
+    report = tmp_path / "external & report.csv"
+    report.write_text("time,displacement_m\n1,0.01\n", encoding="utf-8")
+    record_gui_analysis_outputs(tmp_path, "GRAVITY", "MATCHED", "ULS",
+                                model_sha256=case.model_sha256, status="COMPLETED_SOLVER_ONLY",
+                                files=[report])
+    for stage in STAGES.keys() - {"GRAVITY"}:
+        create_case_run(tmp_path, stage, "SAVED_" + stage, model_sha256=case.model_sha256)
+    create_case_run(tmp_path, "MODAL", "OTHER_MODEL", model_sha256="b" * 64)
+
+    assert publish_results_page(case) == page
+    text = page.read_text(encoding="utf-8")
+    assert "external &amp; report.csv" in text
+    assert "OTHER_MODEL" not in text
+    assert all("SAVED_" + stage in text for stage in STAGES.keys() - {"GRAVITY"})
+    report.write_text("different\n", encoding="utf-8")
+    publish_results_page(case)
+    assert "Changed or unavailable: external &amp; report.csv" in page.read_text(encoding="utf-8")
+    publish_results_page(case, stale=True)
+    assert "SAVED_MODAL" not in page.read_text(encoding="utf-8")
+
+
+def test_generated_history_link_tracks_exact_assembly(tmp_path):
+    import hashlib
+    import json
+    from components.inputs.output_contract import inspect_case_manifest, prepare_history_run, record_case_status
+
+    script = tmp_path / "OpenSees_Complete_Linear_Model.py"
+    script.write_text("# Generated complete-model entry; units kN, m, s.\n"
+                      "MODEL_REPORT = build_complete_model(HERE, mode='elastic')", encoding="utf-8")
+    config = tmp_path / "OpenSees_Complete_Model_Config_V118.json"
+    config.write_bytes(b"{}")
+    assembly = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    initial = json.dumps({"config_sha256": hashlib.sha256(config.read_bytes()).hexdigest()}).encode()
+    assembly.write_bytes(initial)
+    (tmp_path / "OpenSees_Export_Manifest_V118.json").write_text(json.dumps({
+        "elastic_assembled": True, "linear_model_script": script.name,
+    }), encoding="utf-8")
+
+    run = prepare_history_run(script, "LTHA", "ULS", "Suite", model_length_unit="m")
+    assert inspect_case_manifest(run)["model_sha256"] == hashlib.sha256(initial).hexdigest()
+    assembly.write_bytes(initial + b"\n")
+    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+    saved = inspect_case_manifest(run)
+    assert saved["valid"] and saved["model_sha256"] is None
+
+
 def test_parent_owns_shared_event_loop_and_standalone_runs_its_own(monkeypatch):
     constructor = Mock()
     monkeypatch.setattr(studio, "StudioModule", constructor)
@@ -180,6 +233,58 @@ def test_numbered_window_owners_receive_the_selected_folder(monkeypatch, tmp_pat
     owner.reset_mock()
     studio_workflow.open_numbered_window(parent, "component_results", tmp_path)
     owner.assert_called_once_with(parent, project=tmp_path)
+
+
+def test_main_workbench_reopens_the_studio_case(monkeypatch, tmp_path):
+    from components.ui import studio_workflow
+
+    launcher = tmp_path / "01.py"
+    popen = Mock()
+    monkeypatch.setattr(studio_workflow, "_launcher_path", lambda module_id: launcher)
+    monkeypatch.setattr(studio_workflow.subprocess, "Popen", popen)
+    monkeypatch.setenv("OPENSEES_PROJECT_FOLDER", "previous case")
+
+    studio_workflow.open_numbered_window(None, "main_gui", tmp_path / "current case")
+
+    assert popen.call_args.kwargs["env"]["OPENSEES_PROJECT_FOLDER"] == str(tmp_path / "current case")
+    assert studio_workflow.os.environ["OPENSEES_PROJECT_FOLDER"] == "previous case"
+
+
+def test_linked_view_uses_direct_open_and_keeps_portable_option(monkeypatch):
+    module = object.__new__(studio.StudioModule)
+    module._view_case = Mock()
+    suffix = Mock(return_value=".ospj")
+    monkeypatch.setattr(studio.opensees_studio, "case_project_suffix", suffix)
+
+    module._view_linked_case()
+    module._view_case.assert_called_once_with("tcl")
+
+    module._view_case.reset_mock()
+    suffix.side_effect = FileNotFoundError
+    module._view_linked_case()
+    module._view_case.assert_called_once_with(None)
+
+
+def test_direct_open_waits_for_the_selected_case(monkeypatch, tmp_path):
+    module = object.__new__(studio.StudioModule)
+    module._folder = Mock()
+    module._identity = Mock()
+    module._status = Mock()
+    module._show_case = Mock()
+    module._view_linked_case = Mock()
+    module._background = lambda label, work, done: done(work())
+    case = Mock()
+    load = Mock(return_value=case)
+    monkeypatch.setattr(studio, "_selected_case", load)
+
+    module._select(tmp_path, open_case_in_studio=True)
+
+    module._show_case.assert_called_once_with(case)
+    module._view_linked_case.assert_called_once_with()
+    module._view_linked_case.reset_mock()
+    load.side_effect = ValueError("No valid assembly")
+    module._select(tmp_path, open_case_in_studio=True)
+    module._view_linked_case.assert_not_called()
 
 
 def test_studio_cli_runs_the_canonical_program_and_writes_local_log(tmp_path, monkeypatch):

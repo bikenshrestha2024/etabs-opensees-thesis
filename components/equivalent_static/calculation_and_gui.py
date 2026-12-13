@@ -2487,7 +2487,23 @@ class ESMGui:
                                     raise ValueError("Runner script changed during execution; saved process evidence invalid.")
                                 evidence=verify_generated_esm_result(script,self.export_dir)
                                 from components.inputs.output_contract import atomic_json
-                                atomic_json(batch_folder/("SAVED_RESULT_"+script.stem+".json"),evidence)
+                                evidence_path = batch_folder/("SAVED_RESULT_"+script.stem+".json")
+                                atomic_json(evidence_path,evidence)
+                                from components.inputs.output_contract import record_gui_analysis_outputs
+                                try:
+                                    case = evidence["case"]
+                                    record_gui_analysis_outputs(
+                                        self.export_dir, "ESM", case, evidence["state"],
+                                        model_sha256=evidence["model_sha256"],
+                                        status="COMPLETED_SOLVER_ONLY",
+                                        files=(evidence_path, log_path,
+                                               script.parent / f"NBC105_ESM_OpenSees_Response_{case}.json",
+                                               script.parent / f"NBC105_ESM_Support_Reactions_{case}.csv"),
+                                        snapshot=True,
+                                    )
+                                except (OSError, ValueError, TypeError) as link_error:
+                                    with log_path.open("a",encoding="utf-8") as sink:
+                                        sink.write("\n[STUDIO RESULT LINK] "+str(link_error)+"\n")
                             except (ValueError,OSError,KeyError,TypeError) as integrity_error:
                                 status="INCOMPLETE"
                                 message="Child exit 0 but saved evidence incomplete: "+str(integrity_error)

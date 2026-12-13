@@ -49,3 +49,9 @@ its native analysis overrides are read-only. [OpenSees Maxwell material](https:/
 The review omits native wall-edge transfer, complete frame releases, mass,
 gravity and seismic cases, reinforced frame assignments, and nonlinear wall
 and BRB assemblies.
+
+The project and its source trace reference the case's shared
+[results report](opensees_studio_runs.py.md). A Studio-only FVD review link
+retains both source and display EDB hashes when separately converted
+assemblies have the same configuration and input values. Only the order of
+the self-weight audit's pattern rows may differ.
