@@ -234,6 +234,26 @@ def _apply_fvd_preview(project, lines, evidence, case):
         evidence["fvd_review_display_edb"] = scenario.get("display_edb_sha256")
 
 
+def _apply_fvd_locations(project, evidence, case):
+    from components.ui.opensees_studio_fvd import studio_fvd_locations
+
+    try:
+        locations = studio_fvd_locations(case)
+        elements = {row["tag"]: row for row in project["elements"]}
+        groups = {}
+        for row in locations:
+            element = elements[row["solver_tag"]]
+            if sorted(element["nodes"]) != sorted(row["nodes"]):
+                raise ValueError(f"FVD location tag {row['solver_tag']} has different endpoints in Studio.")
+            label = f"FVD locations · Storey {row['level']} {row['axis']}"
+            groups.setdefault(label, []).append(element["tag"])
+        if groups:
+            project["structure_groups"] = groups
+            evidence["fvd_placement_locations"] = locations
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        evidence["fvd_placement_problem"] = str(exc)
+
+
 def _portable_axis_angle(vector, node_i, node_j):
     import numpy as np
 
@@ -322,13 +342,16 @@ def _portable_project(review, evidence, peer, brb):
     evidence["studio_material_sources"][0]["tags"].append(6)
     diaphragms = [dict(id=group["tag"], retained_node=group["master"], constrained_nodes=group["slaves"],
                        perp_dirn=group["perp"]) for group in review["constraints"]]
+    groups = [dict(id=i, name=name, element_ids=tags)
+              for i, (name, tags) in enumerate(review.get("structure_groups", {}).items(), 1)]
     return dict(schema_version=3, ndm=3, ndf=6, auto_mesh_frames=False,
                 meta=dict(name=review["title"],
                           description=f"Thesis review. Run analyses in Module 37. "
                                       f"Assembled model SHA-256 {evidence['model_sha256']}.",
                           units="SI (m, kN, t, s, kPa)"),
                 materials=materials, nodes=nodes, elements=elements,
-                sections=list(sections.values()), diaphragms=diaphragms, analyses=[])
+                sections=list(sections.values()), diaphragms=diaphragms, analyses=[],
+                **({"groups": groups} if groups else {}))
 
 
 def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
@@ -344,6 +367,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     project, evidence = _review_model(case, peer, brb)
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
+    _apply_fvd_locations(project, evidence, case)
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)

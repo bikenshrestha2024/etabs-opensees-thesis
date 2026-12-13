@@ -13,6 +13,7 @@ from pathlib import Path
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.shared.file_hashing import sha256_file
 
 OVERRIDES_FILE = "OpenSees_Element_Overrides_V125.json"
 FVD_TARGET = "FVD_MAXWELL"
@@ -22,6 +23,71 @@ def _preview_path(case):
     return require_unlinked_export_path(
         case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" /
         case.model_sha256 / "FVD_Review.json")
+
+
+def _placement_path(case):
+    return _preview_path(case).with_name("FVD_Placement_Review.json")
+
+
+def _placement_identity(case):
+    return dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                source_edb_sha256=case.source_edb_sha256)
+
+
+def _bound_locations(case, rows):
+    from components.sections.fvd_placement import bind_pairs
+
+    if len(rows) != 40 or [row["level"] for row in rows] != [13] * 20 + [25] * 20:
+        raise ValueError("Expected 20 Storey 13 and 20 Storey 25 locations in the Taylor workbook.")
+    binding = bind_pairs(rows[:20], case.root)
+    if binding["files"].get(case.model_path.name) != case.model_sha256:
+        raise ValueError("The FVD locations refer to a different assembled model.")
+    locations = []
+    for i, row in enumerate(rows):
+        pair = binding["placement"][i % 20]
+        member = pair["storey13" if i < 20 else "cap25"]
+        if (any(row[key] != pair[key] for key in ("axis", "bay", "pair"))
+                or any(row[key] not in (None, member[key]) for key in ("export_tag", "solver_tag"))):
+            raise ValueError(f"FVD location {row['cell']} does not match the selected model.")
+        locations.append({**member, "level": row["level"], "axis": row["axis"], "bay": row["bay"]})
+    return locations
+
+
+def link_fvd_placement(case, workbook):
+    """Link a Taylor workbook's checked brace locations without assigning a device law.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    """
+    from components.sections.taylor_workbook import read_design
+
+    workbook = require_unlinked_export_path(Path(workbook).absolute())
+    design = read_design(workbook)
+    if sha256_file(workbook) != design["workbook_sha256"]:
+        raise ValueError("The Taylor workbook changed during the placement check.")
+    rows = design["placement"]
+    if any(row["export_tag"] is None for row in rows[:20]):
+        raise ValueError("Import the Storey 13 locations into the Taylor workbook first.")
+    _bound_locations(case, rows)
+    path = require_unlinked_export_path(_placement_path(case))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(path, dict(**_placement_identity(case), schema=1,
+                          workbook_sha256=design["workbook_sha256"], rows=rows))
+    return path
+
+
+def studio_fvd_locations(case):
+    """Return the linked geometry for the currently verified Studio project.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    """
+    path = require_unlinked_export_path(_placement_path(case))
+    if not path.is_file():
+        return []
+    record = json.loads(path.read_bytes())
+    if (not isinstance(record, dict) or record.get("schema") != 1
+            or any(record.get(key) != value for key, value in _placement_identity(case).items())):
+        raise ValueError("The FVD location link refers to a different version of the export.")
+    return _bound_locations(case, record["rows"])
 
 
 def _scenario(path):

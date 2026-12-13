@@ -67,6 +67,12 @@ solver assignment file and its activation state under the thesis workflow.
 [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
 
+To inspect proposed locations before sizing is complete, use **Link FVD
+locations…** with the Taylor workbook after importing the placement sheet.
+Open the linked case in either Studio and select the four **FVD locations**
+groups for Storey 13 and the cap. These groups identify the original braces
+by their verified solver tags. [Taylor staging workflow](../source/components/nonlinear_time_history/taylor_case.py.md)
+
 The neighboring `.materials.py` defines the complete OpenSeesPy RC fiber
 templates, PEER wall web materials, Guerrero BRB core and the FVD cards in
 kN–m–s. Run it in a fresh domain, including the sumonrh console if desired.

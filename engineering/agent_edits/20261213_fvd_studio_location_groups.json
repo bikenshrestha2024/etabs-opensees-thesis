@@ -1,0 +1,18 @@
+{
+  "date_local": "2026-12-13",
+  "task": "Show verified Storey 13 and cap FVD locations as native Studio groups",
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "base_main": "6908ec64da90dfa3e73a2165b3024f446b3e2806",
+  "owners": [
+    "components/ui/opensees_studio_fvd.py",
+    "components/ui/opensees_studio_project.py",
+    "components/ui/opensees_studio_module.py"
+  ],
+  "verification": {
+    "geometry": "Forty assembly-bound diagonal IDs and both end nodes matched the two native Studio project readers.",
+    "groups": "Each format encoded 8 X and 12 Y locations per level. A regression test checked that geometry groups add no material law or solver override.",
+    "sizing": "The project Taylor groups lacked sizing inputs for K and Cd.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -18,7 +18,7 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
-from components.ui.opensees_studio_fvd import link_fvd_review
+from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
 from components.ui.opensees_studio_runs import (
     STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, native_run_artifacts, publish_results_page,
 )
@@ -180,6 +180,7 @@ class StudioModule:
         self._button(evidence, "Load conversion audit", self._open_assignments, case_button=True)
         self._button(evidence, "Export folder", self._open_export, case_button=True)
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
+        self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
@@ -383,6 +384,21 @@ class StudioModule:
         self._background("Checking the FVD review against the selected assembly…", prepare,
                          lambda saved: self._status.set(
                              f"Linked the inactive FVD review. Reopen either Studio project to see its devices. {saved.name}"))
+
+    def _choose_fvd_placement(self):
+        from tkinter import filedialog
+
+        case = self.case
+        if case is None:
+            return
+        workbook = filedialog.askopenfilename(
+            parent=self.window, title="Select the Taylor workbook containing the Storey 13 locations",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if workbook:
+            self._background("Checking Storey 13 and cap FVD locations…",
+                             lambda: link_fvd_placement(_same_case(case), workbook),
+                             lambda _: self._status.set(
+                                 "FVD locations linked. Reopen the case in either Studio to select the four groups."))
 
     def _show_error(self, error):
         from tkinter import messagebox

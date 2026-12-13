@@ -704,6 +704,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,OpenAI Codex,GPT-6,Exchange Studio revisions and native solver runs across both editions and the thesis GUI,engineering/agent_edits/20261213_cross_studio_exchange.json
 2026-12-13,Codex,GPT-6,Check ETABS pier and spandrel combination arithmetic and keep conflicting envelopes out of hinge sizing,engineering/agent_edits/20261213_etabs_combination_review.json
 2026-12-13,Codex,GPT-6,"Audit and repair ETABS combinations 6, 10, 12, 18 and 20 on an isolated EDB copy and gate optional reanalysis",engineering/agent_edits/20261213_etabs_pdelta_copy_repair.json
+2026-12-13,OpenAI Codex,GPT-6,Show verified Storey 13 and cap FVD locations as native Studio groups,engineering/agent_edits/20261213_fvd_studio_location_groups.json
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Optional beam-plus-hinge lintel wired into the assembly, default off (20261213)",engineering/agent_edits/20261213_lintel_beam_hinge_option.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel diagonal-reinforcement rule (20261213),engineering/agent_edits/20261213_lintel_diagonal_design.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel shear envelope from ETABS spandrel forces (20261213),engineering/agent_edits/20261213_lintel_shear_demand_etabs.md
