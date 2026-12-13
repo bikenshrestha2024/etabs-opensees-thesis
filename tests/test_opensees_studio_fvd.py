@@ -63,9 +63,9 @@ def test_fvd_locations_are_selectable_groups_with_no_device_substitution(tmp_pat
                     "properties": {"section": "SHS", "A": .02, "Iy": .002, "Iz": .002, "J": .004}}],
         "shells": [],
     })
-    location = dict(solver_tag=100001, nodes=[1, 2], level=13, axis="X")
+    location = dict(solver_tag=100001, nodes=[1, 2], level=13, axis="X", bay="4-GH")
     monkeypatch.setattr(f, "studio_fvd_locations", lambda case: [location])
-    expected = {"FVD locations · Storey 13 X": [100001]}
+    expected = {"FVD locations · Storey 13 X": [100001], "FVD · Storey 13 · 4-GH": [100001]}
     tcl = write_case_project(case, ".ospj")
     model = json.loads(tcl.read_bytes())
     assert model["structure_groups"] == expected

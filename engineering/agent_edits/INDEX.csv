@@ -718,6 +718,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,GPT-6,Document ETABS P-Delta factors and validate signed dependent cases and explicit combination labels,engineering/agent_edits/20261213_signed_pdelta_factors.json
 2026-12-13,Codex,GPT-6.2-sol,Bind the selected ETABS source to OpenSees geometry and enforce the intended outrigger and cap storeys,engineering/agent_edits/20261213_storey_identity_handoff.json
 2026-12-13,OpenAI Codex,GPT-6,Link GUI runs in both Studio case selectors and bind Taylor FVD locations,engineering/agent_edits/20261213_studio_existing_controls_taylor_placement.json
+2026-12-13,Codex desktop,GPT-6,Show named FVD materials and bay groups in both linked Studio editions,engineering/agent_edits/20261213_studio_fvd_materials.json
 2026-12-13,OpenAI Codex,GPT-6,Link numbered GUI analysis outputs and reviewed FVD devices to both Studio editions,engineering/agent_edits/20261213_studio_linked_runs.json
 2026-12-13,OpenAI Codex,GPT-6,Show same-assembly thesis runs and saved results inside both Studio ribbon workflows,engineering/agent_edits/20261213_studio_native_tabs.json
 2026-12-13,Codex desktop,GPT-6,Align Taylor damper placement with the verified ETABS grid,engineering/agent_edits/20261213_taylor_etabs_grid.json

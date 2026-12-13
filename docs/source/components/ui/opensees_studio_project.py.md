@@ -46,6 +46,11 @@ provenance report records both unit systems, the original activation flag,
 the replaced source section and any failed binding. The selected case and
 its native analysis overrides are read-only. [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
 
+A checked placement link adds selectable groups for individual bays as well as
+the four level-and-axis groups. The individual material names in the portable
+project include the checked storey, bay and solver element tag. The Tcl-capable
+adapter shows the element's Maxwell parameters beneath **Materials**.
+
 The review omits native wall-edge transfer, complete frame releases, mass,
 gravity and seismic cases, reinforced frame assignments, and nonlinear wall
 and BRB assemblies.

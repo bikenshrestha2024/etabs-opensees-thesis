@@ -241,15 +241,22 @@ def _apply_fvd_locations(project, evidence, case):
         locations = studio_fvd_locations(case)
         elements = {row["tag"]: row for row in project["elements"]}
         groups = {}
+        labels = {}
         for row in locations:
             element = elements[row["solver_tag"]]
             if sorted(element["nodes"]) != sorted(row["nodes"]):
                 raise ValueError(f"FVD location tag {row['solver_tag']} has different endpoints in Studio.")
             label = f"FVD locations · Storey {row['level']} {row['axis']}"
             groups.setdefault(label, []).append(element["tag"])
+            if row.get("bay"):
+                label = f"FVD · Storey {row['level']} · {row['bay']}"
+                groups.setdefault(label, []).append(element["tag"])
+                labels[str(element["tag"])] = label
         if groups:
             project["structure_groups"] = groups
             evidence["fvd_placement_locations"] = locations
+        if labels:
+            project["settings"]["thesis_fvd_labels"] = labels
     except (OSError, KeyError, TypeError, ValueError) as exc:
         evidence["fvd_placement_problem"] = str(exc)
 
@@ -281,6 +288,7 @@ def _portable_project(review, evidence, peer, brb):
     sections_by_tag = {row["tag"]: row for row in review["sections"]}
     by_material = {row["tag"]: row for row in review["materials"]}
     fvd = {row["studio_element"]: row for row in evidence["fvd_reference_materials"]}
+    fvd_labels = review["settings"].get("thesis_fvd_labels", {})
     materials = [dict(id=card["tag"], name=card["name"], type="ElasticIsotropic", E=card["E"] * 1e6,
                       nu=card["nu"], rho=0) for card in review["materials"][:2]]
     brace_card = by_material[3]
@@ -303,6 +311,8 @@ def _portable_project(review, evidence, peer, brb):
         if kind == "damper":
             binding = fvd[tag]
             material = binding["native_material_tag"]
+            if str(tag) in fvd_labels:
+                element["name"] = f"{fvd_labels[str(tag)]} · #{tag}"
             materials.append(dict(id=material, name=element["name"], type="ViscousDamper",
                                   K_el=binding["K_kN_m"], Cd=binding["Cd_kN_s_m_alpha"],
                                   alpha=binding["alpha"], LGap=0.0, NM=1))

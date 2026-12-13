@@ -20,3 +20,9 @@ fields and units. Use Studio's own solver cases for native result overlays.
 Native model edits and successful solver outputs publish to the local
 [exchange](opensees_studio_exchange.py.md). Each native result retains its
 edition, solver input revision, and case settings.
+
+In the Tcl-capable edition, **Materials → FVD · ViscousDamper** displays the
+element's Maxwell definitions. Each entry uses the linked bay label when
+available and reports the saved device parameters in kN and mm. Its material
+properties are displayed for inspection. Use the device controls to edit a
+damper.

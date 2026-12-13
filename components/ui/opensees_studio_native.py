@@ -600,6 +600,32 @@ def _ogunc(case, project):
     return app.run([sys.argv[0]])
 
 
+def _tcl_fvd_material_tree(tree, project):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItem
+
+    root = tree.topLevelItem(0)
+    materials = next((root.child(i) for i in range(root.childCount())
+                      if root.child(i).data(0, Qt.UserRole) == ("materials", None)), None)
+    dampers = [e for e in project.elements.values()
+               if e.kind == "damper" and e.device.get("type", "damper_viscous") == "damper_viscous"]
+    if materials is None or not dampers:
+        return
+    labels = project.settings.get("thesis_fvd_labels", {})
+    branch = QTreeWidgetItem(materials, [f"FVD · ViscousDamper ({len(dampers)})"])
+    branch.setToolTip(0, "Maxwell material properties are stored on each damper element.")
+    for e in sorted(dampers, key=lambda e: e.tag):
+        name = labels.get(str(e.tag), "FVD")
+        item = QTreeWidgetItem(branch, [f"{name} · #{e.tag}"])
+        item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
+        details = (f"{name} = {e.device[key]} {unit}".rstrip()
+                   for name, key, unit in (("K", "k_el", "kN/mm"), ("Cd", "cd", "kN/(mm/s)^α"), ("α", "alpha", ""))
+                   if key in e.device)
+        item.setToolTip(0, "\n".join(details))
+    materials.setExpanded(True)
+    branch.setExpanded(True)
+
+
 def _sumonrh(case, project):
     from app import icons, runcontrol, theme
     from app.mainwindow import MainWindow
@@ -611,6 +637,10 @@ def _sumonrh(case, project):
         raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
 
     class LinkedWindow(MainWindow):
+        def _refresh_tree(self):
+            super()._refresh_tree()
+            _tcl_fvd_material_tree(self.tree, self.project)
+
         def _commit(self, label):
             super()._commit(label)
             writer = getattr(self, "_exchange_writer", None)
