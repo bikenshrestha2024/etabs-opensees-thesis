@@ -1,8 +1,14 @@
-"""Isolated one-storey coupled-wall probe: lintel as shell panels versus lintel as a beam with rigid links.
+"""Coupled-wall probes for an isolated storey and the Case 3 W42 beam.
 
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6): effective stiffness 0.15 EcIg, FEMA 356 shear 0.4 EcAcw (pointer only, no table value used)]
 [REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
-[REF L189 Kyoungyeon Lee (2022), UC San Diego, Section 2.6: separate Case 3 slab-strip option]
+[REF L189 Kyoungyeon Lee (2022), UC San Diego, Section 2.6: Case 3 strip and W42 building trial]
+Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections
+and Low-damage Coupling Beams. https://escholarship.org/uc/item/2gk8101w
+Fig. 2-19 p. 57 and Tables 2-17 and 2-19 pp. 59, 62. The W42 trial retains
+the original slab nodes and uses the Floor 17 shear curve as a research transfer.
+
+Isolated storey probe
 Geometry is the storey-1 wall line y = 6 m of the V156 export (pier x 6-8 m, opening x 8-10 m, pier x 10-14 m, storey 3.8 m, lintel z 2.3-3.8 m,
 t = 0.6 m, E = 33.54 GPa, nu = 0.2). The piers are the same elastic shell mesh in every case; only the lintel changes:
   A  two ShellMITC4 panels sharing nodes with the piers (what the repository does now), optionally with an elastic stiffness factor;
@@ -392,7 +398,78 @@ def _trial_wall_material(ops, assignment, property_name):
                    ratios["fsam_rouY_vertical"], fsam["nu"], fsam["alpha"])
 
 
-def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element):
+def _check_newmark(rows, channels):
+    """Numerical consistency only. Never smooth, replace or resample accepted accelerations.
+
+    [REF OpenSees Newmark average acceleration and UniformExcitation relative response]
+    https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html
+    https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html
+    """
+    import math
+
+    if len(rows) < 2 or not channels:
+        raise ValueError("Newmark check requires recorded translations and at least one step")
+    peak_a = peak_u = peak_ground = 0.
+    previous = None
+    for row in rows:
+        if previous is not None:
+            h = row["time_s"] - previous["time_s"]
+            if not math.isfinite(h) or h <= 0:
+                raise ValueError("Invalid Newmark history clock")
+        for name in channels:
+            accel = name + "_relative_accel_m_s2"
+            ground = row["ground_Accel" + name[-1] + "_m_s2"]
+            gap = abs(row[name + "_absolute_accel_m_s2"] - (row[accel] + ground))
+            if not gap <= 1e-10:
+                raise ValueError(f"Inconsistent absolute acceleration at {name}, t={row['time_s']}")
+            peak_ground = max(peak_ground, gap)
+            if previous is None:
+                continue
+            velocity = name + "_velocity_m_s"
+            v, v0 = row[velocity], previous[velocity]
+            delta_a = abs(2*(v-v0)/h - previous[accel] - row[accel])
+            delta_u = abs(row[name+"_m"] - previous[name+"_m"] - .5*h*(v+v0))
+            # Arithmetic checks on full-precision kN-m-s output, not response acceptance limits.
+            if not (delta_a <= 1e-7 and delta_u <= 1e-10):
+                raise ValueError(f"Inconsistent Newmark kinematics at {name}, t={row['time_s']}")
+            peak_a, peak_u = max(peak_a, delta_a), max(peak_u, delta_u)
+        previous = row
+    # Recovered Kobe steps can satisfy every identity and still diverge between grids.
+    retry = next((r["time_s"] for r in rows if r.get("step_failed_attempts_total", 0) > 0), None)
+    return dict(first_accepted_after_retry_s=retry,
+                review="REPLAY_FROM_START_WITH_SMALLER_STEPS_BEFORE_RETRY" if retry is not None
+                       else "INDEPENDENT_STEP_REFINEMENT_REQUIRED",
+                max_acceleration_mismatch_m_s2=peak_a, max_displacement_mismatch_m=peak_u,
+                max_absolute_conversion_error_m_s2=peak_ground, checked_steps=len(rows)-1,
+                checked_channels=len(channels), accuracy_verified=False)
+
+
+def _building_w42(ops, data):
+    """[REF L189 Lee (2022), §2.6, Tables 2-17 and 2-19] Storey 17 only."""
+    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE, RIGID_LINK_TAG_BASE
+    coords, panels, _, _, _, top, bottom = _case3_strip(data)
+    for node in top + bottom:
+        owners = [g["storey_number"] for g in data["diaphragms"] if node in g["slave_node_tags"]]
+        if owners != ([17] if node in top else []) or str(node) in data.get("supports", {}):
+            raise ValueError("W42 diaphragm or support membership changed")
+    prop = panels[0]["properties"]
+    if panels[1]["properties"] != prop:
+        raise ValueError("W42 panel properties differ")
+    start = ELEMENT_TAG_BASE + 1
+    springs, factor = _case3_beam(ops, coords, top, bottom, prop, max(ops.getNodeTags()) + 1,
+                                 start, building=True)
+    labels = {}
+    for tag in [start, start + 1, *springs, *range(RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_BASE + 6)]:
+        kind = ("LINTEL_SHEAR_HINGE" if tag in springs else
+                "LINTEL_RIGID_LINK" if tag >= RIGID_LINK_TAG_BASE else "LINTEL_BEAM")
+        labels[tag] = dict(source_object="831", category=kind, nodes=list(ops.eleNodes(tag)),
+                           property="Pinching4" if tag in springs else "elasticBeamColumn",
+                           flexural_factor=factor if kind == "LINTEL_BEAM" else None,
+                           status="W42_STOREY_17_LEE_RESEARCH_ONLY")
+    return labels
+
+
+def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element, *, building=False):
     """Two Lee shear springs in series, with a retained central slab load node."""
     from components.sections.definitions import rectangular_torsion_J
     from components.sections.verified_source_values import value
@@ -402,24 +479,39 @@ def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element)
     for node, original in ((left, top[0]), (right, top[2]), (center, top[1]),
                            (mid_left, top[1]), (mid_right, top[1])):
         ops.node(node, *coords[original][:2], level)
-    for retained, constrained in ((left, top[0]), (left, bottom[0]), (right, top[2]),
-                                  (right, bottom[2]), (center, top[1])):
-        ops.rigidLink("beam", retained, constrained)
+    transf, material = 1, 4
+    if building:
+        # [REF OpenSees Transformation handler] Floor nodes are diaphragm slaves.
+        # Use massless offsets, including the lower midpoint with its original mass/load.
+        from components.model.lintel_beam_hinge import (
+            TRANSF_TAG_BASE, MATERIAL_TAG_BASE, RIGID_LINK_TAG_BASE, RIGID_AREA_M2, RIGID_INERTIA_M4)
+        transf, material = TRANSF_TAG_BASE, MATERIAL_TAG_BASE
+        ops.geomTransf("Linear", transf + 1, 1., 0., 0.)
+        elastic = properties["E"]
+        shear = elastic / (2 * (1 + properties["nu"]))
+        for i, axis in enumerate((left, center, right)):
+            for j, pair in enumerate(((bottom[i], axis), (axis, top[i]))):
+                ops.element("elasticBeamColumn", RIGID_LINK_TAG_BASE + 2*i + j, *pair,
+                            RIGID_AREA_M2, elastic, shear, *([RIGID_INERTIA_M4]*3), transf + 1)
+    else:
+        for retained, constrained in ((left, top[0]), (left, bottom[0]), (right, top[2]),
+                                      (right, bottom[2]), (center, top[1])):
+            ops.rigidLink("beam", retained, constrained)
     for node in (mid_left, mid_right):
         ops.equalDOF(center, node, 1, 2, 4, 5, 6)
     depth = coords[top[1]][2] - coords[bottom[1]][2]
     span = coords[top[2]][0] - coords[top[0]][0]
     thick, elastic, nu = (properties[key] for key in ("thickness", "E", "nu"))
     bending = value("lee2022.flexure_coefficient", "1") * span / depth
-    ops.geomTransf("Linear", 1, 0.0, 1.0, 0.0)  # local z is global Y, the in-plane bending axis
-    ops.uniaxialMaterial("Pinching4", 4, *lee_pinching4_arguments(half_span_slip=True))
+    ops.geomTransf("Linear", transf, 0.0, 1.0, 0.0)  # local z is global Y
+    ops.uniaxialMaterial("Pinching4", material, *lee_pinching4_arguments(half_span_slip=True))
     tags = tuple(range(first_element, first_element + 4))
     for tag, i, j in ((tags[0], left, mid_left), (tags[1], mid_right, right)):
         ops.element("elasticBeamColumn", tag, i, j, thick * depth, elastic, elastic / (2 * (1 + nu)),
                     rectangular_torsion_J(thick, depth), depth * thick**3 / 12,
-                    bending * thick * depth**3 / 12, 1)
+                    bending * thick * depth**3 / 12, transf)
     for tag, i, j in ((tags[2], mid_left, center), (tags[3], center, mid_right)):
-        ops.element("zeroLength", tag, i, j, "-mat", 4, "-dir", 3)
+        ops.element("zeroLength", tag, i, j, "-mat", material, "-dir", 3)
     return tags[2:], bending
 
 

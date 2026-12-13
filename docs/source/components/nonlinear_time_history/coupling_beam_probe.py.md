@@ -45,3 +45,32 @@ OpenSeesPy 3.8.0, UmfPack, ten equal load increments, NormDispIncr at both 1e-6 
 | Separate nonlinear shear beam | 22.429 | 42.064 | 2.048 | 0.000444 |
 
 The results match between tolerances for each model. The separate beam carries a smaller share into the piers and shifts transfer toward the wall ends. Global equilibrium and local vertical interface recovery were both checked. This isolates the floor-to-lintel path. Loads outside the selected slab strip, including lintel self-weight, are outside the local test scope. The JSON records source hashes, boundary node tags, individual cut reactions, interface forces and displacements. Independent native ETABS equivalence, project cyclic calibration, and building-level integration are open.
+
+## Building trial, 13 December 2026
+
+[Run settings](building_exploratory.py.md#kobe-xy-w42-trial) · [Substep tolerance](runner_and_gui.py.md#w42-sensitivity-control-in-the-shared-stepper)
+
+Only the Storey 17 W42 bay changes. The full building uses two elastic bending segments and the paired Pinching4 springs described above. Six massless elastic offsets connect top and bottom nodes, including the lower midpoint with original mass. The offsets use the existing candidate's numerical area of 10 m² and inertias of 10 m⁴. Finite stiffness avoids chaining [Transformation constraints](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/constraint/TransformationMethod.html) through diaphragm slaves. This differs from the strip's exact rigid links. The strip reactions above apply to that static test only.
+
+The runtime map replaces AREA:831 panels 110469 and 110470 with beams 9000001–2, springs 9000003–4 and offsets 9500000–5. All 7,000 shell floor elements, the other 3,398 wall panels and the 32 physical support tags remain. Stiffness-proportional Rayleigh damping excludes the springs and offsets. The original lower midpoint receives mass-proportional damping. Review spring slip in metres and J-end vertical shear in kN. The largest absolute shear in the corrected runs was about 89.2 kN, below the first transferred point of 539 kN. The run did not exercise the post-yield envelope.
+
+### Kobe XY, ULS, UmfPack
+
+OpenSeesPy 3.8.0. Fresh runs with the same source model and bidirectional record hashes, 2.5% inherent damping, scale 1 and a 5 ms integration step. Refined windows start at 2.50 s. All values below are Storey 24 absolute X acceleration in m/s². Each run targets only the first 2.605 s of the 40.94 s input. The panel control is an archived result. LS means NewtonLineSearch first from the time shown. The other rows try Newton first.
+
+| Bay | Window step | Base tolerance | LS first from | Rejected attempts | 2.590 s | 2.605 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Original panels | 5 ms | 1e-6 | — | 19 | −2.21447 | +5.11236 |
+| W42 | 5 ms | 1e-6 | — | 7 | +0.29175 | +11.04114 |
+| W42 | 5 ms | 1e-5 | — | 0 | −0.41371 | −0.07623 |
+| W42 | 5 ms | 1e-6 | 2.565 s | 0 | −0.41447 | −0.07544 |
+| W42 | 2.5 ms | 1e-6 | — | 0 | −0.40000 | −0.10253 |
+| W42 | 2.5 ms | 1e-5 | — | 0 | −0.39986 | −0.10246 |
+| W42 | 1.25 ms | 1e-6 | — | 13 | −0.39582 | failed at 2.592734375 s |
+| W42 | 1.25 ms | 1e-6 | 2.590 s | 0 | −0.39582 | −0.10882 |
+
+The original W42 oscillation started on the recovered 2.570 s step, before the first bisection. The quarter-step control developed the same symptom on the recovered 2.59125 s step. Each LS replay matched all horizontal accelerations exactly through the corresponding pre-failure time. Changing the first algorithm preserved the tested tolerance and avoided both failed attempts. This isolates a sensitivity to the solver path. The internal cause of the response after rejection remains unresolved.
+
+The two 2.5 ms trials used active tolerances of 2.5e-7 and 2.5e-6 in the refined window. Their largest difference across all storeys and horizontal axes was 0.002713 m/s². The tighter 2.5 ms and LS 1.25 ms trials shared 543 times (including zero). Maximum differences were 0.025411 m/s², 0.003335 mm translation, 2.97e-7 drift ratio and 18.30 kN shear (rounded up). The 1.25 ms LS trial used 6.25e-8 in the window. Independent velocity, displacement and absolute-acceleration identities checked every accepted step. No smoothing or interpolation was used.
+
+Keep 1e-6 as the comparison basis. The 1e-5 result is a sensitivity check. A stable short window cannot establish accuracy later in the record, YX response, equivalence to ETABS, cyclic calibration or transfer of a verified P-Delta initial state.

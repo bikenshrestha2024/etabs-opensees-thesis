@@ -715,3 +715,4 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,GPT-6,Document ETABS P-Delta factors and validate signed dependent cases and explicit combination labels,engineering/agent_edits/20261213_signed_pdelta_factors.json
 2026-12-13,Codex,GPT-6,Taylor device screening and RC wall review,engineering/agent_edits/20261213_taylor_fvd_design.md
 2026-12-13,Codex,GPT-6,Connect Taylor Excel to OpenSees and NLTHA and review NBC 105:2025 Annex A walls and coupling beams,engineering/agent_edits/20261213_taylor_nltha_and_nbc.json
+2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json

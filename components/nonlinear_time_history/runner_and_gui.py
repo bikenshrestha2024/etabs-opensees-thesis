@@ -239,9 +239,24 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md]
         # SmartAnalyze-style algorithm sweep before subdivision, with this runner's committed-time checks.
         algorithms = ('Newton', 'KrylovNewton', 'NewtonLineSearch', 'Broyden')
+    if diagnostics.get('w42_primary_line_search') and depth == 0:
+        # [REF OpenSees NewtonLineSearch] Replay the same state with a line
+        # search before trying Newton. No tolerances or time limits change.
+        algorithms = ('NewtonLineSearch',) + tuple(a for a in algorithms if a != 'NewtonLineSearch')
     test_name = diagnostics.get('convergence_test', 'NormDispIncr')
     norm_label = 'disp_norm' if test_name == 'NormDispIncr' else 'energy_increment'
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
+    # [REF OpenSees Newmark displacement form, beta=1/4]
+    # https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html
+    # dA = dU/(beta*h*h). Keep the same correction scale on every cutback.
+    # This bounds the last correction, not truncation error or equilibrium.
+    reference=diagnostics.get('newmark_reference_dt_s')
+    if reference is not None:
+        if (test_name!='NormDispIncr' or diagnostics.get('final_relaxed_tolerance') is not None
+                or type(reference) not in (float,int) or not math.isfinite(reference) or reference<=0):
+            raise ValueError('Newmark correction control requires a positive reference step and displacement test without relaxation')
+        base_tol *= min(1.,dt/reference)**2
+        diagnostics['minimum_test_tolerance']=min(base_tol,diagnostics.get('minimum_test_tolerance',base_tol))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
     # Count accepted steps above the strict tolerance, including ordinary intervals.
@@ -281,6 +296,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     verify_committed_transient_increment)
                 accepted_clock=verify_committed_transient_increment(
                     attempt_start,ops.getTime(),dt)
+                diagnostics['accepted_test_tolerance']=tolerance
                 # A response recorder may discover NaN/Inf even when OpenSees
                 # reports success. Never increment accepted-step counters,
                 # clear failed evidence or log minimum accepted dt beforehand.

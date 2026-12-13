@@ -170,3 +170,9 @@ The [lintel plan](lintel_beam_hinge.py.md) owns the object register shared by bo
 ## Taylor scenarios and model review
 
 Portable exports include the hash-matched empty Taylor template. Nonlinear builds recheck staged scenarios and report device K, Cd and alpha by tag. A conditional Annex A review uses the loaded map and research material basis. Hinge checks use a separate demand record. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## Storey 17 W42 research substitution
+
+Only the exploratory full-wall profile accepts `diagnostic_w42=true`. Leave both global lintel options and the wall boundary transfer off. The builder checks the source geometry, adjacent piers and slab edges, original supports and diaphragm membership. It skips the two AREA:831 E-SFI panels while reserving their tags. Other source elements retain their tags. The runtime element map and `W42_Elements.json` describe the replacement. The source inventory remains unchanged for traceability.
+
+[Beam transfer assumptions and validation](../nonlinear_time_history/coupling_beam_probe.py.md)

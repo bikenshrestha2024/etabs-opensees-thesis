@@ -105,3 +105,41 @@ In an isolated OpenSeesPy 3.8.0 bilinear oscillator, all profiles completed the 
 ## Taylor scenarios and model review
 
 Recheck staged devices before building and check the live solver links after gravity. Save the conditional wall and header audit and per-orientation damper demand comparisons independently of the full-record verdict. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## Kobe XY W42 trial
+
+In a fresh copy of the exploratory full-wall replay configuration, select the same paired records, source model, gravity, support case and material assignment. Use a separate empty output directory per run. Merge the following keys for the half-step trial. Run `python tools/run_nltha_headless.py run Replay_Config.json` from the repository root.
+
+```json
+{
+  "diagnostic_w42": true,
+  "orientations": ["XY"],
+  "diagnostic_excitation": "XY",
+  "nonlinear_walls": true,
+  "component_history": "off",
+  "gravity_system": "UmfPack",
+  "transient_system": "UmfPack",
+  "dt_s": 0.005,
+  "duration_s": 2.605,
+  "transient_max_iterations": 40,
+  "max_subdivision_depth": 5,
+  "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+  "convergence_tolerance": 1e-6,
+  "final_relaxed_tolerance": null,
+  "diagnostic_refine_from_s": 2.50,
+  "diagnostic_refine_divisions": 2
+}
+```
+
+- Remove both refinement keys to replay the coarse control. Use 4 divisions for the quarter-step sensitivity. These options require a bounded research run.
+- For the looser comparison only, add `"diagnostic_norm_disp_incr_tolerance": 1e-5`. With refinement, this sets the **base** tolerance. [The stepper](runner_and_gui.py.md) tightens it on each reduced step, including cutbacks. Read the actual step and test from the history.
+- Review `W42_Elements.json`, `NLTHA_Resolved_Integration_Step.json`, `Building_Nonlinear_history.csv`, `W42_Kinematics.json` and the case summary. Storey acceleration is relative under [UniformExcitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html). The absolute recorder adds simultaneous applied ground acceleration. Cross-check both horizontal axes at each accepted time against the velocity and displacement identities. Mixed solver RHS norms are diagnostics only.
+- Compare common physical times. Include extrema from unmatched substeps separately. A retry calls for an independent replay from gravity with a smaller step before the first failed interval. Kinematic consistency alone cannot qualify a response.
+
+[W42 case assumptions and observations](coupling_beam_probe.py.md)
+
+### Replaying the first rejected interval
+
+Set `diagnostic_line_search_from_s` only with W42 and `LINE_SEARCH_ON_SUBDIVISION`. At the first nominal step starting at or after this time, the runner tries [NewtonLineSearch](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) first. Retries keep the same test. The stepper does not split the mesh of time points at this switch. The case diagnostics record the actual start in `w42_line_search_started_s`.
+
+For the fixed 5 ms Kobe control, remove both refinement keys and set this switch to 2.565 s. For the 1.25 ms control, retain 4 divisions from 2.50 s and switch at 2.590 s. These switch times come from the first rejected intervals in the original W42 tests. They are case-specific diagnostic settings. Run each replay in a fresh domain from gravity, with the full input prefix, never from a failed native state.

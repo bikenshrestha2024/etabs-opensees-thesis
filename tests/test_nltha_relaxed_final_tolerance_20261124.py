@@ -38,6 +38,41 @@ class ToleranceSolver:
 
 
 class RelaxedFinalTolerance(unittest.TestCase):
+    def test_w42_line_search_first_avoids_failed_newton_retry_at_same_tolerance(self):
+        class Solver(ToleranceSolver):
+            def algorithm(self,name):
+                self.selected=name
+            def analyze(self,n,dt):
+                if self.selected!='NewtonLineSearch':
+                    return -3
+                return super().analyze(n,dt)
+        solver=Solver(1e-9)
+        diag=dict(convergence_tolerance=1e-6, newmark_reference_dt_s=.005,
+                  w42_primary_line_search=True,recovery_strategy='LINE_SEARCH_ON_SUBDIVISION')
+        _advance_nonlinear_interval(solver,.00125,diagnostics=diag)
+        self.assertEqual(diag['attempts'],1)
+        self.assertEqual(solver.tolerances,[6.25e-8])
+        self.assertEqual(diag['first_accepted_step']['algorithm'],'NewtonLineSearch')
+
+    def test_refinement_window_preserves_pre_window_step_and_ends_exactly(self):
+        from components.nonlinear_time_history.building_exploratory import _window_step
+        self.assertAlmostEqual(_window_step(2.49, 2.605, .005, 2.5), .005)
+        self.assertAlmostEqual(_window_step(2.499, 2.605, .005, 2.5), .001)
+        self.assertAlmostEqual(_window_step(2.5-1e-13, 2.605, .005, 2.5), .0025)
+        self.assertAlmostEqual(_window_step(2.604, 2.605, .005, 2.5), .001)
+        self.assertAlmostEqual(_window_step(2.59, 2.605, .005, None), .005)
+        self.assertAlmostEqual(_window_step(2.59, 2.605, .005, 2.50, 4), .00125)
+        with self.assertRaises(ValueError):
+            _window_step(2.59, 2.605, .005, 2.50, 0)
+
+    def test_newmark_correction_limit_tracks_actual_substep_squared(self):
+        solver=ToleranceSolver(1e-9)
+        diag=dict(convergence_tolerance=1e-6, newmark_reference_dt_s=.005)
+        _advance_nonlinear_interval(solver,.00125,diagnostics=diag)
+        self.assertAlmostEqual(solver.tol,1e-6/16)
+        self.assertEqual(diag['first_accepted_step']['convergence_tolerance'],solver.tol)
+        self.assertFalse(diag['first_accepted_step']['relaxed_tolerance'])
+
     def test_smart_recovery_keeps_norm_and_records_both_committed_substeps(self):
         class Solver(ToleranceSolver):
             calls = []

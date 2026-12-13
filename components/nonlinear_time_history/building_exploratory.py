@@ -52,6 +52,33 @@ def exploratory_convergence_test(config):
 _RUN_CONTEXT={}
 
 
+def _deformed_geometry(ops, data, w42_labels):
+    nodes = dict(data['nodes'])
+    edges = [e['nodes'] for e in data['frames'] + data['shells']
+             if not (w42_labels and e['category']=='SHEAR WALL' and e['object']=='831')]
+    for entry in w42_labels.values():
+        edges.append(entry['nodes'])
+        for tag in entry['nodes']:
+            if str(tag) not in nodes:
+                nodes[str(tag)] = list(ops.nodeCoord(tag))
+    return nodes, edges
+
+
+def _window_step(now, end, nominal, refine_from, divisions=2):
+    """Land on the refinement boundary before a half- or quarter-step sensitivity trial."""
+    if refine_from is None:
+        return min(nominal, end-now)
+    _validate_window_divisions(divisions)
+    if now < refine_from-1e-10:
+        return min(nominal, refine_from-now, end-now)
+    return min(nominal/divisions, end-now)
+
+
+def _validate_window_divisions(divisions):
+    if type(divisions) is not int or divisions not in (2, 4):
+        raise ValueError('Window refinement requires 2 or 4 divisions')
+
+
 def _safe_print(*args, **kwargs):
     """Print without letting a closed/invalid stdout (Windows OSError 22) raise.
 
@@ -534,6 +561,26 @@ def _run(config):
             raise ValueError('Wall boundary map changed before execution')
         config=dict(config,expected_boundary_sha256=digest)
     thesis_intent=config.get('analysis_intent')=='THESIS_NLTHA'
+    w42=config.get('diagnostic_w42',False)
+    if type(w42) is not bool or (w42 and (thesis_intent or wall_probe or not full_wall or
+            type(config.get('duration_s')) not in (int,float) or not 0 < config['duration_s'] < float('inf') or
+            convergence_test!='NormDispIncr' or final_relaxed_tol is not None or
+            config.get('wall_boundary_manifest') or config.get('component_history','off')!='off')):
+        raise ValueError('diagnostic_w42 requires a bounded exploratory full-wall trial without other wall changes or component mapping')
+    refine_from=config.get('diagnostic_refine_from_s')
+    line_search_from=config.get('diagnostic_line_search_from_s')
+    if line_search_from is not None and (
+            not w42 or type(line_search_from) not in (int,float)
+            or not 0 <= line_search_from < config['duration_s']
+            or recovery_strategy != 'LINE_SEARCH_ON_SUBDIVISION'):
+        raise ValueError('Primary line search requires a W42 trial, a start within the run and LINE_SEARCH_ON_SUBDIVISION')
+    divisions=config.get('diagnostic_refine_divisions',2)
+    if refine_from is None and 'diagnostic_refine_divisions' in config:
+        raise ValueError('Provide diagnostic_refine_from_s for window refinement')
+    if refine_from is not None:
+        if (not w42 or type(refine_from) not in (int,float) or not 0 <= refine_from < config['duration_s']):
+            raise ValueError('Refinement requires a W42 trial and a start within the run')
+        _validate_window_divisions(divisions)
     # Explicit thesis-level job intent must not silently use elastic core walls,
     # nominal reference rebars, zero damping or a short diagnostic excitation.
     # These are necessary input gates only, NOT an approval of the FSAM model.
@@ -763,6 +810,8 @@ def _run(config):
     end = record_end if not config.get("duration_s") else min(float(config["duration_s"]), record_end)
     if wall_probe and end >= record_end:
         raise ValueError("A wall probe must end before the full input record.")
+    if w42 and end >= record_end - 1e-8:
+        raise ValueError('The W42 sensitivity trial must end before the full input record')
     if convergence_test == 'EnergyIncr' and end >= record_end - 1e-8:
         raise ValueError('EnergyIncr diagnostic must end before the full input record')
     if end<=0:raise ValueError('Duration must be positive')
@@ -822,6 +871,8 @@ def _run(config):
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
         runtime_element_map = case / ELEMENT_MAP_FILE
         boundary_options={}
+        if w42:
+            boundary_options['diagnostic_w42']=True
         if config.get('wall_boundary_manifest'):
             if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
                 raise ValueError('Boundary specimen transfer is restricted to full-wall research runs')
@@ -836,7 +887,16 @@ def _run(config):
         from components.inputs.output_contract import atomic_json
         atomic_json(case/'NBC105_Annex_A_Walls.json', {
             'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
+            'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
             'coupling_beams':assembled_report.get('lintel_nbc105_5_5'), 'code_accepted':False})
+        hinges=[]
+        labels={}
+        if w42:
+            labels=assembled_report['diagnostic_w42_elements']
+            hinges=[tag for tag,entry in labels.items() if entry['category']=='LINTEL_SHEAR_HINGE']
+            if len(hinges)!=2:
+                raise ValueError('Missing paired W42 hinges')
+            atomic_json(case/'W42_Elements.json',labels)
         import openseespy.opensees as ops
         if focus_tags:
             write_focus('GRAVITY_FROZEN')
@@ -921,6 +981,9 @@ def _run(config):
             float(config.get('dt_s',.005)),records[0][1],initial_modes,
             refine=config.get('refine_research_dt',False))
         dt=step_audit['applied_dt_s']
+        if refine_from is not None:
+            step_audit.update(refine_from_s=refine_from,refined_window_dt_s=dt/divisions,
+                              displacement_tolerance_scaling='min(1, accepted_or_trial_dt / applied_dt_s)^2')
         bound=step_audit['modal_bound_s']
         (case/'NLTHA_Resolved_Integration_Step.json').write_text(
             json.dumps(step_audit,indent=2,allow_nan=False),encoding='utf-8')
@@ -1026,9 +1089,13 @@ def _run(config):
             'convergence_max_iterations':convergence_iters,
             'final_relaxed_tolerance':final_relaxed_tol,
         };rows=[];last=time.perf_counter();case_start=last
+        if refine_from is not None:
+            diag['newmark_reference_dt_s']=dt
         stories=[dict(node=g['master_tag'],story_name='Storey_'+str(g['storey_number']),height=g['master_xyz'][2]-(groups[i-1]['master_xyz'][2] if i else data['base_z_m'])) for i,g in enumerate(groups)]
         wall_tags=[100001+len(data['frames'])+i for i,e in enumerate(data['shells']) if e['category']=='SHEAR WALL']
         tracked_wall=int(config.get('tracked_wall_tag',wall_tags[0])) if wall_tags else None
+        if w42 and tracked_wall not in ops.getEleTags():
+            raise ValueError('Selected wall panel was replaced by W42 hinges')
         tracked=int(config.get('tracked_frame_tag',100001))
         if not 100001<=tracked<100001+len(data['frames']):raise ValueError('Tracked frame solver tag is outside the assembled frame range')
         requested_tags=config.get('tracked_element_tags',[])
@@ -1105,6 +1172,18 @@ def _run(config):
             if focus_tags and len(rows)==1:
                 require_accepted_focused_step(write_focus('FIRST_ACCEPTED_STEP'))
             row={'time_s':ops.getTime()};previous=[0.]*6
+            if w42:
+                for tag in hinges:
+                    row[f'W42_{tag}_slip_m']=float(ops.eleResponse(tag,'deformation')[0])
+                    row[f'W42_{tag}_shear_kN']=float(ops.eleResponse(tag,'force')[8])
+                row['step_dt_s']=row['time_s']-rows[-1]['time_s'] if rows else 0.
+                row['step_failed_attempts_total']=diag.get('failed_attempts',0)
+                row['step_iterations']=ops.testIter() if rows else 0
+                row['step_test_norm']=ops.testNorm()[row['step_iterations']-1] if rows else 0.
+                row['step_tolerance']=diag.get('accepted_test_tolerance',active_tol)
+                # Raw solver RHS mixes translational and rotational equations.
+                # Do not interpret it as an independent force balance in kN.
+                row['step_rhs_norm_mixed_units']=math.hypot(*ops.printB('-ret')) if rows else 0.
             ground_xy=applied_ground_acceleration(
                 records,time_s=row['time_s'],orientation=orientation,
                 excitation=excitation,additional_spectral_scale=scale)
@@ -1113,6 +1192,9 @@ def _run(config):
             for story,g in zip(stories,groups):
                 u=[a-b for a,b in zip(ops.nodeDisp(g['master_tag']),baseline[g['master_tag']])];name=story['story_name']
                 acceleration=list(ops.nodeAccel(g['master_tag']))
+                if w42:
+                    velocity=ops.nodeVel(g['master_tag'])
+                    row[name+'_UX_velocity_m_s'],row[name+'_UY_velocity_m_s']=velocity[:2]
                 for j,axis in enumerate(('X','Y','Z')):row[name+'_U'+axis+'_m']=u[j]
                 row[name+'_UX_relative_accel_m_s2']=acceleration[0]
                 row[name+'_UY_relative_accel_m_s2']=acceleration[1]
@@ -1182,7 +1264,14 @@ def _run(config):
                     tick = time.perf_counter()
                     overhead_before = timing['capture_s'] + timing['csv_s']
                     try:
-                        _advance_nonlinear_interval(ops,min(dt,end-ops.getTime()),max_depth=max_subdivision_depth,on_accept=accept,diagnostics=diag)
+                        interval=_window_step(ops.getTime(),end,dt,refine_from,divisions)
+                        if line_search_from is not None:
+                            # Use the first nominal interval at or after the requested
+                            # time, preserving every grid point of the paired control.
+                            diag['w42_primary_line_search']=ops.getTime() >= line_search_from-1e-10
+                            if diag['w42_primary_line_search']:
+                                diag.setdefault('w42_line_search_started_s',ops.getTime())
+                        _advance_nonlinear_interval(ops,interval,max_depth=max_subdivision_depth,on_accept=accept,diagnostics=diag)
                     finally:
                         overhead = timing['capture_s'] + timing['csv_s'] - overhead_before
                         timing['solver_and_recovery_s']+=max(0.,time.perf_counter()-tick-overhead)
@@ -1296,6 +1385,19 @@ def _run(config):
             'selected frame/brace/device tag axial force and gravity-relative projected axial extension',
             'local force vector retained as JSON in native OpenSees local-end ordering']))
         response_artifacts={}
+        if w42:
+            from components.nonlinear_time_history.coupling_beam_probe import _check_newmark
+            audit=_check_newmark(rows,[s['story_name']+'_U'+axis for s in stories for axis in 'XY'])
+            recorder_files[0][1].extend(['all-story absolute UX/UY acceleration and relative velocity',
+                                         'W42 spring slips (m) and shear (kN)',
+                                         'step duration, cumulative failures, iterations, test norm, tolerance and solver RHS norm'])
+            _safe_print('[W42 ACCELERATION REVIEW]', audit['review'],
+                        'first accepted time after retry (s)',audit['first_accepted_after_retry_s'])
+            (case/'W42_Kinematics.json').write_text(json.dumps(audit,indent=2,allow_nan=False),encoding='utf-8')
+            recorder_files.extend([('W42_Elements.json',['AREA:831 beam, Pinching4 and offset tags']),
+                                   ('W42_Kinematics.json',['Newmark and ground acceleration consistency'])])
+            response_artifacts.update({name:hashlib.sha256((case/name).read_bytes()).hexdigest()
+                                       for name in ('W42_Elements.json','W42_Kinematics.json')})
         if component_mode!='off':
             from components.shared.file_hashing import sha256_file
             storey_path=component_response.write_storey_envelopes(case,stories,rows)
@@ -1336,8 +1438,9 @@ def _run(config):
                 for check in checks:check['model_scope']=profile
                 with file.open('w',encoding='utf-8-sig',newline='') as stream:
                     writer=csv.DictWriter(stream,fieldnames=list(checks[0]));writer.writeheader();writer.writerows(checks)
-        deformation={str(n):list(ops.nodeDisp(int(n))) for n in data['nodes']}
-        (case/('Deformation_EXPLORATORY_'+orientation+'_V132.json')).write_text(json.dumps(dict(nodes=data['nodes'],elements=[e['nodes'] for e in data['frames']+data['shells']],displacements=deformation,dof_availability=[True]*6,note='EXPLORATORY assumed literature materials; total final response at t='+str(ops.getTime())+' s. Not design acceptance.')),encoding='utf-8')
+        nodes,edges=_deformed_geometry(ops,data,labels)
+        deformation={str(n):list(ops.nodeDisp(int(n))) for n in nodes}
+        (case/('Deformation_EXPLORATORY_'+orientation+'_V132.json')).write_text(json.dumps(dict(nodes=nodes,elements=edges,displacements=deformation,dof_availability=[True]*6,note='EXPLORATORY assumed literature materials; total final response at t='+str(ops.getTime())+' s. Not design acceptance.')),encoding='utf-8')
         roof=stories[-1]['story_name']
         # Stage 05: accept only finite, chronological histories through the
         # requested physical time; no automatic promotion to design approval.
@@ -1352,7 +1455,7 @@ def _run(config):
             limit_state=config.get('limit_state','ULS'),
             record_sha256=record_pair_sha256,
             model_sha256=assumptions['source_model_sha256'],
-            wall_model='E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
+            wall_model='E_SFI_MVLEM_3D_W42_831_PINCHING4' if w42 else 'E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
             frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
                          else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
                          else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
@@ -1392,6 +1495,8 @@ def _run(config):
             diagnostics=diag,scope=assumptions['scope'])
         from OpenSees_Building_Response_V144 import plot_response
         plot_response(history,case,tracked)
+        if w42:
+            result['w42_acceleration_review']=audit
         result = _publish_trial_case_recorders(case, result, recorder_files, ops, len(data['frames']))
         summary.append(result)
         _safe_print('[EXPLORATORY COMPLETE]', json.dumps(result), flush=True)

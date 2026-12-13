@@ -36,6 +36,40 @@ class T(unittest.TestCase):
 
 
 class Case3TransferTest(unittest.TestCase):
+    def test_newmark_check_uses_variable_steps_and_raw_ground_acceleration(self):
+        rows = []
+        for t in [0., .005, .00625, .006875]:
+            rows.append(dict(time_s=t, Storey_1_UX_m=t*t, Storey_1_UX_velocity_m_s=2*t,
+                             Storey_1_UX_relative_accel_m_s2=2., ground_AccelX_m_s2=t,
+                             Storey_1_UX_absolute_accel_m_s2=2.+t))
+        result = P._check_newmark(rows, ["Storey_1_UX"])
+        self.assertLess(result["max_acceleration_mismatch_m_s2"], 1e-10)
+        self.assertFalse(result["accuracy_verified"])
+        rows[2]["step_failed_attempts_total"] = 1
+        audit = P._check_newmark(rows, ["Storey_1_UX"])
+        self.assertEqual(audit["first_accepted_after_retry_s"], .00625)
+        self.assertIn("REPLAY", audit["review"])
+        self.assertFalse(audit["accuracy_verified"])
+        rows[-1]["Storey_1_UX_absolute_accel_m_s2"] += 1
+        with self.assertRaisesRegex(ValueError, "absolute"):
+            P._check_newmark(rows, ["Storey_1_UX"])
+        rows[-1]["Storey_1_UX_relative_accel_m_s2"] += 1
+        with self.assertRaisesRegex(ValueError, "Newmark"):
+            P._check_newmark(rows, ["Storey_1_UX"])
+
+    def test_w42_deformation_uses_runtime_connectivity(self):
+        from components.nonlinear_time_history.building_exploratory import _deformed_geometry
+        from unittest.mock import Mock
+        ops = Mock()
+        ops.nodeCoord.return_value = [1., 2., 3.]
+        data = dict(nodes={"1": [0.,0.,0.]},frames=[],shells=[
+            dict(category="SHEAR WALL",object="831",nodes=[1,2,3,4]),
+            dict(category="FLOOR",object="831",nodes=[1,5,6,7])])
+        nodes, edges = _deformed_geometry(ops, data, {9000001:dict(nodes=[1,8])})
+        self.assertEqual(edges, [[1,5,6,7],[1,8]])
+        self.assertEqual(nodes["8"], [1.,2.,3.])
+        self.assertNotIn("8",data["nodes"])
+
     def test_midspan_shear_recombines_to_published_displacement(self):
         one_hinge = P.lee_pinching4_arguments()
         half_hinge = P.lee_pinching4_arguments(half_span_slip=True)
@@ -106,6 +140,21 @@ class Case3TransferTest(unittest.TestCase):
                   for o in ("876", "153")]
         data = dict(nodes=nodes, shells=shells, load_provenance=ledger)
         strip = P._case3_strip(data)
+        ops.wipe()
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        for tag, xyz in nodes.items():
+            ops.node(int(tag), *xyz)
+        ops.node(1000, 15., 11., 64.6)
+        ops.rigidDiaphragm(3, 1000, *strip[5])
+        data["diaphragms"] = [dict(master_tag=1000, storey_number=17, slave_node_tags=strip[5])]
+        labels = P._building_w42(ops, data)
+        self.assertEqual(len(labels), 10)
+        self.assertEqual(len(ops.getEleTags()), 10)
+        self.assertEqual(len(ops.getConstrainedNodes()), 5)
+        self.assertEqual(set(strip[5] + strip[6]) & set(ops.getConstrainedNodes()), set(strip[5]))
+        self.assertTrue(set(strip[6]) <= {n for tag in labels for n in ops.eleNodes(tag)})
+        self.assertEqual(sum(ops.eleType(tag) == "ZeroLength" for tag in labels), 2)
+        ops.wipe()
         loads, totals = P._slab_strip_loads(strip[2], audit, data)
         self.assertEqual(totals, {"Live": 16.0, "Self Weight": 15.0})
         self.assertEqual(len(strip[5]), 3)

@@ -107,3 +107,9 @@ Use **Stage independent Storey 13 FVD sizing** to create a separate inactive cas
 ## Taylor scenarios and model review
 
 The shared Taylor dialog stages candidates from a clean model and selects only a reviewed model. The solver checks live links after gravity. Each case records an Annex A audit and Taylor force and travel review when applicable. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## W42 sensitivity control in the shared stepper
+
+The exploratory runner alone supplies `newmark_reference_dt_s`. For displacement-based [Newmark](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html) with β = 1/4, a translation correction Δu implies Δa = 4Δu/h². On a reduced trial step h, scale the base [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) tolerance by min(1, h/h₀)². Each recursive retry uses its actual step and the original reference h₀. This restricts the scale of the final correction only. The displacement test includes rotational DOFs and cannot establish equilibrium, accuracy of a peak or convergence under grid refinement. Keep the time-history production defaults unchanged.
+
+[Headless W42 controls](building_exploratory.py.md)

@@ -1489,7 +1489,7 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
-                        native_edge_gravity=False, element_map_output=None):
+                        native_edge_gravity=False, element_map_output=None, diagnostic_w42=False):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1770,6 +1770,17 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
     from components.model.lintel_beam_hinge import lintel_beam_hinge_basis,lintel_beam_hinge_plan,build_lintel_beam_hinges
     beam_hinge_basis=lintel_beam_hinge_basis()
+    # [REF L189 Lee (2022) §2.6, Fig. 2-19 and Tables 2-17 / 2-19]
+    # One bay only. Retain the original nodal load and mass vectors for this comparison.
+    w42_labels = {}
+    if diagnostic_w42:
+        if (diagnostic_w42 is not True or mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'
+                or beam_hinge_basis or lintel_factors or boundary_plan):
+            raise ValueError('W42 requires the unmodified nonlinear research wall profile')
+        from components.nonlinear_time_history.coupling_beam_probe import _building_w42
+        w42_labels = _building_w42(ops, data)
+        element_map['AREA:831'] = list(w42_labels)
+        element_labels.update(w42_labels)
     beam_hinge_plan={}
     if beam_hinge_basis:
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
@@ -1780,6 +1791,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']
+        # Preserve all other panel tags for comparisons and recorder selection.
+        if diagnostic_w42 and e['object']=='831' and e['category']=='SHEAR WALL':
+            continue
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
             nodes=e['nodes'], property=key)
@@ -1985,6 +1999,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
                 fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
                                 for d in device_catalog if d['kind']=='FVD'},
+                diagnostic_w42_elements=w42_labels,
                 elements=len(ops.getEleTags()),analysis_ready=False,
                 applied_vertical_load_kN=data['total_downward_load_kN'],
                 gravity_base_support_tags=[int(n) for n,flags in data['supports'].items() if flags[2]],
