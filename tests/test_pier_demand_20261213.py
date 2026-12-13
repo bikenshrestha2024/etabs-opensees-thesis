@@ -82,3 +82,50 @@ def test_archived_case_does_not_certify_stress():
     assert len(r['rows'])==75
     assert all(v['boundary_required'] is None for v in r['rows'])
     assert sum(v['axial_alone_exceeds'] for v in r['rows'])==3
+
+
+def test_signed_force_check_detects_repeated_axis_and_preserves_steps():
+    from components.validation.etabs_wall_combinations import check_combinations
+    rows = [["TABLE"], ["Story","Pier","Output Case","Case Type","Step Type","Step Number","Location",
+                        "P","V2","V3","T","M2","M3"], [""]*7+["kN"]*3+["kN-m"]*3]
+
+    def add(name, step, num, force, kind="LinStatic"):
+        rows.append(["Story1","P1",name,kind,step,num,"Bottom",force,0,0,0,0,0])
+
+    add("Dead",None,None,-100)
+    add("Live",None,None,-10)
+    for j in (1,2,3):
+        add("EQX","Step By Step",j,j*10)
+        add("EQY","Step By Step",j,j*20)
+    for label in ("6. DL + 0.3 LL - EQX","8. DL + 0.3 LL - EQY"):
+        add(label,"Max",None,-123,"Combination")
+        add(label,"Min",None,-163,"Combination")
+    result=check_combinations(rows)
+    assert result["mismatches"] == [6]
+    assert result["identical_pairs"] == [[6,8]]
+    assert result["comparisons"]["6"]["max_abs_delta"] == 30
+    assert result["comparisons"]["8"]["max_abs_delta"] == 0
+    rows[-4][7],rows[-3][7]=-113,-133
+    result=check_combinations(rows)
+    assert result["mismatches"] == [] and result["identical_pairs"] == []
+    rows.pop()
+    with pytest.raises(ValueError,match="Missing"):
+        check_combinations(rows)
+
+
+def test_negative_direction_is_checked_across_all_steps():
+    from components.validation.etabs_wall_combinations import check_combinations, require_consistent_combinations
+    rows = [["TABLE"], ["Story","Pier","Output Case","Case Type","Step Type","Step Number","Location",
+                        "P","V2","V3","T","M2","M3"], [""]*7+["kN"]*3+["kN-m"]*3]
+    for case,step,p in [("Dead",None,-100),("Live",None,-10),
+                        ("EQX- P Delta",1,-10),("EQX- P Delta",2,-20),("EQX- P Delta",3,-30)]:
+        rows.append(["Story1","P1",case,"LinStatic",None,step,"Bottom",p,0,0,0,0,0])
+    for bound,p in [("Max",-73),("Min",-93)]:
+        rows.append(["Story1","P1","10. DL + 0.3 LL + EQX- P Delta","Combination",
+                     bound,None,"Bottom",p,0,0,0,0,0])
+    assert check_combinations(rows)["negative_case_signs_to_review"] == [10]
+    with pytest.raises(ValueError,match="negative-direction"):
+        require_consistent_combinations(rows)
+    rows[-2][7],rows[-1][7]=-113,-133
+    assert check_combinations(rows)["negative_case_signs_to_review"] == []
+    require_consistent_combinations(rows)

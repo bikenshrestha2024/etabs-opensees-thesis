@@ -1,4 +1,6 @@
 {
+ "combination_review_required": true,
+ "combination_review_reason": "Combination 6 duplicates 8 in the supporting exports. Check the negative P-Delta cases and re-export before use. Retained for historical comparison only.",
  "trigger_tau_mpa": 0.996,
  "trigger_shear_kN": 896.4,
  "geometry": {

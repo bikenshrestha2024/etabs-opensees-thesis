@@ -1,7 +1,7 @@
 # lintel_shear_demand_from_etabs.py — Lintel shear envelope and diagonal trigger from ETABS spandrel forces
 
 **Python source:** [tools/lintel_shear_demand_from_etabs.py](../../../tools/lintel_shear_demand_from_etabs.py)
-**Current Git blob SHA:** 5782a1fb5d6fee0f442ce834693930b439b03463
+**Current Git blob SHA:** 1956cc161677ca9090764368cc0c8641511deed9
 **Review status:** Source content was inspected for these specific behaviors. Run on the user's Storey_13_Spandrel_Forces.xlsx; physical validation not executed.
 
 ## Extraction and use
@@ -17,3 +17,7 @@ The [NBC 105:2025 Annex A §5.5 check](../components/sections/lintel_diagonal_de
 ## Storey 13 result
 
 The [candidate table](../../../engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.csv) preserves the 100 saved combination demands and proposed bar counts. It uses 100 mm design confinement spacing for the schedule. All proposed areas meet the steel-only calculation under the assumed factors. The highest ratio is 0.985609 at Storey 18, S1, with 1,725.4 kN against 1,750.593 kN for six D28 bars per diagonal. This is a sizing check using the demand that generated the proposals. No installed resistance, fit, project confinement, anchorage or combined action is established. The historical case lacks source workbook and model hashes.
+
+## Storey 13 comparison restriction
+
+The original ETABS force tables reproduce the published envelopes, including a duplicated earthquake combination. The archived data are for historical comparison only. See the [signed case check](../components/validation/etabs_wall_combinations.py.md) before regeneration.

@@ -279,3 +279,12 @@ def test_spectrum_validation_and_stale_selection(tmp_path):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_flagged_etabs_reference_cannot_size_a_hinge(monkeypatch):
+    from components.model import input_identity as source
+    case = dict(outrigger_storeys=[13], cap_truss_storeys=[25], n_storeys=25)
+    monkeypatch.setattr(source, "input_identity", lambda _: case)
+    with pytest.raises(ValueError, match="combination"):
+        LB.lintel_beam_hinge_plan({}, "TBI")
+    assert LB.compare_etabs_envelope([], identity=case)["status"] == "ETABS_COMBINATION_REVIEW_REQUIRED"

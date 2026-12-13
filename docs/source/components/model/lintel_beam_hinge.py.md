@@ -1,7 +1,7 @@
 # lintel_beam_hinge.py — Optional beam-plus-shear-hinge lintel (default OFF)
 
 **Python source:** [components/model/lintel_beam_hinge.py](../../../../components/model/lintel_beam_hinge.py)
-**Current Git blob SHA:** abc824ac72447b9549a8e744b9bdaa492c867b83
+**Current Git blob SHA:** 0f50201b3451d37c0a03959bf5539b9ddca5b3f3
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
 ## What this file currently implements
@@ -30,3 +30,7 @@ Each nonlinear plan row and hinge label carries `nbc105_5_5`. The preview counts
 A model-hashed demand JSON can supply `nbc105_5_5_evidence` keyed by lintel object ID. Each entry requires a nonempty `source` and may include `tau_ve_mpa`, `factored_vu_kN` and `diagonals`. If supplied, `diagonals` contains exactly two objects. Each accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. Use the shortest wall anchorage per group. Evidence affects the review only. Missing information and violations are listed independently and `code_accepted` remains false.
 
 The output distinguishes the 100 mm design spacing from the transverse spacing entered for each group. With two supplied bar sets it reports their controlling shear resistance and, if factored demand is supplied, its demand-to-resistance ratio. A hinge sized from Vu and an area proposed from the same Vu cannot verify installed strength.
+
+## Storey 13 comparison restriction
+
+The original ETABS force tables reproduce the published envelopes, including a duplicated earthquake combination. The archived data are for historical comparison only. See the [signed case check](../validation/etabs_wall_combinations.py.md) before regeneration.

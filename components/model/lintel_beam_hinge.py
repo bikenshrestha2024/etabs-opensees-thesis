@@ -199,7 +199,9 @@ def compare_etabs_envelope(rows, *, identity=None, model_dir=None):
         reference_vu = values[row["object"]]
         row.update(etabs_vu_kN=reference_vu, delta_kN=row["vu_kN"] - reference_vu)
     return dict(matched=len(rows), range_kN=[min(values.values()), max(values.values())],
-                reference_sha256=sha256_file(path), status="DIFFERENT_LOAD_COMBINATIONS_NOT_ACCEPTANCE")
+                reference_sha256=sha256_file(path),
+                status=("ETABS_COMBINATION_REVIEW_REQUIRED" if demand.get("combination_review_required")
+                        else "DIFFERENT_LOAD_COMBINATIONS_NOT_ACCEPTANCE"))
 
 
 def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, depth):
@@ -280,6 +282,9 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
                 raise ValueError("Modal lintel demand storeys mismatch")
         if not modal:
             _require_etabs_case(demand, input_identity(data), model_dir)
+            if demand.get("combination_review_required"):
+                raise ValueError("ETABS combination review required before hinge sizing. "
+                                 + demand.get("combination_review_reason", "Verify and regenerate the demand."))
         evidence = demand.get("nbc105_5_5_evidence", {})
         if not isinstance(evidence, dict) or set(evidence) - by_id.keys():
             raise ValueError("Expected §5.5 evidence keyed by registered lintel object")

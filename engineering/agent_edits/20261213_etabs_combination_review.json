@@ -1,0 +1,43 @@
+{
+  "task": "Check ETABS pier and spandrel combination arithmetic and keep conflicting envelopes out of hinge sizing",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "utc": "2026-12-13T07:52:22+00:00",
+  "base_sha": "010296605d78bf23697e90dd8f734099b57888e0",
+  "head_sha": "See main commit containing this record",
+  "branch": "main",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "components/validation/README.md",
+    "components/validation/etabs_wall_combinations.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/validation/etabs_wall_combinations.py.md",
+    "docs/source/tools/lintel_shear_demand_from_etabs.py.md",
+    "docs/source/tools/pier_demand_from_etabs.py.md",
+    "engineering/agent_edits/20261213_etabs_combination_review.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json",
+    "engineering/model_candidates/pier_demand_etabs_storey13_case.json",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_lintel_demand_and_geometry_20261213.py",
+    "tests/test_pier_demand_20261213.py",
+    "tools/lintel_shear_demand_from_etabs.py",
+    "tools/pier_demand_from_etabs.py"
+  ],
+  "existing_code_search": [
+    "Reviewed open pull requests, project handoff, existing force-table readers, archived model candidates, ETABS comparison and hinge selection. Shared one validation module between the two readers. No source files or private force rows added."
+  ],
+  "tests": [
+    "Regression tests for repeated vectors, extrema after sign reversal, missing rows, both negative case conventions and blocking flagged ETABS sizing. Both original uploads rejected as expected. Checked original envelopes against archived rounding.",
+    "Selected pytest wall, pier, lintel, NBC, literature, support, direct runner, Taylor and documentation checks. 1105 passed, 4 skipped, 4187 deselected, 1 warning, 726 subtests passed in 129.65s (0:02:09)",
+    "Literature maps and verified values register up to date. Component source guides present."
+  ],
+  "scientific_gates": [
+    "Historical Storey 13 demands are comparison only. Confirm ETABS source model identity and load factors, rerun and re-export. Do not transfer between outrigger cases.",
+    "Project confinement spacing remains 100 mm. Confirm section properties, characteristic concrete strength, reinforcement, anchorage and combined resistance independently. Signed-step sensitivities are diagnostic only.",
+    "Unchanged stiffness, gravity, NBC seismic mass, 32 physical supports and 44 mesh points. No ETABS model edit, solver calibration, NLTHA run or engineering approval."
+  ]
+}

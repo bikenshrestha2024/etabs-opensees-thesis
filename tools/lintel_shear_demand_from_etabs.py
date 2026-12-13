@@ -28,6 +28,8 @@ def read_envelope(xlsx_path):
         rows = list(workbook["Spandrel Forces"].iter_rows(values_only=True))
     finally:
         workbook.close()
+    from components.validation.etabs_wall_combinations import require_consistent_combinations
+    require_consistent_combinations(rows)
     head = [str(c) for c in rows[1]]
     ix = {h: head.index(h) for h in ("Story", "Spandrel", "Output Case", "Case Type", "Location", "V2")}
     if str(rows[2][ix["V2"]]).strip().lower() != "kn":

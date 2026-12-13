@@ -1,4 +1,6 @@
 {
+ "combination_review_required": true,
+ "combination_review_reason": "Combination 6 duplicates 8 in the supporting exports. Check the negative P-Delta cases and re-export before use. Retained for historical comparison only.",
  "sections": {
   "P1": {
    "area_m2": 6.0,

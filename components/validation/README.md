@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 52 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 53 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -31,6 +31,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [etabs_lot_consistency.py](etabs_lot_consistency.py)
 - [etabs_native_quantity_tables.py](etabs_native_quantity_tables.py)
 - [etabs_split_beam_forces.py](etabs_split_beam_forces.py)
+- [etabs_wall_combinations.py](etabs_wall_combinations.py)
 - [expanded_workbench_tabs.py](expanded_workbench_tabs.py)
 - [floor_end_extraction.py](floor_end_extraction.py)
 - [grade_cards.py](grade_cards.py)

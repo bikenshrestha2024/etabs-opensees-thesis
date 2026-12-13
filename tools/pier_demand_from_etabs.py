@@ -83,6 +83,8 @@ def read_envelope(xlsx_path, *, concurrent_cases=()):
         rows = list(workbook["Pier Forces"].iter_rows(values_only=True))
     finally:
         workbook.close()
+    from components.validation.etabs_wall_combinations import require_consistent_combinations
+    require_consistent_combinations(rows)
     head = [str(c) for c in rows[1]]
     ix = {h: head.index(h) for h in ("Story", "Pier", "Output Case", "Case Type", "P", "V2", "V3", "M2", "M3")}
     keys = ("P", "V2", "V3", "M2", "M3")
