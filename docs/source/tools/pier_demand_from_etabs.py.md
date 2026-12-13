@@ -8,7 +8,7 @@
 Reads an ETABS "Pier Forces" table (combinations only), takes the largest compression and the largest |V2|, |V3|, |M2|, |M3| per pier and storey, rebuilds each pier's plan section from the connected wall shells of the lowest storey (lintel objects removed; thin segments of the wall thickness), and compares the gross-section extreme-fibre compression with the NBC 105:2025 Annex A 5.3 trigger 0.2 fck (11.16 MPa at fck 55.8).
 
 ## Explicit assumptions and known deficiencies
-- Pier labels P1-P3 are assigned in x order (P1 x 6-8 m, P2 x 10-14 m, P3 x 16-18 m) and the lowest-storey section is used for all storeys. The ETABS pier definitions and local axes are not in the table.
+- Pier labels P1-P3 (P1 x 6-8 m left of the opening, P2 x 10-14 m central wall between the openings, P3 x 16-18 m right) are USER-CONFIRMED (2026-12-13). The lowest-storey section is used for all storeys. The ETABS local axes are not in the table. Bar grade Fe500 is also user-confirmed.
 - Because the axes are unknown the stress is given as a lower and an upper bound over the two moment-to-axis assignments. The upper bound is not physical (it puts the larger moment on the weak axis); the lower bound puts M3 on the strong axis and is the better estimate.
 - Gross section, linear elastic, as Annex A 5.3 asks; corner overlap of the thin segments is ignored. Shear strength, shear-flexure and boundary reinforcement design are not checked. Not acceptance.
 

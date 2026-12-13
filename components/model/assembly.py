@@ -1758,7 +1758,15 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
     lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
+    from components.model.lintel_beam_hinge import lintel_beam_hinge_basis,lintel_beam_hinge_plan,build_lintel_beam_hinges
+    beam_hinge_basis=lintel_beam_hinge_basis() if mode=='nonlinear' else ''
+    beam_hinge_plan={}
+    if beam_hinge_basis:
+        if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
+        beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis)
+        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status='ETABS_VU_HINGE_CANDIDATE_NOT_ACCEPTANCE',spandrel_bay_map='ASSUMED_NOT_CONFIRMED')),flush=True)
     for shell_index,e in enumerate(data['shells']):
+        if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
@@ -1823,6 +1831,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
+    if beam_hinge_plan:
+        hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
+        for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
+        element_labels.update(hinge_labels)
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.

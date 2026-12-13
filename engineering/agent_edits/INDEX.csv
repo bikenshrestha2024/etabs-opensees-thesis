@@ -699,6 +699,7 @@ Date,Editor,Model,Title,Path
 2026-12-12,OpenAI Codex,GPT-6,Integrate every numbered thesis workflow launcher with the Studio workbench,engineering/agent_edits/20261212_studio_numbered_operations.json
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Coupling-beam shear hinge from literature, diagonal reinforcement (20261213)",engineering/agent_edits/20261213_coupling_beam_hinge.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Coupling-beam probe: shell lintel versus beam with rigid links (20261213),engineering/agent_edits/20261213_coupling_beam_probe.md
+2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Optional beam-plus-hinge lintel wired into the assembly, default off (20261213)",engineering/agent_edits/20261213_lintel_beam_hinge_option.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel diagonal-reinforcement rule (20261213),engineering/agent_edits/20261213_lintel_diagonal_design.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Lintel shear envelope from ETABS spandrel forces (20261213),engineering/agent_edits/20261213_lintel_shear_demand_etabs.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),NLTHA mechanism comparison (20261213),engineering/agent_edits/20261213_nltha_mechanism_comparison.md
