@@ -35,7 +35,10 @@ def _scenario(path):
 
 
 def studio_fvd_scenario(case):
-    """Use native assignments first, then the explicitly linked Studio review."""
+    """Use native assignments first, then the explicitly linked Studio review.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    """
     scenario = _scenario(case.root / OVERRIDES_FILE)
     if any(isinstance(item, dict) and item.get("target") == FVD_TARGET
            for item in scenario.get("assignments", {}).values()):
@@ -57,7 +60,10 @@ def _comparable_assembly(data):
 
 
 def link_fvd_review(case, source_case):
-    """Link verified device assignments as a Studio-only, inactive review."""
+    """Link verified device assignments as a Studio-only, inactive review.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    """
     from components.nonlinear_time_history.device_recording import active_device_catalog
 
     if (case.config_sha256 != source_case.config_sha256

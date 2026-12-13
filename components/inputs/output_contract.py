@@ -482,7 +482,10 @@ def _run_subfolders(stage_folder, run_layout):
 
 
 def assembled_builder_fingerprints(model_script, role):
-    """Bind a generated local builder to the assembly and config it reads."""
+    """Bind a generated local builder to the assembly and config it reads.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    """
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.shared.file_hashing import sha256_file
 
@@ -511,7 +514,10 @@ def assembled_builder_fingerprints(model_script, role):
 
 
 def record_gui_analysis_outputs(export, stage, case_id, state, *, model_sha256, status, files, snapshot=False):
-    """Register existing GUI outputs by digest without moving them or rerunning the solver."""
+    """Register existing GUI outputs by digest.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    """
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.shared.file_hashing import sha256_file
 

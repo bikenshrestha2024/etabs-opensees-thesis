@@ -27,7 +27,10 @@ STAGES = {
 
 
 def matching_saved_runs(case):
-    """Discover all six stages on the owning export using the assembly hash."""
+    """Discover all six stages on the owning export using the assembly hash.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
     owner = export_root_for(case.root)
     matches = []
     for stage in STAGES:
@@ -42,7 +45,10 @@ def matching_saved_runs(case):
 
 
 def results_page(case):
-    """Give each verified assembly in a case its own stable local URL."""
+    """Give each verified assembly in a case its own stable local URL.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
     return require_unlinked_export_path(
         case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" /
         case.model_sha256 / "Linked_Analysis_Results.html")
@@ -109,7 +115,10 @@ def _fvd_text(case):
 
 
 def publish_results_page(case, *, stale=False):
-    """Refresh the Studio companion from current local evidence, without copying solver data."""
+    """Refresh the Studio companion from current local evidence.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
     sections = []

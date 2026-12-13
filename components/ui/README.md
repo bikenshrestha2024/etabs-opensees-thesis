@@ -29,6 +29,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio_case.py](opensees_studio_case.py)
 - [opensees_studio_module.py](opensees_studio_module.py)
 - [opensees_studio_project.py](opensees_studio_project.py) — Installed Studio handoff with literature materials and source-bound FVDs.
+- [opensees_studio_runs.py](opensees_studio_runs.py) — Shared case and result links for both Studio editions.
 - [opensees_studio_fvd.py](opensees_studio_fvd.py)
 - [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
