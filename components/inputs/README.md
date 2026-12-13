@@ -1,6 +1,6 @@
 # Source files, project provenance and output contracts
 
-**Active owner:** `components/inputs/` · **Current Python modules:** 20 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/inputs/` · **Current Python modules:** 21 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -34,5 +34,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [review_zip_paths.py](review_zip_paths.py)
 - [project_workbooks.py](project_workbooks.py)
 - [records.py](records.py)
+- [record_impulsiveness_audit.py](record_impulsiveness_audit.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/inputs/` where available.
