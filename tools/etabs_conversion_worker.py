@@ -67,7 +67,17 @@ def _validated_report(report_file, *, old_signature=None):
     return document, hashlib.sha256(content).hexdigest()
 
 
-def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
+def _check_model_identity(output, report, expected, expected_cap):
+    from components.model.input_identity import verify_assembly_identity
+
+    path = output / "OpenSees_Complete_Model_Data_V118.json"
+    raw = path.read_bytes()
+    return verify_assembly_identity(json.loads(raw.decode("utf-8-sig")), report,
+                                    expected=expected, expected_cap=expected_cap)
+
+
+def run(edb: Path, output: Path, include_live: bool, categorize: bool, *,
+        expected=None, expected_cap=None) -> dict:
     """Run one import writer in the selected export through completion or interruption.
 
     [REF docs/source/tools/etabs_conversion_worker.py.md]
@@ -80,10 +90,10 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     lock = require_unlinked_export_path((output / IMPORT_INCOMPLETE).with_name(".etabs-import.lock"))
     lock.parent.mkdir(parents=True, exist_ok=True)
     with exclusive_output_lock(lock, purpose="ETABS import"):
-        return _run_import(edb, output, include_live, categorize)
+        return _run_import(edb, output, include_live, categorize, expected=expected, expected_cap=expected_cap)
 
 
-def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
+def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool, *, expected, expected_cap) -> dict:
     """Publish this writer's completion receipt after its assembly report verifies.
 
     [REF docs/source/tools/etabs_conversion_worker.py.md]
@@ -137,6 +147,10 @@ def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool) -
     log(f"[WORKER STAGE OK] ETABS import and assembly: {time.perf_counter()-stage_clock:.2f}s")
     with operation_timing(output, "Verify ETABS conversion evidence"):
         report, report_sha256 = _validated_report(report_file, old_signature=previous_signature)
+        identity = None
+        if "model_geometry_sha256" in report or expected is not None or expected_cap is not None:
+            identity = _check_model_identity(output, report, expected, expected_cap)
+            log(f"[INPUT IDENTITY] {identity['label']} | cap {identity['cap_truss_storeys']}")
         status = {
             "status": IMPORT_COMPLETED_STATUS,
             "source_edb_sha256": context["source_edb_sha256"],
@@ -148,6 +162,8 @@ def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool) -
             "nonlinear_ready_reported": report.get("nonlinear_ready") is True,
             "model_equivalence": "NOT_VERIFIED",
         }
+        if identity is not None:
+            status["input_identity"] = identity
         atomic_json(completion_manifest, status)
         legacy_marker.unlink(missing_ok=True)
         incomplete_marker.unlink()
@@ -175,6 +191,7 @@ def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool) -
         "report": str(report_file),
         "completion_manifest": str(completion_manifest),
         "assembly_errors": errors[:25],
+        "input_identity": identity,
         "analysis_ready_reported": status["analysis_ready_reported"],
         "nonlinear_ready_reported": status["nonlinear_ready_reported"],
         "frame_segments": report.get("frame_segments"),
@@ -190,12 +207,15 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-live", action="store_true")
     parser.add_argument("--categorize", action="store_true")
+    parser.add_argument("--expect-outrigger-storey", nargs="+", type=int)
+    parser.add_argument("--expect-cap-storey", nargs="+", type=int)
     args = parser.parse_args()
     try:
         if not args.edb.is_file():
             raise FileNotFoundError("ETABS EDB not found: " + str(args.edb))
         response = run(args.edb.resolve(), args.output,
-                       args.include_live, args.categorize)
+                       args.include_live, args.categorize,
+                       expected=args.expect_outrigger_storey, expected_cap=args.expect_cap_storey)
         print("[WORKER_RESULT] " + json.dumps(response), flush=True)
         return 0
     except Exception:

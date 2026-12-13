@@ -2348,6 +2348,8 @@ class App:
         toolbar=ttk.Frame(root,padding=(10,5)); toolbar.pack(fill="x")
         ttk.Button(toolbar,text="Open implementation files",command=lambda:os.startfile(str(source_folder))).pack(side="left",padx=(0,8))
         self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",self._DEFAULT_EXPORT_FOLDER))
+        self.expected_outrigger = tk.StringVar(value="")
+        self.expected_cap = tk.StringVar(value="")
         self.include_live=tk.BooleanVar(value=True)
         self.categorize_export=tk.BooleanVar(value=False)
         ttk.Label(toolbar,text='Active launcher: '+Path(__file__).name).pack(side="right",padx=8)
@@ -2390,6 +2392,11 @@ class App:
         self.include_live.set(True)
         ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
         ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
+        ttk.Label(source,text="Expected outrigger and cap storeys").grid(row=6,column=0,sticky="w")
+        levels=ttk.Frame(source)
+        levels.grid(row=6,column=1,sticky="w")
+        ttk.Entry(levels,textvariable=self.expected_outrigger,width=12).pack(side="left")
+        ttk.Entry(levels,textvariable=self.expected_cap,width=12).pack(side="left",padx=8)
         runbar=ttk.Frame(shell); runbar.pack(fill="x",pady=(0,8))
         self.runbtn=ttk.Button(runbar,text="RUN ETABS → OPENSEESPY EXPORT  |  Assemble model, loads, mass and analysis-file manifest",style="Primary.TButton",command=self._run)
         self.runbtn.pack(fill="x",ipady=5)
@@ -2854,9 +2861,6 @@ class App:
             from components.inputs.project_workbooks import _source_edb_path
             selected=self.edb.get().strip()
             exported=_source_edb_path(folder)
-            if selected and (not exported or Path(selected).resolve()!=Path(exported).resolve()):
-                raise ValueError("The selected EDB does not match this OpenSees export. "
-                                 "Run ETABS import for the selected EDB before opening Gravity.")
             from components.gravity.gui_and_reports import launch
             from OpenSees_Complete_Export_V118 import autoselect_inputs
             gui=launch(self.root)
@@ -3011,6 +3015,10 @@ class App:
             except Exception:
                 gui.win.destroy()
                 raise
+            from components.model.input_identity import geometry_sha256
+            from components.ui.opensees_studio_case import load_case
+            case = load_case(folder)
+            gui.expected_geometry_sha256 = geometry_sha256(case.payload)
             gui.run()
             return gui
         except Exception as exc:
@@ -3520,6 +3528,13 @@ class App:
         refresh_from_define_section()
         redraw()
 
+    def _expected_project_storeys(self):
+        from components.model.input_identity import parse_storeys
+        outrigger = getattr(self, "expected_outrigger", None)
+        cap = getattr(self, "expected_cap", None)
+        return (parse_storeys(outrigger.get()) if outrigger is not None else None,
+                parse_storeys(cap.get()) if cap is not None else None)
+
     def _model_review_folder(self):
         """Return the selected model export once its Import worker is idle."""
         if getattr(self, '_conversion_process', None) is not None:
@@ -3540,6 +3555,16 @@ class App:
                 'Inspect the worker log and complete the Import again for this folder.',
                 parent=self.root,
             )
+            return None
+        try:
+            expected, cap = self._expected_project_storeys()
+            box = getattr(self, "edb", None)
+            selected_edb = box.get().strip() if box is not None else ""
+            if selected_edb or expected is not None or cap is not None:
+                from components.ui.opensees_studio_case import load_case
+                load_case(folder, expected_edb=selected_edb or None, expected=expected, expected_cap=cap)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("ETABS export mismatch", str(exc), parent=self.root)
             return None
         return str(folder)
 
@@ -3860,6 +3885,10 @@ class App:
             diagnostics.mkdir(parents=True, exist_ok=True)
             cmd = [sys.executable, "-u", str(worker),
                    "--edb", str(edb.resolve()), "--output", str(output.resolve())]
+            expected, cap = self._expected_project_storeys()
+            for flag, storeys in (("--expect-outrigger-storey", expected), ("--expect-cap-storey", cap)):
+                if storeys:
+                    cmd.extend([flag, *map(str, storeys)])
             if self.include_live.get():
                 cmd.append("--include-live")
             if self.categorize_export.get():

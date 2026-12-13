@@ -1,7 +1,7 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** db4b4c74f5a88d9645f2cccfd38cdf0e1d406554
+**Current Git blob SHA:** 13a1dc64731eb71f8bcfe3762309815514ac121f
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements

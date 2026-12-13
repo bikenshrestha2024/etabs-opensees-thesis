@@ -242,7 +242,7 @@ def _analysis_binding(root, manifest):
             and all(file is not None and file.stat().st_size for file in present))
 
 
-def load_case(selected: str | Path) -> StudioCase:
+def load_case(selected: str | Path, *, expected_edb=None, expected=None, expected_cap=None) -> StudioCase:
     """Read the selected local assembly and verify its input bindings.
 
     [REF docs/source/components/ui/opensees_studio_case.py.md]
@@ -284,6 +284,15 @@ def load_case(selected: str | Path) -> StudioCase:
                 raise ValueError("Selected assembly receipt and rebuild source EDB SHA-256 disagree")
             source_edb = receipt["source_edb_sha256"]
 
+    if expected_edb is not None:
+        from components.shared.file_hashing import sha256_file
+        if source_edb is None or sha256_file(expected_edb) != source_edb:
+            raise ValueError("The selected ETABS EDB SHA-256 does not match this export. "
+                             "Select its matching export or import the selected EDB.")
+    if ("model_geometry_sha256" in report or "input_identity" in report
+            or expected is not None or expected_cap is not None):
+        from components.model.input_identity import verify_assembly_identity
+        verify_assembly_identity(payload, report, expected=expected, expected_cap=expected_cap)
     _validate_model(payload, report)
     manifest = _read(manifest_path)[0] if manifest_path else None
     can_launch = _analysis_binding(root, manifest) and saved_project_v156_root(root) is None

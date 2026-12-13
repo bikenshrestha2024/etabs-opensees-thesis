@@ -298,3 +298,32 @@ class TestWorkerReport(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
+
+
+def test_storey_13_export_rejects_stale_storey_23_before_completion(tmp_path):
+    from tools.etabs_conversion_worker import _check_model_identity
+    from components.model.input_identity import geometry_sha256, input_identity
+    def geometry(storey):
+        nodes = {str(i): [0, 0, i*3.8] for i in range(26)}
+        nodes["100"] = [4, 0, storey*3.8]
+        nodes["101"] = [4, 0, 25*3.8]
+        frames = [dict(object=str(i), category="COLUMN", nodes=[i-1, i]) for i in range(1,26)]
+        frames.extend([dict(object="outrigger", category="BRACE", nodes=[storey-1,100]),
+                       dict(object="cap", category="BRACE", nodes=[24,101])])
+        return dict(nodes=nodes, frames=frames, shells=[dict(category="SHEAR WALL", nodes=[storey-1])])
+    model = tmp_path/"OpenSees_Complete_Model_Data_V118.json"
+    data = geometry(13)
+    model.write_text(json.dumps(data))
+    report = dict(model_geometry_sha256=geometry_sha256(data),
+                  input_identity=input_identity(data))
+    assert _check_model_identity(tmp_path, report, [13], [25])["outrigger_storeys"] == [13]
+    model.write_text(json.dumps(geometry(23)))
+    import pytest
+    with pytest.raises(ValueError, match="SHA-256"):
+        _check_model_identity(tmp_path, report, [13], [25])
+    report["model_geometry_sha256"] = geometry_sha256(geometry(23))
+    report["input_identity"] = input_identity(geometry(23))
+    with pytest.raises(ValueError, match=r'13.*23'):
+        _check_model_identity(tmp_path, report, [13], [25])
+    with pytest.raises(ValueError, match=r'cap.*24.*25'):
+        _check_model_identity(tmp_path, report, [23], [24])

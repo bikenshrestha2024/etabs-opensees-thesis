@@ -233,19 +233,20 @@ def preflight_existing_model(config):
     actual_sha=source_sha256(config_path)
     if data.get("config_sha256")!=actual_sha:
         raise ValueError("Model data/config SHA mismatch; refresh export rather than using stale section properties")
-    from components.model.input_identity import input_identity, verify_expected_outrigger_storeys
+    from components.model.input_identity import verify_assembly_identity
+    report = json.loads((source/report_name).read_text(encoding="utf-8-sig"))
+    identity = verify_assembly_identity(data, report, expected=config.get("expected_outrigger_storeys"),
+                                        expected_cap=config.get("expected_cap_truss_storeys"))
     try:
-        _topology=source/"OpenSees_Element_Connectivity.json"
-        _edb=json.loads(_topology.read_text(encoding="utf-8-sig")).get("source_edb") if _topology.is_file() else None
-    except (OSError,ValueError):
-        _edb=None
-    identity=verify_expected_outrigger_storeys(input_identity(data,source_edb=_edb),config.get("expected_outrigger_storeys"))
+        _edb = json.loads((source/"OpenSees_Element_Connectivity.json").read_text(encoding="utf-8-sig")).get("source_edb")
+    except (OSError, ValueError, AttributeError):
+        _edb = None
+    identity["source_edb"] = _edb
     print("[INPUT IDENTITY] "+identity["label"]+" | cap truss storey "+str(identity["cap_truss_storeys"])+" | model folder "+str(source)+" | source EDB "+str(_edb),flush=True)
     original={str(key) for key in data.get("supports",{})}
     from components.model.support_case_contract import PROJECT_PRIMARY_32
     if not {str(tag) for tag in PROJECT_PRIMARY_32}.issubset(original):
         raise ValueError("Physical 32 foundation tags missing in chosen source export")
-    report=json.loads((source/report_name).read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
     if package_source := config.get("response_package_source"):
@@ -1029,6 +1030,7 @@ def main(argv=None):
     p.add_argument("--component-history", choices=("representative", "all", "off"),
                    default="representative",
                    help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
+    p.add_argument("--expect-cap-storey",nargs="+",type=int,default=None,metavar="N")
     p.add_argument("--expect-outrigger-storey",nargs="+",type=int,default=None,metavar="N",
                    help="Declare the outrigger storey(s) you intend to run; the run refuses a model folder whose braces sit elsewhere")
     p.add_argument("--check-only",action="store_true",
@@ -1049,6 +1051,8 @@ def main(argv=None):
         config["taylor_workbook"] = str(opts.taylor_workbook.resolve(strict=True))
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
+    if opts.expect_cap_storey is not None:
+        config["expected_cap_truss_storeys"] = opts.expect_cap_storey
     if opts.expect_outrigger_storey is not None:
         config["expected_outrigger_storeys"] = opts.expect_outrigger_storey
     config["component_history"] = opts.component_history

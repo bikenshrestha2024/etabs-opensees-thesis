@@ -62,6 +62,8 @@ def classify_model_brace_roles(model: dict) -> dict:
     """Roles from the converted model itself: wall-joint end is CO, column-to-column is BT, the highest braced level is CT. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
     wall = {t for s in model.get("shells", []) if s["category"] == "SHEAR WALL" for t in s["nodes"]}
     levels = brace_ids_by_level(model)
+    if not levels:
+        return {}
     roof = max(levels)
     nodes_of = {f["object"]: f["nodes"] for f in model["frames"] if f["category"] == "BRACE"}
     roles = {}

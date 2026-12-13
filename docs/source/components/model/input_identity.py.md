@@ -14,3 +14,11 @@ source EDB, stores `input_identity` in the preflight manifest, and, with `--expe
 run: a wrong folder then stops the run instead of silently analysing another file.
 
 Units: metres. No solver call. A matching identity is not engineering acceptance of the model.
+
+## Carry the geometry across the export and analysis
+
+Enter **13** and **25** in the main window's expected outrigger and cap fields for the Storey 13 ETABS case. The conversion worker checks the generated geometry before it publishes completion. A mismatch leaves the import incomplete. CLI imports accept `--expect-outrigger-storey 13 --expect-cap-storey 25`. The same flags apply to the direct NLTHA runner. The standalone NLTHA GUI provides both fields.
+
+New assemblies record a SHA-256 of node coordinates and frame and shell connectivity in the assembly report. The shared model builder checks this digest before elastic or nonlinear analysis. OpenSees Studio and direct NLTHA check it during preflight. The geometry digest permits a reviewed material-only draft while the existing configuration check still governs material and load inputs. Legacy exports without a recorded geometry digest can be inspected and explicitly checked against the declared storeys.
+
+When an EDB is selected in the main window, project analysis tools check its file digest against the selected export receipt or verified rebuild. A main-window NLTHA launch also binds its worker to the selected geometry, including when a Taylor scenario is staged from it.

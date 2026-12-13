@@ -221,3 +221,31 @@ def test_linked_input_is_rejected_before_reading(tmp_path):
         pytest.skip("Symlink creation unavailable")
     with pytest.raises(ValueError, match="linked path"):
         _load(tmp_path)
+
+
+def test_selected_edb_is_matched_by_bytes_and_stale_geometry_is_blocked(tmp_path):
+    from components.model.input_identity import geometry_sha256, input_identity
+    from components.ui.opensees_studio_case import load_case
+
+    data = _model(tmp_path)
+    _report(tmp_path)
+    _manifest(tmp_path)
+    report_path = tmp_path / REPORT
+    report = json.loads(report_path.read_text())
+    report.update(model_geometry_sha256=geometry_sha256(data), input_identity=input_identity(data))
+    _write_json(report_path, report)
+    right = tmp_path / "renamed-source.edb"
+    wrong = tmp_path / "wrong-source.edb"
+    right.write_bytes(b"source 13")
+    wrong.write_bytes(b"source 23")
+    _write_json(tmp_path / IMPORT_COMPLETION,
+                dict(status=IMPORT_COMPLETED_STATUS, assembly_report=REPORT, elastic_assembled=True,
+                     assembly_report_sha256=sha256(report_path.read_bytes()).hexdigest(),
+                     source_edb_sha256=sha256(right.read_bytes()).hexdigest()))
+    assert load_case(tmp_path, expected_edb=right).can_launch_analyses
+    with pytest.raises(ValueError, match="selected ETABS EDB SHA-256"):
+        load_case(tmp_path, expected_edb=wrong)
+    data["nodes"]["1"][2] = 3.8
+    _write_json(tmp_path / MODEL, data)
+    with pytest.raises(ValueError, match="geometry SHA-256"):
+        load_case(tmp_path, expected_edb=right)

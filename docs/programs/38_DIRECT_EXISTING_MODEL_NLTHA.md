@@ -337,3 +337,7 @@ Use the [Taylor workflow](../source/components/nonlinear_time_history/taylor_cas
 A reviewed analysis writes Taylor_FVD_Preflight.json in the run folder and Taylor_FVD_Demands.csv in each orientation with accepted samples. NBC105_Annex_A_Walls.json records the assembly review. For shell modelling, see `walls.coupling_beams`. With the optional hinge enabled, compare the separate demand-based `coupling_beams` results and the actual source header geometry. No design acceptance follows from an empty violation list.
 
 Run the [NBC wall command](../source/components/nonlinear_time_history/wall_boundary_mapping.py.md) independently to check supporting design evidence or generate the conditional research map. The source mesh, support geometry, mass policy and gravity profiles stay separate from these detailing reviews.
+
+### Storey 13 and cap preflight
+
+For the Storey 13 case add `--expect-outrigger-storey 13 --expect-cap-storey 25` to the CLI command. With `--check-only` this verifies geometry before allocating a solver domain. Use the verified export from the selected Storey 13 EDB. For a Kobe sensitivity across 2.5 s set `--trial-duration-s 3` so the record runs from zero and carries the first two seconds into the comparison.

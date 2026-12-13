@@ -461,6 +461,25 @@ def _check_required_fvd(config, *, taylor=None):
     return {item["tag"] for item in fvd}
 
 
+def _selected_model_identity(config):
+    folder = Path(config["model_script"]).resolve().parent
+    expected = config.get("expected_outrigger_storeys")
+    cap = config.get("expected_cap_truss_storeys")
+    bound = config.get("expected_geometry_sha256")
+    model = folder / "OpenSees_Complete_Model_Data_V118.json"
+    if not model.is_file() and not (expected or cap or bound):
+        return None
+    from components.model.input_identity import geometry_sha256, verify_assembly_identity
+    report = folder / "OpenSees_Complete_Export_Report_V118.json"
+    data = json.loads(model.read_text(encoding="utf-8-sig"))
+    digest = geometry_sha256(data)
+    if bound and digest != bound:
+        raise ValueError("NLTHA model geometry differs from the ETABS export selected in the main window.")
+    evidence = json.loads(report.read_text(encoding="utf-8-sig")) if report.is_file() else {}
+    identity = verify_assembly_identity(data, evidence, expected=expected, expected_cap=cap)
+    return dict(identity, model_geometry_sha256=digest)
+
+
 @timed_outputs('Nonlinear time history','config')
 def _run_analysis(config):
     if not config.get("execute_nonlinear_time_history", False):
@@ -469,6 +488,7 @@ def _run_analysis(config):
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     convergence_tol, max_iterations, _ = validate_convergence_settings(
         dict(config, analysis_intent="THESIS_NLTHA"))
+    identity = _selected_model_identity(config)
     readiness = _require_nonlinear_readiness(config)
     from components.nonlinear_time_history import taylor_case
     from components.inputs.output_contract import atomic_json
@@ -513,6 +533,8 @@ def _run_analysis(config):
             # Each record/orientation starts with an independently rebuilt model.
             import runpy
             model = Path(config["model_script"]).resolve()
+            if _selected_model_identity(config) != identity:
+                raise ValueError("NLTHA model identity changed between orientations.")
             if not model.is_file(): raise FileNotFoundError(model)
             profiler.solver_diagnostics.update({
                 "convergence_tolerance": convergence_tol,
@@ -977,7 +999,7 @@ def _run_analysis(config):
         "record_metadata": {"site_soil": "C", "period_range_s": [0.05, 6.0], "record_set": "User-selected X-only SeismoMatch/PEER screening records"} if config.get("motion_mode") == "X_ONLY_SCREENING" else LTH_MATCHING_METADATA,
         "model_length_unit": model_length_unit, "model_acceleration_unit": model_acceleration_unit,
         "clauses": ["3.2.3", "8.1.1", "8.1.2", "8.1.3", "9.3.2", "9.3.3"],
-        "model_script": config["model_script"], "model_readiness_manifest": readiness, "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
+        "model_script": config["model_script"], "input_identity": identity, "model_readiness_manifest": readiness, "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
         "linear_solver": config.get("linear_solver", DEFAULT_NLTHA_SYSTEM),
         "convergence_tolerance": convergence_tol, "transient_max_iterations": max_iterations,
         "record_pairs": len(motions) if config.get("motion_mode") != "X_ONLY_SCREENING" else 0,
@@ -1109,6 +1131,9 @@ class NonlinearTimeHistoryGUI:
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
         self.require_storey13_fvd=tk.BooleanVar(value=False)
         self.taylor_workbook=tk.StringVar(value="")
+        self.expected_outrigger = tk.StringVar(value="")
+        self.expected_cap = tk.StringVar(value="")
+        self.expected_geometry_sha256 = None
         self.strict_tolerance = tk.BooleanVar(value=False)
         # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
@@ -1147,13 +1172,21 @@ class NonlinearTimeHistoryGUI:
             populate_available(self,role='nonlinear_model_script')
 
     def _model_options(self):
-        return dict(support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
+        from components.model.input_identity import parse_storeys
+        outrigger = getattr(self, "expected_outrigger", None)
+        cap = getattr(self, "expected_cap", None)
+        return dict(expected_outrigger_storeys=parse_storeys(outrigger.get()) if outrigger is not None else None,
+                    expected_cap_truss_storeys=parse_storeys(cap.get()) if cap is not None else None,
+                    expected_geometry_sha256=getattr(self, "expected_geometry_sha256", None),
+                    support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
                     lintel_model=self.lintel_model.get(), lintel_demand_source=self.lintel_demand.get(),
                     lintel_spectrum=self.lintel_spectrum.get().strip())
 
     def _preview_lintel_conversion(self):
         from components.model.lintel_beam_hinge import preview_text
         try:
+            config = dict(self._model_options(), model_script=self.model.get().strip())
+            _selected_model_identity(config)
             text = preview_text(self.lintel_model.get(), self.model.get().strip(), self.lintel_demand.get(),
                                 limit_state=self.ls.get(), support_case=self.support_case.get(),
                                 mass_policy=self.seismic_mass_policy.get(), spectrum=self.lintel_spectrum.get().strip())
@@ -1183,6 +1216,7 @@ class NonlinearTimeHistoryGUI:
             if cfg["limit_state"] != self.ls.get():
                 raise ValueError("The spectrum limit state must match the selected ULS/SLS context.")
             modes = validated_mode_count(self.lintel_modes.get())
+            _selected_model_identity(dict(self._model_options(), model_script=str(model)))
             out = model.parent / DEMAND_FILENAME
             cmd = [self.python.get().strip(), "-m", "components.model.lintel_demand_opensees",
                    "--folder", str(model.parent), "--spectrum", str(spectrum), "--basis", basis,
@@ -1351,6 +1385,12 @@ class NonlinearTimeHistoryGUI:
         self._entry(inputs, "NLTHA readiness manifest", self.readiness, lambda: self._browse(self.readiness, "file", "Select completed OpenSees_Model_Readiness_V116.json"))
         ttk.Button(inputs,text="Prepare / inspect model-bound readiness checklist",command=lambda:__import__("OpenSees_Readiness_GUI_V134").launch(self.win,self.model.get(),self.readiness)).pack(anchor="w")
         self._entry(inputs, "Taylor design workbook", self.taylor_workbook, self._open_taylor)
+        for label, variable in (("Expected outrigger storeys", self.expected_outrigger),
+                                ("Expected cap storeys", self.expected_cap)):
+            row = ttk.Frame(inputs)
+            row.pack(fill="x", pady=2)
+            ttk.Label(row, text=label).pack(side="left")
+            ttk.Entry(row, textvariable=variable, width=14).pack(side="left", padx=8)
         ttk.Button(inputs, text="Taylor Excel • copy, review and stage Storey 13 + cap", command=self._open_taylor).pack(anchor="w")
         ttk.Button(inputs, text="Stage independent Storey 13 FVD sizing…",
                    command=self._open_storey13_fvd_sizing).pack(anchor="w")
@@ -1684,6 +1724,8 @@ class NonlinearTimeHistoryGUI:
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)
             values["inherent_damping_five_percent"]=bool(self.damping_five_percent.get())
+            if values["model_script"]:
+                _selected_model_identity(values)
             if values["model_script"] and not values["model_readiness_json"]:
                 # No file chosen: make the UNAPPROVED model-bound draft so the run reaches the
                 # real blocker list; this never approves anything.

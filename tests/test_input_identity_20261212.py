@@ -54,3 +54,26 @@ def test_published_25_storey_ranges_are_secondary_context():
     assert "SECONDARY_REVIEW_SUMMARY" in chk["basis"]
     assert not plan.published_range_check(eta=0.9, n_storeys=25)["drift"]["inside"]
     assert plan.published_range_check(eta=0.5, n_storeys=12) == {}
+
+
+def test_solver_entry_rejects_mixed_report_before_model_build(tmp_path):
+    import json
+    from components.model.assembly import build_complete_model
+    from components.model.input_identity import geometry_sha256
+
+    data = _model(23)
+    original = _model(13)
+    files = {
+        "OpenSees_Complete_Model_Data_V118.json": data,
+        "OpenSees_Complete_Model_Config_V118.json": {},
+        "OpenSees_Complete_Export_Report_V118.json": {
+            "assembly_errors": [], "elastic_assembled": True,
+            "input_identity": input_identity(original), "model_geometry_sha256": geometry_sha256(original),
+        },
+    }
+    for name, value in files.items():
+        (tmp_path / name).write_text(json.dumps(value))
+    with pytest.raises(ValueError, match="geometry SHA-256"):
+        build_complete_model(tmp_path, mode="elastic")
+    with pytest.raises(ValueError, match="geometry SHA-256"):
+        build_complete_model(tmp_path, mode="nonlinear")

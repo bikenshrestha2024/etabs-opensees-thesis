@@ -713,6 +713,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Pier-force check and proposed diagonal schedule for all lintels (20261213),engineering/agent_edits/20261213_pier_check_and_lintel_schedule.md
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),Record impulsiveness audit and ML surrogate plan (20261213),engineering/agent_edits/20261213_record_impulsiveness_and_ml_plan.md
 2026-12-13,Codex,GPT-6,Document ETABS P-Delta factors and validate signed dependent cases and explicit combination labels,engineering/agent_edits/20261213_signed_pdelta_factors.json
+2026-12-13,Codex,GPT-6.2-sol,Bind the selected ETABS source to OpenSees geometry and enforce the intended outrigger and cap storeys,engineering/agent_edits/20261213_storey_identity_handoff.json
 2026-12-13,Codex,GPT-6,Taylor device screening and RC wall review,engineering/agent_edits/20261213_taylor_fvd_design.md
 2026-12-13,Codex,GPT-6,Connect Taylor Excel to OpenSees and NLTHA and review NBC 105:2025 Annex A walls and coupling beams,engineering/agent_edits/20261213_taylor_nltha_and_nbc.json
 2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json

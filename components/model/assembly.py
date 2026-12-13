@@ -1326,7 +1326,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         fields=['story_number','story_name','height_m','master_node_tag','dead_load_kN','storage_live_load_kN','other_live_load_kN','roof_live_load_kN_ignored','input_note']
         with story_weights_file.open('w',encoding='utf-8',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(story_rows)
-        _write(folder/'OpenSees_Complete_Model_Data_V118.json',payload)
+        from components.model.input_identity import geometry_sha256, input_identity
+        data_path = folder/'OpenSees_Complete_Model_Data_V118.json'
+        _write(data_path,payload)
+        report['input_identity'] = input_identity({**payload, 'nodes': {str(n): xyz for n, xyz in nodes.items()}})
+        report['model_geometry_sha256'] = geometry_sha256(payload)
         report['elastic_assembled']=True
     except Exception as exc:
         import traceback
@@ -1499,9 +1503,21 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     research_elastic_walls=research_profile=='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
     if research_profile is not None and not research:raise ValueError('Unknown exploratory profile')
     if research and mode!='nonlinear':raise ValueError('Exploratory profile is only for the explicitly nonlinear research route')
-    folder=Path(folder); report=_read(folder/'OpenSees_Complete_Export_Report_V118.json')
+    from components.inputs.project_output_layout import has_incomplete_import, verify_import_completion
+    folder = Path(folder)
+    if has_incomplete_import(folder):
+        raise ValueError('Selected ETABS import is incomplete. Complete the import before analysis.')
+    report_path = folder/'OpenSees_Complete_Export_Report_V118.json'
+    report_bytes = report_path.read_bytes()
+    report = json.loads(report_bytes.decode('utf-8-sig'))
     if report['assembly_errors']: raise ValueError('Complete export blocked: '+'; '.join(report['assembly_errors']))
-    data=_read(folder/'OpenSees_Complete_Model_Data_V118.json'); cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    verify_import_completion(folder, report_name=report_path.name,
+                             report_sha256=hashlib.sha256(report_bytes).hexdigest())
+    data = _read(folder/'OpenSees_Complete_Model_Data_V118.json')
+    cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    from components.model.input_identity import verify_assembly_identity
+    identity = verify_assembly_identity(data, report)
+    print('[INPUT IDENTITY] ' + identity['label'] + ' | cap ' + str(identity['cap_truss_storeys']), flush=True)
     boundary_plan=None
     if wall_boundary_manifest:
         if research_profile!='LITERATURE_BUILDING_NL_V161' or mode!='nonlinear':
@@ -1994,7 +2010,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             boundary_plan=boundary_plan,
             material_basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE') if research_profile=='LITERATURE_BUILDING_NL_V161' else None,
             material_overrides=material_overrides if research else {})
-    return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
+    return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 nbc_wall_review=wall_review,
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
                 fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
