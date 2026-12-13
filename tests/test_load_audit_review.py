@@ -13,7 +13,8 @@ def test_both_audits_report_three_purposes_and_roof_scenario(tmp_path):
         'gravity_factors': {'Live': .3, 'Storage Live': .6, 'Roof Live': 0.0},
         'mass_factors': {'Live': .3, 'Storage Live': .6, 'Roof Live': 0.0},
     }
-    rows = [{'object': id_, 'pattern': pat, 'node_names': [node], 'total_force_raw_units': -144.0}
+    rows = [{'object': id_, 'pattern': pat, 'node_names': [node], 'total_force_raw_units': -144.0,
+             'area_m2': 36.0, 'value': 4.0}
             for id_, pat, node in [('221', 'Live', 'a'), ('220', 'Live', 'b'),
                                    ('222', 'Storage Live', 'b'), ('223', 'Roof Live', 'a'),
                                    ('224', 'Unclassified', 'b')]]
@@ -23,6 +24,7 @@ def test_both_audits_report_three_purposes_and_roof_scenario(tmp_path):
                for row in rows]}]}
     assembled = {'area_load_records': [
         {'object': row['object'], 'pattern': row['pattern'], 'unfactored_vertical_force_kN': -144.0,
+         'area_m2': 36.0, 'q_global_z_kN_m2': -4.0,
          'gravity_factor': config['gravity_factors'].get(row['pattern']),
          'seismic_mass_weight_factor': config['mass_factors'].get(row['pattern'])}
         for row in rows]}
@@ -55,6 +57,15 @@ def test_both_audits_report_three_purposes_and_roof_scenario(tmp_path):
 
     workbook = load_workbook(book_path, read_only=True)
     assert {'Basis', 'ETABS area loads', 'Assembled area loads', 'Signed P-Delta'} <= set(workbook.sheetnames)
+    for sheet, pressure_column, pressure in (
+        ('ETABS area loads', 'ETABS assignment value', 4.0),
+        ('Assembled area loads', 'Global Z pressure (kN/m²)', -4.0),
+    ):
+        cells = workbook[sheet].values
+        object_221 = dict(zip(next(cells), next(cells)))
+        assert object_221['ETABS object'] == '221'
+        assert object_221['Area (m²)'] == 36.0
+        assert object_221[pressure_column] == pressure
     workbook.close()
 
 

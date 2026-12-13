@@ -74,7 +74,7 @@ def _build_reports(source, shared_roof_story):
         'selected_config_sha256': config_sha, 'source_edb': raw.get('source_edb'),
         'full_gravity_basis': 'GRAVITY_1.0D_1.0L',
         'seismic_preload_basis': 'SEISMIC_SOURCE, NBC 105:2025 §9.3.1.2 and §5.2',
-        'seismic_mass_basis': 'NBC 105:2025 §5.2, Table 5-1',
+        'seismic_mass_basis': 'NBC 105:2025 p. 30, §5.2, Table 5-1',
         'code_url': NBC105_2025_SOURCE, 'author_declared_shared_live_roof_story': shared_roof_story,
     }
     story_by_id = {}
@@ -205,14 +205,21 @@ def export_load_review(source, destination, *, shared_roof_story=None):
     _sheet(book, 'Area reconciliation', ('ETABS object', 'Load pattern', 'Source rows', 'Assembled rows',
                                         'Source Fz (kN)', 'Assembled Fz (kN)', 'Difference (kN)', 'Status'),
            reconciliation)
-    for title, rows in (
-        ('ETABS area loads', raw.get('applied_area_loads', ())),
-        ('ETABS frame loads', raw.get('applied_frame_loads_as_equivalent_nodal_forces', ())),
-        ('Assembled area loads', assembled['area_load_records']),
-        ('Model ledger by pattern', ledger),
+    for title, rows, source_columns in (
+        ('ETABS area loads', raw.get('applied_area_loads', ()), (
+            ('area_m2', 'Area (m²)'), ('value', 'ETABS assignment value'),
+            ('direction_code', 'ETABS direction code'), ('api', 'ETABS API'),
+            ('load_set', 'ETABS load set'), ('load_set_scale', 'ETABS load-set scale'),
+        )),
+        ('ETABS frame loads', raw.get('applied_frame_loads_as_equivalent_nodal_forces', ()), ()),
+        ('Assembled area loads', assembled['area_load_records'], (
+            ('area_m2', 'Area (m²)'), ('q_global_z_kN_m2', 'Global Z pressure (kN/m²)'),
+        )),
+        ('Model ledger by pattern', ledger, ()),
     ):
-        _sheet(book, title, ('ETABS object', 'Load pattern', *(label for _, label in _HEADERS)),
-               ((row.get('object'), row['pattern'], *(row['load_purpose_review'].get(key) for key, _ in _HEADERS))
+        _sheet(book, title, ('ETABS object', 'Load pattern', *(label for _, label in source_columns + _HEADERS)),
+               ((row.get('object'), row['pattern'], *(row.get(key) for key, _ in source_columns),
+                 *(row['load_purpose_review'].get(key) for key, _ in _HEADERS))
                 for row in rows))
     signed = evidence_inventory(source / BUILDER)['checks'][SIGNED] if (source / BUILDER).is_file() else {}
     _sheet(book, 'Signed P-Delta', ('Source path', 'SHA-256', 'Model identity', 'Evidence status',
