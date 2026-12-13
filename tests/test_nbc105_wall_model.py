@@ -136,3 +136,59 @@ def test_shell_headers_have_independent_coupling_review():
     assert "DIAGONAL_STEEL_AREA_SHORTFALL" in r["issues"]
     assert "CONFINEMENT_SPACING_EXCEEDED" in r["issues"]
     assert not c["code_accepted"]
+
+
+def test_short_wall_return_and_header_are_distinct():
+    data = _mesh()
+    # Connect the outer edge of the short web return at both levels.
+    def at(x, y, z):
+        for key, point in data["nodes"].items():
+            if list(point) == [x, y, z]:
+                return int(key)
+        tag = len(data["nodes"]) + 1
+        data["nodes"][str(tag)] = [x, y, z]
+        return tag
+    data["shells"].append(dict(category="SHEAR WALL", object="cross",
+        nodes=[at(0,6,0), at(0,12,0), at(0,12,3), at(0,6,3)],
+        properties=dict(property="wall", thickness=.6)))
+    review = wm.review_nbc_wall_model(data, "abc", material_basis="PEER_2015_12_SINGLE_SOURCE")
+    assert review["summary"]["connected_section_count"] == 2
+    assert review["summary"]["short_connected_returns"] == 1
+    assert "WALL_LENGTH_TO_THICKNESS_LT_4" not in review["issues"]
+    assert review["piers"][0]["length_thickness_ratio"] == pytest.approx(2/.6)
+    assert review["coupling_beams"]["h"]["design_confinement_spacing_mm"] == 100
+    assert review["model_steel"][0]["vertical_ratio"] == .0074
+    assert review["model_steel"][0]["matches_layout_ratios"] is False
+    assert review["model_steel"][0]["layout_vertical_ratio"] == pytest.approx(.005235987756)
+    assert not review["code_acceptance"]
+    # Coincident but disconnected end tags cannot merge sections.
+    data["nodes"]["999"] = [0,6,3]
+    data["shells"][-1]["nodes"][-1] = 999
+    r = wm.review_nbc_wall_model(data,"abc")
+    assert r["summary"]["short_connected_returns"] == 0
+    assert "WALL_LENGTH_TO_THICKNESS_LT_4" in r["issues"]
+
+
+def test_boundary_steel_advisory_vs_mandatory():
+    for rho, compliant, advisory in [(.008,True,False),(.04,True,False),(.0587,True,True),
+                                      (.06,True,True),(.0601,False,True),(.0079,False,False)]:
+        check = rc.boundary_steel_screen(rho)
+        assert check["ratio_pass"] is compliant
+        assert check["practical_ratio_exceeded"] is advisory
+
+
+def test_two_groups_use_smaller_area_and_header_own_thickness():
+    data = _mesh()
+    data["shells"][3]["properties"]["thickness"] = .8
+    row = dict(fck_mpa=36, fy_mpa=500, alpha_deg=30, earthquake_shear_kN=880, factored_vu_kN=870,
+               diagonals=[dict(bar_count=n,diameter_mm=25,confinement_spacing_mm=100) for n in (6,4)])
+    evidence = dict(source="Fixture", model_sha256="abc", coupling_beams={"h": row})
+    c=wm.review_nbc_wall_model(data,"abc",wall_evidence=evidence)["coupling_beams"]["h"]
+    assert c["tau_ve_mpa"] == pytest.approx(1.1)
+    assert c["diagonals_required"] is False
+    assert c["supplied_bar_shear_resistance_kN"] == pytest.approx(1.74*math.pi*625*500*.5/1000)
+    assert c["shear_demand_capacity_ratio"] > 1
+    assert "CONFINEMENT_SPACING_EXCEEDED" not in c["violations"]
+    row["tau_ve_mpa"] = 2
+    with pytest.raises(ValueError, match="either"):
+        wm.review_nbc_wall_model(data,"abc",wall_evidence=evidence)

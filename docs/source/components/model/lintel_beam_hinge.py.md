@@ -1,7 +1,7 @@
 # lintel_beam_hinge.py — Optional beam-plus-shear-hinge lintel (default OFF)
 
 **Python source:** [components/model/lintel_beam_hinge.py](../../../../components/model/lintel_beam_hinge.py)
-**Current Git blob SHA:** e1eeb87a6672c3a8dac9253342d2385a4f2bddf9
+**Current Git blob SHA:** abc824ac72447b9549a8e744b9bdaa492c867b83
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
 ## What this file currently implements
@@ -28,3 +28,5 @@ The ETABS envelope must match the selected model's outrigger and cap truss store
 Each nonlinear plan row and hinge label carries `nbc105_5_5`. The preview counts triggered, unknown and discrepant beams. Elastic assembly reads no demand. The review distinguishes the mixed ETABS envelope from modal earthquake shear. It ignores legacy trigger flags and proposed bars. The latter cannot stand in for drawings. The [detailing equations](../sections/lintel_diagonal_design.py.md) use a separate factored shear for `asd_mm2`. The exploratory hinge uses `candidate_asd_mm2` derived from the selected demand. The demand file's concrete strength and the relation to the shell material and the hinge's cylinder strength require verification.
 
 A model-hashed demand JSON can supply `nbc105_5_5_evidence` keyed by lintel object ID. Each entry requires a nonempty `source` and may include `tau_ve_mpa`, `factored_vu_kN` and `diagonals`. If supplied, `diagonals` contains exactly two objects. Each accepts `bar_count`, `diameter_mm`, `confinement_spacing_mm`, `development_length_mm` and `anchorage_mm`. Use the shortest wall anchorage per group. Evidence affects the review only. Missing information and violations are listed independently and `code_accepted` remains false.
+
+The output distinguishes the 100 mm design spacing from the transverse spacing entered for each group. With two supplied bar sets it reports their controlling shear resistance and, if factored demand is supplied, its demand-to-resistance ratio. A hinge sized from Vu and an area proposed from the same Vu cannot verify installed strength.

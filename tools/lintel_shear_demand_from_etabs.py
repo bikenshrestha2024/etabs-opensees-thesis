@@ -89,8 +89,14 @@ def add_schedule(res, *, alpha_deg, fy_mpa):
         r["asd_per_group_mm2"] = round(asd, 0)
         pb = propose_bars(asd)
         r["proposed_bars_per_group"] = f"{pb[0]}-D{pb[1]}" if pb else "DOES_NOT_FIT_16_BARS_REVISE_SECTION"
-        r["provided_area_mm2"] = round(pb[2], 0) if pb else None
-    res["schedule_basis"] = dict(min_diameter_mm=L.MIN_DIAMETER_MM, max_confinement_spacing_mm=L.MAX_CONFINEMENT_SPACING_MM,
+        r["proposed_area_mm2"] = round(pb[2], 3) if pb else None
+        resistance = L.diagonal_shear_resistance_kN(pb[2], fy_mpa, alpha_deg) if pb else None
+        r["proposed_shear_resistance_kN"] = round(resistance, 3) if resistance else None
+        r["combination_to_proposed_resistance"] = round(r["vu_kN"] / resistance, 6) if resistance else None
+        r["installed_shear_resistance_kN"] = None
+    res["schedule_basis"] = dict(min_diameter_mm=L.MIN_DIAMETER_MM,
+                                 design_confinement_spacing_mm=L.MAX_CONFINEMENT_SPACING_MM,
+                                 max_confinement_spacing_mm=L.MAX_CONFINEMENT_SPACING_MM,
                                  anchorage_factor=L.ANCHORAGE_FACTOR, alpha_deg=alpha_deg, fy_mpa=fy_mpa, status="PROPOSED_UNREVIEWED_ASSUMED_ALPHA_AND_FY_ENGINEER_MUST_CHECK_FIT_ANCHORAGE_CONFINEMENT",
                                  min_bars_per_group=MIN_BARS_PER_GROUP, bar_diameters_mm=list(BAR_DIAMETERS_MM))
     res["n_not_fitting"] = sum(1 for r in res["lintels"] if r["proposed_bars_per_group"].startswith("DOES_NOT"))
@@ -133,7 +139,7 @@ def main(argv=None):
     a.out_json.write_text(json.dumps(res, indent=1), encoding="utf-8")
     if a.out_csv:
         with a.out_csv.open("w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=list(res["lintels"][0]))
+            w = csv.DictWriter(f, fieldnames=list(res["lintels"][0]), lineterminator="\n")
             w.writeheader(); w.writerows(res["lintels"])
     print(f"{res['n']} combination envelopes. Earthquake stress unknown. "
           f"{res['n_not_fitting']} exceed the 16-bar candidate schedule.")

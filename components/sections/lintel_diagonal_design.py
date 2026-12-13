@@ -51,6 +51,18 @@ def diagonal_area_mm2(vu_kN, fy_mpa, alpha_deg):
     return vu_kN * 1000. / (ASD_COEFF * fy_mpa * math.sin(math.radians(alpha_deg)))
 
 
+def diagonal_shear_resistance_kN(area_mm2, fy_mpa, alpha_deg):
+    """[REF NBC105-2025 Annex A Eq. 5.5.2(b), printed p.79] Invert the area rule.
+
+    For two groups with common grade and angle use the smaller area. This
+    screens steel in shear only. Anchorage and combined actions are separate.
+    """
+    _positive(area_mm2=area_mm2, fy_mpa=fy_mpa, alpha_deg=alpha_deg)
+    if alpha_deg >= 90:
+        raise ValueError("0 < alpha < 90 degrees required")
+    return ASD_COEFF * area_mm2 * fy_mpa * math.sin(math.radians(alpha_deg)) / 1000.
+
+
 def diagonal_detailing(*, asd_mm2=None, bar_count=None, diameter_mm=None, confinement_spacing_mm=None,
                        development_length_mm=None, anchorage_mm=None):
     """Check one uniform group, using maximum spacing and minimum anchorage at either wall.

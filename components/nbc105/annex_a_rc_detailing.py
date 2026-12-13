@@ -18,7 +18,7 @@ __all__=[
     "coupling_beam_diagonal_required","rc_wall_opening_rebar_review",
     "rc_column_confinement_requirement","rc_wall_shear_design",
     "rc_wall_construction_joint","rc_wall_boundary_length_mm",
-    "rc_wall_detailing_screen",
+    "rc_wall_detailing_screen","boundary_steel_screen",
 ]
 
 def _positive(value,name):
@@ -198,6 +198,15 @@ def rc_wall_detailing_screen(*, thickness_mm, wall_length_mm, coupled=None,
     }
 
 
+def boundary_steel_screen(longitudinal_ratio):
+    """[REF NBC105-2025 Annex A §5.3(4), p.78] 4% is a congestion advisory."""
+    ratio = None if longitudinal_ratio is None else _nonnegative(longitudinal_ratio, "longitudinal_ratio")
+    return dict(ratio_pass=None if ratio is None else BOUNDARY_VERTICAL_MIN_RATIO <= ratio <= BOUNDARY_VERTICAL_MAX_RATIO,
+                practical_ratio_exceeded=None if ratio is None else ratio > BOUNDARY_PRACTICAL_UPPER_RATIO,
+                practical_ratio_upper=BOUNDARY_PRACTICAL_UPPER_RATIO,
+                minimum_vertical_ratio=BOUNDARY_VERTICAL_MIN_RATIO, maximum_vertical_ratio=BOUNDARY_VERTICAL_MAX_RATIO)
+
+
 def rc_wall_boundary_element_requirement(*,fck_mpa,extreme_compression_mpa,
                                           wall_length_mm,longitudinal_ratio=None,
                                           boundary_below=False):
@@ -210,7 +219,6 @@ def rc_wall_boundary_element_requirement(*,fck_mpa,extreme_compression_mpa,
     fck=_positive(fck_mpa,"fck_mpa")
     stress=_nonnegative(extreme_compression_mpa,"extreme_compression_mpa")
     length=_positive(wall_length_mm,"wall_length_mm")
-    ratio=None if longitudinal_ratio is None else _nonnegative(longitudinal_ratio,"longitudinal_ratio")
     if type(boundary_below) is not bool:
         raise ValueError("boundary_below must be bool")
     required=stress>.2*fck or (boundary_below and stress>=.15*fck)
@@ -218,9 +226,7 @@ def rc_wall_boundary_element_requirement(*,fck_mpa,extreme_compression_mpa,
         "boundary_required":required,
         "boundary_length_each_end_mm":rc_wall_boundary_length_mm(length),
         "may_discontinue":stress<.15*fck,
-        "practical_ratio_exceeded":None if ratio is None else ratio>BOUNDARY_PRACTICAL_UPPER_RATIO,
-        "ratio_pass":None if ratio is None else BOUNDARY_VERTICAL_MIN_RATIO<=ratio<=BOUNDARY_VERTICAL_MAX_RATIO,
-        "practical_ratio_upper":BOUNDARY_PRACTICAL_UPPER_RATIO,
+        **boundary_steel_screen(longitudinal_ratio),
         "stress_trigger_mpa":.2*fck,
         "discontinuation_stress_below_mpa":.15*fck,
         "scope":"GROSS_SECTION_LINEAR_COMPRESSION_REQUIRED_NOT_FULL_BOUNDARY_CAPACITY",

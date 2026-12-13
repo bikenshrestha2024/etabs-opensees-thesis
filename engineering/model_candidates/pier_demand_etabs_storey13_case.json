@@ -52,21 +52,64 @@
  "summary": {
   "P1": {
    "n_storeys": 25,
-   "n_required_lower": 13,
-   "n_possible_upper": 25,
-   "max_upper_mpa": 130.74
+   "axial_alone_above": [
+    "Story1"
+   ],
+   "both_axis_screens_above": [
+    "Story1",
+    "Story2",
+    "Story3",
+    "Story4",
+    "Story5",
+    "Story6",
+    "Story7",
+    "Story8",
+    "Story9",
+    "Story10",
+    "Story11",
+    "Story12",
+    "Story14"
+   ],
+   "n_either_axis_above": 25
   },
   "P2": {
    "n_storeys": 25,
-   "n_required_lower": 9,
-   "n_possible_upper": 24,
-   "max_upper_mpa": 86.85
+   "axial_alone_above": [],
+   "both_axis_screens_above": [
+    "Story1",
+    "Story2",
+    "Story3",
+    "Story4",
+    "Story5",
+    "Story6",
+    "Story7",
+    "Story8",
+    "Story13"
+   ],
+   "n_either_axis_above": 24
   },
   "P3": {
    "n_storeys": 25,
-   "n_required_lower": 13,
-   "n_possible_upper": 25,
-   "max_upper_mpa": 131.54
+   "axial_alone_above": [
+    "Story1",
+    "Story2"
+   ],
+   "both_axis_screens_above": [
+    "Story1",
+    "Story2",
+    "Story3",
+    "Story4",
+    "Story5",
+    "Story6",
+    "Story7",
+    "Story8",
+    "Story9",
+    "Story10",
+    "Story11",
+    "Story12",
+    "Story14"
+   ],
+   "n_either_axis_above": 25
   }
  },
  "rows": [
@@ -82,8 +125,11 @@
    "sigma_lower_mpa": 35.11,
    "sigma_upper_mpa": 130.74,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": true,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story1",
@@ -97,8 +143,11 @@
    "sigma_lower_mpa": 30.98,
    "sigma_upper_mpa": 86.85,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story1",
@@ -112,8 +161,11 @@
    "sigma_lower_mpa": 36.02,
    "sigma_upper_mpa": 131.54,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": true,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story2",
@@ -127,8 +179,11 @@
    "sigma_lower_mpa": 30.24,
    "sigma_upper_mpa": 110.83,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story2",
@@ -142,8 +197,11 @@
    "sigma_lower_mpa": 26.95,
    "sigma_upper_mpa": 76.25,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story2",
@@ -157,8 +215,11 @@
    "sigma_lower_mpa": 30.84,
    "sigma_upper_mpa": 111.56,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": true,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story3",
@@ -172,8 +233,11 @@
    "sigma_lower_mpa": 26.17,
    "sigma_upper_mpa": 91.4,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story3",
@@ -187,8 +251,11 @@
    "sigma_lower_mpa": 23.39,
    "sigma_upper_mpa": 64.58,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story3",
@@ -202,8 +269,11 @@
    "sigma_lower_mpa": 26.72,
    "sigma_upper_mpa": 92.1,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story4",
@@ -217,8 +287,11 @@
    "sigma_lower_mpa": 22.79,
    "sigma_upper_mpa": 75.19,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story4",
@@ -232,8 +305,11 @@
    "sigma_lower_mpa": 20.65,
    "sigma_upper_mpa": 54.0,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story4",
@@ -247,8 +323,11 @@
    "sigma_lower_mpa": 23.31,
    "sigma_upper_mpa": 75.84,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story5",
@@ -262,8 +341,11 @@
    "sigma_lower_mpa": 19.76,
    "sigma_upper_mpa": 60.96,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story5",
@@ -277,8 +359,11 @@
    "sigma_lower_mpa": 18.19,
    "sigma_upper_mpa": 44.29,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story5",
@@ -292,8 +377,11 @@
    "sigma_lower_mpa": 20.24,
    "sigma_upper_mpa": 61.56,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story6",
@@ -307,8 +395,11 @@
    "sigma_lower_mpa": 17.02,
    "sigma_upper_mpa": 48.15,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story6",
@@ -322,8 +413,11 @@
    "sigma_lower_mpa": 15.91,
    "sigma_upper_mpa": 35.34,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story6",
@@ -337,8 +431,11 @@
    "sigma_lower_mpa": 17.41,
    "sigma_upper_mpa": 48.67,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story7",
@@ -352,8 +449,11 @@
    "sigma_lower_mpa": 14.59,
    "sigma_upper_mpa": 36.43,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story7",
@@ -367,8 +467,11 @@
    "sigma_lower_mpa": 13.77,
    "sigma_upper_mpa": 26.97,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story7",
@@ -382,8 +485,11 @@
    "sigma_lower_mpa": 14.75,
    "sigma_upper_mpa": 36.71,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story8",
@@ -397,8 +503,11 @@
    "sigma_lower_mpa": 12.67,
    "sigma_upper_mpa": 25.69,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story8",
@@ -412,8 +521,11 @@
    "sigma_lower_mpa": 11.73,
    "sigma_upper_mpa": 19.03,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story8",
@@ -427,8 +539,11 @@
    "sigma_lower_mpa": 12.54,
    "sigma_upper_mpa": 25.67,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story9",
@@ -442,8 +557,11 @@
    "sigma_lower_mpa": 11.56,
    "sigma_upper_mpa": 21.42,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story9",
@@ -457,8 +575,11 @@
    "sigma_lower_mpa": 10.57,
    "sigma_upper_mpa": 16.12,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story9",
@@ -472,8 +593,11 @@
    "sigma_lower_mpa": 11.43,
    "sigma_upper_mpa": 21.4,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story10",
@@ -487,8 +611,11 @@
    "sigma_lower_mpa": 11.58,
    "sigma_upper_mpa": 26.59,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story10",
@@ -502,8 +629,11 @@
    "sigma_lower_mpa": 10.35,
    "sigma_upper_mpa": 18.89,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story10",
@@ -517,8 +647,11 @@
    "sigma_lower_mpa": 11.47,
    "sigma_upper_mpa": 26.57,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story11",
@@ -532,8 +665,11 @@
    "sigma_lower_mpa": 11.75,
    "sigma_upper_mpa": 34.11,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story11",
@@ -547,8 +683,11 @@
    "sigma_lower_mpa": 9.99,
    "sigma_upper_mpa": 21.98,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story11",
@@ -562,8 +701,11 @@
    "sigma_lower_mpa": 11.65,
    "sigma_upper_mpa": 34.09,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story12",
@@ -577,8 +719,11 @@
    "sigma_lower_mpa": 13.98,
    "sigma_upper_mpa": 40.8,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story12",
@@ -592,8 +737,11 @@
    "sigma_lower_mpa": 10.94,
    "sigma_upper_mpa": 22.78,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story12",
@@ -607,8 +755,11 @@
    "sigma_lower_mpa": 13.8,
    "sigma_upper_mpa": 40.77,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story13",
@@ -622,8 +773,11 @@
    "sigma_lower_mpa": 9.56,
    "sigma_upper_mpa": 27.17,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story13",
@@ -637,8 +791,11 @@
    "sigma_lower_mpa": 11.21,
    "sigma_upper_mpa": 19.97,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story13",
@@ -652,8 +809,11 @@
    "sigma_lower_mpa": 9.65,
    "sigma_upper_mpa": 27.19,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story14",
@@ -667,8 +827,11 @@
    "sigma_lower_mpa": 11.9,
    "sigma_upper_mpa": 35.44,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story14",
@@ -682,8 +845,11 @@
    "sigma_lower_mpa": 9.84,
    "sigma_upper_mpa": 19.39,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story14",
@@ -697,8 +863,11 @@
    "sigma_lower_mpa": 11.83,
    "sigma_upper_mpa": 35.43,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": true,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": true,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story15",
@@ -712,8 +881,11 @@
    "sigma_lower_mpa": 10.33,
    "sigma_upper_mpa": 28.36,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story15",
@@ -727,8 +899,11 @@
    "sigma_lower_mpa": 9.5,
    "sigma_upper_mpa": 18.27,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story15",
@@ -742,8 +917,11 @@
    "sigma_lower_mpa": 10.24,
    "sigma_upper_mpa": 28.34,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story16",
@@ -757,8 +935,11 @@
    "sigma_lower_mpa": 8.45,
    "sigma_upper_mpa": 20.54,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story16",
@@ -772,8 +953,11 @@
    "sigma_lower_mpa": 7.48,
    "sigma_upper_mpa": 14.47,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story16",
@@ -787,8 +971,11 @@
    "sigma_lower_mpa": 8.37,
    "sigma_upper_mpa": 20.53,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story17",
@@ -802,8 +989,11 @@
    "sigma_lower_mpa": 7.19,
    "sigma_upper_mpa": 15.73,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story17",
@@ -817,8 +1007,11 @@
    "sigma_lower_mpa": 6.22,
    "sigma_upper_mpa": 11.52,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story17",
@@ -832,8 +1025,11 @@
    "sigma_lower_mpa": 7.12,
    "sigma_upper_mpa": 15.72,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story18",
@@ -847,8 +1043,11 @@
    "sigma_lower_mpa": 6.33,
    "sigma_upper_mpa": 14.18,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story18",
@@ -862,8 +1061,11 @@
    "sigma_lower_mpa": 5.3,
    "sigma_upper_mpa": 10.21,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": false
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": false,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story18",
@@ -877,8 +1079,11 @@
    "sigma_lower_mpa": 6.27,
    "sigma_upper_mpa": 14.17,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story19",
@@ -892,8 +1097,11 @@
    "sigma_lower_mpa": 6.39,
    "sigma_upper_mpa": 18.52,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story19",
@@ -907,8 +1115,11 @@
    "sigma_lower_mpa": 5.08,
    "sigma_upper_mpa": 12.66,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story19",
@@ -922,8 +1133,11 @@
    "sigma_lower_mpa": 6.23,
    "sigma_upper_mpa": 18.41,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story20",
@@ -937,8 +1151,11 @@
    "sigma_lower_mpa": 6.55,
    "sigma_upper_mpa": 22.37,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story20",
@@ -952,8 +1169,11 @@
    "sigma_lower_mpa": 4.95,
    "sigma_upper_mpa": 14.95,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story20",
@@ -967,8 +1187,11 @@
    "sigma_lower_mpa": 6.35,
    "sigma_upper_mpa": 22.21,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story21",
@@ -982,8 +1205,11 @@
    "sigma_lower_mpa": 6.55,
    "sigma_upper_mpa": 25.42,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story21",
@@ -997,8 +1223,11 @@
    "sigma_lower_mpa": 4.74,
    "sigma_upper_mpa": 16.61,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story21",
@@ -1012,8 +1241,11 @@
    "sigma_lower_mpa": 6.39,
    "sigma_upper_mpa": 25.29,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story22",
@@ -1027,8 +1259,11 @@
    "sigma_lower_mpa": 6.91,
    "sigma_upper_mpa": 27.8,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story22",
@@ -1042,8 +1277,11 @@
    "sigma_lower_mpa": 4.57,
    "sigma_upper_mpa": 17.55,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story22",
@@ -1057,8 +1295,11 @@
    "sigma_lower_mpa": 6.75,
    "sigma_upper_mpa": 27.69,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story23",
@@ -1072,8 +1313,11 @@
    "sigma_lower_mpa": 7.71,
    "sigma_upper_mpa": 29.99,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story23",
@@ -1087,8 +1331,11 @@
    "sigma_lower_mpa": 5.16,
    "sigma_upper_mpa": 17.7,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story23",
@@ -1102,8 +1349,11 @@
    "sigma_lower_mpa": 7.56,
    "sigma_upper_mpa": 29.89,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story24",
@@ -1117,8 +1367,11 @@
    "sigma_lower_mpa": 9.35,
    "sigma_upper_mpa": 30.14,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story24",
@@ -1132,8 +1385,11 @@
    "sigma_lower_mpa": 6.52,
    "sigma_upper_mpa": 17.89,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story24",
@@ -1147,8 +1403,11 @@
    "sigma_lower_mpa": 9.22,
    "sigma_upper_mpa": 30.07,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story25",
@@ -1162,8 +1421,11 @@
    "sigma_lower_mpa": 7.01,
    "sigma_upper_mpa": 23.16,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story25",
@@ -1177,8 +1439,11 @@
    "sigma_lower_mpa": 6.88,
    "sigma_upper_mpa": 13.91,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   },
   {
    "story": "Story25",
@@ -1192,10 +1457,26 @@
    "sigma_lower_mpa": 7.03,
    "sigma_upper_mpa": 23.14,
    "limit_mpa": 11.16,
-   "boundary_required_even_at_lower_bound": false,
-   "boundary_possible_at_upper_bound": true
+   "axial_alone_exceeds": false,
+   "both_axis_screens_exceed": false,
+   "either_axis_screen_exceeds": true,
+   "concurrent_case_screen": null,
+   "boundary_required": null
   }
  ],
- "assumptions": "PIER LABELS P1-P3 ASSIGNED BY X ORDER; SECTION OF THE LOWEST STOREY USED FOR ALL; PIER LOCAL AXES UNKNOWN SO BOUNDS ARE GIVEN; NOT A DESIGN",
- "status": "GROSS_SECTION_SCREENING_NOT_ACCEPTANCE"
+ "assumptions": "Piers ordered by centroid X. Lowest-storey thin-wall section repeated over height. Local axes, corner overlaps, effective section and gross elastic case provenance require review. Lower and upper are sorted axis screens of independent maxima, not physical stress bounds. Confirm concurrent actions and the 0.15 fck continuation rule before adopting boundary extents.",
+ "status": "GROSS_SECTION_SCREENING_NOT_ACCEPTANCE",
+ "input_identity": {
+  "n_storeys": 25,
+  "outrigger_storeys": [
+   13
+  ],
+  "cap_truss_storeys": [
+   25
+  ],
+  "basis": "DECLARED_STOREY_13_CASE_NATIVE_MODEL_HASH_UNVERIFIED"
+ },
+ "fck_mpa": 55.8,
+ "review_basis": "Stored rounded ETABS combination component maxima and section assumptions from a6a54bf. Characteristic strength unverified. Source workbook and model hashes unavailable.",
+ "reference": "DUDBC NBC 105:2025 Annex A 5.3 printed p.78. No simultaneous gross gravity plus earthquake rows retained."
 }

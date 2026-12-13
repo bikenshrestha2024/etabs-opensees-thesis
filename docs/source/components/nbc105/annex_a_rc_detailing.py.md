@@ -30,3 +30,5 @@
 
 ## 2026-12-01 addition: column minima
 `rc_column_confinement_requirement` checks printed Annex A §4.2.2, §4.2.3 and §4.3 minima for rectangular-link columns (l_o = max(Dc, lcl/6, 450); spacing limit min(Bc/4, 8db, 100); Ash,min = max(0.18 s h (fck/fy)(Ag/Acc - 1), 0.05 s h fck/fy) with h = 300 mm; ρ 0.01-0.04; hoop >= 8 mm; leg spacing <= 300 mm). Equations were read from the page image (printed p. 68). It is a checklist, not a design; Ash provided is the area of the single bar forming a link (printed wording). Tests: `tests/test_nbc105_annex_a_column_confinement.py`.
+
+The same `boundary_steel_screen` serves both the model and evidence checks. Under §5.3(4), printed p. 78, 0.8% and 6% are inclusive limits. Above 4% a separate advisory addresses congestion. For example, 5.87% is within the limits and receives the advisory.

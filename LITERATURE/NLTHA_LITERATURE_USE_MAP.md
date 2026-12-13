@@ -96,7 +96,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `taylor_case` | 299 | 5 | yes | Taylor manual | 4 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
-| `wall_boundary_mapping` | 857 | 16 | yes | NBC105-2025, PEER 2015/12, R01 | 12 |
+| `wall_boundary_mapping` | 951 | 17 | yes | NBC105-2025, PEER 2015/12, R01 | 13 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |

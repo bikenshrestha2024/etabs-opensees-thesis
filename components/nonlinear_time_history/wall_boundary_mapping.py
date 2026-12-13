@@ -638,24 +638,74 @@ def _pier_screen(pier, thickness, matched, evidence, coupled):
                 matches_conditional_map=matched, violations=violations, missing_evidence=missing)
 
 
+def _connected_sections(data, strips):
+    """Group orthogonal strips sharing both end elevations at a common node line.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    Exclude headers. Topology does not establish effective flange width or
+    force transfer along intermediate mesh nodes.
+    """
+    from collections import defaultdict
+
+    lines = defaultdict(list)
+    for strip in strips:
+        z0, z1 = strip["z_min_m"], strip["z_max_m"]
+        tags = {n for i in strip["source_shell_indices"] for n in data["shells"][i]["nodes"]}
+        low, high = {}, {}
+        for n in tags:
+            x, y, z = data["nodes"][str(n)]
+            if abs(z-z0) < TOL:
+                low[n] = (x, y)
+            if abs(z-z1) < TOL:
+                high.setdefault((x, y), []).append(n)
+        for n, xy in low.items():
+            for m in high.get(xy, []):
+                lines[n, m].append(strip["id"])
+    adjacent = {s["id"]: set() for s in strips}
+    for group in lines.values():
+        for key in group:
+            adjacent[key].update(group)
+    sections = []
+    membership = {}
+    for key in adjacent:
+        if key in membership:
+            continue
+        keys, todo = set(), {key}
+        while todo:
+            current = todo.pop()
+            keys.add(current)
+            todo.update(adjacent[current] - keys)
+        section = dict(id=f"section_{len(sections)+1}", strip_ids=sorted(keys))
+        sections.append(section)
+        for member in keys:
+            membership[member] = section
+    return sections, membership
+
+
 def _model_steel(thicknesses, basis, overrides, mapped):
     """Report model card ratios separately from drawing evidence. [REF R01 Appendix B.3]"""
-    from components.sections.definitions import wall_reinforcement_ratios
+    from components.sections.definitions import wall_reinforcement_ratios, WALL_REINFORCEMENT_LAYOUT
     from components.nonlinear_time_history.material_source_sets import BASES, SINGLE_SOURCE_BASIS
 
     if basis not in BASES:
         return []
     rows = []
     for t in sorted(thicknesses):
+        layout = wall_reinforcement_ratios(t)
         if basis == SINGLE_SOURCE_BASIS:
             ratios = peer_b3_wall_cards()["rho"]
             x, y = ratios["rouXw"], ratios["rouYw"]
         else:
-            ratios = wall_reinforcement_ratios(t)
-            x, y = ratios["fsam_rouX_horizontal"], ratios["fsam_rouY_vertical"]
+            x, y = layout["fsam_rouX_horizontal"], layout["fsam_rouY_vertical"]
+        x, y = overrides.get("wall.rho_x", x), overrides.get("wall.rho_y", y)
         rows.append(dict(region="WEB", thickness_mm=t, material_basis=basis,
-                         horizontal_ratio=overrides.get("wall.rho_x", x),
-                         vertical_ratio=overrides.get("wall.rho_y", y)))
+                         horizontal_ratio=x, vertical_ratio=y,
+                         layout_horizontal_ratio=layout["rho_horizontal"],
+                         layout_vertical_ratio=layout["rho_vertical"],
+                         reference_layout=dict(WALL_REINFORCEMENT_LAYOUT),
+                         matches_layout_ratios=math.isclose(x, layout["rho_horizontal"]) and
+                                               math.isclose(y, layout["rho_vertical"]),
+                         installed_detail_verified=False))
     if mapped and basis == SINGLE_SOURCE_BASIS:
         card = peer_boundary_materials()
         rows.append(dict(region="BOUNDARY", material_basis=basis,
@@ -687,10 +737,18 @@ def _header_review(data, openings, evidence, missing, issues):
             missing.add("5.5 check discontinuous, multi-object or nonuniform headers manually")
             continue
         row = rows.get(oid, {})
-        if set(row) - {"fck_mpa", "fy_mpa", "alpha_deg", "tau_ve_mpa", "factored_vu_kN", "diagonals"}:
+        if set(row) - {"fck_mpa", "fy_mpa", "alpha_deg", "tau_ve_mpa", "earthquake_shear_kN", "factored_vu_kN", "diagonals"}:
             raise ValueError("Unexpected coupling beam evidence field")
         fck, fy, alpha = (row.get(k) for k in ("fck_mpa", "fy_mpa", "alpha_deg"))
         tau = row.get("tau_ve_mpa")
+        shear = row.get("earthquake_shear_kN")
+        if shear is not None:
+            if tau is not None:
+                raise ValueError("Supply either earthquake shear or stress for a header")
+            if type(shear) not in (int, float) or not math.isfinite(shear) or shear < 0:
+                raise ValueError("Expected a finite nonnegative earthquake shear magnitude in kN")
+            tau = shear / (1000. * props["thickness"] * depth)
+            row = dict(row, tau_ve_mpa=tau)
         trigger = required = None
         if fck is not None:
             _, trigger = trigger_shear_kN(fck_mpa=fck, ln_m=span, depth_m=depth, tw_m=props["thickness"])
@@ -701,11 +759,15 @@ def _header_review(data, openings, evidence, missing, issues):
         check = nbc_lintel_review(design, modal=False, evidence=dict(row, source=evidence.get("source")),
                                   prop=props, fck=fck, fy=fy, alpha=alpha, span=span, depth=depth)
         check.update(opening=opening["id"], shell_indices=ids)
+        if shear is not None:
+            check.update(earthquake_shear_kN=shear, stress_basis="EARTHQUAKE_SHEAR_GROSS_HEADER_AREA")
         if tau is None:
             check["stress_basis"] = "UNKNOWN"
         if required is not False:
             missing.update("5.5 " + v for v in check["missing_evidence"])
             issues.update(check["violations"])
+        elif check["violations"]:
+            missing.add("5.5 review proposed diagonal layout and alternate reinforcement design")
         result[oid] = check
     if set(rows) - result.keys():
         raise ValueError("Unknown coupling beam source object")
@@ -745,6 +807,8 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
         if set(evidence.get(key, {})) - {p["id"] for p in layout[key]}:
             raise ValueError(f"Unknown wall evidence ID in {key}")
     expected = {p["shell_index"]:p["boundary_intervals_m"] for p in (manifest or {}).get("panels", [])}
+    sections, membership = _connected_sections(data, layout["piers"])
+    advisories = set()
     for pier in layout["piers"]:
         values = {1000*float(data["shells"][i]["properties"]["thickness"])
                   for i in pier["source_shell_indices"]}
@@ -754,6 +818,18 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
             continue
         p = _pier_screen(pier, values.pop(), _mapped_as_required(pier, expected, actual),
                          evidence.get("piers", {}).get(pier["id"], {}), evidence.get("coupled"))
+        section = membership[pier["id"]]
+        p["isolated_strip_min_length_mm"] = p["minima"]["min_wall_length_over_thickness"] * p["thickness_mm"]
+        p["connected_section"] = section["id"]
+        p["short_connected_return"] = (len(section["strip_ids"]) > 1 and p["length_thickness_ratio"] < 4)
+        if p["short_connected_return"]:
+            # Preserve the isolated-strip result in minima. A flange return is
+            # not automatically a standalone wall or a verified composite section.
+            p["violations"].remove("WALL_LENGTH_TO_THICKNESS_LT_4")
+            p["missing_evidence"].append("5.1 confirm effective wall length of connected returns")
+            advisories.add("SHORT_CONNECTED_RETURN_REVIEW_EFFECTIVE_LENGTH")
+        if p["boundary"] and p["boundary"]["practical_ratio_exceeded"]:
+            advisories.add("BOUNDARY_CONGESTION_ABOVE_4_PERCENT")
         piers.append(p)
         issues.update(p["violations"])
         missing.update(p["missing_evidence"])
@@ -776,18 +852,36 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
             ratio = _number(card[direction+"_ratio"])
             if ratio < rc.WALL_WEB_MIN_RATIO:
                 issues.add("MODEL_"+direction.upper()+"_REBAR_RATIO_LT_0_0025")
+        if card["region"] == "WEB":
+            layout_card = card["reference_layout"]
+            strips = [row for row in piers if row["thickness_mm"] == card["thickness_mm"]]
+            if strips:
+                card["reference_layout_screen"] = rc.rc_wall_detailing_screen(
+                    thickness_mm=card["thickness_mm"], wall_length_mm=min(v["wall_length_mm"] for v in strips),
+                    coupled=evidence.get("coupled"), horizontal_ratio=card["layout_horizontal_ratio"],
+                    vertical_ratio=card["layout_vertical_ratio"], bar_diameter_mm=layout_card["vertical_bar_diameter_mm"],
+                    bar_spacing_mm=max(layout_card["horizontal_spacing_mm"], layout_card["vertical_spacing_mm"]),
+                    reinforcement_curtains=layout_card["curtains"])
+                card["screen_basis"] = "Reference web layout on shortest isolated strip. Active FSAM ratios are separate."
+        if card["region"] == "WEB" and not card["matches_layout_ratios"]:
+            advisories.add("MODEL_FSAM_RATIOS_DIFFER_FROM_REFERENCE_LAYOUT")
         if card["region"] == "BOUNDARY":
             ratio = card["vertical_ratio"]
-            card["practical_ratio_exceeded"] = ratio > rc.BOUNDARY_PRACTICAL_UPPER_RATIO
-            if not rc.BOUNDARY_VERTICAL_MIN_RATIO <= ratio <= rc.BOUNDARY_VERTICAL_MAX_RATIO:
+            card.update(rc.boundary_steel_screen(ratio))
+            if card["practical_ratio_exceeded"]:
+                advisories.add("MODEL_BOUNDARY_CONGESTION_ABOVE_4_PERCENT")
+            if not card["ratio_pass"]:
                 issues.add("MODEL_BOUNDARY_STEEL_OUT_OF_RANGE")
     return dict(model_sha256=model_sha256, source=evidence.get("source"),
                 status="DISCREPANCIES" if issues else "REVIEW_REQUIRED",
                 scope="Conditional solid-pier screen. Verify wall grouping and openings. "
                       "Model FSAM ratios are research assumptions, not drawing evidence.",
                 code_acceptance=False, issues=sorted(issues), missing_evidence=sorted(missing),
+                connected_sections=sections, advisories=sorted(advisories),
                 piers=piers, openings=openings, coupling_beams=headers, model_steel=model_steel,
                 summary=dict(pier_count=len(piers), opening_count=len(openings),
+                             connected_section_count=len(sections),
+                             short_connected_returns=sum(p["short_connected_return"] for p in piers),
                              short_pier_count=sum(p["length_thickness_ratio"] < 4 for p in piers),
                              boundary_match_count=sum(p["matches_conditional_map"] for p in piers),
                              boundary_required_count=sum(p["boundary_required"] is True for p in piers),

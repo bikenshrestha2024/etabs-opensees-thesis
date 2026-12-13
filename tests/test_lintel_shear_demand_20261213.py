@@ -57,3 +57,15 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_published_storey13_screens_use_proposed_bars_only():
+    path = ROOT / "engineering/model_candidates/lintel_shear_demand_etabs_storey13_case.json"
+    report = json.loads(path.read_bytes())
+    assert report["n_above_trigger"] is None
+    assert report["schedule_basis"]["design_confinement_spacing_mm"] == 100
+    assert len(report["lintels"]) == 100
+    for row in report["lintels"]:
+        assert row["tau_ve_mpa"] is row["diagonals_required"] is None
+        assert row["proposed_shear_resistance_kN"] >= row["vu_kN"]
+        assert row["installed_shear_resistance_kN"] is None

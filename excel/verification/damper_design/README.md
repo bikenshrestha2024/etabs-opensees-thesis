@@ -23,7 +23,7 @@ Government of Nepal, Department of Urban Development and Building Construction, 
 | 79 / 102 | §5.6 | Check shear on critical planes through openings and restore interrupted reinforcement at all four edges, including vertical continuity and horizontal development. |
 | 80 / 103 | §§5.7–5.9 | Check the construction joint with compression positive, horizontal anchorage and splicing under §4.5. |
 
-**Spacing discrepancy.** The §5.5.2(b) text on printed page 79 limits special confining transverse reinforcement spacing to 100 mm. Figure 5-1 on printed page 80 labels 350 mm measured perpendicular to the diagonal axis. The workbook uses 100 mm and leaves interpretation and §4.3 checks to the responsible reviewer. Do not infer permission to use 350 mm from the drawing.
+**Spacing discrepancy.** The §5.5.2(b) text on printed page 79 limits special confining transverse reinforcement spacing to 100 mm. Figure 5-1 on printed page 80 labels 350 mm measured perpendicular to the diagonal axis. The adopted project spacing is 100 mm. Check §4.3 separately for any stricter requirement. Do not infer permission to use 350 mm from the drawing.
 
 ## Evidence and reproducibility
 

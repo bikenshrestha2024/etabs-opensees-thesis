@@ -207,7 +207,8 @@ def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, de
 
     [REF NBC105-2025 Annex A §5.5, pp.78–80]
     """
-    from components.sections.lintel_diagonal_design import diagonal_area_mm2, diagonal_detailing
+    from components.sections.lintel_diagonal_design import (
+        MAX_CONFINEMENT_SPACING_MM, diagonal_area_mm2, diagonal_detailing, diagonal_shear_resistance_kN)
 
     factored = evidence.get("factored_vu_kN")
     asd = None if factored is None else diagonal_area_mm2(factored, fy, alpha)
@@ -218,6 +219,10 @@ def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, de
     if any(set(g) - group_fields for g in groups):
         raise ValueError("Unexpected diagonal detailing field")
     checks = [diagonal_detailing(asd_mm2=asd, **group) for group in groups]
+    areas = [group["provided_area_mm2"] for group in checks]
+    resistance = None
+    if all(areas) and fy is not None and alpha is not None:
+        resistance = diagonal_shear_resistance_kN(min(areas), fy, alpha)
     missing = {"verified_fck_and_diagonal_layout"}
     if "asd_mm2" in design:
         missing.add("project_hinge_capacity")
@@ -236,6 +241,9 @@ def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, de
                 tau_ve_mpa=design["tau_ve_mpa"], trigger_tau_mpa=design["trigger_tau_mpa"],
                 diagonals_required=design["diagonals_required"],
                 factored_vu_kN=factored, asd_mm2=asd, candidate_asd_mm2=design.get("asd_mm2"),
+                design_confinement_spacing_mm=MAX_CONFINEMENT_SPACING_MM,
+                supplied_bar_shear_resistance_kN=resistance,
+                shear_demand_capacity_ratio=factored/resistance if factored and resistance else None,
                 diagonals=checks, missing_evidence=sorted(missing),
                 violations=sorted({v for group in checks for v in group["violations"]}))
 

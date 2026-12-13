@@ -1,16 +1,25 @@
 # pier_demand_from_etabs.py — Pier force envelope and boundary-element stress screening
 
 **Python source:** [tools/pier_demand_from_etabs.py](../../../tools/pier_demand_from_etabs.py)
-**Current Git blob SHA:** 5db229cbd4b56f1b309c3794fd796d4f1cc6b308
-**Review status:** Source content was inspected for these specific behaviors. Run on the user's Storey_13_Pier_Forces.xlsx; physical validation not executed.
+**Current Git blob SHA:** 0f4fe9c93593570c8a92392bce3497ffdab8848f
+## Boundary stress checks
 
-## What this file currently implements
-Reads an ETABS "Pier Forces" table (combinations only), takes the largest compression and the largest |V2|, |V3|, |M2|, |M3| per pier and storey, rebuilds each pier's plan section from the connected wall shells of the lowest storey (lintel objects removed; thin segments of the wall thickness), and compares the gross-section extreme-fibre compression with the NBC 105:2025 Annex A 5.3 trigger 0.2 fck (11.16 MPa at fck 55.8).
+The [Storey 13 case](../../../engineering/model_candidates/pier_demand_etabs_storey13_case.json) contains 75 ETABS combination envelopes. P1 and P3 are the outer sections. P2 is central. Their historical section areas are 6.0, 8.4 and 6.0 m². The original workbooks and a matching model digest are unavailable. The section reconstruction repeats the lowest-storey thin-wall section by centroid X and neglects corner overlap. Check effective widths, axes and changing section properties independently.
 
-## Explicit assumptions and known deficiencies
-- Pier labels P1-P3 (P1 x 6-8 m left of the opening, P2 x 10-14 m central wall between the openings, P3 x 16-18 m right) are USER-CONFIRMED (2026-12-13). The lowest-storey section is used for all storeys. The ETABS local axes are not in the table. Bar grade Fe500 is also user-confirmed.
-- Because the axes are unknown the stress is given as a lower and an upper bound over the two moment-to-axis assignments. The upper bound is not physical (it puts the larger moment on the weak axis); the lower bound puts M3 on the strong axis and is the better estimate.
-- Gross section, linear elastic, as Annex A 5.3 asks; corner overlap of the thin segments is ignored. Shear strength, shear-flexure and boundary reinforcement design are not checked. Not acceptance.
+DUDBC, Government of Nepal, *NBC 105:2025, Seismic Design of Buildings in Nepal*, second revision, Annex A §5.3(1), printed p. 78 (PDF p. 101). No DOI stated. Use extreme compression in a gross linear elastic model under gravity plus earthquake. Trigger **above** 0.20 fck. An existing boundary can stop **below** 0.15 fck. See the [boundary rules](../components/nbc105/annex_a_rc_detailing.py.md).
 
-## Result on the supplied export
-Section (m2, Ix, Iy m4): P1 and P3 6.0, 32.5, 2.35 (C-shape, 10 m of wall); P2 8.4, 54.1, 6.5 (14 m of wall). With the lower bound the stress exceeds 0.2 fck at storeys 1-14 for P1 and P3 and at storeys 1-13 for P2; at storey 1 it is about 35 MPa for P1 (0.63 fck), and the axial force alone exceeds the trigger at P1 storey 1 and P3 storeys 1-2.
+The archived candidate assumes 55.8 MPa, giving 11.16 and 8.37 MPa. Confirm characteristic strength independently. A specimen peak stress cannot establish fck. The following results use the original rounded loads and section assumptions.
+
+| Pier | Axial compression alone above 11.16 MPa | Both independent-maxima axis screens above 11.16 MPa |
+|---|---|---|
+| P1 | Storey 1 (11.56 MPa) | 1–12 and 14 |
+| P2 | None | 1–8 and 13 |
+| P3 | Storeys 1 and 2 (12.35 and 11.37 MPa) | 1–12 and 14 |
+
+The archived maxima of P, M2 and M3 can occur in different combinations or at different ends. The lower and upper fields retain the two sorted axis estimates, each calculated from independent maxima. Neither constitutes a concurrent stress. This corrects the former continuous storey ranges. Do not interpret the gaps as permission to discontinue confinement. All final boundary decisions remain open.
+
+## Reproduce a model-specific screen
+
+Run `python tools/pier_demand_from_etabs.py --help`. Supply the native Pier Forces workbook, matching `--model-json`, `--expect-outrigger-storey`, verified `--fck` in MPa and a new `--out-json`. Verify the lintel source-object register and pier labels before use. The tool checks kN and kN-m, model identity and fingerprints. The analyst must verify that the workbook comes from the same model.
+
+Repeat `--concurrent-case` for each identified signed linear gravity-plus-earthquake combination. The tool rejects Max/Min rows and keeps signed axial force, both moment magnitudes and station together for each selected row. Axis 1 assigns M3 to Ix and M2 to Iy. Axis 2 reverses the assignment. The bounding-box method adds absolute bending contributions for each row and assumes centroidal principal axes. It can overestimate stress in a nonrectangular section. Confirm the real axes and extreme fibres before using the result. For individual checked wall evidence, use the [model-bound review](../components/nonlinear_time_history/wall_boundary_mapping.py.md).
