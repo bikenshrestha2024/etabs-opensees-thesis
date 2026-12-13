@@ -4,6 +4,8 @@
 
 ## Folder layout and contents
 
+- [2026-12-13 FVD/FNA/NLTHA source intake](FVD/20261213_FVD_FNA_NLTHA_INTAKE.md) — 20 publications, six existing IDs and 14 new IDs; research-only applicability and verification gaps.
+
 - [Thesis reading register](THESIS_READING_REGISTER.csv) records findings, page and table references, thesis application and reading depth. [Module value verification](THESIS_VALUE_VERIFICATION.md) has worked calculations for the Storey 13 FVD, wall, steel and seismic-weight inputs.
 - [Direct-source value recheck](THESIS_VALUE_RECHECK.md) records the full-article checks and corrections, including the actual finite-stiffness Maxwell cycle energy.
 - [2026-12-12 coupling beam and short-wall intake](../docs/validation/20261212_COUPLING_BEAM_INTAKE.md) — ten supplied publications, eight existing IDs, two new entries (L187–L188), selected reference benchmarks and lintel applicability safeguards.

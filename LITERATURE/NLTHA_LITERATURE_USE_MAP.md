@@ -25,12 +25,15 @@ Resolution rules and the full citation of every source that is not in the master
 | L054 | INDEXED | Loading protocols for qualification testing of BRBs considering global performance requirements | `device_recording` (2) |
 | L068 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1 | `source_purity` (1) |
 | L074 | INDEXED | Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates | `source_purity` (1) |
+| L092 | INDEXED | Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading | `reduced_fvd_reference` (2) |
 | L094 | INDEXED | Shear-flexure-interaction models for planar and flanged reinforced concrete walls | `source_purity` (2) |
 | L105 | INDEXED | NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision) | `nbc105_2025_audit` (1) |
 | L112 | INDEXED | Reinforced Concrete Coupling Beams—Part II: Modeling | `coupling_beam_probe` (1) |
 | L116 | INDEXED | Dynamic characteristics of a novel damped outrigger system | `outrigger_rom` (1) |
 | L158 | INDEXED | Multi-level performance-based design optimisation of steel frames with nonlinear viscous dampers | `device_recording` (1), `outrigger_rom` (2) |
 | L189 | INDEXED | Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams | `coupling_beam_probe` (3) |
+| L197 | INDEXED | A new method of dynamic analysis for linear and nonlinear systems | `reduced_fvd_reference` (3) |
+| L199 | INDEXED | Real-valued modal response history analysis for asymmetric-plan buildings with nonlinear viscous dampers | `reduced_fvd_reference` (2) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (3) |
@@ -84,6 +87,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `outrigger_rom` | 162 | 6 | yes | L116, L158, Newmark 1959 | 3 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
+| `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `research_building_materials` | 548 | 12 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 8 |
 | `runner_and_gui` | 1869 | 20 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 8 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
