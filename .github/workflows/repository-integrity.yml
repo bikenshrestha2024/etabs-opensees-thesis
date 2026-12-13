@@ -93,6 +93,10 @@ jobs:
           check python -m unittest discover -s tests -p 'test_literature_pdf_intake.py' -v
           check python tools/audit_knowledge_map.py
           check python tools/audit_documentation_coverage.py --output audit/documentation_coverage.json --fail-on-missing-component-guides
+          # Keep the committed maps immutable during CI; publish the exact generator output and diff on drift.
+          check python tools/audit_literature_code_map.py --out-dir audit/literature_map
+          check diff -u -U0 docs/validation/LITERATURE_CODE_MAP.csv audit/literature_map/LITERATURE_CODE_MAP.csv
+          check diff -u -U0 docs/validation/LITERATURE_CODE_MAP.md audit/literature_map/LITERATURE_CODE_MAP.md
           check python -m unittest tests.test_repository_ci_failure_propagation -v
           if [ "$failed" -ne 0 ]; then
             echo "::error::$failed repository quality commands failed. Inspect all [CHECK FAIL] records."
@@ -111,4 +115,5 @@ jobs:
             audit/output_pairs/all_active_output_pairs.csv
             audit/module_consistency/
             audit/component_catalog.json
+            audit/literature_map/
           if-no-files-found: warn
