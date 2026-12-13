@@ -32,15 +32,23 @@ def exploratory_convergence_test(config):
     [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
     """
     energy = config.get('diagnostic_energy_incr_tolerance')
-    if energy is None:
+    displacement = config.get('diagnostic_norm_disp_incr_tolerance')
+    if energy is None and displacement is None:
         return 'NormDispIncr', config.get('convergence_tolerance', DEFAULT_CONVERGENCE_TOLERANCE)
+    if energy is not None and displacement is not None:
+        raise ValueError('Select only one diagnostic convergence test')
     duration = config.get('duration_s')
     if (config.get('analysis_intent') == 'THESIS_NLTHA' or config.get('final_relaxed_tolerance') is not None
             or type(duration) not in (int, float) or not math.isfinite(duration) or duration <= 0):
-        raise ValueError('EnergyIncr requires a bounded research trial with no final relaxed tolerance')
+        raise ValueError('A diagnostic convergence test requires a bounded research trial with no final relaxed tolerance')
+    if displacement is not None:
+        if type(displacement) not in (int, float) or displacement != 1e-5:
+            raise ValueError('diagnostic_norm_disp_incr_tolerance must be 1e-5')
+        return 'NormDispIncr', float(displacement)
     if type(energy) not in (int, float) or not math.isfinite(energy) or energy <= 0:
         raise ValueError('diagnostic_energy_incr_tolerance must be a positive finite number')
     return 'EnergyIncr', float(energy)
+
 _RUN_CONTEXT={}
 
 

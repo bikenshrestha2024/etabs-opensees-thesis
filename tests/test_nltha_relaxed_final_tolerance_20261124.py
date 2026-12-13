@@ -141,6 +141,20 @@ class ConvergenceSettingValidation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exploratory_convergence_test(config)
 
+    def test_looser_displacement_profile_is_explicit_bounded_research_only(self):
+        from components.nonlinear_time_history.building_exploratory import exploratory_convergence_test
+        from components.nonlinear_time_history.thesis_quality import validate_convergence_settings
+
+        trial = {'duration_s': 2.605, 'diagnostic_norm_disp_incr_tolerance': 1e-5}
+        self.assertEqual(exploratory_convergence_test(trial), ('NormDispIncr', 1e-5))
+        for overrides in ({'duration_s': None}, {'analysis_intent': 'THESIS_NLTHA'},
+                          {'final_relaxed_tolerance': 1e-5}, {'diagnostic_energy_incr_tolerance': .0005},
+                          {'diagnostic_norm_disp_incr_tolerance': 1e-4}):
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                exploratory_convergence_test({**trial, **overrides})
+        with self.assertRaises(ValueError):
+            validate_convergence_settings({'convergence_tolerance': 1e-5, 'analysis_intent': 'THESIS_NLTHA'})
+
     def test_validation(self):
         from components.nonlinear_time_history.building_exploratory import validate_convergence_settings as v
         self.assertEqual(v({}),(1e-6,40,None))
