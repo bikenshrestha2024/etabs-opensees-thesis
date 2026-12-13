@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [assembly.py](assembly.py)
 - [model_data_workbook.py](model_data_workbook.py)
 - [case_review_workbook.py](case_review_workbook.py) exports the analysis-stage JSON index, model areas and material review to one workbook.
+- [load_audit_review.py](load_audit_review.py) compares ETABS and assembled area loads and exports the three load purposes to Excel and JSON.
 - [shell_mesh_quality.py](shell_mesh_quality.py)
 - [rigid_end_zones.py](rigid_end_zones.py)
 - [etabs_comparison_preset.py](etabs_comparison_preset.py)

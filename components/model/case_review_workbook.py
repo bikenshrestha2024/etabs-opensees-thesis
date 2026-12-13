@@ -52,12 +52,13 @@ def _sheet_range(sheet, export_id, data_sheet, first, last):
     _append(sheet, (export_id, link, first, last))
 
 
-def _sheet(book, name, headers, rows=None, *, index=None):
+def _sheet(book, name, headers, rows=None, *, index=None, column_widths=None):
     sheet = book.create_sheet(name, index=index)
     sheet.freeze_panes = 'C2'
     sheet.sheet_view.showGridLines = False
     for index, heading in enumerate(headers, 1):
-        width = 66 if heading in {'Source path', 'SHA-256', 'JSON fragment', 'Reference', 'Locator'} else 28
+        width = (column_widths[index - 1] if column_widths is not None else
+                 66 if heading in {'Source path', 'SHA-256', 'JSON fragment', 'Reference', 'Locator'} else 28)
         sheet.column_dimensions[get_column_letter(index)].width = width
     header = [WriteOnlyCell(sheet, value) for value in headers]
     for cell in header:

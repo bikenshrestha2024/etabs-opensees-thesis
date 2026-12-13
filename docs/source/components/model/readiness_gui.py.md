@@ -52,3 +52,7 @@ The readiness window now opens with status chips (checks confirmed, evidence ref
 ## 2026-12-04 — canonical modal discovery cap removed
 
 The read-only modal hints now include all discovered canonical ULS/SLS result paths rather than only the first 30 sorted paths per state. The direct-values collector independently rejects ambiguous or incomplete evidence. Other non-modal legacy hint limits and full path review are still outstanding.
+
+## Canonical signed P–Delta evidence
+
+The readiness inventory includes the root signed elastic result `OpenSees_IS16700_Initial_PDelta_Results.json`. It uses the time-history evidence checker to compare the saved input fingerprint with the selected model, configuration, static inputs and saved runtime. A matching elastic fingerprint supports review of the static diagnostics. Transfer to the nonlinear history remains an independent verification item.
