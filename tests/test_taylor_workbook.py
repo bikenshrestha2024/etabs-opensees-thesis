@@ -54,11 +54,32 @@ def test_published_schedule_excludes_example_and_preserves_bytes():
         assert item.get("Cd") is None
     rows = result["placement"]
     assert Counter(row["group"] for row in rows) == dict(C=8, D=12, E=8, F=12)
-    assert rows[0] == dict(level=13, axis="X", bay="4-AB", pair="A", group="C",
+    assert rows[0] == dict(level=13, axis="X", bay="4-GH", pair="A", group="C",
                            export_tag=None, solver_tag=None, cell="Locations!G5")
     assert all(row["export_tag"] is row["solver_tag"] is None for row in rows)
     with pytest.raises(ValueError):
         read_design(TEMPLATE, require_complete=True)
+
+
+def test_etabs_bay_plan_matches_the_paired_member_rows():
+    book = load_workbook(TEMPLATE, data_only=True)
+    try:
+        plan, locations = book["Bay plan"], book["Locations"]
+        expected = {
+            "C8": (11, "4-AB"), "C10": (9, "3-AB"),
+            "M8": (5, "4-GH"), "M10": (7, "3-GH"),
+            "F7": (23, "C-45"), "F11": (17, "C-23"),
+            "H7": (21, "D-45"), "H11": (15, "D-23"),
+            "J7": (19, "F-45"), "J11": (13, "F-23"),
+        }
+        for shift, offset in ((0, 0), (11, 20)):
+            assert [plan[f"{col}{5 + shift}"].value for col in "BDFHJLN"] == list("ABCDFGH")
+            assert plan[f"P{5 + shift}"].value is None
+            for cell, (row, bay) in expected.items():
+                assert plan[f"{cell[0]}{int(cell[1:]) + shift}"].value == bay
+                assert [locations[f"C{row + offset + i}"].value for i in (0, 1)] == [bay, bay]
+    finally:
+        book.close()
 
 
 def test_recompute_uncached_series_stiffness_parallel_bounds_and_full_stroke(tmp_path):

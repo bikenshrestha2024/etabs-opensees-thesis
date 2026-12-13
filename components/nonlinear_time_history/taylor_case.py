@@ -18,7 +18,7 @@ from components.inputs.project_output_layout import (
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.source_model_handoff import (
     REQUIRED_SOURCE_FILES, source_file_fingerprints, stage_existing_model_sources)
-from components.sections.fvd_placement import bind_pairs
+from components.sections.fvd_placement import LEGACY_TAYLOR_BAYS, bind_pairs
 from components.sections.mapping_audit import ASSEMBLED_MODEL_DATA, OVERRIDES
 from components.shared.file_hashing import sha256_file
 
@@ -97,7 +97,14 @@ def import_placement_workbook(source, sizing, placement, destination):
     placement_bytes = placement.read_bytes()
     slots = design["placement"]
     tags = _placement_tags(placement_bytes)
-    if set(tags) != {row["bay"] for row in slots[:20]}:
+    schedule_bays = {row["bay"] for row in slots[:20]}
+    legacy_bays = set(LEGACY_TAYLOR_BAYS)
+    etabs_bays = set(LEGACY_TAYLOR_BAYS.values())
+    if tags.keys() == legacy_bays and schedule_bays == etabs_bays:
+        tags = {LEGACY_TAYLOR_BAYS[bay]: pair for bay, pair in tags.items()}
+    elif tags.keys() == etabs_bays and schedule_bays == legacy_bays:
+        tags = {bay: tags[label] for bay, label in LEGACY_TAYLOR_BAYS.items()}
+    if tags.keys() != schedule_bays:
         raise ValueError("The placement workbook bays differ from the Taylor schedule")
     rows = []
     for slot in slots[:20]:

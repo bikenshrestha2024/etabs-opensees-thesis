@@ -720,6 +720,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,OpenAI Codex,GPT-6,Link GUI runs in both Studio case selectors and bind Taylor FVD locations,engineering/agent_edits/20261213_studio_existing_controls_taylor_placement.json
 2026-12-13,OpenAI Codex,GPT-6,Link numbered GUI analysis outputs and reviewed FVD devices to both Studio editions,engineering/agent_edits/20261213_studio_linked_runs.json
 2026-12-13,OpenAI Codex,GPT-6,Show same-assembly thesis runs and saved results inside both Studio ribbon workflows,engineering/agent_edits/20261213_studio_native_tabs.json
+2026-12-13,Codex desktop,GPT-6,Align Taylor damper placement with the verified ETABS grid,engineering/agent_edits/20261213_taylor_etabs_grid.json
 2026-12-13,Codex,GPT-6,Taylor device screening and RC wall review,engineering/agent_edits/20261213_taylor_fvd_design.md
 2026-12-13,Codex,GPT-6,Connect Taylor Excel to OpenSees and NLTHA and review NBC 105:2025 Annex A walls and coupling beams,engineering/agent_edits/20261213_taylor_nltha_and_nbc.json
 2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json

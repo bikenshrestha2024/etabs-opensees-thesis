@@ -16,14 +16,17 @@ def fixture(tmp_path, monkeypatch):
     config = tmp_path/"OpenSees_Complete_Model_Config_V118.json"
     config.write_text("{}")
     coords, nodes, items, frames = {}, [], [], []
+    chords = [
+        ((24, 12), (30, 12)), ((24, 6), (30, 6)), ((-6, 6), (0, 6)), ((-6, 12), (0, 12)),
+        ((18, 0), (18, 6)), ((12, 0), (12, 6)), ((6, 0), (6, 6)),
+        ((18, 12), (18, 18)), ((12, 12), (12, 18)), ((6, 12), (6, 18)),
+    ]
     for i, r in enumerate(rows):
         for storey in (13, 25):
             tag = len(frames) + 1
             ends = [2*tag, 2*tag+1]
             for j, n in enumerate(ends):
-                pt = [10*(i//2) + 6*((j+i)%2), 1, 3.8*(storey-1+j)]
-                if r["axis"] == "Y":
-                    pt[0], pt[1] = pt[1], pt[0]
+                pt = [*chords[i // 2][(j + i) % 2], 3.8 * (storey - 1 + j)]
                 nodes.append(dict(opensees_node_tag=n, coordinates_m=pt))
                 coords[str(n)] = pt
             items.append(dict(storey_number=storey, category="BRACE", node_tags=ends, etabs_object=str(tag),
@@ -99,7 +102,8 @@ def test_demand_projection():
     assert rows[0]["screen"]=="EXCEEDS"
 
 
-def test_import_placement_resolves_bays_without_transferring_sizing(tmp_path, monkeypatch):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_import_placement_resolves_bays_without_transferring_sizing(tmp_path, monkeypatch, legacy):
     from openpyxl import Workbook, load_workbook
     from test_taylor_workbook import TEMPLATE
     from components.sections.taylor_workbook import read_design
@@ -111,10 +115,12 @@ def test_import_placement_resolves_bays_without_transferring_sizing(tmp_path, mo
     book = Workbook()
     sheet = book.active
     sheet["B2"] = "Opensees Tag"
+    legacy_labels = {bay: old for old, bay in layout.LEGACY_TAYLOR_BAYS.items()}
     # The placement sheet is allowed to order its crossed bays differently.
     row = 3
     for i in range(18, -1, -2):
-        sheet[f"D{row}"] = placements[i]["bay"].replace("-", "- ")
+        bay = placements[i]["bay"]
+        sheet[f"D{row}"] = (legacy_labels[bay] if legacy else bay).replace("-", "- ")
         sheet[f"B{row}"] = 13001 + i
         sheet[f"B{row + 1}"] = 13002 + i
         row += 3
@@ -139,6 +145,20 @@ def test_import_placement_resolves_bays_without_transferring_sizing(tmp_path, mo
         evidence.close()
     with pytest.raises(ValueError, match="new .xlsx"):
         tc.import_placement_workbook(source, TEMPLATE, placement, output)
+
+
+def test_valid_crossed_pair_at_wrong_etabs_grid_is_rejected(tmp_path, monkeypatch):
+    from test_taylor_workbook import TEMPLATE
+    from components.sections.taylor_workbook import read_design
+
+    fixture(tmp_path, monkeypatch)
+    placements = read_design(TEMPLATE)["placement"][:20]
+    for i, row in enumerate(placements):
+        row["export_tag"] = 13001 + i
+    for i, bay in enumerate(("3-GH", "3-GH", "4-GH", "4-GH")):
+        placements[i]["bay"] = bay
+    with pytest.raises(ValueError, match="does not match ETABS grid bay"):
+        layout.bind_pairs(placements, tmp_path)
 
 
 def test_template_to_native_dampers(tmp_path, monkeypatch):
