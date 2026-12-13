@@ -11,8 +11,11 @@ import hashlib
 import json
 
 
-def _levels(model_data: dict) -> list:
-    """Storey elevations from the column end nodes (wall-mesh joints at mid-storey must not count as storeys)."""
+def storey_elevations(model_data: dict) -> list:
+    """Storey elevations from the column ends, excluding intermediate wall mesh.
+
+    [REF docs/source/components/model/input_identity.py.md]
+    """
     nodes = model_data["nodes"]
     zs = {round(float(nodes[str(t)][2]), 3) for f in model_data["frames"] if f.get("category") == "COLUMN" for t in f["nodes"]}
     return sorted(zs or {round(float(xyz[2]), 3) for xyz in nodes.values()})
@@ -27,7 +30,7 @@ def input_identity(model_data: dict, *, source_edb: str | None = None) -> dict:
     if not isinstance(model_data.get("nodes"), dict) or not model_data.get("frames"):
         return dict(label="OUTRIGGER_STOREY_UNKNOWN_MODEL_DATA_HAS_NO_GEOMETRY", n_storeys=None, height_m=None, braced_levels=[],
                     outrigger_storeys=[], cap_truss_storeys=[], source_edb=source_edb)
-    levels = _levels(model_data)
+    levels = storey_elevations(model_data)
     height = levels[-1] - levels[0]
     roles = classify_model_brace_roles(model_data) if height > 0 else {}
     by_storey = {}

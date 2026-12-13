@@ -11,11 +11,13 @@ Classifies every brace of an exported `OpenSees_Element_Connectivity.json` and b
 |---|---|---:|---|---|---|
 | CO conventional outrigger | one end on a core-wall joint | 20 | elastic brace | `FVD_MAXWELL` | `BRB_STEEL02` |
 | BT belt truss | both ends on perimeter-column joints | 36 | elastic brace | elastic brace | elastic brace |
-| CT cap truss | every brace of the topmost braced storey (owner designation) | 56 | elastic brace | elastic brace | elastic brace |
+| CT cap truss | brace within the roof-storey band, reaching the roof | 56 | elastic brace | elastic brace | elastic brace |
 
 Checked against the saved V156 export (Storey 23/25 variant): 20 CO and 36 BT at the lower braced level, 56 CT at the roof. The
 repo's Storey 3/25 ETABS review reports the same 20/36/56 split by exact shared joints; apply the same rule to the Storey 3
 connectivity once its handoff files exist.
+
+For this 25-storey study the cap, when present, is at Storey 25. A conventional outrigger plus belt truss export can have an unbraced roof. Both the ETABS connectivity reader and the assembled-model reader identify that case with zero CT members.
 
 ## Placement basis and rulings
 - Devices replace only the CO diagonals (the outrigger-to-column load path). The belt and cap trusses stay elastic so they keep

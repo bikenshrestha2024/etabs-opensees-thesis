@@ -1,7 +1,7 @@
 # Outrigger storey data register (which floor each data set holds)
 
 Storey numbers are read from the geometry (`components/model/input_identity.py`), not from file names. Study levels: 3, 5, 7, 9, 11, 13,
-15, 17, 19, 21, 23 of 25 storeys (H = 95 m, storey height 3.8 m). The cap truss is always storey 25.
+15, 17, 19, 21, 23 of 25 storeys (H = 95 m, storey height 3.8 m). The cap truss is at Storey 25 in the variants that include it. Conventional outrigger plus belt truss variants without a cap record an empty cap storey list.
 
 | Data set | Outrigger storey | z/H | Evidence | Status |
 |---|---|---|---|---|

@@ -21,6 +21,7 @@ def _toy():
         dict(etabs_object="W1", category="SHEAR WALL", storey_number=1, node_tags=[3, 6], dimension="shell"),
         dict(etabs_object="C1", category="COLUMN", storey_number=1, node_tags=[1, 4], dimension="line_2_node"),
         dict(etabs_object="C2", category="COLUMN", storey_number=1, node_tags=[2, 5], dimension="line_2_node"),
+        dict(etabs_object="C3", category="COLUMN", storey_number=2, node_tags=[4, 7], dimension="line_2_node"),
         dict(etabs_object="B1", category="BRACE", storey_number=1, node_tags=[4, 6], dimension="line_2_node"),
         dict(etabs_object="B2", category="BRACE", storey_number=1, node_tags=[4, 5], dimension="line_2_node"),
         dict(etabs_object="B3", category="BRACE", storey_number=2, node_tags=[7, 8], dimension="line_2_node"),
@@ -103,7 +104,8 @@ def _model_toy():
     return {"nodes": {"1": [0, 0, 0], "2": [6, 0, 0], "3": [6, 6, 0], "4": [0, 0, 10], "5": [6, 0, 10], "6": [6, 6, 10],
                       "7": [0, 0, 20], "8": [6, 0, 20]},
             "frames": [dict(object="B1", nodes=[4, 6], category="BRACE"), dict(object="B2", nodes=[4, 5], category="BRACE"),
-                       dict(object="B3", nodes=[7, 8], category="BRACE"), dict(object="C1", nodes=[1, 4], category="COLUMN")],
+                       dict(object="B3", nodes=[7, 8], category="BRACE"), dict(object="C1", nodes=[1, 4], category="COLUMN"),
+                       dict(object="C3", nodes=[4, 7], category="COLUMN")],
             "shells": [dict(object="W1", nodes=[3, 6], category="SHEAR WALL")]}
 
 
@@ -163,3 +165,11 @@ def test_periphery_lot_written_beside_the_three_lots(tmp_path):
     paths = plan.write_lot_scenarios(lots, tmp_path)
     assert [p.name for p in paths][-1] == "lot4_fvd_periphery.json"
     assert len(paths) == 4
+
+
+def test_raw_export_without_cap_keeps_outrigger_and_belt():
+    source = _toy()
+    source["elements"] = [e for e in source["elements"] if e["etabs_object"] != "B3"]
+    roles = plan.classify_brace_roles(source)
+    assert {obj: row["role"] for obj, row in roles.items()} == {"B1": "CO", "B2": "BT"}
+    assert set(plan.build_periphery_fvd_lot(roles)["assignments"]) == {"FRAME:B1", "FRAME:B2"}

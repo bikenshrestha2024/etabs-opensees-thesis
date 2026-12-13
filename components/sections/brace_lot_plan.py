@@ -1,8 +1,7 @@
 """Three-lot brace plan: conventional braces, FVD and BRB, bound to the override schema.
 
 Roles come from the exported topology (a brace with one end on a core-wall joint is a conventional outrigger CO; a brace
-between perimeter-column joints is a belt truss BT; every brace of the topmost braced storey is the cap truss CT, as the
-study owner designated). Devices replace only the CO diagonals; BT and CT stay elastic conventional braces so the belt and
+between perimeter-column joints is a belt truss BT; cap truss CT uses brace geometry within the roof storey). Devices replace only the CO diagonals; BT and CT stay elastic conventional braces so the belt and
 cap trusses keep distributing the outrigger force to the columns. This follows the damped-outrigger practice of L001, L056,
 L116 and L042 and is a modelling ruling, not a measured result. Every device value comes from a declared literature
 procedure or is named as a pending native input; nothing is invented. A solver run of any lot is not engineering acceptance.
@@ -29,22 +28,23 @@ STATUS = "CANDIDATE; not calibrated; physical-weight review and native inputs pe
 
 def classify_brace_roles(connectivity: dict) -> dict:
     """{etabs_object: {role, storey, z_mid_m}} for every BRACE of an exported ``OpenSees_Element_Connectivity.json``. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
-    nodes = {n["opensees_node_tag"]: n["coordinates_m"] for n in connectivity["node_map"]}
+    nodes = {str(n["opensees_node_tag"]): n["coordinates_m"] for n in connectivity["node_map"]}
     elements = connectivity["elements"]
-    wall = {t for e in elements if e["category"] == "SHEAR WALL" for t in e["node_tags"]}
-    braces = [e for e in elements if e["category"] == "BRACE"]
-    if not braces:
+    model = dict(nodes=nodes, frames=[], shells=[])
+    storeys = {}
+    for element in elements:
+        category = element["category"]
+        if category not in ("COLUMN", "BRACE", "SHEAR WALL", "FLOOR"):
+            continue
+        obj = element["etabs_object"]
+        member = dict(object=obj, category=category, nodes=element["node_tags"])
+        key = "frames" if category in ("COLUMN", "BRACE") else "shells"
+        model[key].append(member)
+        if category == "BRACE":
+            storeys[obj] = element["storey_number"]
+    if not storeys:
         raise ValueError("The connectivity export contains no BRACE element.")
-    roof = max(e["storey_number"] for e in braces)
-    roles = {}
-    for e in braces:
-        if e["storey_number"] == roof:
-            role = "CT"
-        else:
-            role = "CO" if any(t in wall for t in e["node_tags"]) else "BT"
-        zs = [nodes[t][2] for t in e["node_tags"]]
-        roles[e["etabs_object"]] = dict(role=role, storey=e["storey_number"], z_mid_m=sum(zs) / len(zs))
-    return roles
+    return {obj: dict(role, storey=storeys[obj]) for obj, role in classify_model_brace_roles(model).items()}
 
 
 def brace_ids_by_level(model: dict) -> dict:
@@ -58,19 +58,44 @@ def brace_ids_by_level(model: dict) -> dict:
     return dict(sorted(levels.items()))
 
 
+def _roof_band(model):
+    from components.model.input_identity import storey_elevations
+
+    levels = storey_elevations(model)
+    if len(levels) < 2:
+        return None
+    roof = levels[-1]
+    # A partial brace inventory cannot establish the roof. When the model
+    # has no columns, require a diaphragm or primary shell at that elevation.
+    if not any(f["category"] == "COLUMN" for f in model["frames"]):
+        roof_elevations = {round(float(g["master_xyz"][2]), 3) for g in model.get("diaphragms", ())}
+        roof_elevations.update(round(float(model["nodes"][str(tag)][2]), 3)
+                               for shell in model.get("shells", ())
+                               if shell["category"] in ("FLOOR", "SHEAR WALL") for tag in shell["nodes"])
+        if roof not in roof_elevations:
+            return None
+    return levels[-2], roof
+
+
 def classify_model_brace_roles(model: dict) -> dict:
-    """Roles from the converted model itself: wall-joint end is CO, column-to-column is BT, the highest braced level is CT. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
-    wall = {t for s in model.get("shells", []) if s["category"] == "SHEAR WALL" for t in s["nodes"]}
-    levels = brace_ids_by_level(model)
-    if not levels:
-        return {}
-    roof = max(levels)
-    nodes_of = {f["object"]: f["nodes"] for f in model["frames"] if f["category"] == "BRACE"}
+    """Classify braces using the roof geometry and wall-joint connectivity.
+
+    [REF docs/source/components/sections/brace_lot_plan.py.md]
+    """
+    wall = {tag for shell in model.get("shells", ()) if shell["category"] == "SHEAR WALL" for tag in shell["nodes"]}
+    band = _roof_band(model)
     roles = {}
-    for z, ids in levels.items():
-        for o in ids:
-            role = "CT" if z == roof else ("CO" if any(t in wall for t in nodes_of[o]) else "BT")
-            roles[o] = dict(role=role, storey=None, z_mid_m=z)
+    for frame in model["frames"]:
+        if frame["category"] != "BRACE":
+            continue
+        tags = frame["nodes"]
+        raw_z = [float(model["nodes"][str(tag)][2]) for tag in tags]
+        elevations = [round(z, 3) for z in raw_z]
+        z_mid = round(sum(raw_z) / len(raw_z), 3)
+        at_cap = (band is not None and band[0] < z_mid <= band[1]
+                  and min(elevations) >= band[0] and max(elevations) == band[1])
+        role = "CT" if at_cap else ("CO" if any(tag in wall for tag in tags) else "BT")
+        roles[frame["object"]] = dict(role=role, storey=None, z_mid_m=z_mid)
     return roles
 
 

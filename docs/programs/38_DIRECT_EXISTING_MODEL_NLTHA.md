@@ -340,4 +340,4 @@ Run the [NBC wall command](../source/components/nonlinear_time_history/wall_boun
 
 ### Storey 13 and cap preflight
 
-For the Storey 13 case add `--expect-outrigger-storey 13 --expect-cap-storey 25` to the CLI command. With `--check-only` this verifies geometry before allocating a solver domain. Use the verified export from the selected Storey 13 EDB. For a Kobe sensitivity across 2.5 s set `--trial-duration-s 3` so the record runs from zero and carries the first two seconds into the comparison.
+For the Storey 13 variant with a cap add `--expect-outrigger-storey 13 --expect-cap-storey 25` to the CLI command. For a variant without a cap omit `--expect-cap-storey` and verify the resulting cap list is empty. With `--check-only` this verifies geometry before allocating a solver domain. Use the verified export from the selected Storey 13 EDB. For a Kobe sensitivity across 2.5 s set `--trial-duration-s 3` so the record runs from zero and carries the first two seconds into the comparison.

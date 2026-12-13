@@ -77,3 +77,17 @@ def test_solver_entry_rejects_mixed_report_before_model_build(tmp_path):
         build_complete_model(tmp_path, mode="elastic")
     with pytest.raises(ValueError, match="geometry SHA-256"):
         build_complete_model(tmp_path, mode="nonlinear")
+
+
+@pytest.mark.parametrize("storey", [3, 13, 23])
+def test_full_tower_without_cap_keeps_lower_outrigger_and_belt(storey):
+    from components.model.input_identity import verify_assembly_identity
+
+    model = _model(storey)
+    model["frames"] = [f for f in model["frames"] if f["object"] != "CT25"]
+    identity = verify_assembly_identity(model, {}, expected=[storey], expected_cap=[])
+    assert identity["outrigger_storeys"] == [storey]
+    assert identity["cap_truss_storeys"] == []
+    assert plan.classify_model_brace_roles(model)[f"BT{storey}"]["role"] == "BT"
+    with pytest.raises(ValueError, match=r"cap truss.*25"):
+        verify_assembly_identity(model, {}, expected=[storey], expected_cap=[25])
