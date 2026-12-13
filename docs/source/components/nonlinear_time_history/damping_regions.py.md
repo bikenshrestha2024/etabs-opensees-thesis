@@ -5,6 +5,8 @@
 
 ## What it does
 
+The [lintel model](../model/lintel_beam_hinge.py.md) defines the rigid-link tag interval. This module excludes that interval from stiffness-proportional damping even though the links use elastic beam elements.
+
 Assigns Rayleigh damping with two OpenSees `region` commands: structural elements (frame, core wall, slab) get `-rayleigh aM 0 0 bK`; lumped-mass nodes that belong to no structural element (diaphragm masters) get `aM` only. Elements whose `ops.eleType` is a link, truss or zero-length class (FVD `TwoNodeLink`, BRB/brace `CorotTruss`) are excluded, plus any tag in `rayleigh_excluded_element_tags`.
 
 Inherent ratio: `inherent_damping_ratio` (fraction) defaults to **0.025**. Ratios above 0.025, up to the 0.05 cap, need `inherent_damping_five_percent: true`. Set that flag to reproduce runs made before 2026-11-07, which used a fixed 0.05.

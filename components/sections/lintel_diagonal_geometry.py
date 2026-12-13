@@ -17,7 +17,10 @@ DEFAULTS = dict(cover_mm=40.0, tie_mm=12.0, min_clear_spacing_mm=25.0)
 
 
 def group_layout(n_bars, db_mm, tw_mm, *, cover_mm=DEFAULTS["cover_mm"], tie_mm=DEFAULTS["tie_mm"], min_clear_spacing_mm=DEFAULTS["min_clear_spacing_mm"]):
-    """Rows x bars-per-row for one diagonal group laid out across the thickness; returns core width and height in mm."""
+    """Rows x bars-per-row for one diagonal group laid out across the thickness; returns core width and height in mm.
+
+    [REF docs/source/components/sections/lintel_diagonal_geometry.py.md]
+    """
     clear = max(db_mm, min_clear_spacing_mm)
     avail = tw_mm - 2.0 * (cover_mm + tie_mm)
     per_row = max(1, int((avail + clear) // (db_mm + clear)))
@@ -28,7 +31,10 @@ def group_layout(n_bars, db_mm, tw_mm, *, cover_mm=DEFAULTS["cover_mm"], tie_mm=
 
 
 def diagonal_angle_deg(n_bars, db_mm, ln_m, depth_m, tw_m, **kw):
-    """Angle of the diagonal group centroid line to the beam axis, with the group fitted inside the cover and ties."""
+    """Angle of the diagonal group centroid line to the beam axis, with the group fitted inside the cover and ties.
+
+    [REF docs/source/components/sections/lintel_diagonal_geometry.py.md]
+    """
     p = {**DEFAULTS, **kw}
     g = group_layout(n_bars, db_mm, tw_m * 1000.0, cover_mm=p["cover_mm"], tie_mm=p["tie_mm"], min_clear_spacing_mm=p["min_clear_spacing_mm"])
     e = (p["cover_mm"] + p["tie_mm"] + 0.5 * g["core_height_mm"]) / 1000.0

@@ -1,7 +1,7 @@
 # lintel_diagonal_geometry.py — Does the diagonal group fit, and what angle does the geometry give
 
 **Python source:** [components/sections/lintel_diagonal_geometry.py](../../../../components/sections/lintel_diagonal_geometry.py)
-**Current Git blob SHA:** pending
+**Current Git blob SHA:** 652b6c47337ef9e350b55562d18ee173d13dfb46
 **Review status:** Source content was inspected for these specific behaviors. Pure geometry; no OpenSees.
 
 ## What this file currently implements

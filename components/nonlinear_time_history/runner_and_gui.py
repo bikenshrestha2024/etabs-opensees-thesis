@@ -36,13 +36,6 @@ import os
 import re
 import subprocess
 
-def env_value_for_choice_local(choice):
-    from components.model.lintel_beam_hinge import env_value_for_choice
-    return env_value_for_choice(choice)
-
-
-LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
-LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 import sys
 import threading
 import time
@@ -59,6 +52,8 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # as eight orthogonal pairs. The default runs both XY and YX orientations.
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
+LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
+LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 RUN_NONLINEAR_TIME_HISTORY = False
 LINEAR_SYSTEMS = ("SparseGeneral", "UmfPack", "BandGeneral")
 DEFAULT_NLTHA_SYSTEM = "SparseGeneral"
@@ -556,7 +551,11 @@ def _run_analysis(config):
             from components.model.lintel_beam_hinge import env_value_for_choice
             os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
             from components.model.lintel_beam_hinge import demand_json_for_choice
-            _lintel_demand=demand_json_for_choice(config.get('lintel_demand_source'),model.parent)
+            basis = os.environ["OPENSEES_LINTEL_BEAM_HINGE"]
+            _lintel_demand = demand_json_for_choice(
+                config.get("lintel_demand_source"), model.parent, basis=basis,
+                support_case=os.environ["OPENSEES_SUPPORT_CASE"], mass_policy=mass_policy,
+                limit_state=config["limit_state"], spectrum=config.get("lintel_spectrum")) if basis else ""
             if _lintel_demand: os.environ['OPENSEES_LINTEL_DEMAND_JSON']=_lintel_demand
             else: os.environ.pop('OPENSEES_LINTEL_DEMAND_JSON',None)
             from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
@@ -565,6 +564,8 @@ def _run_analysis(config):
             try:
                 _model_scope=runpy.run_path(str(model), run_name="opensees_ltha_model")
                 require_seismic_build_report(_model_scope.get("MODEL_REPORT"))
+                if basis and _model_scope["MODEL_REPORT"].get("lintel_basis") != basis:
+                    raise RuntimeError("Model builder did not confirm the selected lintel conversion. Rebuild the export.")
                 from components.model.support_case_contract import solver_reaction_support_tags
                 support_nodes=solver_reaction_support_tags(
                     _model_scope.get('MODEL_REPORT'),os.environ['OPENSEES_SUPPORT_CASE'])
@@ -1064,6 +1065,9 @@ class NonlinearTimeHistoryGUI:
         self.lintel_model=tk.StringVar(value=LINTEL_MODEL_CHOICES[0])
         self.lintel_demand=tk.StringVar(value=LINTEL_DEMAND_CHOICES[0])
         self.lintel_spectrum=tk.StringVar(value="")
+        self.lintel_modes = tk.StringVar(value="30")
+        self._vu_process = None
+        self.win.bind("<Destroy>", self._stop_lintel_on_close, add="+")
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
         self.damping_model=tk.StringVar(value="Rayleigh committed")
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
@@ -1105,30 +1109,85 @@ class NonlinearTimeHistoryGUI:
             from OpenSees_Linear_Autofill_V124 import populate_available
             populate_available(self,role='nonlinear_model_script')
 
+    def _model_options(self):
+        return dict(support_case=self.support_case.get(), seismic_mass_policy=self.seismic_mass_policy.get(),
+                    lintel_model=self.lintel_model.get(), lintel_demand_source=self.lintel_demand.get(),
+                    lintel_spectrum=self.lintel_spectrum.get().strip())
+
     def _preview_lintel_conversion(self):
         from components.model.lintel_beam_hinge import preview_text
         try:
-            text=preview_text(self.lintel_model.get(),self.model.get().strip())
+            text = preview_text(self.lintel_model.get(), self.model.get().strip(), self.lintel_demand.get(),
+                                limit_state=self.ls.get(), support_case=self.support_case.get(),
+                                mass_policy=self.seismic_mass_policy.get(), spectrum=self.lintel_spectrum.get().strip())
         except Exception as exc:
-            text='Preview failed: '+str(exc)
-        messagebox.showinfo("Lintel coupling-beam conversion",text,parent=self.win)
+            messagebox.showerror("Lintel preview", str(exc), parent=self.win)
+            return
+        messagebox.showinfo("Lintel coupling-beam conversion", text, parent=self.win)
 
     def _analyze_lintel_demand(self):
-        """Run the OpenSees elastic modal analysis of the converted model in a subprocess and write Lintel_Vu_OpenSees_Elastic.json next to the model."""
-        import threading
-        spectrum=self.lintel_spectrum.get().strip()
-        model_dir=Path(self.model.get().strip()).resolve().parent
-        basis=env_value_for_choice_local(self.lintel_model.get()) or "TBI"
-        if not spectrum or not Path(spectrum).is_file():
-            messagebox.showwarning("Lintel Vu analysis","Choose the spectrum inputs JSON first (soil, Z, I, rmu, omegau, omegas, limit_state).",parent=self.win);return
-        out=model_dir/"Lintel_Vu_OpenSees_Elastic.json"
-        cmd=[sys.executable,"-m","components.model.lintel_demand_opensees","--folder",str(model_dir),"--spectrum",spectrum,"--basis",basis,"--out",str(out)]
-        def work():
-            proc=subprocess.run(cmd,cwd=str(Path(__file__).resolve().parents[2]),capture_output=True,text=True,encoding="utf-8",errors="replace")
-            tail=(proc.stdout+proc.stderr)[-1500:]
-            self.win.after(0,lambda:messagebox.showinfo("Lintel Vu analysis",("Written: "+str(out)+"\n\n" if proc.returncode==0 else "FAILED\n\n")+tail,parent=self.win))
-        messagebox.showinfo("Lintel Vu analysis","Started in the background (elastic build, eigen and modal solves take minutes). A message appears when it finishes.\nThen select 'Vu: OpenSees elastic analysis' and run.",parent=self.win)
-        threading.Thread(target=work,daemon=True).start()
+        """Launch the selected interpreter. Poll from Tk and allow native cancellation."""
+        from tempfile import TemporaryFile
+        from components.model.lintel_beam_hinge import DEMAND_FILENAME, env_value_for_choice
+        from components.model.lintel_demand_opensees import spectrum_inputs
+        from components.shared.eigen_solver import validated_mode_count
+        from components.shared.repository_paths import runtime_repo_root
+        if self._vu_process is not None:
+            self._vu_process.kill()
+            self._vu_cancelled = True
+            return
+        try:
+            model = Path(self.model.get().strip()).resolve()
+            spectrum = Path(self.lintel_spectrum.get().strip()).resolve()
+            basis = env_value_for_choice(self.lintel_model.get())
+            if not model.is_file() or not spectrum.is_file() or not basis:
+                raise ValueError("Select the model script, a coupling beam stiffness and a spectrum JSON.")
+            cfg = spectrum_inputs(json.loads(spectrum.read_text(encoding="utf-8-sig")))
+            if cfg["limit_state"] != self.ls.get():
+                raise ValueError("The spectrum limit state must match the selected ULS/SLS context.")
+            modes = validated_mode_count(self.lintel_modes.get())
+            out = model.parent / DEMAND_FILENAME
+            cmd = [self.python.get().strip(), "-m", "components.model.lintel_demand_opensees",
+                   "--folder", str(model.parent), "--spectrum", str(spectrum), "--basis", basis,
+                   "--nmodes", str(modes), "--out", str(out)]
+            env = dict(os.environ, OPENSEES_SUPPORT_CASE=self.support_case.get(),
+                       OPENSEES_SEISMIC_MASS_POLICY=self.seismic_mass_policy.get(), PYTHONUTF8="1")
+            root = runtime_repo_root(__file__, globals().get("_component_source"))
+            log = TemporaryFile()
+            try:
+                proc = subprocess.Popen(cmd, cwd=root, stdout=log, stderr=subprocess.STDOUT, env=env)
+            except Exception:
+                log.close()
+                raise
+        except Exception as exc:
+            messagebox.showerror("Lintel Vu analysis", str(exc), parent=self.win)
+            return
+        self._vu_process = proc
+        self._vu_cancelled = False
+        self.vu_button.configure(text="Cancel Vu analysis")
+
+        def poll():
+            code = proc.poll()
+            if code is None:
+                self.win.after(250, poll)
+                return
+            self._vu_process = None
+            self.vu_button.configure(text="Analyze lintel Vu in OpenSees")
+            log.seek(0)
+            tail = log.read().decode("utf-8", errors="replace")[-1500:]
+            log.close()
+            if self._vu_cancelled:
+                messagebox.showinfo("Lintel Vu analysis", "Cancelled.", parent=self.win)
+            elif code:
+                messagebox.showerror("Lintel Vu analysis", "Analysis failed or mass gate blocked use.\n" + tail, parent=self.win)
+            else:
+                messagebox.showinfo("Lintel Vu analysis", f"Written to {out}\n{tail}", parent=self.win)
+
+        self.win.after(250, poll)
+
+    def _stop_lintel_on_close(self, event):
+        if event.widget is self.win and self._vu_process is not None:
+            self._vu_process.kill()
 
     def _queue_period_refresh(self):
         if self._period_refresh_queued:
@@ -1222,8 +1281,11 @@ class NonlinearTimeHistoryGUI:
         ttk.Combobox(demand_row,textvariable=self.lintel_demand,values=LINTEL_DEMAND_CHOICES,state="readonly",width=52).pack(side="left")
         ttk.Entry(demand_row,textvariable=self.lintel_spectrum,width=34).pack(side="left",padx=5)
         ttk.Button(demand_row,text="Spectrum JSON...",command=lambda:self.lintel_spectrum.set(filedialog.askopenfilename(parent=self.win,title="Spectrum inputs JSON (soil, Z, I, rmu, omegau, omegas, limit_state)") or self.lintel_spectrum.get())).pack(side="left")
-        ttk.Button(demand_row,text="Analyze lintel Vu in OpenSees",command=self._analyze_lintel_demand).pack(side="left",padx=5)
-        ttk.Label(inputs,text="Default keeps the ETABS lintel shell panels. The coupling-beam option removes them and builds a Timoshenko beam with a mid-span shear hinge (Vu from the ETABS spandrel envelope) rigidly linked to the same pier nodes. Candidate only: not engineering acceptance.",wraplength=980).pack(anchor="w")
+        ttk.Label(lintel_row, text="Vu modes").pack(side="left", padx=(12, 4))
+        ttk.Entry(lintel_row, textvariable=self.lintel_modes, width=6).pack(side="left")
+        self.vu_button = ttk.Button(demand_row, text="Analyze lintel Vu in OpenSees", command=self._analyze_lintel_demand)
+        self.vu_button.pack(side="left", padx=5)
+        ttk.Label(inputs,text="Shell panels are the default. Coupling beams use the selected Vu source. OpenSees demand requires at least 90% mass in both directions. Candidate only.",wraplength=980).pack(anchor="w")
         ttk.Label(inputs,text="32 physical foundations primary; 76/97 diagnostic restraints. Floor-lumped mass changes dynamics and requires independent ETABS validation.",
                   wraplength=980).pack(anchor="w")
         unit_row = ttk.Frame(inputs); unit_row.pack(fill="x", pady=3)
@@ -1357,9 +1419,7 @@ class NonlinearTimeHistoryGUI:
                 "use_preloaded_peer_pairs": not x_only and not self.manifest.get().strip(),
                 "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
                 "motion_manifest": self.manifest.get().strip(),
-                "support_case": self.support_case.get(), "seismic_mass_policy": self.seismic_mass_policy.get(),
-                "lintel_model": self.lintel_model.get(),
-                "lintel_demand_source": self.lintel_demand.get(),
+                **self._model_options(),
                 "story_nodes_csv": self.stories.get().strip(),
                 "model_script": self.model.get().strip(),
                 "torsion_sensitive": True,
@@ -1537,6 +1597,9 @@ class NonlinearTimeHistoryGUI:
 
     def _run(self):
         if self.running: return
+        if getattr(self, "_vu_process", None) is not None:
+            messagebox.showwarning("Lintel Vu", "Finish or cancel the Vu analysis first.", parent=self.win)
+            return
         try:
             if not self.execute.get():
                 self.log.delete("1.0", "end")
@@ -1548,7 +1611,7 @@ class NonlinearTimeHistoryGUI:
             if not x_only:required += [('NBC T1 Y (s)',self.t1y),('Tn Y at 90% mass (s)',self.tny)]
             missing=[label for label,var in required if not var.get().strip()]
             if missing:raise ValueError('Missing inputs: '+', '.join(missing)+'. Refresh project inputs or rerun Modal audit for the selected export and stiffness state.')
-            values = {"modal_input_reference_status": getattr(self,"modal_reference_status",{}), "model_script": self.model.get().strip(), "python": self.python.get().strip(), "model_length_unit": self.model_length_unit.get(), "motion_manifest": self.manifest.get().strip(),
+            values = {**self._model_options(), "modal_input_reference_status": getattr(self,"modal_reference_status",{}), "model_script": self.model.get().strip(), "python": self.python.get().strip(), "model_length_unit": self.model_length_unit.get(), "motion_manifest": self.manifest.get().strip(),
                 "story_nodes_csv": self.stories.get().strip(), "model_readiness_json": self.readiness.get().strip(), "output_dir": self.output.get().strip(), "limit_state": self.ls.get(),
                 "trial_duration_s": float(self.trial_duration.get()),
                 "damping_ratio_percent": float(self.damping.get()), "damping_period_1_s": float(self.p1.get()), "damping_period_2_s": float(self.p2.get()),

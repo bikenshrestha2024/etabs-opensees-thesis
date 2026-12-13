@@ -1,11 +1,15 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 2ce1c6b34347bb730dd53af42b2e9a5ea8e2691d
+**Current Git blob SHA:** 8f549cd7ce6e5421a23abb205035861904473232
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
 Contains a separate, execution-off-by-default nonlinear case runner, input-record audit, readiness gate, adaptive nonlinear interval stepping, per-case output and GUI orchestration.
+
+## Lintel settings
+
+The duration preview and the saved run use the same support case, seismic mass policy, lintel model and demand source. The [Vu analysis](../model/lintel_demand_opensees.py.md) runs in the selected Python interpreter with its own mode count. Its cancel button stops the native process. A shell run ignores optional hinge inputs. For coupling beams, the runner verifies that the builder reports the selected stiffness. The preview uses the selected model folder and demand source. No readiness or material approval follows from an elastic analysis.
 
 ## Explicit assumptions and known deficiencies
 Unlike exploratory runner, this route requests reviewed nonlinear material and model readiness. It must not be silently replaced with the exploratory model simply because the latter starts or fails differently.

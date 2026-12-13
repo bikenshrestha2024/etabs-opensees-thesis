@@ -257,6 +257,16 @@ class SyntheticExportTests(unittest.TestCase):
         cfg = json.loads((folder/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig'))
         return report, data, cfg
 
+    def test_portable_runtime_includes_lintel_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            _write_export(folder, {})
+            prepare_complete_export(folder, runtime_dir=ROOT)
+            for name in ("lintel_wall_objects.json", "lintel_shear_demand_etabs_storey13_case.json"):
+                relative = Path("engineering/model_candidates") / name
+                self.assertEqual((folder / "OpenSees_Runtime_V118" / relative).read_bytes(),
+                                 (ROOT / relative).read_bytes())
+
     def test_default_export_records_audit_and_keeps_config_key_absent(self):
         report, data, cfg = self._run({})
         self.assertNotIn('wall_max_cell_size_m', cfg)
