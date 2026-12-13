@@ -36,7 +36,7 @@ class T(unittest.TestCase):
         self.assertEqual(len(self.plan), 100)
         for r in self.plan.values():
             self.assertAlmostEqual(r["vn_kN"], r["vu_kN"] / 0.87, places=6)
-            self.assertEqual(r["spandrel_bay_map"], "ASSUMED_NOT_CONFIRMED")
+            self.assertEqual(r["spandrel_bay_map"], "USER_CONFIRMED")
             self.assertAlmostEqual(r["ln_m"], 2.0, places=6)
         self.assertGreater(max(r["vu_kN"] for r in self.plan.values()), 3300)
 
@@ -62,6 +62,16 @@ class T(unittest.TestCase):
         w = ops.nodeDisp(r["right_top"], 3)
         self.assertLess(w, 0.0); self.assertGreater(abs(w), 1e-4); self.assertLess(abs(w), 1e-2)
         ops.wipe()
+
+    def test_gui_choice_and_preview(self):
+        from components.nonlinear_time_history import runner_and_gui as G
+        ch = G.LINTEL_MODEL_CHOICES
+        self.assertEqual(LB.env_value_for_choice(ch[0]), "")
+        self.assertEqual(LB.env_value_for_choice(ch[1]), "TBI")
+        self.assertEqual(LB.env_value_for_choice(ch[2]), "NAISH")
+        self.assertEqual(LB.env_value_for_choice(None), "")
+        self.assertIn("Nothing is converted", LB.preview_text(ch[0]))
+        self.assertIn("100 coupling beams", LB.preview_text(ch[1], str(DATA)))
 
     def test_rigid_links_excluded_from_rayleigh(self):
         from components.nonlinear_time_history import damping_regions as D

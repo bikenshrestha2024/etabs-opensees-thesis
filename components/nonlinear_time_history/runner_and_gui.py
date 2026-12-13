@@ -35,6 +35,8 @@ import math
 import os
 import re
 import subprocess
+
+LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
 import sys
 import threading
 import time
@@ -545,6 +547,8 @@ def _run_analysis(config):
             if mass_policy not in ('SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'):
                 raise ValueError('Unknown seismic mass policy')
             os.environ['OPENSEES_SEISMIC_MASS_POLICY']=mass_policy
+            from components.model.lintel_beam_hinge import env_value_for_choice
+            os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
             from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
             os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
             os.environ['OPENSEES_LIMIT_STATE']=config['limit_state']
@@ -1047,6 +1051,7 @@ class NonlinearTimeHistoryGUI:
         self.model_length_unit = tk.StringVar(value="m")
         self.support_case=tk.StringVar(value="PHYSICAL_32")
         self.seismic_mass_policy=tk.StringVar(value="SOURCE_DISTRIBUTED")
+        self.lintel_model=tk.StringVar(value=LINTEL_MODEL_CHOICES[0])
         self.manifest = tk.StringVar(); self.stories = tk.StringVar(); self.output = tk.StringVar(); self.readiness = tk.StringVar()
         self.damping_model=tk.StringVar(value="Rayleigh committed")
         self.linear_solver=tk.StringVar(value=DEFAULT_NLTHA_SYSTEM)
@@ -1087,6 +1092,14 @@ class NonlinearTimeHistoryGUI:
         else:
             from OpenSees_Linear_Autofill_V124 import populate_available
             populate_available(self,role='nonlinear_model_script')
+
+    def _preview_lintel_conversion(self):
+        from components.model.lintel_beam_hinge import preview_text
+        try:
+            text=preview_text(self.lintel_model.get(),self.model.get().strip())
+        except Exception as exc:
+            text='Preview failed: '+str(exc)
+        messagebox.showinfo("Lintel coupling-beam conversion",text,parent=self.win)
 
     def _queue_period_refresh(self):
         if self._period_refresh_queued:
@@ -1172,6 +1185,11 @@ class NonlinearTimeHistoryGUI:
         ttk.Combobox(case_row,textvariable=self.seismic_mass_policy,
             values=("SOURCE_DISTRIBUTED","STORY_LUMPED_NBC"),
             state="readonly",width=22).pack(side="left")
+        lintel_row=ttk.Frame(inputs);lintel_row.pack(fill="x",pady=2)
+        ttk.Label(lintel_row,text="Lintel model").pack(side="left")
+        ttk.Combobox(lintel_row,textvariable=self.lintel_model,values=LINTEL_MODEL_CHOICES,state="readonly",width=46).pack(side="left",padx=5)
+        ttk.Button(lintel_row,text="Convert lintel shells to coupling beams: preview",command=self._preview_lintel_conversion).pack(side="left")
+        ttk.Label(inputs,text="Default keeps the ETABS lintel shell panels. The coupling-beam option removes them and builds a Timoshenko beam with a mid-span shear hinge (Vu from the ETABS spandrel envelope) rigidly linked to the same pier nodes. Candidate only: not engineering acceptance.",wraplength=980).pack(anchor="w")
         ttk.Label(inputs,text="32 physical foundations primary; 76/97 diagnostic restraints. Floor-lumped mass changes dynamics and requires independent ETABS validation.",
                   wraplength=980).pack(anchor="w")
         unit_row = ttk.Frame(inputs); unit_row.pack(fill="x", pady=3)
@@ -1306,6 +1324,7 @@ class NonlinearTimeHistoryGUI:
                 "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
                 "motion_manifest": self.manifest.get().strip(),
                 "support_case": self.support_case.get(), "seismic_mass_policy": self.seismic_mass_policy.get(),
+                "lintel_model": self.lintel_model.get(),
                 "story_nodes_csv": self.stories.get().strip(),
                 "model_script": self.model.get().strip(),
                 "torsion_sensitive": True,

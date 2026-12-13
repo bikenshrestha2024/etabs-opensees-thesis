@@ -12,7 +12,7 @@ Rigid links are elastic beam elements, not MP constraints, because the floor-lev
 They are excluded from Rayleigh damping (damping_regions.RIGID_LINK_TAG_BASE).
 
 Hypothesis candidate: Vu per lintel is the user's ETABS spandrel envelope (all 25 storeys, one file named for storey 13). The spandrel-to-bay
-map S1..S4 -> W21,W22,W37,W42 is ASSUMED (S1 = S3 and S2 = S4 in value, so it only matters for the 2 bay types), not confirmed.
+map S1..S4 -> W21,W22,W37,W42 is USER-CONFIRMED (2026-12-13).
 Not an ETABS equivalence claim and not engineering acceptance.
 """
 from __future__ import annotations
@@ -109,7 +109,7 @@ def lintel_beam_hinge_plan(data, basis):
                                           tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], basis=basis)
         h = cache[key]
         plan[oid] = dict(
-            object=oid, story=obj["story"], bay=obj["bay"], spandrel=sp, spandrel_bay_map="ASSUMED_NOT_CONFIRMED", axis=ax,
+            object=oid, story=obj["story"], bay=obj["bay"], spandrel=sp, spandrel_bay_map="USER_CONFIRMED", axis=ax,
             left_bottom=pick(ends["L"], zb), left_top=pick(ends["L"], zt), right_bottom=pick(ends["R"], zb), right_top=pick(ends["R"], zt),
             mid_bottom=pick(shared, zb), mid_top=pick(shared, zt), s_left=smin, s_right=smax, z_bottom=zb, z_top=zt,
             ln_m=smax - smin, depth_m=zt - zb, tw_m=prop["thickness"], e_kpa=prop["E"], nu=prop["nu"], vu_kN=v,
@@ -177,3 +177,30 @@ def build_lintel_beam_hinges(ops, data, plan):
                 labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property="elasticBeamColumn rigid", nodes=[a, b], lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
+
+
+def env_value_for_choice(choice):
+    """GUI/config choice text -> OPENSEES_LINTEL_BEAM_HINGE value ('' keeps the shell panels)."""
+    text = str(choice or "").upper()
+    if "COUPLING BEAM" not in text:
+        return ""
+    return "NAISH" if "NAISH" in text else "TBI"
+
+
+def preview_text(choice, model_script=""):
+    """Plain-text summary for the GUI preview button; reads the model data JSON next to the model script, builds nothing."""
+    basis = env_value_for_choice(choice)
+    if not basis:
+        return "Shell panels selected: the 200 ETABS lintel shell panels stay as they are. Nothing is converted."
+    cands = []
+    if model_script:
+        cands += [Path(model_script).resolve().parent / "OpenSees_Complete_Model_Data_V118.json"]
+    cands += [Path.cwd() / "Saved_Project_V156" / "OpenSees_Complete_Model_Data_V118.json"]
+    path = next((c for c in cands if c.is_file()), None)
+    if path is None:
+        return "Model data JSON not found next to the model script; the conversion will still run at build time."
+    plan = lintel_beam_hinge_plan(json.loads(path.read_text(encoding="utf-8")), basis)
+    vu = [r["vu_kN"] for r in plan.values()]
+    return (f"{len(plan)} lintels: 200 shell panels removed, replaced by {len(plan)} coupling beams (2 Timoshenko halves, 1 mid-span shear hinge, "
+            f"6 rigid links each) tied to the same pier and floor nodes.\nStiffness basis {basis}; Vu {min(vu):.0f} to {max(vu):.0f} kN from the ETABS spandrel envelope; "
+            f"Vn = Vu/0.87, fy {next(iter(plan.values()))['fy_mpa']:.0f} MPa.\nSpandrel-to-bay map S1-S4 = W21, W22, W37, W42 (user-confirmed). Candidate only, not acceptance.")

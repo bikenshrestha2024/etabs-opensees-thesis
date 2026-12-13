@@ -1764,7 +1764,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if beam_hinge_basis:
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
         beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis)
-        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status='ETABS_VU_HINGE_CANDIDATE_NOT_ACCEPTANCE',spandrel_bay_map='ASSUMED_NOT_CONFIRMED')),flush=True)
+        print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status='ETABS_VU_HINGE_CANDIDATE_NOT_ACCEPTANCE',spandrel_bay_map='USER_CONFIRMED')),flush=True)
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
         tag+=1; p=e['properties']; key=p['property']
