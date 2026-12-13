@@ -1,7 +1,7 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 6afe272f396f25a124d2122b6172967bfe891601
+**Current Git blob SHA:** 2ce1c6b34347bb730dd53af42b2e9a5ea8e2691d
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -25,6 +25,8 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 The reviewed runner uses the shared history workbook publisher. A valid NLTHA manifest places the workbook in `03_EXCEL` next to `02_RESULTS`. Flat runs save it in their selected output directory. The publisher checks the workbook's sheet list and replaces the destination only after validation. The summary records `PENDING`, `FAILED`, or `PUBLISHED` with a workbook SHA-256. The GUI excludes this workbook from presentation copying and verifies the recorded digest before opening it. Review ZIPs retain run evidence, including any preceding workbook kept after a failed retry, and include the summary’s current publication status. [Shared output contract](../inputs/output_contract.py.md) · [Saved-results lookup](../ui/history_review_tools.py.md)
 
 The exploratory GUI and direct runner offer `LINE_SEARCH_ON_SUBDIVISION`. The initial interval uses the same Newton, NewtonLineSearch and KrylovNewton sequence as `EARLY_ALTERNATIVES`. On reduced intervals it tries NewtonLineSearch first. The deepest retry still offers the other algorithms. Use identical motion, tolerances and models to compare recovery orders. Compare a transient solver change separately. In the recovery log, `disp_norm` is the last `NormDispIncr` value returned by OpenSees. It measures the displacement increment under this convergence test. A force-equilibrium residual needs its own measurement. An accepted recovery must pass the solver test, the committed-clock check and the finite-response check. [Newton with line search](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) · [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html)
+
+`SMART_ANALYZE` applies the SmartAnalyze recovery pattern within the shared runner. It tries Newton, KrylovNewton, NewtonLineSearch and Broyden in that order before bisecting a failed interval. Each accepted half-step retains the shared state and response checks. It uses the selected convergence test and tolerance for every attempt, including at the depth limit. The upstream package remains an independent reference. The `relaxed_steps` counter for `NormDispIncr` counts steps accepted above the repository's stricter `1e-7` benchmark, including regular steps when the base is `1e-6`. The optional energy trial reports `energy_increment` and keeps displacement-based fallback counts separate. [opstool SmartAnalyze source](https://github.com/yexiang92/opstool/blob/master/opstool/anlys/_smart_analyze.py) · [Exploratory convergence trial](building_exploratory.py.md#kobe-convergence-comparison)
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 

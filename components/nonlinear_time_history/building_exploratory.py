@@ -14,7 +14,7 @@ This does not approve or modify the calibrated production-model workflow.
 """
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.thesis_quality import (
-    STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
+    DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
 )
 from contextlib import nullcontext
 from pathlib import Path
@@ -24,6 +24,23 @@ import traceback
 import numpy as np
 PROFILE='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
 TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral')
+
+
+def exploratory_convergence_test(config):
+    """Resolve the test independently of displacement tolerance.
+
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    """
+    energy = config.get('diagnostic_energy_incr_tolerance')
+    if energy is None:
+        return 'NormDispIncr', config.get('convergence_tolerance', DEFAULT_CONVERGENCE_TOLERANCE)
+    duration = config.get('duration_s')
+    if (config.get('analysis_intent') == 'THESIS_NLTHA' or config.get('final_relaxed_tolerance') is not None
+            or type(duration) not in (int, float) or not math.isfinite(duration) or duration <= 0):
+        raise ValueError('EnergyIncr requires a bounded research trial with no final relaxed tolerance')
+    if type(energy) not in (int, float) or not math.isfinite(energy) or energy <= 0:
+        raise ValueError('diagnostic_energy_incr_tolerance must be a positive finite number')
+    return 'EnergyIncr', float(energy)
 _RUN_CONTEXT={}
 
 
@@ -476,11 +493,15 @@ def _run(config):
     if recovery_strategy not in RECOVERY_STRATEGIES:
         raise ValueError('recovery_strategy must be one of ' + ', '.join(RECOVERY_STRATEGIES))
     convergence_tol,convergence_iters,final_relaxed_tol=validate_convergence_settings(config)
+    convergence_test, active_tol = exploratory_convergence_test(config)
+    if recovery_strategy == 'SMART_ANALYZE' and final_relaxed_tol is not None:
+        raise ValueError('SMART_ANALYZE uses the selected convergence tolerance for every retry')
     # Freeze resolved defaults in the actual RunConfig for reproducibility.
     config=dict(config,convergence_tolerance=convergence_tol,
                 transient_max_iterations=convergence_iters,
-                final_relaxed_tolerance=final_relaxed_tol)
-    _safe_print('[NLTHA CONVERGENCE]',f'NormDispIncr={convergence_tol:g}',
+                final_relaxed_tolerance=final_relaxed_tol,
+                active_convergence_test=convergence_test, active_convergence_tolerance=active_tol)
+    _safe_print('[NLTHA CONVERGENCE]',f'{convergence_test}={active_tol:g}',
                 f'max_iterations={convergence_iters}',f'final_fallback={final_relaxed_tol}',
                 'research-only; not a force-equilibrium or design acceptance criterion')
     max_subdivision_depth=config.get('max_subdivision_depth',5)
@@ -730,6 +751,8 @@ def _run(config):
     end = record_end if not config.get("duration_s") else min(float(config["duration_s"]), record_end)
     if wall_probe and end >= record_end:
         raise ValueError("A wall probe must end before the full input record.")
+    if convergence_test == 'EnergyIncr' and end >= record_end - 1e-8:
+        raise ValueError('EnergyIncr diagnostic must end before the full input record')
     if end<=0:raise ValueError('Duration must be positive')
     dt=float(config.get('dt_s',.005))
     if not math.isfinite(dt) or dt<=0 or dt>min(.01,records[0][1]):raise ValueError('dt must be positive and no larger than record dt or 0.01 s')
@@ -967,7 +990,8 @@ def _run(config):
                 raise ValueError('Source unit/rotation mapping mismatch')
             ops.timeSeries('Path',tag,'-dt',step,'-values',*values.tolist(),'-factor',factor)
             ops.pattern('UniformExcitation',tag,direction,'-accel',tag)
-        _configure_nonlinear_transient(ops,tolerance=convergence_tol,max_iterations=convergence_iters)
+        _configure_nonlinear_transient(ops,tolerance=active_tol,max_iterations=convergence_iters,
+                                       convergence_test=convergence_test)
         configure_transient_system(ops,transient_system)
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
@@ -981,7 +1005,8 @@ def _run(config):
             'report_recovery':True,
             'recovery_strategy':recovery_strategy,
             'max_subdivision_depth':max_subdivision_depth,
-            'convergence_tolerance':convergence_tol,
+            'convergence_test':convergence_test,
+            'convergence_tolerance':active_tol,
             'convergence_max_iterations':convergence_iters,
             'final_relaxed_tolerance':final_relaxed_tol,
         };rows=[];last=time.perf_counter();case_start=last
@@ -1155,9 +1180,10 @@ def _run(config):
                             f'[EXPLORATORY PROGRESS] {orientation}: t={ops.getTime():.3f}/{end:.3f}s '
                             f'| wall={last-case_start:.1f}s | failed_attempts={diag.get("failed_attempts",0)} '
                             f'| bisections={diag.get("bisections",0)} '
-                            f'| tol={convergence_tol:g} | relaxed_steps={diag.get("relaxed_tolerance_steps",0)} '
+                            f'| tol={active_tol:g} | relaxed_steps={diag.get("relaxed_tolerance_steps",0)} '
                             f'| min_accepted_dt={minimum_dt if minimum_dt is not None else "n/a"} '
-                            f'| eta_s={eta:.1f} | solver_s={timing["solver_and_recovery_s"]:.2f} | capture_s={timing["capture_s"]:.2f}',
+                            f'| eta_s={eta:.1f} | solver_s={timing["solver_and_recovery_s"]:.2f} | capture_s={timing["capture_s"]:.2f} '
+                            f'| test={convergence_test}',
                             flush=True)
             except Exception as exc:
                 try:
@@ -1312,6 +1338,8 @@ def _run(config):
                          else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
                          else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
             gravity_system=gravity_system,transient_system=transient_system,
+            convergence_test=convergence_test, convergence_tolerance=active_tol,
+            recovery_strategy=recovery_strategy,
             diagnostic_excitation=excitation,
             diagnostic_zero_damping=bool(config.get('diagnostic_zero_damping')),
             diagnostic_mass_damping=bool(config.get('diagnostic_mass_damping')),

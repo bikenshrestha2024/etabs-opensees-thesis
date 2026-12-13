@@ -2535,6 +2535,7 @@ class App:
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
         action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
         action(group_1_1,text="Export all case JSON to Excel",command=lambda: self._export_assembled_model_workbook(all_case_json=True))
+        action(group_1_1,text="Export load purposes to Excel and JSON",command=self._export_load_purpose_review)
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
         action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
         action(group_2_0,text="Generate detailed storey-gravity Excel from saved model (no ETABS)",command=self._generate_storey_gravity_excel)
@@ -2951,6 +2952,39 @@ class App:
                 self.root.after(0, messagebox.showerror, "Model workbook export failed", str(exc))
             else:
                 self.root.after(0, messagebox.showinfo, "Model workbook saved", str(result))
+
+        threading.Thread(target=export, daemon=True).start()
+
+    def _export_load_purpose_review(self):
+        """Review the two saved load audits without changing the analysis inputs."""
+        import threading
+        from tkinter import simpledialog
+
+        from components.model.load_audit_review import export_load_review
+
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        target = filedialog.askdirectory(parent=self.root, initialdir=folder,
+                                         title="Choose the parent folder for the load purpose review")
+        if not target:
+            return
+        story = simpledialog.askstring(
+            "Shared Live roof assignment",
+            "Enter the roof storey if you assigned its loads to the generic Live pattern. Leave blank otherwise.",
+            parent=self.root,
+        )
+        if story is None:
+            return
+        destination = Path(target) / "LOAD_PURPOSE_REVIEW"
+
+        def export():
+            try:
+                result = export_load_review(folder, destination, shared_roof_story=story.strip() or None)
+            except Exception as exc:
+                self.root.after(0, messagebox.showerror, "Load purpose review failed", str(exc))
+            else:
+                self.root.after(0, messagebox.showinfo, "Load purpose review saved", str(result))
 
         threading.Thread(target=export, daemon=True).start()
 

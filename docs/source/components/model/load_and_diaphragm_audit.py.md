@@ -8,6 +8,8 @@
 ## Responsibilities and contracts
 Part of the model implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
 
+Use [Export load purposes to Excel and JSON](load_audit_review.py.md) to review the two existing load audits together. It records the full-gravity, seismic preload and seismic mass factors, reconciles native object and pattern totals, and preserves each original audit.
+
 ## Source, inputs, units
 Document original ETABS export path/SHA, declared kN-m-s model units, stress conversion, local axes, accepted coordinate/section mapping and any third-party scientific input. Do not substitute nominal reinforcement, material grade or a literature benchmark for tested project data.
 
