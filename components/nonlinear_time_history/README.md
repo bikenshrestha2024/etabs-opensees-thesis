@@ -49,6 +49,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [soil_c_run_matrix.py](soil_c_run_matrix.py)
 - [source_model_handoff.py](source_model_handoff.py)
 - [taylor_native_research.py](taylor_native_research.py)
+- [taylor_uls_pilot.py](taylor_uls_pilot.py)
 - [steel02_carreno_reference.py](steel02_carreno_reference.py)
 - [thesis_quality.py](thesis_quality.py)
 - [variant_comparison.py](variant_comparison.py)

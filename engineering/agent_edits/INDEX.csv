@@ -732,3 +732,4 @@ Date,Editor,Model,Title,Path
 2026-12-14,Codex desktop,GPT-6,"Link GUI load patterns, time series and analysis controls to both Studio editions",engineering/agent_edits/20261214_studio_analysis_inputs.json
 2026-12-14,Codex desktop,GPT-6,Run the linked Taylor research time history directly from either OpenSees Studio edition,engineering/agent_edits/20261214_studio_direct_fvd_history.json
 2026-12-14,Codex desktop,GPT-6,Connect the Tcl Studio Dynamic ribbon to the verified thesis time-history workflow,engineering/agent_edits/20261214_studio_dynamic_history.json
+2026-12-14,Codex desktop,GPT-6,Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls,engineering/agent_edits/20261214_taylor_full_record_uls_pilot.json

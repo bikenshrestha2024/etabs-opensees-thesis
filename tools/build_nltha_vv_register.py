@@ -49,6 +49,7 @@ UNMAPPED = {
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
     "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",
+    "taylor_uls_pilot.py": "Full-record comparison of an elastic building and active nonlinear Taylor FVDs. The pilot is outside the nonlinear structural design evidence.",
 }
 
 STEPS = [

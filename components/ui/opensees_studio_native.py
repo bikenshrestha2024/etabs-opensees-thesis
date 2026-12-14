@@ -16,6 +16,7 @@ import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
@@ -23,7 +24,8 @@ from components.ui.opensees_studio_direct_history import (
 )
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
 from components.ui.opensees_studio_inputs import linked_gui_pairs, linked_linear_combinations
-from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
+from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
+from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
 
 
@@ -32,7 +34,7 @@ _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.i
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
-                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL}
+                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -45,7 +47,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
-    if not runs.current() or not case.can_launch_analyses or stage not in STAGES:
+    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION):
         return
     try:
         current = load_case(case.root)
@@ -71,6 +73,8 @@ def _stage_action(key):
         return "View combinations"
     if key == f"stage:{DIRECT_HISTORY}":
         return "Run trial"
+    if key == f"stage:{PILOT_ACTION}":
+        return "Pilot controls"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
 
 
@@ -215,7 +219,7 @@ def _open_tcl_gui_history(window, case, runs, *, allow_direct=False):
 
     choices = {STAGES[stage]: stage for stage in _HISTORY_STAGES}
     if allow_direct:
-        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, **choices}
+        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, PILOT_LABEL: PILOT_ACTION, **choices}
     selected, accepted = QInputDialog.getItem(
         window, "Time History", "Choose the analysis for this converted model.",
         list(choices), 0, False,
@@ -341,6 +345,7 @@ def _linked_runs(window, case, current_model):
                         f"rev {row['revision'][:12]} · {row['run_id']}")
             stage = _STAGE_LABELS[row["stage"]]
             source = {DIRECT_HISTORY_STATE: "Studio research trial",
+                      PILOT_STATE: "Full-domain ULS pilot", PILOT_MODAL_STATE: "48-mode ULS screening",
                       FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
             return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
@@ -534,6 +539,8 @@ def _result_controls(tabs, case, runs):
                     if row["state"] == FOUNDATION_STATE:
                         index = next((i for i, path in enumerate(paths)
                                       if path.name == row["case_id"] + ".csv"), 0)
+                    elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):
+                        index = next((i for i, path in enumerate(paths) if path.name.endswith("_Comparison.csv")), 0)
                     else:
                         index = next((i for i, path in enumerate(paths)
                                       if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)

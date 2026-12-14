@@ -17,13 +17,16 @@ from components.inputs.output_layout import canonical_stage_folder, existing_exp
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
 from components.ui.opensees_studio_inputs import link_registered_motions, linked_gui_pairs
+from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
-    STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, native_run_artifacts, publish_results_page,
+    PILOT_MODAL_STATE, STAGES as _STAGES, matching_saved_runs as _matching_saved_runs,
+    native_run_artifacts, publish_results_page,
 )
 from components.ui.output_folder import open_folder
 
@@ -50,33 +53,47 @@ def _same_case(case: StudioCase) -> StudioCase:
     return current
 
 
-def _show_foundation_reactions(parent, case, run):
+def _show_saved_reaction_or_pilot_results(parent, case, run):
+    paths = native_run_artifacts(_same_case(case), run)
+    if run["state"] == FOUNDATION_STATE:
+        path = next((path for path in paths if path.name == run["case_id"] + ".csv"), None)
+        columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+        headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
+        scope = ""
+    else:
+        path = next((path for path in paths if path.name.endswith("_Comparison.csv")), None)
+        active = "all_40_fvd" if run["state"] == PILOT_MODAL_STATE else "active_40_fvd"
+        columns = ("orientation", "direction", "response", "original_braced", active, "change_percent")
+        headings = ("Orientation", "Direction", "Response", "Original braced", "40 FVDs", "Change (%)")
+        scope = ("48-mode ULS screening" if run["state"] == PILOT_MODAL_STATE else "Full-domain ULS pilot")
+    if path is None:
+        raise ValueError("The saved numerical result table could not be verified.")
     import tkinter as tk
     from tkinter import ttk
 
-    paths = native_run_artifacts(_same_case(case), run)
-    filename = run["case_id"] + ".csv"
-    path = next((path for path in paths if path.name == filename), None)
-    if path is None:
-        raise ValueError("The saved foundation reaction table could not be verified.")
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reactions = list(csv.DictReader(stream))
     dialog = tk.Toplevel(parent)
     dialog.title(run["case_id"])
-    columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
     table = ttk.Treeview(dialog, columns=columns, show="headings")
-    for column, heading in zip(columns, ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)",
-                                         "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)"), strict=True):
+    for column, heading in zip(columns, headings, strict=True):
         table.heading(column, text=heading)
-        table.column(column, width=135, anchor="e")
+        table.column(column, width=205 if column == "response" else 125, anchor="e")
     for row in reactions:
-        values = [f"{float(row[key]):,.4f}" for key in columns[1:]]
-        table.insert("", "end", values=(row["support_tag"], *values))
+        values = [row[key] for key in columns]
+        numeric_columns = 1 if run["state"] == FOUNDATION_STATE else 3
+        precision = ",.4f" if run["state"] == FOUNDATION_STATE else ",.5g"
+        values[numeric_columns:] = [format(float(value), precision) if value else ""
+                                   for value in values[numeric_columns:]]
+        table.insert("", "end", values=values)
     table.grid(row=1, column=0, sticky="nsew", padx=(8, 0), pady=(0, 8))
     scroll = ttk.Scrollbar(dialog, command=table.yview)
     scroll.grid(row=1, column=1, sticky="ns", padx=(0, 8), pady=(0, 8))
     table.configure(yscrollcommand=scroll.set)
-    ttk.Label(dialog, text=reactions[0]["scope"]).grid(row=0, column=0, sticky="w", padx=8, pady=8)
+    ttk.Label(dialog, text=scope or reactions[0]["scope"]).grid(row=0, column=0, sticky="w", padx=8, pady=8)
+    if scope:
+        ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
+            Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)).grid(row=2, column=0, sticky="w", padx=8, pady=8)
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
 
@@ -84,6 +101,8 @@ def _show_foundation_reactions(parent, case, run):
 def _launch_analysis(parent, case: StudioCase, stage):
     if not case.can_launch_analyses:
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
+    if stage == PILOT_ACTION:
+        return open_pilot_controls(parent, case)
     require_unlinked_export_path(export_root_for(case.root) / canonical_stage_folder(stage))
     if stage == "ESM":
         from tkinter import Toplevel
@@ -240,6 +259,10 @@ class StudioModule:
         saved = ttk.Button(runs, text="Find saved runs and revisions…", command=self._find_saved_runs)
         saved.grid(row=1, column=3, sticky="ne", padx=(8, 0))
         self._case_buttons.append(saved)
+        pilot = ttk.Button(runs, text=PILOT_LABEL,
+                           command=lambda: self._use_case(lambda case: _launch_analysis(self.window, case, PILOT_ACTION)))
+        pilot.grid(row=2, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(pilot)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -767,8 +790,8 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if run["state"] == FOUNDATION_STATE:
-                _show_foundation_reactions(dialog, case, run)
+            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE):
+                _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":
                 def prepare():
@@ -858,7 +881,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
-    parser.add_argument("--stage", choices=_STAGES, required=True)
+    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()

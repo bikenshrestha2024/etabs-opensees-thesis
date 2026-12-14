@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-14T11:59:00Z",
+  "task": "Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "431c6f6fcec9659fa399366fcce49b4ce6bec6ee",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_opensees_studio_module.py",
+    "tests/test_taylor_case.py",
+    "tools/build_nltha_vv_register.py"
+  ],
+  "existing_code": "Reused source case and ground motion verification, Taylor parameter and link mapping, gravity, physical support selection, adaptive step recovery and the existing published-run indexing and results viewers.",
+  "tests": [
+    "Both native variants reached dynamic analysis in both orientations after converged gravity at the 32 physical supports. Four live workers paused with fixed step counters and resumed with the original process IDs.",
+    "The independent 48-mode screen completed the 40.94-second Kobe waveform in all four cases and passed a step-halving check. Its four saved snapshots are linked to Export 5."
+  ],
+  "gates": {
+    "source_checked": true,
+    "native_full_record": "RUNNING_AT_EDIT_RECORD",
+    "persistent_native_checkpoint": "UNVERIFIED",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

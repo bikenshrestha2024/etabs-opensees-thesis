@@ -106,6 +106,7 @@ def test_tcl_time_history_offers_a_native_trial_from_run_controls(monkeypatch):
 
     assert native._open_tcl_gui_history(window, case, runs, allow_direct=True)
     assert read.call_args.args[3][0] == native.DIRECT_HISTORY_LABEL
+    assert native.PILOT_LABEL in read.call_args.args[3]
     start.assert_called_once_with(window, case, runs, native.DIRECT_HISTORY, edition="tcl")
     assert native._stage_action(f"stage:{native.DIRECT_HISTORY}") == "Run trial"
 

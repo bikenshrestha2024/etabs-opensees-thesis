@@ -259,3 +259,25 @@ def test_native_research_checks_every_chord_before_removing_any_brace():
         _attach_devices(ops, plan)
     ops.remove.assert_not_called()
     ops.uniaxialMaterial.assert_not_called()
+def test_uls_pilot_reuses_only_a_verified_complete_attempt(tmp_path):
+    from components.inputs.output_contract import atomic_json
+    from components.nonlinear_time_history.taylor_uls_pilot import COMPLETE, PILOT_RESULT, _completed
+    from components.shared.file_hashing import sha256_file
+
+    identity = {"prescribed_steps": 4094, "model_sha256": "model", "orientation": "YX"}
+    work = tmp_path / "FVD40_YX"
+    complete = work / "Attempt_1"
+    complete.mkdir(parents=True)
+    interrupted = work / "Attempt_2"
+    interrupted.mkdir()
+    history = complete / "Building_History.csv"
+    history.write_text("time_s,roof_X_m\n40.94,0.03\n", encoding="utf-8")
+    atomic_json(complete / PILOT_RESULT,
+                dict(identity, status=COMPLETE, accepted_steps=4094,
+                     outputs={history.name: sha256_file(history)}))
+    atomic_json(interrupted / PILOT_RESULT,
+                dict(identity, status="FAILED", accepted_steps=80, outputs={}))
+    assert _completed(work, identity)[0] == complete / PILOT_RESULT
+    assert _completed(work, dict(identity, orientation="XY")) is None
+    history.write_text("modified", encoding="utf-8")
+    assert _completed(work, identity) is None

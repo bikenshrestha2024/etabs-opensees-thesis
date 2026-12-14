@@ -40,9 +40,11 @@ def _trial_inputs(source, workbook, component_a, component_b, duration, orientat
     plan["source_sha256"] = fingerprints
     pair = verify_runner_pair(component_a, component_b)
     dt = pair["runtime_dt_s"]
+    if duration is None:
+        duration = pair["runtime_duration_s"]
     steps = round(duration / dt)
-    if not (steps > 0 and duration < pair["runtime_duration_s"] and math.isclose(steps * dt, duration)):
-        raise ValueError("Select a positive, sample-aligned prefix shorter than the registered pair.")
+    if not (steps > 0 and duration <= pair["runtime_duration_s"] and math.isclose(steps * dt, duration)):
+        raise ValueError("Select a positive, sample-aligned duration within the registered pair.")
     records = register_rows()
     values = []
     for component, path in (("A", component_a), ("B", component_b)):
@@ -85,9 +87,11 @@ def _write_csv(path, rows):
             writer.writerows(rows)
 
 
-def _native_trial(ops, case, plan, pair, values, steps, out, summary):
-    isolated = out / "model"
-    stage_existing_model_sources(case.root, isolated, expected_fingerprints=plan["source_sha256"])
+def _build_trial_domain(case, plan, isolated):
+    if not isolated.exists():
+        stage_existing_model_sources(case.root, isolated, expected_fingerprints=plan["source_sha256"])
+    elif source_file_fingerprints(isolated) != plan["source_sha256"]:
+        raise ValueError("The staged pilot source changed. Use a new result folder.")
     # The settings belong to this CLI process and apply only to the fresh local domain.
     prior = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
                  OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
@@ -103,6 +107,11 @@ def _native_trial(ops, case, plan, pair, values, steps, out, summary):
                 os.environ[key] = value
     require_seismic_build_report(report)
     support = require_runtime_support_case("PHYSICAL_32", report)
+    return report, support
+
+
+def _native_trial(ops, case, plan, pair, values, steps, out, summary):
+    report, support = _build_trial_domain(case, plan, out / "model")
     before = set(ops.getEleTags())
     devices = _attach_devices(ops, plan)
     if set(ops.getEleTags()) != before:
