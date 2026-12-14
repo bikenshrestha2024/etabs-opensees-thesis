@@ -23,6 +23,7 @@ from components.nbc105.clause_05_dynamic_characteristics import (
     adopted_period_s, amplified_period_s, empirical_period_s, period_factor_deviation
 
 )
+from components.nbc105.clause_06_equivalent_static import eccentric_floor_moment_kNm
 try:
     from NBC105_Analysis_Settings_V109 import (
         NBC105_ESM_SYSTEM_FACTORS, calculate_esm,
@@ -222,7 +223,7 @@ def write_outputs(template_path, rows, result, direction, polarity, accidental, 
         for story_index,r in enumerate(result["stories"]):
             fx=r["lateral_force_kN"]*polarity
             e=0.05*float(breadth[0])*int(breadth[1]) if accidental else 0.0
-            mz=(-fx*e if direction=="X" else fx*e) if accidental else 0.0
+            mz=eccentric_floor_moment_kNm(fx,e,direction) if accidental else 0.0
             w.writerow({"limit_state":result["limit_state"],"location":result.get("location_name",""),"z_source":result.get("zoning_factor_source",""),"soil_type":result["soil_type"],"Vs30_m_s":result.get("vs30_m_s"),"soil_type_from_Vs30":result.get("soil_type_from_vs30"),"N_SPT_blow_30cm":result.get("n_spt_blow_30cm"),"soil_type_from_N_SPT":result.get("soil_type_from_n_spt"),"site_subsoil_status":result["site_subsoil_status"],"Z":result["zoning_factor_Z"],"story_number":r["story_number"],"story_name":r["story_name"],"master_node_tag":r["master_node_tag"],"height_m":r["height_m"],"dead_load_kN":r["dead_load_kN"],"storage_live_load_kN":r["storage_live_load_kN"],"storage_factor":0.60,"other_live_load_kN":r["other_live_load_kN"],"other_live_factor":0.30,"roof_live_load_kN_ignored":r["roof_live_load_kN_ignored"],"seismic_weight_kN":r["seismic_weight_kN"],"k":r["distribution_exponent_k"],"floor_force_kN":r["lateral_force_kN"],"storey_shear_kN":sum(x["lateral_force_kN"] for x in result["stories"][story_index:]),"lateral_force_kN":fx,"torsional_moment_kNm":mz})
     # Immediate visualization and workbook for the NBC calculation, before
     # launching the OpenSees structural response runner.
@@ -306,7 +307,7 @@ def write_outputs(template_path, rows, result, direction, polarity, accidental, 
     for r in result["stories"]:
         horizontal=polarity*r["lateral_force_kN"]
         fx,fy=(horizontal,0.0) if direction=="X" else (0.0,horizontal)
-        mz=(-fx*e if direction=="X" else fy*e) if accidental else 0.0
+        mz=eccentric_floor_moment_kNm(horizontal,e,direction) if accidental else 0.0
         load_rows.append({"story_number":r["story_number"],"story_name":r["story_name"],"height_m":r["height_m"],"master_node_tag":int(r["master_node_tag"]),"Fx_kN":fx,"Fy_kN":fy,"Mz_kNm":mz})
     # This script assumes the verified structural domain is already in OpenSees,
     # and gravity has already been applied/committed if required by the model.
@@ -1124,6 +1125,9 @@ class ESMGui:
         ttk.Label(periodbox,text='Workbook adopted references are not measured eigenperiods. Open ETABS to replace comparison fields with live modal results.',foreground='#8a3412').grid(row=10,column=0,columnspan=7,sticky='w')
         ttk.Checkbutton(periodbox,text="ADVANCED RESEARCH ONLY: use historical workbook T1 instead of current Rayleigh",variable=self.use_workbook_periods).grid(row=11,column=0,columnspan=7,sticky="w")
         refs=ttk.LabelFrame(top,text="NBC 105:2025 references",padding=8); refs.pack(fill="x",pady=5)
+        from components.ui import nbc105_section6
+        ttk.Button(refs, text="Open §6 calculation review", command=lambda: nbc105_section6.launch(refs)
+                   ).pack(anchor="w", pady=(0, 4))
         ttk.Label(refs,text="NBC 105:2025: §3.2.1 ESM eligibility | §4.1.2/Table 4-1 soil spectrum | §4.1.4 and Annex C/Table C-1 zoning Z | Table 4-4 importance I | §4.2 SLS spectrum | §5.1 period | Table 5-1 seismic weight | Table 5-2 system factors | §§6.1–6.4 coefficient, base shear, vertical distribution and eccentric application | §5.5.1 ULS/SLS deflections | §5.5.3 drift limits | §5.6 accidental eccentricity | §6.5 ESM deflection scale kd. Official PDF: https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf | DUDBC code index: https://www.dudbc.gov.np/pages/24231978/. Enter the exact municipality and verified Annex C/Table C-1 Z, or document map interpolation; the GUI does not guess Z. ETABS mapping: ETABS_to_OpenSees_Node_Mapping.csv and OpenSees_Element_Connectivity.json.",wraplength=1000).pack(anchor="w")
         calc=ttk.LabelFrame(top,text="3. Code/project parameters — verify against the approved design basis",padding=8); calc.pack(fill="x",pady=5)
         calc.columnconfigure(1,weight=1); calc.columnconfigure(3,weight=1)

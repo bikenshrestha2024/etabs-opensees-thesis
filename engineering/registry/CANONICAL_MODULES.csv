@@ -55,6 +55,7 @@ nbc105_clause03_scope_of_analysis,components/nbc105/clause_03_scope_of_analysis.
 nbc105_section3_desktop,components/ui/nbc105_section3.py,NEW_WITH_JUSTIFICATION,"Shared Section 3 method screening in the converter and both linked editions",WINDOWS_DESKTOP_VERIFIED
 nbc105_section4_desktop,components/ui/nbc105_section4.py,NEW_WITH_JUSTIFICATION,"Shared Section 4 hazard review with existing Section 3 method eligibility",WINDOWS_DESKTOP_VERIFIED
 nbc105_section5_desktop,components/ui/nbc105_section5.py,NEW_WITH_JUSTIFICATION,"Shared Section 5 review of dynamics using the existing canonical clause and Section 3 form",WINDOWS_DESKTOP_VERIFIED
+nbc105_section6_desktop,components/ui/nbc105_section6.py,NEW_WITH_JUSTIFICATION,"Shared ESM calculation and eligibility review for the converter and both Studio editions",WINDOWS_DESKTOP_VERIFIED
 nbc105_linear_combination_schedule,components/nbc105/linear_combination_schedule.py,NEW_WITH_JUSTIFICATION,"Shared source-pattern binding and response-basis schedule for ESM, MRSM and both Studio editions",VERIFIED_COEFFICIENTS_AND_STUDIO_NAVIGATION
 nbc105_linear_foundation_combinations,components/nbc105/linear_foundation_combinations.py,NEW_WITH_JUSTIFICATION,"Shared first-order numerical ESM and MRSM case results at physical foundations",EXPORT_5_ULS_SOLVER_CHECKED
 taylor_uls_pilot,components/nonlinear_time_history/taylor_uls_pilot.py,NEW_WITH_JUSTIFICATION,"Runs and reuses four native full-record ULS pilot cases and links their numerical outputs",LIVE_PAUSE_AND_RESUME_VERIFIED

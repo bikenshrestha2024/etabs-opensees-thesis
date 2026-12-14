@@ -3,10 +3,17 @@ import unittest
 from components.equivalent_static import code_basis
 from components.nbc105.clause_06_equivalent_static import (
     distribution_exponent,base_shear_coefficient,base_shear,
-    distribute_forces,esm_deflection_factor)
+    distribute_forces,eccentric_floor_moment_kNm,esm_deflection_factor)
 
 
 class ESMPriorityParities(unittest.TestCase):
+    def test_eccentric_moment_has_opposite_axis_and_polarity_signs(self):
+        for force, offset, axis, moment in ((20, -0.5, "X", 10), (20, -0.5, "Y", -10),
+                                             (-20, 0.5, "X", 10), (-20, 0.5, "Y", -10),
+                                             (20, 0, "X", 0)):
+            with self.subTest(force=force, offset=offset, axis=axis):
+                self.assertEqual(eccentric_floor_moment_kNm(force, offset, axis), moment)
+
     def test_exact_boundaries_and_invalid_period(self):
         for t in (.1,.5,.500001,1.981280885026091,2.5,4.):
             self.assertAlmostEqual(code_basis.esm_period_exponent(t),

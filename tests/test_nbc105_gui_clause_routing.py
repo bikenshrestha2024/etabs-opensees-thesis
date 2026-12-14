@@ -166,5 +166,39 @@ class NBCClauseGUIRouting(unittest.TestCase):
         self.assertFalse(vertical_geometric_irregularity(13, 10)["irregular"])
         self.assertTrue(vertical_geometric_irregularity(10, 13.01)["irregular"])
 
+    def test_section_6_opened_by_both_studio_analysis_selectors(self):
+        from components.ui import nbc105_section6, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section6.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section6.TITLE)
+        for edition in ("openseespy", "tcl"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section6.__name__])
+        self.assertTrue(source_url(38).endswith("#page=61"))
+        self.assertTrue(source_url(39).endswith("#page=62"))
+
+    def test_esm_review_keeps_eligibility_period_and_eccentricity_separate(self):
+        from components.ui.nbc105_section6 import esm_review
+
+        options = {"period_s": 1.5, "soil": "C", "zoning": .35, "importance": 1.0, "system_row": 19,
+                   "levels": ((3, 120, 20), (6, 240, None)), "height_m": 95, "natural_period_s": 2.0}
+        sls = esm_review(**options, direction="X", limit_state="SLS")
+        uls = esm_review(**options, direction="Y", limit_state="ULS")
+        self.assertAlmostEqual(sls["base_shear_kN"], 35.0)
+        self.assertAlmostEqual(sum(row["force_kN"] for row in uls["rows"]), uls["base_shear_kN"])
+        self.assertEqual(sls["eligibility"]["status"], "PERMITTED")
+        self.assertEqual(uls["eligibility"]["status"], "COMPARISON_ONLY")
+        self.assertEqual(uls["k"], 1.5)
+        self.assertEqual(uls["kd"], 0.97)
+        self.assertEqual(sls["rows"][0]["offsets_m"], (-1.0, 1.0))
+        self.assertGreater(sls["rows"][0]["moments_kNm"][0], 0)
+        self.assertLess(uls["rows"][0]["moments_kNm"][0], 0)
+        self.assertIsNone(uls["rows"][1]["moments_kNm"])
+        with self.assertRaises(ValueError):
+            esm_review(**{**options, "levels": ((3, 120, None), (3, 240, None))}, direction="X", limit_state="SLS")
+
 if __name__=="__main__":
     unittest.main()

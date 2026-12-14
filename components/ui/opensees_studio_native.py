@@ -18,7 +18,9 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
-from components.ui import nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5
+from components.ui import (
+    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6,
+)
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
@@ -37,7 +39,9 @@ _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.i
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
 _NBC_REFERENCE_MODULES = {
-    module.ACTION: module for module in (nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5)
+    module.ACTION: module for module in (
+        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6,
+    )
 }
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",

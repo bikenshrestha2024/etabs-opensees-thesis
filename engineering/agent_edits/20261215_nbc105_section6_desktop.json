@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-14T20:32:46Z",
+  "task": "Integrate NBC 105:2025 Section 6 Equivalent Static Method into the converter and both linked Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-equivalent-static",
+  "base_sha": "1c1747bbde9a915423904b80d6e05a28136dc412",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_06_equivalent_static.py",
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section6.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/ui/nbc105_section6.py.md",
+    "docs/source/components/nbc105/clause_06_equivalent_static.py.md",
+    "docs/source/components/equivalent_static/calculation_and_gui.py.md",
+    "docs/nbc105/README.md",
+    "docs/nbc105/clause_06_equivalent_static_matrix.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_gui_clause_routing.py",
+    "tests/test_nbc105_clause6_production_parity.py"
+  ],
+  "existing_code": "Uses the existing NBC eligibility, spectra, system-factor and ESM calculations. The review and production ESM export share the signed eccentric floor moment calculation. The review accepts explicitly supplied inputs and does not modify the model.",
+  "tests": [
+    "Opened Section 6 from the converter and verified sample ULS and SLS base shear of 35 and 33.6 kN, the floor force sum and signed X eccentric moments.",
+    "Opened Section 6 from Tcl Studio Run Analysis and verified the optional factor 0.85 and reduced deflection 0.17 m for six storeys and 0.2 m.",
+    "Opened Section 6 from OpenSeesPy Studio Analysis Cases and verified that the sample 95 m building with a 2 s natural period was flagged as ULS comparison only."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}
