@@ -14,6 +14,7 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
 from components.model.load_case_purpose import GRAVITY_ONLY_FACTORS, classify_load_pattern
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.linear_combination_schedule import build_schedule
 from components.nonlinear_time_history.soil_c_nltha_suite import EVENT_ORDER, FIELD_TYPE, register_rows
 from components.shared.file_hashing import sha256_file
 from tools.verify_matched_waveforms import read_checked_matched
@@ -129,14 +130,26 @@ def linked_gui_pairs_for_export(folder):
     return linked_gui_pairs(load_case(folder))
 
 
-def _load_catalog(case):
-    saved = case.payload.get("unfactored_patterns", {})
-    if not saved:
-        return [], []
+def _verified_config(case):
     config = require_unlinked_export_path(case.config_path).read_bytes()
     if sha256(config).hexdigest() != case.config_sha256:
         raise ValueError("The load configuration changed. Reopen the current export.")
-    config = json.loads(config)
+    return json.loads(config)
+
+
+def linked_linear_combinations(case, *, method=None, state=None, zoning=None):
+    """Build both elastic analysis schedules from the same Studio case."""
+    if not case.payload.get("unfactored_patterns"):
+        return []
+    return build_schedule(case.payload, _verified_config(case), method=method, state=state, zoning=zoning,
+                          model_sha256=case.model_sha256, model_config_sha256=case.config_sha256)
+
+
+def _load_catalog(case):
+    saved = case.payload.get("unfactored_patterns", {})
+    if not saved:
+        return [], [], []
+    config = _verified_config(case)
     explicit = config.get("seismic_load_categories", {})
     patterns = []
     for tag, (name, values) in enumerate(sorted(saved.items(), key=lambda pair: pair[0].casefold()), 1):
@@ -160,7 +173,15 @@ def _load_catalog(case):
             continue  # The GUI needs a reviewed classification before this case can be defined.
         if terms:
             profiles.append(dict(name=name, terms=terms))
-    return patterns, profiles
+    schedule = build_schedule(case.payload, config, model_sha256=case.model_sha256,
+                              model_config_sha256=case.config_sha256)
+    for row in schedule:
+        if row["status"] == "STATIC_LOADS_BOUND":
+            factors = row["load_pattern_factors"]
+            terms = [dict(pattern_id=p["id"], name=p["name"], factor=factors[p["name"]])
+                     for p in patterns if p["name"] in factors]
+            profiles.append(dict(name="NBC105_" + row["case"], terms=terms))
+    return patterns, profiles, schedule
 
 
 def studio_input_fields(case, suffix):
@@ -168,7 +189,7 @@ def studio_input_fields(case, suffix):
 
     [REF docs/source/components/ui/opensees_studio_inputs.py.md]
     """
-    patterns, profiles = _load_catalog(case)
+    patterns, profiles, schedule = _load_catalog(case)
     motions = _linked_motions(case)
     plain_series = [dict(id=1, name="Static load ramp", type="Linear")] if patterns else []
     series, excitation, ogunc_records, tcl_records = [], [], [], []
@@ -190,7 +211,8 @@ def studio_input_fields(case, suffix):
 
     trace = dict(static_series=plain_series, load_patterns=[
         dict(id=p["id"], name=p["name"], category=p["category"], nodal_load_count=len(p["loads"]))
-        for p in patterns], gravity_profiles=profiles, motion_series=[
+        for p in patterns], gravity_profiles=profiles,
+        linear_design_combinations=schedule, motion_series=[
         dict(id=i + 2, name=f"{row['event']} {row['component']}", dt=row["dt"], npts=row["npts"],
              sha256=row["source_sha256"]) for i, row in enumerate(motions)],
         uniform_excitation=excitation)

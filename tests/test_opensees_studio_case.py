@@ -94,10 +94,12 @@ def test_both_studio_project_formats_transfer_the_same_unfactored_loads(tmp_path
     assert tcl["nodal_loads"][0]["values"] == [0, 0, -40, 1500, -2500, 3000]
     assert py["load_patterns"][0]["nodal_loads"][0]["forces"] == [0, 0, -40, 1.5, -2.5, 3]
     assert tcl["self_weight"] == {}
-    assert [row["pattern_factors"] for row in py["analyses"]] == [[1, 1], [1, 0.3]]
+    assert [row["pattern_factors"] for row in py["analyses"]] == [[1, 1], [1, 0.3], [1.2, 1.5]]
     assert [row["factors"] for row in tcl["combos"]] == [
         [["Dead", 1], ["Live", 1]], [["Dead", 1], ["Live", 0.3]],
+        [["Dead", 1.2], ["Live", 1.5]],
     ]
+    assert tcl["combos"][-1]["name"] == py["analyses"][-1]["name"] == "NBC105_ULS_GRAVITY"
 
 
 def test_linked_pair_is_shared_by_gui_and_both_studio_formats(tmp_path, monkeypatch):

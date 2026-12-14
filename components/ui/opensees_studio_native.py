@@ -21,7 +21,7 @@ from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
 )
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
-from components.ui.opensees_studio_inputs import linked_gui_pairs
+from components.ui.opensees_studio_inputs import linked_gui_pairs, linked_linear_combinations
 from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
 
@@ -29,9 +29,12 @@ from components.inputs.output_layout import canonical_stage_folder
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
-_ANALYSIS_ACTIONS = {**STAGES, DIRECT_HISTORY: DIRECT_HISTORY_LABEL}
+_NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
+                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
+_MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 
 
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
@@ -39,6 +42,8 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
 
     if stage == DIRECT_HISTORY and edition:
         return _open_direct_history(window, case, runs, edition)
+    if stage == _NBC_COMBINATIONS and runs.current():
+        return _show_linear_combinations(window, case)
     if not runs.current() or not case.can_launch_analyses or stage not in STAGES:
         return
     try:
@@ -57,13 +62,65 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
 
 
 def _stage_title(stage, label):
-    return label if stage == DIRECT_HISTORY else f"{label} (GUI controls)"
+    return f"{label} (GUI controls)" if stage in STAGES else label
 
 
 def _stage_action(key):
+    if key == f"stage:{_NBC_COMBINATIONS}":
+        return "View combinations"
     if key == f"stage:{DIRECT_HISTORY}":
         return "Run trial"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
+
+
+def _show_linear_combinations(window, case):
+    from PySide6.QtWidgets import (
+        QDialog, QDialogButtonBox, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    )
+
+    title = _ANALYSIS_ACTIONS[_NBC_COMBINATIONS]
+    try:
+        current = load_case(case.root)
+        if case_fingerprints(current) != case_fingerprints(case):
+            raise ValueError("The converted model changed. Reopen the linked export.")
+        rows = linked_linear_combinations(current)
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, title, str(error))
+        return
+    if not rows:
+        QMessageBox.information(window, title, "This export has no unfactored load patterns.")
+        return
+    dialog = QDialog(window)
+    dialog.setWindowTitle(title)
+    dialog.resize(1100, 590)
+    layout = QVBoxLayout(dialog)
+    note = QLabel("Linear ESM and MRSM · source load factors, earthquake cases and readiness")
+    layout.addWidget(note)
+    table = QTableWidget(len(rows), 7, dialog)
+    table.setHorizontalHeaderLabels(
+        ("Case", "State", "Clause", "Source pattern factors", "Earthquake", "Additional action", "Status"))
+    table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+    for i, row in enumerate(rows):
+        terms = " + ".join(f"{factor:g} × {name}" for name, factor in row["load_pattern_factors"].items())
+        earthquake = " ".join(
+            f"{row[axis + '_factor']:+g} {axis} {ecc}".strip()
+            for axis, ecc in (("Ex", row["X_eccentricity"]), ("Ey", row["Y_eccentricity"]),
+                              ("E", "incl. vertical")) if row[axis + "_factor"])
+        additional = (f"{row['additional_factor']:g} × {row['additional_action']}"
+                      if row["additional_action"] else "")
+        for j, value in enumerate((row["case"], row["state"], row["clause"], terms,
+                                   earthquake, additional, row["status"].replace("_", " "))):
+            item = QTableWidgetItem(value)
+            item.setToolTip("\n".join(text for text in (row["system_basis"], row["note"]) if text))
+            table.setItem(i, j, item)
+    table.resizeColumnsToContents()
+    table.setSortingEnabled(True)
+    layout.addWidget(table)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    dialog.exec()
+    dialog.deleteLater()
 
 
 def _open_direct_history(window, case, runs, edition):
@@ -171,10 +228,14 @@ def _open_tcl_gui_history(window, case, runs, *, allow_direct=False):
     return True
 
 
-def _tcl_history_result_key(runs):
+def _latest_stage_result_key(runs, folders):
     if runs is None or not runs.current():
         return None
-    return next((key for key, row in runs.rows.items() if row["stage"] in _HISTORY_FOLDERS), None)
+    return next((key for key, row in runs.rows.items() if row["stage"] in folders), None)
+
+
+def _tcl_history_result_key(runs):
+    return _latest_stage_result_key(runs, _HISTORY_FOLDERS)
 
 
 def _add_source_paths(source, edition):
@@ -610,13 +671,17 @@ def _ogunc_dialog_hooks(analysis, results_view):
             if saved:
                 stage = key.startswith("stage:")
                 direct = key == f"stage:{DIRECT_HISTORY}"
-                kind = "Native OpenSeesPy research trial" if direct else "Linked GUI analysis"
+                combinations = key == f"stage:{_NBC_COMBINATIONS}"
+                kind = ("Native OpenSeesPy research trial" if direct else
+                        "NBC 105:2025 linear design combinations" if combinations else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
                 elif direct:
                     self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
+                elif combinations:
+                    self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
@@ -881,26 +946,49 @@ def _sumonrh(case, project):
             if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None), allow_direct=True):
                 return super().run_time_history()
 
+        def _open_linked_spectrum(self):
+            runs = getattr(self, "_gui_runs", None)
+            if runs is None or not runs.current() or not case.can_launch_analyses:
+                return False
+            _open_gui_stage(self, case, runs, "MRSM")
+            return True
+
+        def define_response_spectrum(self):
+            if not self._open_linked_spectrum():
+                return super().define_response_spectrum()
+
+        def show_response_spectrum_results(self):
+            key = _latest_stage_result_key(getattr(self, "_gui_runs", None), _MRSM_FOLDERS)
+            if self.response_spectrum_results is not None or key is None:
+                return super().show_response_spectrum_results()
+            return self._show_results_dialog(selected=key)
+
         def show_time_history_results(self):
             key = _tcl_history_result_key(getattr(self, "_gui_runs", None))
             if self.time_history_results is not None or key is None:
                 return super().show_time_history_results()
             return self._show_results_dialog(selected=key)
 
-        def _update_history_results_action(self):
+        def _update_linked_results_actions(self):
             runs = getattr(self, "_gui_runs", None)
             self.a_time_history_results.setEnabled(
                 self.time_history_results is not None or _tcl_history_result_key(runs) is not None
+            )
+            self.a_spectrum_results.setEnabled(
+                self.response_spectrum_results is not None
+                or _latest_stage_result_key(runs, _MRSM_FOLDERS) is not None
             )
 
         def _clear_results(self):
             super()._clear_results()
             if hasattr(self, "_gui_runs"):
-                self._update_history_results_action()
+                self._update_linked_results_actions()
 
         def _run_analysis(self, kind, config, title, on_finished):
             if kind == "time_history" and _open_tcl_gui_history(
                     self, case, getattr(self, "_gui_runs", None), allow_direct=True):
+                return
+            if kind == "response_spectrum" and self._open_linked_spectrum():
                 return
             writer = getattr(self, "_exchange_writer", None)
             if writer is None:
@@ -979,8 +1067,8 @@ def _sumonrh(case, project):
     window._gui_runs = _linked_runs(window, case, belongs)
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
 
-    window._gui_runs.changed.connect(window._update_history_results_action)
-    window._update_history_results_action()
+    window._gui_runs.changed.connect(window._update_linked_results_actions)
+    window._update_linked_results_actions()
     return qt.exec()
 
 

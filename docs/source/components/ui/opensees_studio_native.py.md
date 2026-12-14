@@ -23,6 +23,13 @@ and analysis configuration with the original solver workflow. The model keeps
 its retained diaphragm nodes. [Uniform excitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html) ·
 [Rigid diaphragms](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/rigidDiaphragm.html)
 
+**NBC 105:2025 load combinations** is available in ogunc **Analyze → Cases…**
+and the Tcl edition's **Run Analysis** linked case selector. The table
+shows the signed ESM and directional MRSM load combinations and the
+source bindings. On a runnable linked Tcl project, **Dynamic → RS Case**
+and **Response Spectrum** use the thesis MRSM form. **RS Results** opens
+the latest linked MRSM run when one exists.
+
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.
