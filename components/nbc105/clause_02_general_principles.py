@@ -20,6 +20,8 @@ _FOUNDATION_IMBALANCE_RATIO = 0.20
 
 
 class Principle(NamedTuple):
+    """A searchable code topic with its printed page. [REF NBC105-2025 §2, pp. 10–16]"""
+
     clause: str
     topic: str
     summary: str
