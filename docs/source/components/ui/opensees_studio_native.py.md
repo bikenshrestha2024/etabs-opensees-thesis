@@ -12,8 +12,10 @@ assembly. A previously saved run opens its output through the same case picker.
 The Tcl model tree shows the linked time series and excitation patterns under
 Loads and its native Ground Motion Catalog opens the shared samples.
 
-On a linked Tcl project, **Dynamic → TH Case** and **Time History** open the
-linear or nonlinear thesis analysis form for the selected converted model.
+On a linked Tcl project, **Dynamic → TH Case** opens the linear or nonlinear
+thesis analysis form for the selected converted model. **Time History** also
+offers [a direct Taylor FVD research solve](opensees_studio_direct_history.py.md).
+In ogunc, open **Analyze → Cases…** from the menus or press **Ctrl+Shift+A**.
 **TH Results** opens the latest saved linked history in the built-in Results
 viewer. A standalone Tcl project uses its native time-history controls.
 The linked review project leaves the thesis seismic mass, gravity initialization

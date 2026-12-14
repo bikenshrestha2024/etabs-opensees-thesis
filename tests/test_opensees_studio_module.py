@@ -92,6 +92,79 @@ def test_direct_tcl_time_history_uses_the_selected_export_runner(monkeypatch):
     assert start.call_count == 1
 
 
+def test_tcl_time_history_offers_a_native_trial_from_run_controls(monkeypatch):
+    from components.ui import opensees_studio_native as native
+
+    read = Mock(return_value=(native.DIRECT_HISTORY_LABEL, True))
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(
+        QInputDialog=SimpleNamespace(getItem=read), QMessageBox=Mock()))
+    start = Mock()
+    monkeypatch.setattr(native, "_open_gui_stage", start)
+    window = Mock()
+    case = SimpleNamespace(can_launch_analyses=True)
+    runs = SimpleNamespace(current=Mock(return_value=True))
+
+    assert native._open_tcl_gui_history(window, case, runs, allow_direct=True)
+    assert read.call_args.args[3][0] == native.DIRECT_HISTORY_LABEL
+    start.assert_called_once_with(window, case, runs, native.DIRECT_HISTORY, edition="tcl")
+    assert native._stage_action(f"stage:{native.DIRECT_HISTORY}") == "Run trial"
+
+
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+@pytest.mark.parametrize("solver_fails", [False, True])
+def test_studio_native_trial_publishes_to_the_shared_results(monkeypatch, tmp_path, edition, solver_fails):
+    import json
+
+    from components.nonlinear_time_history import taylor_native_research
+    from components.ui import opensees_studio_direct_history as direct
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
+
+    export = tmp_path / "export"
+    export.mkdir()
+    workbook = tmp_path / "sizing.xlsx"
+    workbook.write_bytes(b"checked workbook")
+    case = SimpleNamespace(root=export, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+    monkeypatch.setattr(direct, "load_case", lambda _: case)
+    monkeypatch.setattr(direct, "linked_gui_pairs", lambda _: [
+        {"pair_id": "Kobe", "x_path": "A", "y_path": "B", "x_sha256": "d" * 64, "y_sha256": "e" * 64}])
+
+    def solve(args):
+        assert args[:1] == [str(export)]
+        assert Path(args[1]).read_bytes() == workbook.read_bytes()
+        assert args[2:4] == ["A", "B"]
+        assert args[5:] == ["--orientation", "YX", "--duration-s", "0.05"]
+        if solver_fails:
+            raise ValueError("No accepted steps")
+        out = Path(args[4])
+        out.mkdir()
+        (out / "Native_Trial_Summary.json").write_text(
+            '{"status":"COMPLETED_NATIVE_RESEARCH_PREFIX"}', encoding="utf-8")
+        (out / "Native_Device_History.csv").write_text("device,force\n1,2\n", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(taylor_native_research, "main", solve)
+    with pytest.raises(ValueError, match="linked export changed"):
+        direct.run(export, ("f" * 64, case.config_sha256, case.source_edb_sha256),
+                   workbook, "Kobe", "YX", .05, edition)
+    assert matching_saved_runs(case) == []
+
+    saved, status = direct.run(export, direct.case_fingerprints(case), workbook, "Kobe", "YX", .05, edition)
+    row, = matching_saved_runs(case)
+    assert status == row["solver_status"] == ("FAILED" if solver_fails else "COMPLETED_SOLVER_ONLY")
+    assert row["run"] == str(saved)
+    artifacts = {path.name: path for path in native_run_artifacts(case, row)}
+    assert ("Direct_Trial_Error.log" in artifacts) is solver_fails
+    assert ("Native_Device_History.csv" in artifacts) is not solver_fails
+    assert artifacts["Taylor_FVD_Sizing.xlsx"].read_bytes() == workbook.read_bytes()
+    receipt = json.loads(artifacts["Studio_Trial_Inputs.json"].read_bytes())
+    assert (receipt["edition"], receipt["event"], receipt["orientation"]) == (edition, "Kobe", "YX")
+    case.config_sha256 = "f" * 64
+    assert matching_saved_runs(case) == []
+    with pytest.raises(ValueError, match="no longer matches"):
+        native_run_artifacts(case, row)
+
+
 def test_direct_tcl_history_results_selects_history_of_linked_model_only():
     from components.ui import opensees_studio_native as native
 

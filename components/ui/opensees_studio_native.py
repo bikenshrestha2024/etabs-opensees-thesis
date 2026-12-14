@@ -17,7 +17,11 @@ import sys
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
+from components.ui.opensees_studio_direct_history import (
+    DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
+)
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
+from components.ui.opensees_studio_inputs import linked_gui_pairs
 from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
 
@@ -25,13 +29,16 @@ from components.inputs.output_layout import canonical_stage_folder
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+_ANALYSIS_ACTIONS = {**STAGES, DIRECT_HISTORY: DIRECT_HISTORY_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 
 
-def _open_gui_stage(window, case, runs, stage):
+def _open_gui_stage(window, case, runs, stage, *, edition=None):
     from PySide6.QtWidgets import QMessageBox
 
+    if stage == DIRECT_HISTORY and edition:
+        return _open_direct_history(window, case, runs, edition)
     if not runs.current() or not case.can_launch_analyses or stage not in STAGES:
         return
     try:
@@ -49,7 +56,95 @@ def _open_gui_stage(window, case, runs, stage):
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
 
-def _open_tcl_gui_history(window, case, runs):
+def _stage_title(stage, label):
+    return label if stage == DIRECT_HISTORY else f"{label} (GUI controls)"
+
+
+def _stage_action(key):
+    if key == f"stage:{DIRECT_HISTORY}":
+        return "Run trial"
+    return "Open GUI controls" if key and key.startswith("stage:") else "View results"
+
+
+def _open_direct_history(window, case, runs, edition):
+    from PySide6.QtCore import QProcess, Qt
+    from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QProgressDialog
+
+    if not runs.current() or not case.can_launch_analyses:
+        return
+    title = DIRECT_HISTORY_LABEL
+    try:
+        pairs = linked_gui_pairs(case)
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, title, str(error))
+        return
+    if not pairs:
+        QMessageBox.information(window, title, "This export has no linked ground-motion pairs.")
+        return
+    events = [pair["pair_id"] for pair in pairs]
+    event, ok = QInputDialog.getItem(window, title, "Registered A/B ground-motion pair",
+                                     events, events.index("Kobe") if "Kobe" in events else 0, False)
+    if not ok:
+        return
+    orientation, ok = QInputDialog.getItem(window, title, "Apply the two components in",
+                                           ["XY", "YX"], 0, False)
+    if not ok:
+        return
+    duration, ok = QInputDialog.getDouble(
+        window, title, "Duration in seconds. Use a multiple of the record interval (maximum 1 s).",
+        0.10, 0.001, 1.0, 3,
+    )
+    if not ok:
+        return
+    workbook, _ = QFileDialog.getOpenFileName(
+        window, "Select the completed Taylor sizing workbook", str(case.root), "Excel workbooks (*.xlsx)")
+    if not workbook:
+        return
+
+    progress = QProgressDialog("Starting OpenSeesPy…", "", 0, 0, window)
+    progress.setWindowTitle(title)
+    progress.setWindowModality(Qt.WindowModality.WindowModal)
+    progress.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
+    progress.setCancelButton(None)
+    process = QProcess(progress)
+    process.setWorkingDirectory(str(Path(__file__).resolve().parents[2]))
+    process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+    recent = ""
+
+    def read_output():
+        nonlocal recent
+        recent = (recent + bytes(process.readAllStandardOutput()).decode("utf-8", errors="replace"))[-4000:]
+        line = recent.rstrip().splitlines()[-1:] or ["Starting OpenSeesPy…"]
+        progress.setLabelText(line[0][:135])
+
+    def completed(code, _exit_status):
+        read_output()
+        progress.close()
+        progress.deleteLater()
+        if code or _exit_status != QProcess.ExitStatus.NormalExit:
+            QMessageBox.warning(window, title, recent.strip() or "OpenSeesPy stopped before publishing results.")
+        else:
+            QMessageBox.information(window, title,
+                                    "Trial completed. The saved run is available in the linked Results viewer.")
+        runs.refresh()
+
+    def process_error(error):
+        if error == QProcess.ProcessError.FailedToStart:
+            progress.close()
+            progress.deleteLater()
+            QMessageBox.warning(window, title, process.errorString())
+
+    process.readyReadStandardOutput.connect(read_output)
+    process.finished.connect(completed)
+    process.errorOccurred.connect(process_error)
+    progress.show()
+    process.start(sys.executable, [
+        "-u", "-X", "utf8", "-m", "components.ui.opensees_studio_direct_history",
+        str(case.root), workbook, event, orientation, str(duration), edition, *case_fingerprints(case),
+    ])
+
+
+def _open_tcl_gui_history(window, case, runs, *, allow_direct=False):
     if runs is None or not runs.current():
         return False
 
@@ -61,12 +156,18 @@ def _open_tcl_gui_history(window, case, runs):
         return True
 
     choices = {STAGES[stage]: stage for stage in _HISTORY_STAGES}
+    if allow_direct:
+        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, **choices}
     selected, accepted = QInputDialog.getItem(
         window, "Time History", "Choose the analysis for this converted model.",
         list(choices), 0, False,
     )
     if accepted:
-        _open_gui_stage(window, case, runs, choices[selected])
+        stage = choices[selected]
+        if stage == DIRECT_HISTORY:
+            _open_gui_stage(window, case, runs, stage, edition="tcl")
+        else:
+            _open_gui_stage(window, case, runs, stage)
     return True
 
 
@@ -177,7 +278,8 @@ def _linked_runs(window, case, current_model):
                 return (f"{_STUDIO_NAMES[row['producer']]} · {row['kind']} · {row['case_id']} · "
                         f"rev {row['revision'][:12]} · {row['run_id']}")
             stage = _STAGE_LABELS[row["stage"]]
-            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} (Thesis GUI)"
+            source = "Studio research trial" if row["state"] == DIRECT_HISTORY_STATE else "Thesis GUI"
+            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
         def fill(self, combo):
             from PySide6.QtCore import QSignalBlocker
@@ -474,7 +576,7 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 return
             parent = self.parentWidget()
             stages = getattr(parent, "_gui_stages", {})
-            entries = [(f"stage:{stage}", f"{label} (GUI controls)", "Open the matching thesis analysis form.")
+            entries = [(f"stage:{stage}", _stage_title(stage, label), _stage_action(f"stage:{stage}"))
                        for stage, label in stages.items() if self._linked.current()]
             entries.extend((key, self._linked.label(row), row["solver_status"])
                            for key, row in self._linked.rows.items())
@@ -504,13 +606,17 @@ def _ogunc_dialog_hooks(analysis, results_view):
             self._delete_btn.setEnabled(not saved)
             if hasattr(self, "_view_outputs"):
                 self._view_outputs.setVisible(saved)
-                self._view_outputs.setText("Open GUI controls" if key and key.startswith("stage:") else "View results")
+                self._view_outputs.setText(_stage_action(key))
             if saved:
                 stage = key.startswith("stage:")
-                self._type_label.setText("Linked GUI analysis" if stage else "Saved GUI run")
+                direct = key == f"stage:{DIRECT_HISTORY}"
+                kind = "Native OpenSeesPy research trial" if direct else "Linked GUI analysis"
+                self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
+                elif direct:
+                    self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
@@ -551,7 +657,7 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, s
     box.setObjectName("guiAnalysisCase")
     box.addItem("Select a linked analysis" if open_stage else "Select a saved GUI run", None)
     for stage, title in (stages or {}).items():
-        box.addItem(f"{title} (GUI controls)", f"stage:{stage}")
+        box.addItem(_stage_title(stage, title), f"stage:{stage}")
     box.setMinimumContentsLength(27)
     row = QHBoxLayout()
     label = QLabel("Linked analysis case" if open_stage else "Saved analysis case", dialog)
@@ -574,7 +680,7 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, s
         def update_button():
             key = box.currentData()
             view.setEnabled(bool(key) and runs.current())
-            view.setText("Open GUI controls" if key and key.startswith("stage:") else "View results")
+            view.setText(_stage_action(key))
 
         box.currentIndexChanged.connect(lambda _: update_button())
         update_button()
@@ -630,8 +736,9 @@ def _ogunc(case, project):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
-        window._gui_stages = STAGES if case.can_launch_analyses else {}
-        window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage)
+        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else {}
+        window._open_gui_stage = lambda stage: _open_gui_stage(
+            window, case, window._gui_runs, stage, edition="openseespy")
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
         save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
                                          window.results_view._shell.log)
@@ -771,7 +878,7 @@ def _sumonrh(case, project):
                 return super().define_time_history()
 
         def run_time_history(self):
-            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None), allow_direct=True):
                 return super().run_time_history()
 
         def show_time_history_results(self):
@@ -792,7 +899,8 @@ def _sumonrh(case, project):
                 self._update_history_results_action()
 
         def _run_analysis(self, kind, config, title, on_finished):
-            if kind == "time_history" and _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+            if kind == "time_history" and _open_tcl_gui_history(
+                    self, case, getattr(self, "_gui_runs", None), allow_direct=True):
                 return
             writer = getattr(self, "_exchange_writer", None)
             if writer is None:
@@ -843,8 +951,8 @@ def _sumonrh(case, project):
                     self.rows["time_history"] = (check, detail, False)
                 _tcl_case_picker(
                     self, runs, open_run=parent._show_results_dialog,
-                    stages=STAGES if case.can_launch_analyses and runs.current() else {},
-                    open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage),
+                    stages=_ANALYSIS_ACTIONS if case.can_launch_analyses and runs.current() else {},
+                    open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage, edition="tcl"),
                 )
 
     runcontrol.RunControlDialog = RunControl

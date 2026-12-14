@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ from components.inputs.export_mirror import is_linked_path, require_unlinked_exp
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
 from components.shared.file_hashing import sha256_file
+from components.ui.opensees_studio_direct_history import DIRECT_HISTORY_STATE, DIRECT_INPUTS
 from components.ui.opensees_studio_exchange import (
     exchange_artifacts, exchange_revisions, exchange_runs, revision_artifacts,
 )
@@ -42,9 +44,29 @@ def matching_saved_runs(case):
             if linked_level is not None:
                 continue
             record = inspect_case_manifest(run, expected_stage=stage)
-            if record["valid"] and record["model_sha256"] == case.model_sha256:
+            if record["valid"] and _run_matches(case, record):
                 matches.append(record)
     return matches + exchange_runs(case)
+
+
+def _run_matches(case, record):
+    if record["model_sha256"] != case.model_sha256:
+        return False
+    if record["state"] != DIRECT_HISTORY_STATE:
+        return True
+    run = Path(record["run"])
+    try:
+        index = require_unlinked_export_path(run / "00_INPUT_SOURCE" / "GUI_ANALYSIS_OUTPUTS.json")
+        path = require_unlinked_export_path(run / "02_RESULTS" / DIRECT_INPUTS)
+        snapshot = path.read_bytes()
+        digest_by_path = {Path(row["path"]): row["sha256"] for row in json.loads(index.read_bytes())}
+        if digest_by_path.get(path) != sha256(snapshot).hexdigest():
+            return False
+        receipt = json.loads(snapshot)
+        return (receipt["model_sha256"], receipt["config_sha256"], receipt["source_edb_sha256"]) == (
+            case.model_sha256, case.config_sha256, case.source_edb_sha256)
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
 
 
 def results_page(case):
@@ -92,7 +114,7 @@ def native_run_artifacts(case, record, *, verify=True):
         return revision_artifacts(case, record)
     run = Path(record["run"])
     checked = inspect_case_manifest(run, expected_stage=record["stage"])
-    if not checked["valid"] or checked["model_sha256"] != case.model_sha256:
+    if not checked["valid"] or not _run_matches(case, checked):
         raise ValueError("This run no longer matches the selected assembly.")
     allowed = {".csv", ".json", ".txt", ".log", ".xlsx", ".pdf", ".html", ".png"}
     inputs = run / "00_INPUT_SOURCE"
