@@ -22,7 +22,8 @@ _TORSION = {"Unknown": None, "Yes": True, "No": False}
 _DIMENSIONS = {"Unspecified": None, "2D": 2, "3D": 3}
 
 
-def _eligibility_panel(panel):
+def build_eligibility_panel(panel):
+    """Build the shared §3 method eligibility form. [REF docs/source/components/ui/nbc105_section3.py.md]"""
     ttk.Label(panel, text="§3.2 · Use your reviewed project inputs. Leave unverified values blank or unknown.",
               wraplength=760).pack(anchor="w", pady=(0, 8))
     form = ttk.Frame(panel)
@@ -121,7 +122,7 @@ def launch(parent=None):
     eligibility, reference = (ttk.Frame(book, padding=10) for _ in range(2))
     book.add(eligibility, text="Eligibility")
     book.add(reference, text="Section 3 reference")
-    _eligibility_panel(eligibility)
+    build_eligibility_panel(eligibility)
     reference_table(reference, [(f"§{clause} · {topic}", "", note, page)
                                 for clause, topic, note, page in section3.SCOPE_TOPICS], "Clause and topic")
     return window

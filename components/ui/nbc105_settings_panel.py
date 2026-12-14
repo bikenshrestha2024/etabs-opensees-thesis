@@ -580,6 +580,8 @@ def launch(parent,export_dir):
     detail=ScrolledText(frame,height=6,wrap="word",font=("Consolas",9))
     detail.pack(fill="x",pady=(7,4))
     detail.configure(state="disabled")
+    references = ttk.Frame(frame)
+    references.pack(fill="x", pady=(0, 4))
     toolrow=ttk.Frame(frame);toolrow.pack(fill="x")
     report_holder={"report":None,"tables":[]}
 
@@ -913,12 +915,14 @@ def launch(parent,export_dir):
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
         refresh_operations()
 
-    from components.ui import nbc105_part1, nbc105_part2, nbc105_section3
-    ttk.Button(toolrow, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
+    from components.ui import nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4
+    ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
-    ttk.Button(toolrow, text="§2 · General Principles", command=lambda: nbc105_part2.launch(win)
+    ttk.Button(references, text="§2 · General Principles", command=lambda: nbc105_part2.launch(win)
                ).pack(side="left", padx=(0, 8))
-    ttk.Button(toolrow, text="§3 · Scope of Analysis", command=lambda: nbc105_section3.launch(win)
+    ttk.Button(references, text="§3 · Scope of Analysis", command=lambda: nbc105_section3.launch(win)
+               ).pack(side="left", padx=(0, 8))
+    ttk.Button(references, text="§4 · Seismic Hazard", command=lambda: nbc105_section4.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")

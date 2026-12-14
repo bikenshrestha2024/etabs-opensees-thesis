@@ -94,5 +94,40 @@ class NBCClauseGUIRouting(unittest.TestCase):
         self.assertTrue(source_url(17).endswith("#page=38"))
         self.assertTrue(source_url(21).endswith("#page=42"))
 
+    def test_both_studios_open_seismic_hazard(self):
+        from components.ui import nbc105_section4, opensees_studio_native as native
+
+        action = nbc105_section4.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section4.TITLE)
+        self.assertEqual(native._REFERENCE_ACTIONS[action], nbc105_section4.TITLE)
+        for edition in ("openseespy", "tcl"):
+            notice = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": notice}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section4.__name__])
+
+    def test_section_4_anchors_distinguish_duplicated_pages(self):
+        from components.ui.nbc105_reference import source_url
+
+        for printed_page, occurrence, pdf_page in ((21, 1, 42), (25, 1, 46), (25, 2, 48), (26, 1, 47),
+                                                   (26, 2, 49), (27, 1, 50), (106, 1, 129)):
+            with self.subTest(printed_page=printed_page, occurrence=occurrence):
+                self.assertTrue(source_url(printed_page, occurrence=occurrence).endswith(f"#page={pdf_page}"))
+        with self.assertRaises(ValueError):
+            source_url(27, occurrence=2)
+
+    def test_hazard_desktop_spectrum_uses_distinct_esm_and_dynamic_branches(self):
+        from components.ui.nbc105_section4 import spectral_point_review
+
+        report = spectral_point_review(period_s=0, soil="C", zoning_z=0.35, importance_class=2, shelter=True)
+        esm, dynamic = report["rows"]
+        self.assertEqual(report["importance"], 1.5)
+        self.assertEqual(esm[:2], ("ESM", 2.5))
+        self.assertEqual(dynamic[:2], ("MRSM / NLTHA", 1.0))
+        self.assertAlmostEqual(esm[2], 1.3125)
+        self.assertAlmostEqual(dynamic[3], 0.105)
+        with self.assertRaises(ValueError):
+            spectral_point_review(period_s=6.001, soil="C", zoning_z=0.35, importance_class=2)
+
 if __name__=="__main__":
     unittest.main()

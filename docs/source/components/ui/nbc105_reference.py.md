@@ -1,5 +1,5 @@
 # Shared NBC 105:2025 reference controls
 
-`reference_table` provides local search and shows the selected entry's explanation and printed page. Rows supply the displayed title, an optional additional search term, the explanation and the printed page. The NBC desktop notebooks for §§1–3 use this control.
+`reference_table` provides local search and shows the selected entry's explanation and printed page. Rows supply the displayed title, an optional additional search term, the explanation and the printed page. A caller can mark rows that refer to the second occurrence of a printed page number. The NBC desktop notebooks for §§1–4 use this control.
 
-`source_url` converts printed pages 1–21 to PDF pages 22–42 using the offset in [the NBC constants module](../nbc105/constants.py.md). `open_source` opens that URL in the default browser on request. The table writes no data.
+`source_url` converts printed pages 1–27 and the verified Annex C page 106 to government PDF anchors. Printed pages 25 and 26 each appear twice. Their first occurrences are PDF pages 46 and 47, and their second occurrences are PDF pages 48 and 49. Printed pages 27 and 106 are PDF pages 50 and 129. `open_source` opens the selected anchor in the default browser.

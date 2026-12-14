@@ -7,22 +7,28 @@ from tkinter import StringVar, ttk
 from components.nbc105.constants import NBC105_2025_SOURCE, PRINTED_PAGE_OFFSET
 
 
-def source_url(page: int) -> str:
-    """Map printed pp. 1–21 to the government PDF.
+_PDF_PAGES = {25: (46, 48), 26: (47, 49), 27: (50,), 106: (129,)}
+
+
+def source_url(page: int, *, occurrence: int = 1) -> str:
+    """Map reviewed printed pages to the government PDF.
 
     [REF docs/source/components/ui/nbc105_reference.py.md]
     """
-    if type(page) is not int or not 1 <= page <= 21:
-        raise ValueError("Reference page is outside printed pages 1–21.")
-    return f"{NBC105_2025_SOURCE}#page={page + PRINTED_PAGE_OFFSET}"
+    if type(page) is not int or (not 1 <= page <= 27 and page not in _PDF_PAGES):
+        raise ValueError("Reference page has no reviewed PDF anchor.")
+    pages = _PDF_PAGES.get(page, (page + PRINTED_PAGE_OFFSET,))
+    if type(occurrence) is not int or not 1 <= occurrence <= len(pages):
+        raise ValueError(f"Invalid occurrence for printed page {page}.")
+    return f"{NBC105_2025_SOURCE}#page={pages[occurrence - 1]}"
 
 
-def open_source(page: int):
+def open_source(page: int, *, occurrence: int = 1):
     """Open the government PDF at the printed page. [REF docs/source/components/ui/nbc105_reference.py.md]"""
-    webbrowser.open(source_url(page))
+    webbrowser.open(source_url(page, occurrence=occurrence))
 
 
-def reference_table(panel, rows, term_label):
+def reference_table(panel, rows, term_label, *, second_occurrences=()):
     """Show searchable reference rows with printed page links.
 
     [REF docs/source/components/ui/nbc105_reference.py.md]
@@ -48,7 +54,8 @@ def reference_table(panel, rows, term_label):
     def open_page():
         selection = table.selection()
         if selection:
-            open_source(rows[int(selection[0])][3])
+            index = int(selection[0])
+            open_source(rows[index][3], occurrence=2 if index in second_occurrences else 1)
 
     page_button = ttk.Button(top, text="Open selected code page", command=open_page, state="disabled")
     page_button.pack(side="right")
