@@ -23,7 +23,9 @@ from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
 )
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
-from components.ui.opensees_studio_inputs import linked_gui_pairs, linked_linear_combinations
+from components.ui.opensees_studio_inputs import (
+    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
+)
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
 from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
@@ -34,7 +36,8 @@ _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.i
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
-                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL}
+                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -47,7 +50,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
-    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION):
+    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION):
         return
     try:
         current = load_case(case.root)
@@ -75,6 +78,8 @@ def _stage_action(key):
         return "Run trial"
     if key == f"stage:{PILOT_ACTION}":
         return "Pilot controls"
+    if key == f"stage:{SLAB_TRANSFER_ACTION}":
+        return "Inspect load transfer"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
 
 
@@ -685,8 +690,10 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 stage = key.startswith("stage:")
                 direct = key == f"stage:{DIRECT_HISTORY}"
                 combinations = key == f"stage:{_NBC_COMBINATIONS}"
+                slab = key == f"stage:{SLAB_TRANSFER_ACTION}"
                 kind = ("Native OpenSeesPy research trial" if direct else
-                        "NBC 105:2025 linear design combinations" if combinations else "Linked GUI analysis")
+                        "NBC 105:2025 linear design combinations" if combinations else
+                        "Assembly load-transfer review" if slab else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
@@ -695,6 +702,8 @@ def _ogunc_dialog_hooks(analysis, results_view):
                     self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
                 elif combinations:
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
+                elif slab:
+                    self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 

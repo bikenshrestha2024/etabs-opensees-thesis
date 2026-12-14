@@ -70,6 +70,46 @@ def _load(root):
     return opensees_studio_case.load_case(root)
 
 
+def test_slab_transfer_review_checks_nodal_ledger_and_floor_connections(tmp_path):
+    from components.model.load_audit_review import review_slab_transfer
+
+    data = _model(tmp_path)
+    data['shells'][0]['area'] = 1.0
+    data['nodes'].update({str(n): [x + 3, y, 0] for n, (x, y) in
+                          enumerate(((0, 0), (1, 0), (1, 1), (0, 1)), 5)})
+    data['shells'].append(dict(data['shells'][0], object='S2', nodes=[5, 6, 7, 8]))
+    data['load_provenance'] = [
+        {'source': 'AREA:S1', 'component': 'area_load', 'pattern': 'Live', 'node': n, 'downward_kN': 5}
+        for n in range(1, 5)
+    ] + [{'source': 'FRAME:B1', 'component': 'frame_load', 'pattern': 'Live',
+          'node': 2, 'downward_kN': 5}]
+    data['unfactored_patterns']['Live'] = {
+        str(n): [0, 0, -force, 0, 0, 0] for n, force in enumerate((5, 10, 5, 5), 1)
+    }
+
+    report = review_slab_transfer(data)
+    assert report['ledger_max_error_kN'] == 0
+    assert report['ledger_mismatch_nodes'] == 0
+    floor, = report['floors']
+    assert floor['slab_area_m2'] == 2.0
+    assert floor['rigid_slab_nodes'] == 3
+    assert floor['beam_nodes'] == 2
+    assert floor['detached_slab_components'] == 1
+    assert floor['slab_loads'] == {'Live': {'area_load': 20.0}}
+
+    # Equal-and-opposite changes preserve the global load, but alter local sharing.
+    data['unfactored_patterns']['Live']['1'][2] -= 1
+    data['unfactored_patterns']['Live']['2'][2] += 1
+    report = review_slab_transfer(data)
+    assert report['ledger_mismatch_nodes'] == 2
+    assert report['ledger_max_error_kN'] == 1
+
+    del data['load_provenance']
+    report = review_slab_transfer(data)
+    assert report['ledger_mismatch_nodes'] is None
+    assert report['floors'][0]['slab_loads'] == {}
+
+
 def test_both_studio_project_formats_transfer_the_same_unfactored_loads(tmp_path):
     from components.ui.opensees_studio_project import write_case_project
 

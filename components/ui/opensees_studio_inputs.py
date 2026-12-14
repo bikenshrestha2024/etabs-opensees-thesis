@@ -20,6 +20,10 @@ from components.shared.file_hashing import sha256_file
 from tools.verify_matched_waveforms import read_checked_matched
 
 
+SLAB_TRANSFER_ACTION = "SLAB_TRANSFER_REVIEW"
+SLAB_TRANSFER_LABEL = "Diaphragm and slab load transfer"
+
+
 def _motion_folder(case):
     return require_unlinked_export_path(case.root / "09_SOFTWARE_DIAGNOSTICS" /
                                         "OpenSees_Studio" / case.model_sha256 / "Motions")
