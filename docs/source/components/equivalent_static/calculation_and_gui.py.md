@@ -6,6 +6,8 @@
 **Priority:** P1 — verify with unit/integration tests
 
 ## Responsibilities and contracts
+
+The ESM references area opens the [shared Section 6 calculation review](../ui/nbc105_section6.py.md). The ESM CSV and generated load rows both use the Clause 6 signed moment function for eccentric floor forces.
 Part of the equivalent_static implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
 
 ## Source, inputs, units

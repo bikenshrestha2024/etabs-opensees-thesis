@@ -915,7 +915,9 @@ def launch(parent,export_dir):
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
         refresh_operations()
 
-    from components.ui import nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5
+    from components.ui import (
+        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6,
+    )
     ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
     ttk.Button(references, text="§2 · General Principles", command=lambda: nbc105_part2.launch(win)
@@ -925,6 +927,8 @@ def launch(parent,export_dir):
     ttk.Button(references, text="§4 · Seismic Hazard", command=lambda: nbc105_section4.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(references, text="§5 · Dynamic Characteristics", command=lambda: nbc105_section5.launch(win)
+               ).pack(side="left", padx=(0, 8))
+    ttk.Button(references, text="§6 · Equivalent Static Method", command=lambda: nbc105_section6.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
