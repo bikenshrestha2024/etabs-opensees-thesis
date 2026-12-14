@@ -1,0 +1,40 @@
+{
+  "utc": "2026-12-14T17:47:12Z",
+  "task": "Integrate NBC 105:2025 Section 5 Dynamic Characteristics of Structures into the converter and both linked Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-dynamic-characteristics",
+  "base_sha": "882296678b1ddedeaf3cc3d69d18cff0ae4f5a5e",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_05_dynamic_characteristics.py",
+    "components/validation/response_checks.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section5.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/ui/nbc105_section5.py.md",
+    "docs/source/components/nbc105/clause_05_dynamic_characteristics.py.md",
+    "docs/nbc105/README.md",
+    "docs/nbc105/clause_05_dynamic_characteristics_matrix.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Calls the existing canonical Clause 5 module and embeds the existing Section 3 eligibility form. Shares the exact vertical geometric ratio with the existing static response screen. Review inputs stay local to the window.",
+  "tests": [
+    "Focused Section 5 suite passed with 75 tests and 20 subtests.",
+    "Opened Section 5 from the Windows converter and both linked native Studio selectors. Checked the lesser-of period, independent Table 5-1 seismic weight, independent X/Y Table 5-2 rows and the SLS drift limit on sample inputs."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}
