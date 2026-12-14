@@ -14,6 +14,8 @@ saved-run discovery use worker threads, and Tk owns window updates.
 
 The six analysis shortcuts open the existing Gravity, Modal, ESM, MRSM and linear/nonlinear time-history controls. Generated builder binding uses the case's export manifest, and ESM receives the exact case folder as an explicit constructor argument. The analysis tools retain their own input and execution gates. View-only exports disable analysis controls. [Program guide](../../../programs/OPENSEES_STUDIO.md) · [Analysis navigation](../../../programs/00_PROGRAM_INDEX.md)
 
+**NBC 105:2025 Part 1**, beside the export selector, opens the same reference as the converter and the two linked Studio analysis selectors. You can read the clauses or review scope before selecting an export. [Part 1 desktop reference](nbc105_part1.py.md)
+
 **Diaphragm and slab load transfer** opens a read-only view for the selected assembly. Select a storey to see the original slab load patterns and the slab portion of structural self-weight. The assembly fingerprint, shared structural joints, and per-node load-ledger reconciliation come from the same assembly in the GUI and both Studios. [Load audit](../model/load_audit_review.py.md)
 
 **Numbered operations** opens the current numbered workflow beside the model,

@@ -18,6 +18,7 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
+from components.ui import nbc105_part1
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
@@ -37,7 +38,8 @@ _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
-                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL}
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, nbc105_part1.ACTION: nbc105_part1.TITLE}
+_REFERENCE_ACTIONS = {nbc105_part1.ACTION: nbc105_part1.TITLE}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -46,6 +48,8 @@ _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
     from PySide6.QtWidgets import QMessageBox
 
+    if stage == nbc105_part1.ACTION:
+        return _open_nbc_part1(window)
     if stage == DIRECT_HISTORY and edition:
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
@@ -67,6 +71,17 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
 
+def _open_nbc_part1(window):
+    from PySide6.QtWidgets import QMessageBox
+
+    try:
+        subprocess.Popen([sys.executable, "-m", nbc105_part1.__name__],
+                         cwd=Path(__file__).resolve().parents[2],
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as error:
+        QMessageBox.warning(window, nbc105_part1.TITLE, str(error))
+
+
 def _stage_title(stage, label):
     return f"{label} (GUI controls)" if stage in STAGES else label
 
@@ -80,6 +95,8 @@ def _stage_action(key):
         return "Pilot controls"
     if key == f"stage:{SLAB_TRANSFER_ACTION}":
         return "Inspect load transfer"
+    if key == f"stage:{nbc105_part1.ACTION}":
+        return "Open NBC reference"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
 
 
@@ -691,9 +708,11 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 direct = key == f"stage:{DIRECT_HISTORY}"
                 combinations = key == f"stage:{_NBC_COMBINATIONS}"
                 slab = key == f"stage:{SLAB_TRANSFER_ACTION}"
+                nbc_reference = key == f"stage:{nbc105_part1.ACTION}"
                 kind = ("Native OpenSeesPy research trial" if direct else
                         "NBC 105:2025 linear design combinations" if combinations else
-                        "Assembly load-transfer review" if slab else "Linked GUI analysis")
+                        "Assembly load-transfer review" if slab else
+                        "NBC scope, definitions, notations and units" if nbc_reference else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
@@ -704,6 +723,8 @@ def _ogunc_dialog_hooks(analysis, results_view):
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
                 elif slab:
                     self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
+                elif nbc_reference:
+                    self._message.show_message("Open §§1.1–1.5 and review scope using the same reference as the converter.")
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
@@ -823,7 +844,7 @@ def _ogunc(case, project):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
-        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else {}
+        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
         window._open_gui_stage = lambda stage: _open_gui_stage(
             window, case, window._gui_runs, stage, edition="openseespy")
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
@@ -1061,7 +1082,8 @@ def _sumonrh(case, project):
                     self.rows["time_history"] = (check, detail, False)
                 _tcl_case_picker(
                     self, runs, open_run=parent._show_results_dialog,
-                    stages=_ANALYSIS_ACTIONS if case.can_launch_analyses and runs.current() else {},
+                    stages=(_ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS)
+                    if runs.current() else {},
                     open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage, edition="tcl"),
                 )
 
