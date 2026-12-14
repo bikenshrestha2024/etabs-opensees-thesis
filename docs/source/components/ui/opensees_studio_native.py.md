@@ -7,6 +7,11 @@ The adapter adds saved GUI runs to ogunc's Analysis Cases and Results case
 selectors, and to sumonrh's Run Analysis and Analysis Results dialogs. The
 tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
 
+Open a **GUI controls** row to launch the original analysis form on the linked
+assembly. A previously saved run opens its output through the same case picker.
+The Tcl model tree shows the linked time series and excitation patterns under
+Loads and its native Ground Motion Catalog opens the shared samples.
+
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.

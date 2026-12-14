@@ -1,0 +1,40 @@
+{
+  "utc": "2026-12-14T01:01:30Z",
+  "task": "Link GUI load patterns, time series and analysis controls to both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "d55f8cf0fdfc2de3de0c160548ee4e0fe07b110f",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/inputs/records.py",
+    "components/linear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio_inputs.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_project.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/opensees_studio_inputs.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "docs/source/components/ui/opensees_studio_project.py.md",
+    "tests/test_opensees_studio_case.py",
+    "tests/test_opensees_studio_module.py",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md"
+  ],
+  "existing_code": "Extended the existing verified assembly export, matched-motion register, six-stage workbench, and native saved-run selectors. Both Studio editions share one motion cache and the original GUI runners.",
+  "tests": [
+    "Reproduced the empty native load definitions with a deterministic test. Verified the same load vectors, moment units, gravity factors and time-series references in both formats.",
+    "Compared actual Export 5 load vectors and all registered acceleration samples through both installed source editions' readers. Observed both native analysis case selectors and opened the linear history form on the selected export.",
+    "The matched-pair regression checks repeat linking and changed motion samples. The existing Studio, run-output, waveform-parser and reference checks were executed."
+  ],
+  "gates": {
+    "source_checked": true,
+    "analysis_execution": "NOT_REQUESTED",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

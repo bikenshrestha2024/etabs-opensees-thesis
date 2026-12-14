@@ -19,6 +19,7 @@ from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
+from components.ui.opensees_studio_inputs import link_registered_motions, linked_gui_pairs
 from components.ui.opensees_studio_runs import (
     STAGES as _STAGES, matching_saved_runs as _matching_saved_runs, native_run_artifacts, publish_results_page,
 )
@@ -69,7 +70,9 @@ def _launch_analysis(parent, case: StudioCase, stage):
     from OpenSees_Complete_Export_V118 import autoselect_inputs
 
     module, class_name, role, window_attr, state_attr = _BOUND_ANALYSES[stage]
-    gui = getattr(import_module(module), class_name)(parent)
+    pairs = linked_gui_pairs(case) if stage in ("LTHA", "NLTHA") else []
+    options = {"peer_pairs": pairs} if pairs else {}
+    gui = getattr(import_module(module), class_name)(parent, **options)
     try:
         if stage == "GRAVITY":
             gui.etabs_edb_path.set(_source_edb_path(case.root))
@@ -81,6 +84,10 @@ def _launch_analysis(parent, case: StudioCase, stage):
             raise ValueError(f"This export has no {_STAGES[stage]} model builder in its manifest.")
         if stage == "MODAL":
             gui.output.set(str(export_root_for(case.root) / canonical_stage_folder(stage)))
+        if stage == "NLTHA":
+            from components.model.input_identity import geometry_sha256
+
+            gui.expected_geometry_sha256 = geometry_sha256(case.payload)
     except Exception:
         getattr(gui, window_attr).destroy()
         raise
@@ -181,6 +188,7 @@ class StudioModule:
         self._button(evidence, "Export folder", self._open_export, case_button=True)
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
+        self._button(evidence, "Link registered ground motions…", self._choose_motions, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
@@ -399,6 +407,21 @@ class StudioModule:
                              lambda: link_fvd_placement(_same_case(case), workbook),
                              lambda _: self._status.set(
                                  "FVD locations linked. Reopen the case in either Studio to select the four groups."))
+
+    def _choose_motions(self):
+        from tkinter import filedialog
+
+        case = self.case
+        if case is None:
+            return
+        source = filedialog.askdirectory(parent=self.window, mustexist=True,
+                                         title="Select the folder containing the registered matched records")
+        if source:
+            self._background(
+                "Verifying the registered ground motion pairs…",
+                lambda: link_registered_motions(_same_case(case), source),
+                lambda _: self._status.set("Linked eight pairs. Reopen the case in either Studio to view the time series."),
+            )
 
     def _show_error(self, error):
         from tkinter import messagebox
@@ -785,3 +808,46 @@ def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operati
     if parent is None:
         module.window.mainloop()
     return module
+
+
+def main(argv=None):
+    """Open an existing thesis analysis form from either linked Studio edition.
+
+    [REF docs/source/components/ui/opensees_studio_module.py.md]
+    """
+    import argparse
+    import tkinter as tk
+    from tkinter import messagebox
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--export", type=Path, required=True)
+    parser.add_argument("--model-sha256", required=True)
+    parser.add_argument("--stage", choices=_STAGES, required=True)
+    args = parser.parse_args(argv)
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        case = _selected_case(args.export, args.model_sha256)
+        _launch_analysis(root, case, args.stage)
+    except (OSError, ValueError, RuntimeError) as error:
+        messagebox.showerror("OpenSees Studio", str(error), parent=root)
+        root.destroy()
+        return 1
+
+    def close_if_finished(event):
+        if not isinstance(event.widget, tk.Toplevel):
+            return
+
+        def check():
+            if not any(isinstance(child, tk.Toplevel) for child in root.winfo_children()):
+                root.destroy()
+
+        root.after_idle(check)
+
+    root.bind_all("<Destroy>", close_if_finished, add="+")
+    root.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

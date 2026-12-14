@@ -11,6 +11,7 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
@@ -24,6 +25,26 @@ from components.inputs.output_layout import canonical_stage_folder
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+
+
+def _open_gui_stage(window, case, runs, stage):
+    from PySide6.QtWidgets import QMessageBox
+
+    if not runs.current() or not case.can_launch_analyses or stage not in STAGES:
+        return
+    try:
+        current = load_case(case.root)
+        if (current.model_sha256, current.config_sha256, current.source_edb_sha256) != (
+                case.model_sha256, case.config_sha256, case.source_edb_sha256):
+            raise ValueError("The export changed. Reopen the linked project from Module 37.")
+        subprocess.Popen(
+            [sys.executable, "-m", "components.ui.opensees_studio_module",
+             "--export", str(case.root), "--model-sha256", case.model_sha256, "--stage", stage],
+            cwd=Path(__file__).resolve().parents[2],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
 
 def _add_source_paths(source, edition):
@@ -411,34 +432,40 @@ def _ogunc_dialog_hooks(analysis, results_view):
             if self._linked is not None:
                 buttons = self.findChild(QDialogButtonBox)
                 self._view_outputs = buttons.addButton("View results", QDialogButtonBox.ButtonRole.ActionRole)
-                self._view_outputs.clicked.connect(self._show_saved)
-                self._list.itemDoubleClicked.connect(lambda _: self._show_saved())
+                self._view_outputs.clicked.connect(self._open_linked)
+                self._list.itemDoubleClicked.connect(lambda _: self._open_linked())
                 self._linked.changed.connect(self._refresh_list)
                 self._on_row_changed(self._list.currentRow())
                 self.finished.connect(self.deleteLater)
 
         def _refresh_list(self):
-            previous = self._saved_key()
+            previous = self._linked_key()
             super()._refresh_list()
             if self._linked is None or self._renaming:
                 return
-            for key, row in self._linked.rows.items():
-                entry = QListWidgetItem(self._linked.label(row))
+            parent = self.parentWidget()
+            stages = getattr(parent, "_gui_stages", {})
+            entries = [(f"stage:{stage}", f"{label} (GUI controls)", "Open the matching thesis analysis form.")
+                       for stage, label in stages.items() if self._linked.current()]
+            entries.extend((key, self._linked.label(row), row["solver_status"])
+                           for key, row in self._linked.rows.items())
+            for key, label, tip in entries:
+                entry = QListWidgetItem(label)
                 entry.setData(Qt.ItemDataRole.UserRole, key)
-                entry.setToolTip(row["solver_status"])
+                entry.setToolTip(tip)
                 self._list.addItem(entry)
                 if key == previous:
                     self._list.setCurrentItem(entry)
             if self._list.currentRow() < 0 and self._list.count():
                 self._list.setCurrentRow(0)
 
-        def _saved_key(self):
+        def _linked_key(self):
             item = self._list.currentItem()
             key = item.data(Qt.ItemDataRole.UserRole) if item else None
-            return key if isinstance(key, str) and key.startswith("gui:") else None
+            return key if isinstance(key, str) and key.startswith(("gui:", "stage:")) else None
 
         def _on_row_changed(self, row):
-            key = self._saved_key()
+            key = self._linked_key()
             if key is None:
                 super()._on_row_changed(row)
             saved = key is not None
@@ -448,14 +475,21 @@ def _ogunc_dialog_hooks(analysis, results_view):
             self._delete_btn.setEnabled(not saved)
             if hasattr(self, "_view_outputs"):
                 self._view_outputs.setVisible(saved)
+                self._view_outputs.setText("Open GUI controls" if key and key.startswith("stage:") else "View results")
             if saved:
-                self._type_label.setText("Saved GUI run")
+                stage = key.startswith("stage:")
+                self._type_label.setText("Linked GUI analysis" if stage else "Saved GUI run")
                 record = self._linked.get(key)
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
+                elif stage:
+                    self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
-        def _show_saved(self):
-            key = self._saved_key()
+        def _open_linked(self):
+            key = self._linked_key()
+            if key and key.startswith("stage:"):
+                self.parentWidget()._open_gui_stage(key.removeprefix("stage:"))
+                return
             if key is not None and self._linked.get(key):
                 show = self.parentWidget()._show_gui_run
                 self.accept()
@@ -480,16 +514,18 @@ def _ogunc_dialog_hooks(analysis, results_view):
     results_view.ResultsViewController.pick = pick
 
 
-def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
+def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, stages=None, open_stage=None):
     from PySide6.QtCore import Slot
     from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton
 
     box = QComboBox(dialog)
     box.setObjectName("guiAnalysisCase")
-    box.addItem("Select a saved GUI run", None)
+    box.addItem("Select a linked analysis" if open_stage else "Select a saved GUI run", None)
+    for stage, title in (stages or {}).items():
+        box.addItem(f"{title} (GUI controls)", f"stage:{stage}")
     box.setMinimumContentsLength(27)
     row = QHBoxLayout()
-    label = QLabel("Saved analysis case", dialog)
+    label = QLabel("Linked analysis case" if open_stage else "Saved analysis case", dialog)
     label.setBuddy(box)
     row.addWidget(label)
     row.addWidget(box, 1)
@@ -499,13 +535,20 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
 
         def open_selected():
             key = box.currentData()
-            if runs.get(key) is not None:
+            if key and key.startswith("stage:") and runs.current():
+                open_stage(key.removeprefix("stage:"))
+            elif runs.get(key) is not None:
                 dialog.reject()
                 open_run(key)
 
         view.clicked.connect(open_selected)
-        box.currentIndexChanged.connect(lambda _: view.setEnabled(bool(box.currentData())))
-        view.setEnabled(False)
+        def update_button():
+            key = box.currentData()
+            view.setEnabled(bool(key) and runs.current())
+            view.setText("Open GUI controls" if key and key.startswith("stage:") else "View results")
+
+        box.currentIndexChanged.connect(lambda _: update_button())
+        update_button()
         row.addWidget(view)
         dialog.body.insertLayout(1, row)
     else:
@@ -514,9 +557,9 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
 
     def refresh():
         runs.fill(box)
-        box.setEnabled(box.count() > 1)
+        box.setEnabled(box.count() > 1 and runs.current())
         if open_run is not None:
-            view.setEnabled(bool(box.currentData()))
+            update_button()
 
     # Bind to a dialog-owned receiver so closed dialogs do not retain subscriptions.
     from PySide6.QtCore import QObject
@@ -558,6 +601,8 @@ def _ogunc(case, project):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
+        window._gui_stages = STAGES if case.can_launch_analyses else {}
+        window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage)
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
         save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
                                          window.results_view._shell.log)
@@ -626,6 +671,31 @@ def _tcl_fvd_material_tree(tree, project):
     branch.setExpanded(True)
 
 
+def _tcl_input_tree(tree, project):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItem
+
+    root = tree.topLevelItem(0)
+    loads = next((root.child(i) for i in range(root.childCount())
+                  if root.child(i).data(0, Qt.UserRole) == ("loads", None)), None)
+    if loads is None:
+        return
+    motion = project.ground_motions
+    entries = project.settings.get("thesis_excitation_patterns", [])
+    if project.cases or motion:
+        series = QTreeWidgetItem(loads, [f"Time Series ({bool(project.cases) + len(motion)})"])
+        if project.cases:
+            QTreeWidgetItem(series, ["Static load ramp · Linear"])
+        for record in motion.values():
+            item = QTreeWidgetItem(series, [f"{record.name} · Path"])
+            item.setToolTip(0, f"{record.npts} samples · Δt {record.dt:g} s · Acc(g)")
+    if entries:
+        patterns = QTreeWidgetItem(loads, [f"Uniform excitation patterns ({len(entries)})"])
+        for entry in entries:
+            if entry["accel_series_id"] - 1 in motion:
+                QTreeWidgetItem(patterns, [entry["name"]])
+
+
 def _sumonrh(case, project):
     from app import icons, runcontrol, theme
     from app.mainwindow import MainWindow
@@ -640,6 +710,8 @@ def _sumonrh(case, project):
         def _refresh_tree(self):
             super()._refresh_tree()
             _tcl_fvd_material_tree(self.tree, self.project)
+            if self.project.settings.get("thesis_load_inputs"):
+                _tcl_input_tree(self.tree, self.project)
 
         def _commit(self, label):
             super()._commit(label)
@@ -707,7 +779,11 @@ def _sumonrh(case, project):
             super().__init__(native_project, static_scenario, parent)
             runs = getattr(parent, "_gui_runs", None)
             if runs is not None:
-                _tcl_case_picker(self, runs, open_run=parent._show_results_dialog)
+                _tcl_case_picker(
+                    self, runs, open_run=parent._show_results_dialog,
+                    stages=STAGES if case.can_launch_analyses and runs.current() else {},
+                    open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage),
+                )
 
     runcontrol.RunControlDialog = RunControl
     qt = QApplication([sys.argv[0]])
@@ -716,6 +792,10 @@ def _sumonrh(case, project):
     theme.apply_theme(qt)
     qt.setWindowIcon(icons.app_icon())
     window = LinkedWindow()
+    # Open the load-heavy review with an uncluttered viewport. The native
+    # Show Loads action and the load-case display controls still show vectors.
+    window.a_loads_visible.setChecked(False)
+    window.viewport.set_show(show_loads=False)
     window.show()
     window.open_path(str(project))
     if window.project.title != json.loads(project.read_bytes())["title"]:

@@ -2911,8 +2911,10 @@ class App:
         try:
             from OpenSees_Linear_Time_History_NBC105_V115 import LinearTimeHistoryGUI
             from components.inputs.output_layout import export_root_for
+            from components.ui.opensees_studio_inputs import linked_gui_pairs_for_export
             from OpenSees_Complete_Export_V118 import autoselect_inputs
-            gui=LinearTimeHistoryGUI(self.root)
+            pairs = linked_gui_pairs_for_export(folder)
+            gui = LinearTimeHistoryGUI(self.root, peer_pairs=pairs) if pairs else LinearTimeHistoryGUI(self.root)
             try:
                 if not autoselect_inputs(gui, folder, 'linear_model_script'):
                     raise ValueError('The selected export has no saved linear model script: '+folder)
@@ -3013,16 +3015,18 @@ class App:
         try:
             from OpenSees_Nonlinear_Time_History_NBC105_V116 import NonlinearTimeHistoryGUI
             from OpenSees_Complete_Export_V118 import autoselect_inputs
-            gui=NonlinearTimeHistoryGUI(self.root)
+            from components.model.input_identity import geometry_sha256
+            from components.ui.opensees_studio_case import load_case
+            from components.ui.opensees_studio_inputs import linked_gui_pairs
+            case = load_case(folder)
+            pairs = linked_gui_pairs(case)
+            gui = NonlinearTimeHistoryGUI(self.root, peer_pairs=pairs) if pairs else NonlinearTimeHistoryGUI(self.root)
             try:
                 if not autoselect_inputs(gui, folder, 'nonlinear_model_script'):
                     raise ValueError('The selected export has no saved nonlinear model script: '+folder)
             except Exception:
                 gui.win.destroy()
                 raise
-            from components.model.input_identity import geometry_sha256
-            from components.ui.opensees_studio_case import load_case
-            case = load_case(folder)
             gui.expected_geometry_sha256 = geometry_sha256(case.payload)
             gui.run()
             return gui

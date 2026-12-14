@@ -28,7 +28,8 @@ def test_analysis_shortcuts_bind_exact_model_without_starting_solver(
     bound = Mock(return_value=True)
     monkeypatch.setitem(sys.modules, "OpenSees_Complete_Export_V118", SimpleNamespace(autoselect_inputs=bound))
     monkeypatch.setattr(studio, "source_limit_state", lambda root: ("SLS", "Source SLS"))
-    case = SimpleNamespace(root=tmp_path, can_launch_analyses=True)
+    case = SimpleNamespace(root=tmp_path, can_launch_analyses=True, model_sha256="a" * 64,
+                           payload={"nodes": {}, "frames": [], "shells": []})
 
     analysis = studio._launch_analysis(parent, case, stage)
 

@@ -26,7 +26,8 @@ The material table takes its RC review tangents and rebar preview from
 tangent and the shell stiffness is the ConcreteCM web modulus. Guerrero
 Bobadilla et al. Table 5 supplies the conventional steel profile modulus and
 the separate BRB core Steel02 reference. The report identifies the transfers
-and the assumed Poisson ratios. The case has no mass or load definitions.
+and the assumed Poisson ratios. [Load and motion inputs](opensees_studio_inputs.py.md)
+transfer from the verified export. Seismic mass remains in the thesis model.
 [PEER Appendix B.3, pp. 90–91](https://peer.berkeley.edu/publications/2015-12) ·
 [Guerrero Bobadilla et al., Table 5, p. 5](https://doi.org/10.1016/j.soildyn.2025.109700)
 
@@ -52,8 +53,8 @@ project include the checked storey, bay and solver element tag. The Tcl-capable
 adapter shows the element's Maxwell parameters beneath **Materials**.
 
 The review omits native wall-edge transfer, complete frame releases, mass,
-gravity and seismic cases, reinforced frame assignments, and nonlinear wall
-and BRB assemblies.
+reinforced frame assignments, and nonlinear wall and BRB assemblies. The
+linked GUI controls open the thesis analyses with their original solver inputs.
 
 The project and its source trace reference the case's shared
 [results report](opensees_studio_runs.py.md). A Studio-only FVD review link

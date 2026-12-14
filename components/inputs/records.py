@@ -232,13 +232,15 @@ def _read_inputs(config):
     if config.get("motion_mode", "PAIRED_3D") == "X_ONLY_SCREENING":
         parsed_motions = []
         paths = config.get("peer_x_paths", [])
+        digests = {Path(pair["x_path"]).expanduser(): pair["x_sha256"]
+                   for pair in (config.get("peer_pairs") or ()) if pair.get("x_sha256")}
         if len(paths) < 3: raise ValueError("NBC 105 requires at least three ground motions for a one-direction screening suite.")
         scale = float(config.get("x_scale_factor", 1.0))
         if not 0.33 <= scale <= 3.0: raise ValueError("Verified record scale factor must be within NBC §9.3.2.2 limits [0.33, 3.0].")
         for path in paths:
             p = Path(path).expanduser()
             _enforce_matched_scale(scale,p)
-            values, dt, units = _read_peer_text_record(p)
+            values, dt, units = _read_peer_text_record(p, expected_sha256=digests.get(p))
             parsed_motions.append({"pair_id": p.stem, "x_path": str(p.resolve()), "x": values, "dt_x": dt, "scale": scale, "units": units, "mode": "X_ONLY"})
     else:
         parsed_motions = []
@@ -253,8 +255,8 @@ def _read_inputs(config):
             for pair in pair_paths:
                 px, py = Path(pair["x_path"]).expanduser(), Path(pair["y_path"]).expanduser()
                 _enforce_matched_scale(scale,px,py)
-                x, dx, ux = _read_peer_text_record(px)
-                y, dy, uy = _read_peer_text_record(py)
+                x, dx, ux = _read_peer_text_record(px, expected_sha256=pair.get("x_sha256"))
+                y, dy, uy = _read_peer_text_record(py, expected_sha256=pair.get("y_sha256"))
                 if ux != uy:
                     raise ValueError(f"Pair {pair['pair_id']} has different acceleration units (X={ux}, Y={uy}).")
                 parsed_motions.append({"pair_id": pair["pair_id"], "field_type": pair.get("field_type", "Custom"),

@@ -81,6 +81,17 @@ material assignment, units, citations, and assumptions. The RC templates use
 the documented assumed bar layouts. The BRB entry is an unassigned reference.
 [Project schema and citations](../source/components/ui/opensees_studio_project.py.md)
 
+## Open load inputs and analysis cases
+
+The linked projects include the unfactored load patterns and the saved gravity
+profiles. OpenSeesPy Studio lists the patterns in its Model Explorer. Tcl
+Studio lists them under **Loads → Load Cases** and **Load Combinations**.
+Use **Link registered ground motions…** in Module 37 to attach the verified
+matched pairs. Both editions then use the same waveform files. Select a
+**GUI controls** entry in **Analysis Cases** or **Run Analysis** to open the
+corresponding thesis form with the selected export. Existing runs still open
+in **Results**. [Load and motion adapter](../source/components/ui/opensees_studio_inputs.py.md)
+
 ## Return to the numbered operations and results
 
 ### In-app Analysis and Results

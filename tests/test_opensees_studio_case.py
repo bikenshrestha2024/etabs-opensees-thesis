@@ -70,6 +70,70 @@ def _load(root):
     return opensees_studio_case.load_case(root)
 
 
+def test_both_studio_project_formats_transfer_the_same_unfactored_loads(tmp_path):
+    from components.ui.opensees_studio_project import write_case_project
+
+    payload = _model(tmp_path)
+    _write_json(tmp_path / CONFIG, {"gravity_factors": {"Dead": 1.0, "Live": 0.3}})
+    payload["config_sha256"] = sha256((tmp_path / CONFIG).read_bytes()).hexdigest()
+    payload["frames"][0]["properties"].update(A=0.2, Iy=0.004, Iz=0.005, J=0.003)
+    payload["shells"][0]["properties"]["thickness"] = 0.2
+    payload["unfactored_patterns"] = {
+        "Live": {"2": [0, 0, -25, 0, 0, 0]},
+        "Dead": {"2": [0, 0, -40, 1.5, -2.5, 3.0]},
+    }
+    _write_json(tmp_path / MODEL, payload)
+    case = _load(tmp_path)
+    tcl = json.loads(write_case_project(case, ".ospj").read_bytes())
+    py = json.loads(write_case_project(case, ".osmodel").read_bytes())
+
+    assert [row["name"] for row in tcl["cases"]] == ["Dead", "Live"]
+    assert [row["name"] for row in py["load_patterns"]] == ["Dead", "Live"]
+    assert len(py["time_series"]) == 1
+    assert {row["time_series_id"] for row in py["load_patterns"]} == {py["time_series"][0]["id"]}
+    assert tcl["nodal_loads"][0]["values"] == [0, 0, -40, 1500, -2500, 3000]
+    assert py["load_patterns"][0]["nodal_loads"][0]["forces"] == [0, 0, -40, 1.5, -2.5, 3]
+    assert tcl["self_weight"] == {}
+    assert [row["pattern_factors"] for row in py["analyses"]] == [[1, 1], [1, 0.3]]
+    assert [row["factors"] for row in tcl["combos"]] == [
+        [["Dead", 1], ["Live", 1]], [["Dead", 1], ["Live", 0.3]],
+    ]
+
+
+def test_linked_pair_is_shared_by_gui_and_both_studio_formats(tmp_path, monkeypatch):
+    from components.ui import opensees_studio_inputs as inputs
+
+    _model(tmp_path)
+    case = _load(tmp_path)
+    digest = "a" * 64
+    monkeypatch.setattr(inputs, "EVENT_ORDER", ("Kobe",))
+    monkeypatch.setattr(inputs, "register_rows", lambda: {
+        ("Kobe", axis): dict(source_filename=f"Kobe_{axis}.txt", matched_sha256=digest,
+                             matched_dt_s=0.01, matched_end_time_s=0.02)
+        for axis in ("A", "B")
+    })
+    monkeypatch.setattr(inputs, "read_checked_matched", lambda path, row: (
+        dict(status="SOURCE_REGISTER_MATCH", sha256=digest, dt_s=0.01, samples=3, end_time_s=0.02),
+        [0.0, 0.12 if path.stem.endswith("A") else -0.12, 0.0],
+    ))
+    link = inputs.link_registered_motions(case, tmp_path)
+    assert inputs.link_registered_motions(case, tmp_path) == link
+    assert len(list(link.parent.glob("*.txt"))) == 2
+    py, trace = inputs.studio_input_fields(case, ".osmodel")
+    tcl, tcl_trace = inputs.studio_input_fields(case, ".ospj")
+    assert trace == tcl_trace
+    assert [row["name"] for row in tcl["ground_motions"]] == ["Kobe A", "Kobe B"]
+    assert [row["source_path"] for row in py["ground_motions"]] == [row["path"] for row in tcl["ground_motions"]]
+    assert [r["factor"] for r in py["time_series"] if r["type"] == "Path"] == [9.81, 9.81]
+    assert [(r["accel_series_id"], r["direction"]) for r in trace["uniform_excitation"]] == [
+        (2, 1), (2, 2), (3, 1), (3, 2),
+    ]
+    assert inputs.linked_gui_pairs_for_export(tmp_path)[0]["x_sha256"] == digest
+    (link.parent / (py["ground_motions"][0]["content_hash"] + ".txt")).write_text("123")
+    with pytest.raises(ValueError, match="samples changed"):
+        inputs.studio_input_fields(case, ".osmodel")
+
+
 def test_loads_historical_geometry_and_fingerprints_without_writes(tmp_path):
     payload = _model(tmp_path)
     before = {file.name: file.read_bytes() for file in tmp_path.iterdir()}

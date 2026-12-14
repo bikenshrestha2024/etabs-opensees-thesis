@@ -16,6 +16,7 @@ from components.nonlinear_time_history.material_source_sets import SINGLE_SOURCE
 from components.sections import definitions, devices
 from components.sections.literature_parameter_sets import guerrero2025_brb_steel02
 from components.sections.verified_source_values import damping_coefficient
+from components.ui.opensees_studio_inputs import studio_input_fields
 from components.ui.opensees_studio_view import _FIRST_ELEMENT_TAG, _MASTER_RESTRAINTS
 from components.validation import material_catalog
 
@@ -113,7 +114,7 @@ def _review_model(case, peer, brb):
                    title=f"Thesis literature materials - {case.model_sha256[:12]}",
                    nodes=nodes, elements=elements, materials=materials,
                    sections=list(sections.values()), constraints=constraints,
-                   cases=[], combos=[], nodal_loads=[], elem_loads=[], self_weight={},
+                   elem_loads=[],
                    settings={"mass_from_density": False})
     evidence = dict(model_sha256=case.model_sha256, studio_units="kN, mm, tonne, s",
                     scope="MATERIAL_AND_GEOMETRY_REVIEW_COPY",
@@ -131,7 +132,7 @@ def _review_model(case, peer, brb):
                     support_basis=support_basis, physical_support_tags=sorted(map(int, supports)),
                     omitted_source_wall_mesh_restraint_tags=excluded,
                     unrepresented=["native mesh edge transfer", "full member release and stiffness model",
-                                   "seismic mass", "load cases", "reinforced member fiber assignments",
+                                   "seismic mass", "reinforced member fiber assignments",
                                    "nonlinear wall assembly", "BRB assemblies"],
                     element_assignments=assignments)
     return project, evidence
@@ -356,11 +357,11 @@ def _portable_project(review, evidence, peer, brb):
               for i, (name, tags) in enumerate(review.get("structure_groups", {}).items(), 1)]
     return dict(schema_version=3, ndm=3, ndf=6, auto_mesh_frames=False,
                 meta=dict(name=review["title"],
-                          description=f"Thesis review. Run analyses in Module 37. "
+                          description=f"Thesis review. Use the linked GUI Analysis controls for thesis runs. "
                                       f"Assembled model SHA-256 {evidence['model_sha256']}.",
                           units="SI (m, kN, t, s, kPa)"),
                 materials=materials, nodes=nodes, elements=elements,
-                sections=list(sections.values()), diaphragms=diaphragms, analyses=[],
+                sections=list(sections.values()), diaphragms=diaphragms,
                 **({"groups": groups} if groups else {}))
 
 
@@ -378,9 +379,16 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
+    fields, inputs = studio_input_fields(case, suffix)
+    evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+    else:
+        project["settings"]["thesis_load_inputs"] = bool(inputs["load_patterns"] or inputs["motion_series"])
+        if inputs["uniform_excitation"]:
+            project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
+    project.update(fields)
     if linked_results is not None:
         uri = linked_results.as_uri()
         evidence["linked_analysis_results"] = uri
