@@ -857,6 +857,7 @@
   "unmapped_modules": {
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
-    "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver."
+    "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
+    "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only."
   }
 }

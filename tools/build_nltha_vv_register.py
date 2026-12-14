@@ -48,6 +48,7 @@ UNMAPPED = {
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
+    "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",
 }
 
 STEPS = [
