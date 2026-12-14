@@ -1,16 +1,16 @@
 # NBC 105:2025 §3 — scope of analysis
 
-**Source:** The user's NBC 105:2025 second revision PDF, **printed pp. 17–21** (PDF page = printed page +23 in this range).
+**Source** The user's NBC 105:2025 Second Revision PDF, **printed pp. 17–21** (PDF pp. 38–42), SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e`. [DUDBC publication](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=38)
 
 **Canonical module:** `components/nbc105/clause_03_scope_of_analysis.py` — source-grounded numerical reference layer, not automatic proof of project compliance.
 
-**Implemented reference operations:** §3.2 ESM ULS/SLS method eligibility; §3.4 Table 3-1 six components; §3.8 maximum soil-bearing increase.
+The shared [desktop eligibility form](../ui/nbc105_section3.py.md) calls `analysis_method_eligibility`. It reports the §3.2.1 ULS/SLS ESM status, §§3.2.2–3.2.3 conditional 3D analysis requirement and §3.2.4 nonlinear alternatives. Model dimensionality and classifications are declared inputs. Missing inputs stay unknown where they affect the decision.
 
-**Limitations / mandatory external checks:** §3.6/3.7 load combinations need independently verified canonical expression sets; Table 3-1 governs in absence of rational cracked-section assessment. Source incorrectly points irregularity to §5.5; actual §5.4.
+The ULS comparisons are inclusive at 15 m and strict at 0.5 s and 40 m. The established `esm_applicability` function retains its strict input contract and result shape. Both entry points use the same ESM criteria. Printed §3.2.1 points to §5.5 for irregularity. The irregularity provisions are in §5.4. The module also exposes the existing Table 3-1 flexural factors, load-combination coefficients and §3.8 upper bearing-pressure multiplier.
 
 **Example:** `esm_applicability(height_m=95,period_s=1.98,irregular=True,limit_state='ULS')`
 
-**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. Actual ETABS and OpenSees analyses are outside this reference-only run; full module-to-GUI call-site migration remains open.
+**Tests** `tests/test_nbc105_clauses_02_03_06_10.py` covers the eligibility boundaries, unknown-input handling and the 3D requirement. `tests/test_nbc105_gui_clause_routing.py` verifies both Studio routes. Findings concern §3.2 method screening. Method-specific analyses and engineering approvals require project evidence.
 
 ## Verified 2025 source load-combination addition
 

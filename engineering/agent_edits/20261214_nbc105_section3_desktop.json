@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-14T16:51:46Z",
+  "task": "Integrate NBC 105:2025 Section 3 Scope of Analysis and method eligibility in the converter and both linked Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-scope-of-analysis",
+  "base_sha": "e5f8bb0d87dba8c5f1410bb4cfd547267f5f2dd7",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section3.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "tests/test_nbc105_clauses_02_03_06_10.py",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Reuses the canonical ESM criteria, preserves the existing strict ESM API and links one Section 3 method review from the three desktop applications. The review evaluates entered inputs and does not write project data or launch solvers.",
+  "tests": [
+    "Focused NBC clause, production, combinations and Studio routing suite passed with 36 tests and 23 subtests. Four source reference checks passed.",
+    "Verified Section 3 from the converter and both linked native Studio selectors. Checked the tall ULS ESM comparison-only status, SLS ESM with geometry blank, and the 3D requirement for a torsionally sensitive 2D proposal."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

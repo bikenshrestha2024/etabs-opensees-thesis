@@ -27,7 +27,7 @@ Status: the ten main clauses have dedicated modules, and identified ESM, MRSM, l
 |---|---|---|---|---|---|
 | 1 | Title, Scope, Definitions and Notations | 1 | CLAUSE_1 | [clause_01_scope_definitions.py](../../components/nbc105/clause_01_scope_definitions.py) | [matrix](clause_01_scope_definitions_matrix.md) |
 | 2 | General Principles | 10 | DESKTOP_REFERENCE_AND_INPUT_CHECKS | [clause_02_general_principles.py](../../components/nbc105/clause_02_general_principles.py) | [matrix](clause_02_general_principles_matrix.md) |
-| 3 | Scope of Analysis | 17 | REFERENCE_MODULE_CALLERS_OPEN | [clause_03_scope_of_analysis.py](../../components/nbc105/clause_03_scope_of_analysis.py) | [matrix](clause_03_scope_of_analysis_matrix.md) |
+| 3 | Scope of Analysis | 17 | DESKTOP_METHOD_ELIGIBILITY | [clause_03_scope_of_analysis.py](../../components/nbc105/clause_03_scope_of_analysis.py) | [matrix](clause_03_scope_of_analysis_matrix.md) |
 | 4 | Seismic Hazard | 21 | CLAUSE_4 | [clause_04_seismic_hazard.py](../../components/nbc105/clause_04_seismic_hazard.py) | [matrix](clause_04_seismic_hazard_matrix.md) |
 | 5 | Dynamic Characteristics of Structures | 28 | CLAUSE_5 | [clause_05_dynamic_characteristics.py](../../components/nbc105/clause_05_dynamic_characteristics.py) | [matrix](clause_05_dynamic_characteristics_matrix.md) |
 | 6 | Equivalent Static Method | 38 | REFERENCE_MODULE_CALLERS_OPEN | [clause_06_equivalent_static.py](../../components/nbc105/clause_06_equivalent_static.py) | [matrix](clause_06_equivalent_static_matrix.md) |
