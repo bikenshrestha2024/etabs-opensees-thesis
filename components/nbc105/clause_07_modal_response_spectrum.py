@@ -7,7 +7,7 @@ import math
 __all__=["modal_effective_weight","modal_story_forces","force_only_scale",
          "modal_mass_coverage","srss","modal_combination_readiness",
          "modal_design_coefficient","force_scale_factor","cqc_correlation_matrix",
-         "modal_participation_profile"]
+         "modal_participation_profile","srss_close_mode_groups"]
 
 def _pos(value,name):
     if isinstance(value,bool):raise ValueError(name+" must be finite positive")
@@ -45,6 +45,29 @@ def srss(modal_effects):
     if not a or any(not math.isfinite(x) for x in a):
         raise ValueError("nonfinite/empty modal effects")
     return math.sqrt(math.fsum(x*x for x in a))
+
+def srss_close_mode_groups(frequencies_hz):
+    """Group modes connected by adjacent frequency ratios at or below 1.15.
+
+    [REF NBC105-2025 §7.4(b), printed p. 41]
+    The print does not define overlapping groups. Using the lower frequency as
+    the denominator and joining overlapping groups counts each mode once.
+    With SRSS, sum absolute effects within each group before combining groups.
+    Returns tuples of zero-based indices in ascending frequency order.
+    """
+    frequencies = [_pos(value, "modal frequency in Hz") for value in frequencies_hz]
+    if not frequencies:
+        raise ValueError("At least one modal frequency is required.")
+    order = sorted(range(len(frequencies)), key=frequencies.__getitem__)
+    groups = [[order[0]]]
+    for previous, current in zip(order, order[1:]):
+        separation = frequencies[current] / frequencies[previous]
+        if separation <= 1.15 or math.isclose(separation, 1.15, rel_tol=1e-12):
+            groups[-1].append(current)
+        else:
+            groups.append([current])
+    return tuple(tuple(group) for group in groups)
+
 
 def modal_mass_coverage(modal_mass_ratios_percent):
     """§7.3: returns accumulated participation percentage, not an acceptance token.

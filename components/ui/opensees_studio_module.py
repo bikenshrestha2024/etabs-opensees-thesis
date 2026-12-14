@@ -19,7 +19,7 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.ui import (
-    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6,
+    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7,
     opensees_studio, studio_workflow,
 )
 from components.ui.opensees_studio_case import StudioCase, load_case
@@ -266,20 +266,17 @@ class StudioModule:
         ttk.Entry(source, textvariable=self._folder, state="readonly").grid(row=0, column=0, sticky="ew")
         self._choose_button = ttk.Button(source, text="Select folder…", command=self._browse)
         self._choose_button.grid(row=0, column=1, padx=(6, 0))
-        ttk.Button(source, text="NBC 105:2025 Part 1", command=lambda: nbc105_part1.launch(self.window)
-                   ).grid(row=0, column=2, padx=(6, 0))
-        ttk.Button(source, text="§2 · General Principles", command=lambda: nbc105_part2.launch(self.window)
-                   ).grid(row=0, column=3, padx=(6, 0))
-        ttk.Button(source, text="§3 · Scope of Analysis", command=lambda: nbc105_section3.launch(self.window)
-                   ).grid(row=0, column=4, padx=(6, 0))
-        ttk.Button(source, text="§4 · Seismic Hazard", command=lambda: nbc105_section4.launch(self.window)
-                   ).grid(row=0, column=5, padx=(6, 0))
-        ttk.Button(source, text="§5 · Dynamics", command=lambda: nbc105_section5.launch(self.window)
-                   ).grid(row=0, column=6, padx=(6, 0))
-        ttk.Button(source, text="§6 · ESM", command=lambda: nbc105_section6.launch(self.window)
-                   ).grid(row=0, column=7, padx=(6, 0))
+        references = ttk.Frame(source)
+        references.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        for label, module in (
+                ("Part 1 · Scope", nbc105_part1), ("§2 · Principles", nbc105_part2),
+                ("§3 · Analysis scope", nbc105_section3), ("§4 · Hazard", nbc105_section4),
+                ("§5 · Dynamics", nbc105_section5), ("§6 · ESM", nbc105_section6),
+                ("§7 · MRSM", nbc105_section7)):
+            ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
+                       ).pack(side="left", padx=(0, 5))
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
-            row=1, column=0, columnspan=8, sticky="w", pady=(5, 0))
+            row=2, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))

@@ -916,7 +916,7 @@ def launch(parent,export_dir):
         refresh_operations()
 
     from components.ui import (
-        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6,
+        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7,
     )
     ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
@@ -929,6 +929,8 @@ def launch(parent,export_dir):
     ttk.Button(references, text="§5 · Dynamic Characteristics", command=lambda: nbc105_section5.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(references, text="§6 · Equivalent Static Method", command=lambda: nbc105_section6.launch(win)
+               ).pack(side="left", padx=(0, 8))
+    ttk.Button(references, text="§7 · MRSM", command=lambda: nbc105_section7.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")

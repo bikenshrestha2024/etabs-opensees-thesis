@@ -4,13 +4,13 @@
 
 **Canonical module:** `components/nbc105/clause_07_modal_response_spectrum.py` — source-grounded numerical reference layer, not automatic proof of project compliance.
 
-**Implemented reference operations:** §7.2 modal effective gravity load, signed floor modal forces; §7.3 directional mass coverage; §7.4 SRSS helper; §7.5 force-only scaling.
+**Reference operations:** ULS modal coefficient and signed story forces, directional mass participation, equal-damping CQC, closely spaced SRSS groups, and force-only scaling. See the [Section 7 desktop review](../ui/nbc105_section7.py.md).
 
-**Limitations / mandatory external checks:** CQC correlation coefficient/damping, ≤15% close-frequency grouping, >33 Hz missing-mass correction and ETABS/solver 90% coverage are NOT implemented in this reference module. Source wording for close-mode direct summation is retained for engineering review.
+**Missing-mass correction:** The [companion module](clause_07_missing_mass.py.md) owns the 33 Hz split and residual arithmetic. The production solver blocks export when extracted high-frequency modes require model-bound residual response inputs. The 90% screen evaluates supplied modal evidence.
 
 **Example:** `force_only_scale(esm_shear=100,mrsm_shear=50,member_forces=[10],story_shears=[30],base_reactions=[-50],drifts=[.003],displacements=[.2])`
 
-**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. Actual ETABS and OpenSees analyses are outside this reference-only run; full module-to-GUI call-site migration remains open.
+**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. Actual ETABS and OpenSees analyses are outside this reference-only run; the linked desktop calculation routes reuse this module.
 
 ## Canonical CQC kernel integrated with native MRSM (2026-11-21)
 

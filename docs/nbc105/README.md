@@ -31,7 +31,7 @@ Status: the ten main clauses have dedicated modules, and identified ESM, MRSM, l
 | 4 | Seismic Hazard | 21 | DESKTOP_HAZARD_AND_METHOD_REVIEW | [clause_04_seismic_hazard.py](../../components/nbc105/clause_04_seismic_hazard.py) | [matrix](clause_04_seismic_hazard_matrix.md) |
 | 5 | Dynamic Characteristics of Structures | 28 | DESKTOP_DYNAMIC_CHARACTERISTICS_REVIEW | [clause_05_dynamic_characteristics.py](../../components/nbc105/clause_05_dynamic_characteristics.py) | [matrix](clause_05_dynamic_characteristics_matrix.md) |
 | 6 | Equivalent Static Method | 38 | DESKTOP_ESM_REVIEW_AND_PRODUCTION_CALCULATIONS | [clause_06_equivalent_static.py](../../components/nbc105/clause_06_equivalent_static.py) | [matrix](clause_06_equivalent_static_matrix.md) |
-| 7 | Modal Response Spectrum Method | 40 | REFERENCE_MODULE_CALLERS_OPEN | [clause_07_modal_response_spectrum.py](../../components/nbc105/clause_07_modal_response_spectrum.py) | [matrix](clause_07_modal_response_spectrum_matrix.md) |
+| 7 | Modal Response Spectrum Method | 40 | DESKTOP_MRSM_REVIEW_AND_PRODUCTION_CQC | [clause_07_modal_response_spectrum.py](../../components/nbc105/clause_07_modal_response_spectrum.py) | [matrix](clause_07_modal_response_spectrum_matrix.md) |
 | 8 | Elastic Time History Analysis | 42 | REFERENCE_MODULE_CALLERS_OPEN | [clause_08_elastic_time_history.py](../../components/nbc105/clause_08_elastic_time_history.py) | [matrix](clause_08_elastic_time_history_matrix.md) |
 | 9 | Non-linear Static and Dynamic Analysis | 44 | REFERENCE_MODULE_CALLERS_OPEN | [clause_09_nonlinear_analysis.py](../../components/nbc105/clause_09_nonlinear_analysis.py) | [matrix](clause_09_nonlinear_analysis_matrix.md) |
 | 10 | Parts and Components | 49 | REFERENCE_MODULE_CALLERS_OPEN | [clause_10_parts_and_components.py](../../components/nbc105/clause_10_parts_and_components.py) | [matrix](clause_10_parts_and_components_matrix.md) |
@@ -43,7 +43,7 @@ Sub-clause titles recorded where they matter to the two active clauses (contents
 
 ## November 2026 source-module checkpoint
 
-Clauses 2, 3, 6–10 are source-grounded pure Python reference implementations with numerical and fail-closed checks, not finished solver/GUI refactoring. Clause 7 still lacks a full missing-mass solver and close-frequency grouping; Clause 9 still lacks validated nonlinear histories and wall convergence. Table 10-1 is implemented as 2.5 at equal periods, linearly reducing to 1.0 at a 0.5 s absolute difference; the printed equality at 0.5 s is unstated and the continuous limit was selected with an explicit engineering note. All original physical-model acceptance gates remain OPEN.
+Clauses 2, 3, 6–10 are source-grounded pure Python reference implementations with numerical and fail-closed checks, not finished solver/GUI refactoring. At this checkpoint, Clause 7 lacked a full missing-mass solver and close-frequency grouping; Clause 9 still lacks validated nonlinear histories and wall convergence. Table 10-1 is implemented as 2.5 at equal periods, linearly reducing to 1.0 at a 0.5 s absolute difference; the printed equality at 0.5 s is unstated and the continuous limit was selected with an explicit engineering note. All original physical-model acceptance gates remain OPEN.
 
 ## Procedure to add a clause
 

@@ -962,7 +962,13 @@ def launch(parent,folder):
     ttk.Label(form,text='Last adopted-period source lookup (manual edits remain user inputs):').pack(anchor='w')
     ttk.Label(form,textvariable=period_status,wraplength=1000).pack(anchor='w',pady=3)
     ttk.Label(form,text=RC_DUAL_SHEAR_WALL_SOURCE+' · RC shear-wall dual system, X and Y').pack(anchor='w')
-    ttk.Button(form,text='Refresh verified T1 X/Y',command=lambda:refresh(periods_only=True)).pack(anchor='w',pady=3)
+    period_actions = ttk.Frame(form)
+    period_actions.pack(fill='x', pady=3)
+    ttk.Button(period_actions, text='Refresh verified T1 X/Y',
+               command=lambda: refresh(periods_only=True)).pack(side='left')
+    from components.ui import nbc105_section7
+    ttk.Button(period_actions, text='Open §7 calculation review',
+               command=lambda: nbc105_section7.launch(win)).pack(side='left', padx=(8, 0))
     ttk.Label(form,text='32 physical foundations primary; 76/97 diagnostic restraints only. Optional floor-master mass changes eigenmodes and needs native ETABS verification.',wraplength=1000).pack(anchor='w',pady=3)
     ttk.Label(form,text='Each state runs X and Y, with E0 / Eplus / Eminus cases (6 cases/state). E0 is centered; Eplus/Eminus are signed 5% perpendicular-breadth eccentric inertia cases. Soil selection requires site evidence. Acceleration conversion is internal for the kN-m-s model. Workbook / PNG / PDF are exported automatically.',wraplength=1000).pack(anchor='w',pady=6)
     from components.inputs.output_layout import export_root_for
