@@ -43,3 +43,5 @@ CQC peaks are individual response quantities. Concurrent section action
 vectors and member capacity checks still require separate evidence. ESM ULS
 method eligibility follows §3.2.1. The schedule is input and coverage
 evidence and leaves the existing solver and engineering gates in force.
+The [linear foundation solver](linear_foundation_combinations.py.md)
+uses this schedule to compute and publish the corresponding ULS support reactions.

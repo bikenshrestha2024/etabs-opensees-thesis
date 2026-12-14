@@ -13,6 +13,7 @@ from tempfile import NamedTemporaryFile
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
+from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_direct_history import DIRECT_HISTORY_STATE, DIRECT_INPUTS
 from components.ui.opensees_studio_exchange import (
@@ -29,6 +30,7 @@ STAGES = {
     "LTHA": "Linear time history",
     "NLTHA": "Nonlinear time history",
 }
+_BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT}
 
 
 def matching_saved_runs(case):
@@ -52,12 +54,13 @@ def matching_saved_runs(case):
 def _run_matches(case, record):
     if record["model_sha256"] != case.model_sha256:
         return False
-    if record["state"] != DIRECT_HISTORY_STATE:
+    name = _BOUND_RECEIPTS.get(record["state"])
+    if name is None:
         return True
     run = Path(record["run"])
     try:
         index = require_unlinked_export_path(run / "00_INPUT_SOURCE" / "GUI_ANALYSIS_OUTPUTS.json")
-        path = require_unlinked_export_path(run / "02_RESULTS" / DIRECT_INPUTS)
+        path = require_unlinked_export_path(run / "02_RESULTS" / name)
         snapshot = path.read_bytes()
         digest_by_path = {Path(row["path"]): row["sha256"] for row in json.loads(index.read_bytes())}
         if digest_by_path.get(path) != sha256(snapshot).hexdigest():

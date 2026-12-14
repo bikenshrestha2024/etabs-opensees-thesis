@@ -1493,12 +1493,15 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
-                        native_edge_gravity=False, element_map_output=None, diagnostic_w42=False):
+                        native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
+                        first_order=False):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
     [REF components/model/section_tags.py (fibre section tags validated against ETABS section names)]
     """
+    if first_order and (mode != 'elastic' or preload or native_edge_gravity):
+        raise ValueError('First-order load combinations require an unloaded elastic assembly')
     research=research_profile in ('LITERATURE_EXPLORATORY_V138','LITERATURE_FRAME_NL_ELASTIC_WALL_V138','LITERATURE_BUILDING_NL_V161')
     research_elastic_walls=research_profile=='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
     if research_profile is not None and not research:raise ValueError('Unknown exploratory profile')
@@ -1748,7 +1751,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         override=comparison['frame_segments'][index] if comparison is not None else None
         joint_offsets=override['joint_offsets_m'] if override else ()
         transform_args=('-jntOffset',*joint_offsets) if any(joint_offsets) else ()
-        ops.geomTransf('PDelta',tag,*e['basis'][2],*transform_args)
+        ops.geomTransf('Linear' if first_order else 'PDelta',tag,*e['basis'][2],*transform_args)
         if mode=='elastic':
             factor=1. if p['E']>1e8 else (.9 if limit_state=='SLS' else .7) if e['category']=='COLUMN' else (.7 if limit_state=='SLS' else .35)
             # OpenSees release codes: 1=i, 2=j, 3=both. Condensed beam
@@ -1762,8 +1765,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                     from components.model.elastic_conversion_settings import elastic_offset_force_beam
                     elastic_offset_force_beam(ops,tag,e['nodes'],p['E'],p['G'],q,tag)
                 else:
+                    geometric_options=() if first_order else ('-geomNonlinear',)
                     ops.element('ElasticTimoshenkoBeam',tag,*e['nodes'],p['E'],p['G'],
-                                q['A'],q['J'],q['Iy'],q['Iz'],q['As2'],q['As3'],tag,'-geomNonlinear')
+                                q['A'],q['J'],q['Iy'],q['Iz'],q['As2'],q['As3'],tag,*geometric_options)
             else:
                 q=override['properties'] if override else {**p,'Iy':p['Iy']*factor,'Iz':p['Iz']*factor}
                 ops.element('elasticBeamColumn',tag,*e['nodes'],q['A'],p['E'],p['G'],
@@ -2011,6 +2015,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             material_basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE') if research_profile=='LITERATURE_BUILDING_NL_V161' else None,
             material_overrides=material_overrides if research else {})
     return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
+                geometric_transformation='Linear' if first_order else 'PDelta',
                 nbc_wall_review=wall_review,
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
                 fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}

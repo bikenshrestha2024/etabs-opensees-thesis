@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-14T11:31:00Z",
+  "task": "Solve and link Export 5 ULS ESM and MRSM combinations at the 32 physical foundations",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "64c3360ce6b0610fdecec25d3ec77ff04162573c",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/model/assembly.py",
+    "components/nbc105/linear_combination_schedule.py",
+    "components/nbc105/linear_foundation_combinations.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/nbc105/linear_combination_schedule.py.md",
+    "docs/source/components/nbc105/linear_foundation_combinations.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_clause3_load_combinations.py"
+  ],
+  "existing_code": "Reused the source load ledger, canonical coefficient schedule, physical support contract, OpenSees eigen solver, CQC and scaling routines and existing saved-results adapters. Added an opt-in first-order elastic assembly and source-bound per-combination results.",
+  "tests": [
+    "OpenSeesPy 3.8 solved 17 ESM-side cases including ULS gravity and 16 MRSM cases for the source-verified Export 5 ULS model. Each case has six reaction components at 32 supports and an independent global resultant.",
+    "Independent direct ESM combination verified signed superposition. MRSM recovered 48 modes with 92.3553% X and 92.0595% Y translational participation and included a rigid residual correction."
+  ],
+  "gates": {
+    "source_checked": true,
+    "excluded_wall_mesh_points": 44,
+    "numerical_combination_results": "ULS_HORIZONTAL_SOLVER_ONLY",
+    "uls_esm_eligibility": "COMPARISON_ONLY",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

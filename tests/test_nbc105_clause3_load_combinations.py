@@ -104,3 +104,27 @@ def test_schedule_screens_orthogonal_geometry_without_overriding_reviewed_orient
     model["nodes"]["2"][1] = 1
     rows = build_schedule(model, {}, method="ESM", state="SLS")
     assert {r["status"] for r in rows} == {"REVIEW_LATERAL_SYSTEM"}
+
+
+def test_solved_combinations_use_signed_esm_and_separately_combined_mrsm_resultants():
+    import numpy as np
+
+    from components.nbc105.linear_foundation_combinations import _case_reactions
+
+    locations = np.array([[0., 0., 0.], [0., 1., 0.]])
+    gravity = np.zeros((2, 6))
+    signed = gravity.copy()
+    signed[:, 0] = 3., -5.
+    row = {"method": "ESM", "Ex_factor": -1., "Ey_factor": 0.,
+           "X_eccentricity": "Eplus", "Y_eccentricity": ""}
+    reactions, total = _case_reactions(row, gravity, {("X", "Eplus"): (signed, {})}, {}, locations)
+    np.testing.assert_array_equal(reactions[:, 0], [-3., 5.])
+    np.testing.assert_array_equal(total, [2., 0., 0., 0., 0., -5.])
+
+    row["method"] = "MRSM"
+    modal_resultant = np.array([2., 0., 0., 0., 0., 5.])
+    reactions, total = _case_reactions(
+        row, gravity, {}, {("X", "Eplus"): (abs(signed), modal_resultant)}, locations,
+    )
+    np.testing.assert_array_equal(reactions[:, 0], [-3., -5.])
+    np.testing.assert_array_equal(total, -modal_resultant)

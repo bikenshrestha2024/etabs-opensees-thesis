@@ -15,6 +15,7 @@ import subprocess
 import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
@@ -339,7 +340,8 @@ def _linked_runs(window, case, current_model):
                 return (f"{_STUDIO_NAMES[row['producer']]} · {row['kind']} · {row['case_id']} · "
                         f"rev {row['revision'][:12]} · {row['run_id']}")
             stage = _STAGE_LABELS[row["stage"]]
-            source = "Studio research trial" if row["state"] == DIRECT_HISTORY_STATE else "Thesis GUI"
+            source = {DIRECT_HISTORY_STATE: "Studio research trial",
+                      FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
             return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
         def fill(self, combo):
@@ -529,8 +531,12 @@ def _result_controls(tabs, case, runs):
                 for path in paths:
                     files.addItem(path.name, str(path))
                 if paths:
-                    index = next((i for i, path in enumerate(paths)
-                                  if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
+                    if row["state"] == FOUNDATION_STATE:
+                        index = next((i for i, path in enumerate(paths)
+                                      if path.name == row["case_id"] + ".csv"), 0)
+                    else:
+                        index = next((i for i, path in enumerate(paths)
+                                      if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
                     files.setCurrentIndex(index)
             preview()
         if tabs.indexOf(page) < 0:

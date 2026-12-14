@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import csv
 from importlib import import_module
 from pathlib import Path
 from queue import Empty, SimpleQueue
@@ -15,6 +16,7 @@ from components.inputs.output_contract import inspect_case_manifest
 from components.inputs.output_layout import canonical_stage_folder, existing_export_root, export_root_for
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
+from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
@@ -46,6 +48,37 @@ def _same_case(case: StudioCase) -> StudioCase:
     if any(getattr(current, field) != getattr(case, field) for field in identity_fields):
         raise ValueError("The saved export changed. Select its folder again before continuing.")
     return current
+
+
+def _show_foundation_reactions(parent, case, run):
+    import tkinter as tk
+    from tkinter import ttk
+
+    paths = native_run_artifacts(_same_case(case), run)
+    filename = run["case_id"] + ".csv"
+    path = next((path for path in paths if path.name == filename), None)
+    if path is None:
+        raise ValueError("The saved foundation reaction table could not be verified.")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reactions = list(csv.DictReader(stream))
+    dialog = tk.Toplevel(parent)
+    dialog.title(run["case_id"])
+    columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+    table = ttk.Treeview(dialog, columns=columns, show="headings")
+    for column, heading in zip(columns, ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)",
+                                         "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)"), strict=True):
+        table.heading(column, text=heading)
+        table.column(column, width=135, anchor="e")
+    for row in reactions:
+        values = [f"{float(row[key]):,.4f}" for key in columns[1:]]
+        table.insert("", "end", values=(row["support_tag"], *values))
+    table.grid(row=1, column=0, sticky="nsew", padx=(8, 0), pady=(0, 8))
+    scroll = ttk.Scrollbar(dialog, command=table.yview)
+    scroll.grid(row=1, column=1, sticky="ns", padx=(0, 8), pady=(0, 8))
+    table.configure(yscrollcommand=scroll.set)
+    ttk.Label(dialog, text=reactions[0]["scope"]).grid(row=0, column=0, sticky="w", padx=8, pady=8)
+    dialog.columnconfigure(0, weight=1)
+    dialog.rowconfigure(1, weight=1)
 
 
 def _launch_analysis(parent, case: StudioCase, stage):
@@ -734,6 +767,9 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
+            if run["state"] == FOUNDATION_STATE:
+                _show_foundation_reactions(dialog, case, run)
+                return
             if run["stage"] == "STUDIO_REVISION":
                 def prepare():
                     verified = _same_case(case)
@@ -752,8 +788,8 @@ class StudioModule:
                 native_run_artifacts(_same_case(case), run)
                 self._show_folder(run["run"], "Studio run folder")
                 return
-            current = inspect_case_manifest(run["run"], expected_stage=run["stage"])
-            if not current["valid"] or current["model_sha256"] != case.model_sha256:
+            checked = inspect_case_manifest(run["run"], expected_stage=run["stage"])
+            if not checked["valid"] or checked["model_sha256"] != case.model_sha256:
                 raise ValueError("This saved run no longer matches the selected model.")
             self._show_folder(run["run"], "Saved run folder")
 
