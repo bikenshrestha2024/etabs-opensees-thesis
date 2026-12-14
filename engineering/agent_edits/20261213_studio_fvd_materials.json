@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-13T17:26:37Z",
+  "task": "Show named FVD materials and bay groups in both linked Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "a1ab1a6e0d7b3cd1a7cfc953d7b1ab4eab7f6977",
+  "edited_paths": [
+    "components/ui/opensees_studio_project.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/source/components/ui/opensees_studio_project.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "tests/test_opensees_studio.py",
+    "tests/test_opensees_studio_fvd.py"
+  ],
+  "existing_code": "The native ogunc model already supported Maxwell materials. The Tcl model already created Maxwell definitions from element devices. The adapter adds a Tcl Materials branch and names and groups the checked bay locations in both editions.",
+  "tests": [
+    "Two regressions reproduced missing names or groups before the patch.",
+    "46 focused Studio tests and four reference checks passed.",
+    "Observed both native windows displaying the named FVD materials and the corrected saved demand table on the same model.",
+    "Reconnected the private saved outputs to a conversion with identical model, configuration, and EDB fingerprints. All 1,920 numerical rows reconcile to the original saved study."
+  ],
+  "gates": {
+    "source_checked": true,
+    "building_analysis_rerun": "NOT_RUN",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "next_action": "Use the linked current project to view the saved research evidence. Complete supplier and connection review before enabling any trial devices."
+}

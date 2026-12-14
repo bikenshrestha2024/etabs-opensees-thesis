@@ -27,6 +27,9 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [nltha_batch_gui.py](nltha_batch_gui.py)
 - [opensees_studio.py](opensees_studio.py)
 - [opensees_studio_case.py](opensees_studio_case.py)
+- [opensees_studio_direct_history.py](opensees_studio_direct_history.py)
+- [opensees_studio_inputs.py](opensees_studio_inputs.py)
+- [opensees_studio_pilot.py](opensees_studio_pilot.py)
 - [opensees_studio_module.py](opensees_studio_module.py)
 - [opensees_studio_project.py](opensees_studio_project.py) — Installed Studio handoff with literature materials and source-bound FVDs.
 - [opensees_studio_runs.py](opensees_studio_runs.py) — Shared case and result links for both Studio editions.

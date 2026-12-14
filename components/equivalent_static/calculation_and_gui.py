@@ -2414,6 +2414,7 @@ class ESMGui:
         state_file = batch_folder / "CASE_STATUS.json"
         def worker():
             outcomes = []
+            combination_paths = {}
             batch_timer = OperationTimer(batch_folder, "ESM solver batch")
             try:
                 for index, script in enumerate(scripts, 1):
@@ -2492,13 +2493,35 @@ class ESMGui:
                                 from components.inputs.output_contract import record_gui_analysis_outputs
                                 try:
                                     case = evidence["case"]
+                                    state = evidence["state"]
+                                    solver_outputs = [
+                                        evidence_path, log_path,
+                                        script.parent / f"NBC105_ESM_OpenSees_Response_{case}.json",
+                                        script.parent / f"NBC105_ESM_Support_Reactions_{case}.csv",
+                                    ]
+                                    try:
+                                        if state not in combination_paths:
+                                            from components.nbc105.linear_combination_schedule import write_schedule
+                                            from components.ui.opensees_studio_case import load_case
+                                            from components.ui.opensees_studio_inputs import linked_linear_combinations
+
+                                            linked = load_case(self.export_dir)
+                                            if linked.model_sha256 != evidence["model_sha256"]:
+                                                raise ValueError("The ESM combination schedule must match the solved assembly.")
+                                            calc = script.parent / f"NBC105_ESM_Calculation_{case}_V111.json"
+                                            zoning = json.loads(calc.read_text(encoding="utf-8-sig"))["zoning_factor_Z"]
+                                            combinations = linked_linear_combinations(
+                                                linked, method="ESM", state=state, zoning=zoning)
+                                            combination_paths[state] = write_schedule(batch_folder / state, combinations)
+                                        solver_outputs.append(combination_paths[state])
+                                    except (OSError, ValueError, KeyError, TypeError) as schedule_error:
+                                        with log_path.open("a", encoding="utf-8") as sink:
+                                            sink.write("\n[NBC105 COMBINATION SCHEDULE] " + str(schedule_error) + "\n")
                                     record_gui_analysis_outputs(
                                         self.export_dir, "ESM", case, evidence["state"],
                                         model_sha256=evidence["model_sha256"],
                                         status="COMPLETED_SOLVER_ONLY",
-                                        files=(evidence_path, log_path,
-                                               script.parent / f"NBC105_ESM_OpenSees_Response_{case}.json",
-                                               script.parent / f"NBC105_ESM_Support_Reactions_{case}.csv"),
+                                        files=solver_outputs,
                                         snapshot=True,
                                     )
                                 except (OSError, ValueError, TypeError) as link_error:

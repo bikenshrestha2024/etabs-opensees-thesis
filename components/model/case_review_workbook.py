@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
@@ -142,16 +143,18 @@ def _area_rows(root, storeys):
     model_path = root / MODEL_DATA
     source_path = root / 'OpenSees_Area_Section_Assignment_Audit.json'
     map_path = root / 'OpenSees_Complete_Element_Map_V118.json'
-    if not (source_path.is_file() and model_path.is_file() and map_path.is_file()):
+    if not model_path.is_file():
         return (), (), (), ()
-    model, source, tags = _load(model_path), _load(source_path), _load(map_path)
+    model = _load(model_path)
+    source = _load(source_path) if source_path.is_file() else {'assignments': []}
+    tags = _load(map_path) if map_path.is_file() else None
     candidate_list = _load(LINTEL_REGISTER)['objects'] if LINTEL_REGISTER.is_file() else []
     candidates = {row['id']: row for row in candidate_list}
     by_id = defaultdict(list)
     mesh_rows = []
     for index, cell in enumerate(model['shells'], 100001 + len(model['frames'])):
         area_id = str(cell['object'])
-        mapped = index in tags.get(f'AREA:{area_id}', ())
+        mapped = index in tags.get(f'AREA:{area_id}', ()) if tags is not None else None
         coords = [model['nodes'][str(node)] for node in cell['nodes']]
         elevations = [point[2] for point in coords]
         lo, hi = min(elevations), max(elevations)
@@ -165,9 +168,14 @@ def _area_rows(root, storeys):
         cells = by_id.get(area_id, [])
         bottom = min((row[0] for row in cells), default=None)
         top = max((row[1] for row in cells), default=None)
-        mapped = tags.get(f'AREA:{area_id}', ())
-        status = 'Matched saved mesh' if cells and len(mapped) == len(cells) and all(
-            row[2] for row in cells) else 'Review mapping'
+        if not cells:
+            status = 'No assembled shell cells'
+        elif tags is None:
+            status = 'Saved map unavailable'
+        elif len(tags.get(f'AREA:{area_id}', ())) == len(cells) and all(row[2] for row in cells):
+            status = 'Matched saved mesh'
+        else:
+            status = 'Review mapping'
         level = storeys.get(round(top, 9)) if top is not None else None
         candidate = candidates.get(area_id) if category == 'SHEAR WALL' else None
         row = (area_id, category, area['assigned_property'], area.get('material_name'), area.get('thickness_m'),
@@ -181,9 +189,12 @@ def _area_rows(root, storeys):
                 plan = [(x, y) for cell in cells for x, y, _ in cell[4]]
                 span = max((math.dist(p, q) for p in plan for q in plan), default=None)
                 depth = top - bottom if top is not None else None
-                review = ('Registered opening lintel; verify reinforcement and wall-pier transfer'
-                          if f'Story{level}' == candidate['story'] and status == 'Matched saved mesh'
-                          else 'Review candidate IDs, storey and current mesh match')
+                if f'Story{level}' == candidate['story'] and status == 'Matched saved mesh':
+                    review = 'Registered opening lintel; verify reinforcement and wall-pier transfer'
+                elif f'Story{level}' == candidate['story'] and status == 'Saved map unavailable':
+                    review = 'Registered opening lintel; verify run-specific map and reinforcement'
+                else:
+                    review = 'Review candidate IDs, storey and current mesh match'
                 lintels.append((*row, candidate['bay'], candidate['story'],
                                 round(span, 9) if span is not None else None,
                                 round(depth, 9) if depth is not None else None,
@@ -265,6 +276,7 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
     if not root.is_dir() or destination.suffix.lower() != '.xlsx' or not 1 <= rows_per_sheet <= 1048575:
         raise ValueError('Select a case directory, XLSX destination and valid Excel row limit.')
     book = Workbook(write_only=True)
+    exported_at = datetime.now(timezone.utc).isoformat(timespec='seconds')
     overview = _sheet(book, 'Review', ('Item', 'Value'))
     index_sheet = _sheet(book, 'JSON index', ('Export ID', 'SHA-256', 'Status', 'Bytes', 'Source count', 'Detail'))
     source_sheet = _sheet(book, 'JSON source paths', ('Export ID', 'Source path', 'Stage', 'Run', 'Archive member'))
@@ -280,7 +292,7 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
                                   'Gross depth (m)', 'Plan span / gross depth', 'Engineering review'), lintels)
     _sheet(book, 'Shear walls', (*area_headers, 'Opening lintel bay'), walls)
     _sheet(book, 'Slabs', area_headers, slabs)
-    _sheet(book, 'Area mesh', ('ETABS area ID', 'Category', 'Solver element tag', 'Map agrees',
+    _sheet(book, 'Area mesh', ('ETABS area ID', 'Category', 'Baseline solver tag', 'Map agrees',
                               'Nodes', 'Area (m²)', 'Bottom Z (m)', 'Top Z (m)'), mesh)
 
     # Read once per origin and parse the same bytes that were hashed. Live status
@@ -378,10 +390,13 @@ def export_case_review(root, destination, *, rows_per_sheet=200000):
     ):
         sheet.auto_filter.ref = f'A1:{width}{count + 1}'
     for row in (
-        ('Case folder', str(root)), ('Loose JSON paths', loose), ('Archive JSON members', packed),
+        ('Case folder', str(root)), ('Snapshot started (UTC)', exported_at),
+        ('Loose JSON paths', loose), ('Archive JSON members', packed),
         ('Distinct SHA-256 hashes', len(exports)),
         ('JSON payloads parsed', parsed), ('Unreadable or unavailable paths/versions', len(exports) - parsed + len(unreadable)),
         ('Shear wall objects', len(walls)), ('Slab objects', len(slabs)), ('Coupling beam candidates', len(lintels)),
+        ('Assembled shell cells', len(mesh)),
+        ('Area tag basis', 'Baseline assembly order. A blank map check means no saved runtime element map was available.'),
         ('Use', 'Find the path in JSON source paths, then locate its Export ID in JSON sheet ranges.'),
         ('Scope', 'Loose JSON, processing sidecars and JSON members of Case ZIP and RAR packages.'),
         ('Precision', 'Use the SHA-256-bound JSON for original bytes. Storey dimensions are rounded for review.'),

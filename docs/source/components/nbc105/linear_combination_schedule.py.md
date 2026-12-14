@@ -1,0 +1,47 @@
+# NBC 105:2025 linear analysis load combinations
+
+[Source](../../../../components/nbc105/linear_combination_schedule.py) · [Official NBC 105:2025, printed pp. 17–21 and 27](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=38)
+
+The ESM and MRSM schedules use the same Clause 3 limit-state coefficient
+functions and the converted model's unfactored pattern names. The schedules
+cover strength gravity, the separate snow, liquid and earth-pressure actions,
+parallel signed X and Y, nonparallel 100% plus 30% in both lead directions,
+overturning, and the conditional vertical provision. Both accidental
+eccentricities are listed for each active horizontal action. SLS rows refer
+to the SLS earthquake action. Stability and factored gravity cases are ULS.
+Working-stress design is a separate method under §3.7.
+
+Ordinary and storage live patterns use their own §3.6 occupancy coefficients.
+Roof live is part of the design live action when assigned. Table 5-1 separately
+sets roof live participation in seismic weight. The 1D+1L gravity benchmark
+and IS 16700 initial P-Delta checks have their own purposes.
+
+When project review establishes applicability, the model configuration can
+carry `nbc105_linear_combinations` with `system` set to `parallel` or
+`nonparallel`, `vertical_applicable` set to true or false, and
+`additional_load_patterns` mapping source pattern names to `snow`,
+`static liquid` or `earth pressure`. A reviewed `zoning_factor` may be
+provided for the Studio preview. ESM and MRSM run exports use their actual
+solver zoning input. Without an orientation decision, the schedule shows
+the parallel branch when a geometry screen finds X/Y-aligned frame and
+vertical-wall projections with braces or walls in both directions. Other
+unconfirmed geometry shows both branches for review. A declared project
+orientation takes precedence. A missing additional load or unclassified
+source pattern remains visible with its readiness status.
+
+Both Studio formats receive native static definitions for gravity rows
+whose source inputs are bound. The Analysis case controls in both editions
+also show the same full ESM/MRSM schedule for the current model. ESM and MRSM
+run outputs carry a CSV snapshot. Tcl **Dynamic → RS Case** and
+**Response Spectrum** open the existing GUI's linked MRSM controls. Saved
+linked spectrum runs are available in **RS Results**.
+
+The schedule identifies signed ESM input cases and separately identified
+MRSM directional CQC peaks. Numerical combinations need response bases
+with compatible stiffness, supports, geometry, load state and units.
+CQC peaks are individual response quantities. Concurrent section action
+vectors and member capacity checks still require separate evidence. ESM ULS
+method eligibility follows §3.2.1. The schedule is input and coverage
+evidence and leaves the existing solver and engineering gates in force.
+The [linear foundation solver](linear_foundation_combinations.py.md)
+uses this schedule to compute and publish the corresponding ULS support reactions.

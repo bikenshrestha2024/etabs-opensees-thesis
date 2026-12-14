@@ -332,6 +332,10 @@ def run_model_spectrum(folder,config,output_dir):
     model_config_path=folder/'OpenSees_Complete_Model_Config_V118.json'
     model_config=json.loads(model_config_path.read_text(encoding='utf-8-sig'))
     model_config_signature=sha256_file(model_config_path)
+    from components.nbc105.linear_combination_schedule import build_schedule, write_schedule
+    schedule=build_schedule(data,model_config,method="MRSM",state=state,zoning=config["Z"],
+                            model_sha256=model_signature,model_config_sha256=model_config_signature)
+    combination_path=write_schedule(out,schedule)
     from components.modal.analysis import modal_model_basis_report
     modal_basis=modal_model_basis_report(data,model_config,state)
     print('[STIFFNESS REVIEW] Production elastic wall shells retain source gross in-plane stiffness. Review NBC Table 3-1 effective wall EI and match ETABS before design use.',flush=True)
@@ -490,6 +494,7 @@ def run_model_spectrum(folder,config,output_dir):
                     'esm_reference_calculated_in_this_run': True,
                 }
                 result['deformation_sha256']=deformation_digest
+                result['nbc105_design_combination_schedule']=combination_path.name
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows
                 relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]

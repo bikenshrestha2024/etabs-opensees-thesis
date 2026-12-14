@@ -188,6 +188,7 @@ def test_gui_passes_actual_run_choices(monkeypatch):
     window = gui.NonlinearTimeHistoryGUI.__new__(gui.NonlinearTimeHistoryGUI)
     window.running = False
     window.x_record_paths = []
+    window.peer_pairs = []
     for name, value in dict(execute=True, motion_mode=gui.LTH_X_ONLY_MODE, lintel_model=gui.LINTEL_MODEL_CHOICES[2],
                             lintel_demand=gui.LINTEL_DEMAND_CHOICES[0], support_case="PHYSICAL_32",
                             seismic_mass_policy="STORY_LUMPED_NBC", ls="ULS", lintel_spectrum="").items():

@@ -13,7 +13,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 TEMPLATE_PATH = Path("excel/verification/damper_design/Taylor_FVD_Design.xlsx")
-TEMPLATE_SHA256 = "21caf4f58dcce155772b1288a4fa7632d099710eabd221ff2dd18936b9b99bc0"
+TEMPLATE_SHA256 = "a3a91091c668907fdf870b9c66a992436dac039293aebe058b655f38135e3335"
 _GROUPS = "CDEF"
 _INPUT_ROWS = (*range(6, 18), 48, 49, 50, 52)
 _EDITABLE = {
@@ -21,16 +21,19 @@ _EDITABLE = {
     "Locations": {f"{col}{row}" for col in "GH" for row in range(5, 45)},
 }
 
-# Per-sheet fingerprints of the published template at 3acc35f. A staged runtime
-# need not have a second workbook present, and cannot trust a user-edited catalog.
+# The staged runtime can verify the published sheets without a second workbook.
 _FIXED = {
     "Catalog": "70b6b669bd3c437212aed409ef0259ce7fd3286c89187fd389e415f9888ad31a",
     "Sizing": "d96ec356f66e8a890fafbcef2375dcd5eb5d0efcdc2279ddca05c8d99c9e5d33",
-    "Locations": "26a69a564983041cfd0d9583a6736d297e3e5590d1c3105d900aabb34748ea73",
+    "Locations": "9a51a58b36d10d566c9f87d9a8a4ba2073e724cfbc38cffb973bcaca2de9adc7",
     "Review": "c188608030fea9bfc38a599e337d661b584f28b7df3234e55eec3e73767fb166",
     "Coefficients": "533315e6ca3da76921ee986531029350d0d91fc4ee5db5fb8c182e2e4c1c862d",
-    "Bay plan": "245e61f18171aae52540e52ae54590cae6270241640b12fee9b16bcfd1fe356e",
+    "Bay plan": "fec47670afac933770204d3ca608bb7a577e4aced6cbd636be1cf06fd60d004a",
     "Sources": "a8b4d336febd7191cde960557826f4e4ef0847bad94ba7f007b3f704cdaf3e98",
+}
+_LEGACY_LAYOUT = {
+    "Locations": "26a69a564983041cfd0d9583a6736d297e3e5590d1c3105d900aabb34748ea73",
+    "Bay plan": "245e61f18171aae52540e52ae54590cae6270241640b12fee9b16bcfd1fe356e",
 }
 
 
@@ -268,8 +271,12 @@ def read_design(path, *, require_complete=False, resolve_ids=False):
     except (BadZipFile, KeyError, OSError, ValueError, OverflowError) as exc:
         raise ValueError("Cannot read Taylor design workbook") from exc
     try:
-        for name, digest in _FIXED.items():
-            if name not in book or _signature(book[name]) != digest:
+        signatures = {name: _signature(book[name]) for name in _FIXED if name in book}
+        expected = _FIXED
+        if all(signatures.get(name) == digest for name, digest in _LEGACY_LAYOUT.items()):
+            expected = {**_FIXED, **_LEGACY_LAYOUT}
+        for name, digest in expected.items():
+            if signatures.get(name) != digest:
                 raise ValueError(f"{name} differs from the published Taylor template. Check formulas and fixed cells.")
         catalog = _catalog(book, cached)
         schedule = [cell.value for cell in book["Locations"]["E"][4:44]]

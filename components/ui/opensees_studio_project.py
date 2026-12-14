@@ -16,6 +16,7 @@ from components.nonlinear_time_history.material_source_sets import SINGLE_SOURCE
 from components.sections import definitions, devices
 from components.sections.literature_parameter_sets import guerrero2025_brb_steel02
 from components.sections.verified_source_values import damping_coefficient
+from components.ui.opensees_studio_inputs import studio_input_fields
 from components.ui.opensees_studio_view import _FIRST_ELEMENT_TAG, _MASTER_RESTRAINTS
 from components.validation import material_catalog
 
@@ -113,7 +114,7 @@ def _review_model(case, peer, brb):
                    title=f"Thesis literature materials - {case.model_sha256[:12]}",
                    nodes=nodes, elements=elements, materials=materials,
                    sections=list(sections.values()), constraints=constraints,
-                   cases=[], combos=[], nodal_loads=[], elem_loads=[], self_weight={},
+                   elem_loads=[],
                    settings={"mass_from_density": False})
     evidence = dict(model_sha256=case.model_sha256, studio_units="kN, mm, tonne, s",
                     scope="MATERIAL_AND_GEOMETRY_REVIEW_COPY",
@@ -131,7 +132,7 @@ def _review_model(case, peer, brb):
                     support_basis=support_basis, physical_support_tags=sorted(map(int, supports)),
                     omitted_source_wall_mesh_restraint_tags=excluded,
                     unrepresented=["native mesh edge transfer", "full member release and stiffness model",
-                                   "seismic mass", "load cases", "reinforced member fiber assignments",
+                                   "seismic mass", "reinforced member fiber assignments",
                                    "nonlinear wall assembly", "BRB assemblies"],
                     element_assignments=assignments)
     return project, evidence
@@ -234,6 +235,33 @@ def _apply_fvd_preview(project, lines, evidence, case):
         evidence["fvd_review_display_edb"] = scenario.get("display_edb_sha256")
 
 
+def _apply_fvd_locations(project, evidence, case):
+    from components.ui.opensees_studio_fvd import studio_fvd_locations
+
+    try:
+        locations = studio_fvd_locations(case)
+        elements = {row["tag"]: row for row in project["elements"]}
+        groups = {}
+        labels = {}
+        for row in locations:
+            element = elements[row["solver_tag"]]
+            if sorted(element["nodes"]) != sorted(row["nodes"]):
+                raise ValueError(f"FVD location tag {row['solver_tag']} has different endpoints in Studio.")
+            label = f"FVD locations · Storey {row['level']} {row['axis']}"
+            groups.setdefault(label, []).append(element["tag"])
+            if row.get("bay"):
+                label = f"FVD · Storey {row['level']} · {row['bay']}"
+                groups.setdefault(label, []).append(element["tag"])
+                labels[str(element["tag"])] = label
+        if groups:
+            project["structure_groups"] = groups
+            evidence["fvd_placement_locations"] = locations
+        if labels:
+            project["settings"]["thesis_fvd_labels"] = labels
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        evidence["fvd_placement_problem"] = str(exc)
+
+
 def _portable_axis_angle(vector, node_i, node_j):
     import numpy as np
 
@@ -261,6 +289,7 @@ def _portable_project(review, evidence, peer, brb):
     sections_by_tag = {row["tag"]: row for row in review["sections"]}
     by_material = {row["tag"]: row for row in review["materials"]}
     fvd = {row["studio_element"]: row for row in evidence["fvd_reference_materials"]}
+    fvd_labels = review["settings"].get("thesis_fvd_labels", {})
     materials = [dict(id=card["tag"], name=card["name"], type="ElasticIsotropic", E=card["E"] * 1e6,
                       nu=card["nu"], rho=0) for card in review["materials"][:2]]
     brace_card = by_material[3]
@@ -283,6 +312,8 @@ def _portable_project(review, evidence, peer, brb):
         if kind == "damper":
             binding = fvd[tag]
             material = binding["native_material_tag"]
+            if str(tag) in fvd_labels:
+                element["name"] = f"{fvd_labels[str(tag)]} · #{tag}"
             materials.append(dict(id=material, name=element["name"], type="ViscousDamper",
                                   K_el=binding["K_kN_m"], Cd=binding["Cd_kN_s_m_alpha"],
                                   alpha=binding["alpha"], LGap=0.0, NM=1))
@@ -322,13 +353,16 @@ def _portable_project(review, evidence, peer, brb):
     evidence["studio_material_sources"][0]["tags"].append(6)
     diaphragms = [dict(id=group["tag"], retained_node=group["master"], constrained_nodes=group["slaves"],
                        perp_dirn=group["perp"]) for group in review["constraints"]]
+    groups = [dict(id=i, name=name, element_ids=tags)
+              for i, (name, tags) in enumerate(review.get("structure_groups", {}).items(), 1)]
     return dict(schema_version=3, ndm=3, ndf=6, auto_mesh_frames=False,
                 meta=dict(name=review["title"],
-                          description=f"Thesis review. Run analyses in Module 37. "
+                          description=f"Thesis review. Use the linked GUI Analysis controls for thesis runs. "
                                       f"Assembled model SHA-256 {evidence['model_sha256']}.",
                           units="SI (m, kN, t, s, kPa)"),
                 materials=materials, nodes=nodes, elements=elements,
-                sections=list(sections.values()), diaphragms=diaphragms, analyses=[])
+                sections=list(sections.values()), diaphragms=diaphragms,
+                **({"groups": groups} if groups else {}))
 
 
 def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
@@ -344,9 +378,17 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     project, evidence = _review_model(case, peer, brb)
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
+    _apply_fvd_locations(project, evidence, case)
+    fields, inputs = studio_input_fields(case, suffix)
+    evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+    else:
+        project["settings"]["thesis_load_inputs"] = bool(inputs["load_patterns"] or inputs["motion_series"])
+        if inputs["uniform_excitation"]:
+            project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
+    project.update(fields)
     if linked_results is not None:
         uri = linked_results.as_uri()
         evidence["linked_analysis_results"] = uri

@@ -827,7 +827,7 @@ class LinearTimeHistoryGUI:
     [OK] line was seen for every requested record and orientation. It does not
     establish full physical duration, ETABS equivalence or NBC compliance.
     """
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, peer_pairs=None):
         global tk, ttk, filedialog, messagebox
         import tkinter as tk
         from tkinter import filedialog, messagebox, ttk
@@ -853,7 +853,9 @@ class LinearTimeHistoryGUI:
         self.motion_mode = tk.StringVar(value=LTH_DEFAULT_MODE)
         self.x_scale = tk.StringVar(value="1.0")
         self.pair_scale = tk.StringVar(value="1.0")
-        self.x_record_paths = list(LTH_DEFAULT_X_RECORDS)
+        self.peer_pairs = LTH_DEFAULT_PEER_PAIRS if peer_pairs is None else peer_pairs
+        self.x_record_paths = (list(LTH_DEFAULT_X_RECORDS) if peer_pairs is None
+                               else [row["x_path"] for row in self.peer_pairs])
         self.y_record_paths = list(LTH_DEFAULT_Y_RECORDS)
         self.execute = tk.BooleanVar(value=RUN_LINEAR_TIME_HISTORY)
         self._build()
@@ -948,7 +950,7 @@ class LinearTimeHistoryGUI:
         self._entry(inputs, "Optional custom pair manifest CSV", self.manifest, lambda: self._browse(self.manifest, "file", "Select custom ground motion pair manifest"))
         self._entry(inputs, "Common X/Y pair scale factor", self.pair_scale)
         from OpenSees_Pair_Selection_V128 import PairSelector
-        self.pair_selector=PairSelector(inputs,self.manifest,LTH_DEFAULT_PEER_PAIRS)
+        self.pair_selector=PairSelector(inputs,self.manifest,self.peer_pairs)
         ttk.Label(inputs, text=f"Default: {len(LTH_DEFAULT_PEER_PAIRS)} preloaded X/Y pairs: 6 near-field + 2 far-field, matched in SeismoMatch for Soil C over 0.05–6 s. Both components use the same factor (1.0 preserves your verified records); XY and YX orientations run. A custom manifest replaces this default set.", wraplength=1040, foreground="#45556b").pack(anchor="w", pady=(2, 5))
         xrow = ttk.Frame(inputs); xrow.pack(fill="x", pady=3)
         ttk.Label(xrow, text="X-only screening records", width=30).pack(side="left")
@@ -1070,7 +1072,7 @@ class LinearTimeHistoryGUI:
                 "modes_to_check": numeric["modes_to_check"], "torsion_sensitive": bool(self.torsion.get()),
                 "motion_mode": "X_ONLY_SCREENING" if x_only else "PAIRED_3D", "peer_x_paths": self.x_record_paths,
                 "x_scale_factor": numeric["x_scale_factor"], "pair_scale_factor": numeric["pair_scale_factor"],
-                "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
+                "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": self.peer_pairs,
                 "execute_linear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA,
                 "trial_duration_s": numeric["trial_duration_s"],
                 "linear_factor_once_experimental": bool(self.linear_factor_once.get()),

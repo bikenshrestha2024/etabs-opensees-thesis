@@ -11,19 +11,236 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
+from components.ui.opensees_studio_direct_history import (
+    DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
+)
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
-from components.ui.opensees_studio_runs import STAGES, matching_saved_runs, native_run_artifacts
+from components.ui.opensees_studio_inputs import linked_gui_pairs, linked_linear_combinations
+from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
+from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
 from components.inputs.output_layout import canonical_stage_folder
 
 
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+_NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
+                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL}
+_HISTORY_STAGES = ("LTHA", "NLTHA")
+_HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
+_MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
+
+
+def _open_gui_stage(window, case, runs, stage, *, edition=None):
+    from PySide6.QtWidgets import QMessageBox
+
+    if stage == DIRECT_HISTORY and edition:
+        return _open_direct_history(window, case, runs, edition)
+    if stage == _NBC_COMBINATIONS and runs.current():
+        return _show_linear_combinations(window, case)
+    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION):
+        return
+    try:
+        current = load_case(case.root)
+        if (current.model_sha256, current.config_sha256, current.source_edb_sha256) != (
+                case.model_sha256, case.config_sha256, case.source_edb_sha256):
+            raise ValueError("The export changed. Reopen the linked project from Module 37.")
+        subprocess.Popen(
+            [sys.executable, "-m", "components.ui.opensees_studio_module",
+             "--export", str(case.root), "--model-sha256", case.model_sha256, "--stage", stage],
+            cwd=Path(__file__).resolve().parents[2],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, "Linked GUI analysis", str(error))
+
+
+def _stage_title(stage, label):
+    return f"{label} (GUI controls)" if stage in STAGES else label
+
+
+def _stage_action(key):
+    if key == f"stage:{_NBC_COMBINATIONS}":
+        return "View combinations"
+    if key == f"stage:{DIRECT_HISTORY}":
+        return "Run trial"
+    if key == f"stage:{PILOT_ACTION}":
+        return "Pilot controls"
+    return "Open GUI controls" if key and key.startswith("stage:") else "View results"
+
+
+def _show_linear_combinations(window, case):
+    from PySide6.QtWidgets import (
+        QDialog, QDialogButtonBox, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    )
+
+    title = _ANALYSIS_ACTIONS[_NBC_COMBINATIONS]
+    try:
+        current = load_case(case.root)
+        if case_fingerprints(current) != case_fingerprints(case):
+            raise ValueError("The converted model changed. Reopen the linked export.")
+        rows = linked_linear_combinations(current)
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, title, str(error))
+        return
+    if not rows:
+        QMessageBox.information(window, title, "This export has no unfactored load patterns.")
+        return
+    dialog = QDialog(window)
+    dialog.setWindowTitle(title)
+    dialog.resize(1100, 590)
+    layout = QVBoxLayout(dialog)
+    note = QLabel("Linear ESM and MRSM · source load factors, earthquake cases and readiness")
+    layout.addWidget(note)
+    table = QTableWidget(len(rows), 7, dialog)
+    table.setHorizontalHeaderLabels(
+        ("Case", "State", "Clause", "Source pattern factors", "Earthquake", "Additional action", "Status"))
+    table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+    for i, row in enumerate(rows):
+        terms = " + ".join(f"{factor:g} × {name}" for name, factor in row["load_pattern_factors"].items())
+        earthquake = " ".join(
+            f"{row[axis + '_factor']:+g} {axis} {ecc}".strip()
+            for axis, ecc in (("Ex", row["X_eccentricity"]), ("Ey", row["Y_eccentricity"]),
+                              ("E", "incl. vertical")) if row[axis + "_factor"])
+        additional = (f"{row['additional_factor']:g} × {row['additional_action']}"
+                      if row["additional_action"] else "")
+        for j, value in enumerate((row["case"], row["state"], row["clause"], terms,
+                                   earthquake, additional, row["status"].replace("_", " "))):
+            item = QTableWidgetItem(value)
+            item.setToolTip("\n".join(text for text in (row["system_basis"], row["note"]) if text))
+            table.setItem(i, j, item)
+    table.resizeColumnsToContents()
+    table.setSortingEnabled(True)
+    layout.addWidget(table)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    dialog.exec()
+    dialog.deleteLater()
+
+
+def _open_direct_history(window, case, runs, edition):
+    from PySide6.QtCore import QProcess, Qt
+    from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QProgressDialog
+
+    if not runs.current() or not case.can_launch_analyses:
+        return
+    title = DIRECT_HISTORY_LABEL
+    try:
+        pairs = linked_gui_pairs(case)
+    except (OSError, ValueError) as error:
+        QMessageBox.warning(window, title, str(error))
+        return
+    if not pairs:
+        QMessageBox.information(window, title, "This export has no linked ground-motion pairs.")
+        return
+    events = [pair["pair_id"] for pair in pairs]
+    event, ok = QInputDialog.getItem(window, title, "Registered A/B ground-motion pair",
+                                     events, events.index("Kobe") if "Kobe" in events else 0, False)
+    if not ok:
+        return
+    orientation, ok = QInputDialog.getItem(window, title, "Apply the two components in",
+                                           ["XY", "YX"], 0, False)
+    if not ok:
+        return
+    duration, ok = QInputDialog.getDouble(
+        window, title, "Duration in seconds. Use a multiple of the record interval (maximum 1 s).",
+        0.10, 0.001, 1.0, 3,
+    )
+    if not ok:
+        return
+    workbook, _ = QFileDialog.getOpenFileName(
+        window, "Select the completed Taylor sizing workbook", str(case.root), "Excel workbooks (*.xlsx)")
+    if not workbook:
+        return
+
+    progress = QProgressDialog("Starting OpenSeesPy…", "", 0, 0, window)
+    progress.setWindowTitle(title)
+    progress.setWindowModality(Qt.WindowModality.WindowModal)
+    progress.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
+    progress.setCancelButton(None)
+    process = QProcess(progress)
+    process.setWorkingDirectory(str(Path(__file__).resolve().parents[2]))
+    process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+    recent = ""
+
+    def read_output():
+        nonlocal recent
+        recent = (recent + bytes(process.readAllStandardOutput()).decode("utf-8", errors="replace"))[-4000:]
+        line = recent.rstrip().splitlines()[-1:] or ["Starting OpenSeesPy…"]
+        progress.setLabelText(line[0][:135])
+
+    def completed(code, _exit_status):
+        read_output()
+        progress.close()
+        progress.deleteLater()
+        if code or _exit_status != QProcess.ExitStatus.NormalExit:
+            QMessageBox.warning(window, title, recent.strip() or "OpenSeesPy stopped before publishing results.")
+        else:
+            QMessageBox.information(window, title,
+                                    "Trial completed. The saved run is available in the linked Results viewer.")
+        runs.refresh()
+
+    def process_error(error):
+        if error == QProcess.ProcessError.FailedToStart:
+            progress.close()
+            progress.deleteLater()
+            QMessageBox.warning(window, title, process.errorString())
+
+    process.readyReadStandardOutput.connect(read_output)
+    process.finished.connect(completed)
+    process.errorOccurred.connect(process_error)
+    progress.show()
+    process.start(sys.executable, [
+        "-u", "-X", "utf8", "-m", "components.ui.opensees_studio_direct_history",
+        str(case.root), workbook, event, orientation, str(duration), edition, *case_fingerprints(case),
+    ])
+
+
+def _open_tcl_gui_history(window, case, runs, *, allow_direct=False):
+    if runs is None or not runs.current():
+        return False
+
+    from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+    if not case.can_launch_analyses:
+        QMessageBox.information(window, "Time History",
+                                "Open a complete converted export to configure a linked time-history analysis.")
+        return True
+
+    choices = {STAGES[stage]: stage for stage in _HISTORY_STAGES}
+    if allow_direct:
+        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, PILOT_LABEL: PILOT_ACTION, **choices}
+    selected, accepted = QInputDialog.getItem(
+        window, "Time History", "Choose the analysis for this converted model.",
+        list(choices), 0, False,
+    )
+    if accepted:
+        stage = choices[selected]
+        if stage == DIRECT_HISTORY:
+            _open_gui_stage(window, case, runs, stage, edition="tcl")
+        else:
+            _open_gui_stage(window, case, runs, stage)
+    return True
+
+
+def _latest_stage_result_key(runs, folders):
+    if runs is None or not runs.current():
+        return None
+    return next((key for key, row in runs.rows.items() if row["stage"] in folders), None)
+
+
+def _tcl_history_result_key(runs):
+    return _latest_stage_result_key(runs, _HISTORY_FOLDERS)
 
 
 def _add_source_paths(source, edition):
@@ -127,7 +344,10 @@ def _linked_runs(window, case, current_model):
                 return (f"{_STUDIO_NAMES[row['producer']]} · {row['kind']} · {row['case_id']} · "
                         f"rev {row['revision'][:12]} · {row['run_id']}")
             stage = _STAGE_LABELS[row["stage"]]
-            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} (Thesis GUI)"
+            source = {DIRECT_HISTORY_STATE: "Studio research trial",
+                      PILOT_STATE: "Full-domain ULS pilot", PILOT_MODAL_STATE: "48-mode ULS screening",
+                      FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
+            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
         def fill(self, combo):
             from PySide6.QtCore import QSignalBlocker
@@ -316,8 +536,14 @@ def _result_controls(tabs, case, runs):
                 for path in paths:
                     files.addItem(path.name, str(path))
                 if paths:
-                    index = next((i for i, path in enumerate(paths)
-                                  if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
+                    if row["state"] == FOUNDATION_STATE:
+                        index = next((i for i, path in enumerate(paths)
+                                      if path.name == row["case_id"] + ".csv"), 0)
+                    elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):
+                        index = next((i for i, path in enumerate(paths) if path.name.endswith("_Comparison.csv")), 0)
+                    else:
+                        index = next((i for i, path in enumerate(paths)
+                                      if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
                     files.setCurrentIndex(index)
             preview()
         if tabs.indexOf(page) < 0:
@@ -411,34 +637,40 @@ def _ogunc_dialog_hooks(analysis, results_view):
             if self._linked is not None:
                 buttons = self.findChild(QDialogButtonBox)
                 self._view_outputs = buttons.addButton("View results", QDialogButtonBox.ButtonRole.ActionRole)
-                self._view_outputs.clicked.connect(self._show_saved)
-                self._list.itemDoubleClicked.connect(lambda _: self._show_saved())
+                self._view_outputs.clicked.connect(self._open_linked)
+                self._list.itemDoubleClicked.connect(lambda _: self._open_linked())
                 self._linked.changed.connect(self._refresh_list)
                 self._on_row_changed(self._list.currentRow())
                 self.finished.connect(self.deleteLater)
 
         def _refresh_list(self):
-            previous = self._saved_key()
+            previous = self._linked_key()
             super()._refresh_list()
             if self._linked is None or self._renaming:
                 return
-            for key, row in self._linked.rows.items():
-                entry = QListWidgetItem(self._linked.label(row))
+            parent = self.parentWidget()
+            stages = getattr(parent, "_gui_stages", {})
+            entries = [(f"stage:{stage}", _stage_title(stage, label), _stage_action(f"stage:{stage}"))
+                       for stage, label in stages.items() if self._linked.current()]
+            entries.extend((key, self._linked.label(row), row["solver_status"])
+                           for key, row in self._linked.rows.items())
+            for key, label, tip in entries:
+                entry = QListWidgetItem(label)
                 entry.setData(Qt.ItemDataRole.UserRole, key)
-                entry.setToolTip(row["solver_status"])
+                entry.setToolTip(tip)
                 self._list.addItem(entry)
                 if key == previous:
                     self._list.setCurrentItem(entry)
             if self._list.currentRow() < 0 and self._list.count():
                 self._list.setCurrentRow(0)
 
-        def _saved_key(self):
+        def _linked_key(self):
             item = self._list.currentItem()
             key = item.data(Qt.ItemDataRole.UserRole) if item else None
-            return key if isinstance(key, str) and key.startswith("gui:") else None
+            return key if isinstance(key, str) and key.startswith(("gui:", "stage:")) else None
 
         def _on_row_changed(self, row):
-            key = self._saved_key()
+            key = self._linked_key()
             if key is None:
                 super()._on_row_changed(row)
             saved = key is not None
@@ -448,14 +680,29 @@ def _ogunc_dialog_hooks(analysis, results_view):
             self._delete_btn.setEnabled(not saved)
             if hasattr(self, "_view_outputs"):
                 self._view_outputs.setVisible(saved)
+                self._view_outputs.setText(_stage_action(key))
             if saved:
-                self._type_label.setText("Saved GUI run")
+                stage = key.startswith("stage:")
+                direct = key == f"stage:{DIRECT_HISTORY}"
+                combinations = key == f"stage:{_NBC_COMBINATIONS}"
+                kind = ("Native OpenSeesPy research trial" if direct else
+                        "NBC 105:2025 linear design combinations" if combinations else "Linked GUI analysis")
+                self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
+                elif direct:
+                    self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
+                elif combinations:
+                    self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
+                elif stage:
+                    self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
-        def _show_saved(self):
-            key = self._saved_key()
+        def _open_linked(self):
+            key = self._linked_key()
+            if key and key.startswith("stage:"):
+                self.parentWidget()._open_gui_stage(key.removeprefix("stage:"))
+                return
             if key is not None and self._linked.get(key):
                 show = self.parentWidget()._show_gui_run
                 self.accept()
@@ -480,16 +727,18 @@ def _ogunc_dialog_hooks(analysis, results_view):
     results_view.ResultsViewController.pick = pick
 
 
-def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
+def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, stages=None, open_stage=None):
     from PySide6.QtCore import Slot
     from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton
 
     box = QComboBox(dialog)
     box.setObjectName("guiAnalysisCase")
-    box.addItem("Select a saved GUI run", None)
+    box.addItem("Select a linked analysis" if open_stage else "Select a saved GUI run", None)
+    for stage, title in (stages or {}).items():
+        box.addItem(_stage_title(stage, title), f"stage:{stage}")
     box.setMinimumContentsLength(27)
     row = QHBoxLayout()
-    label = QLabel("Saved analysis case", dialog)
+    label = QLabel("Linked analysis case" if open_stage else "Saved analysis case", dialog)
     label.setBuddy(box)
     row.addWidget(label)
     row.addWidget(box, 1)
@@ -499,13 +748,20 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
 
         def open_selected():
             key = box.currentData()
-            if runs.get(key) is not None:
+            if key and key.startswith("stage:") and runs.current():
+                open_stage(key.removeprefix("stage:"))
+            elif runs.get(key) is not None:
                 dialog.reject()
                 open_run(key)
 
         view.clicked.connect(open_selected)
-        box.currentIndexChanged.connect(lambda _: view.setEnabled(bool(box.currentData())))
-        view.setEnabled(False)
+        def update_button():
+            key = box.currentData()
+            view.setEnabled(bool(key) and runs.current())
+            view.setText(_stage_action(key))
+
+        box.currentIndexChanged.connect(lambda _: update_button())
+        update_button()
         row.addWidget(view)
         dialog.body.insertLayout(1, row)
     else:
@@ -514,9 +770,9 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None):
 
     def refresh():
         runs.fill(box)
-        box.setEnabled(box.count() > 1)
+        box.setEnabled(box.count() > 1 and runs.current())
         if open_run is not None:
-            view.setEnabled(bool(box.currentData()))
+            update_button()
 
     # Bind to a dialog-owned receiver so closed dialogs do not retain subscriptions.
     from PySide6.QtCore import QObject
@@ -558,6 +814,9 @@ def _ogunc(case, project):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
+        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else {}
+        window._open_gui_stage = lambda stage: _open_gui_stage(
+            window, case, window._gui_runs, stage, edition="openseespy")
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
         save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
                                          window.results_view._shell.log)
@@ -600,6 +859,57 @@ def _ogunc(case, project):
     return app.run([sys.argv[0]])
 
 
+def _tcl_fvd_material_tree(tree, project):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItem
+
+    root = tree.topLevelItem(0)
+    materials = next((root.child(i) for i in range(root.childCount())
+                      if root.child(i).data(0, Qt.UserRole) == ("materials", None)), None)
+    dampers = [e for e in project.elements.values()
+               if e.kind == "damper" and e.device.get("type", "damper_viscous") == "damper_viscous"]
+    if materials is None or not dampers:
+        return
+    labels = project.settings.get("thesis_fvd_labels", {})
+    branch = QTreeWidgetItem(materials, [f"FVD · ViscousDamper ({len(dampers)})"])
+    branch.setToolTip(0, "Maxwell material properties are stored on each damper element.")
+    for e in sorted(dampers, key=lambda e: e.tag):
+        name = labels.get(str(e.tag), "FVD")
+        item = QTreeWidgetItem(branch, [f"{name} · #{e.tag}"])
+        item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
+        details = (f"{name} = {e.device[key]} {unit}".rstrip()
+                   for name, key, unit in (("K", "k_el", "kN/mm"), ("Cd", "cd", "kN/(mm/s)^α"), ("α", "alpha", ""))
+                   if key in e.device)
+        item.setToolTip(0, "\n".join(details))
+    materials.setExpanded(True)
+    branch.setExpanded(True)
+
+
+def _tcl_input_tree(tree, project):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItem
+
+    root = tree.topLevelItem(0)
+    loads = next((root.child(i) for i in range(root.childCount())
+                  if root.child(i).data(0, Qt.UserRole) == ("loads", None)), None)
+    if loads is None:
+        return
+    motion = project.ground_motions
+    entries = project.settings.get("thesis_excitation_patterns", [])
+    if project.cases or motion:
+        series = QTreeWidgetItem(loads, [f"Time Series ({bool(project.cases) + len(motion)})"])
+        if project.cases:
+            QTreeWidgetItem(series, ["Static load ramp · Linear"])
+        for record in motion.values():
+            item = QTreeWidgetItem(series, [f"{record.name} · Path"])
+            item.setToolTip(0, f"{record.npts} samples · Δt {record.dt:g} s · Acc(g)")
+    if entries:
+        patterns = QTreeWidgetItem(loads, [f"Uniform excitation patterns ({len(entries)})"])
+        for entry in entries:
+            if entry["accel_series_id"] - 1 in motion:
+                QTreeWidgetItem(patterns, [entry["name"]])
+
+
 def _sumonrh(case, project):
     from app import icons, runcontrol, theme
     from app.mainwindow import MainWindow
@@ -611,6 +921,12 @@ def _sumonrh(case, project):
         raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
 
     class LinkedWindow(MainWindow):
+        def _refresh_tree(self):
+            super()._refresh_tree()
+            _tcl_fvd_material_tree(self.tree, self.project)
+            if self.project.settings.get("thesis_load_inputs"):
+                _tcl_input_tree(self.tree, self.project)
+
         def _commit(self, label):
             super()._commit(label)
             writer = getattr(self, "_exchange_writer", None)
@@ -635,7 +951,58 @@ def _sumonrh(case, project):
             if writer is not None:
                 writer[0]()
 
+        def define_time_history(self):
+            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+                return super().define_time_history()
+
+        def run_time_history(self):
+            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None), allow_direct=True):
+                return super().run_time_history()
+
+        def _open_linked_spectrum(self):
+            runs = getattr(self, "_gui_runs", None)
+            if runs is None or not runs.current() or not case.can_launch_analyses:
+                return False
+            _open_gui_stage(self, case, runs, "MRSM")
+            return True
+
+        def define_response_spectrum(self):
+            if not self._open_linked_spectrum():
+                return super().define_response_spectrum()
+
+        def show_response_spectrum_results(self):
+            key = _latest_stage_result_key(getattr(self, "_gui_runs", None), _MRSM_FOLDERS)
+            if self.response_spectrum_results is not None or key is None:
+                return super().show_response_spectrum_results()
+            return self._show_results_dialog(selected=key)
+
+        def show_time_history_results(self):
+            key = _tcl_history_result_key(getattr(self, "_gui_runs", None))
+            if self.time_history_results is not None or key is None:
+                return super().show_time_history_results()
+            return self._show_results_dialog(selected=key)
+
+        def _update_linked_results_actions(self):
+            runs = getattr(self, "_gui_runs", None)
+            self.a_time_history_results.setEnabled(
+                self.time_history_results is not None or _tcl_history_result_key(runs) is not None
+            )
+            self.a_spectrum_results.setEnabled(
+                self.response_spectrum_results is not None
+                or _latest_stage_result_key(runs, _MRSM_FOLDERS) is not None
+            )
+
+        def _clear_results(self):
+            super()._clear_results()
+            if hasattr(self, "_gui_runs"):
+                self._update_linked_results_actions()
+
         def _run_analysis(self, kind, config, title, on_finished):
+            if kind == "time_history" and _open_tcl_gui_history(
+                    self, case, getattr(self, "_gui_runs", None), allow_direct=True):
+                return
+            if kind == "response_spectrum" and self._open_linked_spectrum():
+                return
             writer = getattr(self, "_exchange_writer", None)
             if writer is None:
                 return super()._run_analysis(kind, config, title, on_finished)
@@ -677,7 +1044,17 @@ def _sumonrh(case, project):
             super().__init__(native_project, static_scenario, parent)
             runs = getattr(parent, "_gui_runs", None)
             if runs is not None:
-                _tcl_case_picker(self, runs, open_run=parent._show_results_dialog)
+                if runs.current():
+                    check, detail, _enabled = self.rows["time_history"]
+                    check.setChecked(False)
+                    check.setEnabled(False)
+                    detail.setText("Choose a linked time-history workflow above.")
+                    self.rows["time_history"] = (check, detail, False)
+                _tcl_case_picker(
+                    self, runs, open_run=parent._show_results_dialog,
+                    stages=_ANALYSIS_ACTIONS if case.can_launch_analyses and runs.current() else {},
+                    open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage, edition="tcl"),
+                )
 
     runcontrol.RunControlDialog = RunControl
     qt = QApplication([sys.argv[0]])
@@ -686,6 +1063,10 @@ def _sumonrh(case, project):
     theme.apply_theme(qt)
     qt.setWindowIcon(icons.app_icon())
     window = LinkedWindow()
+    # Open the load-heavy review with an uncluttered viewport. The native
+    # Show Loads action and the load-case display controls still show vectors.
+    window.a_loads_visible.setChecked(False)
+    window.viewport.set_show(show_loads=False)
     window.show()
     window.open_path(str(project))
     if window.project.title != json.loads(project.read_bytes())["title"]:
@@ -698,6 +1079,9 @@ def _sumonrh(case, project):
 
     window._gui_runs = _linked_runs(window, case, belongs)
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
+
+    window._gui_runs.changed.connect(window._update_linked_results_actions)
+    window._update_linked_results_actions()
     return qt.exec()
 
 

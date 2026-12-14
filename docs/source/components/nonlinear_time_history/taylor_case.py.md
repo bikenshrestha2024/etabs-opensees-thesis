@@ -10,6 +10,8 @@
 
 ## Command line
 
+The current template uses the ETABS grid for both levels. **Import FVD placement** recognizes the complete legacy bay schedule and translates its labels to the matching geometry while preserving the source cell and member IDs.
+
 Run from the repository root. Omit all flags for offline inspection. The second staging command requires an independently completed review.
 
 ```sh

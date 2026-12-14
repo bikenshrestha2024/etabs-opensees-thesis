@@ -53,6 +53,33 @@ def test_linked_review_only_allows_audit_row_reordering(tmp_path):
         f.link_fvd_review(case, source)
 
 
+def test_fvd_locations_are_selectable_groups_with_no_device_substitution(tmp_path, monkeypatch):
+    from components.ui.opensees_studio_project import write_case_project
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, payload={
+        "nodes": {"1": [0, 0, 0], "2": [3, 0, 4]},
+        "supports": {"1": [1] * 6},
+        "frames": [{"nodes": [1, 2], "category": "BRACE", "object": "B1",
+                    "properties": {"section": "SHS", "A": .02, "Iy": .002, "Iz": .002, "J": .004}}],
+        "shells": [],
+    })
+    location = dict(solver_tag=100001, nodes=[1, 2], level=13, axis="X", bay="4-GH")
+    monkeypatch.setattr(f, "studio_fvd_locations", lambda case: [location])
+    expected = {"FVD locations · Storey 13 X": [100001], "FVD · Storey 13 · 4-GH": [100001]}
+    tcl = write_case_project(case, ".ospj")
+    model = json.loads(tcl.read_bytes())
+    assert model["structure_groups"] == expected
+    assert model["elements"][0]["kind"] == "beam"
+    portable = write_case_project(case, ".osmodel")
+    model = json.loads(portable.read_bytes())
+    assert {group["name"]: group["element_ids"] for group in model["groups"]} == expected
+    assert model["elements"][0]["type"] == "ElasticBeamColumn"
+    trace = json.loads(portable.with_suffix(".materials.json").read_bytes())
+    assert trace["fvd_placement_locations"] == [location]
+    assert trace["fvd_reference_materials"] == []
+    assert not (tmp_path / f.OVERRIDES_FILE).exists()
+
+
 class StudioFvd(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

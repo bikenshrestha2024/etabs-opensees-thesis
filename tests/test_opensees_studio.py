@@ -343,10 +343,11 @@ def test_local_installed_studio_selects_ospj_handoff(monkeypatch, tmp_path):
     assert studio.case_project_suffix() == ".ospj"
 
 
-def test_installed_studio_replaces_only_the_staged_brace_without_source_activation(tmp_path):
+def test_installed_studio_replaces_only_the_staged_brace_without_source_activation(tmp_path, monkeypatch):
     from hashlib import sha256
     from types import SimpleNamespace
     from components.nonlinear_time_history.device_recording import active_device_catalog
+    from components.ui import opensees_studio_fvd
     from components.ui.opensees_studio_project import write_installed_case_project
 
     source = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
@@ -364,8 +365,12 @@ def test_installed_studio_replaces_only_the_staged_brace_without_source_activati
     override = tmp_path / "OpenSees_Element_Overrides_V125.json"
     override.write_text(json.dumps(config), encoding="utf-8")
     original = override.read_bytes()
+    monkeypatch.setattr(opensees_studio_fvd, "studio_fvd_locations", lambda case: [
+        dict(solver_tag=100001, nodes=[1, 2], level=13, axis="X", bay="4-GH"),
+    ])
     path = write_installed_case_project(case)
     project = json.loads(path.read_text(encoding="utf-8"))
+    assert project["settings"]["thesis_fvd_labels"] == {"100001": "FVD · Storey 13 · 4-GH"}
     damper, other = project["elements"]
     assert (damper["tag"], damper["kind"], damper["nodes"]) == (100001, "damper", [1, 2])
     assert damper["device"] == {"type": "damper_viscous", "direction": 1, "gap": 0.0, "nm": 1,
@@ -384,6 +389,7 @@ def test_installed_studio_replaces_only_the_staged_brace_without_source_activati
     assert link["type"] == "TwoNodeLink" and link["nodes"] == damper["nodes"] and link["dirs"] == [1]
     assert not link["do_rayleigh"] and truss["type"] == "Truss"
     material = next(card for card in portable["materials"] if card["id"] == link["material_ids"][0])
+    assert material["name"] == "FVD · Storey 13 · 4-GH · #100001"
     assert (material["type"], material["K_el"], material["Cd"], material["alpha"]) == (
         "ViscousDamper", 297600, 23450, .5)
     assert portable_path.with_suffix(".materials.py").read_bytes() == path.with_suffix(".materials.py").read_bytes()

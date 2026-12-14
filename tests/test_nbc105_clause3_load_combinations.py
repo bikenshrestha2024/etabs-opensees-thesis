@@ -24,3 +24,107 @@ class Clause3Combinations(unittest.TestCase):
         v=vertical_seismic_combination(z=.35,occupancy="other",earthquake_sign=-1)
         self.assertAlmostEqual(v["DL"],1.1+(2./3.)*.35)
         self.assertEqual((v["LL"],v["E"]),(.3,-1.))
+
+
+def test_schedule_binds_raw_patterns_by_purpose_and_keeps_code_branches_distinct(tmp_path):
+    import csv
+    import json
+
+    from components.nbc105.linear_combination_schedule import build_schedule, write_schedule
+
+    loads = {name: {"3": [0, 0, -10, 0, 0, 0]} for name in
+             ("Self Weight", "Floor Finish", "Storage Live", "Live", "Roof Live", "Snow 1")}
+    config = {"nbc105_linear_combinations": {
+        "system": "nonparallel", "additional_load_patterns": {"Snow 1": "snow"},
+        "vertical_applicable": True, "zoning_factor": .35,
+    }}
+    rows = build_schedule({"unfactored_patterns": loads}, config)
+    assert len({row["case"] for row in rows}) == len(rows)
+    gravity = next(row for row in rows if row["case"] == "ULS_GRAVITY")
+    assert gravity["load_pattern_factors"] == {
+        "Self Weight": 1.2, "Floor Finish": 1.2, "Storage Live": 1.5, "Live": 1.5, "Roof Live": 1.5}
+    snow = next(row for row in rows if row["case"] == "ULS_GRAVITY_SNOW")
+    assert snow["load_pattern_factors"]["Snow 1"] == 1.2
+    assert snow["load_pattern_factors"]["Storage Live"] == .5
+    assert snow["status"] == "STATIC_LOADS_BOUND"
+    assert next(row for row in rows if row["case"] == "ULS_GRAVITY_EARTH")["status"] == "CONDITIONAL_SOURCE_LOAD"
+
+    for method in ("ESM", "MRSM"):
+        strength = [row for row in rows if row["method"] == method and row["state"] == "ULS"]
+        signed = [row for row in strength if "_E_" in row["case"]]
+        assert len(signed) == 32
+        assert {(r["Ex_factor"], r["Ey_factor"]) for r in signed} == {
+            (sx * x, sy * y) for x, y in ((1, .3), (.3, 1)) for sx in (-1, 1) for sy in (-1, 1)}
+        assert all(r["load_pattern_factors"]["Storage Live"] == .6 for r in signed)
+        assert all(r["load_pattern_factors"]["Live"] == .3 for r in signed)
+        assert all(r["status"] == "REQUIRES_RESPONSE_BASIS" for r in signed)
+        selected = next(r for r in signed if r["Ex_factor"] == -1 and r["Ey_factor"] == .3
+                        and r["X_eccentricity"] == r["Y_eccentricity"] == "Eplus")
+        assert selected["X_response_case"] == ("ULS_X-_E+" if method == "ESM" else "X_Eplus")
+        assert next(r for r in strength if "STABILITY" in r["case"])["load_pattern_factors"] == {
+            "Self Weight": .9, "Floor Finish": .9}
+        vertical = next(r for r in strength if r["case"].endswith("VERTICAL_POS"))
+        assert vertical["status"] == "REQUIRES_VERTICAL_RESPONSE"
+        assert vertical["load_pattern_factors"]["Self Weight"] == 1.1 + 2 * .35 / 3
+
+    output = write_schedule(tmp_path, rows)
+    with output.open(encoding="utf-8-sig", newline="") as stream:
+        saved = next(csv.DictReader(stream))
+    assert saved["case"] == "ULS_GRAVITY"
+    assert json.loads(saved["load_pattern_factors"]) == gravity["load_pattern_factors"]
+
+
+def test_schedule_leaves_unconfirmed_orientation_and_unknown_loads_for_review():
+    from components.nbc105.linear_combination_schedule import build_schedule
+
+    loads = {"Dead": {"1": [0, 0, -10, 0, 0, 0]}}
+    rows = build_schedule({"unfactored_patterns": loads}, {}, method="MRSM", state="SLS")
+    assert {r["system"] for r in rows} == {"parallel", "nonparallel"}
+    assert {r["response_basis"] for r in rows} == {"Directional CQC peak"}
+    assert all(r["status"] == "REVIEW_LATERAL_SYSTEM" for r in rows)
+    assert all(r["state"] == "SLS" for r in rows)
+
+    loads["Mystery load"] = {"1": [0, 0, -1, 0, 0, 0]}
+    rows = build_schedule({"unfactored_patterns": loads}, {}, method="ESM", state="ULS")
+    assert all(r["status"] == "REVIEW_SOURCE_PATTERNS" for r in rows)
+
+
+def test_schedule_screens_orthogonal_geometry_without_overriding_reviewed_orientation():
+    from components.nbc105.linear_combination_schedule import build_schedule
+
+    model = {"nodes": {"1": [0, 0, 0], "2": [4, 0, 3], "3": [0, 4, 3]},
+             "frames": [{"nodes": [1, 2], "category": "BRACE"}, {"nodes": [1, 3], "category": "BRACE"}],
+             "unfactored_patterns": {"Dead": {"1": [0, 0, -10, 0, 0, 0]}}}
+    rows = build_schedule(model, {}, method="ESM", state="SLS")
+    assert {r["system"] for r in rows} == {"parallel"}
+    assert all(r["system_basis"].startswith("X/Y") for r in rows)
+    rows = build_schedule(model, {"nbc105_linear_combinations": {"system": "nonparallel"}},
+                          method="ESM", state="SLS")
+    assert {r["system"] for r in rows} == {"nonparallel"}
+    model["nodes"]["2"][1] = 1
+    rows = build_schedule(model, {}, method="ESM", state="SLS")
+    assert {r["status"] for r in rows} == {"REVIEW_LATERAL_SYSTEM"}
+
+
+def test_solved_combinations_use_signed_esm_and_separately_combined_mrsm_resultants():
+    import numpy as np
+
+    from components.nbc105.linear_foundation_combinations import _case_reactions
+
+    locations = np.array([[0., 0., 0.], [0., 1., 0.]])
+    gravity = np.zeros((2, 6))
+    signed = gravity.copy()
+    signed[:, 0] = 3., -5.
+    row = {"method": "ESM", "Ex_factor": -1., "Ey_factor": 0.,
+           "X_eccentricity": "Eplus", "Y_eccentricity": ""}
+    reactions, total = _case_reactions(row, gravity, {("X", "Eplus"): (signed, {})}, {}, locations)
+    np.testing.assert_array_equal(reactions[:, 0], [-3., 5.])
+    np.testing.assert_array_equal(total, [2., 0., 0., 0., 0., -5.])
+
+    row["method"] = "MRSM"
+    modal_resultant = np.array([2., 0., 0., 0., 0., 5.])
+    reactions, total = _case_reactions(
+        row, gravity, {}, {("X", "Eplus"): (abs(signed), modal_resultant)}, locations,
+    )
+    np.testing.assert_array_equal(reactions[:, 0], [-3., -5.])
+    np.testing.assert_array_equal(total, -modal_resultant)

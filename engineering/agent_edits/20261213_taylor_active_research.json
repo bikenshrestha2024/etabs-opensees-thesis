@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-13T17:40:20Z",
+  "task": "Run isolated active Taylor FVD research cases and verify the linked results",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "43fa99c2b6e1d0ef58e0fce4fef282940a615429",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "docs/source/components/nonlinear_time_history/taylor_native_research.py.md",
+    "tests/test_taylor_case.py",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md"
+  ],
+  "existing_code": "Reused Taylor sizing and placement binding, source staging, waveform registration, native device recording, gravity equilibrium checks, and saved-run links.",
+  "tests": [
+    "79 focused tests passed, including the reference tag checks and the unmapped-brace regression.",
+    "Both literature audits passed after regenerating the NLTHA module inventory.",
+    "OpenSeesPy 3.8.0 completed 25 transient steps per orientation in two separate native Kobe prefix trials. All 40 links changed force from the frozen gravity state in each trial.",
+    "The separate coupled 48-mode run produced 640 checked demands over 8 matched pairs in both orientations. All 40 links carried force and dissipated energy in each run.",
+    "Both entries appeared in the converter saved-run view. Opened both entries in the native Results viewers of both linked Studio editions."
+  ],
+  "gates": {
+    "source_checked": true,
+    "native_prefix": "SOLVER_COMPLETED",
+    "full_record_48_mode_analysis": "SOLVER_COMPLETED",
+    "full_record_native_3d_analysis": "NOT_RUN",
+    "signed_initial_earthquake_pdelta": "NOT_RUN",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  }
+}

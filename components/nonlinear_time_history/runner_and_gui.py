@@ -1109,7 +1109,7 @@ def _run_analysis(config):
 
 class NonlinearTimeHistoryGUI:
     """Provide the Tk window that configures and launches nonlinear time-history runs. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, peer_pairs=None):
         global tk, ttk, filedialog, messagebox
         import tkinter as tk
         from tkinter import filedialog, messagebox, ttk
@@ -1146,7 +1146,9 @@ class NonlinearTimeHistoryGUI:
         self.motion_mode = tk.StringVar(value=LTH_DEFAULT_MODE)
         self.x_scale = tk.StringVar(value="1.0")
         self.pair_scale = tk.StringVar(value="1.0")
-        self.x_record_paths = list(LTH_DEFAULT_X_RECORDS)
+        self.peer_pairs = LTH_DEFAULT_PEER_PAIRS if peer_pairs is None else peer_pairs
+        self.x_record_paths = (list(LTH_DEFAULT_X_RECORDS) if peer_pairs is None
+                               else [row["x_path"] for row in self.peer_pairs])
         self.y_record_paths = list(LTH_DEFAULT_Y_RECORDS)
         self.execute = tk.BooleanVar(value=RUN_NONLINEAR_TIME_HISTORY)
         self._build()
@@ -1370,7 +1372,7 @@ class NonlinearTimeHistoryGUI:
         self._entry(inputs, "Optional custom pair manifest CSV", self.manifest, lambda: self._browse(self.manifest, "file", "Select custom ground motion pair manifest"))
         self._entry(inputs, "Common X/Y pair scale factor", self.pair_scale)
         from OpenSees_Pair_Selection_V128 import PairSelector
-        self.pair_selector=PairSelector(inputs,self.manifest,LTH_DEFAULT_PEER_PAIRS)
+        self.pair_selector=PairSelector(inputs,self.manifest,self.peer_pairs)
         ttk.Label(inputs, text=f"Default: {len(LTH_DEFAULT_PEER_PAIRS)} preloaded X/Y pairs: 6 near-field + 2 far-field, matched in SeismoMatch for Soil C over 0.05–6 s. Both components use the same factor (1.0 preserves your verified records); XY and YX orientations run. A custom manifest replaces this default set.", wraplength=1040, foreground="#45556b").pack(anchor="w", pady=(2, 5))
         xrow = ttk.Frame(inputs); xrow.pack(fill="x", pady=3)
         ttk.Label(xrow, text="X-only screening records", width=30).pack(side="left")
@@ -1496,7 +1498,7 @@ class NonlinearTimeHistoryGUI:
                 "x_scale_factor": float(self.x_scale.get()),
                 "pair_scale_factor": float(self.pair_scale.get()),
                 "use_preloaded_peer_pairs": not x_only and not self.manifest.get().strip(),
-                "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
+                "peer_pairs": self.peer_pairs,
                 "motion_manifest": self.manifest.get().strip(),
                 **self._model_options(),
                 "story_nodes_csv": self.stories.get().strip(),
@@ -1714,7 +1716,7 @@ class NonlinearTimeHistoryGUI:
                 "modes_to_check": int(self.nmodes.get()), "torsion_sensitive": bool(self.torsion.get()),
                 "motion_mode": "X_ONLY_SCREENING" if x_only else "PAIRED_3D", "peer_x_paths": self.x_record_paths,
                 "x_scale_factor": float(self.x_scale.get()), "pair_scale_factor": float(self.pair_scale.get()),
-                "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": LTH_DEFAULT_PEER_PAIRS,
+                "use_preloaded_peer_pairs": use_preloaded_pairs, "peer_pairs": self.peer_pairs,
                 "execute_nonlinear_time_history": True, "record_matching_metadata": LTH_MATCHING_METADATA}
             if not x_only:values.update(self.pair_selector.config())
             values["require_storey13_fvd"] = bool(self.require_storey13_fvd.get())

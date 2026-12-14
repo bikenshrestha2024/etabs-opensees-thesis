@@ -5,8 +5,11 @@
 import argparse
 import hashlib
 import json
+import math
 import tempfile
 from pathlib import Path
+
+from components.nbc105.constants import GRAVITY_M_S2
 
 
 def export_model_data_workbook(model_json, destination):
@@ -31,8 +34,10 @@ def export_model_data_workbook(model_json, destination):
         sheet.freeze_panes = "B2"
         for i, heading in enumerate(headings, 1):
             width = max(len(heading) + 3, 15)
-            if heading in ("Source", "JSON path", "Value", "Item", "Original height (m)"):
+            if heading in ("Source", "JSON path", "Value", "Original height (m)"):
                 width = 35
+            if heading == "Item":
+                width = 55
             sheet.column_dimensions[get_column_letter(i)].width = min(width, 55)
         header = [WriteOnlyCell(sheet, heading) for heading in headings]
         for cell in header:
@@ -61,18 +66,24 @@ def export_model_data_workbook(model_json, destination):
         if fields:
             table(title, fields, ([json_value(row.get(key)) for key in fields] for row in rows))
 
+    masses = model.get("nodal_mass", {})
     table("Model index", ("Item", "Value"), (
         ("Source", model_json.name),
         ("SHA256", hashlib.sha256(raw).hexdigest()),
         ("Config SHA256", model.get("config_sha256")),
         ("Model units", "kN, m, s"),
-        ("Gravity applied in model (kN)", model.get("total_downward_load_kN")),
+        ("Serialized gravity resultant (kN)", model.get("total_downward_load_kN")),
+        ("Serialized seismic weight incl. restrained nodes (kN)",
+         math.fsum(masses.values()) * GRAVITY_M_S2 if masses else None),
+        ("Gravity and mass basis", "Stored model inputs. Use the run's load-purpose ledger for its applied gravity and effective seismic weight."),
         ("Base elevation (m)", model["base_z_m"]),
         ("Nodes", len(model["nodes"])),
         ("Frame segments", len(model["frames"])),
         ("Shell cells", len(model["shells"])),
         ("Diaphragms", len(model.get("diaphragms", []))),
         ("Serialized restraint entries", len(model.get("supports", {}))),
+        ("Serialized restraint policy", model.get("wall_base_restraint_policy")),
+        ("Restraint basis", "Use the run's support selection to identify physical foundations and solver fixities."),
         ("Load provenance rows", len(model.get("load_provenance", []))),
         ("Geometry presentation", "Storey heights are rounded to 9 decimals for review. The JSON is the solver source."),
     ))
@@ -96,7 +107,6 @@ def export_model_data_workbook(model_json, destination):
     table("Source diaphragm points", ("Storey", "ETABS diaphragm ID", "OpenSees ID", "ETABS point"),
           ((g["storey_number"], g.get("etabs_diaphragm_id"), g.get("opensees_diaphragm_id"), point)
            for g in groups for point in g.get("etabs_point_names", ())))
-    masses = model.get("nodal_mass", {})
     table("Nodes", ("Node", "X (m)", "Y (m)", "Z (m)", "Nodal mass (kN s²/m)"),
           ((int(tag), *xyz, masses.get(tag)) for tag, xyz in model["nodes"].items()))
     table("Restraints", ("Node", "Ux", "Uy", "Uz", "Rx", "Ry", "Rz"),
@@ -108,7 +118,13 @@ def export_model_data_workbook(model_json, destination):
              **{f"property_{k}": v for k, v in row.get("properties", {}).items()}}
             for i, row in enumerate(model[key])
         ])
-    table("Load totals", ("Pattern", "Downward load (kN)"), model.get("gravity_by_pattern_kN", {}).items())
+    applied = model.get("gravity_by_pattern_kN", {})
+    unfactored = model.get("unfactored_patterns", {})
+    table("Load totals", ("Pattern", "Serialized gravity downward (kN)", "Unfactored downward (kN)"), (
+        (pattern, applied.get(pattern),
+         math.fsum(-vector[2] for vector in unfactored[pattern].values()) if pattern in unfactored else None)
+        for pattern in dict.fromkeys((*applied, *unfactored))
+    ))
     for title, key in (("Applied gravity", "gravity"), ("Unfactored loads", "unfactored_patterns")):
         table(title, ("Pattern", "Node", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN m)", "My (kN m)", "Mz (kN m)"),
               ((pattern, int(tag), *vector) for pattern, nodes in model.get(key, {}).items()

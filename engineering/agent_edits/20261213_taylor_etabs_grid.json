@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-13T17:03:35Z",
+  "task": "Align Taylor damper placement with the verified ETABS grid",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "4a2114fc3af77ccf107f741efe7d6d902758489c",
+  "edited_paths": [
+    "components/nonlinear_time_history/taylor_case.py",
+    "components/sections/fvd_placement.py",
+    "components/sections/taylor_workbook.py",
+    "docs/source/components/nonlinear_time_history/taylor_case.py.md",
+    "docs/source/components/sections/fvd_placement.py.md",
+    "docs/source/components/sections/taylor_workbook.py.md",
+    "excel/INDEX.md",
+    "excel/WORKBOOK_CATALOG.json",
+    "excel/verification/damper_design/README.md",
+    "excel/verification/damper_design/Taylor_FVD_Design.xlsx",
+    "tests/test_taylor_case.py",
+    "tests/test_taylor_workbook.py"
+  ],
+  "existing_code": "The workbook fingerprints and placement chord resolver already protect approved formulas and source tags. The current template follows the ETABS grid while the importer translates the complete legacy bay set. Draft PR #696 has an earlier placement binder in the same source file.",
+  "tests": [
+    "Bay-plan regression reproduced the extra grid before the change.",
+    "55 focused workbook, import, native component and Excel publication checks passed. Four reference tag checks passed.",
+    "Private source check reconciled 40 corrected bay labels to ETABS grid coordinates, two slopes, and the existing export and solver tags.",
+    "The original placement workbook imported into the corrected template. A fresh inactive candidate matched the archived model, source nodes and Maxwell parameters."
+  ],
+  "gates": {
+    "source_checked": true,
+    "building_analysis_rerun": "NOT_RUN",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "next_action": "Use the corrected grid on future exports. Complete supplier and connection review before activation."
+}

@@ -12,6 +12,23 @@ from components.shared.file_hashing import sha256_file
 from components.shared.response_recorders import frame_solver_tag_catalog
 
 
+# Coordinates are in metres in the source G1 grid's global coordinate system.
+_GRID_X = dict(zip("ABCDFGH", range(-6, 31, 6)))
+_GRID_Y = dict(zip("2345", range(0, 19, 6)))
+LEGACY_TAYLOR_BAYS = {
+    "4-AB": "4-GH", "3-AB": "3-GH", "4-GH": "3-AB", "3-GH": "4-AB",
+    "C-45": "F-23", "D-45": "D-23", "E-45": "C-23",
+    "C-23": "F-45", "D-23": "D-45", "E-23": "C-45",
+}
+
+
+def _grid_ends(bay):
+    first, last = bay.split("-")
+    if first in _GRID_Y:
+        return {(_GRID_X[letter], _GRID_Y[first]) for letter in last}
+    return {(_GRID_X[first], _GRID_Y[number]) for number in last}
+
+
 def chord_key(points):
     """Lower-to-upper plan chord. Preserve the diagonal's slope when lifting to the cap.
 
@@ -105,6 +122,10 @@ def bind_pairs(rows, folder):
         result.append(dict(**row, storey13=member, cap25=caps[key][0]))
     if len(keys) != 10 or any(len(pair) != 2 or pair[0] != pair[1][::-1] for pair in keys.values()):
         raise ValueError("Both slopes of each crossed bay must match")
+    if keys.keys() == set(LEGACY_TAYLOR_BAYS.values()):
+        for bay, pair in keys.items():
+            if set(pair[0]) != _grid_ends(bay):
+                raise ValueError(f"Source chord does not match ETABS grid bay {bay}")
     if len({r[level]["solver_tag"] for r in result for level in ("storey13", "cap25")}) != 40:
         raise ValueError("Expected 40 different solver positions")
     if any(sha256_file(folder / k) != v for k, v in hashes.items()):

@@ -7,6 +7,29 @@ The adapter adds saved GUI runs to ogunc's Analysis Cases and Results case
 selectors, and to sumonrh's Run Analysis and Analysis Results dialogs. The
 tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
 
+Open a **GUI controls** row to launch the original analysis form on the linked
+assembly. A previously saved run opens its output through the same case picker.
+The Tcl model tree shows the linked time series and excitation patterns under
+Loads and its native Ground Motion Catalog opens the shared samples.
+
+On a linked Tcl project, **Dynamic → TH Case** opens the linear or nonlinear
+thesis analysis form for the selected converted model. **Time History** also
+offers [a direct Taylor FVD research solve](opensees_studio_direct_history.py.md).
+In ogunc, open **Analyze → Cases…** from the menus or press **Ctrl+Shift+A**.
+**TH Results** opens the latest saved linked history in the built-in Results
+viewer. A standalone Tcl project uses its native time-history controls.
+The linked review project leaves the thesis seismic mass, gravity initialization
+and analysis configuration with the original solver workflow. The model keeps
+its retained diaphragm nodes. [Uniform excitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html) ·
+[Rigid diaphragms](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/rigidDiaphragm.html)
+
+**NBC 105:2025 load combinations** is available in ogunc **Analyze → Cases…**
+and the Tcl edition's **Run Analysis** linked case selector. The table
+shows the signed ESM and directional MRSM load combinations and the
+source bindings. On a runnable linked Tcl project, **Dynamic → RS Case**
+and **Response Spectrum** use the thesis MRSM form. **RS Results** opens
+the latest linked MRSM run when one exists.
+
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.
@@ -20,3 +43,9 @@ fields and units. Use Studio's own solver cases for native result overlays.
 Native model edits and successful solver outputs publish to the local
 [exchange](opensees_studio_exchange.py.md). Each native result retains its
 edition, solver input revision, and case settings.
+
+In the Tcl-capable edition, **Materials → FVD · ViscousDamper** displays the
+element's Maxwell definitions. Each entry uses the linked bay label when
+available and reports the saved device parameters in kN and mm. Its material
+properties are displayed for inspection. Use the device controls to edit a
+damper.

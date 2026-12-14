@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-14T02:03:07Z",
+  "task": "Run the linked Taylor research time history directly from either OpenSees Studio edition",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "3538402b97dc9e5602fee7ba0eb639042b1b15ed",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/ui/opensees_studio_direct_history.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/ui/opensees_studio_direct_history.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "existing_code": "Reused the native 3D Taylor research solver, linked motion register and GUI case publication contract. Preserved the physical support and wall mesh split, source-directed seismic preload and separate gravity benchmark.",
+  "tests": [
+    "Invoked the actual Tcl Studio Dynamic → Time History and OpenSeesPy Studio Analysis Cases controls on the same Export 5 model and completed 0.05-second Kobe XY and YX runs. Five steps converged in each run and all 40 devices recorded force changes.",
+    "Opened the Tcl-produced Kobe run in Tcl Studio Analysis Results and the OpenSeesPy Studio Results dock using the identical run ID.",
+    "73 focused tests passed and one was skipped."
+  ],
+  "gates": {
+    "source_checked": true,
+    "native_solver_run": "COMPLETED_NATIVE_RESEARCH_PREFIX",
+    "full_record_assessment": "NOT_VERIFIED",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

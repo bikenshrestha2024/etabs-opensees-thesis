@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-14T11:10:11Z",
+  "task": "Integrate the shared NBC 105:2025 ESM and MRSM load-combination schedule into both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "1e7d8c37353ed952ce31d8e10de25f379c26966a",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/nbc105/linear_combination_schedule.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/ui/opensees_studio_inputs.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/source/components/nbc105/linear_combination_schedule.py.md",
+    "docs/source/components/ui/opensees_studio_inputs.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_clause3_load_combinations.py",
+    "tests/test_opensees_studio_case.py"
+  ],
+  "existing_code": "Reused the canonical Clause 3 coefficient functions, source pattern classifier, elastic ESM/MRSM entry points and linked results adapters. The Export 5 geometry screen resolved the X/Y parallel-system branch. No change to supports, mesh, stiffness, seismic mass or the full gravity benchmark.",
+  "tests": [
+    "Generated both Export 5 native formats with identical shared schedule data. Opened the combinations from each edition's native Analysis manager and verified the Tcl Response Spectrum ribbon opens the thesis MRSM form.",
+    "Focused NBC factors, source-bound Studio transfer, ESM/MRSM exports and compatibility regressions."
+  ],
+  "gates": {
+    "source_checked": true,
+    "numerical_combination_results": "REQUIRES_COMPATIBLE_RESPONSE_BASES",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}
