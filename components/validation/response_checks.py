@@ -1,7 +1,9 @@
 """Common drift, deformation and NBC 5.4 review outputs. Units m, kN."""
 from pathlib import Path
 import json,csv,math
-from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105.clause_05_dynamic_characteristics import (
+    VERTICAL_GEOMETRIC_THRESHOLD, drift_limit_ratio, vertical_geometric_irregularity,
+)
 from OpenSees_Timing_V130 import timed_outputs
 
 
@@ -169,8 +171,11 @@ def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),
             add('5.4.1.5','Mass irregularity',level,ratio,1.5,mi['status'],'NBC 5.4.1.5 consecutive-storey screen (clause_05.mass_irregularity), lighter-storey basis; heavier-storey reading flags: '+str(mi['irregular_vs_heavier'])+'. Light roof/penthouse/mezzanine exempt only if declared via mass_exempt_storeys.')
         else:add('5.4.1.5','Mass irregularity',level,None,1.5,'NOT EVALUATED','Zero storey mass; cannot compare.')
         for axis in (0,1):
-            a,b=widths[i][axis],widths[i+1][axis];ratio=max(a,b)/min(a,b) if a and b else None
-            add('5.4.1.3','LFRS extent '+('X','Y')[axis],level,ratio,1.3,'IRREGULAR' if ratio and ratio>1.3 else 'PASS' if ratio else 'NOT EVALUATED','Geometry extent screen; continuity/member roles require review.')
+            lower, upper = widths[i][axis], widths[i + 1][axis]
+            geometry = vertical_geometric_irregularity(lower, upper) if lower and upper else None
+            status = ('IRREGULAR' if geometry['irregular'] else 'PASS') if geometry else 'NOT EVALUATED'
+            add('5.4.1.3', 'LFRS extent ' + ('X', 'Y')[axis], level, geometry['ratio'] if geometry else None,
+                VERTICAL_GEOMETRIC_THRESHOLD, status, 'Geometry extent screen; continuity/member roles require review.')
     if story_rows:
         for i,r in enumerate(story_rows[:-1]):
             k=r.get('story_stiffness_kN_per_m');ku=story_rows[i+1].get('story_stiffness_kN_per_m')

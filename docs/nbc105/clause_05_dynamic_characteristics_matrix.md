@@ -8,6 +8,8 @@ Status values: `IMPLEMENTED_AND_TESTED` (code and unit test exist, clause text c
 
 Tests: `T5` = `tests/test_nbc105_clause5.py`, `TC` = `tests/test_nbc105_clause5_callsites.py`, `TK` = `tests/test_nbc105_constants.py`.
 
+The [shared Section 5 desktop review](../source/components/ui/nbc105_section5.py.md) makes §§5.1–5.6 available from the converter and both Studio editions. The existing static response screen and the desktop review share the §5.4.1.3 adjacent-storey extent comparison. The routing tests cover both editions, printed-page anchors, the two required period bases, and the strict geometric threshold.
+
 | # | Clause | Printed page | Requirement | Code location | Test | Status |
 |---|---|---|---|---|---|---|
 | 1 | §5.1 | 28 | Adopted period is the lesser of Rayleigh and the amplified empirical period; missing Rayleigh gives no adopted period | `adopted_period_s` (reference implementation; call sites apply min() inline) | `T5::test_adopted_is_lesser_of_rayleigh_and_amplified`, `T5::test_adopted_none_without_rayleigh`, `TC::test_estimate_matches_clause5_module` | IMPLEMENTED_AND_TESTED (reference) |

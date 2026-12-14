@@ -129,5 +129,42 @@ class NBCClauseGUIRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             spectral_point_review(period_s=6.001, soil="C", zoning_z=0.35, importance_class=2)
 
+    def test_both_studios_open_dynamic_characteristics(self):
+        from components.ui import nbc105_section5, opensees_studio_native as native
+
+        action = nbc105_section5.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section5.TITLE)
+        for edition in ("openseespy", "tcl"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section5.__name__])
+
+    def test_dynamic_characteristics_anchors(self):
+        from components.ui.nbc105_reference import source_url
+
+        for page in range(28, 38):
+            self.assertTrue(source_url(page).endswith(f"#page={page + 23}"))
+
+    def test_dynamic_period_review_requires_rayleigh_and_keeps_lesser_value(self):
+        from components.ui.nbc105_section5 import period_review
+
+        options = {"height_m": 16, "system": "concrete moment-resisting frame"}
+        incomplete = period_review(**options)
+        self.assertIsNone(incomplete["adopted_s"])
+        self.assertAlmostEqual(incomplete["empirical_s"], 0.6)
+        self.assertAlmostEqual(incomplete["amplified_s"], 0.75)
+        self.assertAlmostEqual(period_review(**options, rayleigh_s=0.5)["adopted_s"], 0.5)
+        self.assertAlmostEqual(period_review(**options, rayleigh_rows=[(100, 0.1, 50)])["rayleigh_s"],
+                               0.8971402930932747)
+        with self.assertRaises(ValueError):
+            period_review(**options, rayleigh_s=0.5, rayleigh_rows=[(100, 0.1, 50)])
+
+    def test_vertical_geometry_compares_the_larger_extent_to_the_smaller(self):
+        from components.nbc105.clause_05_dynamic_characteristics import vertical_geometric_irregularity
+
+        self.assertFalse(vertical_geometric_irregularity(13, 10)["irregular"])
+        self.assertTrue(vertical_geometric_irregularity(10, 13.01)["irregular"])
+
 if __name__=="__main__":
     unittest.main()

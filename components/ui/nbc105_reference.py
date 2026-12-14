@@ -7,7 +7,8 @@ from tkinter import StringVar, ttk
 from components.nbc105.constants import NBC105_2025_SOURCE, PRINTED_PAGE_OFFSET
 
 
-_PDF_PAGES = {25: (46, 48), 26: (47, 49), 27: (50,), 106: (129,)}
+_PDF_PAGES = {25: (46, 48), 26: (47, 49), 106: (129,)}
+_POST_DUPLICATE_PAGE_OFFSET = PRINTED_PAGE_OFFSET + 2
 
 
 def source_url(page: int, *, occurrence: int = 1) -> str:
@@ -15,9 +16,10 @@ def source_url(page: int, *, occurrence: int = 1) -> str:
 
     [REF docs/source/components/ui/nbc105_reference.py.md]
     """
-    if type(page) is not int or (not 1 <= page <= 27 and page not in _PDF_PAGES):
+    if type(page) is not int or (not 1 <= page <= 37 and page not in _PDF_PAGES):
         raise ValueError("Reference page has no reviewed PDF anchor.")
-    pages = _PDF_PAGES.get(page, (page + PRINTED_PAGE_OFFSET,))
+    offset = PRINTED_PAGE_OFFSET if page < 27 else _POST_DUPLICATE_PAGE_OFFSET
+    pages = _PDF_PAGES.get(page, (page + offset,))
     if type(occurrence) is not int or not 1 <= occurrence <= len(pages):
         raise ValueError(f"Invalid occurrence for printed page {page}.")
     return f"{NBC105_2025_SOURCE}#page={pages[occurrence - 1]}"
