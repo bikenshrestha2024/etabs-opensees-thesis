@@ -65,6 +65,46 @@ def test_stage_tool_routing_and_view_only_case(monkeypatch, tmp_path):
     assert esm.call_count == 1
 
 
+def test_direct_tcl_time_history_uses_the_selected_export_runner(monkeypatch):
+    from components.ui import opensees_studio_native as native
+
+    read = Mock(return_value=("Nonlinear time history", True))
+    notice = Mock()
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(
+        QInputDialog=SimpleNamespace(getItem=read), QMessageBox=SimpleNamespace(information=notice)))
+    start = Mock()
+    monkeypatch.setattr(native, "_open_gui_stage", start)
+    window = Mock()
+    case = SimpleNamespace(can_launch_analyses=True)
+    runs = SimpleNamespace(current=Mock(return_value=True))
+
+    assert native._open_tcl_gui_history(window, case, runs)
+    start.assert_called_once_with(window, case, runs, "NLTHA")
+    read.return_value = ("Linear time history", False)
+    assert native._open_tcl_gui_history(window, case, runs)
+    assert start.call_count == 1
+    runs.current.return_value = False
+    assert not native._open_tcl_gui_history(window, case, runs)
+    runs.current.return_value = True
+    case.can_launch_analyses = False
+    assert native._open_tcl_gui_history(window, case, runs)
+    notice.assert_called_once()
+    assert start.call_count == 1
+
+
+def test_direct_tcl_history_results_selects_history_of_linked_model_only():
+    from components.ui import opensees_studio_native as native
+
+    runs = SimpleNamespace(current=Mock(return_value=True), rows={
+        "gui:modal": {"stage": "04_MODAL"},
+        "gui:older": {"stage": "06_LINEAR_TIME_HISTORY"},
+        "gui:latest": {"stage": "07_NONLINEAR_TIME_HISTORY"},
+    })
+    assert native._tcl_history_result_key(runs) == "gui:older"
+    runs.current.return_value = False
+    assert native._tcl_history_result_key(runs) is None
+
+
 def test_explicit_esm_export_cannot_fall_back_if_removed(tmp_path):
     from components.equivalent_static.calculation_and_gui import ESMGui
 

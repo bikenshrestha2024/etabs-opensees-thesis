@@ -25,6 +25,8 @@ from components.inputs.output_layout import canonical_stage_folder
 _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
+_HISTORY_STAGES = ("LTHA", "NLTHA")
+_HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 
 
 def _open_gui_stage(window, case, runs, stage):
@@ -45,6 +47,33 @@ def _open_gui_stage(window, case, runs, stage):
         )
     except (OSError, ValueError) as error:
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
+
+
+def _open_tcl_gui_history(window, case, runs):
+    if runs is None or not runs.current():
+        return False
+
+    from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+    if not case.can_launch_analyses:
+        QMessageBox.information(window, "Time History",
+                                "Open a complete converted export to configure a linked time-history analysis.")
+        return True
+
+    choices = {STAGES[stage]: stage for stage in _HISTORY_STAGES}
+    selected, accepted = QInputDialog.getItem(
+        window, "Time History", "Choose the analysis for this converted model.",
+        list(choices), 0, False,
+    )
+    if accepted:
+        _open_gui_stage(window, case, runs, choices[selected])
+    return True
+
+
+def _tcl_history_result_key(runs):
+    if runs is None or not runs.current():
+        return None
+    return next((key for key, row in runs.rows.items() if row["stage"] in _HISTORY_FOLDERS), None)
 
 
 def _add_source_paths(source, edition):
@@ -737,7 +766,34 @@ def _sumonrh(case, project):
             if writer is not None:
                 writer[0]()
 
+        def define_time_history(self):
+            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+                return super().define_time_history()
+
+        def run_time_history(self):
+            if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+                return super().run_time_history()
+
+        def show_time_history_results(self):
+            key = _tcl_history_result_key(getattr(self, "_gui_runs", None))
+            if self.time_history_results is not None or key is None:
+                return super().show_time_history_results()
+            return self._show_results_dialog(selected=key)
+
+        def _update_history_results_action(self):
+            runs = getattr(self, "_gui_runs", None)
+            self.a_time_history_results.setEnabled(
+                self.time_history_results is not None or _tcl_history_result_key(runs) is not None
+            )
+
+        def _clear_results(self):
+            super()._clear_results()
+            if hasattr(self, "_gui_runs"):
+                self._update_history_results_action()
+
         def _run_analysis(self, kind, config, title, on_finished):
+            if kind == "time_history" and _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
+                return
             writer = getattr(self, "_exchange_writer", None)
             if writer is None:
                 return super()._run_analysis(kind, config, title, on_finished)
@@ -779,6 +835,12 @@ def _sumonrh(case, project):
             super().__init__(native_project, static_scenario, parent)
             runs = getattr(parent, "_gui_runs", None)
             if runs is not None:
+                if runs.current():
+                    check, detail, _enabled = self.rows["time_history"]
+                    check.setChecked(False)
+                    check.setEnabled(False)
+                    detail.setText("Choose a linked time-history workflow above.")
+                    self.rows["time_history"] = (check, detail, False)
                 _tcl_case_picker(
                     self, runs, open_run=parent._show_results_dialog,
                     stages=STAGES if case.can_launch_analyses and runs.current() else {},
@@ -808,6 +870,9 @@ def _sumonrh(case, project):
 
     window._gui_runs = _linked_runs(window, case, belongs)
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
+
+    window._gui_runs.changed.connect(window._update_history_results_action)
+    window._update_history_results_action()
     return qt.exec()
 
 

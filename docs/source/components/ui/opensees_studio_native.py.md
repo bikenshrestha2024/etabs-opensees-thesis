@@ -12,6 +12,15 @@ assembly. A previously saved run opens its output through the same case picker.
 The Tcl model tree shows the linked time series and excitation patterns under
 Loads and its native Ground Motion Catalog opens the shared samples.
 
+On a linked Tcl project, **Dynamic → TH Case** and **Time History** open the
+linear or nonlinear thesis analysis form for the selected converted model.
+**TH Results** opens the latest saved linked history in the built-in Results
+viewer. A standalone Tcl project uses its native time-history controls.
+The linked review project leaves the thesis seismic mass, gravity initialization
+and analysis configuration with the original solver workflow. The model keeps
+its retained diaphragm nodes. [Uniform excitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html) ·
+[Rigid diaphragms](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/rigidDiaphragm.html)
+
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.
