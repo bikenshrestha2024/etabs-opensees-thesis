@@ -4233,9 +4233,10 @@ def main():
     menu.add_command(label='Nonlinear performance objectives / acceptance',command=lambda:app._launch_selected_tool('components.validation.nonlinear_performance'))
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
     existing.add_cascade(label='Performance assessment',menu=menu)
-    from components.ui import nbc105_part1
+    from components.ui import nbc105_part1, nbc105_part2
     nbc_menu = tk.Menu(root, tearoff=False)
-    nbc_menu.add_command(label=nbc105_part1.TITLE, command=lambda: nbc105_part1.launch(root))
+    for reference in (nbc105_part1, nbc105_part2):
+        nbc_menu.add_command(label=reference.TITLE, command=lambda reference=reference: reference.launch(root))
     existing.add_cascade(label="NBC 105:2025", menu=nbc_menu)
     studio_menu = tk.Menu(root, tearoff=False)
     studio_menu.add_command(label="Open converted model in Studio",

@@ -153,7 +153,7 @@ All **90 active Python modules** have individual source guides (with source blob
 
 NBC 105:2025 clause 1 rule-by-rule status: [clause 1 compliance matrix](../nbc105/clause_01_scope_definitions_matrix.md).
 
-Shared desktop reference: [NBC 105:2025 Part 1](components/ui/nbc105_part1.py.md).
+Shared desktop references for [NBC 105:2025 Scope and Definitions](components/ui/nbc105_part1.py.md) and [§2 General Principles](components/ui/nbc105_part2.py.md).
 
 NBC 105:2025 clause 5 rule-by-rule status: [clause 5 compliance matrix](../nbc105/clause_05_dynamic_characteristics_matrix.md).
 

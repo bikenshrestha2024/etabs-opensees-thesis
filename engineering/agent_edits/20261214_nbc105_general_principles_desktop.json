@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-14T16:32:24Z",
+  "task": "Integrate NBC 105:2025 Section 2 General Principles in the converter and both linked OpenSees Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-general-principles",
+  "base_sha": "42cb6b6898026b2002c7c788775db410884c3d63",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_02_general_principles.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_part1.py",
+    "components/ui/nbc105_part2.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "tests/test_nbc105_followup_rigid_diaphragm.py",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Extends the canonical Section 2 clause module and shares reference search and source links with Part 1. It preserves the existing declaration interface and both native launch adapters. The reference never changes a research model, case or result.",
+  "tests": [
+    "Focused clause, normative-evidence and Studio route tests passed, including exact 10 percent diaphragm and 20 percent foundation ratio boundaries.",
+    "Verified the converter NBC menu and both linked Windows Studio analysis selectors. With synthetic inputs, observed one of two displacement pairs exceeding the limit, a working ULS/SLS checklist and 150 kN connection and 59.95 kN tie demands."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

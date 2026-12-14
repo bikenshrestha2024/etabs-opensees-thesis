@@ -45,5 +45,38 @@ class NBCClauseGUIRouting(unittest.TestCase):
                 native._open_gui_stage(Mock(), None, None, nbc105_part1.ACTION, edition=edition)
             self.assertEqual(run.call_args.args[0][1:], ['-m', nbc105_part1.__name__])
 
+    def test_both_studios_open_same_model_independent_general_principles_module(self):
+        from components.ui import nbc105_part2, opensees_studio_native as native
+
+        action = nbc105_part2.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_part2.TITLE)
+        self.assertEqual(native._REFERENCE_ACTIONS[action], nbc105_part2.TITLE)
+        self.assertEqual(native._stage_action(f"stage:{action}"), "Open NBC reference")
+        for edition in ("openseespy", "tcl"):
+            notice = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": notice}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_part2.__name__])
+
+    def test_general_principles_uses_matched_point_labels_and_reports_exceedances(self):
+        from components.ui.nbc105_part2 import compare_diaphragm_points
+
+        rows = compare_diaphragm_points("S13-1,0.055,-0.05\nS25-2\t0.002\t0\n")
+        self.assertEqual([(row["point"], row["exceeds"]) for row in rows], [
+            ("S13-1", False), ("S25-2", True),
+        ])
+        for invalid in ("", "A,0.02", "A,inf,0", "A,0,0\nA,0,1"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                compare_diaphragm_points(invalid)
+
+    def test_general_principles_clauses_and_official_pdf_links(self):
+        from components.nbc105.clause_02_general_principles import GENERAL_PRINCIPLES
+        from components.ui.nbc105_reference import source_url
+
+        self.assertEqual({entry.clause[:3] for entry in GENERAL_PRINCIPLES}, {"2.1", "2.2", "2.3", "2.4", "2.5"})
+        self.assertEqual({entry.page for entry in GENERAL_PRINCIPLES}, set(range(10, 17)))
+        self.assertTrue(source_url(10).endswith("#page=31"))
+        self.assertTrue(source_url(16).endswith("#page=37"))
+
 if __name__=="__main__":
     unittest.main()
