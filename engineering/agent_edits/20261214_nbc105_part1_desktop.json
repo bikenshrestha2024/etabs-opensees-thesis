@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-14T16:12:05Z",
+  "task": "Integrate NBC 105:2025 Part 1 scope, definitions, notations and units into the converter and both linked OpenSees Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "feat/nbc105-part1-desktop",
+  "base_sha": "1e083a1b33686b2cfc463f38c080fc8249b14e34",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_01_scope_definitions.py",
+    "components/nbc105/constants.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_part1.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Extended the existing Part 1 clause module and preserved its rule dispatcher. The three desktop applications launch the same model-independent reference. No solver or analysis model was altered.",
+  "tests": [
+    "79 focused NBC Part 1 and Studio case/navigation tests passed, one skipped. Four source reference checks passed.",
+    "Verified the new converter menu, a structural-control scope review, and both native Windows Studio analysis selectors opening the same Part 1 notebook."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

@@ -1,0 +1,7 @@
+# NBC 105:2025 Part 1 desktop reference
+
+The converter's **NBC 105:2025** menu, its NBC settings dialog, and the **37 · OpenSees Studio** workbench open this shared Part 1 review. In OpenSeesPy Studio use **Analyze → Cases…**. In Tcl-capable Studio use **Run Analysis → Linked analysis case**. Select **NBC 105:2025 Part 1 · Scope and Definitions** and open the reference. The native launchers open the same Tk notebook in a child process so Qt and Tk retain separate event loops.
+
+Enter the location and material, then select base isolation or structural control where it applies. The view calls the canonical `scope_check` rule on the stated inputs. Its searchable glossary and notation tabs use the same Part 1 data in both editions. Selecting a row exposes its printed page and opens that page in the code PDF. The units tab shows the §1.5 basis and the printed value for gravitational acceleration. Opening Part 1 does not require or edit a model.
+
+Source reading verification used NBC 105:2025, Second Revision, printed pages 1–9, PDF pages 22–30. The supplied PDF SHA-256 was `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e`. The software ships the reference view and link, with no PDF bundled. Scope review is separate from analysis method eligibility, design checks and engineering acceptance. [Government publication](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=22) · [Canonical Part 1 module](../nbc105/clause_01_scope_definitions.py.md)

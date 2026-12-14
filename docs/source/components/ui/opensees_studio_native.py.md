@@ -30,6 +30,8 @@ source bindings. On a runnable linked Tcl project, **Dynamic → RS Case**
 and **Response Spectrum** use the thesis MRSM form. **RS Results** opens
 the latest linked MRSM run when one exists.
 
+**NBC 105:2025 Part 1 · Scope and Definitions** opens the same searchable scope, glossary, notation and units view as the converter. Select it from **Analyze → Cases…** in OpenSeesPy Studio or **Run Analysis → Linked analysis case** in the Tcl-capable edition. [Part 1 desktop reference](nbc105_part1.py.md)
+
 **Diaphragm and slab load transfer** in those same case selectors opens the thesis GUI's review against the linked assembly hash. It shows slab-to-frame/wall connections, in-plane diaphragm membership, and the signed vertical slab load ledger by floor and source pattern. Use the saved solver case for reactions and displacements. [Load audit](../model/load_audit_review.py.md)
 
 The adapter verifies the exact review project bytes and assembly fingerprint
