@@ -4,15 +4,13 @@ Source: user-uploaded official Second Revision, printed pp. 17–21. Scope: cano
 
 | Requirement | Source | Implemented reference helper | Verification status |
 |---|---|---|---|
-| Numerical / machine-checkable requirements | Printed pp. 17–21 | `components/nbc105/clause_03_scope_of_analysis.py` | SOURCE_GROUNDED_REFERENCE_TEST_PENDING_FULL_CI |
-| Qualitative and modeling requirements | Printed pp. 17–21 | explicit prerequisite / status or documentation | NATIVE_ENGINEERING_EVIDENCE_OPEN |
-| Source-to-production caller parity | Previous ETABS/OpenSees workflows | adapter migration and before/after dataset | NOT_VERIFIED |
+| ESM ULS/SLS method eligibility | §3.2.1, p. 17 | Shared criteria in the existing ESM adapter and desktop screening | SOURCE_BOUNDARIES_TESTED |
+| MRSM, elastic time history and conditional 3D analysis | §§3.2.2–3.2.3, pp. 17–18 | Checks on declared torsional sensitivity and model dimensions | SOURCE_AND_DESKTOP_TESTED |
+| Nonlinear alternatives | §3.2.4, p. 18 | Method availability and links to the applicable requirements | METHOD_REFERENCE |
+| Numerical references | §§3.4, 3.6–3.8, pp. 18–21 | Existing stiffness, combination and allowable bearing helpers | PROJECT_EVIDENCE_REQUIRED |
+| Linked desktop access | Converter and two Studio editions | [Section 3 eligibility and reference form](../source/components/ui/nbc105_section3.py.md) | WINDOWS_DESKTOP_VERIFIED |
 
-**Covered:** §3.2 ESM ULS/SLS method eligibility; §3.4 Table 3-1 six components; §3.8 maximum soil-bearing increase.
-
-**Open / do not claim fully implemented:** §3.6/3.7 load combinations need independently verified canonical expression sets; Table 3-1 governs in absence of rational cracked-section assessment. Source incorrectly points irregularity to §5.5; actual §5.4.
-
-This matrix must be extended with one row per subclause, exact table footnotes, ETABS native evidence, explicit test identifiers and source hash before the overall Clause 3 gate can pass.
+Printed §3.2.1 points to §5.5. The vertical and horizontal irregularity criteria are in §5.4. The Section 3 checks use declared classifications. Native analysis and assessment of this building remain project evidence gates.
 
 ## Verified 2025 source load-combination addition
 

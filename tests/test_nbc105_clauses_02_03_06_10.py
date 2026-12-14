@@ -6,7 +6,7 @@ import math
 import unittest
 from components.nbc105.clause_02_general_principles import verification_check
 from components.nbc105.clause_03_scope_of_analysis import (
-    esm_applicability, cracked_flexural_factor, bearing_pressure_limit)
+    analysis_method_eligibility, esm_applicability, cracked_flexural_factor, bearing_pressure_limit)
 from components.nbc105.clause_06_equivalent_static import (
     base_shear_coefficient, base_shear, distribution_exponent,
     distribute_forces, esm_deflection_factor)
@@ -35,6 +35,43 @@ class Clause02(unittest.TestCase):
 
 
 class Clause03(unittest.TestCase):
+    def test_method_matrix_and_independent_esm_limits(self):
+        def esm(**inputs):
+            result = analysis_method_eligibility(**inputs)
+            self.assertEqual([row["method"] for row in result["methods"]], ["ESM", "MRSM", "LTHA", "PUSHOVER", "NLTHA"])
+            return result["methods"][0]["status"]
+
+        self.assertEqual(esm(limit_state="SLS"), "PERMITTED")
+        for values, expected in (
+            ({"height_m": 15}, "PERMITTED"),
+            ({"period_s": 0.499}, "PERMITTED"),
+            ({"height_m": 39.999, "irregular": False}, "PERMITTED"),
+            ({"height_m": 40, "period_s": 0.5, "irregular": False}, "COMPARISON_ONLY"),
+            ({"height_m": 39, "period_s": 0.5}, "NEEDS_INPUT"),
+            ({"height_m": 95, "period_s": 2, "irregular": True}, "COMPARISON_ONLY"),
+            ({"height_m": 20, "period_s": 0.5, "irregular": True}, "COMPARISON_ONLY"),
+        ):
+            with self.subTest(values=values):
+                self.assertEqual(esm(limit_state="ULS", **values), expected)
+
+    def test_linear_dynamic_methods_require_3d_for_torsional_sensitivity(self):
+        for torsion, dimension, expected in (
+            (True, 2, "REQUIRES_3D"), (True, None, "REQUIRES_3D"), (True, 3, "PERMITTED"),
+            (None, 2, "NEEDS_INPUT"), (None, None, "NEEDS_INPUT"), (None, 3, "PERMITTED"),
+            (False, 2, "PERMITTED"),
+        ):
+            with self.subTest(torsion=torsion, dimension=dimension):
+                report = analysis_method_eligibility(limit_state="ULS", torsionally_sensitive=torsion,
+                                                     model_dimensions=dimension)
+                self.assertEqual([row["status"] for row in report["methods"][1:3]], [expected, expected])
+                self.assertTrue(all(row["status"] == "ALTERNATIVE" for row in report["methods"][3:]))
+
+    def test_method_review_rejects_invalid_declarations(self):
+        for invalid in ({"height_m": float("inf")}, {"period_s": 0}, {"irregular": "regular"},
+                        {"torsionally_sensitive": 1}, {"model_dimensions": 3.0}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                analysis_method_eligibility(limit_state="ULS", **invalid)
+
     def test_95m_ulS_esm_not_applicable(self):
         self.assertFalse(esm_applicability(height_m=95,period_s=1.98,
                             irregular=True,limit_state="ULS")["permitted"])

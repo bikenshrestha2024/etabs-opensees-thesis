@@ -4,10 +4,53 @@ The original code references irregularity §5.5 in §3.2.1 although the
 irregularities are described in §5.4; no silent cross-reference correction.
 """
 from __future__ import annotations
+
 import math
 
-__all__=["esm_applicability","cracked_flexural_factor","bearing_pressure_limit",
+__all__=["esm_applicability","analysis_method_eligibility","cracked_flexural_factor","bearing_pressure_limit",
          "CRACKED_FLEXURAL_FACTORS","LIVE_COMBINATION_FACTORS"]
+
+_HEIGHT_LIMIT_M = 15
+_PERIOD_LIMIT_S = 0.5
+_REGULAR_HEIGHT_LIMIT_M = 40
+ESM_CRITERIA = {
+    "H_LE_15M": f"Height ≤ {_HEIGHT_LIMIT_M:g} m",
+    "T_LT_0_5S": f"Natural period < {_PERIOD_LIMIT_S:g} s",
+    "REGULAR_H_LT_40M": f"Regular configuration and height < {_REGULAR_HEIGHT_LIMIT_M:g} m",
+}
+
+SCOPE_TOPICS = (
+    ("3.1", "Structural analysis methods",
+     "The code provides equivalent static, linear dynamic and nonlinear methods for seismic analysis. "
+     "Review their applicability under §3.2.", 17),
+    ("3.2.1", "Equivalent Static Method",
+     "ESM applies to all SLS calculations. At ULS, at least one of the three criteria in the Eligibility tab must be met. "
+     "The printed regularity reference is §5.5. The irregularity provisions are in §5.4.", 17),
+    ("3.2.2", "Modal Response Spectrum Method",
+     "MRSM may be used for all structures. Torsionally sensitive structures require three-dimensional analysis. "
+     "See §7 for the method requirements.", 17),
+    ("3.2.3", "Elastic time history",
+     "Elastic time history may be used for all structures to verify response parameters against design limits. "
+     "Torsionally sensitive structures require three-dimensional analysis. See §8 for the method requirements.", 18),
+    ("3.2.4", "Nonlinear methods",
+     "Pushover and nonlinear time history are alternatives to linear analysis for performance and response verification. "
+     "Use the applicable requirements in §9.", 18),
+    ("3.3", "Application of seismic forces",
+     "Consider seismic effects in both principal directions. With lateral systems aligned to orthogonal axes, consider "
+     "one direction at a time under this provision. See §3.6.2 for nonparallel systems and the method-specific rules.", 18),
+    ("3.4", "Effective stiffness of cracked sections",
+     "Use rational cracked-section stiffness for concrete and masonry or use Table 3-1 where it is applicable. "
+     "Table 3-1 and the provisions on torsion and steel are on printed page 19.", 18),
+    ("3.5", "Design method",
+     "Use the limit state method for earthquake design.", 19),
+    ("3.6", "Limit state load combinations",
+     "Review the parallel, nonparallel and vertical seismic combinations separately. The clause spans printed pages 19–21.", 19),
+    ("3.7", "Working stress load combinations",
+     "This clause gives combinations for the working stress method. See §3.5 for the earthquake design method provision.", 21),
+    ("3.8", "Allowable soil bearing pressure",
+     "When earthquake forces are combined with other design forces, the allowable pressure may be increased "
+     "by up to 50%. Establish the applicable geotechnical basis for the project.", 21),
+)
 
 CRACKED_FLEXURAL_FACTORS={
  "beam":(.35,.70),"column":(.70,.90),"cracked wall":(.50,.70),
@@ -23,6 +66,21 @@ def _positive(v,name):
     if not math.isfinite(z) or z<=0:raise ValueError(name+" must be finite and positive")
     return z
 
+
+def _esm_criteria(height_m, period_s, irregular):
+    if irregular is True or (height_m is not None and height_m >= _REGULAR_HEIGHT_LIMIT_M):
+        regular_under_limit = False
+    elif height_m is None or irregular is None:
+        regular_under_limit = None
+    else:
+        regular_under_limit = True
+    return {
+        "H_LE_15M": None if height_m is None else height_m <= _HEIGHT_LIMIT_M,
+        "T_LT_0_5S": None if period_s is None else period_s < _PERIOD_LIMIT_S,
+        "REGULAR_H_LT_40M": regular_under_limit,
+    }
+
+
 def esm_applicability(*,height_m,period_s,irregular,limit_state):
     """[REF NBC105-2025 §3, printed pp. 17–21]
 §3.2.1 p.17: ESM all SLS, ULS if H<=15, T<0.5 or regular H<40."""
@@ -30,12 +88,69 @@ def esm_applicability(*,height_m,period_s,irregular,limit_state):
     if type(irregular) is not bool:raise ValueError("irregular must be bool")
     state=str(limit_state).upper()
     if state not in ("ULS","SLS"):raise ValueError("limit_state must be ULS/SLS")
-    reasons=["SLS_ALL_BUILDINGS"] if state=="SLS" else (
-        (["H_LE_15M"] if h<=15 else [])+
-        (["T_LT_0_5S"] if t<.5 else [])+
-        (["REGULAR_H_LT_40M"] if not irregular and h<40 else []))
+    reasons = (["SLS_ALL_BUILDINGS"] if state == "SLS" else
+               [key for key, met in _esm_criteria(h, t, irregular).items() if met])
     return {"permitted":bool(reasons),"basis":reasons,
             "scope":"ESM_METHOD_ELIGIBILITY_NOT_DESIGN_COMPLIANCE"}
+
+
+def analysis_method_eligibility(*, limit_state, height_m=None, period_s=None, irregular=None,
+                                torsionally_sensitive=None, model_dimensions=None):
+    """Screen the five §3.1 methods against §3.2 from declared project inputs.
+
+    [REF NBC105-2025 §§3.1–3.2, printed pp. 17–18]
+    Missing values stay unknown. Model dimensions describe the proposed analysis.
+    """
+    state = str(limit_state).strip().upper()
+    if state not in ("ULS", "SLS"):
+        raise ValueError("Select ULS or SLS.")
+    height = None if height_m is None else _positive(height_m, "Height in metres")
+    period = None if period_s is None else _positive(period_s, "Natural period in seconds")
+    if irregular is not None and type(irregular) is not bool:
+        raise ValueError("Regularity must be explicitly classified or left unknown.")
+    if torsionally_sensitive is not None and type(torsionally_sensitive) is not bool:
+        raise ValueError("Torsional sensitivity must be explicitly classified or left unknown.")
+    if model_dimensions is not None and (type(model_dimensions) is not int or model_dimensions not in (2, 3)):
+        raise ValueError("Select 2D, 3D or an unspecified analysis model.")
+
+    checks = _esm_criteria(height, period, irregular) if state == "ULS" else {}
+    if state == "SLS":
+        esm_status, esm_note = "PERMITTED", "§3.2.1 permits ESM for all SLS calculations."
+    elif any(checks.values()):
+        esm_status, esm_note = "PERMITTED", "At least one ULS ESM criterion is met."
+    elif None in checks.values():
+        esm_status, esm_note = "NEEDS_INPUT", "Complete the unresolved criteria before using ESM for ULS design."
+    else:
+        esm_status, esm_note = "COMPARISON_ONLY", "The ULS design case falls outside the ESM criteria."
+
+    if model_dimensions == 3:
+        dynamic_status, dynamic_note = "PERMITTED", "A 3D model is selected, satisfying the dimensional requirement where applicable."
+    elif torsionally_sensitive is True:
+        dynamic_status, dynamic_note = "REQUIRES_3D", "A torsionally sensitive structure requires a 3D analysis."
+    elif torsionally_sensitive is None:
+        dynamic_status, dynamic_note = "NEEDS_INPUT", "Classify torsional sensitivity or select a 3D analysis model."
+    else:
+        dynamic_status, dynamic_note = "PERMITTED", "The declared torsional classification does not trigger the §3.2 requirement for 3D."
+
+    methods = (
+        ("ESM", "Equivalent Static Method (ESM)", "3.2.1", 17, esm_status, esm_note),
+        ("MRSM", "Modal Response Spectrum Method (MRSM)", "3.2.2", 17, dynamic_status,
+         f"{dynamic_note} See §7 for the method requirements."),
+        ("LTHA", "Elastic time-history analysis", "3.2.3", 18, dynamic_status,
+         f"{dynamic_note} See §8 for the method requirements."),
+        ("PUSHOVER", "Nonlinear static analysis (pushover)", "3.2.4", 18, "ALTERNATIVE",
+         "§3.2.4 permits this alternative for performance verification. Apply the requirements in §9.2."),
+        ("NLTHA", "Nonlinear time-history analysis", "3.2.4", 18, "ALTERNATIVE",
+         "§3.2.4 permits this alternative for performance verification. Check the nonlinear 3D model, records and response under §9.3."),
+    )
+    return {
+        "limit_state": state,
+        "esm_criteria": checks,
+        "methods": [dict(method=method, name=name, clause=clause, page=page, status=status, note=note)
+                    for method, name, clause, page, status, note in methods],
+        "scope": "SECTION_3_METHOD_ELIGIBILITY_ONLY",
+    }
+
 
 def cracked_flexural_factor(component,limit_state):
     """§3.4 Table 3-1 p.19, absence of rational cracked-section assessment.

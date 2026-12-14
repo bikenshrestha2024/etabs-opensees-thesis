@@ -78,5 +78,21 @@ class NBCClauseGUIRouting(unittest.TestCase):
         self.assertTrue(source_url(10).endswith("#page=31"))
         self.assertTrue(source_url(16).endswith("#page=37"))
 
+    def test_both_studios_open_scope_of_analysis(self):
+        from components.ui import nbc105_section3, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section3.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section3.TITLE)
+        self.assertEqual(native._REFERENCE_ACTIONS[action], nbc105_section3.TITLE)
+        self.assertEqual(native._stage_action(f"stage:{action}"), "Open NBC reference")
+        for edition in ("openseespy", "tcl"):
+            notice = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": notice}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section3.__name__])
+        self.assertTrue(source_url(17).endswith("#page=38"))
+        self.assertTrue(source_url(21).endswith("#page=42"))
+
 if __name__=="__main__":
     unittest.main()

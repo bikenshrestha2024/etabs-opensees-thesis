@@ -8,12 +8,12 @@ from components.nbc105.constants import NBC105_2025_SOURCE, PRINTED_PAGE_OFFSET
 
 
 def source_url(page: int) -> str:
-    """Map printed pp. 1–16 to the government PDF.
+    """Map printed pp. 1–21 to the government PDF.
 
     [REF docs/source/components/ui/nbc105_reference.py.md]
     """
-    if type(page) is not int or not 1 <= page <= 16:
-        raise ValueError("Reference page is outside printed pages 1–16.")
+    if type(page) is not int or not 1 <= page <= 21:
+        raise ValueError("Reference page is outside printed pages 1–21.")
     return f"{NBC105_2025_SOURCE}#page={page + PRINTED_PAGE_OFFSET}"
 
 
