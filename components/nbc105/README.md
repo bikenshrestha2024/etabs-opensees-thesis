@@ -33,6 +33,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [constants.py](constants.py)
 - [normative_register.py](normative_register.py)
 - [clause_07_missing_mass.py](clause_07_missing_mass.py)
+- [linear_combination_schedule.py](linear_combination_schedule.py)
+- [linear_foundation_combinations.py](linear_foundation_combinations.py)
 - [annex_c_zoning.py](annex_c_zoning.py)
 - [dispatch.py](dispatch.py)
 - [project_prefill.py](project_prefill.py)

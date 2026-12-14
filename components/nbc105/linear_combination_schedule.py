@@ -200,7 +200,10 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
 
 
 def write_schedule(directory, rows):
-    """Save a case schedule with explicit coverage, independently of solver status."""
+    """Save the case schedule with explicit coverage.
+
+    [REF docs/source/components/nbc105/linear_combination_schedule.py.md]
+    """
     flattened = [dict(row, load_pattern_factors=json.dumps(row["load_pattern_factors"], ensure_ascii=False))
                  for row in rows]
     path = Path(directory) / FILENAME

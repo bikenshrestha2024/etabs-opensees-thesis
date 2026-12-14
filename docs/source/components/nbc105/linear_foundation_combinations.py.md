@@ -22,8 +22,7 @@ rigid correction. The rigid residual approximates the omitted modal subspace
 at the design spectrum ordinate corresponding to 33 Hz. Global reactions
 and moments about the model origin are summed in each mode before CQC.
 Each directional force basis is scaled by §7.5 before combining it with
-the gravity terms. MRSM output columns are component extrema and do not
-represent a concurrent reaction vector.
+the gravity terms. MRSM reports each response component's extrema separately.
 
 Each numerical case receives a CSV table, the coefficients used and a
 source receipt. With `--publish`, the GUI's saved run list and the linked

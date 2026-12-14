@@ -28,10 +28,18 @@ _SOLVER_FILES = (_SUMMARY, "Native_Device_History.csv", "Native_Link_Demands.csv
 
 
 def case_fingerprints(case):
+    """Return the saved model, configuration and source EDB hashes.
+
+    [REF docs/source/components/ui/opensees_studio_direct_history.py.md]
+    """
     return case.model_sha256, case.config_sha256, case.source_edb_sha256
 
 
 def run(export, fingerprints, workbook, event, orientation, duration, edition):
+    """Run and publish the linked Taylor research trial.
+
+    [REF docs/source/components/ui/opensees_studio_direct_history.py.md]
+    """
     from components.nonlinear_time_history import taylor_native_research
 
     case = load_case(export)
@@ -84,6 +92,10 @@ def run(export, fingerprints, workbook, event, orientation, duration, edition):
 
 
 def main(argv=None):
+    """Accept and validate the research trial arguments from Studio.
+
+    [REF docs/source/components/ui/opensees_studio_direct_history.py.md]
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export", type=Path)
     parser.add_argument("workbook", type=Path)

@@ -138,7 +138,10 @@ def _verified_config(case):
 
 
 def linked_linear_combinations(case, *, method=None, state=None, zoning=None):
-    """Build both elastic analysis schedules from the same Studio case."""
+    """Build both elastic analysis schedules from the same Studio case.
+
+    [REF docs/source/components/ui/opensees_studio_inputs.py.md]
+    """
     if not case.payload.get("unfactored_patterns"):
         return []
     return build_schedule(case.payload, _verified_config(case), method=method, state=state, zoning=zoning,

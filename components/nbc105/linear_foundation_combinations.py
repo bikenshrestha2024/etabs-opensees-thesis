@@ -321,6 +321,10 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
 
 
 def run(source, output, *, modes=48, publish=False):
+    """Recover source-bound first-order ULS reactions at the 32 physical supports.
+
+    [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
     import openseespy.opensees as ops
 
     case = load_case(source)
@@ -416,6 +420,10 @@ def run(source, output, *, modes=48, publish=False):
 
 
 def main():
+    """Run the saved-export solver from the command line.
+
+    [REF docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export")
     parser.add_argument("output")
