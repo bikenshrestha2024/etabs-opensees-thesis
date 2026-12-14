@@ -728,6 +728,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json
 2026-12-13,Codex desktop,GPT-6,Restore case review geometry and clarify serialized model workbook load bases,engineering/agent_edits/20261213_workbook_reconciliation.json
 2026-12-14,Codex desktop,GPT-6,Expose floor and diaphragm load-transfer checks in the thesis GUI and both linked Studio Analysis selectors,engineering/agent_edits/20261214_linked_slab_transfer_review.json
+2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 2 General Principles in the converter and both linked OpenSees Studio editions,engineering/agent_edits/20261214_nbc105_general_principles_desktop.json
 2026-12-14,Codex desktop,GPT-6,Integrate the shared NBC 105:2025 ESM and MRSM load-combination schedule into both Studio editions,engineering/agent_edits/20261214_nbc105_linear_combinations_studio.json
 2026-12-14,Codex desktop,GPT-6,Solve and link Export 5 ULS ESM and MRSM combinations at the 32 physical foundations,engineering/agent_edits/20261214_nbc105_linear_foundation_runs.json
 2026-12-14,Codex desktop,GPT-6,"Integrate NBC 105:2025 Part 1 scope, definitions, notations and units into the converter and both linked OpenSees Studio editions",engineering/agent_edits/20261214_nbc105_part1_desktop.json

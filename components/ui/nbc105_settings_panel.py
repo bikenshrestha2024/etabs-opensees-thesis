@@ -913,9 +913,11 @@ def launch(parent,export_dir):
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
         refresh_operations()
 
-    from components.ui import nbc105_part1
+    from components.ui import nbc105_part1, nbc105_part2
     ttk.Button(toolrow, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
+    ttk.Button(toolrow, text="§2 · General Principles", command=lambda: nbc105_part2.launch(win)
+               ).pack(side="left", padx=(0, 8))
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
     ttk.Button(toolrow,text="Export Excel, JSON and review ZIP",command=export).pack(side="left",padx=8)

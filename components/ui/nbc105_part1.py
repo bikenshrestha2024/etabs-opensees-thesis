@@ -1,18 +1,14 @@
 """Shared notebook for NBC 105:2025 Part 1. [REF docs/source/components/ui/nbc105_part1.py.md]"""
 from __future__ import annotations
 
-import webbrowser
 from tkinter import BooleanVar, StringVar, Tk, Toplevel, ttk
 
 from components.nbc105 import clause_01_scope_definitions as part1
-from components.nbc105.constants import NBC105_2025_SOURCE
+from components.ui.nbc105_reference import open_source, reference_table
 
 TITLE = "NBC 105:2025 Part 1 · Scope and Definitions"
 ACTION = "NBC105_PART1_SCOPE"
-
-
-def _open_source(page):
-    webbrowser.open(f"{NBC105_2025_SOURCE}#page={part1.pdf_page_for_printed(page)}")
+STUDIO_DESCRIPTION = "Review §§1.1–1.5, including scope, definitions, notations and units."
 
 
 def _set_scope(section):
@@ -65,60 +61,7 @@ def _set_scope(section):
     ttk.Button(form, text="Review scope", command=review).grid(row=3, column=1, sticky="w", padx=8, pady=7)
     ttk.Label(section, textvariable=status, wraplength=710, justify="left").pack(anchor="w", pady=8)
     ttk.Label(section, text="Scope review is separate from engineering acceptance.").pack(anchor="w")
-    ttk.Button(section, text="Open §§1.1–1.2 in the code PDF", command=lambda: _open_source(1)).pack(anchor="w", pady=8)
-
-
-def _reference_table(panel, rows, term_label):
-    # Rows contain the displayed term, an optional ASCII search key, details, and the printed page.
-    query = StringVar(panel)
-    note = StringVar(panel)
-    top = ttk.Frame(panel)
-    top.pack(fill="x", pady=(0, 7))
-    ttk.Label(top, text="Search").pack(side="left")
-    ttk.Entry(top, textvariable=query).pack(side="left", fill="x", expand=True, padx=6)
-    table_frame = ttk.Frame(panel)
-    table_frame.pack(fill="both", expand=True)
-    table = ttk.Treeview(table_frame, columns=("term", "page"), show="headings", selectmode="browse")
-    table.heading("term", text=term_label)
-    table.heading("page", text="Printed page")
-    table.column("page", width=100, stretch=False, anchor="center")
-    scroll = ttk.Scrollbar(table_frame, orient="vertical", command=table.yview)
-    table.configure(yscrollcommand=scroll.set)
-    table.pack(side="left", fill="both", expand=True)
-    scroll.pack(side="right", fill="y")
-
-    def open_page():
-        selection = table.selection()
-        if selection:
-            _open_source(rows[int(selection[0])][3])
-
-    page_button = ttk.Button(top, text="Open selected code page", command=open_page, state="disabled")
-    page_button.pack(side="right")
-    ttk.Label(panel, textvariable=note, justify="left", wraplength=710).pack(anchor="w", pady=(8, 0))
-
-    def select(_event=None):
-        selection = table.selection()
-        page_button.configure(state="normal" if selection else "disabled")
-        if selection:
-            term, _, meaning, _ = rows[int(selection[0])]
-            note.set(f"{term}\n{meaning}")
-
-    def filter_rows(*_args):
-        search = query.get().casefold().strip()
-        table.delete(*table.get_children())
-        for i, (term, key, meaning, page) in enumerate(rows):
-            if search in f"{term} {key} {meaning}".casefold():
-                table.insert("", "end", iid=str(i), values=(term, page))
-        matches = table.get_children()
-        if matches:
-            table.selection_set(matches[0])
-        else:
-            note.set("No matching entries.")
-        select()
-
-    table.bind("<<TreeviewSelect>>", select)
-    query.trace_add("write", filter_rows)
-    filter_rows()
+    ttk.Button(section, text="Open §§1.1–1.2 in the code PDF", command=lambda: open_source(1)).pack(anchor="w", pady=8)
 
 
 def launch(parent=None):
@@ -132,10 +75,10 @@ def launch(parent=None):
     for panel, label in zip((scope, definitions, notations, units), ("Scope", "Definitions", "Notations", "Units")):
         book.add(panel, text=label)
     _set_scope(scope)
-    _reference_table(definitions, [(r.term, "", r.meaning, r.page) for r in part1.DEFINITIONS], "Term · §1.3")
+    reference_table(definitions, [(r.term, "", r.meaning, r.page) for r in part1.DEFINITIONS], "Term · §1.3")
     bases = {"PRINTED": "printed in §1.4", "SI_DERIVED": "derived from §1.5", "DIMENSIONLESS": "dimensionless",
              "NOT_STATED": "unit depends on context", "NOT_APPLICABLE": "unit does not apply"}
-    _reference_table(notations, [
+    reference_table(notations, [
         (r.printed_symbol, r.symbol,
          f"{r.meaning}\n{r.unit + ' · ' if r.unit else ''}{bases[r.unit_basis]}", r.page)
         for r in part1.NOTATIONS
@@ -146,7 +89,7 @@ def launch(parent=None):
     ttk.Label(units, text=(f"§1.4 gives g = {part1.printed_gravity_m_s2():g} m/s². "
                            "1 kN = 1,000 N. 1 MPa = 1,000,000 Pa."), wraplength=710
               ).pack(anchor="w", pady=8)
-    ttk.Button(units, text="Open §1.5 in the code PDF", command=lambda: _open_source(9)).pack(anchor="w")
+    ttk.Button(units, text="Open §1.5 in the code PDF", command=lambda: open_source(9)).pack(anchor="w")
     return window
 
 

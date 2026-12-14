@@ -18,7 +18,7 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
-from components.ui import nbc105_part1
+from components.ui import nbc105_part1, nbc105_part2
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
@@ -36,10 +36,11 @@ _PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_NBC_REFERENCE_MODULES = {module.ACTION: module for module in (nbc105_part1, nbc105_part2)}
+_REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
-                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, nbc105_part1.ACTION: nbc105_part1.TITLE}
-_REFERENCE_ACTIONS = {nbc105_part1.ACTION: nbc105_part1.TITLE}
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, **_REFERENCE_ACTIONS}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -48,8 +49,8 @@ _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
     from PySide6.QtWidgets import QMessageBox
 
-    if stage == nbc105_part1.ACTION:
-        return _open_nbc_part1(window)
+    if stage in _NBC_REFERENCE_MODULES:
+        return _open_nbc_reference(window, _NBC_REFERENCE_MODULES[stage])
     if stage == DIRECT_HISTORY and edition:
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
@@ -71,15 +72,15 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
 
-def _open_nbc_part1(window):
+def _open_nbc_reference(window, reference):
     from PySide6.QtWidgets import QMessageBox
 
     try:
-        subprocess.Popen([sys.executable, "-m", nbc105_part1.__name__],
+        subprocess.Popen([sys.executable, "-m", reference.__name__],
                          cwd=Path(__file__).resolve().parents[2],
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as error:
-        QMessageBox.warning(window, nbc105_part1.TITLE, str(error))
+        QMessageBox.warning(window, reference.TITLE, str(error))
 
 
 def _stage_title(stage, label):
@@ -95,7 +96,7 @@ def _stage_action(key):
         return "Pilot controls"
     if key == f"stage:{SLAB_TRANSFER_ACTION}":
         return "Inspect load transfer"
-    if key == f"stage:{nbc105_part1.ACTION}":
+    if key and key.startswith("stage:") and key.removeprefix("stage:") in _REFERENCE_ACTIONS:
         return "Open NBC reference"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
 
@@ -708,11 +709,11 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 direct = key == f"stage:{DIRECT_HISTORY}"
                 combinations = key == f"stage:{_NBC_COMBINATIONS}"
                 slab = key == f"stage:{SLAB_TRANSFER_ACTION}"
-                nbc_reference = key == f"stage:{nbc105_part1.ACTION}"
+                nbc_reference = _NBC_REFERENCE_MODULES.get(key.removeprefix("stage:")) if stage else None
                 kind = ("Native OpenSeesPy research trial" if direct else
                         "NBC 105:2025 linear design combinations" if combinations else
                         "Assembly load-transfer review" if slab else
-                        "NBC scope, definitions, notations and units" if nbc_reference else "Linked GUI analysis")
+                        "NBC 105:2025 reference" if nbc_reference else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
@@ -724,7 +725,7 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 elif slab:
                     self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
                 elif nbc_reference:
-                    self._message.show_message("Open §§1.1–1.5 and review scope using the same reference as the converter.")
+                    self._message.show_message(nbc_reference.STUDIO_DESCRIPTION)
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
