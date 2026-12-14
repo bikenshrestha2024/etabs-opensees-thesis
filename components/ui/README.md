@@ -30,6 +30,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [nbc105_section4.py](nbc105_section4.py)
 - [nbc105_section5.py](nbc105_section5.py)
 - [nbc105_section6.py](nbc105_section6.py)
+- [nbc105_section7.py](nbc105_section7.py)
 - [nbc105_settings_panel.py](nbc105_settings_panel.py)
 - [nltha_batch_gui.py](nltha_batch_gui.py)
 - [opensees_studio.py](opensees_studio.py)

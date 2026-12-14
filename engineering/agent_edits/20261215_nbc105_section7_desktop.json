@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-14T23:42:51Z",
+  "task": "Integrate NBC 105:2025 Section 7 into the ETABS converter and both linked Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-modal-response-spectrum",
+  "base_sha": "66630b8697544ec90163a71d88dc00d82d6f7504",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_07_modal_response_spectrum.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/ui/nbc105_section7.py",
+    "components/ui/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/nbc105/README.md",
+    "docs/source/components/nbc105/clause_07_modal_response_spectrum.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "docs/source/components/ui/nbc105_section7.py.md",
+    "docs/nbc105/clause_07_modal_response_spectrum_matrix.md",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "The read-only review uses the existing NBC modal weight, directional participation, missing-mass gate, force-scaling and production CQC functions. It adds canonical close-frequency grouping for review SRSS without changing production CQC or model results.",
+  "tests": [
+    "Rendered and read the official user-supplied NBC 105:2025 Second Revision PDF at printed pp. 40–41.",
+    "Opened Section 7 in the Windows converter, Tcl Studio, and OpenSeesPy Studio. Verified ULS modal weight 20 kN, base shear 2 kN and signed floor forces of -2 and 4 kN, grouped SRSS magnitude 20 with 89% coverage and the 33 Hz missing-mass flag, and force scale 2 with unchanged entered drift and displacement.",
+    "Verified the separately launched workbench retains the selected model and shows a complete row of NBC shortcuts, including a working §7 MRSM shortcut.",
+    "Added deterministic route and numerical checks, including equal-damping CQC parity and overlapping close-mode grouping.",
+    "Broad Windows NBC, MRSM, modal, Studio and coordination checks: 634 passed, 3 skipped, 350 subtests passed. One V160 archive test assumes LF checkout files and failed on this CRLF checkout. The same failure reproduced on the unchanged main baseline."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

@@ -200,5 +200,61 @@ class NBCClauseGUIRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             esm_review(**{**options, "levels": ((3, 120, None), (3, 240, None))}, direction="X", limit_state="SLS")
 
+    def test_section_7_opened_by_both_studio_analysis_selectors(self):
+        from components.ui import nbc105_section7, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section7.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section7.TITLE)
+        for edition in ("openseespy", "tcl"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section7.__name__])
+        self.assertTrue(source_url(40).endswith("#page=63"))
+        self.assertTrue(source_url(41).endswith("#page=64"))
+
+    def test_mrsm_review_calculates_signed_floor_forces(self):
+        from components.ui.nbc105_section7 import modal_force_review
+
+        result = modal_force_review(elastic_ordinate=.8, ductility=4, overstrength=2,
+                                    levels=[(100, -1), (100, 2)])
+        self.assertAlmostEqual(result["coefficient"], .1)
+        self.assertAlmostEqual(result["effective_weight_kN"], 20)
+        self.assertAlmostEqual(result["base_shear_kN"], 2)
+        self.assertEqual(result["story_forces_kN"], [-2, 4])
+
+    def test_mrsm_review_uses_only_eligible_modes_and_reports_the_cutoff(self):
+        from components.ui.nbc105_section7 import combination_review
+
+        rows = [(10, 75, 10, True), (11.5, 14, -6, True), (15, 1, 100, False),
+                (22, 0, 12, True), (33, 10, 1000, True)]
+        result = combination_review(rows, method="SRSS")
+        self.assertAlmostEqual(result["combined_response"], 20)
+        self.assertEqual(result["included_indices"], (0, 1, 3))
+        self.assertEqual(result["mass"]["total_percent"], 89)
+        self.assertFalse(result["mass"]["compliant_90"])
+        self.assertEqual(result["missing_mass"]["status"], "BLOCKED_CORRECTION_INPUTS_MISSING")
+        self.assertEqual(result["srss_groups"], ((1, 2), (4,)))
+
+    def test_mrsm_review_cqc_matches_the_production_combiner(self):
+        import math
+        from components.response_spectrum.model_analysis import combine, cqc_matrix
+        from components.ui.nbc105_section7 import combination_review
+
+        rows = [(1, 65, 10, True), (3, 28, -2, True)]
+        review = combination_review(rows, method="CQC", damping_ratio=.04)
+        expected = combine([10, -2], cqc_matrix([math.tau, 3 * math.tau], .04))
+        self.assertAlmostEqual(review["combined_response"], expected)
+        self.assertEqual(review["mass"]["reached_90_at_mode"], 2)
+
+    def test_mrsm_srss_groups_overlapping_close_modes_once(self):
+        from components.nbc105.clause_07_modal_response_spectrum import srss_close_mode_groups
+
+        self.assertEqual(srss_close_mode_groups([18, 10, 13.225, 11.5]), ((1, 3, 2), (0,)))
+        self.assertEqual(srss_close_mode_groups([10, 11.5001]), ((0,), (1,)))
+        with self.assertRaises(ValueError):
+            srss_close_mode_groups([0, 10])
+
 if __name__=="__main__":
     unittest.main()

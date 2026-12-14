@@ -16,7 +16,7 @@ def source_url(page: int, *, occurrence: int = 1) -> str:
 
     [REF docs/source/components/ui/nbc105_reference.py.md]
     """
-    if type(page) is not int or (not 1 <= page <= 39 and page not in _PDF_PAGES):
+    if type(page) is not int or (not 1 <= page <= 41 and page not in _PDF_PAGES):
         raise ValueError("Reference page has no reviewed PDF anchor.")
     offset = PRINTED_PAGE_OFFSET if page < 27 else _POST_DUPLICATE_PAGE_OFFSET
     pages = _PDF_PAGES.get(page, (page + offset,))

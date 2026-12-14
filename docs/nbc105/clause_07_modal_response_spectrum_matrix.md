@@ -1,18 +1,21 @@
 # Clause 7 compliance and integration matrix — NBC 105:2025
 
-Source: user-uploaded official Second Revision, printed pp. 40–41. Scope: canonical Python reference functions, no building acceptance certificate.
+Source: user-supplied official Second Revision, printed pp. 40–41 (PDF pp. 63–64).
 
-| Requirement | Source | Implemented reference helper | Verification status |
+| Requirement | Printed page | Calculation or check | Verification scope |
 |---|---|---|---|
-| Numerical / machine-checkable requirements | Printed pp. 40–41 | `components/nbc105/clause_07_modal_response_spectrum.py` | SOURCE_GROUNDED_REFERENCE_TEST_PENDING_FULL_CI |
-| Qualitative and modeling requirements | Printed pp. 40–41 | explicit prerequisite / status or documentation | NATIVE_ENGINEERING_EVIDENCE_OPEN |
-| Source-to-production caller parity | Previous ETABS/OpenSees workflows | adapter migration and before/after dataset | NOT_VERIFIED |
+| §7.1 ULS modal design coefficient | 40, Eq. 7.1(1) | `modal_design_coefficient` with the reviewed dynamic C(Ti), Rμ and Ωu | Desktop and existing MRSM coefficient calculation |
+| §7.2 effective modal weight, base shear and signed floor forces | 40, Eqs. 7.1(2)–(3) | `modal_effective_weight`, `modal_story_forces` | Hand calculation and desktop verification |
+| §7.3 directional mass and horizontal-mode selection | 40–41 | `modal_mass_participation_profile` and explicit reviewed modal eligibility | Participation from supplied modes below the frequency cutoff |
+| §7.3 high-frequency missing mass | 41 | `split_modes_by_cutoff`, `missing_mass_gate` | Flag and exclude eligible modes at or above 33 Hz. Native correction remains open. |
+| §7.4 CQC or SRSS | 41 | Production equal-damping CQC and `srss_close_mode_groups` for review SRSS | Production CQC parity and 15% boundary tests |
+| §7.5 force-only scaling | 41 | `force_scale_factor`, `force_only_scale` | No drift or displacement multiplier |
 
-**Covered:** §7.2 modal effective gravity load, signed floor modal forces; §7.3 directional mass coverage; §7.4 SRSS helper; §7.5 force-only scaling.
+The [shared desktop review](../source/components/ui/nbc105_section7.py.md) is available in the converter, MRSM controls, and both Studio analysis selectors. The §7.1 overstrength definition cites §5.4. The applicable overstrength provisions appear in §5.3.3 and Table 5-2.
 
-**Open / do not claim fully implemented:** CQC correlation coefficient/damping, ≤15% close-frequency grouping, >33 Hz missing-mass correction and ETABS/solver 90% coverage are NOT implemented in this reference module. Source wording for close-mode direct summation is retained for engineering review.
+CQC correlation is an established method and its coefficients are not printed by NBC. For the SRSS review, use the lower of two adjacent frequencies as the 15% denominator, merge overlapping clusters, and sum absolute effects within each cluster. This convention avoids counting an effect twice. The production solver continues to use CQC. At exactly 33 Hz the existing missing-mass convention excludes the mode from direct combination.
 
-This matrix must be extended with one row per subclause, exact table footnotes, ETABS native evidence, explicit test identifiers and source hash before the overall Clause 7 gate can pass.
+See `tests/test_nbc105_gui_clause_routing.py`, `tests/test_nbc105_followup_modal_mass.py`, `tests/test_nbc105_followup_missing_mass.py`, and `tests/test_nbc105_source_numerical_integrity_v2.py`. Native model equivalence, solver-level treatment of residual dynamic response, and project acceptance require engineering evidence.
 
 ## §7.4 canonical CQC routing and limits (2026-11-21)
 
