@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-14T15:11:29Z",
+  "task": "Expose floor and diaphragm load-transfer checks in the thesis GUI and both linked Studio Analysis selectors",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "GPT-6",
+  "branch": "fix/studio-slab-transfer-review",
+  "base_sha": "e4afa951d2ce9edee39d3fa9502cfdd78da05de9",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/model/load_audit_review.py",
+    "components/ui/opensees_studio_inputs.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/source/components/model/load_audit_review.py.md",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "tests/test_opensees_studio_case.py",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "existing_code": "Extended the load audit owner to read the assembled nodal contribution ledger and shared node topology. Reused the model-bound launch from each Studio Analysis selector. The scope is read-only and does not alter generated input, stiffness or supports.",
+  "tests": [
+    "64 targeted tests passed and one was skipped across the Studio case, module, exchange and viewer tests and the diaphragm, load-path audit and beam/slab transfer tests.",
+    "Verified the view opened from both real Windows Studio Analysis selectors against the same assembly. The selected assembly checked 25 floors and 7,000 slab cells with zero mismatched vertical pattern/node entries.",
+    "In an isolated OpenSeesPy 3.8.0 ShellMITC4 patch, both models reacted the full 24 kN pressure resultant and matched six vertical reactions and centre deflection with and without an in-plane rigid diaphragm."
+  ],
+  "gates": {
+    "source_checked": true,
+    "numerical_verification": "ISOLATED_SLAB_PATCH_ONLY",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  }
+}

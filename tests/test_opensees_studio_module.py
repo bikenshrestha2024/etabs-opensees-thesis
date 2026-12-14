@@ -65,6 +65,29 @@ def test_stage_tool_routing_and_view_only_case(monkeypatch, tmp_path):
     assert esm.call_count == 1
 
 
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_both_studios_route_slab_review_to_the_same_bound_gui(monkeypatch, tmp_path, edition):
+    from components.ui import opensees_studio_native as native
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(QMessageBox=Mock()))
+    monkeypatch.setattr(native, "load_case", lambda _: case)
+    launch = Mock()
+    monkeypatch.setattr(native.subprocess, "Popen", launch)
+    action = studio.SLAB_TRANSFER_ACTION
+
+    assert native._ANALYSIS_ACTIONS[action] == studio.SLAB_TRANSFER_LABEL
+    native._open_gui_stage(Mock(), case, Mock(current=lambda: True), action, edition=edition)
+    assert launch.call_args.args[0][-4:] == ["--model-sha256", case.model_sha256, "--stage", action]
+
+    show = Mock()
+    monkeypatch.setattr(studio, "_show_slab_transfer", show)
+    parent = Mock()
+    studio._launch_analysis(parent, case, action)
+    show.assert_called_once_with(parent, case)
+
+
 def test_direct_tcl_time_history_uses_the_selected_export_runner(monkeypatch):
     from components.ui import opensees_studio_native as native
 

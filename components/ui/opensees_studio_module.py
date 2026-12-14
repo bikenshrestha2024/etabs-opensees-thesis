@@ -22,7 +22,9 @@ from components.ui import opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
-from components.ui.opensees_studio_inputs import link_registered_motions, linked_gui_pairs
+from components.ui.opensees_studio_inputs import (
+    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
+)
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
     PILOT_MODAL_STATE, STAGES as _STAGES, matching_saved_runs as _matching_saved_runs,
@@ -98,7 +100,77 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     dialog.rowconfigure(1, weight=1)
 
 
+def _review_table(parent, columns, height):
+    from tkinter import ttk
+
+    frame = ttk.Frame(parent)
+    frame.pack(fill="both", expand=True, pady=(0, 8))
+    table = ttk.Treeview(frame, columns=columns, show="headings", height=height, selectmode="browse")
+    scrollbar = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
+    table.configure(yscrollcommand=scrollbar.set)
+    for name in columns:
+        table.heading(name, text=name)
+        table.column(name, width=max(78, 8 * len(name)), anchor="center")
+    table.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+    return table
+
+
+def _show_slab_transfer(parent, case):
+    from tkinter import Toplevel, ttk
+
+    from components.model.load_audit_review import review_slab_transfer
+
+    try:
+        report = review_slab_transfer(case.payload)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"The saved assembly has incomplete slab-transfer data ({error}).") from error
+    window = Toplevel(parent)
+    window.title(SLAB_TRANSFER_LABEL)
+    window.geometry("1130x670")
+    panel = ttk.Frame(window, padding=12)
+    panel.pack(fill="both", expand=True)
+    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · Ux, Uy and Rz are tied by each rigid diaphragm. "
+                         "Slab Uz remains a bending DOF.").pack(anchor="w")
+    mismatches = report["ledger_mismatch_nodes"]
+    ledger_status = ("Vertical force provenance is unavailable in this saved assembly."
+                     if mismatches is None else
+                     f"Vertical ledger · {mismatches} mismatched pattern/node entries · "
+                     f"maximum difference {report['ledger_max_error_kN']:.3g} kN")
+    ttk.Label(panel, text=ledger_status).pack(anchor="w", pady=(3, 8))
+    floors = _review_table(panel, ("Storey", "Z (m)", "Diaphragms", "Slab cells", "Slab area (m²)",
+                                   "Slab nodes", "Tied in plane", "Beam nodes", "Column nodes",
+                                   "Wall nodes", "Detached regions"), 12)
+    for i, row in enumerate(report["floors"]):
+        floors.insert("", "end", iid=str(i), values=(
+            ", ".join(map(str, row['storeys'])), f"{row['elevation_m']:g}",
+            ", ".join(row['diaphragms']), row['slab_cells'],
+            f"{row['slab_area_m2']:.3f}", row['slab_nodes'], row['rigid_slab_nodes'], row['beam_nodes'],
+            row['column_nodes'], row['wall_nodes'], row['detached_slab_components'],
+        ))
+    ttk.Label(panel, text="Selected floor · unfactored slab loads in kN, positive downward").pack(anchor="w")
+    loads = _review_table(panel, ("Source pattern", "Assigned slab loads (kN)", "Slab self-weight (kN)"), 5)
+
+    def select_floor(_event=None):
+        loads.delete(*loads.get_children())
+        selection = floors.selection()
+        if selection:
+            row = report["floors"][int(selection[0])]
+            for pattern, parts in sorted(row['slab_loads'].items()):
+                loads.insert("", "end", values=(pattern, f"{parts.get('area_load', 0):.3f}",
+                                                f"{parts.get('self_weight_floor', 0):.3f}"))
+
+    floors.bind("<<TreeviewSelect>>", select_floor)
+    if report["floors"]:
+        floors.selection_set("0")
+    ttk.Label(panel, text="Shared nodes identify connections. Interface forces require a solved case and section cuts."
+              ).pack(anchor="w")
+    return window
+
+
 def _launch_analysis(parent, case: StudioCase, stage):
+    if stage == SLAB_TRANSFER_ACTION:
+        return _show_slab_transfer(parent, case)
     if not case.can_launch_analyses:
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
     if stage == PILOT_ACTION:
@@ -263,6 +335,9 @@ class StudioModule:
                            command=lambda: self._use_case(lambda case: _launch_analysis(self.window, case, PILOT_ACTION)))
         pilot.grid(row=2, column=3, sticky="ne", padx=(8, 0))
         self._analysis_buttons.append(pilot)
+        slab = ttk.Button(runs, text=SLAB_TRANSFER_LABEL, command=lambda: self._open_analysis(SLAB_TRANSFER_ACTION))
+        slab.grid(row=3, column=3, sticky="ne", padx=(8, 0))
+        self._case_buttons.append(slab)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -623,7 +698,8 @@ class StudioModule:
     def _open_analysis(self, stage):
         def start(case):
             _launch_analysis(self.window, case, stage)
-            self._status.set(f"Opened {_STAGES[stage]} controls for {case.root.name}.")
+            label = SLAB_TRANSFER_LABEL if stage == SLAB_TRANSFER_ACTION else _STAGES[stage]
+            self._status.set(f"Opened {label} for {case.root.name}.")
 
         self._use_case(start)
 
@@ -881,7 +957,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
-    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION), required=True)
+    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()

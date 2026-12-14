@@ -30,6 +30,8 @@ source bindings. On a runnable linked Tcl project, **Dynamic → RS Case**
 and **Response Spectrum** use the thesis MRSM form. **RS Results** opens
 the latest linked MRSM run when one exists.
 
+**Diaphragm and slab load transfer** in those same case selectors opens the thesis GUI's review against the linked assembly hash. It shows slab-to-frame/wall connections, in-plane diaphragm membership, and the signed vertical slab load ledger by floor and source pattern. Use the saved solver case for reactions and displacements. [Load audit](../model/load_audit_review.py.md)
+
 The adapter verifies the exact review project bytes and assembly fingerprint
 before opening it. The viewer follows the six thesis stage folders with a
 background manifest reader. Local results are checked again when selected.
