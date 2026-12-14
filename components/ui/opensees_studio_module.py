@@ -18,7 +18,7 @@ from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
-from components.ui import nbc105_part1, nbc105_part2, nbc105_section3, opensees_studio, studio_workflow
+from components.ui import nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, opensees_studio, studio_workflow
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
@@ -269,8 +269,10 @@ class StudioModule:
                    ).grid(row=0, column=3, padx=(6, 0))
         ttk.Button(source, text="§3 · Scope of Analysis", command=lambda: nbc105_section3.launch(self.window)
                    ).grid(row=0, column=4, padx=(6, 0))
+        ttk.Button(source, text="§4 · Seismic Hazard", command=lambda: nbc105_section4.launch(self.window)
+                   ).grid(row=0, column=5, padx=(6, 0))
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
-            row=1, column=0, columnspan=5, sticky="w", pady=(5, 0))
+            row=1, column=0, columnspan=6, sticky="w", pady=(5, 0))
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))
