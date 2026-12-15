@@ -3,7 +3,10 @@
 [REF docs/source/components/ui/opensees_studio_pilot.py.md]
 """
 
+from collections import deque
+from datetime import datetime
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -26,8 +29,12 @@ def _settings(case):
     path = _preferences(case)
     if not path.is_file():
         return {}
-    saved = json.loads(path.read_bytes())
-    if (saved.get("config_sha256"), saved.get("source_edb_sha256")) != (case.config_sha256, case.source_edb_sha256):
+    try:
+        saved = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(saved, dict) or (saved.get("config_sha256"), saved.get("source_edb_sha256")) != (
+            case.config_sha256, case.source_edb_sha256):
         return {}
     return saved
 
@@ -41,6 +48,51 @@ def _selected_path(text):
 
 def _progress_path(folder, case_name):
     return require_unlinked_export_path(folder / case_name / "Progress.json")
+
+
+def _read_progress(root, name, case):
+    path = _progress_path(root, name)
+    try:
+        with path.open("rb") as source:
+            stamp = os.fstat(source.fileno()).st_mtime
+            record = json.load(source)
+        if (record["model_sha256"], record["config_sha256"], record["source_edb_sha256"]) == (
+                case.model_sha256, case.config_sha256, case.source_edb_sha256):
+            return record, stamp
+    except (KeyError, OSError, TypeError, ValueError):
+        pass
+    return {}, 0.
+
+
+def _finish_estimate(history, record, stamp, root):
+    """Estimate finish from published accepted-step intervals in one live attempt.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    Discard pauses, restarts and non-dynamic states. This is an elapsed-time
+    projection and may move with convergence and worker contention.
+    """
+    if record.get("status") != "RUNNING" or record.get("phase") != "DYNAMIC":
+        history.clear()
+        return ""
+    step = record.get("accepted_steps")
+    goal = record.get("prescribed_steps")
+    attempt = (root, record.get("attempt"))
+    if type(step) is not int or type(goal) is not int or not 0 <= step < goal:
+        history.clear()
+        return ""
+    if history and (history[-1][0] != attempt or step < history[-1][1]):
+        history.clear()
+    if not history or (step > history[-1][1] and stamp > history[-1][2]):
+        history.append((attempt, step, stamp))
+    if len(history) < 2:
+        return "Measuring"
+    delta_step = history[-1][1] - history[0][1]
+    seconds_per_step = (history[-1][2] - history[0][2]) / delta_step
+    expected = stamp + (goal-step) * seconds_per_step
+    now = datetime.now().timestamp()
+    if expected <= now or now - stamp > max(15 * 60, 4 * seconds_per_step * 25):
+        return "Awaiting progress"
+    return datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)")
 
 
 def open_pilot_controls(parent, case):
@@ -60,6 +112,7 @@ def open_pilot_controls(parent, case):
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
     info = tk.StringVar(value="")
+    energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     process = None
     token = None
 
@@ -74,12 +127,14 @@ def open_pilot_controls(parent, case):
         ttk.Entry(win, textvariable=variable, width=70).grid(row=i, column=1, sticky="ew", padx=8, pady=4)
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
-    table = ttk.Treeview(win, columns=("case", "stage", "state", "time"), show="headings", height=4)
-    for col, heading in zip(("case", "stage", "state", "time"), ("Case", "Stage", "Status", "Accepted time (s)")):
+    columns = ("case", "stage", "state", "time", "eta")
+    estimates = {name: deque(maxlen=5) for name in CASES}
+    table = ttk.Treeview(win, columns=columns, show="headings", height=4)
+    for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted time (s)", "Est. finish (local)")):
         table.heading(col, text=heading)
         table.column(col, width=145)
     for name in CASES:
-        table.insert("", "end", iid=name, values=(name, "", "", ""))
+        table.insert("", "end", iid=name, values=(name, "", "", "", ""))
     table.grid(row=2, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
     def folder():
@@ -95,19 +150,10 @@ def open_pilot_controls(parent, case):
         except ValueError:
             root = None
         for name in CASES:
-            record = {}
-            if root:
-                try:
-                    path = _progress_path(root, name)
-                    if path.is_file():
-                        loaded = json.loads(path.read_bytes())
-                        if (loaded["model_sha256"], loaded["config_sha256"], loaded["source_edb_sha256"]) == (
-                                case.model_sha256, case.config_sha256, case.source_edb_sha256):
-                            record = loaded
-                except (KeyError, OSError, ValueError):
-                    pass
+            record, stamp = _read_progress(root, name, case) if root else ({}, 0.)
+            estimate = _finish_estimate(estimates[name], record, stamp, root)
             table.item(name, values=(name, record.get("phase", ""), record.get("status", ""),
-                                     record.get("reached_time_s", "")))
+                                     record.get("reached_time_s", ""), estimate))
         if process is not None and process.poll() is not None:
             info.set(f"Pilot command finished with exit {process.returncode}. See the pilot folder for details.")
         token = win.after(1700, refresh)
@@ -121,23 +167,27 @@ def open_pilot_controls(parent, case):
             raise ValueError("Select a completed Taylor sizing workbook.")
         root.mkdir(parents=True, exist_ok=True)
         atomic_json(_preferences(current), dict(workbook=str(book), output=str(root),
+                                                energy_balance=energy_balance.get(),
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
             raise ValueError("This window already started the pilot.")
         with (root / "Pilot_Launch.log").open("ab") as log:
+            command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
+                       str(current.root), str(book), str(root), "--publish"]
+            if energy_balance.get():
+                command.append("--energy-balance")
             process = subprocess.Popen(
-                [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
-                 str(current.root), str(book), str(root), "--publish"],
-                cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
+                command, cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         info.set("Pilot command started. It checks for saved complete cases and releases the log on exit.")
 
     def toggle_pause(paused):
-        _same_case(case)
-        flag = require_unlinked_export_path(folder() / "PAUSE")
-        if not flag.parent.is_dir():
-            raise ValueError("Select the working folder of a started pilot.")
+        current = _same_case(case)
+        root = folder()
+        if not any(_read_progress(root, name, current)[0] for name in CASES):
+            raise ValueError("Choose a started pilot for this exact model, configuration and EDB.")
+        flag = require_unlinked_export_path(root / "PAUSE")
         if paused:
             flag.touch()
             info.set("Pause requested at the next accepted record time.")
@@ -158,7 +208,9 @@ def open_pilot_controls(parent, case):
             ("Resume live", lambda: toggle_pause(False)),
             ("Open pilot folder", lambda: open_folder(folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=4, column=0, columnspan=3,
+    ttk.Checkbutton(win, text="Record full-domain energy balance",
+                    variable=energy_balance).grid(row=4, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=5, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     win.columnconfigure(1, weight=1)
     refresh()

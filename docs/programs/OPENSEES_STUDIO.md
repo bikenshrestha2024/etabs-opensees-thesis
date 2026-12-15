@@ -163,3 +163,16 @@ with `app/main.py` and `app/viewport.py`. Set `OPENSEES_STUDIO_ROOT` and
 **Numbered workflow operations** action returns to Module 37 with the same
 export path and model fingerprint. [Viewport source revision](https://github.com/bikenshrestha2024/OpenSeesStudio/tree/42eb01ce39c7b7a99cf3a4555bf946abf52ec4de#development--packaging) ·
 [Case reader](../source/components/ui/opensees_studio_case.py.md)
+
+## Continuing the selected model workflow
+
+**Continue saved workflow** reopens the last compatible operation from the
+converter, the linked Studio Analysis case lists, or the shared Studio
+workbench. It can also reopen a saved full-record Kobe pilot. The available
+numerical restart point depends on the solver and the last verified result.
+For the active OpenSeesPy pilot, live pause retains state and completed
+case snapshots can be reused. The Windows OpenSeesPy 3.8 package did not
+pass fresh-process domain recovery in the recorded test.
+
+[Workflow controls and source identity](../source/components/ui/studio_workflow.py.md) ·
+[OpenSees domain restore issue](https://github.com/OpenSees/OpenSees/issues/1719)

@@ -14,6 +14,10 @@ saved-run discovery use worker threads, and Tk owns window updates.
 
 The six analysis shortcuts open the existing Gravity, Modal, ESM, MRSM and linear/nonlinear time-history controls. Generated builder binding uses the case's export manifest, and ESM receives the exact case folder as an explicit constructor argument. The analysis tools retain their own input and execution gates. View-only exports disable analysis controls. [Program guide](../../../programs/OPENSEES_STUDIO.md) · [Analysis navigation](../../../programs/00_PROGRAM_INDEX.md)
 
+**NBC 105:2025 Part 1**, beside the export selector, opens the same reference as the converter and the two linked Studio analysis selectors. You can read the clauses or review scope before selecting an export. [Part 1 desktop reference](nbc105_part1.py.md)
+
+**Diaphragm and slab load transfer** opens a read-only view for the selected assembly. Select a storey to see the original slab load patterns and the slab portion of structural self-weight. The assembly fingerprint, shared structural joints, and per-node load-ledger reconciliation come from the same assembly in the GUI and both Studios. [Load audit](../model/load_audit_review.py.md)
+
 **Numbered operations** opens the current numbered workflow beside the model,
 with direct routing to case-aware controllers and an options dialog for
 canonical commands. A selected export can be used for input readiness before
@@ -24,3 +28,5 @@ Studio viewport opens this tab with `--operations`. [Operation routes](studio_wo
 **Browse stage folder** opens the named stage directory in the owning export. A stage folder can contain results for several model versions. **Linked analysis and results** opens the shared [live report](opensees_studio_runs.py.md). The workbench verifies the selected export and updates the report in the background while it is open. **Find saved runs…** searches manifested runs in the owning export and requires the assembled-model SHA-256. The match identifies the assembly bytes. Interpret the run's limit state, support and mass policies, records and engineering acceptance from its own evidence.
 
 Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+For a saved ULS FVD pilot, **Open selected run or model** opens the existing comparison with a file selector for previewing verified recorder CSVs, including physical support reactions and device histories. The complete files remain available in the run folder.

@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-14T17:24:33Z",
+  "task": "Integrate NBC 105:2025 Section 4 seismic hazard and the shared Section 3 eligibility review in three desktop applications",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-seismic-hazard",
+  "base_sha": "711a4aa796b6c5f4b980946b00c757ab8e9b3a1e",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/ui/application.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section3.py",
+    "components/ui/nbc105_section4.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/ui/nbc105_section4.py.md",
+    "docs/nbc105/README.md",
+    "docs/nbc105/clause_04_seismic_hazard_matrix.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Uses the existing Clause 4 calculations, verified Annex C subset and Clause 4.3 review. Embeds the existing Section 3 eligibility form. The desktop inputs do not change analysis configuration.",
+  "tests": [
+    "Focused tests passed with 54 tests and 11 subtests.",
+    "Opened the hazard review from the converter and both native Studio analysis selectors in Windows. Verified Kirtipur Z and both horizontal branches, the §4.3 span trigger and its coefficient, the Vs,30 requirement and layer-profile calculation, and Section 3 ULS ESM eligibility on sample inputs."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

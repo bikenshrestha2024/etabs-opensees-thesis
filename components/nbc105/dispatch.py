@@ -142,7 +142,7 @@ def run_operation(clause,operation,inputs):
             "result":_json_primitive(value)}
 
 # Reference checks for mandatory Annexes are separate from main clause modules.
-# Annex C is a large source zoning dataset; it is NOT implemented/approved here.
+# Annex C has its own verified lookup in annex_c_zoning.
 _ANNEX_MODULES={
     "A":"annex_a_rc_detailing",
     "B":"annex_b_steel_detailing",

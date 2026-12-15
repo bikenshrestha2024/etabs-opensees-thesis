@@ -10,6 +10,6 @@
 
 **Example:** `record_response_aggregate([1,4,2])`
 
-**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. Actual ETABS and OpenSees analyses are outside this reference-only run; full module-to-GUI call-site migration remains open.
+**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. The shared [desktop review](../ui/nbc105_section8.py.md) calls the canonical helpers. Completed native run evidence is required to verify the analysis inputs and convergence.
 
 **Project record set (added 2026-11-26):** `PROJECT_DECLARED_GROUND_MOTION_COUNT = 8` (USER_DECLARED, see `docs/nbc105/PROJECT_DECLARATIONS.md` section 5). `project_record_set_evaluation(accepted_responses, declared_count=8)` returns the rule, the value and `declared_count_met`: 8 accepted -> AVERAGE, fewer than 7 -> MAXIMUM, exactly 7 -> `BLOCKED` (value None). Tests: `tests/test_nbc105_followup_ground_motions.py`. Production wrapper for the NLTHA path: `components/nonlinear_time_history/nbc105_2025_audit.py::project_response_aggregation`.

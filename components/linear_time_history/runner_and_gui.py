@@ -922,9 +922,13 @@ class LinearTimeHistoryGUI:
 
     def _build(self):
         from OpenSees_Research_UI_V123 import scrollable_form
+        from components.ui import nbc105_section8
+
         root = scrollable_form(self.win)
         ttk.Label(root, text="NBC 105:2025 LINEAR TIME HISTORY", font=("Segoe UI", 15, "bold")).pack(anchor="w")
         ttk.Label(root, text="Elastic 3D transient analysis • verified orthogonal records • Rayleigh damping ≤ 5% • drift histories + Excel/Matplotlib outputs", wraplength=1060).pack(anchor="w", pady=(3, 8))
+        ttk.Button(root, text="Open §8 analysis review",
+                   command=lambda: nbc105_section8.launch(self.win)).pack(anchor="w", pady=(0, 8))
         inputs = ttk.LabelFrame(root, text="1. Complete linear OpenSees model and project inputs", padding=8); inputs.pack(fill="x")
         self._entry(inputs, "Linear model-builder script", self.model, lambda: self._browse(self.model, "file", "Select complete linear OpenSeesPy model script"))
         self._entry(inputs, "Python interpreter with OpenSeesPy", self.python, lambda: self._browse(self.python, "python", "Select OpenSeesPy Python interpreter"))

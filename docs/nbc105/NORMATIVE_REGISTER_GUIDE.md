@@ -17,7 +17,7 @@ Review columns: `disposition` (exactly one value below), `implementation_ref` (`
 | MANUAL_PROJECT_CHECK | compliance depends on project evidence; the note names it |
 | PROJECT_NOT_APPLICABLE | not applicable to the declared project; the note gives the reason |
 | DEFINITION_ONLY | definition, symbol list, heading or explanation without its own requirement |
-| EXTERNAL_DATA_REQUIRED | needs data not transcribed here (Figure 4-3 contours, Table C-1) |
+| EXTERNAL_DATA_REQUIRED | needs external evidence such as site coordinates and Figure 4-3 contours |
 | DEFERRED_DESIGN_PHASE | applies to the project but its design is deferred to a later phase by the owner (Annex B steel design after the nonlinear time-history analysis works); open work, never accepted |
 | UNVERIFIED_GAP | not reviewed or not resolved; always visible and blocks the gate |
 
@@ -39,11 +39,11 @@ Project reasons used: 25-storey, about 95 m RC dual wall-frame with damped outri
 | Disposition | Rows |
 |---|---|
 | DEFINITION_ONLY | 559 |
-| IMPLEMENTED_AND_TESTED | 369 |
+| IMPLEMENTED_AND_TESTED | 371 |
 | MANUAL_PROJECT_CHECK | 293 |
 | PROJECT_NOT_APPLICABLE | 24 |
 | DEFERRED_DESIGN_PHASE | 156 |
-| EXTERNAL_DATA_REQUIRED | 11 |
+| EXTERNAL_DATA_REQUIRED | 9 |
 | IMPLEMENTED_UNTESTED | 5 |
 | UNVERIFIED_GAP | 0 |
 | blank | 0 |

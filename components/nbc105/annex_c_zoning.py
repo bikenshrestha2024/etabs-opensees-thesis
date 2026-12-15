@@ -1,21 +1,9 @@
-"""NBC 105:2025 Annex C Table C-1: the project rows only (seismic zoning factor Z).
+"""NBC 105:2025 Annex C Table C-1 municipal zoning factors.
 
-[REF NBC105-2025 Annex C Table C-1, printed pp. 100-114; §4.1.4, printed p. 26]
-Table C-1 is printed with the columns SN, District, Local Units and PGA; clause
-4.1.4 calls the PGA column the seismic zoning factor Z and says the Table value
-is taken (not interpolated from Figure 4-3) for listed municipalities. Only the
-rows the project needs are transcribed in
-``docs/nbc105/annex_c/TABLE_C1_PROJECT_ROWS.csv``: the header, the project row
-(serial 346, Kathmandu, Kirtipur Nagarpalika, printed p. 106, value 0.35), its
-same-district neighbours and two rows with other values that prove the column
-alignment. Every row carries a SHA-256 of its whitespace-normalised printed text
-and is verified on load (a changed row fails closed). All other rows of the
-753-row table are EXTERNAL_DATA_REQUIRED: ``table_c1_value`` raises
-``TableC1DataRequired`` for them instead of guessing.
-
-The project does not use Figure 4-3 interpolation (see ``project_zoning_factor``).
-Source-to-code review only; this is not a seismic hazard study and not
-engineering acceptance of the building.
+[REF NBC105-2025 Annex C Table C-1, printed pp. 100–114; §4.1.4 p. 26]
+The national transcription preserves the printed local-unit names, Z values
+and page locators. The separately audited project subset remains the authority
+for the resolved Kirtipur model setting and earlier project evidence.
 """
 from __future__ import annotations
 
@@ -26,9 +14,11 @@ import re
 from pathlib import Path
 
 __all__ = ["TABLE_C1_CSV", "PROJECT_TABLE_C1_SN", "TableC1DataRequired", "TableC1IntegrityError",
-           "load_table_c1_project_rows", "table_c1_value", "project_zoning_factor"]
+           "load_table_c1_project_rows", "load_table_c1_rows", "table_c1_value", "project_zoning_factor"]
 
 TABLE_C1_CSV = Path(__file__).resolve().parents[2] / "docs" / "nbc105" / "annex_c" / "TABLE_C1_PROJECT_ROWS.csv"
+FULL_TABLE_C1_CSV = TABLE_C1_CSV.with_name("TABLE_C1_ALL_ROWS.csv")
+_FULL_TABLE_SHA256 = "41d02a333952a176047fab67969ca3b9895ac7b9fab1152545a6411979ade20e"
 PROJECT_TABLE_C1_SN = 346
 PROJECT_DISTRICT = "Kathmandu"
 PROJECT_LOCAL_UNIT = "Kirtipur Nagarpalika"
@@ -95,23 +85,37 @@ def load_table_c1_project_rows(path=None):
             "scope": [r for r in records if r["record_type"] == "SCOPE"]}
 
 
-def table_c1_value(district, local_unit, *, path=None):
-    """Return the transcribed Table C-1 row for (district, local unit) or raise.
+def load_table_c1_rows(path=None):
+    """Load the complete zoning table after verifying the reviewed bytes.
 
-    [REF NBC105-2025 Annex C Table C-1, printed p. 106; §4.1.4 printed p. 26]
-    Names are compared case-insensitively on whitespace-normalised text with the
-    printed spelling (for example "Kirtipur Nagarpalika"; Table 4-3 prints the
-    same unit as "Kirtipur Municipality"). A unit that is not transcribed raises
-    ``TableC1DataRequired``: the value is never guessed or interpolated.
+    [REF NBC105-2025 Annex C Table C-1, printed pp. 100–114]
+    The hash uses LF line endings for identical Windows and Git validation.
     """
-    data = load_table_c1_project_rows(path)
-    d, u = _norm(str(district)).lower(), _norm(str(local_unit)).lower()
-    for sn, r in sorted(data["rows"].items()):
-        if r["district"].lower() == d and r["local_unit"].lower() == u:
-            return {"sn": sn, "district": r["district"], "local_unit": r["local_unit"],
-                    "z": float(r["value"]), "printed_page": int(r["printed_page"]),
+    file = Path(path) if path else FULL_TABLE_C1_CSV
+    raw = file.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != _FULL_TABLE_SHA256:
+        raise TableC1IntegrityError("National Table C-1 data differ from the verified transcription")
+    rows = {int(row["sn"]): row for row in csv.DictReader(raw.decode("utf-8").splitlines())}
+    if tuple(rows) != tuple(range(1, 754)):
+        raise TableC1IntegrityError("National Table C-1 must contain serials 1–753 in order")
+    return rows
+
+
+def table_c1_value(district, local_unit, *, path=None):
+    """Look up a printed local-unit name within its district.
+
+    [REF NBC105-2025 Annex C Table C-1; §4.1.4 printed p. 26]
+    Default lookups use the national transcription. An explicit path retains
+    support for the older project audit CSV and its per-row validation.
+    """
+    rows = load_table_c1_rows() if path is None else load_table_c1_project_rows(path)["rows"]
+    d, u = _norm(str(district)).casefold(), _norm(str(local_unit)).casefold()
+    for sn, row in rows.items():
+        if row["district"].casefold() == d and row["local_unit"].casefold() == u:
+            return {"sn": sn, "district": row["district"], "local_unit": row["local_unit"],
+                    "z": float(row["value"]), "printed_page": int(row["printed_page"]),
                     "source": "NBC105_2025_ANNEX_C_TABLE_C1"}
-    raise TableC1DataRequired("Table C-1 row for %s / %s is not transcribed (EXTERNAL_DATA_REQUIRED)" % (district, local_unit))
+    raise TableC1DataRequired(f"Table C-1 contains no exact entry for {district} / {local_unit}")
 
 
 def project_zoning_factor(*, path=None):
@@ -122,7 +126,7 @@ def project_zoning_factor(*, path=None):
     municipalities. Figure 4-3 interpolation is NOT used (``figure_4_3_used`` is
     False); its legend contours (0.25, 0.30, 0.35, 0.40) are recorded in the CSV.
     """
-    hit = table_c1_value(PROJECT_DISTRICT, PROJECT_LOCAL_UNIT, path=path)
+    hit = table_c1_value(PROJECT_DISTRICT, PROJECT_LOCAL_UNIT, path=path or TABLE_C1_CSV)
     if hit["sn"] != PROJECT_TABLE_C1_SN:
         raise TableC1IntegrityError("project row serial is not 346")
     return {"z": hit["z"], "sn": hit["sn"], "printed_page": hit["printed_page"],

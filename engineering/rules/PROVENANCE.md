@@ -1,3 +1,9 @@
 # Scientific and file provenance
 Every run stores: UTC timestamp, source Git commit, active source model EDB hash/path (private path redacted in public outputs), original Excel workbook hash and exact adopted source cells if used, model variant M0–M6, ULS/SLS, solver executable/version, configuration hash, units, signs, analysis case, status/exit code, errors and all generated file hashes.
 Use one run folder with manifest, input registry, run log, raw results, comparisons, plots, missing_required, missing_optional and upload ZIP. Do not silently reuse stale generated models or silently fill empty Excel/ETABS result tables. Verified matching EDB paths are not proof of matching model contents; verify actual available identities. Keep copyrighted standards, full papers and user files private unless redistribution is authorized. Link DOI/official standards/manufacturer/manual with edition, clause and access date; label verified versus proposed standards separately.
+
+## Engineering results reports
+
+Present the input basis before the response comparison. For each adopted value, record its symbol, value, units, applicability, source edition and locator, and how it was selected or calculated. Link to the original source, workbook cells, model and run identity where available. Identify manufacturer bounds, measured properties, literature transfers and project assumptions explicitly.
+
+Report case coverage, accepted duration, solver and recorder evidence, governing location and time, and the applicable comparison limit. Document any transformations used to derive a reported quantity from raw output. Keep modeling assumptions, numeric verification, engineering acceptance and outstanding evidence traceable in the same report. Archive the comparison tables and figure data with the cited run.

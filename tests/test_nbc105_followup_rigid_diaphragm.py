@@ -10,6 +10,7 @@ class RigidDiaphragm(unittest.TestCase):
         r = R([0.1101, 0.05], [0.100, 0.05])
         self.assertFalse(r["rigid_assumption_supported"]); self.assertEqual(r["flagged_points"], [0])
         self.assertEqual(r["status"], "FLAG_DIAPHRAGM_NOT_RIGID_MODEL_AS_FLEXIBLE")
+        self.assertTrue(R([1.10], [1.0])["rigid_assumption_supported"])
 
     def test_flexible_below_rigid_is_not_an_exceedance(self):
         self.assertTrue(R([0.05], [0.10])["rigid_assumption_supported"])
@@ -32,6 +33,22 @@ class RigidDiaphragm(unittest.TestCase):
         for a, b in (([], []), ([1.0], [1.0, 2.0]), ([float("nan")], [1.0]), ([1.0], [float("inf")])):
             with self.assertRaises(ValueError):
                 R(a, b)
+
+    def test_connection_demand_and_foundation_tie_branch(self):
+        from components.nbc105.clause_02_general_principles import (
+            diaphragm_connection_demand_kn, foundation_tie_demand_kn,
+        )
+
+        self.assertAlmostEqual(diaphragm_connection_demand_kn(125), 150)
+        self.assertEqual(foundation_tie_demand_kn(1000, 200), 100)
+        self.assertAlmostEqual(foundation_tie_demand_kn(0.9, 0.18), 0.09)
+        self.assertEqual(foundation_tie_demand_kn(199, 1000), 59.95)
+        self.assertEqual(foundation_tie_demand_kn(1000, 0), 50)
+        for invalid in (-1.0, float("nan"), float("inf"), True):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                diaphragm_connection_demand_kn(invalid)
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                foundation_tie_demand_kn(10, invalid)
 
 
 if __name__ == "__main__":

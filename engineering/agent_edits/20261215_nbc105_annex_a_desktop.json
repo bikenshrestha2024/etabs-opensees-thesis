@@ -1,0 +1,41 @@
+{
+  "utc": "2026-12-15T02:38:00Z",
+  "task": "Integrate NBC 105:2025 Annex A RC detailing in the converter and both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-annex-a-rc-detailing",
+  "base_sha": "7e5575755b1122a162ba7ec629faa57006c0fb6f",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/annex_a_rc_detailing.py",
+    "components/ui/nbc105_annex_a.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/README.md",
+    "docs/nbc105/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_annex_a.py.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/nbc105/annex_a_rc_detailing.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "engineering/rules/PROVENANCE.md",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Shared NBC desktop routes call the existing Annex A dispatcher. Annex A owns the new material-grade and required coupling-diagonal calculations. The engineering provenance guide records the reporting format.",
+  "tests": [
+    "Verified all 28 Annex A printed page labels, 53–80, against physical PDF positions 76–103. Inspected the source equations and limits directly.",
+    "Converter menu calculated the 25 MPa threshold above 12 m, flagged 14.5% for Fe 500 and saved the test inputs, results and official page as JSON.",
+    "Tcl Studio Analysis calculated 919.54 mm² per diagonal and 600 mm anchorage. OpenSeesPy Studio Analysis Cases flagged one curtain on a 300 mm coupled wall and listed the missing evidence.",
+    "Focused Windows suite passed 64 tests and 11 subtests."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

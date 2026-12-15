@@ -65,6 +65,29 @@ def test_stage_tool_routing_and_view_only_case(monkeypatch, tmp_path):
     assert esm.call_count == 1
 
 
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_both_studios_route_slab_review_to_the_same_bound_gui(monkeypatch, tmp_path, edition):
+    from components.ui import opensees_studio_native as native
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(QMessageBox=Mock()))
+    monkeypatch.setattr(native, "load_case", lambda _: case)
+    launch = Mock()
+    monkeypatch.setattr(native.subprocess, "Popen", launch)
+    action = studio.SLAB_TRANSFER_ACTION
+
+    assert native._ANALYSIS_ACTIONS[action] == studio.SLAB_TRANSFER_LABEL
+    native._open_gui_stage(Mock(), case, Mock(current=lambda: True), action, edition=edition)
+    assert launch.call_args.args[0][-4:] == ["--model-sha256", case.model_sha256, "--stage", action]
+
+    show = Mock()
+    monkeypatch.setattr(studio, "_show_slab_transfer", show)
+    parent = Mock()
+    studio._launch_analysis(parent, case, action)
+    show.assert_called_once_with(parent, case)
+
+
 def test_direct_tcl_time_history_uses_the_selected_export_runner(monkeypatch):
     from components.ui import opensees_studio_native as native
 
@@ -390,6 +413,7 @@ def test_linked_view_uses_direct_open_and_keeps_portable_option(monkeypatch):
     module._view_case = Mock()
     suffix = Mock(return_value=".ospj")
     monkeypatch.setattr(studio.opensees_studio, "case_project_suffix", suffix)
+    monkeypatch.setattr(studio.opensees_studio, "native_studio_source", lambda edition: None)
 
     module._view_linked_case()
     module._view_case.assert_called_once_with("tcl")
@@ -432,3 +456,94 @@ def test_studio_cli_runs_the_canonical_program_and_writes_local_log(tmp_path, mo
     assert process.wait(timeout=10) == 0
     assert log.parent.name == "audit_export_folders"
     assert log.read_text(encoding="utf-8").strip() == repr([str(tmp_path)])
+
+
+def test_saved_operation_continuation_matches_all_three_fingerprints(tmp_path):
+    import json
+    import os
+    from dataclasses import replace
+
+    from components.ui import studio_workflow
+    from components.ui.opensees_studio_case import StudioCase
+
+    case = StudioCase(tmp_path, tmp_path / "model", tmp_path / "config", None,
+                      "a" * 64, "b" * 64, {}, "c" * 64, True)
+    command = studio_workflow.remember_operation(
+        case, entry="direct_existing_nltha", arguments="--motion-x\nD:/Kobe A.txt\n")
+    os.utime(command, (100, 100))
+    stage = studio_workflow.remember_operation(case, entry="GRAVITY", stage=True)
+    os.utime(stage, (200, 200))
+    assert studio_workflow.most_recent_operation(case)["entry"] == "GRAVITY"
+    broken = stage.with_name("broken.json")
+    broken.write_text("{", encoding="utf-8")
+    assert studio_workflow.most_recent_operation(case)["entry"] == "GRAVITY"
+    stage_receipt = json.loads(stage.read_bytes())
+    stage_receipt["source_edb_sha256"] = "d" * 64
+    stage.write_text(json.dumps(stage_receipt), encoding="utf-8")
+    restored = studio_workflow.most_recent_operation(case)
+    assert restored["entry"] == "direct_existing_nltha"
+    assert restored["arguments"] == "--motion-x\nD:/Kobe A.txt\n"
+    assert studio_workflow.most_recent_operation(replace(case, config_sha256="e" * 64)) is None
+
+
+def test_resume_dispatch_reopens_the_original_form_without_running_it():
+    from unittest.mock import patch
+
+    from components.ui import studio_workflow
+
+    module = object.__new__(studio.StudioModule)
+    module._use_case = lambda callback: callback(case)
+    module._open_operation = Mock()
+    module._open_analysis = Mock()
+    case = Mock()
+    with patch.object(studio_workflow, "most_recent_operation",
+                      return_value={"entry": "GRAVITY", "stage": True, "arguments": ""}):
+        module._continue_workflow()
+    module._open_analysis.assert_called_once_with("GRAVITY")
+    with patch.object(studio_workflow, "most_recent_operation",
+                      return_value={"entry": "audit_export_folders", "stage": False, "arguments": "--hash"}):
+        module._continue_workflow()
+    module._open_operation.assert_called_once_with("audit_export_folders", arguments="--hash")
+
+
+def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
+    from collections import deque
+    from datetime import datetime
+
+    from components.ui.opensees_studio_pilot import _finish_estimate
+
+    history = deque(maxlen=5)
+    now = datetime.now().timestamp()
+    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=101, prescribed_steps=200)
+    assert _finish_estimate(history, running, now - 35, "case") == "Measuring"
+    local = datetime.fromtimestamp(now + 113.5).strftime("%H:%M (%b %d)")
+    assert _finish_estimate(history, dict(running, accepted_steps=125), now + 1, "case") == local
+    assert _finish_estimate(history, dict(running, status="PAUSED_LIVE"), now + 2, "case") == ""
+    assert not history
+    assert _finish_estimate(history, dict(running, attempt="Attempt_B"), now + 3, "case") == "Measuring"
+
+
+def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
+    from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
+    from components.ui.opensees_studio_module import _saved_result_rows
+
+    comparison = tmp_path / "Braced_vs_40_FVD_Comparison.csv"
+    comparison.write_text("orientation,direction,response,original_braced,active_40_fvd,change_percent\nXY,X,peak_roof_m,1,0.5,-50\n")
+    headings, rows, clipped = _saved_result_rows(comparison, PILOT_STATE)
+    assert "40 FVDs" in headings
+    assert rows == [["XY", "X", "peak_roof_m", "1", "0.5", "-50"]]
+    assert not clipped
+
+    reactions = tmp_path / "Physical_32_Reactions.csv"
+    reactions.write_text("time_s,support_tag,Fx_kN\n" + "0.25,1,20.5\n" * 300)
+    headings, rows, clipped = _saved_result_rows(reactions, PILOT_STATE)
+    assert headings == ["time_s", "support_tag", "Fx_kN"]
+    assert rows[0] == ["0.25", "1", "20.5"]
+    assert len(rows) == 250 and clipped
+
+    devices = tmp_path / "Native_Device_History.csv"
+    devices.write_text("time_s,element_tag,signed_force_kN\n0.25,103814,-72.3\n")
+    headings, rows, clipped = _saved_result_rows(devices, PILOT_STATE)
+    assert headings[-1] == "signed_force_kN"
+    assert rows[0] == ["0.25", "103814", "-72.3"]
+    assert not clipped

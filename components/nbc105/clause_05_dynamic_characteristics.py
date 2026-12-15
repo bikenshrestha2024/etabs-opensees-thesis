@@ -339,6 +339,21 @@ def soft_story(story_stiffness,above_stiffness,three_above=None):
         flagged=flagged or _strictly_below(current,.8*mean)
     return flagged
 
+VERTICAL_GEOMETRIC_THRESHOLD = 1.30
+
+
+def vertical_geometric_irregularity(first_extent_m, adjacent_extent_m):
+    """Compare two reviewed lateral-force-system extents in one direction.
+
+    [REF NBC105-2025 §5.4.1.3, printed p. 33]
+    """
+    first = _positive(first_extent_m, "first storey extent")
+    adjacent = _positive(adjacent_extent_m, "adjacent storey extent")
+    ratio = max(first, adjacent) / min(first, adjacent)
+    return {"ratio": ratio, "threshold": VERTICAL_GEOMETRIC_THRESHOLD,
+            "irregular": _strictly_above(ratio, VERTICAL_GEOMETRIC_THRESHOLD)}
+
+
 def torsion_irregularity(max_displacement,min_displacement):
     """§5.4.2.1–2 p.34: >1.5 torsion, >2.5 extreme (prohibited).
 [REF NBC105-2025 §5, printed pp. 28–37]"""
@@ -420,7 +435,8 @@ def accidental_eccentricities_m(building_width_m):
 
 __all__ += [
     "DRIFT_LIMITS","drift_limit_ratio","drift_ratio_status",
-    "table_5_2_system_factors","weak_story","soft_story","torsion_irregularity",
+    "table_5_2_system_factors","weak_story","soft_story","VERTICAL_GEOMETRIC_THRESHOLD",
+    "vertical_geometric_irregularity","torsion_irregularity",
     "reentrant_corner_irregularity","interstory_drift_check",
     "uls_design_deflection","separation_gap_m","accidental_eccentricities_m",
 ]

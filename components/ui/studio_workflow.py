@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import import_module
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -14,10 +15,14 @@ from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json, safe_component
 from components.inputs.output_layout import owned_run_destination
 from components.shared.repository_paths import runtime_repo_root
 from components.shared.workflow_registry import OPERATIONS, numbered_tool_files, resolve_launcher
 
+
+CONTINUE_ACTION = "CONTINUE_SAVED_WORKFLOW"
+CONTINUE_LABEL = "Continue saved workflow"
 
 @dataclass(frozen=True)
 class _Route:
@@ -78,6 +83,64 @@ _CONTEXT = {
 _POSITIONAL_FOLDER = {
     "organize_etabs_export", "audit_export_folders", "export_material_section_library", "audit_load_connections",
 }
+
+
+def _continuation_dir(case):
+    return require_unlinked_export_path(
+        case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" /
+        case.model_sha256 / "Workflow_Continuation")
+
+
+def _continuation_identity(case):
+    return {
+        "model_sha256": case.model_sha256,
+        "config_sha256": case.config_sha256,
+        "source_edb_sha256": case.source_edb_sha256,
+    }
+
+
+def remember_operation(case, *, entry, stage=False, arguments=""):
+    """Save restorable controls and command options for the current model.
+
+    [REF docs/source/components/ui/studio_workflow.py.md]
+    The operation opens its existing owner. The saved data do not contain a
+    solver domain, and command arguments are reviewed before a new launch.
+    """
+    if not stage and entry not in ROUTES:
+        raise ValueError("Unknown numbered operation.")
+    name = safe_component(("stage_" if stage else "operation_") + entry)
+    path = require_unlinked_export_path(_continuation_dir(case) / f"{name}.json")
+    atomic_json(path, dict(**_continuation_identity(case), entry=entry, stage=stage, arguments=arguments))
+    return path
+
+
+def most_recent_operation(case):
+    """Recover the newest matching local operation.
+
+    [REF docs/source/components/ui/studio_workflow.py.md]
+    Check all three fingerprints. A modified export needs a new operation
+    choice. Bad or missing history has no effect on ordinary controls.
+    """
+    root = _continuation_dir(case)
+    identity = _continuation_identity(case)
+    latest = None
+    for candidate in root.glob("*.json"):
+        try:
+            path = require_unlinked_export_path(candidate)
+            revision = (path.stat().st_mtime_ns, path.name)
+            if latest is not None and revision <= latest[0]:
+                continue
+            record = json.loads(path.read_bytes())
+            if not isinstance(record, dict) or any(record.get(key) != value for key, value in identity.items()):
+                continue
+            entry, stage, arguments = record["entry"], record["stage"], record["arguments"]
+            if (not isinstance(entry, str) or not isinstance(stage, bool) or not isinstance(arguments, str)
+                    or (not stage and entry not in ROUTES)):
+                continue
+            latest = revision, record
+        except (KeyError, OSError, ValueError):
+            continue
+    return latest[1] if latest else None
 
 
 def command_arguments(module_id, folder, arguments):

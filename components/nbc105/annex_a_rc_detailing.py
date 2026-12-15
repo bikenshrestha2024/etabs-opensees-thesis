@@ -19,6 +19,7 @@ __all__=[
     "rc_column_confinement_requirement","rc_wall_shear_design",
     "rc_wall_construction_joint","rc_wall_boundary_length_mm",
     "rc_wall_detailing_screen","boundary_steel_screen",
+    "rc_material_review","coupling_beam_diagonal_area",
 ]
 
 def _positive(value,name):
@@ -40,6 +41,57 @@ def _nonnegative(value,name):
     if not math.isfinite(f) or f<0:
         raise ValueError(f"{name} must be finite nonnegative")
     return f
+
+def rc_material_review(*, building_height_m, concrete_grade_mpa, rebar_grade_mpa,
+                       actual_ultimate_mpa, actual_yield_or_proof_mpa,
+                       deformed_tmt=None, elongation_percent=None):
+    """Check the reported concrete grade and reinforcement test data.
+
+    [REF NBC105-2025 Annex A §§2.1–2.2, printed p.58]
+    Elongation is a percentage. Yield can be the actual 0.2% proof stress.
+    """
+    height = _positive(building_height_m, "building_height_m")
+    concrete = _positive(concrete_grade_mpa, "concrete_grade_mpa")
+    grade = _positive(rebar_grade_mpa, "rebar_grade_mpa")
+    ultimate = _positive(actual_ultimate_mpa, "actual_ultimate_mpa")
+    yield_strength = _positive(actual_yield_or_proof_mpa, "actual_yield_or_proof_mpa")
+    if deformed_tmt is not None and type(deformed_tmt) is not bool:
+        raise ValueError("Confirm whether the steel is deformed and thermo-mechanically treated")
+    elongation = None if elongation_percent is None else _nonnegative(elongation_percent, "elongation_percent")
+    minimum_concrete = 25 if height > 12 else 20
+    strength_ratio = ultimate / yield_strength
+    if grade <= 415:
+        grade_pass = True
+    elif deformed_tmt is False or (elongation is not None and elongation <= 14.5):
+        grade_pass = False
+    elif deformed_tmt is True and elongation is not None:
+        grade_pass = True
+    else:
+        grade_pass = None
+    return dict(minimum_concrete_grade_mpa=minimum_concrete, concrete_grade_pass=concrete >= minimum_concrete,
+                reinforcement_grade_pass=grade_pass, actual_ultimate_to_yield_ratio=strength_ratio,
+                minimum_actual_strength_ratio=1.15, actual_strength_ratio_pass=strength_ratio >= 1.15)
+
+
+def coupling_beam_diagonal_area(*, factored_shear_kn, fy_mpa, diagonal_angle_deg, tension_development_mm):
+    """Compute the steel area and anchorage for each required diagonal.
+
+    [REF NBC105-2025 Annex A §5.5.2(b) and §5.5(3), printed p.79]
+    Apply after the §5.5.2(a) trigger or independent diagonal design decision.
+    Enter the independently determined tension development length in mm.
+    """
+    shear = _nonnegative(factored_shear_kn, "factored_shear_kn")
+    fy = _positive(fy_mpa, "fy_mpa")
+    angle = _positive(diagonal_angle_deg, "diagonal_angle_deg")
+    development = _positive(tension_development_mm, "tension_development_mm")
+    if angle >= 90:
+        raise ValueError("The diagonal angle to the horizontal must be below 90 degrees")
+    area = (1000 * shear) / (1.74 * fy * math.sin(math.radians(angle)))
+    return dict(design_area_each_diagonal_mm2=area,
+                minimum_area_each_diagonal_mm2=max(area, 4 * math.pi * 8**2 / 4),
+                minimum_bars_each_diagonal=4, minimum_bar_diameter_mm=8,
+                maximum_confinement_spacing_mm=100, minimum_anchorage_mm=1.5 * development)
+
 
 WALL_WEB_MIN_RATIO = .0025
 BOUNDARY_VERTICAL_MIN_RATIO = .008

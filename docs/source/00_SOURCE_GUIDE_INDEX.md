@@ -134,6 +134,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [ground_acceleration.py](../../components/nonlinear_time_history/ground_acceleration.py) | [Guide](components/nonlinear_time_history/ground_acceleration.py.md) | UniformExcitation support relative versus absolute floor-acceleration recording | P0 |
 | [components/nonlinear_time_history/damping_regions.py](../../components/nonlinear_time_history/damping_regions.py) | [Guide](components/nonlinear_time_history/damping_regions.py.md) | 05 Damping (2026-11-07) | P1 |
 | [components/nonlinear_time_history/energy_balance.py](../../components/nonlinear_time_history/energy_balance.py) | [Guide](components/nonlinear_time_history/energy_balance.py.md) | 06 Recorders (2026-11-07) | P1 |
+| [components/nonlinear_time_history/pilot_recording.py](../../components/nonlinear_time_history/pilot_recording.py) | [Guide](components/nonlinear_time_history/pilot_recording.py.md) | Full-domain FVD and storey accepted-state recorders | P1 |
 | [components/model/section_tags.py](../../components/model/section_tags.py) | [Guide](components/model/section_tags.py.md) | 01 Import/geometry (2026-11-07) | P1 |
 | [tools/plot_results.py](../../tools/plot_results.py) | [Guide](tools/plot_results.py.md) | 09 Interpretation (2026-11-07) | P1 |
 | [tools/export_dashboard.py](../../tools/export_dashboard.py) | [Guide](tools/export_dashboard.py.md) | 09 Interpretation (2026-11-07) | P1 |
@@ -152,6 +153,8 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/nbc105/clause_05_dynamic_characteristics.py](../../components/nbc105/clause_05_dynamic_characteristics.py) | [Guide](components/nbc105/clause_05_dynamic_characteristics.py.md) | NBC 105:2025 clause modules (2026-11-21) | P1 |
 
 NBC 105:2025 clause 1 rule-by-rule status: [clause 1 compliance matrix](../nbc105/clause_01_scope_definitions_matrix.md).
+
+Shared desktop references for [NBC 105:2025 Scope and Definitions](components/ui/nbc105_part1.py.md), [§2 General Principles](components/ui/nbc105_part2.py.md), [§3 Scope of Analysis](components/ui/nbc105_section3.py.md), [§4 Seismic Hazard](components/ui/nbc105_section4.py.md), [§5 Dynamic Characteristics of Structures](components/ui/nbc105_section5.py.md), [§6 Equivalent Static Method](components/ui/nbc105_section6.py.md), [§7 Modal Response Spectrum Method](components/ui/nbc105_section7.py.md), [§8 Elastic Time History Analysis](components/ui/nbc105_section8.py.md), [§9 Nonlinear Static and Dynamic Analysis](components/ui/nbc105_section9.py.md), [§10 Parts and Components](components/ui/nbc105_section10.py.md), [Annex A Reinforced Concrete Detailing](components/ui/nbc105_annex_a.py.md), [Annex B Steel Detailing](components/ui/nbc105_annex_b.py.md) and [Annex C Seismic Zoning](components/ui/nbc105_annex_c.py.md).
 
 NBC 105:2025 clause 5 rule-by-rule status: [clause 5 compliance matrix](../nbc105/clause_05_dynamic_characteristics_matrix.md).
 

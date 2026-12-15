@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-15T01:29:00Z",
+  "task": "Add synchronized native recorders to the full-domain damped-outrigger pilot and direct NLTHA",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/damped-outrigger-recorders",
+  "base_sha": "cb00c10a7458a6853ce159636204b66ce1a9cf2a",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nonlinear_time_history/pilot_recording.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/energy_balance.py",
+    "components/shared/runtime_utilities.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/nonlinear_time_history/pilot_recording.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "docs/source/components/nonlinear_time_history/energy_balance.py.md",
+    "docs/source/components/shared/runtime_utilities.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_damped_pilot_recording.py"
+  ],
+  "existing_code": "Reuses the physical support, component sampler, UniformExcitation and energy balance pipelines. No model, damping, iteration or time-step changes.",
+  "tests": [
+    "Windows 0.06 s full Export 5 native replay matched the three archived history prefixes. Checked 25 floor masters, 32 supports, 40 devices and 80 end actions per accepted state.",
+    "Both applied ground acceleration traces matched the loaded records and the 25 absolute floor accelerations matched relative plus ground. Optional energy balance maximum relative error 0.92% on the weak-motion prefix.",
+    "Unit coverage checks irregularly spaced accepted states, signed force, floor coordinates and acceleration, and one ground acceleration call per active axis."
+  ],
+  "gates": {
+    "source_checked": true,
+    "recorder_native_prefix": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

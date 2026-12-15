@@ -119,7 +119,7 @@ def audit_source_index(records):
             raise ValueError(f"Annex {group} cannot falsely claim clause module ownership")
         annex_helper=row.get("reference_helper")
         if annex_helper is not None:
-            if (group not in ("A","B") or not isinstance(annex_helper,str)
+            if (group not in ("A","B","C") or not isinstance(annex_helper,str)
                 or not annex_helper.startswith("components/nbc105/annex_")
                 or ".." in Path(annex_helper).parts
                 or not (REPO_ROOT/annex_helper).is_file()):
@@ -165,7 +165,15 @@ def full_audit(records=None):
     Reuses audit_source_index and adds the key "normative_register". The
     approval stays NOT_CERTIFIED in every case.
     """
+    from components.nbc105.annex_c_zoning import load_table_c1_rows
     from components.nbc105.normative_register import normative_register_gate
+
     result=audit_source_index(read_source_index() if records is None else records)
     result["normative_register"]=normative_register_gate()
+    zoning_rows = load_table_c1_rows().values()
+    result["annex_c_table_c1"] = {
+        "status": "VERIFIED_SOURCE_DATASET",
+        "local_units": len(zoning_rows),
+        "districts": len({row["district"] for row in zoning_rows}),
+    }
     return result

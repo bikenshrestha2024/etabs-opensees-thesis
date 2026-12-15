@@ -8,8 +8,7 @@ data (symbol, meaning, unit, printed page), the g = 9.81 m/s^2 value printed on
 p. 7, and the numeric thresholds that appear inside definitions (dual system
 25 %, soft story 70 % / 80 %, flexible diaphragm 2 times, design basis
 earthquake 2/3 of MCE, 5 % response-spectrum damping as the commonly taken
-value). Prose-only definitions are recorded in
-``docs/nbc105/clause_01_scope_definitions_matrix.md`` as DEFINITION_ONLY.
+value). The glossary summarizes all §1.3 definitions with their printed pages.
 
 Transcribed from the user-supplied printed pages (PDF pages 22-30, printed
 page = PDF page - 21, the foot number was checked on every page). The printed
@@ -26,7 +25,7 @@ from typing import Optional, Sequence
 from components.nbc105.constants import PRINTED_PAGE_OFFSET
 
 __all__ = [
-    "Notation", "NOTATIONS", "notation", "notation_page_counts",
+    "Definition", "DEFINITIONS", "SI_UNITS", "Notation", "NOTATIONS", "notation", "notation_page_counts",
     "printed_gravity_m_s2", "pdf_page_for_printed",
     "SCOPE_MATERIALS", "SPECIALIST_LITERATURE_SYSTEMS", "SCOPE_HEIGHT_LIMIT_M",
     "EARLIER_VERSION", "scope_check",
@@ -66,6 +65,64 @@ DESIGN_BASIS_EARTHQUAKE_MCE_FRACTION = 2.0 / 3.0
 # [REF NBC105-2025 §1.3 RESPONSE SPECTRUM, printed p. 5] "commonly taken as 5% of critical".
 RESPONSE_SPECTRUM_COMMON_DAMPING_RATIO = 0.05
 
+# [REF NBC105-2025 §1.5, printed p. 9] SI applies unless the code specifies otherwise.
+SI_UNITS = (("Mass", "kg"), ("Length", "m"), ("Time", "s"), ("Stress / pressure", "Pa"), ("Force", "N"))
+
+
+@dataclass(frozen=True)
+class Definition:
+    """A searchable paraphrase tied to its printed page. [REF NBC105-2025 §1.3]"""
+
+    term: str
+    meaning: str
+    page: int
+
+
+DEFINITIONS = (
+    Definition("Base", "Level at which seismic inertia forces collect before transfer to the ground. Examples include the bottom basement level and the top of a pile cap, raft or footing.", 1),
+    Definition("Base shear", "Total lateral seismic design force at the structural base.", 2),
+    Definition("Braced frame", "Frame or dual-system component that resists seismic forces through an essentially vertical concentric or eccentric truss or its equivalent.", 2),
+    Definition("Buckling restraint braces", "Braces that avoid compression buckling and yield ductilely under both tension and compression.", 2),
+    Definition("Capacity design", "Select and detail elements to dissipate energy under severe deformation. Provide the remaining elements with enough strength to sustain that mechanism.", 2),
+    Definition("Center of mass (CM)", "Point on a floor through which its mass resultant acts.", 2),
+    Definition("Center of stiffness / rigidity (CR)", "Intersection on a floor of the resistance resultants for the two orthogonal directions.", 2),
+    Definition("Concentric braced frame (CBF)", "Frame with primarily axial member action, classified as ordinary (OCBF) or special (SCBF).", 2),
+    Definition("Confined masonry", "Brick or concrete-block masonry panels surrounded by reinforced concrete tie-columns and tie-beams.", 2),
+    Definition("Critical damping", "Damping threshold beyond which free vibration is nonoscillatory.", 2),
+    Definition("Damping", "Reduction in oscillation amplitude through energy dissipation such as friction, sliding and material inelasticity. It is expressed relative to critical damping.", 2),
+    Definition("Dead load", "Weight of permanent building components, including integral finishes, fixtures and fixed equipment.", 3),
+    Definition("Design acceleration response spectrum", "Smoothed idealization of peak pseudo-acceleration under the design basis earthquake for single-degree-of-freedom oscillators of different periods and damping ratios.", 3),
+    Definition("Design basis earthquake", f"Ground motion for normal design, equal to {DESIGN_BASIS_EARTHQUAKE_MCE_FRACTION:.2%} (two-thirds) of the corresponding MCE.", 3),
+    Definition("Diaphragm", "Floor, roof or other nearly horizontal system that transfers lateral action to vertical resisting elements. It can be a slab or horizontal bracing.", 3),
+    Definition("Dual system", f"Moment-resisting frames act with walls or braced frames. The moment frames independently resist at least {DUAL_SYSTEM_MIN_FRAME_SHARE:.0%} of the design base shear.", 3),
+    Definition("Ductility", "Ability to sustain substantial inelastic deformation while retaining strength.", 3),
+    Definition("Ductility factor", "Ultimate displacement demand divided by yield displacement demand.", 3),
+    Definition("Eccentricity", "Separation between the centers of mass and stiffness.", 3),
+    Definition("Eccentrically braced frame (EBF)", "Diagonally braced frame in which at least one end of each brace attaches to a beam with an offset from a beam-column joint or another brace.", 3),
+    Definition("Epicentre", "Point on the Earth's surface directly above the earthquake focus.", 3),
+    Definition("Flexible diaphragm", f"Floor or roof whose peak lateral diaphragm deformation exceeds {FLEXIBLE_DIAPHRAGM_DEFORMATION_RATIO:g} times the average drift of the associated storey.", 3),
+    Definition("Flexible element or system", "Element or system with substantially larger lateral deformation than nearby parts of the structure.", 4),
+    Definition("Importance factor", "Adjustment to seismic design forces based on the building's functional use.", 4),
+    Definition("Intensity of earthquake", "Severity of earthquake shaking at a specific location.", 4),
+    Definition("Interstorey drift", "Difference in displacement between adjacent floors.", 4),
+    Definition("Liquefaction", "Loss of effective shear strength in saturated cohesionless soil when earthquake-induced pore pressure approaches the confining pressure.", 4),
+    Definition("Live load", "Occupancy and use loads, including movable goods and equipment, balustrades, and applicable roof loads other than wind.", 4),
+    Definition("Magnitude of earthquake", "Measure of energy released at the earthquake source.", 4),
+    Definition("Maximum considered earthquake (MCE)", "Most severe earthquake ground motion likely at the location.", 4),
+    Definition("Modal mass", "Portion of total seismic mass effective in a specified vibration mode.", 4),
+    Definition("Modal participation factor", "Measure of the contribution made by a vibration mode to overall structural response.", 4),
+    Definition("Moment-resisting frame", "Ductile beam-column assembly that carries forces primarily through flexure.", 4),
+    Definition("Natural period of building", "Duration of one oscillation cycle in the fundamental mode, in seconds.", 4),
+    Definition("Non-parallel systems", "Systems whose vertical seismic-resisting elements are not parallel to the system's main orthogonal axes.", 5),
+    Definition("Overstrength factor", "Strength at the first significant yield divided by the design base shear.", 5),
+    Definition("P-Delta effect", "Structural actions caused by gravity loads acting through laterally displaced positions.", 5),
+    Definition("Peak ground acceleration (PGA)", "Maximum ground acceleration in the specified direction of motion.", 5),
+    Definition("Response spectrum", f"Maximum single-degree-of-freedom response versus period at specified damping. A commonly used value is {RESPONSE_SPECTRUM_COMMON_DAMPING_RATIO:.0%} of critical damping.", 5),
+    Definition("Shear wall", "Wall intended to resist lateral actions in its own plane.", 5),
+    Definition("Soft storey", f"Storey whose lateral stiffness is below {SOFT_STORY_ADJACENT_RATIO:.0%} of the storey above or below {SOFT_STORY_THREE_ABOVE_RATIO:.0%} of the mean of the three storeys above.", 5),
+    Definition("Storage facilities", "Buildings or spaces chiefly used to store goods, such as warehouses, cold stores, freight depots and grain elevators.", 5),
+)
+
 _UNIT_BASES = ("PRINTED", "SI_DERIVED", "DIMENSIONLESS", "NOT_STATED", "NOT_APPLICABLE")
 
 
@@ -95,7 +152,7 @@ _A = "NOT_APPLICABLE"
 NOTATIONS = (
     # p. 6
     _n(6, "ap", "Component Amplification Factor", None, _D, "aₚ"),
-    _n(6, "Aw", "Area of Web", "m^2", _S, "Aᵥ"),
+    _n(6, "Aw", "Area of Web", "m^2", _S, "A_w"),
     _n(6, "b", "Maximum horizontal dimension of the building at the particular level "
        "measured perpendicular to the direction of loading", "m", _S),
     _n(6, "CQC", "Complete Quadratic Combination", None, _A),
@@ -134,7 +191,7 @@ NOTATIONS = (
     _n(7, "I", "Importance factor for the building", None, _D),
     _n(7, "Ip", "Component Importance Factor", None, _D, "Iₚ"),
     _n(7, "Ig", "Section moment of inertia calculated using the gross cross sectional "
-       "area of concrete", "m^4", _S, "Iᵍ"),
+       "area of concrete", "m^4", _S, "I_g"),
     _n(7, "LL", "Design live load", None, _X),
     _n(7, "m*", "Mass of equivalent SDOF system", "kg", _S),
     _n(7, "MRSM", "Modal Response Spectrum Method", None, _A),
@@ -245,7 +302,7 @@ _MATERIAL_ALIASES = {
 }
 
 
-def scope_check(material, *, base_isolated=False, structural_control=False, height_m=None):
+def scope_check(material, *, base_isolated=False, structural_control=False, height_m=None, in_nepal=True):
     """Classify a building against the printed scope (clause 1.2).
 
     [REF NBC105-2025 §1.2, printed p. 1] Returns ``{"status", "material",
@@ -254,19 +311,23 @@ def scope_check(material, *, base_isolated=False, structural_control=False, heig
     used (the code says these "can be designed in reference with specialist
     literatures"); ``MATERIAL_NOT_LISTED`` otherwise (not an exclusion
     statement, the clause only lists the covered materials). No height limit is
-    printed, so ``height_m`` is only validated. Not design acceptance.
+    printed, so ``height_m`` is only validated. A location outside Nepal
+    returns ``OUTSIDE_GEOGRAPHIC_SCOPE``. Existing callers assume Nepal.
     """
     if not isinstance(material, str) or not material.strip():
         raise ValueError("material must be a non-empty string")
     _flag(base_isolated, "base_isolated")
     _flag(structural_control, "structural_control")
+    _flag(in_nepal, "in_nepal")
     if height_m is not None:
         _pos(height_m, "height_m")
     key = " ".join(material.casefold().replace("-", " ").replace("_", " ").split())
     canonical = _MATERIAL_ALIASES.get(key)
-    if base_isolated or structural_control:
-        status, basis = ("SPECIALIST_LITERATURE",
-                         "p. 1: base-isolated / structural-control buildings are designed in reference with specialist literatures")
+    if not in_nepal:
+        status, basis = "OUTSIDE_GEOGRAPHIC_SCOPE", "§1.2 applies to buildings constructed in Nepal."
+    elif base_isolated or structural_control:
+        status, basis = ("SPECIALIST_LITERATURE", "§1.2 permits specialist references for base-isolated "
+                         "buildings and buildings with structural control.")
     elif canonical is None:
         status, basis = ("MATERIAL_NOT_LISTED",
                          "p. 1 lists reinforced concrete, structural steel, steel concrete composite, timber and masonry")

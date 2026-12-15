@@ -19,11 +19,15 @@ from components.gravity.solver_stack import run_gravity_stage
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json, record_gui_analysis_outputs, write_table
 from components.model.support_case_contract import solver_reaction_support_tags
+from components.nonlinear_time_history import component_response, pilot_recording
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
+from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
 from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval, _configure_nonlinear_transient
 from components.nonlinear_time_history.taylor_case import demand_rows
 from components.nonlinear_time_history.taylor_native_research import _attach_devices, _build_trial_domain, _trial_inputs
 from components.shared.file_hashing import sha256_file
+from components.shared.runtime_utilities import uniform_acceleration
+from components.validation.reaction_common_cut import _resultant, _sum
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_inputs import linked_gui_pairs
 
@@ -33,6 +37,14 @@ PILOT_RESULT = "Taylor_Pilot_Result.json"
 CASES = ("BRACED_XY", "BRACED_YX", "FVD40_XY", "FVD40_YX")
 RUNNING = "RUNNING"
 COMPLETE = "COMPLETE_FULL_RECORD"
+_PILOT_ARTIFACTS = (
+    "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
+    "Native_Device_History.csv", "Gravity.json",
+    pilot_recording.GROUND_FILE, pilot_recording.STOREY_FILE, pilot_recording.BASE_CUT_FILE,
+    pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
+    component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
+    "Energy_Balance.csv", "Energy_Balance.json",
+)
 
 
 @contextmanager
@@ -90,8 +102,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     atomic_json(attempt / "Gravity.json", gravity)
 
     dt = pair["runtime_dt_s"]
-    for axis, record in enumerate(values, 1):
-        tag = 31000 + axis
+    pattern_tags = (31001, 31002)
+    for axis, (tag, record) in enumerate(zip(pattern_tags, values, strict=True), 1):
         ops.timeSeries("Path", tag, "-dt", dt, "-values", *record,
                        "-factor", pair["opensees_path_unit_factor"], "-useLast")
         ops.pattern("UniformExcitation", tag, axis, "-accel", tag)
@@ -107,9 +119,38 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     peak_base = [0.0, 0.0, 0.0]
     peak_roof = [0.0, 0.0]
     status.update(phase="DYNAMIC", accepted_steps=0, reached_time_s=0.0, pid=os.getpid())
-    components = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+    components = pilot_recording.REACTION_FIELDS
+    model = case.payload
+    cfg = json.loads(case.config_path.read_text(encoding="utf-8-sig"))
+    device_tags = {device["tag"] for device in devices}
+    targets = pilot_recording.pilot_component_targets(
+        model, plan, cfg.get("display_member_roles") or {}, device_tags)
+    storeys = pilot_recording.prepare_storey_sampler(ops, model["diaphragms"], base_z_m=model["base_z_m"])
+    xyz = {node: model["nodes"][str(node)] for node in supports}
+    origin = (0., 0., float(model["base_z_m"]))
+    energy = None
+    if status.get("energy_balance_recording"):
+        energy = EnergyBalanceRecorder(
+            ops, structural_tags=sorted(element_tags - device_tags), device_tags=sorted(device_tags),
+            ground_accel={dof: lambda _t, tag=tag: ops.getLoadFactor(tag)
+                          for dof, tag in enumerate(pattern_tags, 1)},
+            append_only_history=True)
+        energy.start()
+    # These timers do not count live pause time as CPU work.
+    sample_seconds = interval_seconds = 0.
+    sample_count = 0
     with ExitStack() as stack:
         streams = []
+
+        def open_research_file(name, fields):
+            stream, writer = _writer(stack, attempt, name, fields)
+            streams.append(stream)
+            return writer
+
+        ground_writer = open_research_file(pilot_recording.GROUND_FILE, pilot_recording.GROUND_FIELDS)
+        storey_writer = open_research_file(pilot_recording.STOREY_FILE, pilot_recording.STOREY_FIELDS)
+        base_writer = open_research_file(pilot_recording.BASE_CUT_FILE, pilot_recording.BASE_CUT_FIELDS)
+        record_components = stack.enter_context(component_response.record_components(attempt, ops, model, targets))
         stream, building = _writer(stack, attempt, "Building_History.csv",
                                    ("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
                                     "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"))
@@ -120,16 +161,23 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
         if devices:
             stream, device_history = _writer(stack, attempt, "Native_Device_History.csv", initial[0])
             streams.append(stream)
-            device_history.writerows(initial)
+            maxwell = open_research_file(pilot_recording.MAXWELL_FILE, pilot_recording.MAXWELL_FIELDS)
+            connections = open_research_file(pilot_recording.CONNECTION_FILE, pilot_recording.CONNECTION_FIELDS)
+            device_work = [pilot_recording.prepare_maxwell_sampler(device["parameters"], row)
+                           for device, row in zip(devices, initial, strict=True)]
 
         def write_accepted(sample_time):
+            nonlocal sample_seconds, sample_count
+            started = time.perf_counter()
             ops.reactions("-dynamic")
             total = [0., 0., 0.]
+            support_vectors = []
             for node in supports:
                 force = ops.nodeReaction(node)
                 if len(force) != 6 or not all(map(math.isfinite, force)):
                     raise RuntimeError(f"Invalid physical-support reaction at {node} and {sample_time:g} s.")
                 reactions.writerow(dict(time_s=sample_time, support_tag=node, **dict(zip(components, force))))
+                support_vectors.append({"xyz": xyz[node], "reaction": force})
                 for i in range(3):
                     total[i] += force[i]
             for i in range(3):
@@ -150,17 +198,36 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             building.writerow(dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
                                         "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
                                        (sample_time, *lower, *max_drift, *total))))
-            if devices and sample_time:
-                device_history.writerows(sample() for sample in samplers)
+            applied = uniform_acceleration(ops, pattern_tags)
+            ground_writer.writerow(dict(zip(pilot_recording.GROUND_FIELDS, (sample_time, *applied), strict=True)))
+            storey_writer.writerows(storeys(sample_time, applied))
+            base = _sum(_resultant(row, origin) for row in support_vectors)
+            base_writer.writerow(dict(zip(pilot_recording.BASE_CUT_FIELDS, (sample_time, *origin, *base), strict=True)))
+            if devices:
+                samples = [sample() for sample in samplers] if sample_time else initial
+                device_history.writerows(samples)
+                maxwell.writerows(sample_work(row) for sample_work, row in zip(device_work, samples, strict=True))
+                for device in devices:
+                    connections.writerows(pilot_recording.connection_end_actions(ops, device, sample_time))
+            record_components(sample_time)
+            if energy is not None and sample_time:
+                energy.step(sample_time)
+            sample_count += 1
+            elapsed = time.perf_counter() - started
+            if sample_time:
+                sample_seconds += elapsed
+            return elapsed
 
         atomic_json(slot / "Progress.json", status)
-        write_accepted(0.0)
+        baseline_seconds = write_accepted(0.0)
         for n in range(1, steps + 1):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
+            interval_started = time.perf_counter()
             if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=4, diagnostics=recovery,
                                                on_accept=lambda: write_accepted(float(ops.getTime()))):
                 raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
+            interval_seconds += time.perf_counter() - interval_started
             actual = float(ops.getTime())
             if not math.isclose(actual, n * dt, rel_tol=0., abs_tol=1e-8):
                 raise RuntimeError(f"Committed solver clock {actual:.12g} differs from target {n * dt:.12g}.")
@@ -182,8 +249,27 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
         status["device_peaks"] = dict(force_kN=max(r["peak_group_force_kN"] for r in demands),
                                       piston_speed_m_s=max(r["implied_piston_speed_m_s"] for r in demands),
                                       travel_mm=max(r["piston_change_mm"] for r in demands))
+    energy_summary = energy.write(attempt) if energy is not None else None
+    recording = dict(
+        accepted_samples=sample_count, support_count=len(supports), storey_count=len(masters),
+        fvd_count=len(devices), component_targets=len(targets), common_origin_m=origin,
+        acceleration_basis="UNIFORM_EXCITATION_NATIVE_PATTERN_RELATIVE_PLUS_GROUND",
+        floor_response_basis="GRAVITY_RELATIVE_DIAPHRAGM_MASTER",
+        member_selection="SOURCE_ROLE_AND_NATIVE_TAGS_ADJACENT_TO_ATTACHMENTS_OR_CORE_BASE",
+        device_dissipation_basis="GAP_FREE_MAXWELL_RECONSTRUCTION_VERIFY_CONJUGATE_SIGN",
+        full_energy_balance=energy_summary,
+        limits=[
+            "Elastic host model. Core yielding and hinge damage require a calibrated nonlinear host.",
+            "The final storey sample is the record endpoint. Verify settling before reporting residual drifts.",
+            "Absolute floor acceleration and drift apply to diaphragm masters. Review perimeter and local slab responses separately.",
+            "Native link end actions are demands. Connection checks and hydraulic, temperature and cyclic qualification require separate evidence.",
+        ])
+    atomic_json(attempt / pilot_recording.COVERAGE_FILE, recording)
     status.update(status=COMPLETE, phase="RESULTS", peak_roof_m=peak_roof, peak_drift=peak_drifts,
-                  peak_base_kN=peak_base, recovery=recovery, devices=len(devices))
+                  peak_base_kN=peak_base, recovery=recovery, devices=len(devices),
+                  recorder_timing=dict(accepted_samples=sample_count, callback_seconds=sample_seconds,
+                                       gravity_baseline_callback_seconds=baseline_seconds,
+                                       transient_interval_seconds=interval_seconds))
 
 
 def _worker(root, slot, case, plan, pair, values, steps, identity):
@@ -218,13 +304,22 @@ def _completed(slot, identity):
         path = attempt / PILOT_RESULT
         if not path.is_file():
             continue
-        result = json.loads(path.read_bytes())
-        if (result.get("status") != COMPLETE or result.get("accepted_steps") != identity["prescribed_steps"]
-                or any(result.get(k) != v for k, v in identity.items())):
+        try:
+            result = json.loads(path.read_bytes())
+            if not isinstance(result, dict):
+                continue
+            if (result.get("status") != COMPLETE or result.get("accepted_steps") != identity["prescribed_steps"]
+                    or any(result.get(key) != value for key, value in identity.items())):
+                continue
+            manifest = result.get("outputs")
+            if not isinstance(manifest, dict) or not manifest:
+                continue
+            if all(Path(name).name == name and sha256_file(attempt / name) == digest
+                   for name, digest in manifest.items()):
+                return path, result
+        except (OSError, ValueError):
+            # Keep the old attempt for diagnosis and search for a sound receipt.
             continue
-        manifest = result["outputs"]
-        if all(sha256_file(attempt / name) == digest for name, digest in manifest.items()):
-            return path, result
     return None
 
 
@@ -250,9 +345,7 @@ def _publish(case, out, results, comparison):
     previous = {r["case_id"]: r for r in matching_saved_runs(case) if r["state"] == PILOT_STATE}
     for name, (receipt, result) in results.items():
         target = f"EXP5_KOBE_{name}"
-        paths = [receipt.parent / filename for filename in
-                 ("Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
-                  "Native_Device_History.csv", "Gravity.json") if filename in result["outputs"]]
+        paths = [receipt.parent / filename for filename in _PILOT_ARTIFACTS if filename in result["outputs"]]
         paths = [*paths, comparison, receipt]
         row = previous.get(target)
         if row and {p.name: sha256_file(p) for p in paths}.items() <= {
@@ -275,6 +368,8 @@ def main(argv=None):
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, choices=(1, 2, 3, 4), default=2)
     p.add_argument("--publish", action="store_true")
+    p.add_argument("--energy-balance", action="store_true",
+                   help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=CASES, help=argparse.SUPPRESS)
     opts = p.parse_args(argv)
     case = load_case(opts.export)
@@ -294,7 +389,12 @@ def main(argv=None):
                     motion=pair, prescribed_steps=steps, variant=variant, orientation=orientation,
                     stiffness_scope="Elastic 3D plus native Maxwell devices for the FVD variant",
                     engineering_acceptance="NOT_VERIFIED", limit_state="ULS",
-                    signed_initial_earthquake_pdelta="NOT_RUN", inherent_damping="NONE_RESEARCH_CONTROL")
+                    signed_initial_earthquake_pdelta="NOT_RUN", inherent_damping="NONE_RESEARCH_CONTROL",
+                    energy_balance_recording=opts.energy_balance,
+                    recorder_code_sha256={
+                        Path(module.__file__).name: sha256_file(Path(module.__file__))
+                        for module in (pilot_recording, component_response)
+                    })
     out.mkdir(parents=True, exist_ok=True)
     if opts.worker:
         return _worker(out, out / opts.worker, case, plan, pair, values, steps, identity)
@@ -310,6 +410,8 @@ def main(argv=None):
                 folder.mkdir(exist_ok=True)
                 command = [sys.executable, "-m", __spec__.name, str(case.root), str(opts.workbook.absolute()),
                            str(out), "--worker", key]
+                if opts.energy_balance:
+                    command.append("--energy-balance")
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):

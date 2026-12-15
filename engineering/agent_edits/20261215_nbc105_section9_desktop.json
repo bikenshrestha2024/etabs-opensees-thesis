@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-15T01:08:54Z",
+  "task": "Integrate NBC 105:2025 Section 9 nonlinear analysis review into all three desktop apps",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-nonlinear-analysis",
+  "base_sha": "79931d3df4dc028453b23b87a7364910b524196c",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/ui/README.md",
+    "components/ui/application.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section8.py",
+    "components/ui/nbc105_section9.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/nbc105/README.md",
+    "docs/nbc105/clause_09_nonlinear_analysis_matrix.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/nbc105/clause_09_nonlinear_analysis.py.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/ui/nbc105_section9.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Shared Section 8 motion and response controls and existing Clause 9, Clause 5 and histories validation. New UI checks do not modify native solver controls.",
+  "tests": [
+    "Rendered and inspected printed pages 44–48 from the supplied official Second Revision.",
+    "Opened the review from the Windows converter, native Tcl Studio linked case list and native OpenSeesPy Studio Analysis Cases.",
+    "Verified the running case scope selection reports missing post-elastic structural evidence in the converter.",
+    "Windows related suite: 537 passed, 3 skipped, 217 subtests passed."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

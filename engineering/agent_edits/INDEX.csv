@@ -589,7 +589,7 @@ Date,Editor,Model,Title,Path
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-recording-failures.json
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-setup-receipts.json
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-signal-status.json
-2026-12-09,ChatGPT,UNKNOWN,UNKNOWN,engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json
+2026-12-09,ChatGPT,UNKNOWN,mander-energy-shape-profile,engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json
 2026-12-09,OpenAI Codex,UNKNOWN,"Ordered review of the six numbered prompts and their changelog, with documentation corrections and a baseline migration inventory",engineering/agent_edits/2026-12-09/ordered-thesis-prompt-review.json
 2026-12-09,OpenAI Codex,UNKNOWN,Follow up the output writer and reader review with bounded result-discovery corrections and a pinned legacy-reference ledger,engineering/agent_edits/2026-12-09/saved-result-readback.json
 2026-12-09,OpenAI Codex,GPT-6,src,engineering/agent_edits/2026-12-09/src-standalone-benchmark-output.json
@@ -730,9 +730,25 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json
 2026-12-13,Codex desktop,GPT-6,Restore case review geometry and clarify serialized model workbook load bases,engineering/agent_edits/20261213_workbook_reconciliation.json
 2026-12-14,ChatGPT,GPT-6.2,Reconcile measured Mander candidate after Taylor literature-map CI fix,engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json
+2026-12-14,Codex desktop,GPT-6,Expose floor and diaphragm load-transfer checks in the thesis GUI and both linked Studio Analysis selectors,engineering/agent_edits/20261214_linked_slab_transfer_review.json
+2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 2 General Principles in the converter and both linked OpenSees Studio editions,engineering/agent_edits/20261214_nbc105_general_principles_desktop.json
 2026-12-14,Codex desktop,GPT-6,Integrate the shared NBC 105:2025 ESM and MRSM load-combination schedule into both Studio editions,engineering/agent_edits/20261214_nbc105_linear_combinations_studio.json
 2026-12-14,Codex desktop,GPT-6,Solve and link Export 5 ULS ESM and MRSM combinations at the 32 physical foundations,engineering/agent_edits/20261214_nbc105_linear_foundation_runs.json
+2026-12-14,Codex desktop,GPT-6,"Integrate NBC 105:2025 Part 1 scope, definitions, notations and units into the converter and both linked OpenSees Studio editions",engineering/agent_edits/20261214_nbc105_part1_desktop.json
+2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 3 Scope of Analysis and method eligibility in the converter and both linked Studio editions,engineering/agent_edits/20261214_nbc105_section3_desktop.json
+2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 4 seismic hazard and the shared Section 3 eligibility review in three desktop applications,engineering/agent_edits/20261214_nbc105_section4_desktop.json
+2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 5 Dynamic Characteristics of Structures into the converter and both linked Studio editions,engineering/agent_edits/20261214_nbc105_section5_desktop.json
 2026-12-14,Codex desktop,GPT-6,"Link GUI load patterns, time series and analysis controls to both Studio editions",engineering/agent_edits/20261214_studio_analysis_inputs.json
 2026-12-14,Codex desktop,GPT-6,Run the linked Taylor research time history directly from either OpenSees Studio edition,engineering/agent_edits/20261214_studio_direct_fvd_history.json
 2026-12-14,Codex desktop,GPT-6,Connect the Tcl Studio Dynamic ribbon to the verified thesis time-history workflow,engineering/agent_edits/20261214_studio_dynamic_history.json
 2026-12-14,Codex desktop,GPT-6,Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls,engineering/agent_edits/20261214_taylor_full_record_uls_pilot.json
+2026-12-15,ChatGPT,GPT-6.2,Correct Mander candidate generated-index regression and reconcile current main,engineering/agent_edits/2026-12-15/mander-index-ci-correction.json
+2026-12-15,Codex desktop,UNKNOWN,Add synchronized native recorders to the full-domain damped-outrigger pilot and direct NLTHA,engineering/agent_edits/20261215_damped_outrigger_recorders.json
+2026-12-15,Codex desktop,UNKNOWN,Resume saved model-bound operations from the converter and both Studio editions,engineering/agent_edits/20261215_model_workflow_continuation.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Annex A RC detailing in the converter and both Studio editions,engineering/agent_edits/20261215_nbc105_annex_a_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Annex B steel and Annex C zoning in the converter and both Studio editions and review overall NBC coverage,engineering/agent_edits/20261215_nbc105_annex_b_c_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 10 Parts and Components in the converter and both Studio editions,engineering/agent_edits/20261215_nbc105_section10_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 6 Equivalent Static Method into the converter and both linked Studio editions,engineering/agent_edits/20261215_nbc105_section6_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 7 into the ETABS converter and both linked Studio editions,engineering/agent_edits/20261215_nbc105_section7_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 8 into the ETABS converter and both Studio editions,engineering/agent_edits/20261215_nbc105_section8_desktop.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 9 nonlinear analysis review into all three desktop apps,engineering/agent_edits/20261215_nbc105_section9_desktop.json

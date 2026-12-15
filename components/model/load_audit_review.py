@@ -25,6 +25,109 @@ BUILDER = 'OpenSees_Complete_Nonlinear_Model.py'
 SIGNED = 'is16700_initial_pdelta_plus_minus_cases_completed'
 
 
+def _detached_components(cells, connected_nodes):
+    neighbors = defaultdict(set)
+    for cell in cells:
+        for node in cell:
+            neighbors[node].update(cell)
+    unvisited = set(neighbors)
+    detached = 0
+    while unvisited:
+        start = unvisited.pop()
+        pending = [start]
+        connected = start in connected_nodes
+        while pending:
+            node = pending.pop()
+            new_nodes = neighbors[node] & unvisited
+            connected |= bool(new_nodes & connected_nodes)
+            unvisited.difference_update(new_nodes)
+            pending.extend(new_nodes)
+        detached += not connected
+    return detached
+
+
+def _slab_load_ledger(data, floor_objects):
+    if 'load_provenance' not in data:
+        return {}, None, None
+    by_floor = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
+    by_node = defaultdict(float)
+    for row in data['load_provenance']:
+        force = float(row['downward_kN'])
+        if not math.isfinite(force):
+            raise ValueError('The saved load provenance contains a nonfinite force.')
+        by_node[row['pattern'], int(row['node'])] += force
+        source = row.get('source')
+        z = floor_objects.get(source)
+        if z is not None and row['component'] in ('area_load', 'self_weight_floor'):
+            by_floor[z][row['pattern']][row['component']] += force
+    max_error = 0.0
+    count = 0
+    for pattern, nodes in data.get('unfactored_patterns', {}).items():
+        for node, vector in nodes.items():
+            expected = by_node.pop((pattern, int(node)), 0.0)
+            actual = -float(vector[2])
+            max_error = max(max_error, abs(actual - expected))
+            count += not math.isclose(actual, expected, rel_tol=1e-10, abs_tol=1e-8)
+    for expected in by_node.values():
+        max_error = max(max_error, abs(expected))
+        count += abs(expected) > 1e-8
+    return by_floor, max_error, count
+
+
+def review_slab_transfer(data):
+    """Check slab connectivity and signed vertical loads on the saved assembly.
+
+    [REF docs/source/components/model/load_audit_review.py.md]
+    The per-pattern, per-node check compares unfactored kN with the original
+    assembly provenance. Positive values in the slab load table act downward.
+    Shared node IDs establish topology, not actual interface force sharing.
+    """
+    xyz = {int(tag): point for tag, point in data['nodes'].items()}
+    rigid_nodes = {int(node) for group in data['diaphragms'] for node in group['slave_node_tags']}
+    diaphragm_names = defaultdict(list)
+    storeys = defaultdict(set)
+    for group in data['diaphragms']:
+        z = round(group['master_xyz'][2], 7)
+        diaphragm_names[z].append(group.get('diaphragm_name') or str(group['master_tag']))
+        if group.get('storey_number') is not None:
+            storeys[z].add(int(group['storey_number']))
+    frame_nodes = defaultdict(set)
+    for frame in data['frames']:
+        frame_nodes[frame['category']].update(frame['nodes'])
+    wall_nodes = set()
+    floor_cells = defaultdict(list)
+    floor_objects = {}
+    for shell in data['shells']:
+        if shell['category'] == 'SHEAR WALL':
+            wall_nodes.update(shell['nodes'])
+        if shell['category'] != 'FLOOR':
+            continue
+        elevations = {round(xyz[node][2], 7) for node in shell['nodes']}
+        if len(elevations) != 1:
+            raise ValueError(f"Floor shell object {shell['object']} has multiple node elevations.")
+        z = elevations.pop()
+        source = f"AREA:{shell['object']}"
+        if floor_objects.setdefault(source, z) != z:
+            raise ValueError(f"Floor shell object {shell['object']} occurs on more than one level.")
+        floor_cells[z].append(shell)
+    structural_nodes = wall_nodes.union(*frame_nodes.values())
+    by_floor, max_error, count = _slab_load_ledger(data, floor_objects)
+    floors = []
+    for z, shells in sorted(floor_cells.items()):
+        cells = [shell['nodes'] for shell in shells]
+        nodes = {node for cell in cells for node in cell}
+        floors.append(dict(
+            elevation_m=z, diaphragms=tuple(diaphragm_names[z]), storeys=tuple(sorted(storeys[z])),
+            slab_cells=len(cells), slab_area_m2=math.fsum(shell['area'] for shell in shells),
+            slab_nodes=len(nodes), rigid_slab_nodes=len(nodes & rigid_nodes),
+            beam_nodes=len(nodes & frame_nodes['BEAM']), column_nodes=len(nodes & frame_nodes['COLUMN']),
+            wall_nodes=len(nodes & wall_nodes),
+            detached_slab_components=_detached_components(cells, structural_nodes),
+            slab_loads={pattern: dict(parts) for pattern, parts in by_floor.get(z, {}).items()},
+        ))
+    return dict(floors=floors, ledger_max_error_kN=max_error, ledger_mismatch_nodes=count)
+
+
 def _read(path):
     raw = path.read_bytes()
     return json.loads(raw), hashlib.sha256(raw).hexdigest()

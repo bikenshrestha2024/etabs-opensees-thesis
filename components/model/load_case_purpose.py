@@ -11,10 +11,7 @@ from __future__ import annotations
 import math
 import re
 
-NBC105_2025_SOURCE = (
-    "https://giwmscdnone.gov.np/media/files/"
-    "NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf"
-)
+from components.nbc105.constants import NBC105_2025_SOURCE
 NBC105_2025_CLAUSE = "5.2 / Table 5-1, printed p. 30"
 SEISMIC_FACTORS = {
     "DEAD": 1.0,

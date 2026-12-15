@@ -133,7 +133,7 @@ def evaluate_project_evidence(evidence,*,rs_tolerance_fraction=.001):
         "annex_b_steel_detailing":_gate("OPEN",
             "Steel Annex B brace/link rotation, outriggers, section qualifications, splice/column-base and connection demands have not been checked against the model"),
         "annex_c_municipality_z_factor":_gate("OPEN",
-            "Official Annex C all-municipality zoning factors and precise source municipality selection are not exhaustively transcribed/checked"),
+            "The complete Table C-1 lookup is available. Establish the native model's exact site location and document the applicable Table C-1 record or Figure 4-3 review"),
         "independent_professional_signoff":_gate("OPEN",
             "No qualified engineer-signed review of full building, component and RC/steel annex design has been submitted")
     }

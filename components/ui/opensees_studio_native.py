@@ -5,9 +5,7 @@
 from __future__ import annotations
 
 import argparse
-import csv
 from concurrent.futures import ThreadPoolExecutor
-from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -18,23 +16,30 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
+from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
 )
 from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
-from components.ui.opensees_studio_inputs import linked_gui_pairs, linked_linear_combinations
+from components.ui.opensees_studio_inputs import (
+    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
+)
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
-from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
+from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview
+from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
 
-_PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_references()}
+_REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
-                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL}
+                     DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, **_REFERENCE_ACTIONS,
+                     CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -43,11 +48,13 @@ _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
     from PySide6.QtWidgets import QMessageBox
 
+    if stage in _NBC_REFERENCE_MODULES:
+        return _open_nbc_reference(window, _NBC_REFERENCE_MODULES[stage])
     if stage == DIRECT_HISTORY and edition:
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
-    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION):
+    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, CONTINUE_ACTION):
         return
     try:
         current = load_case(case.root)
@@ -64,6 +71,17 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
 
+def _open_nbc_reference(window, reference):
+    from PySide6.QtWidgets import QMessageBox
+
+    try:
+        subprocess.Popen([sys.executable, "-m", reference.__name__],
+                         cwd=Path(__file__).resolve().parents[2],
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as error:
+        QMessageBox.warning(window, reference.TITLE, str(error))
+
+
 def _stage_title(stage, label):
     return f"{label} (GUI controls)" if stage in STAGES else label
 
@@ -75,6 +93,10 @@ def _stage_action(key):
         return "Run trial"
     if key == f"stage:{PILOT_ACTION}":
         return "Pilot controls"
+    if key == f"stage:{SLAB_TRANSFER_ACTION}":
+        return "Inspect load transfer"
+    if key and key.startswith("stage:") and key.removeprefix("stage:") in _REFERENCE_ACTIONS:
+        return "Open NBC reference"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
 
 
@@ -271,25 +293,6 @@ def _run_snapshot(case):
         raise ValueError("The saved assembly changed. Open its current Studio review from Module 37.")
     return sorted(matching_saved_runs(case) + exchange_revisions(case),
                   key=lambda row: row["run_id"].replace("-", "").replace(":", ""), reverse=True)
-
-
-def _read_preview(path):
-    path = require_unlinked_export_path(path)
-    with path.open("rb") as stream:
-        raw = stream.read(_PREVIEW_BYTES + 1)
-    clipped = len(raw) > _PREVIEW_BYTES
-    text = raw[:_PREVIEW_BYTES].decode("utf-8-sig", errors="replace")
-    if path.suffix.casefold() == ".csv":
-        rows = list(csv.reader(StringIO(text)))
-        if clipped and rows:
-            rows.pop()
-        return rows[:251], clipped or len(rows) > 251
-    if path.suffix.casefold() == ".json" and not clipped:
-        try:
-            text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
-        except ValueError:
-            pass
-    return text, clipped
 
 
 def _linked_runs(window, case, current_model):
@@ -492,7 +495,7 @@ def _result_controls(tabs, case, runs):
             if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
                 note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
                 return
-            content, clipped = _read_preview(path)
+            content, clipped = read_result_preview(path)
             files.setToolTip("Preview is limited. Open full file for all values." if clipped else path.name)
             if isinstance(content, list):
                 headings = content[0][:32] if content else []
@@ -685,8 +688,12 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 stage = key.startswith("stage:")
                 direct = key == f"stage:{DIRECT_HISTORY}"
                 combinations = key == f"stage:{_NBC_COMBINATIONS}"
+                slab = key == f"stage:{SLAB_TRANSFER_ACTION}"
+                nbc_reference = _NBC_REFERENCE_MODULES.get(key.removeprefix("stage:")) if stage else None
                 kind = ("Native OpenSeesPy research trial" if direct else
-                        "NBC 105:2025 linear design combinations" if combinations else "Linked GUI analysis")
+                        "NBC 105:2025 linear design combinations" if combinations else
+                        "Assembly load-transfer review" if slab else
+                        "NBC 105:2025 reference" if nbc_reference else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
                 if record:
@@ -695,6 +702,10 @@ def _ogunc_dialog_hooks(analysis, results_view):
                     self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
                 elif combinations:
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
+                elif slab:
+                    self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
+                elif nbc_reference:
+                    self._message.show_message(nbc_reference.STUDIO_DESCRIPTION)
                 elif stage:
                     self._message.show_message("Opens the thesis analysis form for this assembled model.")
 
@@ -814,7 +825,7 @@ def _ogunc(case, project):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
-        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else {}
+        window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
         window._open_gui_stage = lambda stage: _open_gui_stage(
             window, case, window._gui_runs, stage, edition="openseespy")
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
@@ -1052,7 +1063,8 @@ def _sumonrh(case, project):
                     self.rows["time_history"] = (check, detail, False)
                 _tcl_case_picker(
                     self, runs, open_run=parent._show_results_dialog,
-                    stages=_ANALYSIS_ACTIONS if case.can_launch_analyses and runs.current() else {},
+                    stages=(_ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS)
+                    if runs.current() else {},
                     open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage, edition="tcl"),
                 )
 

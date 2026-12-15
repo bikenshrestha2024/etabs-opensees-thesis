@@ -70,7 +70,7 @@ class RealRegister(unittest.TestCase):
     def test_pinned_special_rows_have_the_expected_disposition(self):
         by_loc = {(r["clause"], r["locator"][:20]): r for r in self.rows}
         table_c1 = [r for r in self.rows if r["clause"] == "C"]
-        self.assertEqual([r["disposition"] for r in table_c1], ["EXTERNAL_DATA_REQUIRED"])
+        self.assertEqual([r["disposition"] for r in table_c1], ["IMPLEMENTED_AND_TESTED"])
         t101 = [r for r in self.rows if r["locator"].startswith("Table 10-1") and r["kind"] == "TABLE"]
         self.assertEqual(t101[0]["disposition"], "IMPLEMENTED_AND_TESTED")
         self.assertIn("0.5 s", t101[0]["evidence_note"])

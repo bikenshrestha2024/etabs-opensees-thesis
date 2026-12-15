@@ -580,6 +580,8 @@ def launch(parent,export_dir):
     detail=ScrolledText(frame,height=6,wrap="word",font=("Consolas",9))
     detail.pack(fill="x",pady=(7,4))
     detail.configure(state="disabled")
+    references = ttk.Frame(frame)
+    references.pack(fill="x", pady=(0, 4))
     toolrow=ttk.Frame(frame);toolrow.pack(fill="x")
     report_holder={"report":None,"tables":[]}
 
@@ -913,6 +915,12 @@ def launch(parent,export_dir):
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
         refresh_operations()
 
+    from components.ui.nbc105_reference import desktop_references
+
+    for index, (label, reference) in enumerate(desktop_references()):
+        row, column = divmod(index, 7)
+        ttk.Button(references, text=label, command=lambda module=reference: module.launch(win)
+                   ).grid(row=row, column=column, sticky="w", padx=4, pady=2)
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
     ttk.Button(toolrow,text="Export Excel, JSON and review ZIP",command=export).pack(side="left",padx=8)

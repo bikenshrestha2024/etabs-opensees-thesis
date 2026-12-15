@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-15T02:22:00Z",
+  "task": "Resume saved model-bound operations from the converter and both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/model-workflow-continuation",
+  "base_sha": "76f1b0aea4525c55fca03879a0f99d25a13a827c",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/studio_workflow.py",
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/application.py",
+    "docs/source/components/ui/studio_workflow.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "existing_code": "The shared workflow reopens the existing stage or numbered tool using the model, configuration, and source EDB fingerprints. The Kobe pilot retains its verified completed-case reuse and live pause controls.",
+  "tests": [
+    "Focused Windows tests 63 passed and 11 subtests.",
+    "Reopened the Export 5 Kobe pilot from the saved workflow on the live desktop. The controls recovered the sizing workbook and the four cases in the original working folder without launching a worker.",
+    "Two fresh-process restore probes on the installed Windows OpenSeesPy build failed. The saved workflow does not represent an OpenSees domain checkpoint."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED_FOR_EXPORT_5_PILOT",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}

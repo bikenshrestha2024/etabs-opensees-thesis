@@ -31,3 +31,8 @@ Baseline commit: `dd57abac103291739d9361725991b3771892ce88`; original source blo
 Reproduce with `python -m unittest discover -s tests -p test_shared_excitation_direction.py -v`. Isolated local replay using the exact baseline source blob: 2 test methods, 4 failures and 2 errors before correction; 2 passed after correction (11 invalid and 5 valid subcases). Compilation of the isolated source/test fixture passed. Mocked command contract only; full repository CI, native OpenSees/ETABS and model-specific acceptance not established by this replay. No performance improvement claimed. No load, mass, model, solver algorithm, tolerance or engineering acceptance changes.
 
 References: [OpenSees UniformExcitation command](https://openseespydoc.readthedocs.io/en/latest/src/uniformExcitation.html), [Path TimeSeries](https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html).
+
+`uniform_acceleration` obtains the signed, already scaled ground acceleration
+at the current native time from UniformExcitation pattern tags. An unexcited
+axis has a null tag. The model length conversion puts the values into m/s².
+The helper does not interpret other OpenSees load-pattern types.

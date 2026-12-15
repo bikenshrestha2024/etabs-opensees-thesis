@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 29 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 36 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -23,6 +23,20 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [history_results.py](history_results.py)
 - [history_review_tools.py](history_review_tools.py)
 - [literature_demo_gui.py](literature_demo_gui.py)
+- [nbc105_part1.py](nbc105_part1.py)
+- [nbc105_part2.py](nbc105_part2.py)
+- [nbc105_reference.py](nbc105_reference.py)
+- [nbc105_section3.py](nbc105_section3.py)
+- [nbc105_section4.py](nbc105_section4.py)
+- [nbc105_section5.py](nbc105_section5.py)
+- [nbc105_section6.py](nbc105_section6.py)
+- [nbc105_section7.py](nbc105_section7.py)
+- [nbc105_section8.py](nbc105_section8.py)
+- [nbc105_section9.py](nbc105_section9.py)
+- [nbc105_section10.py](nbc105_section10.py)
+- [nbc105_annex_a.py](nbc105_annex_a.py)
+- [nbc105_annex_b.py](nbc105_annex_b.py)
+- [nbc105_annex_c.py](nbc105_annex_c.py)
 - [nbc105_settings_panel.py](nbc105_settings_panel.py)
 - [nltha_batch_gui.py](nltha_batch_gui.py)
 - [opensees_studio.py](opensees_studio.py)

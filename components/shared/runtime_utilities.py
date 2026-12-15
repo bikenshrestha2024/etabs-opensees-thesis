@@ -26,6 +26,20 @@ def excel_cell(value):
     return json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list, tuple)) else value
 
 
+def uniform_acceleration(ops, pattern_tags, *, length_to_m=1.):
+    """Read applied UniformExcitation acceleration at the current native time.
+
+    [REF OpenSees UniformExcitation getLoadFactor and Node Recorder absolute acceleration]
+    A None tag denotes an unexcited axis. Convert the already scaled native
+    acceleration to m/s² once. Do not use this helper for non-uniform patterns.
+    """
+    values = tuple(float(ops.getLoadFactor(tag)) * length_to_m if tag is not None else 0.
+                   for tag in pattern_tags)
+    if not all(map(math.isfinite, values)):
+        raise ValueError("Nonfinite native ground acceleration.")
+    return values
+
+
 def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=910000):
     """Create an excitation without reusing the model builder's gravity tags.
 

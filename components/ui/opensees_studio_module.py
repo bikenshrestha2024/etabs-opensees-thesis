@@ -19,14 +19,17 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.ui import opensees_studio, studio_workflow
+from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
-from components.ui.opensees_studio_inputs import link_registered_motions, linked_gui_pairs
+from components.ui.opensees_studio_inputs import (
+    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
+)
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
     PILOT_MODAL_STATE, STAGES as _STAGES, matching_saved_runs as _matching_saved_runs,
-    native_run_artifacts, publish_results_page,
+    native_run_artifacts, publish_results_page, read_result_preview,
 )
 from components.ui.output_folder import open_folder
 
@@ -53,52 +56,183 @@ def _same_case(case: StudioCase) -> StudioCase:
     return current
 
 
-def _show_saved_reaction_or_pilot_results(parent, case, run):
-    paths = native_run_artifacts(_same_case(case), run)
-    if run["state"] == FOUNDATION_STATE:
-        path = next((path for path in paths if path.name == run["case_id"] + ".csv"), None)
+def _saved_result_rows(path, state):
+    """Read a verified saved CSV with the same row limits as the Studio viewers.
+
+    [REF docs/source/components/ui/opensees_studio_module.py.md]
+    """
+    preview, clipped = read_result_preview(path)
+    if not preview:
+        return [], [], clipped
+    header, *rows = preview
+    if state == FOUNDATION_STATE:
         columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
         headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
-        scope = ""
-    else:
-        path = next((path for path in paths if path.name.endswith("_Comparison.csv")), None)
-        active = "all_40_fvd" if run["state"] == PILOT_MODAL_STATE else "active_40_fvd"
+        numeric_start, precision = 1, ",.4f"
+    elif path.name.endswith("_Comparison.csv"):
+        active = "all_40_fvd" if state == PILOT_MODAL_STATE else "active_40_fvd"
         columns = ("orientation", "direction", "response", "original_braced", active, "change_percent")
         headings = ("Orientation", "Direction", "Response", "Original braced", "40 FVDs", "Change (%)")
-        scope = ("48-mode ULS screening" if run["state"] == PILOT_MODAL_STATE else "Full-domain ULS pilot")
-    if path is None:
-        raise ValueError("The saved numerical result table could not be verified.")
+        numeric_start, precision = 3, ",.5g"
+    else:
+        return header[:32], [row[:32] for row in rows], clipped or len(header) > 32
+
+    indexes = [header.index(key) for key in columns]
+    selected = []
+    for row in rows:
+        values = [row[index] for index in indexes]
+        values[numeric_start:] = [format(float(value), precision) if value else ""
+                                  for value in values[numeric_start:]]
+        selected.append(values)
+    return headings, selected, clipped
+
+
+def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
     from tkinter import ttk
 
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reactions = list(csv.DictReader(stream))
+    current = _same_case(case)
+    paths = native_run_artifacts(current, run)
+    state = run["state"]
+    files = {path.name: path for path in paths if path.suffix.casefold() == ".csv"}
+    if state == FOUNDATION_STATE:
+        default = run["case_id"] + ".csv"
+        if default not in files:
+            raise ValueError("The saved reaction table could not be verified.")
+        with files[default].open(encoding="utf-8-sig", newline="") as stream:
+            scope = next(csv.DictReader(stream))["scope"]
+    else:
+        default = next((name for name in files if name.endswith("_Comparison.csv")), None)
+        if default is None:
+            raise ValueError("The saved comparison table could not be verified.")
+        scope = "48-mode ULS screening" if state == PILOT_MODAL_STATE else "Full-domain ULS pilot"
+
     dialog = tk.Toplevel(parent)
     dialog.title(run["case_id"])
-    table = ttk.Treeview(dialog, columns=columns, show="headings")
-    for column, heading in zip(columns, headings, strict=True):
-        table.heading(column, text=heading)
-        table.column(column, width=205 if column == "response" else 125, anchor="e")
-    for row in reactions:
-        values = [row[key] for key in columns]
-        numeric_columns = 1 if run["state"] == FOUNDATION_STATE else 3
-        precision = ",.4f" if run["state"] == FOUNDATION_STATE else ",.5g"
-        values[numeric_columns:] = [format(float(value), precision) if value else ""
-                                   for value in values[numeric_columns:]]
-        table.insert("", "end", values=values)
-    table.grid(row=1, column=0, sticky="nsew", padx=(8, 0), pady=(0, 8))
-    scroll = ttk.Scrollbar(dialog, command=table.yview)
-    scroll.grid(row=1, column=1, sticky="ns", padx=(0, 8), pady=(0, 8))
-    table.configure(yscrollcommand=scroll.set)
-    ttk.Label(dialog, text=scope or reactions[0]["scope"]).grid(row=0, column=0, sticky="w", padx=8, pady=8)
-    if scope:
-        ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
-            Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)).grid(row=2, column=0, sticky="w", padx=8, pady=8)
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
+    bar = ttk.Frame(dialog)
+    bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
+    ttk.Label(bar, text=scope).pack(side="left")
+    choice = ttk.Combobox(bar, values=tuple(files), state="readonly", width=34)
+    if state != FOUNDATION_STATE:
+        choice.pack(side="right", fill="x", padx=(16, 0))
+    choice.set(default)
+
+    table = ttk.Treeview(dialog, show="headings", height=16)
+    table.grid(row=1, column=0, sticky="nsew", padx=(8, 0))
+    vertical = ttk.Scrollbar(dialog, orient="vertical", command=table.yview)
+    vertical.grid(row=1, column=1, sticky="ns", padx=(0, 8))
+    horizontal = ttk.Scrollbar(dialog, orient="horizontal", command=table.xview)
+    horizontal.grid(row=2, column=0, sticky="ew", padx=(8, 0))
+    table.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+
+    status = tk.StringVar(dialog)
+    ttk.Label(dialog, textvariable=status).grid(row=3, column=0, sticky="w", padx=8, pady=4)
+    if state != FOUNDATION_STATE:
+        ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
+            Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
+        ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
+
+    def show(*_, recheck=True):
+        table.delete(*table.get_children())
+        table.configure(columns=())
+        path = files[choice.get()]
+        try:
+            if recheck and path not in native_run_artifacts(current, run, verify=path):
+                raise ValueError("The saved result changed. Reopen the run from the case list.")
+            headings, rows, clipped = _saved_result_rows(path, state)
+        except (OSError, ValueError, IndexError) as exc:
+            status.set(str(exc))
+            return
+        columns = tuple(f"column_{i}" for i in range(len(headings)))
+        table.configure(columns=columns)
+        for column, heading in zip(columns, headings, strict=True):
+            table.heading(column, text=heading)
+            width = 240 if heading == "Response" else max(95, min(240, 9 * len(heading) + 18))
+            table.column(column, width=width, stretch=False, anchor="w" if heading == "Response" else "e")
+        for row in rows:
+            table.insert("", "end", values=row)
+        table.xview_moveto(0)
+        status.set(f"Showing the first {len(rows)} data rows. Open run files for the whole table." if clipped
+                   else f"{len(rows)} data rows.")
+
+    choice.bind("<<ComboboxSelected>>", show)
+    dialog.geometry("990x466")
+    show(recheck=False)
+
+
+def _review_table(parent, columns, height):
+    from tkinter import ttk
+
+    frame = ttk.Frame(parent)
+    frame.pack(fill="both", expand=True, pady=(0, 8))
+    table = ttk.Treeview(frame, columns=columns, show="headings", height=height, selectmode="browse")
+    scrollbar = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
+    table.configure(yscrollcommand=scrollbar.set)
+    for name in columns:
+        table.heading(name, text=name)
+        table.column(name, width=max(78, 8 * len(name)), anchor="center")
+    table.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+    return table
+
+
+def _show_slab_transfer(parent, case):
+    from tkinter import Toplevel, ttk
+
+    from components.model.load_audit_review import review_slab_transfer
+
+    try:
+        report = review_slab_transfer(case.payload)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"The saved assembly has incomplete slab-transfer data ({error}).") from error
+    window = Toplevel(parent)
+    window.title(SLAB_TRANSFER_LABEL)
+    window.geometry("1130x670")
+    panel = ttk.Frame(window, padding=12)
+    panel.pack(fill="both", expand=True)
+    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · Ux, Uy and Rz are tied by each rigid diaphragm. "
+                         "Slab Uz remains a bending DOF.").pack(anchor="w")
+    mismatches = report["ledger_mismatch_nodes"]
+    ledger_status = ("Vertical force provenance is unavailable in this saved assembly."
+                     if mismatches is None else
+                     f"Vertical ledger · {mismatches} mismatched pattern/node entries · "
+                     f"maximum difference {report['ledger_max_error_kN']:.3g} kN")
+    ttk.Label(panel, text=ledger_status).pack(anchor="w", pady=(3, 8))
+    floors = _review_table(panel, ("Storey", "Z (m)", "Diaphragms", "Slab cells", "Slab area (m²)",
+                                   "Slab nodes", "Tied in plane", "Beam nodes", "Column nodes",
+                                   "Wall nodes", "Detached regions"), 12)
+    for i, row in enumerate(report["floors"]):
+        floors.insert("", "end", iid=str(i), values=(
+            ", ".join(map(str, row['storeys'])), f"{row['elevation_m']:g}",
+            ", ".join(row['diaphragms']), row['slab_cells'],
+            f"{row['slab_area_m2']:.3f}", row['slab_nodes'], row['rigid_slab_nodes'], row['beam_nodes'],
+            row['column_nodes'], row['wall_nodes'], row['detached_slab_components'],
+        ))
+    ttk.Label(panel, text="Selected floor · unfactored slab loads in kN, positive downward").pack(anchor="w")
+    loads = _review_table(panel, ("Source pattern", "Assigned slab loads (kN)", "Slab self-weight (kN)"), 5)
+
+    def select_floor(_event=None):
+        loads.delete(*loads.get_children())
+        selection = floors.selection()
+        if selection:
+            row = report["floors"][int(selection[0])]
+            for pattern, parts in sorted(row['slab_loads'].items()):
+                loads.insert("", "end", values=(pattern, f"{parts.get('area_load', 0):.3f}",
+                                                f"{parts.get('self_weight_floor', 0):.3f}"))
+
+    floors.bind("<<TreeviewSelect>>", select_floor)
+    if report["floors"]:
+        floors.selection_set("0")
+    ttk.Label(panel, text="Shared nodes identify connections. Interface forces require a solved case and section cuts."
+              ).pack(anchor="w")
+    return window
 
 
 def _launch_analysis(parent, case: StudioCase, stage):
+    if stage == SLAB_TRANSFER_ACTION:
+        return _show_slab_transfer(parent, case)
     if not case.can_launch_analyses:
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
     if stage == PILOT_ACTION:
@@ -152,7 +286,8 @@ class StudioModule:
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
 
-    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None, open_case_in_studio=False):
+    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None, open_case_in_studio=False,
+                 continue_saved=False):
         import tkinter as tk
 
         self.window = tk.Toplevel(parent) if parent is not None else tk.Tk()
@@ -162,6 +297,7 @@ class StudioModule:
         self.case = None
         self.export = None
         self._last_operation_log = None
+        self._continue_on_load = continue_saved
         self._pending = None
         self._poll_token = None
         self._results_stop = None
@@ -191,8 +327,14 @@ class StudioModule:
         ttk.Entry(source, textvariable=self._folder, state="readonly").grid(row=0, column=0, sticky="ew")
         self._choose_button = ttk.Button(source, text="Select folder…", command=self._browse)
         self._choose_button.grid(row=0, column=1, padx=(6, 0))
+        references = ttk.Frame(source)
+        references.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        for index, (label, module) in enumerate(desktop_references()):
+            row, column = divmod(index, 5)
+            ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
+                       ).grid(row=row, column=column, sticky="w", padx=(0, 5), pady=1)
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(5, 0))
+            row=2, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))
@@ -201,6 +343,10 @@ class StudioModule:
         self._operations_page = ttk.Frame(self._pages, padding=8)
         self._pages.add(self._operations_page, text="Numbered operations")
         controls = studio_workflow.build_operation_browser(self._operations_page, self._open_operation)
+        resume = ttk.Button(controls, text=studio_workflow.CONTINUE_LABEL,
+                            command=self._continue_workflow)
+        resume.pack(side="left", padx=6)
+        self._case_buttons.append(resume)
         self._operation_log = ttk.Button(controls, text="Open latest command log", state="disabled",
                                          command=lambda: self._guard(lambda: self._open_file(self._last_operation_log)))
         self._operation_log.pack(side="right")
@@ -260,9 +406,12 @@ class StudioModule:
         saved.grid(row=1, column=3, sticky="ne", padx=(8, 0))
         self._case_buttons.append(saved)
         pilot = ttk.Button(runs, text=PILOT_LABEL,
-                           command=lambda: self._use_case(lambda case: _launch_analysis(self.window, case, PILOT_ACTION)))
+                           command=lambda: self._open_analysis(PILOT_ACTION))
         pilot.grid(row=2, column=3, sticky="ne", padx=(8, 0))
         self._analysis_buttons.append(pilot)
+        slab = ttk.Button(runs, text=SLAB_TRANSFER_LABEL, command=lambda: self._open_analysis(SLAB_TRANSFER_ACTION))
+        slab.grid(row=3, column=3, sticky="ne", padx=(8, 0))
+        self._case_buttons.append(slab)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -312,6 +461,9 @@ class StudioModule:
                 self._show_case(case)
                 if open_case_in_studio:
                     self._view_linked_case()
+                elif self._continue_on_load:
+                    self._continue_on_load = False
+                    self._continue_workflow()
             else:
                 self._identity.set("Saved assembly unavailable.")
                 self._status.set(error)
@@ -620,14 +772,38 @@ class StudioModule:
         opened = open_folder(require_unlinked_export_path(target), parent=self.window, title=label)
         self._status.set(f"Opened {label}." if opened else f"{label} folder is unavailable in this export.")
 
+    def _remember_operation(self, case, entry, *, stage=False, arguments=""):
+        if case is not None:
+            try:
+                studio_workflow.remember_operation(case, entry=entry, stage=stage, arguments=arguments)
+            except (OSError, ValueError) as exc:
+                self._status.set(f"Could not save continuation. {exc}")
+
+    def _continue_workflow(self):
+        def open_saved(case):
+            saved = studio_workflow.most_recent_operation(case)
+            if saved is None:
+                self._pages.select(self._operations_page)
+                self._status.set("No saved operation matches this model. Select an operation to begin.")
+            elif saved["stage"]:
+                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION):
+                    raise ValueError("The saved analysis stage is unavailable in this runtime.")
+                self._open_analysis(saved["entry"])
+            else:
+                self._open_operation(saved["entry"], arguments=saved["arguments"])
+
+        self._use_case(open_saved)
+
     def _open_analysis(self, stage):
         def start(case):
             _launch_analysis(self.window, case, stage)
-            self._status.set(f"Opened {_STAGES[stage]} controls for {case.root.name}.")
+            labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL}
+            self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
+            self._remember_operation(case, stage, stage=True)
 
         self._use_case(start)
 
-    def _open_operation(self, module_id):
+    def _open_operation(self, module_id, *, arguments=""):
         def dispatch():
             route = studio_workflow.ROUTES[module_id]
             if route.kind == "local":
@@ -646,7 +822,7 @@ class StudioModule:
             if route.kind == "stage":
                 self._open_analysis(route.entry)
             elif route.kind == "command":
-                self._configure_command(module_id, route)
+                self._configure_command(module_id, route, initial_arguments=arguments)
             elif route.context == "runnable" or (module_id == "main_gui" and self.case is not None):
                 self._use_case(lambda case: self._open_numbered_window(module_id, route, case.root))
             else:
@@ -660,13 +836,15 @@ class StudioModule:
             self._track(result, route.title)
         else:
             self._status.set(f"Opened {route.title}.")
+        self._remember_operation(self.case, module_id)
 
-    def _configure_command(self, module_id, route):
+    def _configure_command(self, module_id, route, *, initial_arguments=""):
         import tkinter as tk
         from tkinter import ttk
 
         selected_export = self.export
-        selected_case = self.case if route.context == "assembly" else None
+        checkpoint_case = self.case
+        selected_case = checkpoint_case if route.context == "assembly" else None
         folder = selected_case.root if selected_case is not None else selected_export if route.context == "export" else None
         dialog = tk.Toplevel(self.window)
         dialog.title(route.title)
@@ -689,6 +867,7 @@ class StudioModule:
             anchor="w", pady=(8, 3),
         )
         arguments = tk.Text(body, width=65, height=5, wrap="word")
+        arguments.insert("1.0", initial_arguments)
         arguments.pack(fill="x")
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(8, 0))
@@ -721,6 +900,7 @@ class StudioModule:
 
             def started(result):
                 self._track(result[0], route.title, log=result[1])
+                self._remember_operation(checkpoint_case, module_id, arguments=text)
                 if dialog.winfo_exists():
                     dialog.destroy()
 
@@ -728,6 +908,18 @@ class StudioModule:
 
         run_button = ttk.Button(actions, text="Run command", command=lambda: self._guard(run), state="disabled")
         run_button.pack(side="left")
+
+        def save_for_later():
+            if checkpoint_case is not self.case:
+                raise ValueError("The selected export changed. Reopen the operation for the current model.")
+            current = _same_case(checkpoint_case)
+            studio_workflow.remember_operation(current, entry=module_id, arguments=arguments.get("1.0", "end-1c"))
+            self._status.set(f"Saved {route.title} options for continuation.")
+            dialog.destroy()
+
+        if checkpoint_case is not None:
+            ttk.Button(actions, text="Save for later",
+                       command=lambda: self._guard(save_for_later)).pack(side="left", padx=6)
         ttk.Button(actions, text="Close", command=dialog.destroy).pack(side="right")
         self._background("Reading numbered command options…", lambda: studio_workflow.command_help(module_id), ready)
 
@@ -855,12 +1047,15 @@ class StudioModule:
         token = dialog.after(5000, get_updates)
 
 
-def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False, open_case_in_studio=False):
+def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False,
+           open_case_in_studio=False, continue_saved=False):
     """Open the numbered Studio workbench from this module or the main GUI.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
     options = {"open_case_in_studio": True} if open_case_in_studio else {}
+    if continue_saved:
+        options["continue_saved"] = True
     module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256, **options)
     if show_operations:
         module._pages.select(module._operations_page)
@@ -881,13 +1076,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
-    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION), required=True)
+    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
+                                             studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()
     try:
         case = _selected_case(args.export, args.model_sha256)
-        _launch_analysis(root, case, args.stage)
+        if args.stage == studio_workflow.CONTINUE_ACTION:
+            launch(root, case.root, expected_model_sha256=case.model_sha256,
+                   show_operations=True, continue_saved=True)
+        else:
+            _launch_analysis(root, case, args.stage)
+            try:
+                studio_workflow.remember_operation(case, entry=args.stage, stage=True)
+            except (OSError, ValueError) as error:
+                messagebox.showwarning("Saved continuation", str(error), parent=root)
     except (OSError, ValueError, RuntimeError) as error:
         messagebox.showerror("OpenSees Studio", str(error), parent=root)
         root.destroy()

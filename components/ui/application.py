@@ -2798,6 +2798,16 @@ class App:
         from OpenSees_Results_UI_V127 import library_window
         return library_window(self.root,self.out.get())
 
+    def _save_stage_continuation(self, folder_or_case, stage):
+        from components.ui.opensees_studio_case import StudioCase, load_case
+        from components.ui.studio_workflow import remember_operation
+
+        try:
+            case = folder_or_case if isinstance(folder_or_case, StudioCase) else load_case(folder_or_case)
+            remember_operation(case, entry=stage, stage=True)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.log(f"Continuation for {stage} unavailable. {exc}")
+
     def _open_nbc105_esm(self):
         """Launch the separate NBC ESM input/calculation GUI."""
         folder = self._model_review_folder()
@@ -2811,7 +2821,9 @@ class App:
                 import OpenSees_Earthquake_Analysis_NBC105_V111 as esm_launcher
                 script = Path(esm_launcher.__file__).resolve()
             # Pass the converter output folder so the GUI opens the matching ETABS exports.
-            return subprocess.Popen([sys.executable,str(script),folder],cwd=str(script.parent), env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
+            process = subprocess.Popen([sys.executable,str(script),folder],cwd=str(script.parent), env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
+            self._save_stage_continuation(folder, 'ESM')
+            return process
         except Exception as exc:
             messagebox.showerror("Could not open NBC ESM GUI",str(exc))
 
@@ -2877,6 +2889,7 @@ class App:
             except Exception:
                 gui.win.destroy()
                 raise
+            self._save_stage_continuation(folder, 'GRAVITY')
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open gravity GUI",str(exc),parent=self.root)
@@ -2899,6 +2912,7 @@ class App:
                 raise
             gui.output.set(str(export_root_for(folder)/'04_MODAL'))
             gui.run()
+            self._save_stage_continuation(folder, 'MODAL')
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open modal audit GUI",str(exc),parent=self.root)
@@ -2923,6 +2937,7 @@ class App:
                 raise
             gui.output.set(str(export_root_for(folder)/'06_LINEAR_TIME_HISTORY'))
             gui.run()
+            self._save_stage_continuation(folder, 'LTHA')
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open linear time-history GUI",str(exc),parent=self.root)
@@ -3029,6 +3044,7 @@ class App:
                 raise
             gui.expected_geometry_sha256 = geometry_sha256(case.payload)
             gui.run()
+            self._save_stage_continuation(case, 'NLTHA')
             return gui
         except Exception as exc:
             messagebox.showerror("Could not open nonlinear time-history GUI",str(exc),parent=self.root)
@@ -4233,10 +4249,18 @@ def main():
     menu.add_command(label='Nonlinear performance objectives / acceptance',command=lambda:app._launch_selected_tool('components.validation.nonlinear_performance'))
     existing=root.nametowidget(root.cget('menu')) if root.cget('menu') else tk.Menu(root)
     existing.add_cascade(label='Performance assessment',menu=menu)
+    from components.ui.nbc105_reference import desktop_references
+    nbc_menu = tk.Menu(root, tearoff=False)
+    for _, reference in desktop_references():
+        nbc_menu.add_command(label=reference.TITLE, command=lambda reference=reference: reference.launch(root))
+    existing.add_cascade(label="NBC 105:2025", menu=nbc_menu)
     studio_menu = tk.Menu(root, tearoff=False)
     studio_menu.add_command(label="Open converted model in Studio",
                             command=app._open_converted_model_in_studio)
     studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
+    studio_menu.add_command(label="Continue saved workflow",
+                            command=lambda: app._launch_selected_tool(
+                                "components.ui.opensees_studio_module", show_operations=True, continue_saved=True))
     studio_menu.add_separator()
     from components.ui.opensees_studio import STUDIO_LABELS
     for edition, label in STUDIO_LABELS.items():

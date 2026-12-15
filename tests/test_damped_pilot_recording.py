@@ -1,0 +1,90 @@
+"""Regression checks for native accepted-state FVD and floor recording."""
+from types import SimpleNamespace
+
+import pytest
+
+
+def test_floor_records_use_applied_native_acceleration_and_gravity_reference():
+    from components.nonlinear_time_history.pilot_recording import prepare_storey_sampler
+    from components.shared.runtime_utilities import uniform_acceleration
+
+    displacements = {1: [0.002, 0.003, 0, 0, 0, 0.01], 2: [0.01, 0, 0, 0, 0, 0.02]}
+    ops = SimpleNamespace(nodeDisp=displacements.__getitem__,
+                          nodeVel=lambda tag: [0.]*6,
+                          nodeAccel=lambda tag: [4.0 + tag, -2., 0., 0., 0., 0.],
+                          getLoadFactor={17: -1., 19: 3.}.__getitem__)
+    groups = [dict(storey_number=1, master_tag=1, master_xyz=[0,0,6.0]),
+              dict(storey_number=2, master_tag=2, master_xyz=[0,0,10.0])]
+    sample = prepare_storey_sampler(ops, groups, base_z_m=2.)
+    displacements[1] = [0.042, 0.003, 0, 0, 0, 0.013]
+    displacements[2] = [0.09, 0.008, 0, 0, 0, 0.025]
+    applied = uniform_acceleration(ops, (17,19))
+    floors = list(sample(.12, applied))
+    assert len(floors) == 2
+    assert floors[0]["drift_X"] == pytest.approx(.01)
+    assert floors[1]["drift_X"] == pytest.approx(.01)
+    assert floors[1]["relative_accel_X_m_s2"] == 6.
+    assert floors[1]["absolute_accel_X_m_s2"] == 5.
+    assert floors[1]["absolute_accel_Y_m_s2"] == 1.
+    assert floors[1]["interstorey_RZ_rad"] == pytest.approx(.002)
+    assert uniform_acceleration(ops, (17,None), length_to_m=.001) == (-.001,0.)
+
+
+def test_maxwell_recorder_excludes_spring_energy_and_accepts_uneven_steps():
+    from components.nonlinear_time_history.pilot_recording import prepare_maxwell_sampler
+
+    baseline = dict(time_s=0.,element_tag=50,relative_displacement_m=0.,
+                    relative_velocity_m_s=0.,signed_force_kN=0.)
+    sample = prepare_maxwell_sampler(dict(K=100.,Cd=10.,alpha=.5),baseline)
+    start = sample(baseline)
+    assert start["dashpot_energy_kJ"] == 0.
+    second = sample(dict(baseline,time_s=.3,relative_displacement_m=.2,signed_force_kN=-10.))
+    assert second["piston_displacement_m"] == pytest.approx(.3)
+    assert second["implied_piston_velocity_m_s"] == pytest.approx(-1.)
+    assert second["dashpot_power_kW"] == 10.
+    assert second["dashpot_energy_kJ"] == pytest.approx(1.5)
+    assert second["spring_energy_change_kJ"] == pytest.approx(.5)
+    with pytest.raises(ValueError,match="increasing"):
+        sample(dict(baseline,time_s=.2))
+
+
+def test_energy_recorder_queries_uniform_ground_once_at_each_accepted_state():
+    from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+
+    calls = []
+    ops = SimpleNamespace(getNodeTags=lambda: [1,2],nodeDisp=lambda tag: [0.],nodeMass=lambda tag,dof: 1.,
+                          nodeVel=lambda tag: [1.])
+    def ag(t):
+        calls.append(t)
+        return 2.
+    recorder = EnergyBalanceRecorder(ops, structural_tags=[], ground_accel={1: ag})
+    recorder.start()
+    recorder.step(.5)
+    assert calls == [0.,.5]
+    assert recorder.rows[-1]["input_kJ"] == pytest.approx(-2.)
+
+
+def test_reuse_skips_corrupt_and_missing_attempt_outputs(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.taylor_uls_pilot import COMPLETE, PILOT_RESULT, _completed
+    from components.shared.file_hashing import sha256_file
+
+    identity = {"prescribed_steps": 6}
+    valid = tmp_path / "Attempt_1"
+    valid.mkdir()
+    (valid / "Energy_Balance.json").write_text("sample", encoding="utf-8")
+    result = {
+        **identity,
+        "status": COMPLETE,
+        "accepted_steps": 6,
+        "outputs": {"Energy_Balance.json": sha256_file(valid / "Energy_Balance.json")},
+    }
+    (valid / PILOT_RESULT).write_text(json.dumps(result), encoding="utf-8")
+    missing = tmp_path / "Attempt_2"
+    missing.mkdir()
+    (missing / PILOT_RESULT).write_text(json.dumps(result), encoding="utf-8")
+    broken = tmp_path / "Attempt_3"
+    broken.mkdir()
+    (broken / PILOT_RESULT).write_text("{", encoding="utf-8")
+    assert _completed(tmp_path, identity) == (valid / PILOT_RESULT, result)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math
 __all__=["base_shear_coefficient","base_shear","distribution_exponent",
-         "distribute_forces","esm_deflection_factor"]
+         "distribute_forces","eccentric_floor_moment_kNm","esm_deflection_factor"]
 
 def _positive(v,name):
     if isinstance(v,bool):raise ValueError(name+" must be positive")
@@ -42,6 +42,20 @@ def distribute_forces(shear_kN,weights_kN,heights_m,exponent):
     terms=[_positive(wi,"Wi")*_positive(hi,"hi")**k for wi,hi in zip(w,h)]
     denom=math.fsum(terms)
     return [v*t/denom for t in terms]
+
+def eccentric_floor_moment_kNm(force_kN, transverse_offset_m, direction):
+    """Return signed r × F about global Z for an eccentric floor force.
+
+    [REF NBC105-2025 §§5.6 and 6.4, printed pp. 37 and 39]
+    The positive transverse axis is Y for X action and X for Y action.
+    """
+    force, offset = float(force_kN), float(transverse_offset_m)
+    if not math.isfinite(force) or not math.isfinite(offset):
+        raise ValueError("Floor force and eccentricity must be finite.")
+    if direction not in ("X", "Y"):
+        raise ValueError("Select X or Y for the floor force direction.")
+    return -offset * force if direction == "X" else offset * force
+
 
 def esm_deflection_factor(storeys):
     """§6.5 Table 6-1 p.39, applies only to ESM deflections.

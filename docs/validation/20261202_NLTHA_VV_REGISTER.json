@@ -695,6 +695,7 @@
       "modules": [
         "components/nonlinear_time_history/energy_balance.py",
         "components/nonlinear_time_history/component_response.py",
+        "components/nonlinear_time_history/pilot_recording.py",
         "components/nbc105/acceptance.py"
       ],
       "next_step": "Agree the performance outputs and limits with the supervisor before any run is interpreted.",
@@ -710,7 +711,8 @@
         "tests/test_nbc105_engineering_acceptance.py",
         "tests/test_recorder_field_union.py",
         "tests/verify_response_recorders.py",
-        "tests/test_nltha_component_response.py"
+        "tests/test_nltha_component_response.py",
+        "tests/test_damped_pilot_recording.py"
       ],
       "title": "Response recording and performance outputs",
       "verified": "Energy balance closes in the test models. Drift extrema and accepted component channels are tested, and the 0.100 s Kobe pilot recorded both orientations."

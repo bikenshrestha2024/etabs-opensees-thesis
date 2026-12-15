@@ -4,8 +4,10 @@
 """
 from __future__ import annotations
 
+import csv
 from hashlib import sha256
 from html import escape
+from io import StringIO
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -31,6 +33,7 @@ STAGES = {
     "LTHA": "Linear time history",
     "NLTHA": "Nonlinear time history",
 }
+_PREVIEW_BYTES = 196_608
 PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT}
@@ -153,6 +156,29 @@ def native_run_artifacts(case, record, *, verify=True):
             continue
         collect(run / folder, 2)
     return tuple(dict.fromkeys(artifacts))
+
+
+def read_result_preview(path):
+    """Display a small CSV, JSON or text result without loading the whole artifact.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
+    path = require_unlinked_export_path(path)
+    with path.open("rb") as stream:
+        raw = stream.read(_PREVIEW_BYTES + 1)
+    clipped = len(raw) > _PREVIEW_BYTES
+    text = raw[:_PREVIEW_BYTES].decode("utf-8-sig", errors="replace")
+    if path.suffix.casefold() == ".csv":
+        rows = list(csv.reader(StringIO(text)))
+        if clipped and rows:
+            rows.pop()
+        return rows[:251], clipped or len(rows) > 251
+    if path.suffix.casefold() == ".json" and not clipped:
+        try:
+            text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+        except ValueError:
+            pass
+    return text, clipped
 
 
 def _run_row(record, case):
