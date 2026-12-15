@@ -153,7 +153,7 @@ All **90 active Python modules** have individual source guides (with source blob
 
 NBC 105:2025 clause 1 rule-by-rule status: [clause 1 compliance matrix](../nbc105/clause_01_scope_definitions_matrix.md).
 
-Shared desktop references for [NBC 105:2025 Scope and Definitions](components/ui/nbc105_part1.py.md), [§2 General Principles](components/ui/nbc105_part2.py.md), [§3 Scope of Analysis](components/ui/nbc105_section3.py.md), [§4 Seismic Hazard](components/ui/nbc105_section4.py.md), [§5 Dynamic Characteristics of Structures](components/ui/nbc105_section5.py.md), [§6 Equivalent Static Method](components/ui/nbc105_section6.py.md) and [§7 Modal Response Spectrum Method](components/ui/nbc105_section7.py.md).
+Shared desktop references for [NBC 105:2025 Scope and Definitions](components/ui/nbc105_part1.py.md), [§2 General Principles](components/ui/nbc105_part2.py.md), [§3 Scope of Analysis](components/ui/nbc105_section3.py.md), [§4 Seismic Hazard](components/ui/nbc105_section4.py.md), [§5 Dynamic Characteristics of Structures](components/ui/nbc105_section5.py.md), [§6 Equivalent Static Method](components/ui/nbc105_section6.py.md), [§7 Modal Response Spectrum Method](components/ui/nbc105_section7.py.md) and [§8 Elastic Time History Analysis](components/ui/nbc105_section8.py.md).
 
 NBC 105:2025 clause 5 rule-by-rule status: [clause 5 compliance matrix](../nbc105/clause_05_dynamic_characteristics_matrix.md).
 

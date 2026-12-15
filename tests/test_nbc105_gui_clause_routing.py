@@ -256,5 +256,52 @@ class NBCClauseGUIRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             srss_close_mode_groups([0, 10])
 
+
+    def test_section_8_opened_by_both_studio_analysis_selectors(self):
+        from components.ui import nbc105_section8, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section8.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section8.TITLE)
+        for edition in ("openseespy", "tcl"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section8.__name__])
+        self.assertTrue(source_url(42).endswith("#page=65"))
+        self.assertTrue(source_url(43).endswith("#page=66"))
+
+    def test_elastic_history_checks_basis_and_time_step(self):
+        from components.ui.nbc105_section8 import model_review, motion_review
+
+        values = dict(is_3d=True, linear=True, compatible=True, gravity=True, p_delta=True,
+                      torsion=True, damping_ratio=.05)
+        self.assertEqual(model_review(**values, below_grade=None)["missing"], ["below-grade condition"])
+        self.assertEqual(model_review(**values, below_grade=False)["status"], "PASS")
+        self.assertEqual(model_review(**values, below_grade=True)["missing"],
+                         ["model reaches the foundation", "motion applied at the foundation"])
+        with self.assertRaises(ValueError):
+            model_review(**{**values, "damping_ratio": .05001}, below_grade=False)
+        review = motion_review(pair_count=8, record_dt_s=.01, analysis_dt_s=.007, t1_x_s=.8,
+                               t1_y_s=.6, tn90_x_s=.1, tn90_y_s=.08, r_mu=4,
+                               factor_x=1.3, factor_y=.8)
+        self.assertEqual(review["runs"], 16)
+        self.assertAlmostEqual(review["dt_limit_s"], .006)
+        self.assertFalse(review["dt_ok"])
+        self.assertEqual(review["pair_factor"], .8)
+        self.assertEqual(review["x_window_s"], [.1, 1.6])
+
+    def test_elastic_history_aggregates_accepted_pairs_and_checks_drift(self):
+        from components.ui.nbc105_section8 import response_review
+        from components.nbc105.clause_08_elastic_time_history import elastic_member_action_for_design
+
+        self.assertEqual(response_review([.007] * 7, declared_count=8)["rule"], "EXACTLY_SEVEN_NOT_DEFINED")
+        self.assertEqual(response_review([.004] * 2, declared_count=8)["status"], "BLOCKED")
+        self.assertIsNone(response_review([.004] * 6, declared_count=8, drift_state="SLS")["drift"])
+        review = response_review([.005] * 4 + [.009] * 4, declared_count=8, drift_state="SLS")
+        self.assertAlmostEqual(review["value"], .007)
+        self.assertEqual(review["drift"]["limit"], .006)
+        self.assertEqual(elastic_member_action_for_design(-24, 3), -8)
+
 if __name__=="__main__":
     unittest.main()

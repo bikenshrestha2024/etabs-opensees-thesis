@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-15T00:34:46Z",
+  "task": "Integrate NBC 105:2025 Section 8 into the ETABS converter and both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-elastic-time-history",
+  "base_sha": "664e89fe9a106dba1b3a273dad6c1afbfdf35037",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/nbc105/clause_08_elastic_time_history.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/nbc105_section8.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/linear_time_history/runner_and_gui.py",
+    "components/ui/README.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/nbc105/README.md",
+    "docs/source/components/nbc105/clause_08_elastic_time_history.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "docs/source/components/ui/nbc105_section8.py.md",
+    "docs/nbc105/clause_08_elastic_time_history_matrix.md",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Uses the canonical Clause 8 aggregation and member strength helpers and the Clause 5 and 9 drift and motion checks. Existing solver and response publication paths remain in use.",
+  "tests": [
+    "Rendered and inspected printed pp. 42–43 of the supplied government PDF.",
+    "Opened Section 8 in the Windows converter, Tcl Studio and OpenSeesPy Studio using each application entry point.",
+    "Entered eight accepted values in the Windows converter and verified the displayed average of 4.5.",
+    "Windows NBC, Studio and linear time-history tests: 534 passed, 3 skipped, 217 subtests passed."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}
