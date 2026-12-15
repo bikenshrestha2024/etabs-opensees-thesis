@@ -69,7 +69,7 @@ def motion_review(*, pair_count, record_dt_s, analysis_dt_s, t1_x_s, t1_y_s,
     }
 
 
-def response_review(pair_magnitudes, *, declared_count, drift_state=None):
+def response_review(pair_magnitudes, *, declared_count, drift_state=None, drift_clause="8.1.3.1"):
     """Evaluate complete accepted pair magnitudes. [REF NBC105-2025 §8.1.3]"""
     values = [float(value) for value in pair_magnitudes]
     if any(not math.isfinite(value) or value < 0 for value in values):
@@ -81,13 +81,14 @@ def response_review(pair_magnitudes, *, declared_count, drift_state=None):
     if len(values) < 3:
         result.update(status="BLOCKED", rule="AT_LEAST_THREE_REQUIRED", value=None)
     result["drift"] = (
-        history_drift_check(result["value"], drift_state, clause="8.1.3.1")
+        history_drift_check(result["value"], drift_state, clause=drift_clause)
         if result["status"] == "OK" and drift_state is not None else None
     )
     return result
 
 
-def _fields(panel, fields):
+def review_fields(panel, fields):
+    """Lay out paired review inputs. [REF docs/source/components/ui/nbc105_section8.py.md]"""
     grid = ttk.Frame(panel)
     grid.pack(fill="x", pady=7)
     values = {}
@@ -102,7 +103,8 @@ def _fields(panel, fields):
     return values
 
 
-def _controls(panel, text, evaluate, variables=(), entry=None):
+def review_controls(panel, text, evaluate, variables=(), entry=None):
+    """Evaluate inputs and clear stale review output after edits. [REF docs/source/components/ui/nbc105_section8.py.md]"""
     status = StringVar(panel)
 
     def check():
@@ -140,7 +142,7 @@ def _model_panel(panel):
                        ("motion_at_foundation", "Ground motions applied at the foundation")):
         flags[key] = BooleanVar(panel)
         ttk.Checkbutton(panel, text=label + " (if below grade)", variable=flags[key]).pack(anchor="w", pady=2)
-    damping = _fields(panel, (("damping", "Linear viscous damping ratio (0.05 = 5%)", ""),))["damping"]
+    damping = review_fields(panel, (("damping", "Linear viscous damping ratio (0.05 = 5%)", ""),))["damping"]
 
     def evaluate():
         result = model_review(**{key: var.get() for key, var in flags.items()}, damping_ratio=damping.get(),
@@ -149,12 +151,13 @@ def _model_panel(panel):
             return "Evidence still required\n" + ", ".join(result["missing"])
         return "All §8.1.1 inputs confirmed by the reviewer."
 
-    _controls(panel, "Check model inputs", evaluate, (*flags.values(), below, damping))
+    review_controls(panel, "Check model inputs", evaluate, (*flags.values(), below, damping))
 
 
-def _motion_panel(panel):
+def motion_panel(panel):
+    """Show the shared three-dimensional motion screening inputs. [REF docs/source/components/ui/nbc105_section8.py.md]"""
     ttk.Label(panel, text="Enter one pair at a time using reviewed component scale factors and modal periods.").pack(anchor="w")
-    fields = _fields(panel, (
+    fields = review_fields(panel, (
         ("pair_count", "Declared motion pairs", str(elastic.PROJECT_DECLARED_GROUND_MOTION_COUNT)),
         ("r_mu", "Reviewed ULS factor Rμ", ""),
         ("record_dt_s", "Governing record digitization interval (s)", ""),
@@ -175,14 +178,15 @@ def _motion_panel(panel):
                 f"Scaling periods X {x0:.6g}–{x1:.6g} s · Y {y0:.6g}–{y1:.6g} s\n"
                 "Verify the spectra, component pairing and scaling fit in the motion records.")
 
-    _controls(panel, "Check motion inputs", evaluate, fields.values())
+    review_controls(panel, "Check motion inputs", evaluate, fields.values())
 
 
-def _response_panel(panel):
+def response_panel(panel, *, drift_clause="8.1.3.1"):
+    """Show the shared accepted-pair aggregation and drift review. [REF docs/source/components/ui/nbc105_section8.py.md]"""
     ttk.Label(panel, text="Enter one magnitude per completed, accepted pair. Use the larger XY/YX magnitude "
                          "for the same response. Separate values with spaces, commas or new lines.",
               wraplength=820).pack(anchor="w")
-    count = _fields(panel, (("count", "Declared motion pairs", str(elastic.PROJECT_DECLARED_GROUND_MOTION_COUNT)),))["count"]
+    count = review_fields(panel, (("count", "Declared motion pairs", str(elastic.PROJECT_DECLARED_GROUND_MOTION_COUNT)),))["count"]
     quantity = StringVar(panel, value="Response magnitude")
     ttk.Combobox(panel, textvariable=quantity, width=24, state="readonly",
                  values=("Response magnitude", "ULS drift ratio", "SLS drift ratio")).pack(anchor="w")
@@ -192,7 +196,7 @@ def _response_panel(panel):
     def evaluate():
         state = {"ULS drift ratio": "ULS", "SLS drift ratio": "SLS"}.get(quantity.get())
         result = response_review(entry.get("1.0", "end").replace(",", " ").split(),
-                                 declared_count=int(count.get()), drift_state=state)
+                                 declared_count=int(count.get()), drift_state=state, drift_clause=drift_clause)
         count_note = f"{result['n_accepted']} of {result['declared_count']} declared pairs accepted."
         if result["value"] is None:
             reason = ("The printed clause leaves exactly seven undefined." if result["rule"] == "EXACTLY_SEVEN_NOT_DEFINED"
@@ -205,18 +209,18 @@ def _response_panel(panel):
             message += f" · {state} drift {verdict} of {result['drift']['limit']:.3f}"
         return message
 
-    _controls(panel, "Evaluate accepted responses", evaluate, (count, quantity), entry)
+    review_controls(panel, "Evaluate accepted responses", evaluate, (count, quantity), entry)
 
 
 def _strength_panel(panel):
     ttk.Label(panel, text="Use the evaluated elastic member action and the reviewed ULS ductility factor.").pack(anchor="w")
-    values = _fields(panel, (("action", "Signed elastic action", ""), ("factor", "ULS factor Rμ", "")))
+    values = review_fields(panel, (("action", "Signed elastic action", ""), ("factor", "ULS factor Rμ", "")))
 
     def evaluate():
         action = elastic.elastic_member_action_for_design(values["action"].get(), values["factor"].get())
         return f"Action for the member-strength check = {action:.7g} in the entered units."
 
-    _controls(panel, "Calculate strength-check action", evaluate, values.values())
+    review_controls(panel, "Calculate strength-check action", evaluate, values.values())
 
 
 def launch(parent=None):
@@ -228,8 +232,8 @@ def launch(parent=None):
     book = ttk.Notebook(window, padding=8)
     book.pack(fill="both", expand=True)
     for label, build in (
-        ("Model", _model_panel), ("Ground motions", _motion_panel),
-        ("Accepted responses", _response_panel), ("Member strength", _strength_panel),
+        ("Model", _model_panel), ("Ground motions", motion_panel),
+        ("Accepted responses", response_panel), ("Member strength", _strength_panel),
         ("Code reference", lambda panel: reference_table(panel, _REFERENCES, "Clause and topic")),
     ):
         panel = ttk.Frame(book, padding=10)

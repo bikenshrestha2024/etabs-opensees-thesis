@@ -10,4 +10,4 @@
 
 **Example:** `history_time_step_limit_s(.8,.02,.025)`
 
-**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. Actual ETABS and OpenSees analyses are outside this reference-only run; full module-to-GUI call-site migration remains open.
+**Tests:** `tests/test_nbc105_clauses_02_03_06_10.py` includes numerical and rejection tests. The [shared desktop review](../ui/nbc105_section9.py.md) uses these helpers. The review checks declared inputs. Native convergence, material calibration and project acceptance require their run evidence.

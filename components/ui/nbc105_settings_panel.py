@@ -916,7 +916,7 @@ def launch(parent,export_dir):
         refresh_operations()
 
     from components.ui import (
-        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8,
+        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9,
     )
     ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
@@ -933,6 +933,8 @@ def launch(parent,export_dir):
     ttk.Button(references, text="§7 · MRSM", command=lambda: nbc105_section7.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(references, text="§8 · Elastic TH", command=lambda: nbc105_section8.launch(win)
+               ).pack(side="left", padx=(0, 8))
+    ttk.Button(references, text="§9 · Nonlinear", command=lambda: nbc105_section9.launch(win)
                ).pack(side="left", padx=(0, 8))
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")

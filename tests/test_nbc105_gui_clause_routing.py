@@ -303,5 +303,49 @@ class NBCClauseGUIRouting(unittest.TestCase):
         self.assertEqual(review["drift"]["limit"], .006)
         self.assertEqual(elastic_member_action_for_design(-24, 3), -8)
 
+
+    def test_section_9_opened_by_both_studio_analysis_selectors(self):
+        from components.ui import nbc105_section9, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section9.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section9.TITLE)
+        for edition in ("tcl", "openseespy"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section9.__name__])
+        for page in range(44, 49):
+            self.assertTrue(source_url(page).endswith(f"#page={page + 23}"))
+
+    def test_section_9_pushover_requires_both_signs_through_150_percent(self):
+        from components.ui.nbc105_section9 import pushover_review
+
+        declared = dict(gravity=True, bilinear=True, first_mode=True, roof_com=True,
+                        from_zero=True, reviewed_target=True)
+        result = pushover_review(target_m=.20, positive_m=.31, negative_m=-.29, **declared)
+        self.assertAlmostEqual(result["required_m"], .30)
+        self.assertEqual(result["missing"], ["negative capacity curve"])
+        self.assertEqual(pushover_review(target_m=.20, positive_m=.3, negative_m=-.3, **declared)["status"],
+                         "PASS")
+        with self.assertRaises(ValueError):
+            pushover_review(target_m=.20, positive_m=.3, negative_m=.3, **declared)
+
+    def test_section_9_fvd_only_scope_cannot_pass_structural_model_review(self):
+        from components.ui.nbc105_section9 import model_review, member_review
+        from components.ui.nbc105_section8 import response_review
+
+        options = dict(is_3d=True, gravity=True, p_delta=True, torsion=True, bilinear=True,
+                       hysteretic=True, direct=True, degrading=True, below_grade=False)
+        result = model_review(scope="Elastic structure with nonlinear FVDs", **options)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("post-elastic structural member behavior", result["missing"])
+        self.assertEqual(model_review(scope="Structural post-elastic model", **options)["status"], "PASS")
+        self.assertEqual(response_review([.005] * 8, declared_count=8, drift_state="SLS",
+                         drift_clause="9.3.3.1")["drift"]["clause"], "9.3.3.1")
+        self.assertAlmostEqual(member_review(-.021, .02, "Reviewed rotation limit")["ratio"], 1.05)
+        with self.assertRaises(ValueError):
+            member_review(.021, .02, " ")
+
 if __name__=="__main__":
     unittest.main()
