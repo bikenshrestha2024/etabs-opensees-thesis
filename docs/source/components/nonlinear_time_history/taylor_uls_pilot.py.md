@@ -71,3 +71,5 @@ attempts. Select `--energy-balance` to add the full-domain energy check. The
 expanded recorder version and energy option are part of attempt identity.
 Choose a new working folder for expanded coverage on a previously completed
 pilot. Historical Results snapshots remain selectable.
+
+See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/README.md) for the full-duration force, travel, energy and building comparisons and the measured solver timing and accuracy.
