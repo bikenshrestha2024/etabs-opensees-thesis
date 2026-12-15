@@ -149,7 +149,8 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         table.configure(columns=columns)
         for column, heading in zip(columns, headings, strict=True):
             table.heading(column, text=heading)
-            table.column(column, width=max(95, min(240, 9 * len(heading) + 18)), stretch=False, anchor="e")
+            width = 240 if heading == "Response" else max(95, min(240, 9 * len(heading) + 18))
+            table.column(column, width=width, stretch=False, anchor="w" if heading == "Response" else "e")
         for row in rows:
             table.insert("", "end", values=row)
         table.xview_moveto(0)
