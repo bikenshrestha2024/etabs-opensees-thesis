@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [one_storey_wall_probe.py](one_storey_wall_probe.py)
 - [coupling_beam_probe.py](coupling_beam_probe.py)
 - [outrigger_rom.py](outrigger_rom.py)
+- [pilot_recording.py](pilot_recording.py) records synchronized FVD, storey, connection and support demands.
 - [paper_specimen_sources.py](paper_specimen_sources.py)
 - [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
 - [research_building_materials.py](research_building_materials.py)
