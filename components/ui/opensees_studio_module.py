@@ -227,7 +227,8 @@ class StudioModule:
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
 
-    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None, open_case_in_studio=False):
+    def __init__(self, parent=None, folder=None, *, expected_model_sha256=None, open_case_in_studio=False,
+                 continue_saved=False):
         import tkinter as tk
 
         self.window = tk.Toplevel(parent) if parent is not None else tk.Tk()
@@ -237,6 +238,7 @@ class StudioModule:
         self.case = None
         self.export = None
         self._last_operation_log = None
+        self._continue_on_load = continue_saved
         self._pending = None
         self._poll_token = None
         self._results_stop = None
@@ -286,6 +288,10 @@ class StudioModule:
         self._operations_page = ttk.Frame(self._pages, padding=8)
         self._pages.add(self._operations_page, text="Numbered operations")
         controls = studio_workflow.build_operation_browser(self._operations_page, self._open_operation)
+        resume = ttk.Button(controls, text=studio_workflow.CONTINUE_LABEL,
+                            command=self._continue_workflow)
+        resume.pack(side="left", padx=6)
+        self._case_buttons.append(resume)
         self._operation_log = ttk.Button(controls, text="Open latest command log", state="disabled",
                                          command=lambda: self._guard(lambda: self._open_file(self._last_operation_log)))
         self._operation_log.pack(side="right")
@@ -345,7 +351,7 @@ class StudioModule:
         saved.grid(row=1, column=3, sticky="ne", padx=(8, 0))
         self._case_buttons.append(saved)
         pilot = ttk.Button(runs, text=PILOT_LABEL,
-                           command=lambda: self._use_case(lambda case: _launch_analysis(self.window, case, PILOT_ACTION)))
+                           command=lambda: self._open_analysis(PILOT_ACTION))
         pilot.grid(row=2, column=3, sticky="ne", padx=(8, 0))
         self._analysis_buttons.append(pilot)
         slab = ttk.Button(runs, text=SLAB_TRANSFER_LABEL, command=lambda: self._open_analysis(SLAB_TRANSFER_ACTION))
@@ -400,6 +406,9 @@ class StudioModule:
                 self._show_case(case)
                 if open_case_in_studio:
                     self._view_linked_case()
+                elif self._continue_on_load:
+                    self._continue_on_load = False
+                    self._continue_workflow()
             else:
                 self._identity.set("Saved assembly unavailable.")
                 self._status.set(error)
@@ -708,15 +717,38 @@ class StudioModule:
         opened = open_folder(require_unlinked_export_path(target), parent=self.window, title=label)
         self._status.set(f"Opened {label}." if opened else f"{label} folder is unavailable in this export.")
 
+    def _remember_operation(self, case, entry, *, stage=False, arguments=""):
+        if case is not None:
+            try:
+                studio_workflow.remember_operation(case, entry=entry, stage=stage, arguments=arguments)
+            except (OSError, ValueError) as exc:
+                self._status.set(f"Could not save continuation. {exc}")
+
+    def _continue_workflow(self):
+        def open_saved(case):
+            saved = studio_workflow.most_recent_operation(case)
+            if saved is None:
+                self._pages.select(self._operations_page)
+                self._status.set("No saved operation matches this model. Select an operation to begin.")
+            elif saved["stage"]:
+                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION):
+                    raise ValueError("The saved analysis stage is unavailable in this runtime.")
+                self._open_analysis(saved["entry"])
+            else:
+                self._open_operation(saved["entry"], arguments=saved["arguments"])
+
+        self._use_case(open_saved)
+
     def _open_analysis(self, stage):
         def start(case):
             _launch_analysis(self.window, case, stage)
-            label = SLAB_TRANSFER_LABEL if stage == SLAB_TRANSFER_ACTION else _STAGES[stage]
-            self._status.set(f"Opened {label} for {case.root.name}.")
+            labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL}
+            self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
+            self._remember_operation(case, stage, stage=True)
 
         self._use_case(start)
 
-    def _open_operation(self, module_id):
+    def _open_operation(self, module_id, *, arguments=""):
         def dispatch():
             route = studio_workflow.ROUTES[module_id]
             if route.kind == "local":
@@ -735,7 +767,7 @@ class StudioModule:
             if route.kind == "stage":
                 self._open_analysis(route.entry)
             elif route.kind == "command":
-                self._configure_command(module_id, route)
+                self._configure_command(module_id, route, initial_arguments=arguments)
             elif route.context == "runnable" or (module_id == "main_gui" and self.case is not None):
                 self._use_case(lambda case: self._open_numbered_window(module_id, route, case.root))
             else:
@@ -749,13 +781,15 @@ class StudioModule:
             self._track(result, route.title)
         else:
             self._status.set(f"Opened {route.title}.")
+        self._remember_operation(self.case, module_id)
 
-    def _configure_command(self, module_id, route):
+    def _configure_command(self, module_id, route, *, initial_arguments=""):
         import tkinter as tk
         from tkinter import ttk
 
         selected_export = self.export
-        selected_case = self.case if route.context == "assembly" else None
+        checkpoint_case = self.case
+        selected_case = checkpoint_case if route.context == "assembly" else None
         folder = selected_case.root if selected_case is not None else selected_export if route.context == "export" else None
         dialog = tk.Toplevel(self.window)
         dialog.title(route.title)
@@ -778,6 +812,7 @@ class StudioModule:
             anchor="w", pady=(8, 3),
         )
         arguments = tk.Text(body, width=65, height=5, wrap="word")
+        arguments.insert("1.0", initial_arguments)
         arguments.pack(fill="x")
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(8, 0))
@@ -810,6 +845,7 @@ class StudioModule:
 
             def started(result):
                 self._track(result[0], route.title, log=result[1])
+                self._remember_operation(checkpoint_case, module_id, arguments=text)
                 if dialog.winfo_exists():
                     dialog.destroy()
 
@@ -817,6 +853,18 @@ class StudioModule:
 
         run_button = ttk.Button(actions, text="Run command", command=lambda: self._guard(run), state="disabled")
         run_button.pack(side="left")
+
+        def save_for_later():
+            if checkpoint_case is not self.case:
+                raise ValueError("The selected export changed. Reopen the operation for the current model.")
+            current = _same_case(checkpoint_case)
+            studio_workflow.remember_operation(current, entry=module_id, arguments=arguments.get("1.0", "end-1c"))
+            self._status.set(f"Saved {route.title} options for continuation.")
+            dialog.destroy()
+
+        if checkpoint_case is not None:
+            ttk.Button(actions, text="Save for later",
+                       command=lambda: self._guard(save_for_later)).pack(side="left", padx=6)
         ttk.Button(actions, text="Close", command=dialog.destroy).pack(side="right")
         self._background("Reading numbered command options…", lambda: studio_workflow.command_help(module_id), ready)
 
@@ -944,12 +992,15 @@ class StudioModule:
         token = dialog.after(5000, get_updates)
 
 
-def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False, open_case_in_studio=False):
+def launch(parent=None, folder=None, *, expected_model_sha256=None, show_operations=False,
+           open_case_in_studio=False, continue_saved=False):
     """Open the numbered Studio workbench from this module or the main GUI.
 
     [REF docs/source/components/ui/opensees_studio_module.py.md]
     """
     options = {"open_case_in_studio": True} if open_case_in_studio else {}
+    if continue_saved:
+        options["continue_saved"] = True
     module = StudioModule(parent, folder, expected_model_sha256=expected_model_sha256, **options)
     if show_operations:
         module._pages.select(module._operations_page)
@@ -970,13 +1021,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
-    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION), required=True)
+    parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
+                                             studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()
     try:
         case = _selected_case(args.export, args.model_sha256)
-        _launch_analysis(root, case, args.stage)
+        if args.stage == studio_workflow.CONTINUE_ACTION:
+            launch(root, case.root, expected_model_sha256=case.model_sha256,
+                   show_operations=True, continue_saved=True)
+        else:
+            _launch_analysis(root, case, args.stage)
+            try:
+                studio_workflow.remember_operation(case, entry=args.stage, stage=True)
+            except (OSError, ValueError) as error:
+                messagebox.showwarning("Saved continuation", str(error), parent=root)
     except (OSError, ValueError, RuntimeError) as error:
         messagebox.showerror("OpenSees Studio", str(error), parent=root)
         root.destroy()

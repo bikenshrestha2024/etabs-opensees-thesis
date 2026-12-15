@@ -456,3 +456,68 @@ def test_studio_cli_runs_the_canonical_program_and_writes_local_log(tmp_path, mo
     assert process.wait(timeout=10) == 0
     assert log.parent.name == "audit_export_folders"
     assert log.read_text(encoding="utf-8").strip() == repr([str(tmp_path)])
+
+
+def test_saved_operation_continuation_matches_all_three_fingerprints(tmp_path):
+    import json
+    import os
+    from dataclasses import replace
+
+    from components.ui import studio_workflow
+    from components.ui.opensees_studio_case import StudioCase
+
+    case = StudioCase(tmp_path, tmp_path / "model", tmp_path / "config", None,
+                      "a" * 64, "b" * 64, {}, "c" * 64, True)
+    command = studio_workflow.remember_operation(
+        case, entry="direct_existing_nltha", arguments="--motion-x\nD:/Kobe A.txt\n")
+    os.utime(command, (100, 100))
+    stage = studio_workflow.remember_operation(case, entry="GRAVITY", stage=True)
+    os.utime(stage, (200, 200))
+    assert studio_workflow.most_recent_operation(case)["entry"] == "GRAVITY"
+    broken = stage.with_name("broken.json")
+    broken.write_text("{", encoding="utf-8")
+    assert studio_workflow.most_recent_operation(case)["entry"] == "GRAVITY"
+    stage_receipt = json.loads(stage.read_bytes())
+    stage_receipt["source_edb_sha256"] = "d" * 64
+    stage.write_text(json.dumps(stage_receipt), encoding="utf-8")
+    restored = studio_workflow.most_recent_operation(case)
+    assert restored["entry"] == "direct_existing_nltha"
+    assert restored["arguments"] == "--motion-x\nD:/Kobe A.txt\n"
+    assert studio_workflow.most_recent_operation(replace(case, config_sha256="e" * 64)) is None
+
+
+def test_resume_dispatch_reopens_the_original_form_without_running_it():
+    from unittest.mock import patch
+
+    from components.ui import studio_workflow
+
+    module = object.__new__(studio.StudioModule)
+    module._use_case = lambda callback: callback(case)
+    module._open_operation = Mock()
+    module._open_analysis = Mock()
+    case = Mock()
+    with patch.object(studio_workflow, "most_recent_operation",
+                      return_value={"entry": "GRAVITY", "stage": True, "arguments": ""}):
+        module._continue_workflow()
+    module._open_analysis.assert_called_once_with("GRAVITY")
+    with patch.object(studio_workflow, "most_recent_operation",
+                      return_value={"entry": "audit_export_folders", "stage": False, "arguments": "--hash"}):
+        module._continue_workflow()
+    module._open_operation.assert_called_once_with("audit_export_folders", arguments="--hash")
+
+
+def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
+    from collections import deque
+    from datetime import datetime
+
+    from components.ui.opensees_studio_pilot import _finish_estimate
+
+    history = deque(maxlen=5)
+    now = datetime.now().timestamp()
+    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=101, prescribed_steps=200)
+    assert _finish_estimate(history, running, now - 35, "case") == "Measuring"
+    local = datetime.fromtimestamp(now + 113.5).strftime("%H:%M (%b %d)")
+    assert _finish_estimate(history, dict(running, accepted_steps=125), now + 1, "case") == local
+    assert _finish_estimate(history, dict(running, status="PAUSED_LIVE"), now + 2, "case") == ""
+    assert not history
+    assert _finish_estimate(history, dict(running, attempt="Attempt_B"), now + 3, "case") == "Measuring"

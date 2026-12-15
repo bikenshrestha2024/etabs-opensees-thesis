@@ -16,3 +16,20 @@ the system temporary directory when there is no selected export.
 Regression coverage checks all registry routes, Windows path handling, model
 binding, launcher dispatch, logs, and packaged standalone dependencies. No
 launcher or process exit confirms an engineering result.
+
+## Continue a saved operation
+
+Open **Continue saved workflow** from the converter OpenSees Studio menu,
+the Studio workbench's Numbered operations tab, or either linked Studio
+Analysis list. The selected assembly must match the saved model, assembly
+configuration and source EDB hashes. The workbench reopens the original
+operation for review. Numbered command forms restore their entered options
+with **Save for later** or after a launch. You confirm the command again
+before execution. Saved output and command logs remain available from
+the owning stage.
+
+The continuation files belong to the selected export's
+`09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio/<model SHA-256>/Workflow_Continuation`
+folder. A changed source or settings requires selecting an operation
+on the current model. Continuation is at the workflow level. Each solver
+controls its own numerical checkpoints.

@@ -31,6 +31,7 @@ from components.ui.opensees_studio_inputs import (
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
 from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
+from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
 
@@ -46,7 +47,8 @@ _NBC_REFERENCE_MODULES = {
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
-                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, **_REFERENCE_ACTIONS}
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, **_REFERENCE_ACTIONS,
+                     CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
@@ -61,7 +63,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
-    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION):
+    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, CONTINUE_ACTION):
         return
     try:
         current = load_case(case.root)
