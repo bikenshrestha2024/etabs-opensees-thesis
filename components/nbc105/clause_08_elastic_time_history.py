@@ -50,8 +50,7 @@ def record_response_aggregate(responses):
 
 def elastic_member_action_for_design(action,uls_ductility):
     """§8.1.3.2 p.43: divide elastic member action by ULS ductility factor.
-    Printed R_P is inconsistent with earlier Rmu notation: caller must
-    explicitly provide the reviewed and approved design factor.
+    The printed factor is Rμ. Caller supplies the reviewed ULS factor.
     
 [REF NBC105-2025 §8, printed pp. 42–43]"""
     a=float(action);r=float(uls_ductility)
