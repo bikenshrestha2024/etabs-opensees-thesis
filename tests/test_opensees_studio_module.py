@@ -413,6 +413,7 @@ def test_linked_view_uses_direct_open_and_keeps_portable_option(monkeypatch):
     module._view_case = Mock()
     suffix = Mock(return_value=".ospj")
     monkeypatch.setattr(studio.opensees_studio, "case_project_suffix", suffix)
+    monkeypatch.setattr(studio.opensees_studio, "native_studio_source", lambda edition: None)
 
     module._view_linked_case()
     module._view_case.assert_called_once_with("tcl")

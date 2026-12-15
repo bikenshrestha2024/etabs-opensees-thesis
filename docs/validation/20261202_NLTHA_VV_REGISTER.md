@@ -19,7 +19,7 @@
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
 | S09 | Transient integration and full-record completion | G07 | SOURCE_CHECKED | WINDOWS_RUN | 8 |
-| S10 | Response recording and performance outputs | G08 | SOURCE_CHECKED | USER_DECISION | 8 |
+| S10 | Response recording and performance outputs | G08 | SOURCE_CHECKED | USER_DECISION | 9 |
 | S11 | Outrigger variants M0-M6 | G09 | SOURCE_CHECKED | WINDOWS_RUN | 3 |
 | S12 | Acceptance and thesis-quality gate | G10 | SOURCE_CHECKED | USER_DECISION | 5 |
 
@@ -224,8 +224,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G08. **Clauses:** NBC105-2025 9.3.3; 9.3.3.1; 5.5.3; 9.3.3.2.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nonlinear_time_history/component_response.py`, `components/nbc105/acceptance.py`
-- **Tests:** `tests/test_energy_history_running_peak.py`, `tests/test_history_edge_drift_keys.py`, `tests/test_linear_drift_extrema.py`, `tests/test_nbc105_followup_drift_bases.py`, `tests/test_nbc105_engineering_acceptance.py`, `tests/test_recorder_field_union.py`, `tests/verify_response_recorders.py`, `tests/test_nltha_component_response.py`
+- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nonlinear_time_history/component_response.py`, `components/nonlinear_time_history/pilot_recording.py`, `components/nbc105/acceptance.py`
+- **Tests:** `tests/test_energy_history_running_peak.py`, `tests/test_history_edge_drift_keys.py`, `tests/test_linear_drift_extrema.py`, `tests/test_nbc105_followup_drift_bases.py`, `tests/test_nbc105_engineering_acceptance.py`, `tests/test_recorder_field_union.py`, `tests/verify_response_recorders.py`, `tests/test_nltha_component_response.py`, `tests/test_damped_pilot_recording.py`
 - **Verified (container):** Energy balance closes in the test models. Drift extrema and accepted component channels are tested, and the 0.100 s Kobe pilot recorded both orientations.
 - **Open:**
   - No reviewed member or component acceptance limits; the drift screen is not acceptance.

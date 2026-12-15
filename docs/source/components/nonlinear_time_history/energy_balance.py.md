@@ -24,3 +24,8 @@ Test: `tests/verify_damping_regions.py`. Passing tests establish solver behaviou
 The production building recorder owns its append-only history. It now selects the explicit `append_only_history=True` mode; historical maximum input-energy magnitude is retained as a single scalar rather than rescanning prior rows on each committed step. Peak calculation changes from O(N²) total to O(N) total; signed work, integration order, normalization, final independent full-history check, output schema and tolerances are unchanged. Default construction retains the original scan for callers that edit rows. Do not mutate the history while append-only recording is active. No solver or recording-frequency changes.
 
 Executed benchmark of manually transcribed original and revised _append bodies with a constant gravity-work stub, 10,000 synthetic input samples, CPython 3.13.5, three alternating repetitions: medians 4.041566 s and 0.014900 s, identical complete row dictionaries each time. This isolates history processing, not native solver runtime; the first revised repetition was an outlier and all timings are retained. NaN/Inf normalization was separately compared. No peak-memory measurement. See agent-edit JSON and headless regression. Native full-model timing remains required.
+
+At each accepted state the recorder reads the applied ground acceleration
+once per active axis and the displacement vector once per participating
+node. Repeated element ends reuse that state's vector. Energy and gravity
+work use the same committed nodal and element states.

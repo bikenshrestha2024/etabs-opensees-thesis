@@ -71,6 +71,7 @@ OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documenta
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",material_source_sets,2
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",nbc105_horizontal_input,5
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",one_storey_wall_probe,2
+OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",pilot_recording,1
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",research_building_materials,2
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",runner_and_gui,5
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",building_exploratory,2
@@ -95,6 +96,7 @@ R01,REGISTER,,paper_specimen_sources,4
 R01,REGISTER,,research_building_materials,5
 R01,REGISTER,,wall_boundary_mapping,2
 R01,REGISTER,,wall_material_review,1
+R05,REGISTER,,pilot_recording,1
 R10,REGISTER,,soil_c_physics_preflight,1
 R10,REGISTER,,thesis_quality,1
 R12,REGISTER,,wall_topology,1

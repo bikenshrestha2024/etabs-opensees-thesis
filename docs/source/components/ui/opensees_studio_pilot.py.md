@@ -15,3 +15,9 @@ only the missing or unfinished cases. The existing Results controls open
 the published comparison and case-specific evidence.
 
 [Solver and continuation guide](../nonlinear_time_history/taylor_uls_pilot.py.md)
+
+All three controls offer **Record full-domain energy balance** for a new
+attempt. The option and working folder are saved with the model-bound
+preferences. The expanded recorder files open from the existing Results
+viewers. Use a fresh working folder when collecting new channels for an
+already completed pilot.

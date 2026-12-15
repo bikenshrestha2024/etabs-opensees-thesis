@@ -715,10 +715,14 @@ def _run_analysis(config):
                     x_acc, y_acc = (motion["x"], motion["y"]) if orientation == "XY" else (motion["y"], motion["x"])
                     dx, dy = (motion["dt_x"], motion["dt_y"]) if orientation == "XY" else (motion["dt_y"], motion["dt_x"])
                     series = ((1, 1, 1, x_acc, dx, "X"), (2, 2, 2, y_acc, dy, "Y"))
-                for ts, pat, direction, values, dt_rec, comp in series:
+                from components.shared.runtime_utilities import uniform_acceleration
+                active_patterns = {1: None, 2: None}
+                for _, _, direction, values, dt_rec, comp in series:
                     values_path = record_dir / f"{motion['pair_id']}_{orientation}_{comp}.dat"
                     values_path.write_text("\n".join(f"{v:.12g}" for v in values) + "\n", encoding="ascii")
-                    ts, pat = add_path_excitation(ops, direction=direction, dt=dt_rec, file_path=values_path, factor=accel_factor)
+                    _, pat = add_path_excitation(ops, direction=direction, dt=dt_rec, file_path=values_path, factor=accel_factor)
+                    active_patterns[direction] = pat
+                xy_patterns = (active_patterns[1], active_patterns[2])
                 dt_record = dx if orientation == "X_ONLY" else min(dx, dy)
                 if orientation == "X_ONLY":
                     t1, tn = float(config["T1_x_s"]), float(config["Tn_x_s"])
@@ -784,11 +788,15 @@ def _run_analysis(config):
                 def record_accepted():
                     sample_clock=time.perf_counter()
                     row = {"time_s": float(ops.getTime())}
+                    ag_xy = uniform_acceleration(ops, xy_patterns, length_to_m=model_length_to_m)
+                    row["ground_accel_X_m_s2"], row["ground_accel_Y_m_s2"] = ag_xy
                     for story in stories:
                         disp = ops.nodeDisp(story["node"])
                         accel = ops.nodeAccel(story["node"])
-                        row[f"{story['story_name']}_UX_relative_accel_m_s2"] = float(accel[0]) * model_length_to_m
-                        row[f"{story['story_name']}_UY_relative_accel_m_s2"] = float(accel[1]) * model_length_to_m
+                        for i, axis in enumerate("XY"):
+                            rel = float(accel[i]) * model_length_to_m
+                            row[f"{story['story_name']}_U{axis}_relative_accel_m_s2"] = rel
+                            row[f"{story['story_name']}_U{axis}_absolute_accel_m_s2"] = rel + ag_xy[i]
                         row[f"{story['story_name']}_UX_m"] = (float(disp[0])-gravity_offsets[story["node"]][0]) * model_length_to_m
                         row[f"{story['story_name']}_UY_m"] = (float(disp[1])-gravity_offsets[story["node"]][1]) * model_length_to_m
                         row[f"{story['story_name']}_RZ_rad"] = float(disp[5])-gravity_offsets[story["node"]][5] if len(disp)>5 else 0.
@@ -857,7 +865,7 @@ def _run_analysis(config):
                 history_metadata(csv_path,config['model_script'],stories,config['limit_state'])
                 from components.shared.response_recorders import write_recorder_index
                 recorded_files=[(csv_path.name,[
-                    "accepted-step master displacement and relative acceleration",
+                    "accepted-step master displacement and relative/absolute acceleration",
                     "accepted-step master drift"])]
                 if support_nodes and lines:
                     roofcurve=out/f"NBC105_NLTHA_{case}_Base_Shear_Roof.csv"
@@ -878,8 +886,8 @@ def _run_analysis(config):
                         (demands_path.name,["unqualified peak device demands and signed work"])])
                 write_recorder_index(out, "nonlinear_time_history_"+case,
                     recorded_files,
-                    notes=["Accelerations from UniformExcitation are relative to ground.",
-                           "Recover absolute acceleration only with matched signed ground input.",
+                    notes=["UniformExcitation yields native ground-relative accelerations.",
+                           "Absolute acceleration adds the applied signed ground acceleration from the active native patterns.",
                            "Base reactions exclude initial gravity load.",
                            "FVD/BRB energy sign is unverified; not a dissipation qualification.",
                            *missing_recorder_evidence],
@@ -911,7 +919,7 @@ def _run_analysis(config):
                     "damping_model":damping_model,"damping_check_scope":"Initial eigenmodes; committed-stiffness Rayleigh ratios can change during yielding",
                     "linear_solver": linear_solver,
                     "base_shear_recording": "SIGNED_GRAVITY_SUBTRACTED" if support_nodes else "NOT_RECORDED",
-                    "floor_acceleration_recording": "RELATIVE_UX_UY_AT_ACCEPTED_STEPS",
+                    "floor_acceleration_recording": "RELATIVE_AND_ABSOLUTE_UX_UY_AT_ACCEPTED_STEPS",
                     "active_device_count": len(devices),
                     "device_demand_recording": "RECORDED_UNQUALIFIED" if devices else "NO_ACTIVE_MAPPED_DEVICE",
                     "recorder_missing_evidence": missing_recorder_evidence,

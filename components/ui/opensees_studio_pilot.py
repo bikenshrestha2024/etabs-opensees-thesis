@@ -60,6 +60,7 @@ def open_pilot_controls(parent, case):
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
     info = tk.StringVar(value="")
+    energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     process = None
     token = None
 
@@ -121,15 +122,18 @@ def open_pilot_controls(parent, case):
             raise ValueError("Select a completed Taylor sizing workbook.")
         root.mkdir(parents=True, exist_ok=True)
         atomic_json(_preferences(current), dict(workbook=str(book), output=str(root),
+                                                energy_balance=energy_balance.get(),
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
             raise ValueError("This window already started the pilot.")
         with (root / "Pilot_Launch.log").open("ab") as log:
+            command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
+                       str(current.root), str(book), str(root), "--publish"]
+            if energy_balance.get():
+                command.append("--energy-balance")
             process = subprocess.Popen(
-                [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
-                 str(current.root), str(book), str(root), "--publish"],
-                cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
+                command, cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         info.set("Pilot command started. It checks for saved complete cases and releases the log on exit.")
 
@@ -158,7 +162,9 @@ def open_pilot_controls(parent, case):
             ("Resume live", lambda: toggle_pause(False)),
             ("Open pilot folder", lambda: open_folder(folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=4, column=0, columnspan=3,
+    ttk.Checkbutton(win, text="Record full-domain energy balance",
+                    variable=energy_balance).grid(row=4, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=5, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     win.columnconfigure(1, weight=1)
     refresh()

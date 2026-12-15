@@ -86,17 +86,15 @@ class EnergyBalanceRecorder:
                 self.mass[int(n)] = m
         self._ele_nodes = {t: [int(n) for n in ops.eleNodes(t)]
                            for t in set(self.structural) | set(self.devices) | set(self.rayleigh_tags)}
+        self._disp_nodes = sorted({node for nodes in self._ele_nodes.values() for node in nodes})
         self.rows = []
         self._append_only_history = append_only_history
         self._peak_input = 0.
         self.energy = dict(input=0., rayleigh=0., strain=0., device=0.)
 
     # -- state snapshots -------------------------------------------------
-    def _ele_disp(self, tag):
-        out = []
-        for n in self._ele_nodes[tag]:
-            out.extend(self.ops.nodeDisp(n))
-        return out
+    def _ele_disp(self, tag, displacements):
+        return [value for node in self._ele_nodes[tag] for value in displacements[node]]
 
     def _ele_vel(self, tag):
         out = []
@@ -107,6 +105,7 @@ class EnergyBalanceRecorder:
     def _snapshot(self, t):
         ops = self.ops
         vel = {n: ops.nodeVel(n) for n in self.mass}
+        acceleration = {dof: float(get_acceleration(t)) for dof, get_acceleration in self.ground.items()}
         # input power  -sum m v a_g ; mass-proportional damping power aM m v^2
         p_in = 0.
         p_am = 0.
@@ -118,18 +117,19 @@ class EnergyBalanceRecorder:
                     continue
                 kin += .5 * mi * v[d] ** 2
                 p_am += self.alpha_m * mi * v[d] ** 2
-                ag = self.ground.get(d + 1)
+                ag = acceleration.get(d + 1)
                 if ag is not None:
-                    p_in -= mi * v[d] * float(ag(t))
+                    p_in -= mi * v[d] * ag
         p_bk = 0.
         if self.beta_k:
             for tag in self.rayleigh_tags:
                 f = ops.eleResponse(tag, 'rayleighForces')
                 if f:
                     p_bk += _dot(f, self._ele_vel(tag))
-        return dict(t=float(t), p_in=p_in, p_d=p_am + p_bk, kin=kin,
+        displacements = {node: tuple(ops.nodeDisp(node)) for node in self._disp_nodes}
+        return dict(t=float(t), p_in=p_in, p_d=p_am + p_bk, kin=kin, nodal_u=displacements,
                     f={tag: list(ops.eleForce(tag)) for tag in self.structural + self.devices},
-                    u={tag: self._ele_disp(tag) for tag in self.structural + self.devices})
+                    u={tag: self._ele_disp(tag, displacements) for tag in self.structural + self.devices})
 
     def start(self, t0=0.):
         """Record the reference state (energies zero at t0).
@@ -149,13 +149,13 @@ class EnergyBalanceRecorder:
                 for d in range(per):
                     acc[d] += f[k * per + d]
         self._gravity_load = load
-        self._u0 = {n: list(self.ops.nodeDisp(n)) for n in load}
+        self._u0 = self._prev['nodal_u']
         self._append(t0)
 
     def _gravity_work(self):
         w = 0.
         for n, p in self._gravity_load.items():
-            u = self.ops.nodeDisp(n)
+            u = self._prev['nodal_u'][n]
             w += sum(pi * (ui - u0) for pi, ui, u0 in zip(p, u, self._u0[n]))
         return w
 

@@ -113,3 +113,9 @@ The shared Taylor dialog stages candidates from a clean model and selects only a
 The exploratory runner alone supplies `newmark_reference_dt_s`. For displacement-based [Newmark](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html) with β = 1/4, a translation correction Δu implies Δa = 4Δu/h². On a reduced trial step h, scale the base [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) tolerance by min(1, h/h₀)². Each recursive retry uses its actual step and the original reference h₀. This restricts the scale of the final correction only. The displacement test includes rotational DOFs and cannot establish equilibrium, accuracy of a peak or convergence under grid refinement. Keep the time-history production defaults unchanged.
 
 [Headless W42 controls](building_exploratory.py.md)
+
+The accepted-state history includes the applied X/Y UniformExcitation
+acceleration and both relative and absolute horizontal acceleration for
+each recorded floor. The absolute result adds the signed ground acceleration
+from the native pattern at that committed time. The unexcited axis has zero
+ground contribution. Accelerations are written in m/s².
