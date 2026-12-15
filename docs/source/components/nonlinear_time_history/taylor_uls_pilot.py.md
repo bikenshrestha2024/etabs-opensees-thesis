@@ -35,6 +35,26 @@ case replays in a fresh domain from gravity, preserving its old attempt.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
 
+## Five-second Kobe solver comparison
+
+Add `--five-second` to run the full-domain 40-device XY model with the
+registered Kobe record from 0–5 seconds. The comparison includes Newton at
+0.01 s and Modified Newton at 0.01, 0.005 and 0.0025 s. All cases use the
+same gravity stage, Newmark coefficients, support inventory and displacement
+tolerance. Failed Modified Newton increments try Newton at the same step
+before the regular fallback and subdivision sequence.
+
+The 0.01 s Modified Newton case also runs to 5.50 s. After the unmodified
+5.00 s sample, it ramps both components to zero at 5.01 s and keeps them
+zero through the tail. The tail is a numerical free-response check.
+Five-second metrics exclude the tail. Inspect the tail histories before
+interpreting endpoint displacement as residual drift.
+
+Each completed case can be published immediately with `--publish`, under
+`TAYLOR_FIVE_SECOND_DIAGNOSTIC`. The shared Results views open
+`Five_Second_Metrics.csv`. The complete matrix also writes
+`Five_Second_Comparison.csv` in the working folder.
+
 The published comparison includes peak roof motion, maximum interstorey
 drift ratios and the peak simultaneous sum of support reactions. The linked
 native run files also contain six reactions per physical support and the

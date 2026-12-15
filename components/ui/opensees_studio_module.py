@@ -17,7 +17,7 @@ from components.inputs.output_layout import canonical_stage_folder, existing_exp
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
-from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
+from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.ui import opensees_studio, studio_workflow
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
@@ -101,6 +101,11 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             raise ValueError("The saved reaction table could not be verified.")
         with files[default].open(encoding="utf-8-sig", newline="") as stream:
             scope = next(csv.DictReader(stream))["scope"]
+    elif state == FIVE_SECOND_STATE:
+        default = FIVE_SECOND_METRICS
+        if default not in files:
+            raise ValueError("The saved five-second metrics could not be verified.")
+        scope = "Five-second Kobe solver check"
     else:
         default = next((name for name in files if name.endswith("_Comparison.csv")), None)
         if default is None:
@@ -982,7 +987,7 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE):
+            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":

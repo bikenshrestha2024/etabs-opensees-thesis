@@ -4,6 +4,36 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_five_second_motion_keeps_input_samples_and_explicitly_ends_excitation():
+    from components.nonlinear_time_history.taylor_uls_pilot import _diagnostic_motion
+
+    original = [list(range(501)), [-value for value in range(501)]]
+    pair, values, n, details = _diagnostic_motion(
+        {"runtime_dt_s": .01}, original, ("ModifiedNewton", .0025, .5))
+    assert n == 2200 and pair["runtime_dt_s"] == .0025
+    assert details["full_record"] is False
+    for axis in (0, 1):
+        assert values[axis][:2001:4] == pytest.approx(original[axis])
+        assert values[axis][2001] == pytest.approx(original[axis][-1] * .75)
+        assert values[axis][2004:] == [0.] * (2201 - 2004)
+
+
+def test_edge_drift_uses_real_aligned_perimeter_nodes_and_gravity_reference():
+    from components.nonlinear_time_history.pilot_recording import prepare_edge_sampler
+
+    gravity = {1:[.01,.02], 2:[.03,.05], 3:[.02,.04], 4:[.04,.06]}
+    model = dict(base_z_m=0., nodes={"1": [0., 0., 4.], "2": [0., 0., 8.],
+                                    "3": [2., 0., 4.], "4": [2., 0., 8.]},
+                 diaphragms=[dict(storey_number=1, master_tag=10, master_xyz=[1.,0.,4.], slave_node_tags=[1,3]),
+                             dict(storey_number=2, master_tag=20, master_xyz=[1.,0.,8.], slave_node_tags=[2,4])])
+    sample = prepare_edge_sampler(SimpleNamespace(nodeDisp=gravity.__getitem__), model)
+    assert all(row["drift_X"] == 0 for row in sample(0.))
+    gravity[1][0] += .04
+    gravity[2][0] += .12
+    row = next(row for row in sample(.1) if row["lower_tag"] == 1)
+    assert row["upper_tag"] == 2 and row["drift_X"] == pytest.approx(.02)
+
+
 def test_floor_records_use_applied_native_acceleration_and_gravity_reference():
     from components.nonlinear_time_history.pilot_recording import prepare_storey_sampler
     from components.shared.runtime_utilities import uniform_acceleration

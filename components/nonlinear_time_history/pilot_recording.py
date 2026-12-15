@@ -15,6 +15,7 @@ BASE_CUT_FILE = "Physical_32_Common_Origin.csv"
 MAXWELL_FILE = "Maxwell_Device_History.csv"
 CONNECTION_FILE = "Damper_End_Actions.csv"
 COVERAGE_FILE = "Pilot_Recorder_Coverage.json"
+EDGE_FILE = "Edge_Drift.csv"
 
 GROUND_FIELDS = ("time_s", "ag_X_m_s2", "ag_Y_m_s2")
 STOREY_FIELDS = (
@@ -31,6 +32,52 @@ MAXWELL_FIELDS = (
 REACTION_FIELDS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
 CONNECTION_FIELDS = ("time_s", "element_tag", "end", "node_tag", *REACTION_FIELDS)
 BASE_CUT_FIELDS = ("time_s", "origin_X_m", "origin_Y_m", "origin_Z_m", *REACTION_FIELDS)
+EDGE_FIELDS = ("time_s", "storey", "master_tag", "x_m", "y_m", "lower_tag", "upper_tag", "drift_X", "drift_Y")
+
+
+def prepare_edge_sampler(ops, model):
+    """Measure gravity-relative drift at aligned diaphragm perimeter nodes.
+
+    [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
+    The first storey uses the fixed ground plane as its displacement reference.
+    """
+    groups = sorted(model["diaphragms"], key=lambda row: row["master_xyz"][2])
+    below = {}
+    below_z = model["base_z_m"]
+    stations = []
+    directions = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+    for group in groups:
+        above = {}
+        for node in group["slave_node_tags"]:
+            x, y, _ = model["nodes"][str(node)]
+            xy = round(x, 6), round(y, 6)
+            above.setdefault(xy, int(node))
+        common = above.keys() & below.keys() if below else above.keys()
+        z = group["master_xyz"][2]
+        if not common or z <= below_z:
+            raise ValueError(f"No usable perimeter stations at storey {group['storey_number']}.")
+        boundary = {
+            max(common, key=lambda xy: (ux * xy[0] + uy * xy[1], *xy)) for ux, uy in directions
+        }
+        for xy in sorted(boundary):
+            low_node, high_node = below.get(xy), above[xy]
+            low = ops.nodeDisp(low_node) if low_node is not None else (0., 0.)
+            high = ops.nodeDisp(high_node)
+            baseline = tuple(high[i] - low[i] for i in range(2))
+            stations.append((group["storey_number"], group["master_tag"], z - below_z,
+                             xy, low_node, high_node, baseline))
+        below, below_z = above, z
+
+    def sample(time):
+        for storey, master, height, xy, low_node, high_node, baseline in stations:
+            low = ops.nodeDisp(low_node) if low_node is not None else (0., 0.)
+            high = ops.nodeDisp(high_node)
+            drift = tuple((high[i] - low[i] - baseline[i]) / height for i in range(2))
+            if not all(map(math.isfinite, drift)):
+                raise ValueError(f"Nonfinite edge drift at storey {storey} and t={time:g} s.")
+            yield dict(zip(EDGE_FIELDS, (time, storey, master, *xy, low_node, high_node, *drift), strict=True))
+
+    return sample
 
 
 def prepare_storey_sampler(ops, groups, *, base_z_m):

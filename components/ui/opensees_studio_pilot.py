@@ -13,11 +13,13 @@ import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history.taylor_uls_pilot import CASES
+from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES
 
 
 PILOT_ACTION = "TAYLOR_ULS_PILOT"
-PILOT_LABEL = "Full-record ULS FVD pilot"
+PILOT_LABEL = "ULS FVD pilot and solver check"
+FULL_LABEL = "Full-record ULS"
+FIVE_LABEL = "Five-second Kobe solver check"
 
 
 def _preferences(case):
@@ -113,6 +115,8 @@ def open_pilot_controls(parent, case):
     output = tk.StringVar(value=prefs.get("output", ""))
     info = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
+    mode = tk.StringVar(value=FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
+    workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
 
@@ -128,20 +132,21 @@ def open_pilot_controls(parent, case):
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
     columns = ("case", "stage", "state", "time", "eta")
-    estimates = {name: deque(maxlen=5) for name in CASES}
+    estimates = {name: deque(maxlen=5) for name in (*CASES, *FIVE_SECOND_CASES)}
     table = ttk.Treeview(win, columns=columns, show="headings", height=4)
     for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted time (s)", "Est. finish (local)")):
         table.heading(col, text=heading)
         table.column(col, width=145)
-    for name in CASES:
-        table.insert("", "end", iid=name, values=(name, "", "", "", ""))
     table.grid(row=2, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
-    def folder():
+    def folder(*, base=False):
         root = _selected_path(output.get().strip())
         if root == case.root or case.root in root.parents:
             raise ValueError("Choose a working folder outside the converted export.")
-        return root
+        return require_unlinked_export_path(root / "Five_Second") if mode.get() == FIVE_LABEL and not base else root
+
+    def displayed_cases():
+        return FIVE_SECOND_CASES if mode.get() == FIVE_LABEL else CASES
 
     def refresh():
         nonlocal token
@@ -149,11 +154,18 @@ def open_pilot_controls(parent, case):
             root = folder()
         except ValueError:
             root = None
-        for name in CASES:
+        names = displayed_cases()
+        for obsolete in set(table.get_children()) - set(names):
+            table.delete(obsolete)
+            estimates[obsolete].clear()
+        for name in names:
             record, stamp = _read_progress(root, name, case) if root else ({}, 0.)
             estimate = _finish_estimate(estimates[name], record, stamp, root)
-            table.item(name, values=(name, record.get("phase", ""), record.get("status", ""),
-                                     record.get("reached_time_s", ""), estimate))
+            values = (name, record.get("phase", ""), record.get("status", ""), record.get("reached_time_s", ""), estimate)
+            if table.exists(name):
+                table.item(name, values=values)
+            else:
+                table.insert("", "end", iid=name, values=values)
         if process is not None and process.poll() is not None:
             info.set(f"Pilot command finished with exit {process.returncode}. See the pilot folder for details.")
         token = win.after(1700, refresh)
@@ -166,15 +178,21 @@ def open_pilot_controls(parent, case):
         if not book.is_file():
             raise ValueError("Select a completed Taylor sizing workbook.")
         root.mkdir(parents=True, exist_ok=True)
-        atomic_json(_preferences(current), dict(workbook=str(book), output=str(root),
+        count = int(workers.get())
+        if count not in (1, 2, 3, 4):
+            raise ValueError("Select between one and four independent workers.")
+        atomic_json(_preferences(current), dict(workbook=str(book), output=str(folder(base=True)),
                                                 energy_balance=energy_balance.get(),
+                                                five_second=mode.get() == FIVE_LABEL, workers=count,
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
             raise ValueError("This window already started the pilot.")
         with (root / "Pilot_Launch.log").open("ab") as log:
             command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
-                       str(current.root), str(book), str(root), "--publish"]
+                       str(current.root), str(book), str(root), "--publish", "--workers", str(count)]
+            if mode.get() == FIVE_LABEL:
+                command.append("--five-second")
             if energy_balance.get():
                 command.append("--energy-balance")
             process = subprocess.Popen(
@@ -185,7 +203,7 @@ def open_pilot_controls(parent, case):
     def toggle_pause(paused):
         current = _same_case(case)
         root = folder()
-        if not any(_read_progress(root, name, current)[0] for name in CASES):
+        if not any(_read_progress(root, name, current)[0] for name in displayed_cases()):
             raise ValueError("Choose a started pilot for this exact model, configuration and EDB.")
         flag = require_unlinked_export_path(root / "PAUSE")
         if paused:
@@ -210,7 +228,15 @@ def open_pilot_controls(parent, case):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
     ttk.Checkbutton(win, text="Record full-domain energy balance",
                     variable=energy_balance).grid(row=4, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=5, column=0, columnspan=3,
+    settings = ttk.Frame(win)
+    settings.grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))
+    ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL), state="readonly",
+                 width=32).pack(side="left", padx=(0, 16))
+    ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
+    ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
+                 width=5).pack(side="left")
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=6, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     win.columnconfigure(1, weight=1)
     refresh()
