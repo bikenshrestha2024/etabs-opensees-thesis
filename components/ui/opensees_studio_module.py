@@ -19,7 +19,7 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.ui import (
-    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9,
+    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10,
     opensees_studio, studio_workflow,
 )
 from components.ui.opensees_studio_case import StudioCase, load_case
@@ -273,7 +273,7 @@ class StudioModule:
                 ("§3 · Analysis scope", nbc105_section3), ("§4 · Hazard", nbc105_section4),
                 ("§5 · Dynamics", nbc105_section5), ("§6 · ESM", nbc105_section6),
                 ("§7 · MRSM", nbc105_section7), ("§8 · Elastic TH", nbc105_section8),
-                ("§9 · Nonlinear", nbc105_section9)):
+                ("§9 · Nonlinear", nbc105_section9), ("§10 · Components", nbc105_section10)):
             ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
                        ).pack(side="left", padx=(0, 5))
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(

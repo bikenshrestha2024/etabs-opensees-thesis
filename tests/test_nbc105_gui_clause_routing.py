@@ -349,3 +349,49 @@ class NBCClauseGUIRouting(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+    def test_section_10_opened_by_both_studio_analysis_selectors(self):
+        from components.ui import nbc105_section10, opensees_studio_native as native
+        from components.ui.nbc105_reference import source_url
+
+        action = nbc105_section10.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_section10.TITLE)
+        for edition in ("tcl", "openseespy"):
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(Mock(), None, None, action, edition=edition)
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_section10.__name__])
+        for page in range(49, 53):
+            self.assertTrue(source_url(page).endswith(f"#page={page + 23}"))
+
+    def test_section_10_demand_gates_and_container_weight(self):
+        from components.ui.nbc105_section10 import component_review
+
+        kwargs = dict(building_weight=1000., component_weight=200., contents_weight=50., significant=False,
+                      z=.4, hp=10., height=20., building_period=1.5, component_period=1.,
+                      deformability="Low", importance="life safety")
+        value = component_review(**kwargs)
+        self.assertEqual(value["weight_ratio"], .25)
+        self.assertTrue(value["continuous_endpoint"])
+        self.assertAlmostEqual(value["force_kN"], 150.)
+        self.assertEqual(component_review(**dict(kwargs, contents_weight=50.1))["status"],
+                         "ABOVE_WEIGHT_LIMIT")
+        for flag, status in ((True, "STRUCTURAL_TREATMENT_REQUIRED"), (None, "STRUCTURAL_INFLUENCE_UNREVIEWED")):
+            result = component_review(**dict(kwargs, significant=flag))
+            self.assertEqual(result["status"], status)
+            self.assertIsNone(result["force_kN"])
+
+    def test_section_10_high_ductility_and_service_cutoffs_need_evidence(self):
+        from components.ui.nbc105_section10 import _HIGH, component_review, cutoff_review
+
+        kwargs = dict(building_weight=1000., component_weight=50., significant=False,
+                      z=.4, hp=10., height=20., building_period=1.5, component_period=1.,
+                      deformability=_HIGH, importance="other", research_mu=3.5)
+        with self.assertRaisesRegex(ValueError, "supporting research"):
+            component_review(**kwargs)
+        result = component_review(**kwargs, research_reference="Component and attachment tests")
+        self.assertEqual(result["mu"], 3.5)
+        self.assertEqual(cutoff_review(True, .2, .18, automatic=True)["status"], "REVIEW_REQUIRED")
+        self.assertEqual(cutoff_review(True, .2, .2, automatic=True)["status"], "DECLARED_REQUIREMENTS_MET")
+        with self.assertRaisesRegex(ValueError, "0.2g"):
+            cutoff_review(True, .201, .25, automatic=True)

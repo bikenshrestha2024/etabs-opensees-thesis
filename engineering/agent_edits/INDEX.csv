@@ -740,6 +740,7 @@ Date,Editor,Model,Title,Path
 2026-12-14,Codex desktop,GPT-6,Connect the Tcl Studio Dynamic ribbon to the verified thesis time-history workflow,engineering/agent_edits/20261214_studio_dynamic_history.json
 2026-12-14,Codex desktop,GPT-6,Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls,engineering/agent_edits/20261214_taylor_full_record_uls_pilot.json
 2026-12-15,Codex desktop,UNKNOWN,Add synchronized native recorders to the full-domain damped-outrigger pilot and direct NLTHA,engineering/agent_edits/20261215_damped_outrigger_recorders.json
+2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 10 Parts and Components in the converter and both Studio editions,engineering/agent_edits/20261215_nbc105_section10_desktop.json
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 6 Equivalent Static Method into the converter and both linked Studio editions,engineering/agent_edits/20261215_nbc105_section6_desktop.json
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 7 into the ETABS converter and both linked Studio editions,engineering/agent_edits/20261215_nbc105_section7_desktop.json
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 8 into the ETABS converter and both Studio editions,engineering/agent_edits/20261215_nbc105_section8_desktop.json

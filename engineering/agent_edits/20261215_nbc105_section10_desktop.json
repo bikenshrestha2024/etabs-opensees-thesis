@@ -1,0 +1,40 @@
+{
+  "utc": "2026-12-15T02:08:00Z",
+  "task": "Integrate NBC 105:2025 Section 10 Parts and Components in the converter and both Studio editions",
+  "editor": "Codex desktop",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "branch": "feat/nbc105-parts-and-components",
+  "base_sha": "731f6948b8127ec085468be6a97152df9b3e1430",
+  "head_sha": "See the commit containing this record",
+  "linked_pr": null,
+  "edited_paths": [
+    "components/ui/nbc105_section10.py",
+    "components/ui/application.py",
+    "components/ui/nbc105_settings_panel.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/nbc105_reference.py",
+    "components/ui/README.md",
+    "docs/nbc105/README.md",
+    "docs/nbc105/clause_10_parts_and_components_matrix.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/ui/nbc105_section10.py.md",
+    "docs/source/components/ui/nbc105_reference.py.md",
+    "docs/source/components/nbc105/clause_10_parts_and_components.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_nbc105_gui_clause_routing.py"
+  ],
+  "existing_code": "Shared NBC reference list and review controls call the existing Clause 10 numerical reference. The desktop review does not change model loads, physical supports or seismic inputs.",
+  "tests": [
+    "Rendered and inspected printed pages 49–52 of supplied Second Revision PDF.",
+    "Converter GUI calculated 150 kN at 25% component weight with contents and the Table 10-1 continuous endpoint.",
+    "Tcl Studio native Analysis selector opened Section 10 and calculated 25 kN reduced friction and 8 kN cable demand for a 2 kN fixture. OpenSeesPy Studio native Analysis Cases opened Section 10 and rejected a 0.21g trigger.",
+    "Focused Windows tests 40 passed and 11 subtests."
+  ],
+  "gates": {
+    "source_checked": true,
+    "desktop_integration": "VERIFIED",
+    "engineering_acceptance": "NOT_IN_SCOPE"
+  }
+}
