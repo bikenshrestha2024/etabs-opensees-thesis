@@ -1,5 +1,7 @@
-# Shared NBC 105:2025 reference controls
+# Shared NBC 105:2025 desktop references
 
-`reference_table` provides local search and shows the selected entry's explanation and printed page. Rows supply the displayed title, an optional additional search term, the explanation and the printed page. A caller can mark rows that refer to the second occurrence of a printed page number. The NBC desktop notebooks for Sections 1–9 use this control.
+The converter menu, settings, Studio workbench and both native Studio Analysis selectors read one ordered catalog of Sections 1–10 and Annexes A–C. Each entry retains its module, title, action ID and description.
 
-`source_url` converts printed pages 1–80 and the verified Annex C page 106 to government PDF anchors. Printed pages 25 and 26 each appear twice. Their first occurrences are PDF pages 46 and 47, and their second occurrences are PDF pages 48 and 49. Printed pages 27–52 are PDF pages 50–75, Annex A printed pages 53–80 are PDF pages 76–103, and printed page 106 is PDF page 129. `open_source` opens the selected anchor in the default browser.
+The searchable reference table shows the selected explanation and printed page. The source page helper maps printed pages 1–114 to PDF pages. The first copies of printed pages 25 and 26 are PDF pages 46 and 47 and their second copies are PDF pages 48 and 49. Printed pages 27–114 use a 23-page offset.
+
+Annexes A and B share one calculation form. It reads the canonical operation signatures, validates named values and units, and saves the entered values, results, project evidence reference and source page in JSON. The records identify reference calculations and carry no building approval.

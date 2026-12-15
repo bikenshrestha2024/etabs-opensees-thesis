@@ -30,10 +30,24 @@ class AnnexC(unittest.TestCase):
         self.assertEqual(len([r for r in data["scope"] if r["role"] == "EXTERNAL_DATA_REQUIRED"]), 1)
         self.assertEqual(data["figure_usage"][0]["role"], "FIGURE_4_3_NOT_USED_BY_PROJECT")
 
-    def test_untranscribed_rows_are_external_data(self):
+    def test_national_table_and_missing_local_units(self):
+        rows = C.load_table_c1_rows()
+        self.assertEqual(list(rows), list(range(1, 754)))
+        self.assertEqual(len({row["district"] for row in rows.values()}), 77)
+        self.assertEqual(C.table_c1_value("Achham", "Mangalsen Nagarpalika")["sn"], 5)
+        self.assertEqual(C.table_c1_value("Dolpa", "Dolpo Buddha Gaunpalika")["z"], .25)
+        self.assertEqual(C.table_c1_value("Udayapur", "Udayapurgadhi Gaunpalika")["printed_page"], 114)
         with self.assertRaises(C.TableC1DataRequired):
-            C.table_c1_value("Achham", "Mangalsen Nagarpalika")
+            C.table_c1_value("Achham", "Unlisted Municipality")
         self.assertEqual(C.table_c1_value("kathmandu", "  Kirtipur   Nagarpalika ")["z"], 0.35)
+
+    def test_full_table_hash_rejects_edits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            local = Path(temp) / "table.csv"
+            source = C.FULL_TABLE_C1_CSV.read_bytes()
+            local.write_bytes(source.replace(b"Mangalsen Nagarpalika,0.35", b"Mangalsen Nagarpalika,0.40", 1))
+            with self.assertRaises(C.TableC1IntegrityError):
+                C.load_table_c1_rows(local)
 
     def test_hash_discipline_detects_tampering(self):
         tmp = Path(tempfile.mkdtemp()) / "t.csv"

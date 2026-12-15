@@ -14,3 +14,5 @@ The project adapters publish geometry and materials for review. The HTML
 links carry the solver evidence from the applicable thesis analysis and use
 its recorded status. The FVD review status identifies whether the current
 case has a saved solver override or an inactive Studio-only link.
+
+The converter and both Studio Results viewers reuse the bounded preview reader to display saved case CSV and JSON artifacts. Selection checks the model and artifact identity through the saved-run discovery path. The preview limits are 250 CSV rows or 192 KiB for JSON, with the complete file available in the case folder.

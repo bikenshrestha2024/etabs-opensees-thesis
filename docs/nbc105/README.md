@@ -21,7 +21,7 @@ Related: [project declarations](PROJECT_DECLARATIONS.md) (g = 9.81 per printed p
 
 ## Clause register (titles and printed pages from the PDF contents list, printed pp. xiv-xx)
 
-Status: the ten main clauses have dedicated modules, and identified ESM, MRSM, linear-history, NLTHA-preflight and drift calculation callers are routed to them. **This is not exhaustive clause-text compliance**, and the source matrices still contain legacy summary wording. Clause 5 now includes tested §§5.1–5.6 reference rules; physical-model validity remains open. Annex A and Annex B have new narrowly scoped pure reference helpers, while Annex C municipality-wide validation remains open. See the [235-heading source index and evidence gates](EXHAUSTIVE_REQUIREMENTS_ACCEPTANCE_REGISTER_20261121.md); it is not a sentence-by-sentence normative source audit.
+The converter and both Studio Analysis selectors expose all ten sections and three annexes through one [desktop reference catalog](../source/components/ui/nbc105_reference.py.md). The ten main sections have dedicated calculation modules. ESM, MRSM, linear-history, NLTHA preflight and drift call paths use the applicable shared calculations. Independent source and physical-model checks remain in the [engineering acceptance register](EXHAUSTIVE_REQUIREMENTS_ACCEPTANCE_REGISTER_20261121.md).
 
 | Clause | Title | Printed page | Status | Module | Matrix |
 |---|---|---|---|---|---|
@@ -35,13 +35,13 @@ Status: the ten main clauses have dedicated modules, and identified ESM, MRSM, l
 | 8 | Elastic Time History Analysis | 42 | DESKTOP_ELASTIC_TIME_HISTORY_REVIEW | [clause_08_elastic_time_history.py](../../components/nbc105/clause_08_elastic_time_history.py) | [matrix](clause_08_elastic_time_history_matrix.md) |
 | 9 | Non-linear Static and Dynamic Analysis | 44 | DESKTOP_NONLINEAR_ANALYSIS_REVIEW | [clause_09_nonlinear_analysis.py](../../components/nbc105/clause_09_nonlinear_analysis.py) | [matrix](clause_09_nonlinear_analysis_matrix.md) |
 | 10 | Parts and Components | 49 | SHARED_DESKTOP_REVIEW | [clause_10_parts_and_components.py](../../components/nbc105/clause_10_parts_and_components.py) | [matrix](clause_10_parts_and_components_matrix.md) |
-| Annex A | Design and Detailing of Reinforced Concrete Structures for Earthquake Loads | 53 | PARTIAL_REFERENCE_ONLY_FULL_DETAILING_OPEN | [annex_a_rc_detailing.py](../../components/nbc105/annex_a_rc_detailing.py) | [source index](source_coverage_register.json) |
-| Annex B | Design and Detailing of Steel Structures for Earthquake Loads | 81 | PARTIAL_REFERENCE_ONLY_FULL_DETAILING_OPEN | [annex_b_steel_detailing.py](../../components/nbc105/annex_b_steel_detailing.py) | [source index](source_coverage_register.json) |
-| Annex C | Seismic Zoning Factor for Cities/Municipalities | 100 | FULL_MUNICIPALITY_DATA_AUDIT_OPEN | | [source index](source_coverage_register.json) |
+| Annex A | Design and Detailing of Reinforced Concrete Structures for Earthquake Loads | 53 | DESKTOP_RC_CHECKS | [annex_a_rc_detailing.py](../../components/nbc105/annex_a_rc_detailing.py) | [source index](source_coverage_register.json) |
+| Annex B | Design and Detailing of Steel Structures for Earthquake Loads | 81 | DESKTOP_STEEL_CHECKS | [annex_b_steel_detailing.py](../../components/nbc105/annex_b_steel_detailing.py) | [source index](source_coverage_register.json) |
+| Annex C | Seismic Zoning Factor for Cities/Municipalities | 100 | VERIFIED_TABLE_C1_LOOKUP | [annex_c_zoning.py](../../components/nbc105/annex_c_zoning.py) | [source index](source_coverage_register.json) |
 
 Sub-clause titles recorded where they matter to the two active clauses (contents list): 3.6 Load Combinations for Limit State Method (p. 19); 3.7 Load Combinations for Working Stress Method (p. 21); 3.8 Increase in Allowable Bearing Pressure (p. 21); 4.1 Elastic Site Spectra for Horizontal Loading (p. 21) with 4.1.1 to 4.1.5 (pp. 21, 22, 24, 26, 26); 4.2 Elastic Site Spectra for Serviceability Limit State (p. 27); 4.3 Elastic Site Spectra for Vertical Loading (p. 27); 5.1 Periods of Vibration (p. 28); 5.2 Seismic Weight (p. 30); 5.3 Selection of Structural System (p. 30). Existing code that already touches other clauses (for example the nonlinear time-history audit for clause 9.3) is not part of this register until it is audited line by line against the printed pages and given a matrix.
 
-The [Annex A desktop review](../source/components/ui/nbc105_annex_a.py.md) links the converter and both Studio editions to the same RC checks and printed pages. Reviews can be saved as JSON with the entered values, results and evidence reference.
+The [Annex A concrete review](../source/components/ui/nbc105_annex_a.py.md) and [Annex B steel review](../source/components/ui/nbc105_annex_b.py.md) save the entered values, results, applicable printed page and project evidence reference as JSON. [Annex C](../source/components/ui/nbc105_annex_c.py.md) looks up all 753 listed local units in 77 districts and supplies a traceable zoning factor for §4.1.4.
 
 ## November 2026 source-module checkpoint
 
@@ -65,7 +65,7 @@ Printed page N is PDF page N + 21 for the body up to printed p. 26 (printed p. 1
 
 ## Single rule owner and production caller integration
 
-Each of the ten numbered main clauses is a **separate Python module** under `components/nbc105/clause_NN_*.py`. `dispatch.py` and `python -m components.nbc105` expose operations without duplicating rules. Use `python -m components.nbc105 --list` to enumerate allowed operations. The existing settings viewer now exposes a local **NBC clauses 1–10** calculator dialog. Any calculation returns a non-certification status.
+Each of the ten numbered main clauses is a **separate Python module** under `components/nbc105/clause_NN_*.py`. `dispatch.py` and `python -m components.nbc105` expose operations without duplicating rules. Use `python -m components.nbc105 --list` to enumerate allowed operations. The existing settings viewer exposes the calculation dialog and the shared Sections 1–10 and Annexes A–C references. Any calculation returns a non-certification status.
 
 **Migrated active call paths:** `components/equivalent_static/code_basis.py` delegates §3.2.1 method eligibility and §3.4 cracked stiffness to Clause 3 and §6 base shear, coefficient, storey force and `k` to Clause 6. `components/response_spectrum/model_analysis.py` delegates modal design coefficients and force-only scalar scaling to Clause 7. `components/linear_time_history/runner_and_gui.py` uses Clause 8 for response aggregation. `components/nonlinear_time_history/nbc105_2025_audit.py` delegates pair scaling/period window/time-step to Clause 9 and record count rule to Clause 8. `components/validation/response_checks.py` delegates design drift limits to Clause 5. All remaining complex case integrations and native engineering evidence are separate acceptance gates.
 
@@ -107,10 +107,9 @@ status and acceptance state. This is a heading-level inventory; the
 full-text normative review, local site/hazard inputs, numerical parity,
 member detailing and native building design checks remain separate.
 
-**Not implemented/certified as a comprehensive NBC digital rules engine:**
-the exhaustive normative sentence/figure/table/footnote mapping, all
-Annex C local zoning rows, every production integration and signed native
-structural acceptance. These omissions must continue to fail closed.
+Full engineering acceptance remains open. The remaining requirements include
+independent review of normative text, figures and footnotes, documented site
+selection, production parity, detailing and validation of the native structural model.
 Regression tests are under
 `tests/test_nbc105_operation_input_contracts.py`; CI workflow runs them,
 but an unobserved CI run is not reported as passing.

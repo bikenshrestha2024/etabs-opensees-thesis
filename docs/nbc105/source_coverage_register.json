@@ -3059,10 +3059,11 @@
       "title": "Municipality-wise seismic zoning factors in Annex C",
       "source_edition": "NBC 105:2025 Second Revision (printed pagination)",
       "source_review": "HEADING_INDEXED_REQUIREMENT_TEXT_NOT_EXHAUSTIVELY_VERIFIED",
-      "test_ref": null,
+      "test_ref": "tests/test_nbc105_followup_annex_c.py",
       "canonical_module": null,
-      "evidence_required": "Complete official municipality record with source and mapped Z factor",
-      "approval": "OPEN",
+      "reference_helper": "components/nbc105/annex_c_zoning.py",
+      "evidence_required": "Document applicable Table C-1 record for the native model site or verify Figure 4-3 for an unlisted location",
+      "approval": "SOURCE_CHECKED",
       "kind": "table"
     }
   ]

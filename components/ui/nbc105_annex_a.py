@@ -1,14 +1,7 @@
 """Shared Annex A reinforced-concrete review. [REF docs/source/components/ui/nbc105_annex_a.py.md]"""
 from __future__ import annotations
 
-from math import isfinite
-from pathlib import Path
-from tkinter import StringVar, Tk, Toplevel, filedialog, ttk
-from tkinter.scrolledtext import ScrolledText
-
-from components.inputs.output_contract import atomic_json
-from components.nbc105.dispatch import annex_operation_input_spec, run_annex_operation
-from components.ui.nbc105_reference import open_source, reference_table, source_url
+from components.ui.nbc105_reference import calculate_annex, open_annex_review
 
 
 TITLE = "NBC 105:2025 Annex A · Reinforced concrete detailing"
@@ -74,171 +67,24 @@ _LABELS = {
 }
 
 
-def _label(key):
-    if key in _LABELS:
-        return _LABELS[key]
-    for suffix, unit in (("_mm2", "mm²"), ("_mpa", "MPa"), ("_kn", "kN"), ("_mm", "mm"),
-                         ("_m", "m"), ("_deg", "degrees"), ("_percent", "%")):
-        if key.casefold().endswith(suffix):
-            return f"{key[:-len(suffix)].replace('_', ' ').capitalize()} ({unit})"
-    return key.replace("_", " ").capitalize()
+_CHOICES = {key: _DECISIONS for key in _BOOLEAN_FIELDS}
+_REQUIRED_EVIDENCE = {"boundary_below"}
 
 
 def calculate(operation, fields, evidence=""):
-    """Evaluate an Annex A rule and preserve its inputs and exact source anchor.
-
-    [REF docs/source/components/ui/nbc105_annex_a.py.md]
-    """
-    title, page, _ = _CHECKS[operation]
-    spec = annex_operation_input_spec("A", operation)
-    inputs = {}
-    for key in spec["template"]:
-        raw = fields.get(key, "").strip()
-        if not raw:
-            if key in spec["required"] or key == "boundary_below":
-                raise ValueError(f"Enter {_label(key)}.")
-            continue
-        try:
-            if key in _BOOLEAN_FIELDS:
-                value = _DECISIONS[raw]
-            elif key in _INTEGERS:
-                value = int(raw)
-            else:
-                value = float(raw)
-                if not isfinite(value):
-                    raise ValueError("nonfinite input")
-        except (KeyError, ValueError) as exc:
-            raise ValueError(f"Enter a valid value for {_label(key)}.") from exc
-        inputs[key] = value
-    result = run_annex_operation("A", operation, inputs)
-    return {**result, "review": title, "printed_page": page, "source_url": source_url(page),
-            "inputs": {**spec["template"], **inputs}, "project_evidence": evidence.strip() or None}
-
-
-def _summary(value, indent=""):
-    if isinstance(value, dict):
-        return "\n".join(f"{indent}{_label(key)}  {_summary(item, indent + '    ')}"
-                         for key, item in value.items() if key != "scope")
-    if type(value) is bool:
-        return "Yes" if value else "No"
-    if value is None:
-        return "Not available"
-    if isinstance(value, float):
-        return format(value, ",.7g")
-    if isinstance(value, list):
-        return ", ".join(item.replace("_", " ").lower() for item in value) if value else "None"
-    return str(value)
-
-
-def _checks_panel(panel):
-    labels = {check[0]: key for key, check in _CHECKS.items()}
-    choice = ttk.Combobox(panel, values=tuple(labels), state="readonly", width=51)
-    choice.pack(anchor="w")
-    note = StringVar(panel)
-    ttk.Label(panel, textvariable=note, wraplength=865).pack(anchor="w", pady=7)
-    grid = ttk.Frame(panel)
-    grid.pack(fill="x")
-    evidence_row = ttk.Frame(panel)
-    evidence_row.pack(fill="x", pady=(9, 1))
-    evidence = StringVar(panel)
-    ttk.Label(evidence_row, text="Project evidence reference").pack(side="left")
-    ttk.Entry(evidence_row, textvariable=evidence).pack(side="left", fill="x", expand=True, padx=7)
-    caption = ttk.Frame(panel)
-    caption.pack(fill="x", pady=5)
-    output = ScrolledText(panel, height=10, wrap="word", state="disabled")
-    output.pack(fill="both", expand=True)
-    fields, cache = {}, {}
-    active = None
-    latest = None
-
-    def show(message, receipt=None):
-        nonlocal latest
-        latest = receipt
-        output.configure(state="normal")
-        output.delete("1.0", "end")
-        output.insert("1.0", message)
-        output.configure(state="disabled")
-        save.configure(state="normal" if receipt else "disabled")
-
-    def reset(*_):
-        status.set("")
-        show("")
-
-    def switch(_event=None):
-        nonlocal active
-        if active is not None:
-            cache[active] = {name: value.get() for name, value in fields.items()}
-        active = labels[choice.get()]
-        for child in grid.winfo_children():
-            child.destroy()
-        fields.clear()
-        note.set(_CHECKS[active][2])
-        schema = annex_operation_input_spec("A", active)
-        for i, key in enumerate(schema["template"]):
-            row, column = divmod(i, 2)
-            label = _label(key)
-            if key not in schema["required"] and key != "boundary_below":
-                label += " (if applicable)"
-            ttk.Label(grid, text=label).grid(row=row, column=column * 2, sticky="w", padx=(0, 8), pady=4)
-            field = StringVar(panel, value=cache.get(active, {}).get(key, ""))
-            widget = (ttk.Combobox(grid, textvariable=field, values=tuple(_DECISIONS), state="readonly", width=10)
-                      if key in _BOOLEAN_FIELDS else ttk.Entry(grid, textvariable=field, width=12))
-            widget.grid(row=row, column=column * 2 + 1, sticky="w", padx=(0, 24), pady=4)
-            field.trace_add("write", reset)
-            fields[key] = field
-        reset()
-
-    def check():
-        try:
-            receipt = calculate(active, {key: value.get() for key, value in fields.items()}, evidence.get())
-        except (ValueError, OverflowError) as exc:
-            show(str(exc))
-            return
-        result = receipt["result"]
-        summary = _summary(result) if isinstance(result, dict) else f"Diagonal reinforcement required  {_summary(result)}"
-        show(f"{receipt['review']}\nPrinted page {receipt['printed_page']}\n\n{summary}", receipt)
-
-    def save_review():
-        path = filedialog.asksaveasfilename(parent=panel, title="Save Annex A review", defaultextension=".json",
-                                            filetypes=[("JSON review", "*.json")], initialfile="NBC105_Annex_A_Review.json")
-        if path:
-            try:
-                atomic_json(Path(path), latest)
-            except OSError as exc:
-                status.set(f"Could not save the review. {exc}")
-            else:
-                status.set("Review saved with inputs, results and source.")
-
-    status = StringVar(panel)
-    ttk.Button(caption, text="Calculate", command=check).pack(side="left")
-    ttk.Button(caption, text="Open code page", command=lambda: open_source(_CHECKS[active][1])
-               ).pack(side="left", padx=6)
-    save = ttk.Button(caption, text="Save review JSON", command=save_review, state="disabled")
-    save.pack(side="left")
-    ttk.Label(caption, textvariable=status).pack(side="left", padx=7)
-    ttk.Label(panel, text="Reference calculations. Member design and drawing verification require project evidence."
-              ).pack(anchor="w", pady=(5, 0))
-    choice.bind("<<ComboboxSelected>>", switch)
-    evidence.trace_add("write", reset)
-    choice.current(0)
-    switch()
+    """Evaluate a shared Annex A review. [REF docs/source/components/ui/nbc105_annex_a.py.md]"""
+    result = calculate_annex("A", _CHECKS, _CHOICES, _LABELS, _INTEGERS, _REQUIRED_EVIDENCE,
+                             operation, fields, evidence)
+    if operation == "coupling_beam_diagonal_required":
+        result["result"] = {"diagonal_reinforcement_required": result["result"]}
+    return result
 
 
 def launch(parent=None):
     """Open the same Annex A review in all three interfaces. [REF docs/source/components/ui/nbc105_annex_a.py.md]"""
-    window = Toplevel(parent) if parent is not None else Tk()
-    window.title(TITLE)
-    window.geometry("1080x670")
-    window.minsize(930, 555)
-    book = ttk.Notebook(window, padding=8)
-    book.pack(fill="both", expand=True)
-    checks = ttk.Frame(book, padding=12)
-    references = ttk.Frame(book, padding=12)
-    book.add(checks, text="Calculations")
-    book.add(references, text="Code reference")
-    _checks_panel(checks)
-    reference_table(references, _REFERENCES, "Annex A clause and topic")
-    return window
+    return open_annex_review(parent, annex="A", title=TITLE, checks=_CHECKS, references=_REFERENCES,
+                             choices=_CHOICES, labels=_LABELS, required_overrides=_REQUIRED_EVIDENCE,
+                             evaluate=calculate)
 
 
 if __name__ == "__main__":

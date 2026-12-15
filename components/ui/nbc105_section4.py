@@ -4,7 +4,7 @@ from __future__ import annotations
 from tkinter import BooleanVar, StringVar, Text, Tk, Toplevel, ttk
 
 from components.nbc105 import clause_04_seismic_hazard as hazard
-from components.nbc105.annex_c_zoning import load_table_c1_project_rows
+from components.ui.nbc105_annex_c import zoning_picker
 from components.nonlinear_time_history.nbc105_horizontal_input import TRIGGERS, vertical_acceleration_review
 from components.ui.nbc105_reference import open_source, reference_table
 from components.ui.nbc105_section3 import build_eligibility_panel
@@ -33,7 +33,7 @@ _REFERENCES = (
     ("§4.1.5 · Importance classes", "Table 4-4 gives I = 1.0, 1.25 or 1.5. Its disaster-shelter footnote sets I = 1.5 for qualifying Class II facilities.", 26, 2),
     ("§4.2 · Serviceability spectrum", "The horizontal elastic spectrum coefficient for serviceability is Cs(T) = 0.20 × C(T).", 27, 1),
     ("§4.3 · Vertical elastic spectrum", "Consider vertical action for any of the five listed conditions. The elastic coefficient is Cv(Tv) = 2Z/3.", 27, 1),
-    ("Annex C Table C-1 · Verified zoning rows", "The available transcription covers selected rows on this page, including Kirtipur Nagarpalika (serial 346, Z = 0.35).", 106, 1),
+    ("Annex C Table C-1 · Verified zoning rows", "The complete table covers 753 local units. Kirtipur Nagarpalika is serial 346 with Z = 0.35.", 106, 1),
 )
 
 
@@ -76,34 +76,15 @@ def _horizontal(panel, zoning):
 
     zoning_box = ttk.LabelFrame(panel, text="Annex C Table C-1", padding=8)
     zoning_box.pack(fill="x", pady=(8, 0))
-    location = StringVar(panel)
-    source = StringVar(panel, "Choose a verified entry or enter the reviewed zoning factor for your site.")
-    try:
-        verified = {
-            f"{row['district']} · {row['local_unit']} (SN {sn})": row
-            for sn, row in load_table_c1_project_rows()["rows"].items()
-        }
-    except (OSError, ValueError, KeyError) as error:
-        verified = {}
-        source.set(f"Verified zoning entries unavailable. Enter Z from the reviewed source. {error}")
-    locations = ttk.Combobox(zoning_box, textvariable=location, values=tuple(verified),
-                             state="readonly" if verified else "disabled", width=53)
-    locations.grid(row=0, column=0, sticky="ew")
-    zoning_box.columnconfigure(0, weight=1)
-    use_z = ttk.Button(zoning_box, text="Use verified Z", state="disabled")
-    use_z.grid(row=0, column=1, padx=6)
-    ttk.Button(zoning_box, text="Open Table C-1", command=lambda: open_source(106)).grid(row=0, column=2)
-    ttk.Label(zoning_box, textvariable=source, wraplength=740).grid(row=1, column=0, columnspan=3,
-                                                                   sticky="w", pady=(5, 0))
-    locations.bind("<<ComboboxSelected>>", lambda _: use_z.configure(state="normal"))
+    zoning_basis = StringVar(panel, "Use the reviewed site source for Z.")
 
-    def use_verified_z():
-        row = verified[location.get()]
+    def use_verified_z(row):
         zoning.set(row["value"])
-        source.set(f"Z = {row['value']} from Table C-1, serial {row['sn']} · {row['local_unit']}.")
+        zoning_basis.set(f"Applied Table C-1 serial {row['sn']} · {row['local_unit']} · printed page {row['printed_page']}")
 
-    use_z.configure(command=use_verified_z)
-    zoning.trace_add("write", lambda *_: source.set("Check Z against the reviewed site source."))
+    zoning_picker(zoning_box, on_apply=use_verified_z)
+    ttk.Label(zoning_box, textvariable=zoning_basis).pack(anchor="w", pady=(5, 0))
+    zoning.trace_add("write", lambda *_: zoning_basis.set("Check the entered Z against the reviewed site source."))
     result = StringVar(panel, "Enter the reviewed site inputs to calculate both branches.")
     table = ttk.Treeview(panel, columns=("method", "ch", "c", "cs"), show="headings", height=2)
     for key, heading, width in (("method", "Spectrum branch", 220), ("ch", "Ch(T)", 125),

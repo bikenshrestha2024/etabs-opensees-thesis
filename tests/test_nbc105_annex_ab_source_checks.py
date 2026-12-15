@@ -97,5 +97,43 @@ class AnnexBLinkTests(unittest.TestCase):
                 seismic_link_rotation_limit_rad(
                     link_length_m=length,mp_kNm=100,vp_kN=100,orientation="horizontal",section_type="I")
 
+
+class AnnexBExpandedReferenceTests(unittest.TestCase):
+    def test_material_grade_thresholds_and_expected_strength(self):
+        from components.nbc105.annex_b_steel_detailing import seismic_steel_material_review
+
+        result = seismic_steel_material_review(fy_mpa=300, compact_or_plastic=True)
+        self.assertTrue(result["grade_pass"])
+        self.assertEqual(result["expected_yield_mpa"], 375)
+        alternate = dict(fy_mpa=340, compact_or_plastic=True, inelastic_action=True,
+                         elongation_percent=22, charpy_at_0c_j=27, ultimate_mpa=391,
+                         measured_expected_yield_mpa=395)
+        result = seismic_steel_material_review(**alternate)
+        self.assertTrue(result["grade_pass"])
+        self.assertEqual(result["expected_yield_mpa"], 395)
+        self.assertFalse(seismic_steel_material_review(**{**alternate, "elongation_percent":21.99})["grade_pass"])
+
+    def test_x_lower_limit_exclusive_and_upper_limit_inclusive(self):
+        from components.nbc105.annex_b_steel_detailing import concentric_brace_slenderness
+
+        base = dict(E_mpa=225000, fy_mpa=250, radius_gyration_mm=50, effective_length_factor=1)
+        low = concentric_brace_slenderness(**base, brace_type="X", brace_length_mm=6000)
+        self.assertEqual(low["slenderness"], 120)
+        self.assertFalse(low["slenderness_pass"])
+        self.assertTrue(concentric_brace_slenderness(**base, brace_type="X", brace_length_mm=9000)["slenderness_pass"])
+        self.assertTrue(concentric_brace_slenderness(**base, brace_type="V", brace_length_mm=6000)["slenderness_pass"])
+        self.assertFalse(concentric_brace_slenderness(**base, brace_type="K", brace_length_mm=6000)["layout_allowed"])
+
+    def test_connection_overstrength_and_force_sharing(self):
+        from components.nbc105.annex_b_steel_detailing import connection_overstrength_review
+
+        check = connection_overstrength_review(member_plastic_resistance=240, connection_resistance=340,
+                                               gamma_ov=1.25, bolts_and_welds_share_force=False)
+        self.assertTrue(check["screen_pass"])
+        self.assertAlmostEqual(check["required_resistance"], 330)
+        check = connection_overstrength_review(member_plastic_resistance=240, connection_resistance=340,
+                                               gamma_ov=1.25, bolts_and_welds_share_force=True)
+        self.assertFalse(check["screen_pass"])
+
 if __name__=="__main__":
     unittest.main()

@@ -915,31 +915,12 @@ def launch(parent,export_dir):
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
         refresh_operations()
 
-    from components.ui import (
-        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10, nbc105_annex_a,
-    )
-    ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
-               ).pack(side="left", padx=8)
-    ttk.Button(references, text="§2 · General Principles", command=lambda: nbc105_part2.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§3 · Scope of Analysis", command=lambda: nbc105_section3.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§4 · Seismic Hazard", command=lambda: nbc105_section4.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§5 · Dynamic Characteristics", command=lambda: nbc105_section5.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§6 · Equivalent Static Method", command=lambda: nbc105_section6.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§7 · MRSM", command=lambda: nbc105_section7.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§8 · Elastic TH", command=lambda: nbc105_section8.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§9 · Nonlinear", command=lambda: nbc105_section9.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(references, text="§10 · Components", command=lambda: nbc105_section10.launch(win)
-               ).pack(side="left", padx=(0, 8))
-    ttk.Button(toolrow, text="Annex A · RC detailing", command=lambda: nbc105_annex_a.launch(win)
-               ).pack(side="left", padx=8)
+    from components.ui.nbc105_reference import desktop_references
+
+    for index, (label, reference) in enumerate(desktop_references()):
+        row, column = divmod(index, 7)
+        ttk.Button(references, text=label, command=lambda module=reference: module.launch(win)
+                   ).grid(row=row, column=column, sticky="w", padx=4, pady=2)
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
     ttk.Button(toolrow,text="Export Excel, JSON and review ZIP",command=export).pack(side="left",padx=8)

@@ -18,10 +18,8 @@ from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
-from components.ui import (
-    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10, nbc105_annex_a,
-    opensees_studio, studio_workflow,
-)
+from components.ui import opensees_studio, studio_workflow
+from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
@@ -31,7 +29,7 @@ from components.ui.opensees_studio_inputs import (
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
     PILOT_MODAL_STATE, STAGES as _STAGES, matching_saved_runs as _matching_saved_runs,
-    native_run_artifacts, publish_results_page,
+    native_run_artifacts, publish_results_page, read_result_preview,
 )
 from components.ui.output_folder import open_folder
 
@@ -58,49 +56,109 @@ def _same_case(case: StudioCase) -> StudioCase:
     return current
 
 
-def _show_saved_reaction_or_pilot_results(parent, case, run):
-    paths = native_run_artifacts(_same_case(case), run)
-    if run["state"] == FOUNDATION_STATE:
-        path = next((path for path in paths if path.name == run["case_id"] + ".csv"), None)
+def _saved_result_rows(path, state):
+    """Read a verified saved CSV with the same row limits as the Studio viewers.
+
+    [REF docs/source/components/ui/opensees_studio_module.py.md]
+    """
+    preview, clipped = read_result_preview(path)
+    if not preview:
+        return [], [], clipped
+    header, *rows = preview
+    if state == FOUNDATION_STATE:
         columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
         headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
-        scope = ""
-    else:
-        path = next((path for path in paths if path.name.endswith("_Comparison.csv")), None)
-        active = "all_40_fvd" if run["state"] == PILOT_MODAL_STATE else "active_40_fvd"
+        numeric_start, precision = 1, ",.4f"
+    elif path.name.endswith("_Comparison.csv"):
+        active = "all_40_fvd" if state == PILOT_MODAL_STATE else "active_40_fvd"
         columns = ("orientation", "direction", "response", "original_braced", active, "change_percent")
         headings = ("Orientation", "Direction", "Response", "Original braced", "40 FVDs", "Change (%)")
-        scope = ("48-mode ULS screening" if run["state"] == PILOT_MODAL_STATE else "Full-domain ULS pilot")
-    if path is None:
-        raise ValueError("The saved numerical result table could not be verified.")
+        numeric_start, precision = 3, ",.5g"
+    else:
+        return header[:32], [row[:32] for row in rows], clipped or len(header) > 32
+
+    indexes = [header.index(key) for key in columns]
+    selected = []
+    for row in rows:
+        values = [row[index] for index in indexes]
+        values[numeric_start:] = [format(float(value), precision) if value else ""
+                                  for value in values[numeric_start:]]
+        selected.append(values)
+    return headings, selected, clipped
+
+
+def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
     from tkinter import ttk
 
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reactions = list(csv.DictReader(stream))
+    current = _same_case(case)
+    paths = native_run_artifacts(current, run)
+    state = run["state"]
+    files = {path.name: path for path in paths if path.suffix.casefold() == ".csv"}
+    if state == FOUNDATION_STATE:
+        default = run["case_id"] + ".csv"
+        if default not in files:
+            raise ValueError("The saved reaction table could not be verified.")
+        with files[default].open(encoding="utf-8-sig", newline="") as stream:
+            scope = next(csv.DictReader(stream))["scope"]
+    else:
+        default = next((name for name in files if name.endswith("_Comparison.csv")), None)
+        if default is None:
+            raise ValueError("The saved comparison table could not be verified.")
+        scope = "48-mode ULS screening" if state == PILOT_MODAL_STATE else "Full-domain ULS pilot"
+
     dialog = tk.Toplevel(parent)
     dialog.title(run["case_id"])
-    table = ttk.Treeview(dialog, columns=columns, show="headings")
-    for column, heading in zip(columns, headings, strict=True):
-        table.heading(column, text=heading)
-        table.column(column, width=205 if column == "response" else 125, anchor="e")
-    for row in reactions:
-        values = [row[key] for key in columns]
-        numeric_columns = 1 if run["state"] == FOUNDATION_STATE else 3
-        precision = ",.4f" if run["state"] == FOUNDATION_STATE else ",.5g"
-        values[numeric_columns:] = [format(float(value), precision) if value else ""
-                                   for value in values[numeric_columns:]]
-        table.insert("", "end", values=values)
-    table.grid(row=1, column=0, sticky="nsew", padx=(8, 0), pady=(0, 8))
-    scroll = ttk.Scrollbar(dialog, command=table.yview)
-    scroll.grid(row=1, column=1, sticky="ns", padx=(0, 8), pady=(0, 8))
-    table.configure(yscrollcommand=scroll.set)
-    ttk.Label(dialog, text=scope or reactions[0]["scope"]).grid(row=0, column=0, sticky="w", padx=8, pady=8)
-    if scope:
-        ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
-            Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)).grid(row=2, column=0, sticky="w", padx=8, pady=8)
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
+    bar = ttk.Frame(dialog)
+    bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
+    ttk.Label(bar, text=scope).pack(side="left")
+    choice = ttk.Combobox(bar, values=tuple(files), state="readonly", width=34)
+    if state != FOUNDATION_STATE:
+        choice.pack(side="right", fill="x", padx=(16, 0))
+    choice.set(default)
+
+    table = ttk.Treeview(dialog, show="headings", height=16)
+    table.grid(row=1, column=0, sticky="nsew", padx=(8, 0))
+    vertical = ttk.Scrollbar(dialog, orient="vertical", command=table.yview)
+    vertical.grid(row=1, column=1, sticky="ns", padx=(0, 8))
+    horizontal = ttk.Scrollbar(dialog, orient="horizontal", command=table.xview)
+    horizontal.grid(row=2, column=0, sticky="ew", padx=(8, 0))
+    table.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+
+    status = tk.StringVar(dialog)
+    ttk.Label(dialog, textvariable=status).grid(row=3, column=0, sticky="w", padx=8, pady=4)
+    if state != FOUNDATION_STATE:
+        ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
+            Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
+        ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
+
+    def show(*_, recheck=True):
+        table.delete(*table.get_children())
+        table.configure(columns=())
+        path = files[choice.get()]
+        try:
+            if recheck and path not in native_run_artifacts(current, run, verify=path):
+                raise ValueError("The saved result changed. Reopen the run from the case list.")
+            headings, rows, clipped = _saved_result_rows(path, state)
+        except (OSError, ValueError, IndexError) as exc:
+            status.set(str(exc))
+            return
+        columns = tuple(f"column_{i}" for i in range(len(headings)))
+        table.configure(columns=columns)
+        for column, heading in zip(columns, headings, strict=True):
+            table.heading(column, text=heading)
+            table.column(column, width=max(95, min(240, 9 * len(heading) + 18)), stretch=False, anchor="e")
+        for row in rows:
+            table.insert("", "end", values=row)
+        table.xview_moveto(0)
+        status.set(f"Showing the first {len(rows)} data rows. Open run files for the whole table." if clipped
+                   else f"{len(rows)} data rows.")
+
+    choice.bind("<<ComboboxSelected>>", show)
+    dialog.geometry("990x466")
+    show(recheck=False)
 
 
 def _review_table(parent, columns, height):
@@ -270,15 +328,10 @@ class StudioModule:
         self._choose_button.grid(row=0, column=1, padx=(6, 0))
         references = ttk.Frame(source)
         references.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        for label, module in (
-                ("Part 1 · Scope", nbc105_part1), ("§2 · Principles", nbc105_part2),
-                ("§3 · Analysis scope", nbc105_section3), ("§4 · Hazard", nbc105_section4),
-                ("§5 · Dynamics", nbc105_section5), ("§6 · ESM", nbc105_section6),
-                ("§7 · MRSM", nbc105_section7), ("§8 · Elastic TH", nbc105_section8),
-                ("§9 · Nonlinear", nbc105_section9), ("§10 · Components", nbc105_section10),
-                ("Annex A · RC detailing", nbc105_annex_a)):
+        for index, (label, module) in enumerate(desktop_references()):
+            row, column = divmod(index, 5)
             ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
-                       ).pack(side="left", padx=(0, 5))
+                       ).grid(row=row, column=column, sticky="w", padx=(0, 5), pady=1)
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
             row=2, column=0, columnspan=2, sticky="w", pady=(5, 0))
 

@@ -8,7 +8,7 @@ Status: NOT CERTIFIED. Independent human sign-off is an external gate; a disposi
 | 1 | 128 | 80 | 0 | 4 | 0 | 44 | 0 | 0 | 0 | 0 |
 | 2 | 88 | 1 | 2 | 36 | 0 | 42 | 7 | 0 | 0 | 0 |
 | 3 | 83 | 38 | 2 | 13 | 0 | 30 | 0 | 0 | 0 | 0 |
-| 4 | 100 | 63 | 0 | 5 | 1 | 28 | 3 | 0 | 0 | 0 |
+| 4 | 100 | 64 | 0 | 5 | 1 | 28 | 2 | 0 | 0 | 0 |
 | 5 | 140 | 73 | 0 | 17 | 3 | 47 | 0 | 0 | 0 | 0 |
 | 6 | 39 | 22 | 0 | 1 | 0 | 16 | 0 | 0 | 0 | 0 |
 | 7 | 27 | 12 | 1 | 1 | 2 | 11 | 0 | 0 | 0 | 0 |
@@ -17,8 +17,8 @@ Status: NOT CERTIFIED. Independent human sign-off is an external gate; a disposi
 | 10 | 50 | 21 | 0 | 11 | 2 | 16 | 0 | 0 | 0 | 0 |
 | A | 373 | 25 | 0 | 184 | 1 | 163 | 0 | 0 | 0 | 0 |
 | B | 292 | 16 | 0 | 0 | 0 | 120 | 0 | 0 | 156 | 0 |
-| C | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| all | 1417 | 369 | 5 | 293 | 24 | 559 | 11 | 0 | 156 | 0 |
+| C | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| all | 1417 | 371 | 5 | 293 | 24 | 559 | 9 | 0 | 156 | 0 |
 
 ## Rows by kind
 
@@ -58,7 +58,7 @@ SHALL: 332, SHOULD: 36, MAY: 31, LIMIT: 21, STATEMENT: 302, CLAUSE: 229, TABLE: 
 - Printed 4.4.1.1 cites 'Fig. 4-9' for the effective joint width; the figure is Figure 4-10, and hc is listed but not used in bj = min(bb; bc). The text layer garbles the confinement wording of the three Vjc cases (the 1.5, 1.2, 1.0 coefficients are read from the page layout). (rows: NA-0224, NA-0225, NA-0226, NA-0230, NA-0231, NA-0235; 6 row(s))
 - Printed 'special shear walls' is not defined; the helper applies the limits to every wall passed to it and takes the coupled flag as a building-level declaration. (rows: NA-0301; 1 row(s))
 - Printed B.7.1.1 uses 'Pd/Pc > 0.15' for the reduced resistances (Eq. 7.1.5/7.1.6) but 'Pd/Pc >= 0.15' for the length cap (Eq. 7.1.7/7.1.8); the thresholds are inconsistent at equality. Equation text is garbled in the text layer and was read from the page layout. (rows: NB-0225, NB-0226, NB-0231, NB-0232, NB-0234, NB-0235 ...; 12 row(s))
-- The Table C-1 value column is headed PGA while clause 4.1.4 calls it Z; no conversion is printed. The project Z = 0.35 equals the printed Kirtipur row (reproduced by project_zoning_factor). (rows: NC-0001; 1 row(s))
+- The table labels the values PGA. Section 4.1.4 uses the same values as Z. (rows: NC-0001; 1 row(s))
 
 ## Open gaps (UNVERIFIED_GAP rows)
 

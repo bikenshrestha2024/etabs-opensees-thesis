@@ -37,6 +37,9 @@ class NBC105FullSourceGate(unittest.TestCase):
         obj=json.loads(output.getvalue())
         self.assertEqual(obj["approval"],"NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN")
         self.assertGreater(obj["open_requirements"],100)
+        self.assertEqual(obj["annex_c_table_c1"], {
+            "status": "VERIFIED_SOURCE_DATASET", "local_units": 753, "districts": 77,
+        })
 
     def test_section_missing_fails_source_index(self):
         items=read_source_index()
@@ -59,7 +62,7 @@ class NBC105FullSourceGate(unittest.TestCase):
 
     def test_annex_helpers_have_existing_sources_and_are_not_clauses(self):
         original=read_source_index()
-        for section in ("A.5.1","A.5.3","A.5.5","B.7.1.4"):
+        for section in ("A.5.1","A.5.3","A.5.5","B.7.1.4","C.TABLE_C_1"):
             row=next(x for x in original if x["id"]==section)
             self.assertTrue(row["reference_helper"].startswith("components/nbc105/annex_"))
             self.assertTrue(row["test_ref"])

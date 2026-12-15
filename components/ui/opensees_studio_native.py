@@ -5,9 +5,7 @@
 from __future__ import annotations
 
 import argparse
-import csv
 from concurrent.futures import ThreadPoolExecutor
-from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -18,9 +16,7 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
 from components.shared.file_hashing import sha256_file
-from components.ui import (
-    nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10, nbc105_annex_a,
-)
+from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
@@ -30,20 +26,15 @@ from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
-from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts
+from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview
 from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
 
-_PREVIEW_BYTES = 196_608
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
-_NBC_REFERENCE_MODULES = {
-    module.ACTION: module for module in (
-        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10, nbc105_annex_a,
-    )
-}
+_NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_references()}
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
@@ -304,25 +295,6 @@ def _run_snapshot(case):
                   key=lambda row: row["run_id"].replace("-", "").replace(":", ""), reverse=True)
 
 
-def _read_preview(path):
-    path = require_unlinked_export_path(path)
-    with path.open("rb") as stream:
-        raw = stream.read(_PREVIEW_BYTES + 1)
-    clipped = len(raw) > _PREVIEW_BYTES
-    text = raw[:_PREVIEW_BYTES].decode("utf-8-sig", errors="replace")
-    if path.suffix.casefold() == ".csv":
-        rows = list(csv.reader(StringIO(text)))
-        if clipped and rows:
-            rows.pop()
-        return rows[:251], clipped or len(rows) > 251
-    if path.suffix.casefold() == ".json" and not clipped:
-        try:
-            text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
-        except ValueError:
-            pass
-    return text, clipped
-
-
 def _linked_runs(window, case, current_model):
     from PySide6.QtCore import QObject, Signal, QTimer
 
@@ -523,7 +495,7 @@ def _result_controls(tabs, case, runs):
             if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
                 note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
                 return
-            content, clipped = _read_preview(path)
+            content, clipped = read_result_preview(path)
             files.setToolTip("Preview is limited. Open full file for all values." if clipped else path.name)
             if isinstance(content, list):
                 headings = content[0][:32] if content else []

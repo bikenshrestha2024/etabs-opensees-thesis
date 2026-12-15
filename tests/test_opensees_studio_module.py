@@ -521,3 +521,29 @@ def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     assert _finish_estimate(history, dict(running, status="PAUSED_LIVE"), now + 2, "case") == ""
     assert not history
     assert _finish_estimate(history, dict(running, attempt="Attempt_B"), now + 3, "case") == "Measuring"
+
+
+def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
+    from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
+    from components.ui.opensees_studio_module import _saved_result_rows
+
+    comparison = tmp_path / "Braced_vs_40_FVD_Comparison.csv"
+    comparison.write_text("orientation,direction,response,original_braced,active_40_fvd,change_percent\nXY,X,peak_roof_m,1,0.5,-50\n")
+    headings, rows, clipped = _saved_result_rows(comparison, PILOT_STATE)
+    assert "40 FVDs" in headings
+    assert rows == [["XY", "X", "peak_roof_m", "1", "0.5", "-50"]]
+    assert not clipped
+
+    reactions = tmp_path / "Physical_32_Reactions.csv"
+    reactions.write_text("time_s,support_tag,Fx_kN\n" + "0.25,1,20.5\n" * 300)
+    headings, rows, clipped = _saved_result_rows(reactions, PILOT_STATE)
+    assert headings == ["time_s", "support_tag", "Fx_kN"]
+    assert rows[0] == ["0.25", "1", "20.5"]
+    assert len(rows) == 250 and clipped
+
+    devices = tmp_path / "Native_Device_History.csv"
+    devices.write_text("time_s,element_tag,signed_force_kN\n0.25,103814,-72.3\n")
+    headings, rows, clipped = _saved_result_rows(devices, PILOT_STATE)
+    assert headings[-1] == "signed_force_kN"
+    assert rows[0] == ["0.25", "103814", "-72.3"]
+    assert not clipped

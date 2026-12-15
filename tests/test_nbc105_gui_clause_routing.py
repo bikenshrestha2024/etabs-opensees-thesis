@@ -396,17 +396,6 @@ class NBCClauseGUIRouting(unittest.TestCase):
 
 
 class NBCAnnexADesktopTests(unittest.TestCase):
-    def test_annex_a_routes_to_one_tool_in_both_native_editions(self):
-        from components.ui import nbc105_annex_a, opensees_studio_native as native
-
-        action = nbc105_annex_a.ACTION
-        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_annex_a.TITLE)
-        for edition in ("tcl", "openseespy"):
-            widgets = SimpleNamespace(QMessageBox=Mock())
-            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
-                native._open_gui_stage(None, None, None, action, edition=edition)
-            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_annex_a.__name__])
-
     def test_annex_a_printed_page_bounds_and_known_wall_results(self):
         from components.ui.nbc105_reference import source_url
         from components.ui.nbc105_annex_a import calculate
@@ -414,7 +403,7 @@ class NBCAnnexADesktopTests(unittest.TestCase):
         self.assertTrue(source_url(53).endswith("#page=76"))
         self.assertTrue(source_url(80).endswith("#page=103"))
         with self.assertRaisesRegex(ValueError, "no reviewed PDF anchor"):
-            source_url(81)
+            source_url(115)
         out = calculate("rc_wall_detailing_screen", {
             "thickness_mm":"300", "wall_length_mm":"6000", "coupled":"Yes",
             "reinforcement_curtains":"1",
@@ -449,6 +438,46 @@ class NBCAnnexADesktopTests(unittest.TestCase):
         self.assertAlmostEqual(coupler["result"]["design_area_each_diagonal_mm2"], 400000 / 435)
         self.assertEqual(coupler["result"]["minimum_anchorage_mm"], 600)
         self.assertTrue(coupler["source_url"].endswith("#page=102"))
+
+class NBCDesktopCatalogTests(unittest.TestCase):
+    def test_all_sections_and_annexes_dispatch_in_both_studio_editions(self):
+        from components.ui import opensees_studio_native as native
+        from components.ui.nbc105_reference import desktop_references
+
+        modules = tuple(module for _, module in desktop_references())
+        expected = (
+            "nbc105_part1", "nbc105_part2", *(f"nbc105_section{i}" for i in range(3, 11)),
+            "nbc105_annex_a", "nbc105_annex_b", "nbc105_annex_c",
+        )
+        self.assertEqual(tuple(module.__name__.split(".")[-1] for module in modules), expected)
+        self.assertEqual(len({module.ACTION for module in modules}), len(expected))
+        widgets = SimpleNamespace(QMessageBox=Mock())
+        for module in modules:
+            for edition in ("tcl", "openseespy"):
+                with self.subTest(action=module.ACTION, edition=edition):
+                    self.assertEqual(native._ANALYSIS_ACTIONS[module.ACTION], module.TITLE)
+                    with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(
+                        native.subprocess, "Popen"
+                    ) as run:
+                        native._open_gui_stage(None, None, None, module.ACTION, edition=edition)
+                    self.assertEqual(run.call_args.args[0][1:], ["-m", module.__name__])
+
+    def test_steel_link_review_report_keeps_signed_input_and_code_page(self):
+        from components.ui.nbc105_annex_b import calculate
+
+        fields = {
+            "link_length_m": "1", "mp_kNm": "100", "vp_kN": "100", "orientation": "Horizontal",
+            "section_type": "Verified eccentric-brace I-link", "rotation_rad": "-0.09",
+        }
+        report = calculate("seismic_link_rotation_review", fields, "Recorded I-link demand")
+        self.assertEqual(report["inputs"]["rotation_rad"], -.09)
+        self.assertEqual(report["result"]["rotation_demand_rad"], .09)
+        self.assertEqual(report["result"]["rotation_limit_rad"], .08)
+        self.assertFalse(report["result"]["rotation_pass"])
+        self.assertTrue(report["source_url"].endswith("#page=120"))
+        with self.assertRaisesRegex(ValueError, "I section only"):
+            calculate("seismic_link_rotation_review", {**fields, "section_type": "Other or unverified"})
+
 
 if __name__=="__main__":
     unittest.main()
