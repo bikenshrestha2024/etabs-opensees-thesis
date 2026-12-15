@@ -16,3 +16,7 @@ its recorded status. The FVD review status identifies whether the current
 case has a saved solver override or an inactive Studio-only link.
 
 The converter and both Studio Results viewers reuse the bounded preview reader to display saved case CSV and JSON artifacts. Selection checks the model and artifact identity through the saved-run discovery path. The preview limits are 250 CSV rows or 192 KiB for JSON, with the complete file available in the case folder.
+
+## W42 wall-only diagnostic
+
+The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
