@@ -916,7 +916,7 @@ def launch(parent,export_dir):
         refresh_operations()
 
     from components.ui import (
-        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10,
+        nbc105_part1, nbc105_part2, nbc105_section3, nbc105_section4, nbc105_section5, nbc105_section6, nbc105_section7, nbc105_section8, nbc105_section9, nbc105_section10, nbc105_annex_a,
     )
     ttk.Button(references, text="Part 1 · Scope and Definitions", command=lambda: nbc105_part1.launch(win)
                ).pack(side="left", padx=8)
@@ -938,6 +938,8 @@ def launch(parent,export_dir):
                ).pack(side="left", padx=(0, 8))
     ttk.Button(references, text="§10 · Components", command=lambda: nbc105_section10.launch(win)
                ).pack(side="left", padx=(0, 8))
+    ttk.Button(toolrow, text="Annex A · RC detailing", command=lambda: nbc105_annex_a.launch(win)
+               ).pack(side="left", padx=8)
     ttk.Button(toolrow,text="NBC clauses 1–10",command=open_clause_calculator).pack(side="left",padx=8)
     ttk.Button(toolrow,text="Refresh source and paths",command=refresh).pack(side="left")
     ttk.Button(toolrow,text="Export Excel, JSON and review ZIP",command=export).pack(side="left",padx=8)

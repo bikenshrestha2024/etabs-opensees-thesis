@@ -41,6 +41,8 @@ Status: the ten main clauses have dedicated modules, and identified ESM, MRSM, l
 
 Sub-clause titles recorded where they matter to the two active clauses (contents list): 3.6 Load Combinations for Limit State Method (p. 19); 3.7 Load Combinations for Working Stress Method (p. 21); 3.8 Increase in Allowable Bearing Pressure (p. 21); 4.1 Elastic Site Spectra for Horizontal Loading (p. 21) with 4.1.1 to 4.1.5 (pp. 21, 22, 24, 26, 26); 4.2 Elastic Site Spectra for Serviceability Limit State (p. 27); 4.3 Elastic Site Spectra for Vertical Loading (p. 27); 5.1 Periods of Vibration (p. 28); 5.2 Seismic Weight (p. 30); 5.3 Selection of Structural System (p. 30). Existing code that already touches other clauses (for example the nonlinear time-history audit for clause 9.3) is not part of this register until it is audited line by line against the printed pages and given a matrix.
 
+The [Annex A desktop review](../source/components/ui/nbc105_annex_a.py.md) links the converter and both Studio editions to the same RC checks and printed pages. Reviews can be saved as JSON with the entered values, results and evidence reference.
+
 ## November 2026 source-module checkpoint
 
 Clauses 2, 3, 6–10 are source-grounded pure Python reference implementations with numerical and fail-closed checks, not finished solver/GUI refactoring. At this checkpoint, Clause 7 lacked a full missing-mass solver and close-frequency grouping; Clause 9 still lacks validated nonlinear histories and wall convergence. Table 10-1 is implemented as 2.5 at equal periods, linearly reducing to 1.0 at a 0.5 s absolute difference; the printed equality at 0.5 s is unstated and the continuous limit was selected with an explicit engineering note. All original physical-model acceptance gates remain OPEN.

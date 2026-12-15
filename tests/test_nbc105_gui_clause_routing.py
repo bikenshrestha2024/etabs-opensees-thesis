@@ -347,8 +347,6 @@ class NBCClauseGUIRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             member_review(.021, .02, " ")
 
-if __name__=="__main__":
-    unittest.main()
 
     def test_section_10_opened_by_both_studio_analysis_selectors(self):
         from components.ui import nbc105_section10, opensees_studio_native as native
@@ -395,3 +393,62 @@ if __name__=="__main__":
         self.assertEqual(cutoff_review(True, .2, .2, automatic=True)["status"], "DECLARED_REQUIREMENTS_MET")
         with self.assertRaisesRegex(ValueError, "0.2g"):
             cutoff_review(True, .201, .25, automatic=True)
+
+
+class NBCAnnexADesktopTests(unittest.TestCase):
+    def test_annex_a_routes_to_one_tool_in_both_native_editions(self):
+        from unittest.mock import patch
+        from components.ui import nbc105_annex_a, opensees_studio_native as native
+
+        action = nbc105_annex_a.ACTION
+        self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_annex_a.TITLE)
+        for edition in ("tcl", "openseespy"):
+            with patch.object(native.subprocess, "Popen") as run:
+                native._open_gui_stage(None, None, None, action, edition=edition)
+                self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_annex_a.__name__])
+
+    def test_annex_a_printed_page_bounds_and_known_wall_results(self):
+        from components.ui.nbc105_reference import source_url
+        from components.ui.nbc105_annex_a import calculate
+
+        self.assertTrue(source_url(53).endswith("#page=76"))
+        self.assertTrue(source_url(80).endswith("#page=103"))
+        with self.assertRaisesRegex(ValueError, "no reviewed PDF anchor"):
+            source_url(81)
+        out = calculate("rc_wall_detailing_screen", {
+            "thickness_mm":"300", "wall_length_mm":"6000", "coupled":"Yes",
+            "reinforcement_curtains":"1",
+        })
+        self.assertEqual(out["inputs"]["reinforcement_curtains"], 1)
+        self.assertEqual(out["result"]["min_thickness_mm"], 300)
+        self.assertIn("TWO_REINFORCEMENT_CURTAINS_REQUIRED", out["result"]["violations"])
+        self.assertTrue(out["source_url"].endswith("#page=99"))
+        with self.assertRaisesRegex(ValueError, "Reinforcement curtains"):
+            calculate("rc_wall_detailing_screen", {"thickness_mm":"300","wall_length_mm":"6000",
+                                                   "reinforcement_curtains":"1.5"})
+
+    def test_annex_a_material_thresholds_and_coupling_diagonal_design(self):
+        from components.ui.nbc105_annex_a import calculate
+
+        data = dict(building_height_m="12", concrete_grade_mpa="20", rebar_grade_mpa="500",
+                    deformed_tmt="Yes", elongation_percent="14.5", actual_yield_or_proof_mpa="500",
+                    actual_ultimate_mpa="575")
+        current = calculate("rc_material_review", data)["result"]
+        self.assertEqual(current["minimum_concrete_grade_mpa"], 20)
+        self.assertFalse(current["reinforcement_grade_pass"])
+        self.assertTrue(current["actual_strength_ratio_pass"])
+        taller = calculate("rc_material_review", {**data, "building_height_m":"12.01",
+                                                    "elongation_percent":"14.51"})["result"]
+        self.assertFalse(taller["concrete_grade_pass"])
+        self.assertTrue(taller["reinforcement_grade_pass"])
+
+        coupler = calculate("coupling_beam_diagonal_area", {
+            "factored_shear_kn":"400", "fy_mpa":"500", "diagonal_angle_deg":"30",
+            "tension_development_mm":"400",
+        })
+        self.assertAlmostEqual(coupler["result"]["design_area_each_diagonal_mm2"], 400000 / 435)
+        self.assertEqual(coupler["result"]["minimum_anchorage_mm"], 600)
+        self.assertTrue(coupler["source_url"].endswith("#page=102"))
+
+if __name__=="__main__":
+    unittest.main()
