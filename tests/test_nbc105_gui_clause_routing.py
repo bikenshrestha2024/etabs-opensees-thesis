@@ -397,15 +397,15 @@ class NBCClauseGUIRouting(unittest.TestCase):
 
 class NBCAnnexADesktopTests(unittest.TestCase):
     def test_annex_a_routes_to_one_tool_in_both_native_editions(self):
-        from unittest.mock import patch
         from components.ui import nbc105_annex_a, opensees_studio_native as native
 
         action = nbc105_annex_a.ACTION
         self.assertEqual(native._ANALYSIS_ACTIONS[action], nbc105_annex_a.TITLE)
         for edition in ("tcl", "openseespy"):
-            with patch.object(native.subprocess, "Popen") as run:
+            widgets = SimpleNamespace(QMessageBox=Mock())
+            with patch.dict(sys.modules, {"PySide6.QtWidgets": widgets}), patch.object(native.subprocess, "Popen") as run:
                 native._open_gui_stage(None, None, None, action, edition=edition)
-                self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_annex_a.__name__])
+            self.assertEqual(run.call_args.args[0][1:], ["-m", nbc105_annex_a.__name__])
 
     def test_annex_a_printed_page_bounds_and_known_wall_results(self):
         from components.ui.nbc105_reference import source_url
