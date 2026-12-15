@@ -740,6 +740,7 @@ Date,Editor,Model,Title,Path
 2026-12-14,Codex desktop,GPT-6,Connect the Tcl Studio Dynamic ribbon to the verified thesis time-history workflow,engineering/agent_edits/20261214_studio_dynamic_history.json
 2026-12-14,Codex desktop,GPT-6,Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls,engineering/agent_edits/20261214_taylor_full_record_uls_pilot.json
 2026-12-15,Codex,GPT-6.2,Link the five-second Kobe solver comparison to all three analysis and Results views,engineering/agent_edits/2026-12-15/export5-five-second-pilot.json
+2026-12-15,OpenAI Codex desktop,UNKNOWN,Isolate the source W42 piers for a registered Kobe transient comparison and link the outputs to both Studio editions and the converter,engineering/agent_edits/20261215_coupled_wall_history.json
 2026-12-15,Codex desktop,UNKNOWN,Add synchronized native recorders to the full-domain damped-outrigger pilot and direct NLTHA,engineering/agent_edits/20261215_damped_outrigger_recorders.json
 2026-12-15,Codex desktop,UNKNOWN,Resume saved model-bound operations from the converter and both Studio editions,engineering/agent_edits/20261215_model_workflow_continuation.json
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Annex A RC detailing in the converter and both Studio editions,engineering/agent_edits/20261215_nbc105_annex_a_desktop.json

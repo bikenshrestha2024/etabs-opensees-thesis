@@ -14,6 +14,7 @@ import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nonlinear_time_history import coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.nbc105_reference import desktop_references
@@ -38,7 +39,8 @@ _NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_referen
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
 _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
-                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, **_REFERENCE_ACTIONS,
+                     SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, coupled_wall_history.ACTION: coupled_wall_history.LABEL,
+                     **_REFERENCE_ACTIONS,
                      CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
@@ -54,7 +56,8 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
-    if not runs.current() or not case.can_launch_analyses or stage not in (*STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, CONTINUE_ACTION):
+    if not runs.current() or not case.can_launch_analyses or stage not in (
+            *STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION, CONTINUE_ACTION):
         return
     try:
         current = load_case(case.root)
@@ -93,6 +96,8 @@ def _stage_action(key):
         return "Run trial"
     if key == f"stage:{PILOT_ACTION}":
         return "Pilot controls"
+    if key == f"stage:{coupled_wall_history.ACTION}":
+        return "Wall diagnostic controls"
     if key == f"stage:{SLAB_TRANSFER_ACTION}":
         return "Inspect load transfer"
     if key and key.startswith("stage:") and key.removeprefix("stage:") in _REFERENCE_ACTIONS:
@@ -241,7 +246,8 @@ def _open_tcl_gui_history(window, case, runs, *, allow_direct=False):
 
     choices = {STAGES[stage]: stage for stage in _HISTORY_STAGES}
     if allow_direct:
-        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, PILOT_LABEL: PILOT_ACTION, **choices}
+        choices = {DIRECT_HISTORY_LABEL: DIRECT_HISTORY, PILOT_LABEL: PILOT_ACTION,
+                   coupled_wall_history.LABEL: coupled_wall_history.ACTION, **choices}
     selected, accepted = QInputDialog.getItem(
         window, "Time History", "Choose the analysis for this converted model.",
         list(choices), 0, False,
@@ -350,6 +356,7 @@ def _linked_runs(window, case, current_model):
             source = {DIRECT_HISTORY_STATE: "Studio research trial",
                       PILOT_STATE: "Full-domain ULS pilot", PILOT_MODAL_STATE: "48-mode ULS screening",
                       FIVE_SECOND_STATE: "Five-second Kobe solver check",
+                      coupled_wall_history.STATE: coupled_wall_history.LABEL,
                       FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
             return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
@@ -547,6 +554,9 @@ def _result_controls(tabs, case, runs):
                         index = next((i for i, path in enumerate(paths) if path.name.endswith("_Comparison.csv")), 0)
                     elif row["state"] == FIVE_SECOND_STATE:
                         index = next((i for i, path in enumerate(paths) if path.name == FIVE_SECOND_METRICS), 0)
+                    elif row["state"] == coupled_wall_history.STATE:
+                        index = next((i for i, path in enumerate(paths)
+                                      if path.name == coupled_wall_history.METRICS), 0)
                     else:
                         index = next((i for i, path in enumerate(paths)
                                       if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)

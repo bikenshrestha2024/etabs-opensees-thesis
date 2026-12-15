@@ -53,3 +53,7 @@ element's Maxwell definitions. Each entry uses the linked bay label when
 available and reports the saved device parameters in kN and mm. Its material
 properties are displayed for inspection. Use the device controls to edit a
 damper.
+
+## W42 wall-only diagnostic
+
+The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
