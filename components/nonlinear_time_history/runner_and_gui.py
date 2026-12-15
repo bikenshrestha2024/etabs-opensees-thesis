@@ -243,6 +243,11 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # [REF OpenSees NewtonLineSearch] Replay the same state with a line
         # search before trying Newton. No tolerances or time limits change.
         algorithms = ('NewtonLineSearch',) + tuple(a for a in algorithms if a != 'NewtonLineSearch')
+    if depth == 0 and diagnostics.get("primary_algorithm") == "ModifiedNewton":
+        # Retain the Newton retry at the exact time step and the existing cutback rules.
+        algorithms = ("ModifiedNewton", "Newton") + tuple(
+            name for name in algorithms if name not in ("ModifiedNewton", "Newton")
+        )
     test_name = diagnostics.get('convergence_test', 'NormDispIncr')
     norm_label = 'disp_norm' if test_name == 'NormDispIncr' else 'energy_increment'
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))

@@ -14,7 +14,7 @@ import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
-from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
+from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import load_case
@@ -349,6 +349,7 @@ def _linked_runs(window, case, current_model):
             stage = _STAGE_LABELS[row["stage"]]
             source = {DIRECT_HISTORY_STATE: "Studio research trial",
                       PILOT_STATE: "Full-domain ULS pilot", PILOT_MODAL_STATE: "48-mode ULS screening",
+                      FIVE_SECOND_STATE: "Five-second Kobe solver check",
                       FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
             return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
@@ -544,6 +545,8 @@ def _result_controls(tabs, case, runs):
                                       if path.name == row["case_id"] + ".csv"), 0)
                     elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):
                         index = next((i for i, path in enumerate(paths) if path.name.endswith("_Comparison.csv")), 0)
+                    elif row["state"] == FIVE_SECOND_STATE:
+                        index = next((i for i, path in enumerate(paths) if path.name == FIVE_SECOND_METRICS), 0)
                     else:
                         index = next((i for i, path in enumerate(paths)
                                       if path.parent.name == "02_RESULTS" or path.suffix == ".csv"), 0)
