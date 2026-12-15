@@ -14,9 +14,9 @@ Resolution rules and the full citation of every source that is not in the master
 | Christopoulos & Filiatrault 2006 | CITED_NOT_INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia | `building_exploratory` (2), `energy_balance` (3) |
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
 | IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `research_building_materials` (1) |
-| Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
+| Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `coupled_wall_history` (1), `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
 | L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `material_draft` (1), `source_purity` (2), `wall_material_review` (1) |
-| L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `material_draft` (1), `wall_diagnostics` (1), `wall_material_review` (1) |
+| L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `coupled_wall_history` (1), `material_draft` (1), `wall_diagnostics` (1), `wall_material_review` (1) |
 | L010 | INDEXED | A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs | `device_recording` (2), `variant_comparison` (1) |
 | L012 | INDEXED | Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic loading conditions: An experimental study | `device_recording` (2) |
 | L031 | INDEXED | Theoretical stress-strain model for confined concrete | `source_purity` (1) |
@@ -67,7 +67,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1682 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
-| `coupled_wall_history` | 284 | 6 | yes | L189, PEER 2015/12, R01 | 3 |
+| `coupled_wall_history` | 284 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 650 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
 | `damping_regions` | 175 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
@@ -112,4 +112,4 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 ## Unresolved tags
 
-- `coupled_wall_history` line 5: Kolozvari, Lopez and Massone (2023), doi:10.1016/j.engstruct.2023.116700
+None.

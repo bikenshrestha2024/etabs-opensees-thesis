@@ -2,7 +2,7 @@
 
 [REF docs/source/components/nonlinear_time_history/coupled_wall_history.py.md]
 [REF R01 Kolozvari, Orakcal and Wallace (2015), PEER 2015/12, Appendix B.3]
-[REF Kolozvari, Lopez and Massone (2023), doi:10.1016/j.engstruct.2023.116700]
+[REF L007 Kolozvari, Lopez & Massone (2023), doi:10.1016/j.engstruct.2023.116700]
 [REF L189 Lee (2022), section 2.6, tables 2-17 and 2-19]
 """
 from __future__ import annotations
