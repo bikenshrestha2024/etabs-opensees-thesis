@@ -5,6 +5,7 @@
 
 import argparse
 import csv
+from hashlib import sha256
 import json
 import math
 import os
@@ -87,7 +88,7 @@ def _write_csv(path, rows):
             writer.writerows(rows)
 
 
-def _build_trial_domain(case, plan, isolated):
+def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
     if not isolated.exists():
         stage_existing_model_sources(case.root, isolated, expected_fingerprints=plan["source_sha256"])
     elif source_file_fingerprints(isolated) != plan["source_sha256"]:
@@ -95,10 +96,25 @@ def _build_trial_domain(case, plan, isolated):
     # The settings belong to this CLI process and apply only to the fresh local domain.
     prior = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
                  OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
+    if rc_coupling:
+        source = require_unlinked_export_path(Path(rc_coupling["input_file"]))
+        snapshot = source.read_bytes()
+        if sha256(snapshot).hexdigest() != rc_coupling["sha256"]:
+            raise ValueError("The checked coupling-beam demand file changed.")
+        demand = isolated / "ETABS_Research_Hinge_Inputs.json"
+        demand.write_bytes(snapshot)
+        prior.update(OPENSEES_LINTEL_BEAM_HINGE="TBI", OPENSEES_LINTEL_ELASTIC_FACTOR="",
+                     OPENSEES_LINTEL_DEMAND_JSON=str(demand),
+                     OPENSEES_RESEARCH_MATERIAL_BASIS="PUBLISHED_REFERENCE",
+                     OPENSEES_RESEARCH_MATERIAL_OVERRIDES=json.dumps(rc_coupling["material_overrides"]))
     saved = {key: os.environ.get(key) for key in prior}
     try:
         os.environ.update(prior)
-        report = build_complete_model(isolated, mode="elastic", preload=False, limit_state="ULS")
+        report = build_complete_model(
+            isolated, mode="nonlinear" if rc_coupling else "elastic", preload=False, limit_state="ULS",
+            research_profile="LITERATURE_BUILDING_NL_V161" if rc_coupling else None)
+        if rc_coupling and len(report.get("lintel_hinge_tags", {})) != rc_coupling["hinges"]:
+            raise ValueError("The nonlinear assembly did not produce the checked coupling-beam inventory.")
     finally:
         for key, value in saved.items():
             if value is None:

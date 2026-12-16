@@ -34,3 +34,7 @@ The check uses the `Five_Second` subfolder inside the chosen working folder.
 Completed diagnostic cases appear in the same analysis and Results lists in
 the converter and both Studio editions. Select a case to open its metrics,
 32-support reactions, device histories and perimeter drift.
+
+## Coupling beam option
+
+The shared pilot controls offer **Five-second coupling-beam research pilot**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains an `RC_Coupling_5s` working area with individual XY/YX status and logs. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
