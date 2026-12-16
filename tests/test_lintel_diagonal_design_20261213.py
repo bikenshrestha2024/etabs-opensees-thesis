@@ -64,3 +64,19 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_diagonal_end_projection_detects_roof_breakout():
+    import pytest
+
+    from components.nbc105.annex_a_rc_detailing import rc_straight_diagonal_ends
+
+    result = rc_straight_diagonal_ends(span_mm=2000, depth_mm=1500, axis_offset_mm=100,
+                                      tension_development_mm=960)
+    assert result["length_mm"] == pytest.approx(1440)
+    assert result["rise_mm"] == pytest.approx(784.783224857)
+    assert result["upper_end_z_mm"] > 1500
+    lowered = rc_straight_diagonal_ends(span_mm=2000, depth_mm=1500, axis_offset_mm=455,
+                                       tension_development_mm=960)
+    assert lowered["upper_end_z_mm"] < 1460
+    assert lowered["lower_end_z_mm"] > 40

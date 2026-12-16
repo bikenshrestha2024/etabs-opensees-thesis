@@ -29,7 +29,7 @@ from components.ui.opensees_studio_inputs import (
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
-    PILOT_MODAL_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
+    PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
     matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
 )
@@ -108,11 +108,12 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         if default not in files:
             raise ValueError("The saved five-second metrics could not be verified.")
         scope = "Five-second Kobe solver check"
-    elif state == RC_STARTUP_STATE:
+    elif state in (RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE):
         default = RC_STARTUP_REACTIONS
         if default not in files:
-            raise ValueError("The saved startup reactions could not be verified.")
-        scope = "Preliminary Kobe startup (0.10 s)"
+            raise ValueError("The saved research support reactions could not be verified.")
+        scope = ("Preliminary Kobe startup (0.10 s)" if state == RC_STARTUP_STATE
+                 else "Kobe coupling-beam research pilot")
     elif state in (coupled_wall_history.STATE, *core_wall_history.STATES):
         wall = core_wall_history if state in core_wall_history.STATES else coupled_wall_history
         default = wall.METRICS
@@ -1106,7 +1107,8 @@ class StudioModule:
                 return
             run = current[selection[0]]
             if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE,
-                                FIVE_SECOND_STATE, RC_STARTUP_STATE, coupled_wall_history.STATE,
+                                FIVE_SECOND_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
+                                coupled_wall_history.STATE,
                                 *core_wall_history.STATES):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
