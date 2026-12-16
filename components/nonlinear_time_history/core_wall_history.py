@@ -20,7 +20,9 @@ from components.model.lintel_beam_hinge import lintel_beam_hinge_plan
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.coupled_wall_history import _gravity, _material, _motion, _nodal_weights
-from components.nonlinear_time_history.coupling_beam_probe import _case3_beam, _check_newmark, _trial_wall_material
+from components.nonlinear_time_history.coupling_beam_probe import (
+    _case3_beam, _check_newmark, _trial_wall_material, _trial_wall_steel,
+)
 from components.nonlinear_time_history.material_source_sets import peer_single_source
 from components.sections.verified_source_values import value
 from components.shared.file_hashing import sha256_file
@@ -37,6 +39,7 @@ RECEIPT = "Core_Diagnostic.json"
 METRICS = "Core_Metrics.csv"
 HISTORY = "Core_History.csv"
 OPTIONS = ("BEAM", "PANEL")
+FORMULATIONS = {"ESFI": "E-SFI-MVLEM-3D", "LAYERED_DAMAGE": "ShellMITC4 layered damage (research)"}
 DURATION_S = 5.
 PROGRESS = "Core_Progress.json"
 
@@ -127,7 +130,30 @@ def _conform_vertical_seams(geometry):
     return (refined, new_coords, plan, supports), repairs
 
 
-def _assemble(ops, geometry, weights, representation, peer):
+def _define_layered_wall(ops, props, peer):
+    # [REF OpenSees LayeredShell, PlateRebar, PlasticDamageConcretePlaneStress]
+    # Concrete properties and SteelMPF reinforcement are PEER 2015/12 web transfers.
+    # Use the documented plastic-damage defaults. The symmetric equivalent
+    # reinforcement layers do not assume a project cover or bar diameter.
+    concrete = peer["wall_concrete"]
+    web = peer["fsam_panels"]["web"]
+    modulus, tension, compression = (1000. * abs(concrete[key]) for key in ("Ec", "ft", "fpcc"))
+    nu = props["nu"]
+    thickness = props["thickness"]
+    steel_x, steel_y = (thickness * web[key] for key in ("rho_x", "rho_y"))
+    concrete_depth = thickness - steel_x - steel_y
+    _trial_wall_steel(ops, peer["wall_steel"])
+    ops.nDMaterial("PlasticDamageConcretePlaneStress", 11, modulus, nu, tension, compression)
+    ops.nDMaterial("PlateFromPlaneStress", 12, 11, modulus / (2. * (1. + nu)))
+    ops.nDMaterial("PlateRebar", 13, 1, 0.)
+    ops.nDMaterial("PlateRebar", 14, 1, 90.)
+    ops.section("LayeredShell", 11, 7,
+                12, concrete_depth/4, 13, steel_x/2, 14, steel_y/2, 12, concrete_depth/2,
+                14, steel_y/2, 13, steel_x/2, 12, concrete_depth/4)
+    return 11
+
+
+def _assemble(ops, geometry, weights, representation, peer, *, formulation="ESFI"):
     panels, coords, plan, supports = geometry
     props = panels[0]["properties"]
     if any(panel["properties"] != props for panel in panels):
@@ -139,11 +165,18 @@ def _assemble(ops, geometry, weights, representation, peer):
         ops.mass(tag, mass, mass, mass, 0., 0., 0.)
     for tag in supports:
         ops.fix(tag, *([1] * 6))
-    _trial_wall_material(ops, _material(props, peer), props["property"])
+    section = None
+    if formulation == "LAYERED_DAMAGE":
+        section = _define_layered_wall(ops, props, peer)
+    else:
+        _trial_wall_material(ops, _material(props, peer), props["property"])
     for tag, panel in enumerate(panels, 1):
         if representation == "BEAM" and str(panel["object"]) in plan:
             continue
         nodes = panel["nodes"]
+        if section is not None:
+            ops.element("ShellMITC4", tag, *nodes, section)
+            continue
         width = math.dist(coords[nodes[0]], coords[nodes[1]])
         ops.element("E_SFI_MVLEM_3D", tag, *nodes, 5,
                     "-thick", *([props["thickness"]] * 5), "-width", *([width / 5] * 5),
@@ -245,7 +278,8 @@ def _committed_equilibrium_norm(ops):
     return math.hypot(*residual)
 
 
-def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True, duration_s=DURATION_S):
+def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True,
+        duration_s=DURATION_S, formulation="ESFI"):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
@@ -254,6 +288,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
 
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
         raise ValueError("Select a supported lintel case, Kobe orientation and analysis step.")
+    if formulation not in FORMULATIONS:
+        raise ValueError("Choose a supported nonlinear wall formulation.")
+    layered = formulation == "LAYERED_DAMAGE"
     full_record = duration_s is None
     if not full_record and duration_s not in STATES_BY_DURATION:
         raise ValueError("Select a 3.5 or 5.0 second Kobe diagnostic or the full matched record.")
@@ -284,8 +321,12 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                   wall_mesh="CONFORMING" if conforming else "SOURCE",
                   height_m=top - case.payload["base_z_m"], retained_physical_supports=supports,
                   lintel_openings=len(plan), beam_count=len(plan) if representation == "BEAM" else 0,
-                  material_basis=peer["fsam_panels"]["citation"], engineering_acceptance="NOT_VERIFIED",
+                  wall_formulation=FORMULATIONS[formulation], material_basis=peer["fsam_panels"]["citation"],
+                  engineering_acceptance="NOT_VERIFIED",
                   gravity_and_mass="wall self-weight with nodal mass W/g", status="RUNNING")
+    if layered:
+        report["layered_shell_basis"] = ("ShellMITC4, seven symmetric layers, PEER web concrete and steel, "
+                                         "OpenSees default plastic-damage parameters")
     out.mkdir(parents=True, exist_ok=False)
     atomic_json(out / RECEIPT, report)
     started = monotonic()
@@ -297,10 +338,12 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     phase = "ASSEMBLY"
     ops.wipe()
     try:
-        springs = _assemble(ops, geometry, weights, representation, peer)
+        springs = _assemble(ops, geometry, weights, representation, peer, formulation=formulation)
         phase = "GRAVITY"
         report.update(_native_solver_identity(ops))
-        report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []}, tolerance)
+        report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []},
+                                     min(tolerance, 1.e-9) if layered else tolerance,
+                                     reequilibrate=layered)
         for dof, samples in enumerate(records, 1):
             tag = dof + 1
             ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
@@ -369,11 +412,16 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
             write_table(out / HISTORY, rows, columns=tuple(rows[0]))
     metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "requested_duration_s", "wall_mesh", "status", "phase",
                                             "reached_time_s", "accepted_steps", "wall_time_s")}
+    metrics["wall_formulation"] = report["wall_formulation"]
     metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
     metrics["maximum_committed_equation_residual_norm"] = report.get("maximum_committed_equation_residual_norm")
     metrics["maximum_committed_residual_time_s"] = report.get("maximum_committed_residual_time_s")
-    for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "max_hinge_force_kN"):
+    for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "base_FZ_kN",
+                "base_MX_kNm", "base_MY_kNm", "base_MZ_kNm", "max_hinge_force_kN"):
         metrics[f"peak_abs_{key}"] = max((abs(row[key]) for row in rows if key in row), default=None)
+    for axis in "XYZ":
+        key = f"base_M{axis}_kNm"
+        metrics[f"peak_abs_increment_{key}"] = max((abs(row[key] - rows[0][key]) for row in rows), default=None)
     write_table(out / METRICS, [metrics], columns=tuple(metrics))
     if publish:
         current = load_case(case.root)
@@ -387,6 +435,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         if representation == "BEAM":
             mesh_label = "CONFORMING" if conforming else "SOURCE"
             case_id = f"KOBE_BEAM_{orientation}_{duration_s:g}S_{dt:g}_{mesh_label}_RETRY"
+        if layered:
+            mesh_label = "CONFORMING" if conforming else "SOURCE"
+            case_id = f"KOBE_LAYERED_{representation}_{orientation}_{duration_s:g}S_{dt:g}_{mesh_label}"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
             FULL_RECORD_STATE if full_record else STATES_BY_DURATION[duration_s],
@@ -407,12 +458,13 @@ def main():
     duration = parser.add_mutually_exclusive_group()
     duration.add_argument("--seconds", type=float, choices=tuple(STATES_BY_DURATION), default=DURATION_S)
     duration.add_argument("--full-record", action="store_true", help="Use the duration of the registered Kobe pair.")
+    parser.add_argument("--wall-formulation", choices=tuple(FORMULATIONS), default="ESFI")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
                  orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh,
-                 duration_s=None if args.full_record else args.seconds)
+                 duration_s=None if args.full_record else args.seconds, formulation=args.wall_formulation)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 

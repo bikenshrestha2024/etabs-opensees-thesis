@@ -262,7 +262,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
     )
     if full_core:
         choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),
-                    ("Kobe duration", ("5.0 s", "3.5 s", "Full matched Kobe record")))
+                    ("Kobe duration", ("5.0 s", "3.5 s", "Full matched Kobe record")),
+                    ("Wall formulation", tuple(core_wall_history.FORMULATIONS.values())))
     selections = []
     for row, (name, options) in enumerate(choices):
         ttk.Label(window, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=5)
@@ -300,6 +301,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
                 command += ["--full-record"] if duration == "Full matched Kobe record" else ["--seconds", duration.split()[0]]
                 if selections[3].current():
                     command.append("--source-mesh")
+                formulation = tuple(core_wall_history.FORMULATIONS)[selections[5].current()]
+                command += ["--wall-formulation", formulation]
             elif selections[2].current():
                 command += ["--seconds", selections[2].get().split()[0]]
             with log.open("wb") as stream:

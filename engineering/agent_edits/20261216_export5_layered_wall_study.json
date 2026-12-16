@@ -1,0 +1,29 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Add the Export 5 ShellMITC4 layered wall research option to the shared desktop analysis workflow",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "d3c96acb2a6d5b1f35c522c98e4370b3002c8759",
+  "branch": "feat/export5-layered-wall-study",
+  "edited_paths": [
+    "components/nonlinear_time_history/core_wall_history.py",
+    "components/nonlinear_time_history/coupled_wall_history.py",
+    "components/nonlinear_time_history/coupling_beam_probe.py",
+    "components/ui/opensees_studio_module.py",
+    "docs/source/components/nonlinear_time_history/core_wall_history.py.md",
+    "tests/test_core_wall_history.py"
+  ],
+  "existing_code": "Retains the source-bound Kobe pair, 100-opening lintel geometry, shared material card, nonlinear time-step recovery, and saved-case readers.",
+  "engineering_status": {
+    "source_checked": "Same 14 isolated physical supports, source panel connectivity, and source wall self-weight.",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "47 targeted native wall, coupling-beam, and converter/Studio routing tests passed.",
+    "A native ShellMITC4 gravity coupon verified the finite assembled section, node order, nodal mass, and vertical reaction closure.",
+    "Full-record project results and the calculation workbook remain in the local research archive."
+  ],
+  "read_first_contract": "CHECKED"
+}

@@ -117,7 +117,7 @@ def _assemble(ops, geometry, weights, peer, representation):
     return springs, (), stiffness
 
 
-def _gravity(ops, weights, cuts, tolerance):
+def _gravity(ops, weights, cuts, tolerance, *, reequilibrate=False):
     ops.timeSeries("Linear", 1)
     ops.pattern("Plain", 1, 1)
     for node, weight in sorted(weights.items()):
@@ -132,13 +132,23 @@ def _gravity(ops, weights, cuts, tolerance):
     for step in range(1, 11):
         if ops.analyze(1) != 0:
             raise RuntimeError(f"Isolated wall self-weight failed at increment {step}.")
-    ops.reactions()
     applied = sum(weights.values())
-    reacted = sum(ops.nodeReaction(node, 3) for node in cuts["pier_left"] + cuts["pier_right"])
-    if not math.isclose(applied, reacted, abs_tol=1.e-3):
-        raise RuntimeError(f"Wall self-weight reaction balance failed: {reacted:.6f} vs {applied:.6f} kN.")
-    ops.loadConst("-time", 0.)
-    return dict(applied_kN=applied, reacted_kN=reacted, closure_kN=reacted - applied)
+    supports = cuts["pier_left"] + cuts["pier_right"]
+    for correction in range(9 if reequilibrate else 1):
+        if correction:
+            # Re-establish equilibrium after material commit at the same gravity multiplier.
+            ops.integrator("LoadControl", 0.)
+            if ops.analyze(1) != 0 or not math.isclose(ops.getTime(), 1.):
+                raise RuntimeError("The unchanged-load gravity correction failed.")
+        ops.reactions()
+        reacted = sum(ops.nodeReaction(node, 3) for node in supports)
+        if math.isclose(applied, reacted, abs_tol=1.e-3):
+            ops.loadConst("-time", 0.)
+            result = dict(applied_kN=applied, reacted_kN=reacted, closure_kN=reacted - applied)
+            if reequilibrate:
+                result["zero_increment_equilibration_steps"] = correction
+            return result
+    raise RuntimeError(f"Wall self-weight reaction balance failed: {reacted:.6f} vs {applied:.6f} kN.")
 
 
 def _history_row(ops, geometry, springs, lintels, records, source_dt):
