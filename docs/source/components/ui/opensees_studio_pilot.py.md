@@ -37,4 +37,4 @@ the converter and both Studio editions. Select a case to open its metrics,
 
 ## Coupling beam option
 
-The shared pilot controls offer **Five-second coupling-beam research pilot**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains an `RC_Coupling_5s` working area with individual XY/YX status and logs. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
+The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.

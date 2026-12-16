@@ -1494,7 +1494,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
                         native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
-                        first_order=False):
+                        first_order=False, lintel_top_edge_fractions=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1788,8 +1788,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
     lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
-    from components.model.lintel_beam_hinge import lintel_beam_hinge_basis,lintel_beam_hinge_plan,build_lintel_beam_hinges
+    from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
+                                                    build_lintel_beam_hinges, plan_lintel_top_edges)
     beam_hinge_basis=lintel_beam_hinge_basis()
+    if lintel_top_edge_fractions is not None and not beam_hinge_basis:
+        raise ValueError('Distributed lintel top-edge transfer requires an explicit coupling-beam model')
     # [REF L189 Lee (2022) §2.6, Fig. 2-19 and Tables 2-17 / 2-19]
     # One bay only. Retain the original nodal load and mass vectors for this comparison.
     w42_labels = {}
@@ -1807,6 +1810,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
         beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
                                                model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+        if lintel_top_edge_fractions is not None:
+            plan_lintel_top_edges(data, beam_hinge_plan, lintel_top_edge_fractions)
         print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
@@ -2033,6 +2038,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},
                 lintel_hinge_tags={v["source_object"]: t for t,v in hinge_labels.items()
                                    if v["category"]=="LINTEL_SHEAR_HINGE"},
+                lintel_top_edge_tags={t: v for t, v in hinge_labels.items()
+                                      if v['category']=='LINTEL_TOP_EDGE_TRANSFER'},
                 lintel_basis=beam_hinge_basis,
                 model_config_sha256=data.get('config_sha256'),
                 research_profile=research_profile,
