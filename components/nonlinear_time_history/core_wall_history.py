@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import math
 from pathlib import Path
 from time import monotonic
@@ -52,6 +53,71 @@ def _core_geometry(payload):
            for tag in supports) or not supports:
         raise ValueError("The retained physical support restraints differ from the source.")
     return panels, coords, plan, supports
+
+
+
+def _conform_vertical_seams(geometry):
+    """Propagate existing elevations across wall cells until both faces share the edge nodes."""
+    panels, coords, plan, supports = geometry
+    # [REF Liu et al. (2022), DOI 10.1007/s00466-022-02159-w, section 1]
+    # A hanging node needs shared connectivity or an interpolation constraint.
+    # Use the source coordinate precision scale so both walls reuse node IDs.
+    # Vertical splits preserve width, panel normal and fiber ordering.
+    def point_key(point):
+        return tuple(round(component, 7) for component in point)
+
+    points = {point_key(point): tag for tag, point in coords.items()}
+    if len(points) != len(coords):
+        raise ValueError("The source wall mesh has coincident node tags.")
+    elevations = defaultdict(set)
+    for x, y, z in points:
+        elevations[x, y].add(z)
+    bounds = []
+    for panel in panels:
+        a, b, c, d = (point_key(coords[tag]) for tag in panel["nodes"])
+        if not (a[:2] == d[:2] and b[:2] == c[:2] and a[2] == b[2] < c[2] == d[2]):
+            raise ValueError(f"Wall {panel['object']} is incompatible with vertical seam refinement.")
+        bounds.append((a[:2], b[:2], a[2], c[2]))
+
+    unmatched = {(side, z) for left, right, low, high in bounds
+                 for side in (left, right) for z in elevations[side] if low < z < high}
+    while True:
+        additions = set()
+        for left, right, low, high in bounds:
+            for z in elevations[left] ^ elevations[right]:
+                if low < z < high:
+                    additions.add((right if z in elevations[left] else left, z))
+        if not additions:
+            break
+        for side, z in additions:
+            elevations[side].add(z)
+
+    new_coords = dict(coords)
+    next_node = max(coords) + 1
+
+    def node(side, elevation):
+        nonlocal next_node
+        xyz = (*side, elevation)
+        if xyz not in points:
+            points[xyz] = next_node
+            new_coords[next_node] = xyz
+            next_node += 1
+        return points[xyz]
+
+    refined = []
+    for panel, (left, right, low, high) in zip(panels, bounds, strict=True):
+        levels = sorted(z for z in elevations[left] if low <= z <= high)
+        if len(levels) == 2:
+            refined.append(panel)
+            continue
+        for z0, z1 in zip(levels, levels[1:]):
+            refined.append(dict(panel, nodes=[node(left, z0), node(right, z0),
+                                             node(right, z1), node(left, z1)],
+                                area=panel["area"] * (z1 - z0) / (high - low)))
+
+    repairs = dict(source_unmatched_vertical_seam_nodes=len(unmatched),
+                   added_wall_nodes=len(new_coords)-len(coords), added_wall_panels=len(refined)-len(panels))
+    return (refined, new_coords, plan, supports), repairs
 
 
 def _assemble(ops, geometry, weights, representation, peer):
@@ -116,8 +182,8 @@ def _sample(ops, supports, roof, springs):
     return row
 
 
-def run(export, output, *, representation, orientation, dt=.01, publish=False):
-    """Solve and archive one fresh-domain five-second wall-core case."""
+def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True):
+    """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
         STRICT_CONVERGENCE_TOLERANCE, _advance_nonlinear_interval, _configure_nonlinear_transient,
@@ -129,7 +195,12 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False):
     out = require_unlinked_export_path(Path(output).absolute()).resolve()
     if out == case.root or case.root in out.parents:
         raise ValueError("Choose a working folder outside the source export.")
-    panels, coords, plan, supports = geometry = _core_geometry(case.payload)
+    geometry = _core_geometry(case.payload)
+    source_wall_panels, source_wall_nodes = len(geometry[0]), len(geometry[1])
+    mesh_repairs = {}
+    if conforming:
+        geometry, mesh_repairs = _conform_vertical_seams(geometry)
+    panels, coords, plan, supports = geometry
     weights = _nodal_weights(panels)
     pair, records = _motion(case, orientation)
     if dt > pair["runtime_dt_s"] or DURATION_S > pair["runtime_duration_s"]:
@@ -140,7 +211,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False):
     report = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                   source_edb_sha256=case.source_edb_sha256, motion=pair, orientation=orientation,
                   representation=representation, dt_s=dt, requested_duration_s=DURATION_S,
-                  source_wall_panels=len(panels), source_wall_nodes=len(coords), story_count=25,
+                  source_wall_panels=source_wall_panels, source_wall_nodes=source_wall_nodes, story_count=25,
+                  wall_panels=len(panels), wall_nodes=len(coords), wall_mesh_repairs=mesh_repairs,
+                  wall_mesh="CONFORMING" if conforming else "SOURCE",
                   height_m=top - case.payload["base_z_m"], retained_physical_supports=supports,
                   lintel_openings=len(plan), beam_count=len(plan) if representation == "BEAM" else 0,
                   material_basis=peer["fsam_panels"]["citation"], engineering_acceptance="NOT_VERIFIED",
@@ -188,7 +261,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False):
         atomic_json(out / RECEIPT, report)
         if rows:
             write_table(out / HISTORY, rows, columns=tuple(rows[0]))
-    metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "status", "phase",
+    metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "wall_mesh", "status", "phase",
                                             "reached_time_s", "accepted_steps", "wall_time_s")}
     metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
     for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "max_hinge_force_kN"):
@@ -200,8 +273,11 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False):
         if any(getattr(current, key) != report[key] for key in keys):
             raise ValueError("The selected source changed during the diagnostic.")
         paths = [out / name for name in (METRICS, HISTORY, RECEIPT) if (out / name).is_file()]
+        case_id = f"KOBE_FULL_CORE_{representation}_{orientation}_5S_{dt:g}"
+        if conforming:
+            case_id += "_CONFORMING"
         saved = record_gui_analysis_outputs(
-            case.root, "NLTHA", f"KOBE_FULL_CORE_{representation}_{orientation}_5S_{dt:g}",
+            case.root, "NLTHA", case_id,
             STATE, model_sha256=case.model_sha256, files=paths, snapshot=True,
             status="COMPLETED_SOLVER_ONLY" if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else "INCOMPLETE")
         print(f"Saved {saved}", flush=True)
@@ -209,6 +285,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False):
 
 
 def main():
+    """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Run the core diagnostic CLI."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export", type=Path)
     parser.add_argument("output", type=Path)
@@ -216,9 +293,10 @@ def main():
     parser.add_argument("--orientation", choices=("XY", "YX"), default="XY")
     parser.add_argument("--dt", type=float, default=.01)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
-                 orientation=args.orientation, dt=args.dt, publish=args.publish)
+                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 

@@ -34,3 +34,23 @@ def test_full_core_uses_shared_wall_dialog(monkeypatch):
     launch.assert_called_once_with(parent, case, full_core=True)
     assert native._ANALYSIS_ACTIONS[core.ACTION] == core.LABEL
     assert _BOUND_RECEIPTS[core.STATE] == core.RECEIPT
+
+
+def test_wall_seam_refinement_shares_existing_junction_and_preserves_source_area():
+    coords = {1: (0, 0, 0), 2: (1, 0, 0), 3: (1, 0, 3), 4: (0, 0, 3),
+              5: (1, 0, 1), 6: (1, 2, 0), 7: (1, 2, 1), 8: (1, 2, 3)}
+    panels = [dict(object="A", nodes=[1, 2, 3, 4], area=3.),
+              dict(object="B", nodes=[2, 6, 7, 5], area=2.),
+              dict(object="B", nodes=[5, 7, 8, 3], area=4.)]
+    source = panels, coords, {}, [1]
+    fixed, repairs = core._conform_vertical_seams(source)
+
+    assert repairs == dict(source_unmatched_vertical_seam_nodes=1,
+                           added_wall_nodes=1, added_wall_panels=1)
+    new_panels, new_coords, _, fixed_supports = fixed
+    assert [panel["nodes"] for panel in new_panels[:2]] == [[1, 2, 5, 9], [9, 5, 3, 4]]
+    assert [panel["area"] for panel in new_panels[:2]] == [1., 2.]
+    assert new_coords[9] == (0, 0, 1)
+    assert 9 not in coords and panels[0]["nodes"] == [1, 2, 3, 4]
+    assert fixed_supports == [1]
+    assert core._conform_vertical_seams(fixed)[0] == fixed

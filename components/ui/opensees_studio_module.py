@@ -260,6 +260,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
         ("Time step", ("0.01", "0.005", "0.0025")) if full_core else
         ("Duration", ("Full Kobe record", "1 s", "5 s")),
     )
+    if full_core:
+        choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),)
     selections = []
     for row, (name, options) in enumerate(choices):
         ttk.Label(window, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=5)
@@ -270,10 +272,10 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
     detail = ("25 storeys · 100 lintels · first 5 s of Kobe" if full_core else
               "Storey 17 W42 · local cut boundaries · 0.005 s · research diagnostic")
     ttk.Label(window, text=detail).grid(
-        row=3, column=0, columnspan=2, sticky="w", padx=8, pady=6)
+        row=len(choices), column=0, columnspan=2, sticky="w", padx=8, pady=6)
     status = tk.StringVar(window)
     ttk.Label(window, textvariable=status, wraplength=510).grid(
-        row=5, column=0, columnspan=2, sticky="w", padx=8, pady=6)
+        row=len(choices) + 2, column=0, columnspan=2, sticky="w", padx=8, pady=6)
 
     def start():
         target = filedialog.askdirectory(parent=window, initialdir=case.root.parent,
@@ -292,7 +294,9 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
                        selections[2].get() if full_core else "0.005",
                        "--representation", worker.OPTIONS[selections[0].current()],
                        "--orientation", selections[1].get()]
-            if not full_core and selections[2].current():
+            if full_core and selections[3].current():
+                command.append("--source-mesh")
+            elif not full_core and selections[2].current():
                 command += ["--seconds", selections[2].get().split()[0]]
             with log.open("wb") as stream:
                 process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2],
@@ -315,7 +319,7 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
         window.after(350, finished)
 
     button = ttk.Button(window, text="Run wall diagnostic", command=start)
-    button.grid(row=4, column=0, sticky="w", padx=8, pady=6)
+    button.grid(row=len(choices) + 1, column=0, sticky="w", padx=8, pady=6)
     return window
 
 
