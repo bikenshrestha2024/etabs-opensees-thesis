@@ -1,0 +1,20 @@
+{
+  "task": "Run the source-bound Kobe coupling pilot from the converter and both Studio editions",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-16 14:50:35 UTC",
+  "branch": "feat/export5-rc-coupling-runner",
+  "base_sha": "9862c926166b8307ac3f81314b81e382568684c1",
+  "edited_paths": [
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_damped_pilot_recording.py"
+  ],
+  "tests": "71 pytest checks and 5 subtests passed. One native full-domain 0.01 s smoke through the shared driver passed. Its two ticks contain 64 reactions and 80 damper rows with floor, edge drift, Maxwell, connection, and member recorders.",
+  "scope": "Five-second research pilot, registered Kobe XY and YX only. Source case identifiers and nominal dampers are verified. The demand-derived shear hinges and exploratory cards do not qualify reinforcement or constitute full-record nonlinear acceptance."
+}

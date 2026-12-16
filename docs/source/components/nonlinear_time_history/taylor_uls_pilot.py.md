@@ -73,3 +73,9 @@ Choose a new working folder for expanded coverage on a previously completed
 pilot. Historical Results snapshots remain selectable.
 
 See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/README.md) for the full-duration force, travel, energy and building comparisons and the measured solver timing and accuracy.
+
+## Five-second coupling-beam research pilot
+
+`--rc-coupling-demand research.json` runs the registered Kobe XY and YX prefixes on the full-domain research assembly. The input must be a local demand JSON containing the exact model, configuration and EDB hashes, complete native spandrel demand evidence for the registered lintels, and `engineering_acceptance=RESEARCH_ONLY`. Optional `wall_research_overrides` are limited to validated wall parameters. The worker snapshots the checked demand and confirms the resulting shear hinges. Other ordinary frame and brace roles use the existing nonlinear exploratory material cards. The mode retains the physical support audit, nominal 40-FVD mapping, shared recorder outputs, worker locks and live pause/reuse behavior.
+
+This mode stops at 5 s. Its coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.

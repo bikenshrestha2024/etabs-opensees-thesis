@@ -118,3 +118,41 @@ def test_reuse_skips_corrupt_and_missing_attempt_outputs(tmp_path):
     broken.mkdir()
     (broken / PILOT_RESULT).write_text("{", encoding="utf-8")
     assert _completed(tmp_path, identity) == (valid / PILOT_RESULT, result)
+
+
+
+def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_path, monkeypatch):
+    import json
+    from components.model import lintel_beam_hinge
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    case = SimpleNamespace(root=tmp_path / "export", model_sha256="a"*64,
+                           config_sha256="b"*64, source_edb_sha256="c"*64)
+    manifest = dict(model_data_sha256=case.model_sha256,
+                    model_config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
+                    engineering_acceptance="RESEARCH_ONLY", wall_research_overrides={"wall.rho_y": .005})
+    demand = tmp_path / "Demand.json"
+    demand.write_text(json.dumps(manifest), encoding="utf8")
+    monkeypatch.setattr(lintel_beam_hinge, "lintel_objects", lambda: dict.fromkeys(range(100)))
+    monkeypatch.setattr(pilot, "load_case", lambda _: case)
+    monkeypatch.setattr(pilot, "linked_gui_pairs", lambda _: [dict(pair_id="Kobe", x_path="A", y_path="B")])
+    calls = []
+
+    def verify_inputs(source, book, component_a, component_b, duration, orientation):
+        assert source == case.root and (component_a.name, component_b.name) == ("A", "B")
+        assert (duration, orientation) == (5., "YX")
+        return case, dict(workbook_sha256="d"*64, source_sha256={}), {}, [[0.], [0.]], 500
+
+    monkeypatch.setattr(pilot, "_trial_inputs", verify_inputs)
+    monkeypatch.setattr(pilot, "_worker", lambda *args: calls.append(args))
+    args = [str(case.root), str(tmp_path/"sized.xlsx"), str(tmp_path/"run"),
+            "--rc-coupling-demand", str(demand), "--worker", "FVD40_YX"]
+    pilot.main(args)
+    entry = calls[0][-1]
+    assert entry["rc_coupling"]["hinges"] == 100
+    assert entry["rc_coupling"]["material_overrides"] == {"wall.rho_y": .005}
+    assert entry["prescribed_steps"] == 500 and entry["orientation"] == "YX"
+    manifest["source_edb_sha256"] = "e"*64
+    demand.write_text(json.dumps(manifest), encoding="utf8")
+    with pytest.raises(ValueError, match="different source revision"):
+        pilot.main(args)

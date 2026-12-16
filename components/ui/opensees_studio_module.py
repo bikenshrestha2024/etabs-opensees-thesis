@@ -110,6 +110,8 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         scope = "Five-second Kobe solver check"
     elif state in (RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE):
         default = RC_STARTUP_REACTIONS
+        if state == RC_COUPLING_PILOT_STATE and default not in files:
+            default = "Physical_32_Reactions.csv"
         if default not in files:
             raise ValueError("The saved research support reactions could not be verified.")
         scope = ("Preliminary Kobe startup (0.10 s)" if state == RC_STARTUP_STATE

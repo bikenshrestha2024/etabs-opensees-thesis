@@ -13,13 +13,14 @@ import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES
+from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES, RC_COUPLING_CASES
 
 
 PILOT_ACTION = "TAYLOR_ULS_PILOT"
 PILOT_LABEL = "ULS FVD pilot and solver check"
 FULL_LABEL = "Full-record ULS"
 FIVE_LABEL = "Five-second Kobe solver check"
+RC_LABEL = "Five-second coupling-beam research pilot"
 
 
 def _preferences(case):
@@ -115,14 +116,17 @@ def open_pilot_controls(parent, case):
     output = tk.StringVar(value=prefs.get("output", ""))
     info = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
-    mode = tk.StringVar(value=FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
+    rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
+    saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
+    mode = tk.StringVar(value=saved_mode)
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
 
     for i, (label, variable, picker) in enumerate((
             ("Taylor sizing workbook", workbook, filedialog.askopenfilename),
-            ("Pilot working folder", output, filedialog.askdirectory))):
+            ("Pilot working folder", output, filedialog.askdirectory),
+            ("Coupling-beam research demand", rc_demand, filedialog.askopenfilename))):
         def browse(var=variable, choose=picker):
             selected = choose(parent=win)
             if selected:
@@ -137,16 +141,19 @@ def open_pilot_controls(parent, case):
     for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted time (s)", "Est. finish (local)")):
         table.heading(col, text=heading)
         table.column(col, width=145)
-    table.grid(row=2, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
+    table.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
     def folder(*, base=False):
         root = _selected_path(output.get().strip())
         if root == case.root or case.root in root.parents:
             raise ValueError("Choose a working folder outside the converted export.")
-        return require_unlinked_export_path(root / "Five_Second") if mode.get() == FIVE_LABEL and not base else root
+        if base:
+            return root
+        child = {FIVE_LABEL: "Five_Second", RC_LABEL: "RC_Coupling_5s"}.get(mode.get())
+        return require_unlinked_export_path(root / child) if child else root
 
     def displayed_cases():
-        return FIVE_SECOND_CASES if mode.get() == FIVE_LABEL else CASES
+        return {FIVE_LABEL: FIVE_SECOND_CASES, RC_LABEL: RC_COUPLING_CASES}.get(mode.get(), CASES)
 
     def refresh():
         nonlocal token
@@ -177,13 +184,16 @@ def open_pilot_controls(parent, case):
         book = _selected_path(workbook.get().strip())
         if not book.is_file():
             raise ValueError("Select a completed Taylor sizing workbook.")
+        demand = _selected_path(rc_demand.get().strip()) if mode.get() == RC_LABEL else None
+        if demand is not None and not demand.is_file():
+            raise ValueError("Select the source-bound coupling-beam research demand JSON.")
         root.mkdir(parents=True, exist_ok=True)
         count = int(workers.get())
         if count not in (1, 2, 3, 4):
             raise ValueError("Select between one and four independent workers.")
         atomic_json(_preferences(current), dict(workbook=str(book), output=str(folder(base=True)),
                                                 energy_balance=energy_balance.get(),
-                                                five_second=mode.get() == FIVE_LABEL, workers=count,
+                                                mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
@@ -193,6 +203,8 @@ def open_pilot_controls(parent, case):
                        str(current.root), str(book), str(root), "--publish", "--workers", str(count)]
             if mode.get() == FIVE_LABEL:
                 command.append("--five-second")
+            if demand is not None:
+                command.extend(("--rc-coupling-demand", str(demand)))
             if energy_balance.get():
                 command.append("--energy-balance")
             process = subprocess.Popen(
@@ -220,23 +232,23 @@ def open_pilot_controls(parent, case):
             messagebox.showerror(PILOT_LABEL, str(error), parent=win)
 
     controls = ttk.Frame(win)
-    controls.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8)
+    controls.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8)
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
             ("Resume live", lambda: toggle_pause(False)),
             ("Open pilot folder", lambda: open_folder(folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
     ttk.Checkbutton(win, text="Record full-domain energy balance",
-                    variable=energy_balance).grid(row=4, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+                    variable=energy_balance).grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     settings = ttk.Frame(win)
-    settings.grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    settings.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))
-    ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL), state="readonly",
+    ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL, RC_LABEL), state="readonly",
                  width=32).pack(side="left", padx=(0, 16))
     ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
                  width=5).pack(side="left")
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=6, column=0, columnspan=3,
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=7, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     win.columnconfigure(1, weight=1)
     refresh()
