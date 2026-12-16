@@ -31,12 +31,14 @@ ACTION = "EXPORT5_CORE_KOBE"
 LABEL = "Full core Kobe NLTHA"
 STATE = "EXPORT5_FULL_CORE_KOBE_5S"
 STATES_BY_DURATION = {3.5: "EXPORT5_FULL_CORE_KOBE_3P5S", 5.: STATE}
-STATES = tuple(STATES_BY_DURATION.values())
+FULL_RECORD_STATE = "EXPORT5_FULL_CORE_KOBE_FULL"
+STATES = (*STATES_BY_DURATION.values(), FULL_RECORD_STATE)
 RECEIPT = "Core_Diagnostic.json"
 METRICS = "Core_Metrics.csv"
 HISTORY = "Core_History.csv"
 OPTIONS = ("BEAM", "PANEL")
 DURATION_S = 5.
+PROGRESS = "Core_Progress.json"
 
 
 def _core_geometry(payload):
@@ -225,6 +227,24 @@ def _native_solver_identity(ops):
     return identity
 
 
+def _intervals(duration, dt):
+    # Include the final short interval when the chosen analysis grid does not
+    # divide the registered record length. Keep the original nominal step.
+    count = math.ceil(round(duration / dt, 10))
+    rest = duration - (count - 1) * dt
+    return (dt if i < count or math.isclose(rest, dt, abs_tol=1.e-12) else rest
+            for i in range(1, count + 1))
+
+
+def _committed_equilibrium_norm(ops):
+    # printB recomputes the equation residual after material commit. The raw
+    # equation vector mixes force and moment coordinates, as in NormUnbalance.
+    residual = ops.printB("-ret")
+    if len(residual) != ops.systemSize() or not all(map(math.isfinite, residual)):
+        raise ValueError("OpenSees returned an invalid committed equation residual.")
+    return math.hypot(*residual)
+
+
 def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True, duration_s=DURATION_S):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
@@ -234,8 +254,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
 
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
         raise ValueError("Select a supported lintel case, Kobe orientation and analysis step.")
-    if duration_s not in STATES_BY_DURATION:
-        raise ValueError("Select a 3.5 or 5.0 second Kobe diagnostic.")
+    full_record = duration_s is None
+    if not full_record and duration_s not in STATES_BY_DURATION:
+        raise ValueError("Select a 3.5 or 5.0 second Kobe diagnostic or the full matched record.")
     case = load_case(export)
     out = require_unlinked_export_path(Path(output).absolute()).resolve()
     if out == case.root or case.root in out.parents:
@@ -248,6 +269,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     panels, coords, plan, supports = geometry
     weights = _nodal_weights(panels)
     pair, records = _motion(case, orientation)
+    if full_record:
+        duration_s = pair["runtime_duration_s"]
     if dt > pair["runtime_dt_s"] or duration_s > pair["runtime_duration_s"]:
         raise ValueError("The registered input does not cover the chosen diagnostic grid.")
     peer = peer_single_source()
@@ -255,7 +278,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     roof = sorted(tag for tag, xyz in coords.items() if math.isclose(xyz[2], top))
     report = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                   source_edb_sha256=case.source_edb_sha256, motion=pair, orientation=orientation,
-                  representation=representation, dt_s=dt, requested_duration_s=duration_s,
+                  representation=representation, dt_s=dt, requested_duration_s=duration_s, full_record=full_record,
                   source_wall_panels=source_wall_panels, source_wall_nodes=source_wall_nodes, story_count=25,
                   wall_panels=len(panels), wall_nodes=len(coords), wall_mesh_repairs=mesh_repairs,
                   wall_mesh="CONFORMING" if conforming else "SOURCE",
@@ -289,6 +312,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         def record():
             nonlocal max_newmark_error
             row = _sample(ops, supports, roof, springs)
+            row["committed_equation_residual_norm"] = _committed_equilibrium_norm(ops) if rows else None
             if rows:
                 # A restored clock and rc=0 cannot certify a recovered state.
                 # [REF OpenSees Newmark, average acceleration kinematic equations]
@@ -313,9 +337,13 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
 
         record()
         rebuild = rebuild_transient if representation == "BEAM" else None
-        for index in range(round(duration_s / dt)):
-            _advance_nonlinear_interval(ops, dt, on_accept=record, diagnostics=diagnostics, on_reject=rebuild)
-            if (index + 1) % 25 == 0:
+        for index, interval in enumerate(_intervals(duration_s, dt), 1):
+            _advance_nonlinear_interval(ops, interval, on_accept=record, diagnostics=diagnostics, on_reject=rebuild)
+            if index % 25 == 0:
+                atomic_json(out / PROGRESS, dict(status="RUNNING", requested_duration_s=duration_s,
+                                                 reached_time_s=rows[-1]["time_s"], accepted_steps=len(rows)-1,
+                                                 wall_time_s=monotonic()-started,
+                                                 failed_attempts=diagnostics.get("failed_attempts", 0)))
                 print(f"{representation} {orientation}  t={rows[-1]['time_s']:.3f} s  wall={monotonic()-started:.1f} s",
                       flush=True)
         if not math.isclose(rows[-1]["time_s"], duration_s, rel_tol=0., abs_tol=1.e-8):
@@ -329,12 +357,21 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                       reached_time_s=rows[-1]["time_s"] if rows else 0.,
                       wall_time_s=monotonic() - started, solver_diagnostics=diagnostics,
                       max_checked_newmark_roof_displacement_mismatch_m=max_newmark_error)
+        measured = [row for row in rows if row["committed_equation_residual_norm"] is not None]
+        peak = max(measured, key=lambda row: row["committed_equation_residual_norm"], default=None)
+        if peak is not None:
+            report["maximum_committed_equation_residual_norm"] = peak["committed_equation_residual_norm"]
+            report["maximum_committed_residual_time_s"] = peak["time_s"]
         atomic_json(out / RECEIPT, report)
+        atomic_json(out / PROGRESS, {key: report[key] for key in (
+            "status", "requested_duration_s", "reached_time_s", "accepted_steps", "wall_time_s")})
         if rows:
             write_table(out / HISTORY, rows, columns=tuple(rows[0]))
     metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "requested_duration_s", "wall_mesh", "status", "phase",
                                             "reached_time_s", "accepted_steps", "wall_time_s")}
     metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
+    metrics["maximum_committed_equation_residual_norm"] = report.get("maximum_committed_equation_residual_norm")
+    metrics["maximum_committed_residual_time_s"] = report.get("maximum_committed_residual_time_s")
     for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "max_hinge_force_kN"):
         metrics[f"peak_abs_{key}"] = max((abs(row[key]) for row in rows if key in row), default=None)
     write_table(out / METRICS, [metrics], columns=tuple(metrics))
@@ -352,7 +389,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
             case_id = f"KOBE_BEAM_{orientation}_{duration_s:g}S_{dt:g}_{mesh_label}_RETRY"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
-            STATES_BY_DURATION[duration_s], model_sha256=case.model_sha256, files=paths, snapshot=True,
+            FULL_RECORD_STATE if full_record else STATES_BY_DURATION[duration_s],
+            model_sha256=case.model_sha256, files=paths, snapshot=True,
             status="COMPLETED_SOLVER_ONLY" if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else "INCOMPLETE")
         print(f"Saved {saved}", flush=True)
     return report
@@ -366,12 +404,15 @@ def main():
     parser.add_argument("--representation", choices=OPTIONS, default="BEAM")
     parser.add_argument("--orientation", choices=("XY", "YX"), default="XY")
     parser.add_argument("--dt", type=float, default=.01)
-    parser.add_argument("--seconds", type=float, choices=tuple(STATES_BY_DURATION), default=DURATION_S)
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument("--seconds", type=float, choices=tuple(STATES_BY_DURATION), default=DURATION_S)
+    duration.add_argument("--full-record", action="store_true", help="Use the duration of the registered Kobe pair.")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
-                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh, duration_s=args.seconds)
+                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh,
+                 duration_s=None if args.full_record else args.seconds)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 

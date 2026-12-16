@@ -262,7 +262,7 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
     )
     if full_core:
         choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),
-                    ("Kobe duration", ("5.0 s", "3.5 s")))
+                    ("Kobe duration", ("5.0 s", "3.5 s", "Full matched Kobe record")))
     selections = []
     for row, (name, options) in enumerate(choices):
         ttk.Label(window, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=5)
@@ -270,7 +270,7 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
         field.current(0)
         field.grid(row=row, column=1, sticky="ew", padx=8, pady=5)
         selections.append(field)
-    detail = ("25 storeys · 100 lintels · first segment of Kobe" if full_core else
+    detail = ("25 storeys · 100 lintels · matched Kobe pair" if full_core else
               "Storey 17 W42 · local cut boundaries · 0.005 s · research diagnostic")
     ttk.Label(window, text=detail).grid(
         row=len(choices), column=0, columnspan=2, sticky="w", padx=8, pady=6)
@@ -296,7 +296,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
                        "--representation", worker.OPTIONS[selections[0].current()],
                        "--orientation", selections[1].get()]
             if full_core:
-                command += ["--seconds", selections[4].get().split()[0]]
+                duration = selections[4].get()
+                command += ["--full-record"] if duration == "Full matched Kobe record" else ["--seconds", duration.split()[0]]
                 if selections[3].current():
                     command.append("--source-mesh")
             elif selections[2].current():
