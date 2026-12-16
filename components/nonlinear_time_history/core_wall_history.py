@@ -18,7 +18,7 @@ from components.model.lintel_beam_hinge import lintel_beam_hinge_plan
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.coupled_wall_history import _gravity, _material, _motion, _nodal_weights
-from components.nonlinear_time_history.coupling_beam_probe import _case3_beam, _trial_wall_material
+from components.nonlinear_time_history.coupling_beam_probe import _case3_beam, _check_newmark, _trial_wall_material
 from components.nonlinear_time_history.material_source_sets import peer_single_source
 from components.sections.verified_source_values import value
 from components.shared.runtime_utilities import uniform_acceleration
@@ -172,7 +172,9 @@ def _sample(ops, supports, roof, springs):
                    totals, strict=True))
     for direction, i, inform in ((1, "X", gx), (2, "Y", gy)):
         row[f"roof_U{i}_m"] = sum(ops.nodeDisp(tag, direction) for tag in roof) / len(roof)
-        row[f"roof_A{i}_m_s2"] = sum(ops.nodeAccel(tag, direction) for tag in roof) / len(roof) + inform
+        row[f"roof_V{i}_m_s"] = sum(ops.nodeVel(tag, direction) for tag in roof) / len(roof)
+        row[f"roof_relative_A{i}_m_s2"] = sum(ops.nodeAccel(tag, direction) for tag in roof) / len(roof)
+        row[f"roof_A{i}_m_s2"] = row[f"roof_relative_A{i}_m_s2"] + inform
     if springs:
         force = [(abs(ops.eleForce(tag, 9)), obj, tag) for obj, tags in springs.items() for tag in tags]
         peak, obj, tag = max(force)
@@ -180,6 +182,21 @@ def _sample(ops, supports, roof, springs):
     if not all(math.isfinite(x) for x in row.values()):
         raise FloatingPointError("The committed wall-core state contains a nonfinite recorded response.")
     return row
+
+
+
+def _newmark_roof_row(row):
+    # Adapt the core CSV's existing headings to the shared Newmark check.
+    result = {"time_s": row["time_s"]}
+    for axis in ("X", "Y"):
+        result.update({
+            f"ground_Accel{axis}_m_s2": row[f"ground_{axis}_m_s2"],
+            f"roof_{axis}_m": row[f"roof_U{axis}_m"],
+            f"roof_{axis}_velocity_m_s": row[f"roof_V{axis}_m_s"],
+            f"roof_{axis}_relative_accel_m_s2": row[f"roof_relative_A{axis}_m_s2"],
+            f"roof_{axis}_absolute_accel_m_s2": row[f"roof_A{axis}_m_s2"],
+        })
+    return result
 
 
 def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True):
@@ -223,7 +240,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     started = monotonic()
     rows = []
     tolerance = STRICT_CONVERGENCE_TOLERANCE
-    diagnostics = dict(convergence_tolerance=tolerance, newmark_reference_dt_s=dt)
+    diagnostics = dict(convergence_tolerance=tolerance, newmark_reference_dt_s=dt,
+                       report_recovery=True)
+    max_newmark_error = None
     phase = "ASSEMBLY"
     ops.wipe()
     try:
@@ -240,7 +259,20 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         phase = "TRANSIENT"
 
         def record():
-            rows.append(_sample(ops, supports, roof, springs))
+            nonlocal max_newmark_error
+            row = _sample(ops, supports, roof, springs)
+            if rows:
+                # A restored clock and rc=0 cannot certify a recovered state.
+                # [REF OpenSees Newmark, average acceleration kinematic equations]
+                try:
+                    check = _check_newmark(
+                        [_newmark_roof_row(rows[-1]), _newmark_roof_row(row)], ("roof_X", "roof_Y"))
+                except ValueError:
+                    report["kinematically_rejected_sample"] = row
+                    raise
+                error = check["max_displacement_mismatch_m"]
+                max_newmark_error = max(max_newmark_error or 0., error)
+            rows.append(row)
 
         record()
         for index in range(round(DURATION_S / dt)):
@@ -257,7 +289,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         ops.wipe()
         report.update(phase=phase, accepted_steps=max(len(rows) - 1, 0),
                       reached_time_s=rows[-1]["time_s"] if rows else 0.,
-                      wall_time_s=monotonic() - started, solver_diagnostics=diagnostics)
+                      wall_time_s=monotonic() - started, solver_diagnostics=diagnostics,
+                      max_checked_newmark_roof_displacement_mismatch_m=max_newmark_error)
         atomic_json(out / RECEIPT, report)
         if rows:
             write_table(out / HISTORY, rows, columns=tuple(rows[0]))
