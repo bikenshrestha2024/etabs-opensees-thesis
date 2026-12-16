@@ -36,3 +36,6 @@ References: [OpenSees UniformExcitation command](https://openseespydoc.readthedo
 at the current native time from UniformExcitation pattern tags. An unexcited
 axis has a null tag. The model length conversion puts the values into m/s².
 The helper does not interpret other OpenSees load-pattern types.
+## Native solver identity
+
+`native_solver_identity` records `ops.version()`, the imported platform backend, its package version and the checksum of the loaded extension file when available. Patched builds can preserve the release banner. The checksum distinguishes those builds without relying on the installed Conda package record. The coupling runner uses the same identity for both directions and checks it before reusing an archived attempt.

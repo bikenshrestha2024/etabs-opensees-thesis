@@ -70,7 +70,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1682 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
-| `core_wall_history` | 495 | 9 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
+| `core_wall_history` | 472 | 9 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
@@ -106,7 +106,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `taylor_case` | 419 | 6 | yes | Taylor manual | 5 |
 | `taylor_native_research` | 235 | 2 | yes | - | 2 |
-| `taylor_uls_pilot` | 658 | 2 | yes | - | 2 |
+| `taylor_uls_pilot` | 661 | 2 | yes | - | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 951 | 17 | yes | NBC105-2025, PEER 2015/12, R01 | 13 |

@@ -8,10 +8,8 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from importlib import metadata
 import math
 from pathlib import Path
-import sys
 from time import monotonic
 
 from components.inputs.export_mirror import require_unlinked_export_path
@@ -26,8 +24,7 @@ from components.nonlinear_time_history.coupling_beam_probe import (
 from components.nonlinear_time_history.material_source_sets import peer_single_source
 from components.sections.modelling_validation_literature import rayleigh_coefficients
 from components.sections.verified_source_values import value
-from components.shared.file_hashing import sha256_file
-from components.shared.runtime_utilities import uniform_acceleration
+from components.shared.runtime_utilities import native_solver_identity, uniform_acceleration
 from components.ui.opensees_studio_case import load_case
 
 ACTION = "EXPORT5_CORE_KOBE"
@@ -242,26 +239,6 @@ def _newmark_roof_row(row):
 
 
 
-def _native_solver_identity(ops):
-    identity = {"native_solver": ops.version()}
-    # OpenSeesPy is a wrapper. Its version and the solver banner can stay
-    # unchanged when the loaded Windows backend is rebuilt from newer source.
-    for package in ("openseespywin", "openseespylinux", "openseespymac"):
-        backend = sys.modules.get(f"{package}.opensees")
-        if backend is None:
-            continue
-        identity["native_backend"] = package
-        try:
-            identity["native_backend_version"] = metadata.version(package)
-        except metadata.PackageNotFoundError:
-            pass
-        path = getattr(backend, "__file__", None)
-        if path:
-            identity["native_backend_sha256"] = sha256_file(Path(path))
-        break
-    return identity
-
-
 def _intervals(duration, dt):
     # Include the final short interval when the chosen analysis grid does not
     # divide the registered record length. Keep the original nominal step.
@@ -359,7 +336,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     try:
         springs = _assemble(ops, geometry, weights, representation, peer, formulation=formulation)
         phase = "GRAVITY"
-        report.update(_native_solver_identity(ops))
+        report.update(native_solver_identity(ops))
         report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []},
                                      min(tolerance, 1.e-9) if layered else tolerance,
                                      reequilibrate=layered)

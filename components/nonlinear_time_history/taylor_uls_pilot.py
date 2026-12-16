@@ -29,7 +29,7 @@ from components.nonlinear_time_history.runner_and_gui import (
 from components.nonlinear_time_history.taylor_case import demand_rows
 from components.nonlinear_time_history.taylor_native_research import _attach_devices, _build_trial_domain, _trial_inputs
 from components.shared.file_hashing import sha256_file
-from components.shared.runtime_utilities import uniform_acceleration
+from components.shared.runtime_utilities import native_solver_identity, uniform_acceleration
 from components.validation.reaction_common_cut import _resultant, _sum
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_inputs import linked_gui_pairs
@@ -580,7 +580,10 @@ def main(argv=None):
                         for module in (pilot_recording, component_response)
                     })
     if rc_coupling:
+        import openseespy.opensees as ops
+
         identity.update(rc_coupling=rc_coupling,
+                        solver_backend=native_solver_identity(ops),
                         stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
         if opts.rc_full_record:
             identity["rc_full_record"] = True

@@ -10,8 +10,10 @@
     "components/nonlinear_time_history/core_wall_history.py",
     "components/nonlinear_time_history/runner_and_gui.py",
     "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/shared/runtime_utilities.py",
     "docs/source/components/model/lintel_beam_hinge.py.md",
     "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/shared/runtime_utilities.py.md",
     "tests/test_damped_pilot_recording.py",
     "LITERATURE/NLTHA_LITERATURE_USE_MAP.csv",
     "LITERATURE/NLTHA_LITERATURE_USE_MAP.md"
@@ -21,12 +23,12 @@
   "engineering_status": {
     "physical_supports": "Preserves 32 physical supports and tracks the 44 wall mesh points.",
     "gravity_and_mass": "Preserves the project's 1D+1L reference, configured ULS preload and NBC Table 5-1 seismic mass.",
-    "source_checked": "Upstream OpenSees fix #1740 merged in April 2026 after the installed March 2026 OpenSees 3.8.0 build. The same analysis-only rebuild is used in both research workers.",
+    "source_checked": "The March 2026 OpenSees 3.8.0 release predates #1740. The actual installed Python overlay uses patched upstream 04ed155c and its binary SHA-256 matches the verified archive. Python and Tcl rollback coupons match the clean trajectory. The same analysis-only recovery is available in both research workers for compatibility.",
     "numerically_converged": "Previous distributed-edge XY remained incomplete at 2.35125 s. Its recorded translations satisfied the accepted-state Newmark arithmetic check. The fresh retry is in progress.",
     "code_accepted": "NOT_VERIFIED"
   },
   "checks": [
     "69 focused tests passed locally, including a rejected increment rebuilt with unchanged clock, Newmark settings and convergence tolerance before a successful retry.",
-    "The installed converter and both Studio editions opened both prior Export 5 archived native result cases. New terminal runs are verified independently."
+    "The converter and both Studio editions opened both distributed-edge incomplete result cases and matched the archived 32-support reaction, base resultant, 40-device force and Maxwell CSV files."
   ]
 }

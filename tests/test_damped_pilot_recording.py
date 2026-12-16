@@ -144,6 +144,7 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
         return case, dict(workbook_sha256="d"*64, source_sha256={}), {}, [[0.], [0.]], 500
 
     monkeypatch.setattr(pilot, "_trial_inputs", verify_inputs)
+    monkeypatch.setattr(pilot, "native_solver_identity", lambda _: {"native_backend_sha256": "1"*64})
     monkeypatch.setattr(pilot, "_worker", lambda *args: calls.append(args))
     args = [str(case.root), str(tmp_path/"sized.xlsx"), str(tmp_path/"run"),
             "--rc-coupling-demand", str(demand), "--worker", "FVD40_YX"]
@@ -152,6 +153,7 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
     assert entry["rc_coupling"]["hinges"] == 100
     assert entry["rc_coupling"]["material_overrides"] == {"wall.rho_y": .005}
     assert entry["prescribed_steps"] == 500 and entry["orientation"] == "YX"
+    assert entry["solver_backend"] == {"native_backend_sha256": "1"*64}
     manifest["source_edb_sha256"] = "e"*64
     demand.write_text(json.dumps(manifest), encoding="utf8")
     with pytest.raises(ValueError, match="different source revision"):
