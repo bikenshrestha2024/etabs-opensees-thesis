@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Open the registered full-domain Kobe startup diagnostics in the converter Results table",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "c9fd1fc1e33af5268e8316eb73021e25c765f90c",
+  "branch": "feat/etabs-rc-startup-results",
+  "edited_paths": [
+    "components/ui/opensees_studio_runs.py",
+    "components/ui/opensees_studio_module.py",
+    "tests/test_opensees_studio_module.py",
+    "docs/source/components/ui/opensees_studio_runs.py.md"
+  ],
+  "existing_code": "Reuses the canonical NLTHA saved-case registration, receipt fingerprint and bounded Tk CSV viewer.",
+  "checks": [
+    "43 focused Studio and wall-history tests passed.",
+    "Two independently inspected 0.10-second source-matched research attempts recorded 32 physical support reactions and 40 FVDs at every time point."
+  ],
+  "engineering_status": {
+    "source_checked": "Matching source assembly, configuration, EDB, workbook and registered Kobe input.",
+    "numerically_converged": "0.10-second diagnostic only",
+    "calibration": "PENDING"
+  },
+  "read_first_contract": "CHECKED"
+}

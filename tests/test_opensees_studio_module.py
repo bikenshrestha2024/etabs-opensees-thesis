@@ -575,3 +575,31 @@ def test_five_second_results_publish_through_shared_model_bound_contract(tmp_pat
     assert _saved_result_rows(rows[FIVE_SECOND_METRICS], FIVE_SECOND_STATE)[1] == [["5.0", "20"]]
     case.config_sha256 = "d"*64
     assert matching_saved_runs(case) == []
+
+
+def test_rc_startup_receipt_keeps_research_history_bound_to_its_source(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from components.inputs.output_contract import record_gui_analysis_outputs
+    from components.ui.opensees_studio_module import _saved_result_rows
+    from components.ui.opensees_studio_runs import (
+        RC_STARTUP_RECEIPT, RC_STARTUP_STATE, RC_STARTUP_REACTIONS,
+        matching_saved_runs, native_run_artifacts,
+    )
+
+    export = tmp_path / "export"
+    export.mkdir()
+    identity = dict(model_sha256="a"*64, config_sha256="b"*64, source_edb_sha256="c"*64)
+    case = SimpleNamespace(root=export, **identity)
+    receipt = tmp_path / RC_STARTUP_RECEIPT
+    receipt.write_text(json.dumps(identity), encoding="utf-8")
+    csv_path = tmp_path / RC_STARTUP_REACTIONS
+    csv_path.write_text("time_s,support_tag,Fx_kN\n0.10,32,0.25\n", encoding="utf-8")
+    record_gui_analysis_outputs(export, "NLTHA", "RESEARCH_STARTUP_XY", RC_STARTUP_STATE,
+                                model_sha256=case.model_sha256, files=[receipt, csv_path],
+                                snapshot=True, status="COMPLETED_SOLVER_ONLY")
+    entry, = matching_saved_runs(case)
+    files = {artifact.name: artifact for artifact in native_run_artifacts(case, entry)}
+    assert _saved_result_rows(files[RC_STARTUP_REACTIONS], RC_STARTUP_STATE)[1] == [["0.10", "32", "0.25"]]
+    case.config_sha256 = "d"*64
+    assert matching_saved_runs(case) == []
