@@ -301,6 +301,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
         STRICT_CONVERGENCE_TOLERANCE, _advance_nonlinear_interval, _configure_nonlinear_transient,
+        _rebuild_transient_after_rejection,
     )
 
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
@@ -391,13 +392,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
             rows.append(row)
 
         def rebuild_transient():
-            # [REF OpenSees issue #1723 and fix PR #1740, April 2026]
-            # OpenSees 3.8.0 can retain transformed trial displacement in the
-            # DOF group after the domain clock and nodes have reverted.
-            # Rebuild analysis objects from committed nodes after rejection.
-            # wipeAnalysis leaves the structural domain and material history in place.
-            _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
-            diagnostics["retry_analysis_rebuilds"] = diagnostics.get("retry_analysis_rebuilds", 0) + 1
+            _rebuild_transient_after_rejection(ops, diagnostics, tolerance=tolerance, linear_solver="UmfPack")
 
         record()
         rebuild = rebuild_transient if representation == "BEAM" else None
