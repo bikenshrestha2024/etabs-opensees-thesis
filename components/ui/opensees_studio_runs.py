@@ -39,7 +39,7 @@ PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT, FIVE_SECOND_STATE: PILOT_RESULT,
                    coupled_wall_history.STATE: coupled_wall_history.RECEIPT,
-                   core_wall_history.STATE: core_wall_history.RECEIPT}
+                   **dict.fromkeys(core_wall_history.STATES, core_wall_history.RECEIPT)}
 
 
 def matching_saved_runs(case):

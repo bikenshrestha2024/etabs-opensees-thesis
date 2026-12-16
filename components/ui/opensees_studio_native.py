@@ -359,7 +359,7 @@ def _linked_runs(window, case, current_model):
                       PILOT_STATE: "Full-domain ULS pilot", PILOT_MODAL_STATE: "48-mode ULS screening",
                       FIVE_SECOND_STATE: "Five-second Kobe solver check",
                       coupled_wall_history.STATE: coupled_wall_history.LABEL,
-                      core_wall_history.STATE: core_wall_history.LABEL,
+                      **dict.fromkeys(core_wall_history.STATES, core_wall_history.LABEL),
                       FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
             return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
 
@@ -557,8 +557,8 @@ def _result_controls(tabs, case, runs):
                         index = next((i for i, path in enumerate(paths) if path.name.endswith("_Comparison.csv")), 0)
                     elif row["state"] == FIVE_SECOND_STATE:
                         index = next((i for i, path in enumerate(paths) if path.name == FIVE_SECOND_METRICS), 0)
-                    elif row["state"] in (coupled_wall_history.STATE, core_wall_history.STATE):
-                        wall = core_wall_history if row["state"] == core_wall_history.STATE else coupled_wall_history
+                    elif row["state"] in (coupled_wall_history.STATE, *core_wall_history.STATES):
+                        wall = core_wall_history if row["state"] in core_wall_history.STATES else coupled_wall_history
                         index = next((i for i, path in enumerate(paths)
                                       if path.name == wall.METRICS), 0)
                     else:
