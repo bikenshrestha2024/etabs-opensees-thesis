@@ -1,6 +1,7 @@
 """Check source story coverage and full-core desktop routing."""
 from types import SimpleNamespace
 from unittest.mock import Mock
+import math
 
 import pytest
 
@@ -21,6 +22,22 @@ def test_core_reads_post_commit_balance_from_native_equations():
     ops.printB = lambda flag: [3., float("nan")]
     with pytest.raises(ValueError, match="residual"):
         core._committed_equilibrium_norm(ops)
+
+
+def test_core_inherent_damping_matches_both_native_period_anchors():
+    ops = SimpleNamespace(eigen=Mock(return_value=[math.pi**2, 70., 130.]), rayleigh=Mock())
+    result = core._apply_inherent_damping(ops)
+    assert result["fundamental_period_s"] == pytest.approx(2.)
+    assert result["anchor_periods_s"] == pytest.approx([3., .5])
+    alpha, current, beta, committed = ops.rayleigh.call_args.args
+    assert current == committed == 0.
+    for period in result["anchor_periods_s"]:
+        omega = 2. * math.pi / period
+        assert alpha / (2. * omega) + beta * omega / 2. == pytest.approx(.025)
+    ops.eigen.return_value = [math.pi**2, 70., float("nan")]
+    with pytest.raises(ValueError, match="positive native eigenvalues"):
+        core._apply_inherent_damping(ops)
+    ops.rayleigh.assert_called_once()
 
 
 def test_full_core_keeps_source_supports_and_all_lintel_storeys(monkeypatch):

@@ -24,6 +24,7 @@ from components.nonlinear_time_history.coupling_beam_probe import (
     _case3_beam, _check_newmark, _trial_wall_material, _trial_wall_steel,
 )
 from components.nonlinear_time_history.material_source_sets import peer_single_source
+from components.sections.modelling_validation_literature import rayleigh_coefficients
 from components.sections.verified_source_values import value
 from components.shared.file_hashing import sha256_file
 from components.shared.runtime_utilities import uniform_acceleration
@@ -42,6 +43,7 @@ OPTIONS = ("BEAM", "PANEL")
 FORMULATIONS = {"ESFI": "E-SFI-MVLEM-3D", "LAYERED_DAMAGE": "ShellMITC4 layered damage (research)"}
 DURATION_S = 5.
 PROGRESS = "Core_Progress.json"
+DAMPING_SENSITIVITY = "NIST example Rayleigh sensitivity"
 
 
 def _core_geometry(payload):
@@ -278,8 +280,23 @@ def _committed_equilibrium_norm(ops):
     return math.hypot(*residual)
 
 
+def _apply_inherent_damping(ops):
+    """[REF L204 NIST GCR 17-917-46v3 §B.4.7] Optional sensitivity from the native gravity state."""
+    eigenvalues = ops.eigen("-genBandArpack", 3)
+    if len(eigenvalues) != 3 or not all(math.isfinite(x) and x > 0. for x in eigenvalues):
+        raise ValueError("The core damping sensitivity requires three positive native eigenvalues after gravity.")
+    period = 2. * math.pi / math.sqrt(min(eigenvalues))
+    periods = [period * value(f"nist_rc_frame_example.rayleigh_period_{name}") for name in ("long", "short")]
+    ratio = value("nist_rc_frame_example.rayleigh_ratio")
+    alpha, beta = rayleigh_coefficients(ratio, *(2. * math.pi / t for t in periods))
+    ops.rayleigh(alpha, 0., beta, 0.)
+    return dict(method=DAMPING_SENSITIVITY, fundamental_period_s=period, target_damping_ratio=ratio,
+                anchor_periods_s=periods, alpha_mass_per_s=alpha, beta_initial_stiffness_s=beta,
+                source_doi="10.6028/NIST.GCR.17-917-46v3", source_locator="§B.4.7, printed p. B-18")
+
+
 def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True,
-        duration_s=DURATION_S, formulation="ESFI"):
+        duration_s=DURATION_S, formulation="ESFI", damping_sensitivity=False):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
@@ -323,6 +340,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                   lintel_openings=len(plan), beam_count=len(plan) if representation == "BEAM" else 0,
                   wall_formulation=FORMULATIONS[formulation], material_basis=peer["fsam_panels"]["citation"],
                   engineering_acceptance="NOT_VERIFIED",
+                  damping_model=DAMPING_SENSITIVITY if damping_sensitivity else "No added viscous damping",
                   gravity_and_mass="wall self-weight with nodal mass W/g", status="RUNNING")
     if layered:
         report["layered_shell_basis"] = ("ShellMITC4, seven symmetric layers, PEER web concrete and steel, "
@@ -344,6 +362,9 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []},
                                      min(tolerance, 1.e-9) if layered else tolerance,
                                      reequilibrate=layered)
+        if damping_sensitivity:
+            phase = "DAMPING"
+            report["inherent_damping_sensitivity"] = _apply_inherent_damping(ops)
         for dof, samples in enumerate(records, 1):
             tag = dof + 1
             ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
@@ -413,6 +434,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "requested_duration_s", "wall_mesh", "status", "phase",
                                             "reached_time_s", "accepted_steps", "wall_time_s")}
     metrics["wall_formulation"] = report["wall_formulation"]
+    metrics["damping_model"] = report["damping_model"]
     metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
     metrics["maximum_committed_equation_residual_norm"] = report.get("maximum_committed_equation_residual_norm")
     metrics["maximum_committed_residual_time_s"] = report.get("maximum_committed_residual_time_s")
@@ -438,6 +460,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         if layered:
             mesh_label = "CONFORMING" if conforming else "SOURCE"
             case_id = f"KOBE_LAYERED_{representation}_{orientation}_{duration_s:g}S_{dt:g}_{mesh_label}"
+        if damping_sensitivity:
+            case_id += "_RAYLEIGH_SENSITIVITY"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
             FULL_RECORD_STATE if full_record else STATES_BY_DURATION[duration_s],
@@ -459,12 +483,14 @@ def main():
     duration.add_argument("--seconds", type=float, choices=tuple(STATES_BY_DURATION), default=DURATION_S)
     duration.add_argument("--full-record", action="store_true", help="Use the duration of the registered Kobe pair.")
     parser.add_argument("--wall-formulation", choices=tuple(FORMULATIONS), default="ESFI")
+    parser.add_argument("--damping-sensitivity", action="store_true", help=DAMPING_SENSITIVITY)
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
                  orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh,
-                 duration_s=None if args.full_record else args.seconds, formulation=args.wall_formulation)
+                 duration_s=None if args.full_record else args.seconds, formulation=args.wall_formulation,
+                 damping_sensitivity=args.damping_sensitivity)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 

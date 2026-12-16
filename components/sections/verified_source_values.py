@@ -104,6 +104,15 @@ def _add(key, printed, unit, source, locator, meaning, rows=""):
     _SORTED_KEYS = ()  # invalidate only on successful registration
 
 
+# NIST GCR 17-917-46v3 Appendix B example, available via DOI 10.6028/NIST.GCR.17-917-46v3.
+_add("nist_rc_frame_example.rayleigh_ratio", 2.5, "%", "L204", "§B.4.7, p. B-18",
+     "Example building Rayleigh damping ratio at both anchors")
+_add("nist_rc_frame_example.rayleigh_period_long", 1.5, "1", "L204", "§B.4.7, p. B-18",
+     "Long Rayleigh anchor period divided by first modal period")
+_add("nist_rc_frame_example.rayleigh_period_short", 0.25, "1", "L204", "§B.4.7, p. B-18",
+     "Short Rayleigh anchor period divided by first modal period")
+
+
 # ------------------------------------------------------------------ EN 1992-1-1:2023 (L068)
 _EN = "L068"
 _add("en2023.fcm_offset", 8.0, "MPa", _EN, "Table 5.1: fcm = fck + 8", "mean minus characteristic cylinder strength", "C01 C09 C16")
