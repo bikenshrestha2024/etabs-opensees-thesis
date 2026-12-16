@@ -469,7 +469,7 @@ def _building_w42(ops, data):
     return labels
 
 
-def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element, *, building=False):
+def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element, *, building=False, research_tag_offset=0):
     """Two Lee shear springs in series, with a retained central slab load node."""
     from components.sections.definitions import rectangular_torsion_J
     from components.sections.verified_source_values import value
@@ -479,7 +479,7 @@ def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element,
     for node, original in ((left, top[0]), (right, top[2]), (center, top[1]),
                            (mid_left, top[1]), (mid_right, top[1])):
         ops.node(node, *coords[original][:2], level)
-    transf, material = 1, 4
+    transf, material = 1 + research_tag_offset, 4 + research_tag_offset
     if building:
         # [REF OpenSees Transformation handler] Floor nodes are diaphragm slaves.
         # Use massless offsets, including the lower midpoint with its original mass/load.

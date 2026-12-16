@@ -16,7 +16,7 @@ from components.inputs.export_mirror import is_linked_path, require_unlinked_exp
 from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
 from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATE
-from components.nonlinear_time_history import coupled_wall_history
+from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_STATE, PILOT_RESULT, PILOT_STATE
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_direct_history import DIRECT_HISTORY_STATE, DIRECT_INPUTS
@@ -38,7 +38,8 @@ _PREVIEW_BYTES = 196_608
 PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT, FIVE_SECOND_STATE: PILOT_RESULT,
-                   coupled_wall_history.STATE: coupled_wall_history.RECEIPT}
+                   coupled_wall_history.STATE: coupled_wall_history.RECEIPT,
+                   core_wall_history.STATE: core_wall_history.RECEIPT}
 
 
 def matching_saved_runs(case):

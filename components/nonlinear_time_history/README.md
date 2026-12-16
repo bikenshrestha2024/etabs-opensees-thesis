@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 42 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 43 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [one_storey_wall_probe.py](one_storey_wall_probe.py)
 - [coupling_beam_probe.py](coupling_beam_probe.py)
 - [coupled_wall_history.py](coupled_wall_history.py)
+- [core_wall_history.py](core_wall_history.py)
 - [outrigger_rom.py](outrigger_rom.py)
 - [pilot_recording.py](pilot_recording.py) records synchronized FVD, storey, connection and support demands.
 - [paper_specimen_sources.py](paper_specimen_sources.py)

@@ -1,0 +1,350 @@
+"""Five-second nonlinear Kobe diagnostic for the full Export 5 wall core.
+
+[REF R01 PEER 2015/12 Appendix B.3]
+[REF L007 Kolozvari, Lopez & Massone (2023)]
+[REF L189 Lee (2022), section 2.6, tables 2-17 and 2-19]
+"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+import math
+from pathlib import Path
+from time import monotonic
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json, record_gui_analysis_outputs, write_table
+from components.model.lintel_beam_hinge import lintel_beam_hinge_plan
+from components.model.support_case_contract import PROJECT_PRIMARY_32
+from components.nbc105.constants import GRAVITY_M_S2
+from components.nonlinear_time_history.coupled_wall_history import _gravity, _material, _motion, _nodal_weights
+from components.nonlinear_time_history.coupling_beam_probe import _case3_beam, _check_newmark, _trial_wall_material
+from components.nonlinear_time_history.material_source_sets import peer_single_source
+from components.sections.verified_source_values import value
+from components.shared.runtime_utilities import uniform_acceleration
+from components.ui.opensees_studio_case import load_case
+
+ACTION = "EXPORT5_CORE_KOBE"
+LABEL = "Full core Kobe NLTHA (5 s)"
+STATE = "EXPORT5_FULL_CORE_KOBE_5S"
+RECEIPT = "Core_Diagnostic.json"
+METRICS = "Core_Metrics.csv"
+HISTORY = "Core_History.csv"
+OPTIONS = ("BEAM", "PANEL")
+DURATION_S = 5.
+
+
+def _core_geometry(payload):
+    panels = [panel for panel in payload["shells"] if panel["category"] == "SHEAR WALL"]
+    nodes = {tag for panel in panels for tag in panel["nodes"]}
+    coords = {tag: payload["nodes"][str(tag)] for tag in nodes}
+    base = payload["base_z_m"]
+    elevations = sorted({round(xyz[2], 7) for xyz in coords.values()})
+    stories = {"Story" + str(row["storey_number"]) for row in payload["diaphragms"]}
+    plan = lintel_beam_hinge_plan(payload, "TBI", with_demand=False)
+    locations = {(row["story"], row["bay"]) for row in plan.values()}
+    bays = {row["bay"] for row in plan.values()}
+    if len(stories) != 25 or len(bays) != 4 or len(locations) != 100:
+        raise ValueError("The diagnostic requires all 25 Export 5 storeys and four lintel bays at each level.")
+    if {row["story"] for row in plan.values()} != stories or not math.isclose(elevations[0], base):
+        raise ValueError("The wall mesh and lintel storeys must match the full-height source.")
+    supports = sorted(set(PROJECT_PRIMARY_32).intersection(nodes))
+    if any(not math.isclose(coords[tag][2], base) or payload["supports"].get(str(tag)) != [1] * 6
+           for tag in supports) or not supports:
+        raise ValueError("The retained physical support restraints differ from the source.")
+    return panels, coords, plan, supports
+
+
+
+def _conform_vertical_seams(geometry):
+    """Propagate existing elevations across wall cells until both faces share the edge nodes."""
+    panels, coords, plan, supports = geometry
+    # [REF Liu et al. (2022), DOI 10.1007/s00466-022-02159-w, section 1]
+    # A hanging node needs shared connectivity or an interpolation constraint.
+    # Use the source coordinate precision scale so both walls reuse node IDs.
+    # Vertical splits preserve width, panel normal and fiber ordering.
+    def point_key(point):
+        return tuple(round(component, 7) for component in point)
+
+    points = {point_key(point): tag for tag, point in coords.items()}
+    if len(points) != len(coords):
+        raise ValueError("The source wall mesh has coincident node tags.")
+    elevations = defaultdict(set)
+    for x, y, z in points:
+        elevations[x, y].add(z)
+    bounds = []
+    for panel in panels:
+        a, b, c, d = (point_key(coords[tag]) for tag in panel["nodes"])
+        if not (a[:2] == d[:2] and b[:2] == c[:2] and a[2] == b[2] < c[2] == d[2]):
+            raise ValueError(f"Wall {panel['object']} is incompatible with vertical seam refinement.")
+        bounds.append((a[:2], b[:2], a[2], c[2]))
+
+    unmatched = {(side, z) for left, right, low, high in bounds
+                 for side in (left, right) for z in elevations[side] if low < z < high}
+    while True:
+        additions = set()
+        for left, right, low, high in bounds:
+            for z in elevations[left] ^ elevations[right]:
+                if low < z < high:
+                    additions.add((right if z in elevations[left] else left, z))
+        if not additions:
+            break
+        for side, z in additions:
+            elevations[side].add(z)
+
+    new_coords = dict(coords)
+    next_node = max(coords) + 1
+
+    def node(side, elevation):
+        nonlocal next_node
+        xyz = (*side, elevation)
+        if xyz not in points:
+            points[xyz] = next_node
+            new_coords[next_node] = xyz
+            next_node += 1
+        return points[xyz]
+
+    refined = []
+    for panel, (left, right, low, high) in zip(panels, bounds, strict=True):
+        levels = sorted(z for z in elevations[left] if low <= z <= high)
+        if len(levels) == 2:
+            refined.append(panel)
+            continue
+        for z0, z1 in zip(levels, levels[1:]):
+            refined.append(dict(panel, nodes=[node(left, z0), node(right, z0),
+                                             node(right, z1), node(left, z1)],
+                                area=panel["area"] * (z1 - z0) / (high - low)))
+
+    repairs = dict(source_unmatched_vertical_seam_nodes=len(unmatched),
+                   added_wall_nodes=len(new_coords)-len(coords), added_wall_panels=len(refined)-len(panels))
+    return (refined, new_coords, plan, supports), repairs
+
+
+def _assemble(ops, geometry, weights, representation, peer):
+    panels, coords, plan, supports = geometry
+    props = panels[0]["properties"]
+    if any(panel["properties"] != props for panel in panels):
+        raise ValueError("The Export 5 diagnostic expects the single source wall section throughout.")
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    for tag, xyz in sorted(coords.items()):
+        ops.node(tag, *xyz)
+        mass = weights[tag] / GRAVITY_M_S2
+        ops.mass(tag, mass, mass, mass, 0., 0., 0.)
+    for tag in supports:
+        ops.fix(tag, *([1] * 6))
+    _trial_wall_material(ops, _material(props, peer), props["property"])
+    for tag, panel in enumerate(panels, 1):
+        if representation == "BEAM" and str(panel["object"]) in plan:
+            continue
+        nodes = panel["nodes"]
+        width = math.dist(coords[nodes[0]], coords[nodes[1]])
+        ops.element("E_SFI_MVLEM_3D", tag, *nodes, 5,
+                    "-thick", *([props["thickness"]] * 5), "-width", *([width / 5] * 5),
+                    "-mat", *([3] * 5), "-CoR", value("element3d.CoR_default"), "-Density", 0.)
+    springs = {}
+    if representation == "BEAM":
+        first_node, first_element = max(coords) + 1, len(panels) + 1
+        for index, (source, row) in enumerate(plan.items()):
+            if row["axis"] != 0:
+                raise ValueError("The transferred W42 beam orientation requires an X-direction lintel.")
+            top = [row[key] for key in ("left_top", "mid_top", "right_top")]
+            bottom = [row[key] for key in ("left_bottom", "mid_bottom", "right_bottom")]
+            node = first_node + 5 * index
+            tags, _ = _case3_beam(ops, coords, top, bottom, props, node, first_element + 4 * index,
+                                  research_tag_offset=index)
+            ops.rigidLink("beam", node + 2, bottom[1])
+            springs[source] = tags
+    return springs
+
+
+def _sample(ops, supports, roof, springs):
+    gx, gy = uniform_acceleration(ops, (2, 3))
+    ops.reactions("-dynamic")
+    row = dict(time_s=ops.getTime(), ground_X_m_s2=gx, ground_Y_m_s2=gy)
+    totals = [0.] * 6
+    for tag in supports:
+        x, y, z = ops.nodeCoord(tag)
+        fx, fy, fz, mx, my, mz = ops.nodeReaction(tag)
+        reactions = (fx, fy, fz, mx + y*fz - z*fy, my + z*fx - x*fz, mz + x*fy - y*fx)
+        for i, reaction in enumerate(reactions):
+            totals[i] += reaction
+    row.update(zip(("base_FX_kN", "base_FY_kN", "base_FZ_kN", "base_MX_kNm", "base_MY_kNm", "base_MZ_kNm"),
+                   totals, strict=True))
+    for direction, i, inform in ((1, "X", gx), (2, "Y", gy)):
+        row[f"roof_U{i}_m"] = sum(ops.nodeDisp(tag, direction) for tag in roof) / len(roof)
+        row[f"roof_V{i}_m_s"] = sum(ops.nodeVel(tag, direction) for tag in roof) / len(roof)
+        row[f"roof_relative_A{i}_m_s2"] = sum(ops.nodeAccel(tag, direction) for tag in roof) / len(roof)
+        row[f"roof_A{i}_m_s2"] = row[f"roof_relative_A{i}_m_s2"] + inform
+    if springs:
+        force = [(abs(ops.eleForce(tag, 9)), obj, tag) for obj, tags in springs.items() for tag in tags]
+        peak, obj, tag = max(force)
+        row.update(max_hinge_force_kN=peak, governing_lintel_object=int(obj), governing_hinge_tag=tag)
+    if not all(math.isfinite(x) for x in row.values()):
+        raise FloatingPointError("The committed wall-core state contains a nonfinite recorded response.")
+    return row
+
+
+
+def _newmark_roof_row(row):
+    # Adapt the core CSV's existing headings to the shared Newmark check.
+    result = {"time_s": row["time_s"]}
+    for axis in ("X", "Y"):
+        result.update({
+            f"ground_Accel{axis}_m_s2": row[f"ground_{axis}_m_s2"],
+            f"roof_{axis}_m": row[f"roof_U{axis}_m"],
+            f"roof_{axis}_velocity_m_s": row[f"roof_V{axis}_m_s"],
+            f"roof_{axis}_relative_accel_m_s2": row[f"roof_relative_A{axis}_m_s2"],
+            f"roof_{axis}_absolute_accel_m_s2": row[f"roof_A{axis}_m_s2"],
+        })
+    return result
+
+
+def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True):
+    """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
+    import openseespy.opensees as ops
+    from components.nonlinear_time_history.runner_and_gui import (
+        STRICT_CONVERGENCE_TOLERANCE, _advance_nonlinear_interval, _configure_nonlinear_transient,
+    )
+
+    if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
+        raise ValueError("Select a supported lintel case, Kobe orientation and analysis step.")
+    case = load_case(export)
+    out = require_unlinked_export_path(Path(output).absolute()).resolve()
+    if out == case.root or case.root in out.parents:
+        raise ValueError("Choose a working folder outside the source export.")
+    geometry = _core_geometry(case.payload)
+    source_wall_panels, source_wall_nodes = len(geometry[0]), len(geometry[1])
+    mesh_repairs = {}
+    if conforming:
+        geometry, mesh_repairs = _conform_vertical_seams(geometry)
+    panels, coords, plan, supports = geometry
+    weights = _nodal_weights(panels)
+    pair, records = _motion(case, orientation)
+    if dt > pair["runtime_dt_s"] or DURATION_S > pair["runtime_duration_s"]:
+        raise ValueError("The registered input does not cover the chosen diagnostic grid.")
+    peer = peer_single_source()
+    top = max(xyz[2] for xyz in coords.values())
+    roof = sorted(tag for tag, xyz in coords.items() if math.isclose(xyz[2], top))
+    report = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                  source_edb_sha256=case.source_edb_sha256, motion=pair, orientation=orientation,
+                  representation=representation, dt_s=dt, requested_duration_s=DURATION_S,
+                  source_wall_panels=source_wall_panels, source_wall_nodes=source_wall_nodes, story_count=25,
+                  wall_panels=len(panels), wall_nodes=len(coords), wall_mesh_repairs=mesh_repairs,
+                  wall_mesh="CONFORMING" if conforming else "SOURCE",
+                  height_m=top - case.payload["base_z_m"], retained_physical_supports=supports,
+                  lintel_openings=len(plan), beam_count=len(plan) if representation == "BEAM" else 0,
+                  material_basis=peer["fsam_panels"]["citation"], engineering_acceptance="NOT_VERIFIED",
+                  gravity_and_mass="wall self-weight with nodal mass W/g", status="RUNNING")
+    out.mkdir(parents=True, exist_ok=False)
+    atomic_json(out / RECEIPT, report)
+    started = monotonic()
+    rows = []
+    tolerance = STRICT_CONVERGENCE_TOLERANCE
+    diagnostics = dict(convergence_tolerance=tolerance, newmark_reference_dt_s=dt,
+                       report_recovery=True)
+    max_newmark_error = None
+    phase = "ASSEMBLY"
+    ops.wipe()
+    try:
+        springs = _assemble(ops, geometry, weights, representation, peer)
+        phase = "GRAVITY"
+        report.update(native_solver=ops.version(), gravity=_gravity(
+            ops, weights, {"pier_left": supports, "pier_right": []}, tolerance))
+        for dof, samples in enumerate(records, 1):
+            tag = dof + 1
+            ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
+                           "-factor", pair["opensees_path_unit_factor"], "-useLast")
+            ops.pattern("UniformExcitation", tag, dof, "-accel", tag)
+        _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
+        phase = "TRANSIENT"
+
+        def record():
+            nonlocal max_newmark_error
+            row = _sample(ops, supports, roof, springs)
+            if rows:
+                # A restored clock and rc=0 cannot certify a recovered state.
+                # [REF OpenSees Newmark, average acceleration kinematic equations]
+                try:
+                    check = _check_newmark(
+                        [_newmark_roof_row(rows[-1]), _newmark_roof_row(row)], ("roof_X", "roof_Y"))
+                except ValueError:
+                    report["kinematically_rejected_sample"] = row
+                    raise
+                error = check["max_displacement_mismatch_m"]
+                max_newmark_error = max(max_newmark_error or 0., error)
+            rows.append(row)
+
+        def rebuild_transient():
+            # [REF OpenSees issue #1723 and fix PR #1740, April 2026]
+            # OpenSees 3.8.0 can retain transformed trial displacement in the
+            # DOF group after the domain clock and nodes have reverted.
+            # Rebuild analysis objects from committed nodes after rejection.
+            # wipeAnalysis leaves the structural domain and material history in place.
+            _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
+            diagnostics["retry_analysis_rebuilds"] = diagnostics.get("retry_analysis_rebuilds", 0) + 1
+
+        record()
+        rebuild = rebuild_transient if representation == "BEAM" else None
+        for index in range(round(DURATION_S / dt)):
+            _advance_nonlinear_interval(ops, dt, on_accept=record, diagnostics=diagnostics, on_reject=rebuild)
+            if (index + 1) % 25 == 0:
+                print(f"{representation} {orientation}  t={rows[-1]['time_s']:.3f} s  wall={monotonic()-started:.1f} s",
+                      flush=True)
+        if not math.isclose(rows[-1]["time_s"], DURATION_S, rel_tol=0., abs_tol=1.e-8):
+            raise RuntimeError("The native solver did not reach 5.00 s.")
+        report["status"] = "COMPLETE_CORE_DIAGNOSTIC"
+    except Exception as error:
+        report.update(status="INCOMPLETE_CORE_DIAGNOSTIC", error=f"{type(error).__name__}: {error}")
+    finally:
+        ops.wipe()
+        report.update(phase=phase, accepted_steps=max(len(rows) - 1, 0),
+                      reached_time_s=rows[-1]["time_s"] if rows else 0.,
+                      wall_time_s=monotonic() - started, solver_diagnostics=diagnostics,
+                      max_checked_newmark_roof_displacement_mismatch_m=max_newmark_error)
+        atomic_json(out / RECEIPT, report)
+        if rows:
+            write_table(out / HISTORY, rows, columns=tuple(rows[0]))
+    metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "wall_mesh", "status", "phase",
+                                            "reached_time_s", "accepted_steps", "wall_time_s")}
+    metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
+    for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "max_hinge_force_kN"):
+        metrics[f"peak_abs_{key}"] = max((abs(row[key]) for row in rows if key in row), default=None)
+    write_table(out / METRICS, [metrics], columns=tuple(metrics))
+    if publish:
+        current = load_case(case.root)
+        keys = ("model_sha256", "config_sha256", "source_edb_sha256")
+        if any(getattr(current, key) != report[key] for key in keys):
+            raise ValueError("The selected source changed during the diagnostic.")
+        paths = [out / name for name in (METRICS, HISTORY, RECEIPT) if (out / name).is_file()]
+        case_id = f"KOBE_FULL_CORE_{representation}_{orientation}_5S_{dt:g}"
+        if conforming:
+            case_id += "_CONFORMING"
+        if representation == "BEAM":
+            case_id += "_REBUILT_RETRY"
+        saved = record_gui_analysis_outputs(
+            case.root, "NLTHA", case_id,
+            STATE, model_sha256=case.model_sha256, files=paths, snapshot=True,
+            status="COMPLETED_SOLVER_ONLY" if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else "INCOMPLETE")
+        print(f"Saved {saved}", flush=True)
+    return report
+
+
+def main():
+    """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Run the core diagnostic CLI."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("export", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--representation", choices=OPTIONS, default="BEAM")
+    parser.add_argument("--orientation", choices=("XY", "YX"), default="XY")
+    parser.add_argument("--dt", type=float, default=.01)
+    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
+    args = parser.parse_args()
+    report = run(args.export, args.output, representation=args.representation,
+                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh)
+    print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
+    return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
