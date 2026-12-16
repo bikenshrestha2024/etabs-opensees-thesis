@@ -8,10 +8,8 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from importlib import metadata
 import math
 from pathlib import Path
-import sys
 from time import monotonic
 
 from components.inputs.export_mirror import require_unlinked_export_path
@@ -26,8 +24,7 @@ from components.nonlinear_time_history.coupling_beam_probe import (
 from components.nonlinear_time_history.material_source_sets import peer_single_source
 from components.sections.modelling_validation_literature import rayleigh_coefficients
 from components.sections.verified_source_values import value
-from components.shared.file_hashing import sha256_file
-from components.shared.runtime_utilities import uniform_acceleration
+from components.shared.runtime_utilities import native_solver_identity, uniform_acceleration
 from components.ui.opensees_studio_case import load_case
 
 ACTION = "EXPORT5_CORE_KOBE"
@@ -242,26 +239,6 @@ def _newmark_roof_row(row):
 
 
 
-def _native_solver_identity(ops):
-    identity = {"native_solver": ops.version()}
-    # OpenSeesPy is a wrapper. Its version and the solver banner can stay
-    # unchanged when the loaded Windows backend is rebuilt from newer source.
-    for package in ("openseespywin", "openseespylinux", "openseespymac"):
-        backend = sys.modules.get(f"{package}.opensees")
-        if backend is None:
-            continue
-        identity["native_backend"] = package
-        try:
-            identity["native_backend_version"] = metadata.version(package)
-        except metadata.PackageNotFoundError:
-            pass
-        path = getattr(backend, "__file__", None)
-        if path:
-            identity["native_backend_sha256"] = sha256_file(Path(path))
-        break
-    return identity
-
-
 def _intervals(duration, dt):
     # Include the final short interval when the chosen analysis grid does not
     # divide the registered record length. Keep the original nominal step.
@@ -301,6 +278,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
         STRICT_CONVERGENCE_TOLERANCE, _advance_nonlinear_interval, _configure_nonlinear_transient,
+        _rebuild_transient_after_rejection,
     )
 
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
@@ -358,7 +336,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     try:
         springs = _assemble(ops, geometry, weights, representation, peer, formulation=formulation)
         phase = "GRAVITY"
-        report.update(_native_solver_identity(ops))
+        report.update(native_solver_identity(ops))
         report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []},
                                      min(tolerance, 1.e-9) if layered else tolerance,
                                      reequilibrate=layered)
@@ -391,13 +369,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
             rows.append(row)
 
         def rebuild_transient():
-            # [REF OpenSees issue #1723 and fix PR #1740, April 2026]
-            # OpenSees 3.8.0 can retain transformed trial displacement in the
-            # DOF group after the domain clock and nodes have reverted.
-            # Rebuild analysis objects from committed nodes after rejection.
-            # wipeAnalysis leaves the structural domain and material history in place.
-            _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
-            diagnostics["retry_analysis_rebuilds"] = diagnostics.get("retry_analysis_rebuilds", 0) + 1
+            _rebuild_transient_after_rejection(ops, diagnostics, tolerance=tolerance, linear_solver="UmfPack")
 
         record()
         rebuild = rebuild_transient if representation == "BEAM" else None

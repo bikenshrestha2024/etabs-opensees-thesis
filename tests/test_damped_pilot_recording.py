@@ -144,6 +144,7 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
         return case, dict(workbook_sha256="d"*64, source_sha256={}), {}, [[0.], [0.]], 500
 
     monkeypatch.setattr(pilot, "_trial_inputs", verify_inputs)
+    monkeypatch.setattr(pilot, "native_solver_identity", lambda _: {"native_backend_sha256": "1"*64})
     monkeypatch.setattr(pilot, "_worker", lambda *args: calls.append(args))
     args = [str(case.root), str(tmp_path/"sized.xlsx"), str(tmp_path/"run"),
             "--rc-coupling-demand", str(demand), "--worker", "FVD40_YX"]
@@ -152,7 +153,39 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
     assert entry["rc_coupling"]["hinges"] == 100
     assert entry["rc_coupling"]["material_overrides"] == {"wall.rho_y": .005}
     assert entry["prescribed_steps"] == 500 and entry["orientation"] == "YX"
+    assert entry["solver_backend"] == {"native_backend_sha256": "1"*64}
     manifest["source_edb_sha256"] = "e"*64
     demand.write_text(json.dumps(manifest), encoding="utf8")
     with pytest.raises(ValueError, match="different source revision"):
         pilot.main(args)
+
+
+def test_coupling_retry_rebuilds_transformation_objects_before_retrying_committed_clock():
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    time = 0.0
+    rebuilds = []
+    attempts = []
+
+    def analyze(steps, dt):
+        nonlocal time
+        attempts.append((steps, dt, time, len(rebuilds)))
+        if len(attempts) == 1:
+            return -3
+        time += dt
+        return 0
+
+    ops = SimpleNamespace(
+        analyze=analyze, getTime=lambda: time, getNodeTags=lambda: [], test=lambda *_: None,
+        wipeAnalysis=lambda: rebuilds.append(("analysis", time)),
+        constraints=lambda kind: rebuilds.append((kind, time)),
+        numberer=lambda *_: None, system=lambda *_: None, algorithm=lambda *_: None,
+        integrator=lambda *settings: rebuilds.append((settings, time)), analysis=lambda *_: None,
+    )
+    recovery = dict(convergence_tolerance=1e-8, convergence_max_iterations=16)
+    rebuild = pilot._coupling_retry(ops, recovery, dict(tolerance=1e-8, max_iterations=16, linear_solver="UmfPack"))
+    assert pilot._advance_nonlinear_interval(ops, .01, diagnostics=recovery, on_reject=rebuild) == 1
+    assert attempts == [(1, .01, 0.0, 0), (1, .01, 0.0, 3)]
+    assert rebuilds == [("analysis", 0.0), ("Transformation", 0.0), (("Newmark", .5, .25), 0.0)]
+    assert recovery["retry_analysis_rebuilds"] == 1
+    assert recovery["accepted_test_tolerance"] == 1e-8

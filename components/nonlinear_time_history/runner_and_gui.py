@@ -185,6 +185,15 @@ def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CO
     ops.analysis("Transient")
 
 
+def _rebuild_transient_after_rejection(ops, diagnostics, **analysis_settings):
+    """Recreate Transformation analysis objects without replacing the committed domain.
+
+    [REF OpenSees #1723 and #1740, TransformationDOF_Group rollback]
+    """
+    _configure_nonlinear_transient(ops, **analysis_settings)
+    diagnostics["retry_analysis_rebuilds"] = diagnostics.get("retry_analysis_rebuilds", 0) + 1
+
+
 RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
                        'LINE_SEARCH_ON_SUBDIVISION', 'SMART_ANALYZE')
 

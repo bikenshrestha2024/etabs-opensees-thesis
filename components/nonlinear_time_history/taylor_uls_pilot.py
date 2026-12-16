@@ -23,11 +23,13 @@ from components.model.support_case_contract import solver_reaction_support_tags
 from components.nonlinear_time_history import component_response, pilot_recording
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
 from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
-from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval, _configure_nonlinear_transient
+from components.nonlinear_time_history.runner_and_gui import (
+    _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
+)
 from components.nonlinear_time_history.taylor_case import demand_rows
 from components.nonlinear_time_history.taylor_native_research import _attach_devices, _build_trial_domain, _trial_inputs
 from components.shared.file_hashing import sha256_file
-from components.shared.runtime_utilities import uniform_acceleration
+from components.shared.runtime_utilities import native_solver_identity, uniform_acceleration
 from components.validation.reaction_common_cut import _resultant, _sum
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_inputs import linked_gui_pairs
@@ -53,6 +55,8 @@ RC_COUPLING_RECEIPT = "Kobe_Coupling_Pilot.json"
 RC_COUPLING_COMPLETE = "COMPLETE_RC_COUPLING_5S_DIAGNOSTIC"
 RC_COUPLING_FULL_COMPLETE = "COMPLETE_RC_COUPLING_FULL_RECORD"
 RC_TOP_EDGE_MAP = "Lintel_Top_Edge_Transfer.json"
+RC_FIRST_REJECTION = "First_Rejected_Step_Evidence.json"
+RC_LAST_REJECTION = "Last_Rejected_Step_Evidence.json"
 _PILOT_ARTIFACTS = (
     "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
     "Native_Device_History.csv", "Gravity.json",
@@ -60,7 +64,7 @@ _PILOT_ARTIFACTS = (
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
-    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP,
+    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_FIRST_REJECTION, RC_LAST_REJECTION,
 )
 
 
@@ -94,6 +98,16 @@ def _writer(stack, directory, filename, fields):
     writer = csv.DictWriter(stream, fieldnames=fields)
     writer.writeheader()
     return stream, writer
+
+
+def _coupling_retry(ops, recovery, analysis_settings):
+    # Rebuild only after a rejected step whose committed clock has already been checked.
+    recovery["recovery_strategy"] = "LINE_SEARCH_ON_SUBDIVISION"
+
+    def rebuild():
+        _rebuild_transient_after_rejection(ops, recovery, **analysis_settings)
+
+    return rebuild
 
 
 def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
@@ -134,9 +148,16 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
         ops.timeSeries("Path", tag, "-dt", dt, "-values", *record,
                        "-factor", pair["opensees_path_unit_factor"], "-useLast")
         ops.pattern("UniformExcitation", tag, axis, "-accel", tag)
-    _configure_nonlinear_transient(ops, tolerance=1e-8, max_iterations=16, linear_solver="UmfPack")
+    analysis_settings = dict(tolerance=1e-8, max_iterations=16, linear_solver="UmfPack")
+    _configure_nonlinear_transient(ops, **analysis_settings)
     recovery = dict(efficient_recovery=True, early_algorithm_fallback=True, krylov_before_line_search=True,
-                    convergence_tolerance=1e-8, convergence_max_iterations=16, report_recovery=True)
+                    convergence_tolerance=analysis_settings["tolerance"],
+                    convergence_max_iterations=analysis_settings["max_iterations"], report_recovery=True)
+    after_rejection = None
+    if rc_coupling:
+        recovery.update(evidence_output_path=str(attempt / RC_LAST_REJECTION),
+                        first_rejection_output_path=str(attempt / RC_FIRST_REJECTION))
+        after_rejection = _coupling_retry(ops, recovery, analysis_settings)
     benchmark = status.get("five_second_diagnostic")
     if benchmark:
         recovery["primary_algorithm"] = benchmark["algorithm"]
@@ -278,7 +299,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
             interval_started = time.perf_counter()
-            if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=4, diagnostics=recovery,
+            if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=5 if rc_coupling else 4,
+                                               diagnostics=recovery, on_reject=after_rejection,
                                                on_accept=lambda: write_accepted(float(ops.getTime()))):
                 raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
             elapsed = time.perf_counter() - interval_started
@@ -290,6 +312,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 raise RuntimeError(f"Committed solver clock {actual:.12g} differs from target {n * dt:.12g}.")
             status.update(accepted_steps=n, reached_time_s=actual)
             if n == 1 or n % 25 == 0 or n == steps:
+                if rc_coupling:
+                    status["retry_analysis_rebuilds"] = recovery.get("retry_analysis_rebuilds", 0)
                 for stream in streams:
                     stream.flush()
                 atomic_json(slot / "Progress.json", status)
@@ -556,7 +580,10 @@ def main(argv=None):
                         for module in (pilot_recording, component_response)
                     })
     if rc_coupling:
+        import openseespy.opensees as ops
+
         identity.update(rc_coupling=rc_coupling,
+                        solver_backend=native_solver_identity(ops),
                         stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
         if opts.rc_full_record:
             identity["rc_full_record"] = True
