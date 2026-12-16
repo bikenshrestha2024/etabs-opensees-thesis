@@ -1,4 +1,4 @@
-"""Five-second nonlinear Kobe diagnostic for the full Export 5 wall core.
+"""Nonlinear Kobe diagnostic for the full Export 5 wall core.
 
 [REF R01 PEER 2015/12 Appendix B.3]
 [REF L007 Kolozvari, Lopez & Massone (2023)]
@@ -28,8 +28,10 @@ from components.shared.runtime_utilities import uniform_acceleration
 from components.ui.opensees_studio_case import load_case
 
 ACTION = "EXPORT5_CORE_KOBE"
-LABEL = "Full core Kobe NLTHA (5 s)"
+LABEL = "Full core Kobe NLTHA"
 STATE = "EXPORT5_FULL_CORE_KOBE_5S"
+STATES_BY_DURATION = {3.5: "EXPORT5_FULL_CORE_KOBE_3P5S", 5.: STATE}
+STATES = tuple(STATES_BY_DURATION.values())
 RECEIPT = "Core_Diagnostic.json"
 METRICS = "Core_Metrics.csv"
 HISTORY = "Core_History.csv"
@@ -223,7 +225,7 @@ def _native_solver_identity(ops):
     return identity
 
 
-def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True):
+def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True, duration_s=DURATION_S):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
@@ -232,6 +234,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
 
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
         raise ValueError("Select a supported lintel case, Kobe orientation and analysis step.")
+    if duration_s not in STATES_BY_DURATION:
+        raise ValueError("Select a 3.5 or 5.0 second Kobe diagnostic.")
     case = load_case(export)
     out = require_unlinked_export_path(Path(output).absolute()).resolve()
     if out == case.root or case.root in out.parents:
@@ -244,14 +248,14 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     panels, coords, plan, supports = geometry
     weights = _nodal_weights(panels)
     pair, records = _motion(case, orientation)
-    if dt > pair["runtime_dt_s"] or DURATION_S > pair["runtime_duration_s"]:
+    if dt > pair["runtime_dt_s"] or duration_s > pair["runtime_duration_s"]:
         raise ValueError("The registered input does not cover the chosen diagnostic grid.")
     peer = peer_single_source()
     top = max(xyz[2] for xyz in coords.values())
     roof = sorted(tag for tag, xyz in coords.items() if math.isclose(xyz[2], top))
     report = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                   source_edb_sha256=case.source_edb_sha256, motion=pair, orientation=orientation,
-                  representation=representation, dt_s=dt, requested_duration_s=DURATION_S,
+                  representation=representation, dt_s=dt, requested_duration_s=duration_s,
                   source_wall_panels=source_wall_panels, source_wall_nodes=source_wall_nodes, story_count=25,
                   wall_panels=len(panels), wall_nodes=len(coords), wall_mesh_repairs=mesh_repairs,
                   wall_mesh="CONFORMING" if conforming else "SOURCE",
@@ -309,13 +313,13 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
 
         record()
         rebuild = rebuild_transient if representation == "BEAM" else None
-        for index in range(round(DURATION_S / dt)):
+        for index in range(round(duration_s / dt)):
             _advance_nonlinear_interval(ops, dt, on_accept=record, diagnostics=diagnostics, on_reject=rebuild)
             if (index + 1) % 25 == 0:
                 print(f"{representation} {orientation}  t={rows[-1]['time_s']:.3f} s  wall={monotonic()-started:.1f} s",
                       flush=True)
-        if not math.isclose(rows[-1]["time_s"], DURATION_S, rel_tol=0., abs_tol=1.e-8):
-            raise RuntimeError("The native solver did not reach 5.00 s.")
+        if not math.isclose(rows[-1]["time_s"], duration_s, rel_tol=0., abs_tol=1.e-8):
+            raise RuntimeError(f"The native solver did not reach {duration_s:.2f} s.")
         report["status"] = "COMPLETE_CORE_DIAGNOSTIC"
     except Exception as error:
         report.update(status="INCOMPLETE_CORE_DIAGNOSTIC", error=f"{type(error).__name__}: {error}")
@@ -328,7 +332,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         atomic_json(out / RECEIPT, report)
         if rows:
             write_table(out / HISTORY, rows, columns=tuple(rows[0]))
-    metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "wall_mesh", "status", "phase",
+    metrics = {key: report[key] for key in ("representation", "orientation", "dt_s", "requested_duration_s", "wall_mesh", "status", "phase",
                                             "reached_time_s", "accepted_steps", "wall_time_s")}
     metrics["failed_attempts"] = diagnostics.get("failed_attempts", 0)
     for key in ("roof_UX_m", "roof_UY_m", "base_FX_kN", "base_FY_kN", "max_hinge_force_kN"):
@@ -340,15 +344,15 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         if any(getattr(current, key) != report[key] for key in keys):
             raise ValueError("The selected source changed during the diagnostic.")
         paths = [out / name for name in (METRICS, HISTORY, RECEIPT) if (out / name).is_file()]
-        case_id = f"KOBE_FULL_CORE_{representation}_{orientation}_5S_{dt:g}"
+        case_id = f"KOBE_FULL_CORE_{representation}_{orientation}_{duration_s:g}S_{dt:g}"
         if conforming:
             case_id += "_CONFORMING"
         if representation == "BEAM":
             mesh_label = "CONFORMING" if conforming else "SOURCE"
-            case_id = f"KOBE_BEAM_{orientation}_5S_{dt:g}_{mesh_label}_RETRY"
+            case_id = f"KOBE_BEAM_{orientation}_{duration_s:g}S_{dt:g}_{mesh_label}_RETRY"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
-            STATE, model_sha256=case.model_sha256, files=paths, snapshot=True,
+            STATES_BY_DURATION[duration_s], model_sha256=case.model_sha256, files=paths, snapshot=True,
             status="COMPLETED_SOLVER_ONLY" if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else "INCOMPLETE")
         print(f"Saved {saved}", flush=True)
     return report
@@ -362,11 +366,12 @@ def main():
     parser.add_argument("--representation", choices=OPTIONS, default="BEAM")
     parser.add_argument("--orientation", choices=("XY", "YX"), default="XY")
     parser.add_argument("--dt", type=float, default=.01)
+    parser.add_argument("--seconds", type=float, choices=tuple(STATES_BY_DURATION), default=DURATION_S)
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
-                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh)
+                 orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh, duration_s=args.seconds)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 

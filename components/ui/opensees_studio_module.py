@@ -107,8 +107,8 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         if default not in files:
             raise ValueError("The saved five-second metrics could not be verified.")
         scope = "Five-second Kobe solver check"
-    elif state in (coupled_wall_history.STATE, core_wall_history.STATE):
-        wall = core_wall_history if state == core_wall_history.STATE else coupled_wall_history
+    elif state in (coupled_wall_history.STATE, *core_wall_history.STATES):
+        wall = core_wall_history if state in core_wall_history.STATES else coupled_wall_history
         default = wall.METRICS
         if default not in files:
             raise ValueError("The saved wall metrics could not be verified.")
@@ -261,7 +261,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
         ("Duration", ("Full Kobe record", "1 s", "5 s")),
     )
     if full_core:
-        choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),)
+        choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),
+                    ("Kobe duration", ("5.0 s", "3.5 s")))
     selections = []
     for row, (name, options) in enumerate(choices):
         ttk.Label(window, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=5)
@@ -269,7 +270,7 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
         field.current(0)
         field.grid(row=row, column=1, sticky="ew", padx=8, pady=5)
         selections.append(field)
-    detail = ("25 storeys · 100 lintels · first 5 s of Kobe" if full_core else
+    detail = ("25 storeys · 100 lintels · first segment of Kobe" if full_core else
               "Storey 17 W42 · local cut boundaries · 0.005 s · research diagnostic")
     ttk.Label(window, text=detail).grid(
         row=len(choices), column=0, columnspan=2, sticky="w", padx=8, pady=6)
@@ -294,9 +295,11 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
                        selections[2].get() if full_core else "0.005",
                        "--representation", worker.OPTIONS[selections[0].current()],
                        "--orientation", selections[1].get()]
-            if full_core and selections[3].current():
-                command.append("--source-mesh")
-            elif not full_core and selections[2].current():
+            if full_core:
+                command += ["--seconds", selections[4].get().split()[0]]
+                if selections[3].current():
+                    command.append("--source-mesh")
+            elif selections[2].current():
                 command += ["--seconds", selections[2].get().split()[0]]
             with log.open("wb") as stream:
                 process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2],
@@ -1090,7 +1093,7 @@ class StudioModule:
                 return
             run = current[selection[0]]
             if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE,
-                                FIVE_SECOND_STATE, coupled_wall_history.STATE, core_wall_history.STATE):
+                                FIVE_SECOND_STATE, coupled_wall_history.STATE, *core_wall_history.STATES):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":
