@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from components.model.lintel_beam_hinge import build_lintel_beam_hinges, plan_lintel_top_edges
@@ -65,5 +67,7 @@ def test_native_embedded_station_conserves_reactions_and_takes_no_applied_couple
         assert ops.nodeReaction(left) == pytest.approx([-6., -12., 24., 0., 0., 0.])
         assert ops.nodeReaction(right) == pytest.approx([-4., -8., 16., 0., 0., 0.])
         assert ops.nodeReaction(corner) == pytest.approx([0.] * 6)
+        penalty = edge["station"]["host_e_kpa"] * math.sqrt(edge["station"]["host_area_m2"])
+        assert ops.nodeDisp(upper)[:3] == pytest.approx([force / penalty for force in (10., 20., -40.)])
     finally:
         ops.wipe()
