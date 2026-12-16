@@ -20,3 +20,14 @@ The converter and both Studio Results viewers reuse the bounded preview reader t
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
+
+## Preliminary full-domain Kobe startup
+
+A preliminary 0.10-second startup uses the regular nonlinear time-history
+case registry with the state `RESEARCH_RC_STARTUP_0P10S`. Its receipt
+`Preliminary_Kobe_Startup.json` binds the model, configuration and source EDB
+digests. The converter opens `Support_Reactions.csv` by default and provides
+the other saved CSV files in the same preview. Both Studio editions discover
+the same registered case and preview the same archived files. The solver
+status refers to the 0.10-second startup. The final calibrated Kobe analysis
+requires its own full-record case.
