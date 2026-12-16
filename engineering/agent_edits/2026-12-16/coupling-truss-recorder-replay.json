@@ -1,0 +1,14 @@
+{
+  "task": "Verify and document native fiber recorders for the published D80-1.5 coupling-beam benchmark",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-16 15:22:10 UTC",
+  "branch": "docs/coupling-truss-recorder-replay",
+  "base_sha": "ca5c566090adabd5adec01cf213cf1072278b8fd",
+  "edited_paths": [
+    "docs/validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md"
+  ],
+  "tests": "Ran two OpenSees Tcl specimen copies with upstream 04ed155c, both returning exit 0. Global displacement and axial histories were byte-identical. Reconciled 3,113 samples for each steel and concrete diagonal against the native truss axial-force output.",
+  "scope": "Published specimen and recorder reproduction. Contains public citations and aggregate benchmark evidence."
+}
