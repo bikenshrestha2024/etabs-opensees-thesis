@@ -752,3 +752,4 @@ Date,Editor,Model,Title,Path
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 9 nonlinear analysis review into all three desktop apps,engineering/agent_edits/20261215_nbc105_section9_desktop.json
 2026-12-16,OpenAI Codex desktop,UNKNOWN,Add the registered full-duration Kobe core runs and expose the committed equilibrium residual in Analysis and Results,engineering/agent_edits/20261216_export5_core_equilibrium.json
 2026-12-16,OpenAI Codex desktop,UNKNOWN,Run the full-height Export 5 wall core with explicit coupling beams for the first five seconds of Kobe and wire the source-bound diagnostics,engineering/agent_edits/20261216_export5_core_kobe.json
+2026-12-16,OpenAI Codex desktop,UNKNOWN,Add the Export 5 ShellMITC4 layered wall research option to the shared desktop analysis workflow,engineering/agent_edits/20261216_export5_layered_wall_study.json

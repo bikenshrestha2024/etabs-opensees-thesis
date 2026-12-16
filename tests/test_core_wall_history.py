@@ -73,6 +73,25 @@ def test_wall_seam_refinement_shares_existing_junction_and_preserves_source_area
     assert core._conform_vertical_seams(fixed)[0] == fixed
 
 
+def test_layered_core_panel_retains_geometry_mass_and_gravity():
+    ops = pytest.importorskip("openseespy.opensees")
+    coords = {1: (0., 0., 0.), 2: (1., 0., 0.), 3: (1., 0., 1.5), 4: (0., 0., 1.5)}
+    props = {"thickness": .6, "nu": .2, "property": "Coupon"}
+    panel = {"object": "Coupon", "nodes": list(coords), "properties": props}
+    weights = dict.fromkeys(coords, 45.)
+    ops.wipe()
+    try:
+        core._assemble(ops, ([panel], coords, {}, [1, 2]), weights, "PANEL", core.peer_single_source(),
+                       formulation="LAYERED_DAMAGE")
+        assert ops.eleNodes(1) == list(coords)
+        assert sum(ops.nodeMass(tag, 1) for tag in coords) == pytest.approx(180. / core.GRAVITY_M_S2)
+        result = core._gravity(ops, weights, {"pier_left": [1, 2], "pier_right": []}, 1.e-9,
+                               reequilibrate=True)
+        assert result["reacted_kN"] == pytest.approx(180., abs=.001)
+    finally:
+        ops.wipe()
+
+
 def test_rebuilding_transformed_dofs_after_failure_matches_clean_native_step():
     ops = pytest.importorskip("openseespy.opensees")
     from components.nonlinear_time_history.runner_and_gui import (
