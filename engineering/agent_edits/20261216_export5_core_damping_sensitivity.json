@@ -1,0 +1,28 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Make the separately documented Export 5 wall-core damping sensitivity reproducible in the converter and both Studio editions",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "e6d55d0f8ae01cdffa8bedf14c97af5603b15e6e",
+  "branch": "feat/export5-core-damping-sensitivity",
+  "edited_paths": [
+    "components/nonlinear_time_history/core_wall_history.py",
+    "components/sections/verified_source_values.py",
+    "components/ui/opensees_studio_module.py",
+    "docs/source/components/nonlinear_time_history/core_wall_history.py.md",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "tests/test_core_wall_history.py"
+  ],
+  "existing_code": "Reuses the shared core selector, native eigenvalue solver, Rayleigh coefficient function, verified source register, and existing Results archive.",
+  "engineering_status": {
+    "source_checked": "NIST example p. B-18 anchors, native model eigenperiod after gravity, and registered Kobe inputs.",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "48 focused wall-core, coupling-beam and Studio tests passed.",
+    "Native damped-shell XY cases each advanced beyond the 3.5-second target while using the same source geometry, mass and 14 physical supports."
+  ],
+  "read_first_contract": "CHECKED"
+}

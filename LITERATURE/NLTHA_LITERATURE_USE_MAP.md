@@ -34,6 +34,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L189 | INDEXED | Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams | `core_wall_history` (1), `coupled_wall_history` (1), `coupling_beam_probe` (3) |
 | L197 | INDEXED | A new method of dynamic analysis for linear and nonlinear systems | `reduced_fvd_reference` (3) |
 | L199 | INDEXED | Real-valued modal response history analysis for asymmetric-plan buildings with nonlinear viscous dampers | `reduced_fvd_reference` (2) |
+| L204 | INDEXED | Guidelines for Nonlinear Structural Analysis for Design of Buildings, Part IIb – Reinforced Concrete Moment Frames | `core_wall_history` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Liu et al. 2022 | CITED_NOT_INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
@@ -69,7 +70,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1682 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
-| `core_wall_history` | 474 | 9 | yes | Kolozvari Lopez Massone 2023, L007, L189, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
+| `core_wall_history` | 500 | 10 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
