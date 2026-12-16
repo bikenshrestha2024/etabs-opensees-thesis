@@ -1,0 +1,27 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Add the registered full-duration Kobe core runs and expose the committed equilibrium residual in Analysis and Results",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "fa4236d35a238bf2094d65c439a70b60ddf05d58",
+  "branch": "feat/export5-core-equilibrium",
+  "edited_paths": [
+    "components/nonlinear_time_history/core_wall_history.py",
+    "components/ui/opensees_studio_module.py",
+    "docs/source/components/nonlinear_time_history/core_wall_history.py.md",
+    "tests/test_core_wall_history.py"
+  ],
+  "existing_code": "Uses the existing Export 5 core worker, verified Kobe pair, shared desktop launch dialog and source-bound results index.",
+  "engineering_status": {
+    "source_checked": "Source-bound opening map, registered Kobe duration and 14 physical supports of the isolated core.",
+    "numerically_converged": "Individual run receipts carry the actual endpoint and native solver status.",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "86 targeted core, coupled-wall and Studio tests passed, with one skip.",
+    "Native full-record workers use the recorded 40.94 s pair length. Saved run receipts identify completed and incomplete attempts."
+  ],
+  "read_first_contract": "CHECKED"
+}

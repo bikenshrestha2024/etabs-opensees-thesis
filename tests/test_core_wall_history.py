@@ -7,6 +7,22 @@ import pytest
 from components.nonlinear_time_history import core_wall_history as core
 
 
+def test_full_kobe_duration_retains_last_fractional_step():
+    steps = list(core._intervals(40.94, .0025))
+    assert len(steps) == 16376
+    assert set(steps) == {.0025}
+    assert sum(steps) == pytest.approx(40.94)
+    assert list(core._intervals(.023, .01)) == pytest.approx([.01, .01, .003])
+
+
+def test_core_reads_post_commit_balance_from_native_equations():
+    ops = SimpleNamespace(printB=lambda flag: [3., 4.], systemSize=lambda: 2)
+    assert core._committed_equilibrium_norm(ops) == 5.
+    ops.printB = lambda flag: [3., float("nan")]
+    with pytest.raises(ValueError, match="residual"):
+        core._committed_equilibrium_norm(ops)
+
+
 def test_full_core_keeps_source_supports_and_all_lintel_storeys(monkeypatch):
     diaphragm = [{"storey_number": i} for i in range(1, 26)]
     plan = {str(i*10+j): dict(story=f"Story{i}", bay=f"W{j}")
@@ -34,6 +50,7 @@ def test_full_core_uses_shared_wall_dialog(monkeypatch):
     launch.assert_called_once_with(parent, case, full_core=True)
     assert native._ANALYSIS_ACTIONS[core.ACTION] == core.LABEL
     assert _BOUND_RECEIPTS[core.STATE] == core.RECEIPT
+    assert _BOUND_RECEIPTS[core.FULL_RECORD_STATE] == core.RECEIPT
 
 
 def test_wall_seam_refinement_shares_existing_junction_and_preserves_source_area():
