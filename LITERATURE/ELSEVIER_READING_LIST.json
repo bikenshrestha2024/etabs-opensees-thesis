@@ -587,7 +587,7 @@
    "Access_note": "Consult the publisher for access and redistribution terms.",
    "Action": "ALREADY READ - cite from repo notes",
    "Authors": "Kolozvari; Lopez; Massone",
-   "Code_files": "components/model/assembly.py;components/model/readiness.py;components/nonlinear_time_history/building_exploratory.py;components/nonlinear_time_history/component_response.py;components/nonlinear_time_history/coupled_wall_history.py;components/nonlinear_time_history/material_draft.py;…",
+   "Code_files": "components/model/assembly.py;components/model/readiness.py;components/nonlinear_time_history/building_exploratory.py;components/nonlinear_time_history/component_response.py;components/nonlinear_time_history/core_wall_history.py;components/nonlinear_time_history/coupled_wall_history.py;…",
    "Code_status": "CITED_IN_CODE",
    "DOI": "10.1016/j.engstruct.2023.116700",
    "Date": "2023",

@@ -1,0 +1,30 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Run the full-height Export 5 wall core with explicit coupling beams for the first five seconds of Kobe and wire the source-bound diagnostics to all three desktop viewers",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "ac315ebc405911dcff12a57ccc21c156e7713d30",
+  "branch": "feat/export5-core-5s",
+  "edited_paths": [
+    "components/nonlinear_time_history/core_wall_history.py",
+    "components/nonlinear_time_history/coupling_beam_probe.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nonlinear_time_history/core_wall_history.py.md",
+    "tests/test_core_wall_history.py"
+  ],
+  "existing_code": "Reuses the 100-lintel source planner, existing Lee Pinching4 beam construction, PEER web material card, linked Kobe source gate, NLTHA recovery sequence and desktop snapshot reader.",
+  "engineering_status": {
+    "source_checked": "All 25 wall storeys and 100 source lintel openings. Retains the 14 physical joints on the core mesh.",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "49 coupled-wall and desktop regression tests passed.",
+    "21 citation and evidence registry tests passed.",
+    "Native results and desktop verification recorded in the pull request and source-bound Export 5 receipts."
+  ],
+  "read_first_contract": "CHECKED"
+}
