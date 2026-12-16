@@ -69,7 +69,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1682 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
-| `core_wall_history` | 351 | 8 | yes | Kolozvari Lopez Massone 2023, L007, L189, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
+| `core_wall_history` | 376 | 8 | yes | Kolozvari Lopez Massone 2023, L007, L189, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `coupled_wall_history` | 284 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 650 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |

@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from importlib import metadata
 import math
 from pathlib import Path
+import sys
 from time import monotonic
 
 from components.inputs.export_mirror import require_unlinked_export_path
@@ -21,6 +23,7 @@ from components.nonlinear_time_history.coupled_wall_history import _gravity, _ma
 from components.nonlinear_time_history.coupling_beam_probe import _case3_beam, _check_newmark, _trial_wall_material
 from components.nonlinear_time_history.material_source_sets import peer_single_source
 from components.sections.verified_source_values import value
+from components.shared.file_hashing import sha256_file
 from components.shared.runtime_utilities import uniform_acceleration
 from components.ui.opensees_studio_case import load_case
 
@@ -199,6 +202,27 @@ def _newmark_roof_row(row):
     return result
 
 
+
+def _native_solver_identity(ops):
+    identity = {"native_solver": ops.version()}
+    # OpenSeesPy is a wrapper. Its version and the solver banner can stay
+    # unchanged when the loaded Windows backend is rebuilt from newer source.
+    for package in ("openseespywin", "openseespylinux", "openseespymac"):
+        backend = sys.modules.get(f"{package}.opensees")
+        if backend is None:
+            continue
+        identity["native_backend"] = package
+        try:
+            identity["native_backend_version"] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            pass
+        path = getattr(backend, "__file__", None)
+        if path:
+            identity["native_backend_sha256"] = sha256_file(Path(path))
+        break
+    return identity
+
+
 def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
@@ -248,8 +272,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     try:
         springs = _assemble(ops, geometry, weights, representation, peer)
         phase = "GRAVITY"
-        report.update(native_solver=ops.version(), gravity=_gravity(
-            ops, weights, {"pier_left": supports, "pier_right": []}, tolerance))
+        report.update(_native_solver_identity(ops))
+        report["gravity"] = _gravity(ops, weights, {"pier_left": supports, "pier_right": []}, tolerance)
         for dof, samples in enumerate(records, 1):
             tag = dof + 1
             ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
@@ -320,7 +344,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         if conforming:
             case_id += "_CONFORMING"
         if representation == "BEAM":
-            case_id += "_REBUILT_RETRY"
+            mesh_label = "CONFORMING" if conforming else "SOURCE"
+            case_id = f"KOBE_BEAM_{orientation}_5S_{dt:g}_{mesh_label}_RETRY"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
             STATE, model_sha256=case.model_sha256, files=paths, snapshot=True,
