@@ -359,7 +359,10 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
 
 
 def plan_lintel_top_edges(data, plan, fractions):
-    """Attach interior stations only to physically coincident floor shell edges."""
+    """Attach interior stations only to physically coincident floor shell edges.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md native end cuts and top-edge transfer]
+    """
     if (not isinstance(fractions, (list, tuple)) or len(fractions) < 2
             or any(type(f) not in (int, float) or not 0 < f < 1 or abs(f - .5) < 1e-6 for f in fractions)
             or sorted(set(fractions)) != list(fractions)):
