@@ -58,3 +58,28 @@ class ColumnConfinementTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+def test_closed_link_checks_the_actual_cell_not_a_capped_dimension():
+    from components.nbc105.annex_a_rc_detailing import rc_closed_link
+
+    inputs = dict(gross_area_mm2=85_000, core_area_mm2=72_000, short_side_mm=240,
+                  spacing_mm=60, longitudinal_diameter_mm=25, link_diameter_mm=12,
+                  fck_mpa=45, fy_hoop_mpa=415)
+    good = rc_closed_link(long_side_mm=300, **inputs)
+    assert good["pass"]
+    assert math.isclose(good["ash_required_mm2"], 97.5903614458, rel_tol=1e-8)
+    assert not rc_closed_link(long_side_mm=301, **(inputs | {"core_area_mm2": 72_240}))["pass"]
+    assert not rc_closed_link(long_side_mm=300, **(inputs | {"spacing_mm": 61}))["pass"]
+
+
+def test_closed_link_uses_gross_section_dimension_for_pitch():
+    from components.nbc105.annex_a_rc_detailing import rc_closed_link
+
+    result = rc_closed_link(gross_area_mm2=60_000, core_area_mm2=147.5*247.5,
+                            long_side_mm=247.5, short_side_mm=147.5,
+                            section_least_dimension_mm=400, spacing_mm=50,
+                            longitudinal_diameter_mm=20, link_diameter_mm=16,
+                            fck_mpa=45, fy_hoop_mpa=415)
+    assert result["max_spacing_mm"] == 100
+    assert result["pass"]

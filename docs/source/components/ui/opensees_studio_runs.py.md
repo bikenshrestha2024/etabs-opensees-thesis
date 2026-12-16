@@ -31,3 +31,7 @@ the other saved CSV files in the same preview. Both Studio editions discover
 the same registered case and preview the same archived files. The solver
 status refers to the 0.10-second startup. The final calibrated Kobe analysis
 requires its own full-record case.
+
+## Coupling-beam research pilot receipts
+
+A `RESEARCH_RC_COUPLING_PILOT` result uses the receipt `Kobe_Coupling_Pilot.json`. The linked run index checks the receipt hash and the original ETABS, OpenSees model and configuration hashes. The converter opens the saved `Support_Reactions.csv` with the damper history available in the same preview. Both Studio editions use the shared Analysis and Results selectors for these published runs. The run manifest carries the solver outcome. A completed pilot and an incomplete pilot are both research evidence. Neither establishes engineering qualification of reinforcement, connections or dampers.
