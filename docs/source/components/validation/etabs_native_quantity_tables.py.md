@@ -57,3 +57,21 @@ Coordinate preparation validates unique incident node IDs once in first-seen ord
 Added docstrings to 41 previously undocumented definitions.
 Documentation only; behaviour unchanged (AST identical with docstrings stripped).
 Limitation: Private and nested helpers only; native ETABS table reads were not run here and every manifest entry stays NOT_VERIFIED for engineering acceptance.
+
+## RC wall and coupling reinforcement evidence
+
+The converter stores `rc_reinforcement_evidence` in `OpenSees_Load_Conversion_Audit.json`.
+The reader uses native table keys and the verified source EDB digest. Geometry,
+material definitions, design inputs, design demands and detailing are identified
+by table role. The record distinguishes an empty table, an unavailable table
+and a failed table read. A design export uses the currently available solver
+sidecars. An ordinary EDB-only conversion may have fewer result tables than
+a separately opened source-and-results copy.
+
+Uniform-reinforcing pier overwrites describe the ETABS design setup. Spandrel
+design output reports calculated reinforcement demands. The review still needs
+member-linked provided web and boundary bars and confinement, coupling-bar
+geometry, ties and anchorage, plus evidence for the cyclic properties. The
+converter archive does not enable project-calibrated NLTHA.
+[CSI Assign Pier Sections](https://docs.csiamerica.com/help-files/etabs/Menus/Design/Shear_Wall_Design/SW_Assign_Pier_Sections.htm)
+[CSI Shear Wall Design Manual, Appendix C](https://docs.csiamerica.com/manuals/etabs/Shear%20Wall%20Design/SWD-ACI-318-14.pdf#page=78)
