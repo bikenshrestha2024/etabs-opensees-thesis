@@ -274,9 +274,19 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                 max_newmark_error = max(max_newmark_error or 0., error)
             rows.append(row)
 
+        def rebuild_transient():
+            # [REF OpenSees issue #1723 and fix PR #1740, April 2026]
+            # OpenSees 3.8.0 can retain transformed trial displacement in the
+            # DOF group after the domain clock and nodes have reverted.
+            # Rebuild analysis objects from committed nodes after rejection.
+            # wipeAnalysis leaves the structural domain and material history in place.
+            _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
+            diagnostics["retry_analysis_rebuilds"] = diagnostics.get("retry_analysis_rebuilds", 0) + 1
+
         record()
+        rebuild = rebuild_transient if representation == "BEAM" else None
         for index in range(round(DURATION_S / dt)):
-            _advance_nonlinear_interval(ops, dt, on_accept=record, diagnostics=diagnostics)
+            _advance_nonlinear_interval(ops, dt, on_accept=record, diagnostics=diagnostics, on_reject=rebuild)
             if (index + 1) % 25 == 0:
                 print(f"{representation} {orientation}  t={rows[-1]['time_s']:.3f} s  wall={monotonic()-started:.1f} s",
                       flush=True)
@@ -309,6 +319,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         case_id = f"KOBE_FULL_CORE_{representation}_{orientation}_5S_{dt:g}"
         if conforming:
             case_id += "_CONFORMING"
+        if representation == "BEAM":
+            case_id += "_REBUILT_RETRY"
         saved = record_gui_analysis_outputs(
             case.root, "NLTHA", case_id,
             STATE, model_sha256=case.model_sha256, files=paths, snapshot=True,

@@ -54,3 +54,49 @@ def test_wall_seam_refinement_shares_existing_junction_and_preserves_source_area
     assert 9 not in coords and panels[0]["nodes"] == [1, 2, 3, 4]
     assert fixed_supports == [1]
     assert core._conform_vertical_seams(fixed)[0] == fixed
+
+
+def test_rebuilding_transformed_dofs_after_failure_matches_clean_native_step():
+    ops = pytest.importorskip("openseespy.opensees")
+    from components.nonlinear_time_history.runner_and_gui import (
+        _advance_nonlinear_interval, _configure_nonlinear_transient,
+    )
+
+    def configure():
+        _configure_nonlinear_transient(ops, tolerance=1.e-12, linear_solver="UmfPack")
+
+    def trace(fail_first):
+        ops.wipe()
+        ops.model("basic", "-ndm", 2, "-ndf", 3)
+        for node in (1, 2, 3):
+            ops.node(node, node-1., 0.)
+        ops.fix(1, 1, 1, 1)
+        for node in (2, 3):
+            ops.mass(node, .7, 1., .05)
+        ops.geomTransf("Linear", 1)
+        ops.element("elasticBeamColumn", 1, 1, 2, .1, 2.e7, 1.e-4, 1)
+        ops.rigidLink("beam", 2, 3)
+        ops.timeSeries("Linear", 1)
+        ops.pattern("Plain", 1, 1)
+        ops.load(3, 0., 200., 0.)
+        configure()
+        assert ops.analyze(1, .02) == 0
+        proxy = Mock(wraps=ops)
+        if fail_first:
+            config = [(1.e-30, 1), (1.e-12, 40)]
+
+            def retry_test(name, tolerance, iterations, flag):
+                tol, count = config.pop(0)
+                ops.test(name, tol, count, flag)
+
+            proxy.test.side_effect = retry_test
+        rebuild = Mock(side_effect=configure)
+        _advance_nonlinear_interval(proxy, .02, diagnostics={"convergence_tolerance": 1.e-12},
+                                    on_reject=rebuild)
+        assert rebuild.call_count == int(fail_first)
+        return [getter(3, 2) for getter in (ops.nodeDisp, ops.nodeVel, ops.nodeAccel)]
+
+    try:
+        assert trace(True) == pytest.approx(trace(False), abs=1.e-12)
+    finally:
+        ops.wipe()
