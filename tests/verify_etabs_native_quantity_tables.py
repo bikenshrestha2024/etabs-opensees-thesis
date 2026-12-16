@@ -29,6 +29,48 @@ class FakeSap:
 
 
 class EtabsNativeQuantityTests(unittest.TestCase):
+    def test_rc_source_evidence_keeps_design_inputs_and_results_distinct(self):
+        from components.validation.etabs_native_quantity_tables import extract_rc_reinforcement_evidence
+
+        roles = {
+            "Area Assignments - Pier Labels": "SOURCE_GEOMETRY",
+            "Shear Wall Pier Design Overwrites - IS 456-2000": "DESIGN_INPUT",
+            "Shear Wall Spandrel Design Summary - IS 456 2000": "DESIGN_DEMAND",
+            "Area Assignments - Wall Hinge Reinforcement": "DETAIL_FOR_REVIEW",
+            "Section Designer Shapes - Reinforcing - Line Bar": "DETAIL_FOR_REVIEW",
+        }
+
+        class Database:
+            def GetAvailableTables(self):
+                keys = list(roles)[:3]
+                return len(keys), keys, keys, [0] * len(keys), 0
+
+            def GetAllTables(self):
+                keys = list(roles)
+                return len(keys), keys, keys, [0] * len(keys), [False] * 3 + [True, False], 0
+
+            def GetTableForDisplayArray(self, key, *args):
+                if key == "Shear Wall Spandrel Design Summary - IS 456 2000":
+                    return (), 1, (), 0, (), 1
+                return (), 1, ("Story", "Name"), 1, ("Story13", "P1"), 0
+
+        class Sap:
+            DatabaseTables = Database()
+
+            def GetPresentUnits(self):
+                return 6
+
+        report = extract_rc_reinforcement_evidence(Sap(), source_edb_sha256="a" * 64)
+        self.assertEqual(report["source_edb_sha256"], "a" * 64)
+        self.assertEqual(report["etabs_present_units"], 6)
+        self.assertEqual(report["calibration_status"], "REQUIRES_REVIEWED_PROJECT_DETAILING")
+        tables = {table["key"]: table for table in report["tables"]}
+        self.assertEqual({key: row["role"] for key, row in tables.items()}, roles)
+        self.assertEqual(tables["Area Assignments - Pier Labels"]["records"], [["Story13", "P1"]])
+        self.assertEqual(tables["Area Assignments - Wall Hinge Reinforcement"]["status"], "EMPTY")
+        self.assertEqual(tables["Section Designer Shapes - Reinforcing - Line Bar"]["status"], "NOT_AVAILABLE")
+        self.assertEqual(tables["Shear Wall Spandrel Design Summary - IS 456 2000"]["status"], "READ_FAILED")
+
     def test_native_analytical_points_elements_and_named_constraints(self):
         class Points:
             def GetNameList(self):return (4,["p1","p2","p3","p4"],0)

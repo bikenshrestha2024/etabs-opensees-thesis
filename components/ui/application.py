@@ -1318,8 +1318,10 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
         # records this request; always verify the active units in the log.
         # --------------------------------------------------------------------
         _begin_step("ETABS connection and source model extraction")
+        from components.shared.file_hashing import sha256_file
+        source_sha = expected_edb_sha256 or sha256_file(Path(edb))
         etabs,sap=_connect_etabs(edb,log,copy_holder=_edb_copies,
-                                 expected_edb_sha256=expected_edb_sha256)
+                                 expected_edb_sha256=source_sha)
         log("[ETABS API] Model connected; starting point/frame/area inventories")
         point_names=_api_names(sap.PointObj)
         frame_names=_api_names(sap.FrameObj)
@@ -1863,6 +1865,15 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
         audit_json=os.path.join(outdir,"OpenSees_Load_Conversion_Audit.json")
         audit['direct_uniform_loads_status']='UNVERIFIED' if any(r.get('kind')=='direct_uniform_loads' and r.get('status')=='UNVERIFIED' for r in area_raw) else 'READ'
         audit['source_extractor_release']='V142'
+        from components.validation.etabs_native_quantity_tables import extract_rc_reinforcement_evidence
+        try:
+            audit["rc_reinforcement_evidence"] = extract_rc_reinforcement_evidence(
+                sap, source_edb_sha256=source_sha)
+        except Exception as exc:
+            audit["rc_reinforcement_evidence"] = {
+                "source_edb_sha256": source_sha, "status": "READ_FAILED", "error": str(exc),
+            }
+            log(f"WARNING: ETABS reinforcement evidence could not be read: {exc}")
         audit['uniform_load_sets_status']='UNVERIFIED' if any(r.get('kind')=='uniform_load_sets' and r.get('status')=='UNVERIFIED' for r in area_raw) else 'READ'
         audit['uniform_load_set_components_extracted']=sum(1 for r in area_loads if r.get('load_set'))
         Path(audit_json).write_text(json.dumps(audit,indent=2,default=str),encoding="utf-8")
