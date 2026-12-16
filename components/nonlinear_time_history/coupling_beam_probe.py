@@ -384,15 +384,21 @@ def _slab_strip_loads(floor, audit, data):
     return dict(loads), dict(by_pattern)
 
 
+def _trial_wall_steel(ops, steel):
+    from components.validation.parameter_studies import MPF
+
+    ops.uniaxialMaterial("SteelMPF", 1, *(steel[k] * (1000.0 if k in ("fyp", "fyn", "E0") else 1) for k in MPF))
+
+
 def _trial_wall_material(ops, assignment, property_name):
-    from components.validation.parameter_studies import CM, MPF
+    from components.validation.parameter_studies import CM
 
     concrete = assignment["wall_concrete"]
     steel = assignment["wall_steel"]
     fsam = assignment["fsam"]
     ratios, = [row["reinforcement"] for row in assignment["wall_regions"]
                if row["property"] == property_name]
-    ops.uniaxialMaterial("SteelMPF", 1, *(steel[k] * (1000.0 if k in ("fyp", "fyn", "E0") else 1) for k in MPF))
+    _trial_wall_steel(ops, steel)
     ops.uniaxialMaterial("ConcreteCM", 2, *(concrete[k] * (1000.0 if k in ("fpcc", "Ec", "ft") else 1) for k in CM))
     ops.nDMaterial("FSAM", 3, 0.0, 1, 1, 2, ratios["fsam_rouX_horizontal"],
                    ratios["fsam_rouY_vertical"], fsam["nu"], fsam["alpha"])
@@ -469,7 +475,7 @@ def _building_w42(ops, data):
     return labels
 
 
-def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element, *, building=False):
+def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element, *, building=False, research_tag_offset=0):
     """Two Lee shear springs in series, with a retained central slab load node."""
     from components.sections.definitions import rectangular_torsion_J
     from components.sections.verified_source_values import value
@@ -479,7 +485,7 @@ def _case3_beam(ops, coords, top, bottom, properties, first_node, first_element,
     for node, original in ((left, top[0]), (right, top[2]), (center, top[1]),
                            (mid_left, top[1]), (mid_right, top[1])):
         ops.node(node, *coords[original][:2], level)
-    transf, material = 1, 4
+    transf, material = 1 + research_tag_offset, 4 + research_tag_offset
     if building:
         # [REF OpenSees Transformation handler] Floor nodes are diaphragm slaves.
         # Use massless offsets, including the lower midpoint with its original mass/load.

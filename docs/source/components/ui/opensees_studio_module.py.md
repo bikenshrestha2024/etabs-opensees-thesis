@@ -30,3 +30,7 @@ Studio viewport opens this tab with `--operations`. [Operation routes](studio_wo
 Focused tests cover owner dispatch without execution, failure cleanup, exact model matching on a shared rebuild owner, changed selections, and the standalone event loop. [Test guide](../../tests/test_opensees_studio_module.py.md) · [Engineering acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
 For a saved ULS FVD pilot, **Open selected run or model** opens the existing comparison with a file selector for previewing verified recorder CSVs, including physical support reactions and device histories. The complete files remain available in the run folder.
+
+## W42 wall-only diagnostic
+
+The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.

@@ -38,6 +38,25 @@ class ToleranceSolver:
 
 
 class RelaxedFinalTolerance(unittest.TestCase):
+    def test_modified_newton_falls_back_to_newton_at_the_same_step(self):
+        class RejectModified(ToleranceSolver):
+            def algorithm(self, name):
+                self.selected = name
+
+            def analyze(self, n, dt):
+                if self.selected == "ModifiedNewton":
+                    return -3
+                return super().analyze(n, dt)
+
+        solver = RejectModified(1e-9)
+        diag = dict(primary_algorithm="ModifiedNewton", convergence_tolerance=1e-8,
+                    convergence_max_iterations=16, efficient_recovery=True)
+        self.assertEqual(_advance_nonlinear_interval(solver, .01, diagnostics=diag), 1)
+        self.assertEqual(diag["failed_attempts"], 1)
+        self.assertEqual(diag["first_accepted_step"]["algorithm"], "Newton")
+        self.assertEqual(solver.tolerances, [1e-8, 1e-8])
+        self.assertAlmostEqual(solver.clock, .01)
+
     def test_w42_line_search_first_avoids_failed_newton_retry_at_same_tolerance(self):
         class Solver(ToleranceSolver):
             def algorithm(self,name):

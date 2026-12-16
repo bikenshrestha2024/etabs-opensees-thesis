@@ -534,6 +534,7 @@ def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
     assert rows == [["XY", "X", "peak_roof_m", "1", "0.5", "-50"]]
     assert not clipped
 
+
     reactions = tmp_path / "Physical_32_Reactions.csv"
     reactions.write_text("time_s,support_tag,Fx_kN\n" + "0.25,1,20.5\n" * 300)
     headings, rows, clipped = _saved_result_rows(reactions, PILOT_STATE)
@@ -547,3 +548,60 @@ def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
     assert headings[-1] == "signed_force_kN"
     assert rows[0] == ["0.25", "103814", "-72.3"]
     assert not clipped
+
+def test_five_second_results_publish_through_shared_model_bound_contract(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from components.nonlinear_time_history.taylor_uls_pilot import (
+        FIVE_SECOND_COMPLETE, FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_RESULT, _publish,
+    )
+    from components.ui.opensees_studio_module import _saved_result_rows
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
+
+    export = tmp_path / "export"
+    export.mkdir()
+    case = SimpleNamespace(root=export, model_sha256="a"*64, config_sha256="b"*64, source_edb_sha256="c"*64)
+    receipt = tmp_path / PILOT_RESULT
+    result = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                  source_edb_sha256=case.source_edb_sha256, status=FIVE_SECOND_COMPLETE,
+                  outputs={FIVE_SECOND_METRICS: "independent fixture"})
+    receipt.write_text(json.dumps(result), encoding="utf-8")
+    (tmp_path / FIVE_SECOND_METRICS).write_text("endpoint_s,force_kN\n5.0,20\n", encoding="utf-8")
+    for _ in range(2):
+        _publish(case, tmp_path, {"Newton_010": (receipt, result)}, five_second=True)
+    run, = matching_saved_runs(case)
+    assert run["state"] == FIVE_SECOND_STATE
+    rows = {p.name: p for p in native_run_artifacts(case, run)}
+    assert _saved_result_rows(rows[FIVE_SECOND_METRICS], FIVE_SECOND_STATE)[1] == [["5.0", "20"]]
+    case.config_sha256 = "d"*64
+    assert matching_saved_runs(case) == []
+
+
+@pytest.mark.parametrize("coupling_pilot", [False, True])
+def test_rc_receipt_keeps_research_history_bound_to_its_source(tmp_path, coupling_pilot):
+    import json
+    from types import SimpleNamespace
+    from components.inputs.output_contract import record_gui_analysis_outputs
+    from components.ui.opensees_studio_module import _saved_result_rows
+    from components.ui.opensees_studio_runs import (
+        RC_COUPLING_PILOT_RECEIPT, RC_COUPLING_PILOT_STATE, RC_STARTUP_RECEIPT, RC_STARTUP_STATE, RC_STARTUP_REACTIONS,
+        matching_saved_runs, native_run_artifacts,
+    )
+
+    export = tmp_path / "export"
+    export.mkdir()
+    identity = dict(model_sha256="a"*64, config_sha256="b"*64, source_edb_sha256="c"*64)
+    case = SimpleNamespace(root=export, **identity)
+    state = RC_COUPLING_PILOT_STATE if coupling_pilot else RC_STARTUP_STATE
+    receipt = tmp_path / (RC_COUPLING_PILOT_RECEIPT if coupling_pilot else RC_STARTUP_RECEIPT)
+    receipt.write_text(json.dumps(identity), encoding="utf-8")
+    csv_path = tmp_path / RC_STARTUP_REACTIONS
+    csv_path.write_text("time_s,support_tag,Fx_kN\n0.10,32,0.25\n", encoding="utf-8")
+    record_gui_analysis_outputs(export, "NLTHA", "RESEARCH_STARTUP_XY", state,
+                                model_sha256=case.model_sha256, files=[receipt, csv_path],
+                                snapshot=True, status="COMPLETED_SOLVER_ONLY")
+    entry, = matching_saved_runs(case)
+    files = {artifact.name: artifact for artifact in native_run_artifacts(case, entry)}
+    assert _saved_result_rows(files[RC_STARTUP_REACTIONS], state)[1] == [["0.10", "32", "0.25"]]
+    case.config_sha256 = "d"*64
+    assert matching_saved_runs(case) == []

@@ -1,0 +1,34 @@
+{
+  "date_utc": "2026-12-15",
+  "task": "Isolate the source W42 piers for a registered Kobe transient comparison and link the outputs to both Studio editions and the converter",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "80a11ece38c4b4db8572c9a912e4c5e32bebd30d",
+  "branch": "feat/isolated-coupled-wall",
+  "edited_paths": [
+    "components/nonlinear_time_history/coupled_wall_history.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nonlinear_time_history/coupled_wall_history.py.md",
+    "tests/test_coupled_wall_history.py"
+  ],
+  "existing_code": "Reuses the W42 source object selector, PEER wall web material register, Lee paired Pinching4 model, registered motion gate, shared transient stepper and canonical model-bound Results manifests.",
+  "checks": [
+    "Read the project physical-model contract, load-purpose matrix and wall geometry gate.",
+    "Confirmed the new test first failed at import, then passed with the implementation. Targeted wall and Studio suite: 47 passed.",
+    "Native OpenSeesPy 3.8.0: two 1-second smoke checks and four 40.94-second Kobe XY/YX checks, all converged. Each full check accepted 8188 steps at 0.005 s with no failures.",
+    "Converter and both Studio desktop viewers opened the four real saved cases. Each displayed matching metric and history CSV data from the owning export."
+  ],
+  "engineering_status": {
+    "source_checked": "W42 source geometry, unit weight and registered Kobe A/B pair only",
+    "numerically_converged": "LOCAL_DIAGNOSTIC_COMPLETE",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "read_first_contract": "CHECKED",
+  "physical_supports": "32 physical supports and 44 wall mesh points unaffected",
+  "gravity": "Full-building 1.0D + 1.0L and separate NBC Table 5-1 seismic-weight rules unaffected",
+  "pending": "Whole-building boundary demand replay, actual reinforcement/hinge calibration and design acceptance"
+}

@@ -12,6 +12,7 @@ The model basis is kN, m and s.
 | `Ground_Acceleration.csv` | Applied ground acceleration along both global axes, including the native Path factor and current time |
 | `Storey_Centre_History.csv` | Diaphragm master positions, gravity-relative horizontal translation and rotation, relative velocity, relative and absolute acceleration, center drift ratio and interstorey twist |
 | `Physical_32_Common_Origin.csv` | Resultant forces and moments for the same 32 supports, at the base elevation and global X = Y = 0 |
+| `Edge_Drift.csv` | Five-second checks record gravity-relative X and Y drift at extreme, aligned diaphragm slave joints. The first-storey reference is the fixed ground plane. |
 | `Maxwell_Device_History.csv` | Signed force and terminal motion, reconstructed piston travel and velocity, power, dissipated energy, spring energy change, terminal work and closure residual |
 | `Damper_End_Actions.csv` | Native global forces and moments at both link ends, with element and node identifiers |
 | `Component_Accepted_History.csv` and accompanying coverage and envelope | Source-mapped frame and wall histories around the device attachments and wall base |

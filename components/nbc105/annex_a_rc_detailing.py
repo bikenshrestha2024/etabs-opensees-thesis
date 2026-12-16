@@ -403,3 +403,61 @@ def rc_column_confinement_requirement(*,width_mm,depth_mm,clear_length_mm,
         "checks":checks,"all_printed_minima_pass":all(checks.values()),
         "scope":"PRINTED_MINIMA_CHECKLIST_NOT_COLUMN_DESIGN_OR_CAPACITY",
     }
+
+
+def rc_closed_link(*, gross_area_mm2, core_area_mm2, long_side_mm, short_side_mm,
+                   spacing_mm, longitudinal_diameter_mm, link_diameter_mm,
+                   fck_mpa, fy_hoop_mpa, section_least_dimension_mm=None):
+    """Check one rectangular link with an explicitly drawn tributary cell.
+
+    [REF NBC105-2025 Annex A §4.3(b),(c), Eq. 4.3.3, printed pp.68–69]
+    The sides and core area use the outer hoop face. A link wider than the
+    printed limit fails even when its steel area is adequate. Supply the least
+    gross section dimension for clause 4.3(b). The hoop short side is used
+    as a conservative limit when that dimension is unavailable. The caller
+    must verify bar engagement and consistent tributary areas.
+    """
+    gross = _positive(gross_area_mm2, "gross_area_mm2")
+    core = _positive(core_area_mm2, "core_area_mm2")
+    h = _positive(long_side_mm, "long_side_mm")
+    b = _positive(short_side_mm, "short_side_mm")
+    spacing = _positive(spacing_mm, "spacing_mm")
+    db = _positive(longitudinal_diameter_mm, "longitudinal_diameter_mm")
+    dt = _positive(link_diameter_mm, "link_diameter_mm")
+    fck = _positive(fck_mpa, "fck_mpa")
+    fy = _positive(fy_hoop_mpa, "fy_hoop_mpa")
+    if core > gross or b > h or not math.isclose(core, h*b, rel_tol=1e-9):
+        raise ValueError("Use an ordered, rectangular hoop with matching core and gross areas")
+    bc = b if section_least_dimension_mm is None else _positive(
+        section_least_dimension_mm, "section_least_dimension_mm")
+    if bc < b:
+        raise ValueError("Gross section dimension cannot be smaller than the hoop short side")
+    limit = min(bc/4., 8.*db, 100.)
+    strength_term = spacing*h*fck/fy
+    ash = strength_term*max(.18*(gross/core - 1.), .05)
+    provided = math.pi*dt**2/4.
+    checks = {"link_dimension": h <= 300., "spacing": spacing <= limit,
+              "link_diameter": dt >= 8., "link_area": provided >= ash}
+    return {"ash_required_mm2": ash, "ash_provided_mm2": provided,
+            "max_spacing_mm": limit, "checks": checks, "pass": all(checks.values())}
+
+
+def rc_straight_diagonal_ends(*, span_mm, depth_mm, axis_offset_mm, tension_development_mm):
+    """Project straight diagonal development from both wall faces.
+
+    [REF NBC105-2025 Annex A §5.5(3), Fig. 5-1, printed pp.79–80]
+    Coordinates are relative to the beam soffit and opening faces. The returned
+    axial path is 1.5 Ld. Check the full cage and covers against the actual
+    adjacent wall geometry before assigning any anchorage.
+    """
+    span = _positive(span_mm, "span_mm")
+    depth = _positive(depth_mm, "depth_mm")
+    offset = _positive(axis_offset_mm, "axis_offset_mm")
+    length = 1.5*_positive(tension_development_mm, "tension_development_mm")
+    if offset >= depth/2.:
+        raise ValueError("Diagonal endpoints must have positive vertical separation")
+    theta = math.atan2(depth - 2.*offset, span)
+    rise = length*math.sin(theta)
+    return {"angle_deg": math.degrees(theta), "length_mm": length,
+            "horizontal_mm": length*math.cos(theta), "rise_mm": rise,
+            "upper_end_z_mm": depth - offset + rise, "lower_end_z_mm": offset - rise}

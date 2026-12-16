@@ -2,7 +2,7 @@
 
 [Source](../../../../components/ui/opensees_studio_pilot.py)
 
-Open **Full-record ULS FVD pilot** in the thesis workbench or from the linked
+Open **ULS FVD pilot and solver check** in the thesis workbench or from the linked
 Studio analysis cases. The Tcl edition also offers it under **Dynamic → Time
 History**. Each view uses the same model-bound working-folder preference and
 reads the same four progress files. Closing the controls leaves the
@@ -28,3 +28,13 @@ A pause or a different attempt resets that estimate. Pause and Resume live
 use the same model, assembly configuration and EDB checks as the table.
 The controller continues after the window closes and verifies finished
 cases for reuse.
+
+Select **Five-second Kobe solver check** and one to four independent workers.
+The check uses the `Five_Second` subfolder inside the chosen working folder.
+Completed diagnostic cases appear in the same analysis and Results lists in
+the converter and both Studio editions. Select a case to open its metrics,
+32-support reactions, device histories and perimeter drift.
+
+## Coupling beam option
+
+The shared pilot controls offer **Five-second coupling-beam research pilot**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains an `RC_Coupling_5s` working area with individual XY/YX status and logs. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.

@@ -1,0 +1,20 @@
+{
+  "task": "Check RC hoop and developed diagonal geometry and link building pilot results",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-16 14:23:18 UTC",
+  "branch": "feat/export5-rc-detailing",
+  "base_sha": "2c9417cce0dfe3a21ab1bcbbbecb7f766f25d37f",
+  "edited_paths": [
+    "components/nbc105/annex_a_rc_detailing.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nbc105/annex_a_rc_detailing.py.md",
+    "docs/source/components/ui/opensees_studio_runs.py.md",
+    "tests/test_lintel_diagonal_design_20261213.py",
+    "tests/test_nbc105_annex_a_column_confinement.py",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "tests": "64 pytest checks and 5 subtests passed for the Annex A/AB and shared Studio groups. Case and receipt identity are checked before loading results.",
+  "scope": "Clause-level checks and linked research output only. Project files and numerical result series remain local. Combined resistance, wall junction transfer, explicit hysteretic truss calibration and engineering acceptance are pending."
+}

@@ -352,6 +352,8 @@
         "components/nonlinear_time_history/wall_diagnostics.py",
         "components/nonlinear_time_history/one_storey_wall_probe.py",
         "components/nonlinear_time_history/coupling_beam_probe.py",
+        "components/nonlinear_time_history/coupled_wall_history.py",
+        "components/nonlinear_time_history/core_wall_history.py",
         "components/nonlinear_time_history/paper_specimen_sources.py",
         "components/model/shell_mesh_quality.py"
       ],
@@ -369,7 +371,9 @@
         "tests/test_peer_direct_literature_fsam_transfer_20261122.py",
         "tests/verify_wall_base_restraints.py",
         "tests/test_wall_boundary_mapping.py",
-        "tests/test_coupling_beam_probe_20261213.py"
+        "tests/test_coupling_beam_probe_20261213.py",
+        "tests/test_coupled_wall_history.py",
+        "tests/test_core_wall_history.py"
       ],
       "title": "Shear walls and core",
       "verified": "Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested."

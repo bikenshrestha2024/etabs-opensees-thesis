@@ -1,0 +1,29 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Expose native ETABS wall and coupling reinforcement evidence in the conversion audit",
+  "editor": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "base_sha": "62991549c4ec3ce8b4989881aea4ad11e46032f8",
+  "branch": "feat/etabs-rc-source-evidence",
+  "edited_paths": [
+    "components/ui/application.py",
+    "components/validation/etabs_native_quantity_tables.py",
+    "docs/source/components/validation/etabs_native_quantity_tables.py.md",
+    "tests/verify_etabs_native_quantity_tables.py"
+  ],
+  "existing_code": "Extends the shared CSI table reader and the GUI conversion audit. Open PRs reviewed before editing.",
+  "engineering_status": {
+    "source_checked": "Verified against the original Export 5 EDB fingerprint and private ETABS clones.",
+    "project_reinforcement": "UNVERIFIED. The source documents pier design inputs and area spandrel assignments. A reviewed member-level reinforcement schedule is pending.",
+    "numerically_converged": "NEW_KOBE_CASES_NOT_RUN",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "15 native quantity-table tests passed.",
+    "26 converter tests passed and 1 was skipped.",
+    "Actual Windows ETABS conversion checked the source digest, native table roles, 275 pier area assignments, 100 spandrel area assignments, 75 pier design rows and empty wall hinge reinforcement."
+  ],
+  "read_first_contract": "CHECKED"
+}

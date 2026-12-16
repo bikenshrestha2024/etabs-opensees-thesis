@@ -17,7 +17,8 @@ from components.inputs.output_layout import canonical_stage_folder, existing_exp
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
-from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
+from components.nonlinear_time_history import core_wall_history, coupled_wall_history
+from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.ui import opensees_studio, studio_workflow
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
@@ -28,7 +29,8 @@ from components.ui.opensees_studio_inputs import (
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
-    PILOT_MODAL_STATE, STAGES as _STAGES, matching_saved_runs as _matching_saved_runs,
+    PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
+    matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
 )
 from components.ui.output_folder import open_folder
@@ -101,6 +103,25 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             raise ValueError("The saved reaction table could not be verified.")
         with files[default].open(encoding="utf-8-sig", newline="") as stream:
             scope = next(csv.DictReader(stream))["scope"]
+    elif state == FIVE_SECOND_STATE:
+        default = FIVE_SECOND_METRICS
+        if default not in files:
+            raise ValueError("The saved five-second metrics could not be verified.")
+        scope = "Five-second Kobe solver check"
+    elif state in (RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE):
+        default = RC_STARTUP_REACTIONS
+        if state == RC_COUPLING_PILOT_STATE and default not in files:
+            default = "Physical_32_Reactions.csv"
+        if default not in files:
+            raise ValueError("The saved research support reactions could not be verified.")
+        scope = ("Preliminary Kobe startup (0.10 s)" if state == RC_STARTUP_STATE
+                 else "Kobe coupling-beam research pilot")
+    elif state in (coupled_wall_history.STATE, *core_wall_history.STATES):
+        wall = core_wall_history if state in core_wall_history.STATES else coupled_wall_history
+        default = wall.METRICS
+        if default not in files:
+            raise ValueError("The saved wall metrics could not be verified.")
+        scope = wall.LABEL
     else:
         default = next((name for name in files if name.endswith("_Comparison.csv")), None)
         if default is None:
@@ -230,6 +251,97 @@ def _show_slab_transfer(parent, case):
     return window
 
 
+def _open_wall_diagnostic(parent, case, *, full_core=False):
+    import subprocess
+    import sys
+    import tkinter as tk
+    from tempfile import mkdtemp
+    from tkinter import filedialog, messagebox, ttk
+
+    window = tk.Toplevel(parent)
+    worker = core_wall_history if full_core else coupled_wall_history
+    window.title(worker.LABEL)
+    window.columnconfigure(1, weight=1)
+    choices = (
+        ("Lintel", ("Explicit coupling beam", "Shell panels") if full_core else
+         ("Shell panels", "Explicit coupling beam")),
+        ("Orientation", ("XY", "YX")),
+        ("Time step", ("0.01", "0.005", "0.0025")) if full_core else
+        ("Duration", ("Full Kobe record", "1 s", "5 s")),
+    )
+    if full_core:
+        choices += (("Wall mesh", ("Conforming wall seams", "Archived source mesh")),
+                    ("Kobe duration", ("5.0 s", "3.5 s", "Full matched Kobe record")),
+                    ("Wall formulation", tuple(core_wall_history.FORMULATIONS.values())),
+                    ("Viscous damping", ("None", core_wall_history.DAMPING_SENSITIVITY)))
+    selections = []
+    for row, (name, options) in enumerate(choices):
+        ttk.Label(window, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=5)
+        field = ttk.Combobox(window, values=options, state="readonly")
+        field.current(0)
+        field.grid(row=row, column=1, sticky="ew", padx=8, pady=5)
+        selections.append(field)
+    detail = ("25 storeys · 100 lintels · matched Kobe pair" if full_core else
+              "Storey 17 W42 · local cut boundaries · 0.005 s · research diagnostic")
+    ttk.Label(window, text=detail).grid(
+        row=len(choices), column=0, columnspan=2, sticky="w", padx=8, pady=6)
+    status = tk.StringVar(window)
+    ttk.Label(window, textvariable=status, wraplength=510).grid(
+        row=len(choices) + 2, column=0, columnspan=2, sticky="w", padx=8, pady=6)
+
+    def start():
+        target = filedialog.askdirectory(parent=window, initialdir=case.root.parent,
+                                         title="Choose an output parent outside the selected export")
+        if not target:
+            return
+        try:
+            current = _same_case(case)
+            root = require_unlinked_export_path(Path(target)).resolve()
+            if root == current.root or current.root in root.parents:
+                raise ValueError("Choose an output parent outside the selected export.")
+            run_root = Path(mkdtemp(prefix="Core_" if full_core else "W42_", dir=root))
+            log = run_root / "OpenSees.log"
+            command = [sys.executable, "-B", "-u", "-m", worker.__name__,
+                       str(current.root), str(run_root / "results"), "--publish", "--dt",
+                       selections[2].get() if full_core else "0.005",
+                       "--representation", worker.OPTIONS[selections[0].current()],
+                       "--orientation", selections[1].get()]
+            if full_core:
+                duration = selections[4].get()
+                command += ["--full-record"] if duration == "Full matched Kobe record" else ["--seconds", duration.split()[0]]
+                if selections[3].current():
+                    command.append("--source-mesh")
+                formulation = tuple(core_wall_history.FORMULATIONS)[selections[5].current()]
+                command += ["--wall-formulation", formulation]
+                if selections[6].current():
+                    command.append("--damping-sensitivity")
+            elif selections[2].current():
+                command += ["--seconds", selections[2].get().split()[0]]
+            with log.open("wb") as stream:
+                process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2],
+                                           stdout=stream, stderr=subprocess.STDOUT,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, ValueError) as error:
+            messagebox.showerror(worker.LABEL, str(error), parent=window)
+            return
+        button.configure(state="disabled")
+        status.set(f"OpenSees is running. Log file {log}")
+
+        def finished():
+            code = process.poll()
+            if code is None:
+                window.after(350, finished)
+            else:
+                button.configure(state="normal")
+                status.set("Saved to Analysis and Results." if code == 0 else f"Run stopped. Review {log}")
+
+        window.after(350, finished)
+
+    button = ttk.Button(window, text="Run wall diagnostic", command=start)
+    button.grid(row=len(choices) + 1, column=0, sticky="w", padx=8, pady=6)
+    return window
+
+
 def _launch_analysis(parent, case: StudioCase, stage):
     if stage == SLAB_TRANSFER_ACTION:
         return _show_slab_transfer(parent, case)
@@ -237,6 +349,10 @@ def _launch_analysis(parent, case: StudioCase, stage):
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
     if stage == PILOT_ACTION:
         return open_pilot_controls(parent, case)
+    if stage == coupled_wall_history.ACTION:
+        return _open_wall_diagnostic(parent, case)
+    if stage == core_wall_history.ACTION:
+        return _open_wall_diagnostic(parent, case, full_core=True)
     require_unlinked_export_path(export_root_for(case.root) / canonical_stage_folder(stage))
     if stage == "ESM":
         from tkinter import Toplevel
@@ -412,6 +528,14 @@ class StudioModule:
         slab = ttk.Button(runs, text=SLAB_TRANSFER_LABEL, command=lambda: self._open_analysis(SLAB_TRANSFER_ACTION))
         slab.grid(row=3, column=3, sticky="ne", padx=(8, 0))
         self._case_buttons.append(slab)
+        wall = ttk.Button(runs, text=coupled_wall_history.LABEL,
+                          command=lambda: self._open_analysis(coupled_wall_history.ACTION))
+        wall.grid(row=4, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(wall)
+        core = ttk.Button(runs, text=core_wall_history.LABEL,
+                          command=lambda: self._open_analysis(core_wall_history.ACTION))
+        core.grid(row=5, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(core)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -786,7 +910,8 @@ class StudioModule:
                 self._pages.select(self._operations_page)
                 self._status.set("No saved operation matches this model. Select an operation to begin.")
             elif saved["stage"]:
-                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION):
+                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
+                                          core_wall_history.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
                 self._open_analysis(saved["entry"])
             else:
@@ -797,7 +922,8 @@ class StudioModule:
     def _open_analysis(self, stage):
         def start(case):
             _launch_analysis(self.window, case, stage)
-            labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL}
+            labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL,
+                      coupled_wall_history.ACTION: coupled_wall_history.LABEL, core_wall_history.ACTION: core_wall_history.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)
 
@@ -982,7 +1108,10 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE):
+            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE,
+                                FIVE_SECOND_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
+                                coupled_wall_history.STATE,
+                                *core_wall_history.STATES):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":
@@ -1077,7 +1206,7 @@ def main(argv=None):
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
-                                             studio_workflow.CONTINUE_ACTION), required=True)
+                                             coupled_wall_history.ACTION, core_wall_history.ACTION, studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()

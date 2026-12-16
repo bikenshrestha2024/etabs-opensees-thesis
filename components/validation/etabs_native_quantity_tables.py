@@ -135,6 +135,87 @@ def _get_native_table(sap,key):
     return fields,[flat[i*len(fields):(i+1)*len(fields)] for i in range(count)]
 
 
+# Roles describe the native table. A populated detail table still needs review
+# against member IDs, bar placement, confinement, and the adopted material law.
+_RC_TABLE_ROLES = {
+    "SOURCE_GEOMETRY": (
+        "area assignments - pier labels", "area assignments - spandrel labels",
+        "area assignments - section properties", "pier section properties",
+        "spandrel section properties", "wall property definitions - specified",
+        "area section property definitions - summary",
+    ),
+    "DESIGN_INPUT": (
+        "shear wall design preferences - ", "shear wall pier design overwrites - ",
+        "shear wall spandrel design overwrites - ",
+        "frame section property definitions - concrete beam reinforcing",
+    ),
+    "DESIGN_DEMAND": (
+        "shear wall pier design summary - ", "shear wall spandrel design summary - ",
+        "concrete beam design summary - ",
+    ),
+    "DETAIL_FOR_REVIEW": (
+        "area assignments - wall hinge reinforcement",
+        "section designer shapes - reinforcing",
+    ),
+    "MATERIAL_CATALOG": (
+        "material properties - concrete data", "material properties - rebar data",
+        "reinforcing bar sizes",
+    ),
+}
+
+
+def _rc_table_role(key):
+    name = key.casefold()
+    for role, prefixes in _RC_TABLE_ROLES.items():
+        if name.startswith(prefixes):
+            return role
+    return None
+
+
+def extract_rc_reinforcement_evidence(sap, *, source_edb_sha256):
+    """Capture native wall and coupling evidence without approving any schedule.
+
+    [REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
+    """
+    available = _table_catalog(sap)
+    visible_keys = {table["key"] for table in available}
+    catalog = {table["key"]: (table["name"], None) for table in available}
+    notes = []
+    try:
+        raw = _tuple_success(sap.DatabaseTables.GetAllTables(), 6, "GetAllTables")
+        expected = int(raw[0])
+        if any(len(column) != expected for column in raw[1:5]):
+            raise ValueError("GetAllTables returned inconsistent column lengths")
+        for key, name, _, empty in zip(*raw[1:5]):
+            catalog[str(key)] = (str(name), bool(empty))
+    except Exception as exc:
+        notes.append(f"Full ETABS catalog unavailable: {exc}")
+
+    tables = []
+    for key, (name, empty) in catalog.items():
+        role = _rc_table_role(key)
+        if role is None:
+            continue
+        table = {"key": key, "name": name, "role": role}
+        if key not in visible_keys:
+            table["status"] = "EMPTY" if empty else "NOT_AVAILABLE"
+        else:
+            try:
+                fields, records = _get_native_table(sap, key)
+                table.update(fields=fields, records=records, status="READ" if records else "EMPTY")
+            except Exception as exc:
+                table.update(status="READ_FAILED", error=str(exc))
+        tables.append(table)
+
+    return {
+        "source_edb_sha256": source_edb_sha256,
+        "etabs_present_units": int(sap.GetPresentUnits()),
+        "calibration_status": "REQUIRES_REVIEWED_PROJECT_DETAILING",
+        "catalog_notes": notes,
+        "tables": tables,
+    }
+
+
 def export_native_quantity_tables(sap,output_dir,*,log=None,gravity_combo=None,
                                   private_gravity_case_names=None):
     """[REF docs/source/components/validation/etabs_native_quantity_tables.py.md]

@@ -176,3 +176,7 @@ pass fresh-process domain recovery in the recorded test.
 
 [Workflow controls and source identity](../source/components/ui/studio_workflow.py.md) ·
 [OpenSees domain restore issue](https://github.com/OpenSees/OpenSees/issues/1719)
+
+## W42 wall-only diagnostic
+
+The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../source/components/nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.

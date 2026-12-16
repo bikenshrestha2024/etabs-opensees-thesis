@@ -1,0 +1,26 @@
+{
+  "task": "Link the five-second Kobe solver comparison to all three analysis and Results views",
+  "editor": "Codex",
+  "model": "GPT-6.2",
+  "utc": "2026-12-15 15:19:36 UTC",
+  "branch": "feat/export5-pilot-integration",
+  "base_sha": "ad0429671340c47339b1ee903553bd09eea747c2",
+  "edited_paths": [
+    "components/nonlinear_time_history/pilot_recording.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/nonlinear_time_history/pilot_recording.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_damped_pilot_recording.py",
+    "tests/test_nltha_relaxed_final_tolerance_20261124.py",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "tests": "72 pytest checks and 5 subtests passed. The separate native 0.12 s smoke verified Newton recovery after a forced Modified Newton failure, 32 supports, 40 devices and four zero-input samples. Viewer fixtures checked model-bound publication and case selection.",
+  "scope": "Registered Kobe XY prefix on the elastic ULS research host. The original braced and FVD full-record cases remain available. The five-second matrix and full-record numerical or engineering acceptance are separate evidence.",
+  "restart": "Native File database restore failed in a fresh OpenSeesPy 3.8.0 process. Continue live workers or replay interrupted cases from gravity."
+}

@@ -6,6 +6,7 @@
 import argparse
 import csv
 from contextlib import contextmanager, ExitStack
+from hashlib import sha256
 import json
 import math
 import os
@@ -33,10 +34,23 @@ from components.ui.opensees_studio_inputs import linked_gui_pairs
 
 
 PILOT_STATE = "TAYLOR_PILOT_ULS"
+FIVE_SECOND_STATE = "TAYLOR_FIVE_SECOND_DIAGNOSTIC"
 PILOT_RESULT = "Taylor_Pilot_Result.json"
 CASES = ("BRACED_XY", "BRACED_YX", "FVD40_XY", "FVD40_YX")
+FIVE_SECOND_CASES = {
+    "Newton_010": ("Newton", .01, 0.),
+    "Modified_010": ("ModifiedNewton", .01, .5),
+    "Modified_005": ("ModifiedNewton", .005, 0.),
+    "Modified_0025": ("ModifiedNewton", .0025, 0.),
+}
 RUNNING = "RUNNING"
 COMPLETE = "COMPLETE_FULL_RECORD"
+FIVE_SECOND_COMPLETE = "COMPLETE_FIVE_SECOND_DIAGNOSTIC"
+FIVE_SECOND_METRICS = "Five_Second_Metrics.csv"
+RC_COUPLING_CASES = ("FVD40_XY", "FVD40_YX")
+RC_COUPLING_STATE = "RESEARCH_RC_COUPLING_PILOT"
+RC_COUPLING_RECEIPT = "Kobe_Coupling_Pilot.json"
+RC_COUPLING_COMPLETE = "COMPLETE_RC_COUPLING_5S_DIAGNOSTIC"
 _PILOT_ARTIFACTS = (
     "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
     "Native_Device_History.csv", "Gravity.json",
@@ -44,6 +58,7 @@ _PILOT_ARTIFACTS = (
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
+    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS,
 )
 
 
@@ -81,7 +96,8 @@ def _writer(stack, directory, filename, fields):
 
 def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     variant = status["variant"]
-    report, _ = _build_trial_domain(case, plan, attempt / "model")
+    rc_coupling = status.get("rc_coupling")
+    report, _ = _build_trial_domain(case, plan, attempt / "model", rc_coupling=rc_coupling)
     supports = sorted(solver_reaction_support_tags(report, "PHYSICAL_32"))
     mesh = report["support_case_evidence"]["excluded_mesh_point_tags"]
     if len(supports) != 32 or len(mesh) != 44:
@@ -95,10 +111,13 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
         raise ValueError("The pilot changed the element tag inventory.")
     status.update(phase="GRAVITY", physical_supports=supports, wall_mesh_points=mesh,
                   stiffness_basis=report["stiffness_basis"], native_opensees=ops.version())
+    if rc_coupling:
+        status["coupling_hinge_count"] = len(report["lintel_hinge_tags"])
     atomic_json(slot / "Progress.json", status)
     gravity = run_gravity_stage(ops, report["gravity_base_support_tags"], report["applied_vertical_load_kN"],
                                 model_nodes=ops.getNodeTags(), nsteps=5, system="UmfPack",
-                                diagnostic_path=attempt / "Gravity_Failure.json")
+                                diagnostic_path=attempt / "Gravity_Failure.json",
+                                adaptive=rc_coupling is not None)
     atomic_json(attempt / "Gravity.json", gravity)
 
     dt = pair["runtime_dt_s"]
@@ -110,6 +129,9 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     _configure_nonlinear_transient(ops, tolerance=1e-8, max_iterations=16, linear_solver="UmfPack")
     recovery = dict(efficient_recovery=True, early_algorithm_fallback=True, krylov_before_line_search=True,
                     convergence_tolerance=1e-8, convergence_max_iterations=16, report_recovery=True)
+    benchmark = status.get("five_second_diagnostic")
+    if benchmark:
+        recovery["primary_algorithm"] = benchmark["algorithm"]
     samplers = [prepare_device_sampler(ops, d, case.payload["nodes"]) for d in devices]
     initial = [sample() for sample in samplers]
     baseline = {d["element_tag"]: d["signed_force_kN"] for d in initial}
@@ -121,6 +143,9 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     status.update(phase="DYNAMIC", accepted_steps=0, reached_time_s=0.0, pid=os.getpid())
     components = pilot_recording.REACTION_FIELDS
     model = case.payload
+    edge_sampler = pilot_recording.prepare_edge_sampler(ops, model) if benchmark or rc_coupling else None
+    diagnostic_peaks = dict(peak_force_kN=0., peak_piston_mm=0., fvd_energy_kJ=0., peak_storey_twist_rad=0.,
+                            peak_edge_drift_X=0., peak_edge_drift_Y=0., peak_roof_displacement_m=0.)
     cfg = json.loads(case.config_path.read_text(encoding="utf-8-sig"))
     device_tags = {device["tag"] for device in devices}
     targets = pilot_recording.pilot_component_targets(
@@ -137,7 +162,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             append_only_history=True)
         energy.start()
     # These timers do not count live pause time as CPU work.
-    sample_seconds = interval_seconds = 0.
+    sample_seconds = interval_seconds = comparison_seconds = 0.
     sample_count = 0
     with ExitStack() as stack:
         streams = []
@@ -149,6 +174,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
 
         ground_writer = open_research_file(pilot_recording.GROUND_FILE, pilot_recording.GROUND_FIELDS)
         storey_writer = open_research_file(pilot_recording.STOREY_FILE, pilot_recording.STOREY_FIELDS)
+        if edge_sampler:
+            edge_writer = open_research_file(pilot_recording.EDGE_FILE, pilot_recording.EDGE_FIELDS)
         base_writer = open_research_file(pilot_recording.BASE_CUT_FILE, pilot_recording.BASE_CUT_FIELDS)
         record_components = stack.enter_context(component_response.record_components(attempt, ops, model, targets))
         stream, building = _writer(stack, attempt, "Building_History.csv",
@@ -200,13 +227,32 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                                        (sample_time, *lower, *max_drift, *total))))
             applied = uniform_acceleration(ops, pattern_tags)
             ground_writer.writerow(dict(zip(pilot_recording.GROUND_FIELDS, (sample_time, *applied), strict=True)))
-            storey_writer.writerows(storeys(sample_time, applied))
+            floors = list(storeys(sample_time, applied))
+            storey_writer.writerows(floors)
+            if edge_sampler:
+                edges = list(edge_sampler(sample_time))
+                edge_writer.writerows(edges)
+                if sample_time <= 5. + 1e-8:
+                    for metric, value in (
+                        ("peak_storey_twist_rad", max(abs(row["interstorey_RZ_rad"]) for row in floors)),
+                        ("peak_roof_displacement_m", math.hypot(floors[-1]["UX_m"], floors[-1]["UY_m"])),
+                        ("peak_edge_drift_X", max(abs(row["drift_X"]) for row in edges)),
+                        ("peak_edge_drift_Y", max(abs(row["drift_Y"]) for row in edges)),
+                    ):
+                        diagnostic_peaks[metric] = max(diagnostic_peaks[metric], value)
             base = _sum(_resultant(row, origin) for row in support_vectors)
             base_writer.writerow(dict(zip(pilot_recording.BASE_CUT_FIELDS, (sample_time, *origin, *base), strict=True)))
             if devices:
                 samples = [sample() for sample in samplers] if sample_time else initial
                 device_history.writerows(samples)
-                maxwell.writerows(sample_work(row) for sample_work, row in zip(device_work, samples, strict=True))
+                work = [sample_work(row) for sample_work, row in zip(device_work, samples, strict=True)]
+                maxwell.writerows(work)
+                if benchmark and sample_time <= 5. + 1e-8:
+                    diagnostic_peaks["peak_force_kN"] = max(
+                        diagnostic_peaks["peak_force_kN"], *(abs(row["native_force_kN"]) for row in work))
+                    diagnostic_peaks["peak_piston_mm"] = max(
+                        diagnostic_peaks["peak_piston_mm"], *(1000 * abs(row["piston_displacement_m"]) for row in work))
+                    diagnostic_peaks["fvd_energy_kJ"] = sum(row["dashpot_energy_kJ"] for row in work)
                 for device in devices:
                     connections.writerows(pilot_recording.connection_end_actions(ops, device, sample_time))
             record_components(sample_time)
@@ -227,7 +273,10 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=4, diagnostics=recovery,
                                                on_accept=lambda: write_accepted(float(ops.getTime()))):
                 raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
-            interval_seconds += time.perf_counter() - interval_started
+            elapsed = time.perf_counter() - interval_started
+            interval_seconds += elapsed
+            if benchmark and n * dt <= 5. + 1e-8:
+                comparison_seconds += elapsed
             actual = float(ops.getTime())
             if not math.isclose(actual, n * dt, rel_tol=0., abs_tol=1e-8):
                 raise RuntimeError(f"Committed solver clock {actual:.12g} differs from target {n * dt:.12g}.")
@@ -250,6 +299,13 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                                       piston_speed_m_s=max(r["implied_piston_speed_m_s"] for r in demands),
                                       travel_mm=max(r["piston_change_mm"] for r in demands))
     energy_summary = energy.write(attempt) if energy is not None else None
+    if benchmark:
+        metrics = dict(algorithm=benchmark["algorithm"], dt_s=dt, comparison_end_s=5.,
+                       endpoint_s=status["reached_time_s"], **diagnostic_peaks,
+                       comparison_wall_s=comparison_seconds, transient_wall_s=interval_seconds,
+                       recorder_wall_s=sample_seconds,
+                       recovery_attempts=recovery.get("failed_attempts", 0))
+        write_table(attempt / FIVE_SECOND_METRICS, [metrics], columns=tuple(metrics))
     recording = dict(
         accepted_samples=sample_count, support_count=len(supports), storey_count=len(masters),
         fvd_count=len(devices), component_targets=len(targets), common_origin_m=origin,
@@ -265,7 +321,9 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             "Native link end actions are demands. Connection checks and hydraulic, temperature and cyclic qualification require separate evidence.",
         ])
     atomic_json(attempt / pilot_recording.COVERAGE_FILE, recording)
-    status.update(status=COMPLETE, phase="RESULTS", peak_roof_m=peak_roof, peak_drift=peak_drifts,
+    end_status = RC_COUPLING_COMPLETE if rc_coupling else FIVE_SECOND_COMPLETE if benchmark else COMPLETE
+    status.update(status=end_status, phase="RESULTS",
+                  peak_roof_m=peak_roof, peak_drift=peak_drifts,
                   peak_base_kN=peak_base, recovery=recovery, devices=len(devices),
                   recorder_timing=dict(accepted_samples=sample_count, callback_seconds=sample_seconds,
                                        gravity_baseline_callback_seconds=baseline_seconds,
@@ -308,7 +366,12 @@ def _completed(slot, identity):
             result = json.loads(path.read_bytes())
             if not isinstance(result, dict):
                 continue
-            if (result.get("status") != COMPLETE or result.get("accepted_steps") != identity["prescribed_steps"]
+            expected = COMPLETE
+            if identity.get("rc_coupling"):
+                expected = RC_COUPLING_COMPLETE
+            elif identity.get("five_second_diagnostic"):
+                expected = FIVE_SECOND_COMPLETE
+            if (result.get("status") != expected or result.get("accepted_steps") != identity["prescribed_steps"]
                     or any(result.get(key) != value for key, value in identity.items())):
                 continue
             manifest = result.get("outputs")
@@ -339,22 +402,83 @@ def _comparison(out, results):
     return path
 
 
-def _publish(case, out, results, comparison):
+def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupling=False):
     from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
 
-    previous = {r["case_id"]: r for r in matching_saved_runs(case) if r["state"] == PILOT_STATE}
+    state = RC_COUPLING_STATE if rc_coupling else FIVE_SECOND_STATE if five_second else PILOT_STATE
+    previous = {r["case_id"]: r for r in matching_saved_runs(case) if r["state"] == state}
     for name, (receipt, result) in results.items():
-        target = f"EXP5_KOBE_{name}"
+        target = f"EXP5_KOBE_5S_{name}" if five_second else f"EXP5_KOBE_{name}"
+        if rc_coupling:
+            target = f"KOBE_RC_COUPLING_{result['orientation']}_5S"
+            receipt = receipt.with_name(RC_COUPLING_RECEIPT)
+            atomic_json(receipt, result)
         paths = [receipt.parent / filename for filename in _PILOT_ARTIFACTS if filename in result["outputs"]]
-        paths = [*paths, comparison, receipt]
+        if comparison:
+            paths.append(comparison)
+        paths.append(receipt)
         row = previous.get(target)
         if row and {p.name: sha256_file(p) for p in paths}.items() <= {
                 p.name: sha256_file(p) for p in native_run_artifacts(case, row)}.items():
             continue
-        saved = record_gui_analysis_outputs(case.root, "NLTHA", target, PILOT_STATE,
-                                            model_sha256=case.model_sha256, status="COMPLETED_SOLVER_ONLY",
+        saved = record_gui_analysis_outputs(case.root, "NLTHA", target, state,
+                                            model_sha256=case.model_sha256,
+                                            status="COMPLETED_SOLVER_ONLY",
                                             files=paths, snapshot=True)
         print(f"Saved {target} in {saved}", flush=True)
+
+
+def _diagnostic_motion(pair, values, settings):
+    """Interpolate original samples at the integration grid and add an explicit zero-input tail."""
+    algorithm, dt, tail = settings
+    source_dt = pair["runtime_dt_s"]
+    intervals = round(5. / source_dt)
+    if not math.isclose(intervals * source_dt, 5.) or any(len(series) != intervals + 1 for series in values):
+        raise ValueError("The five-second Kobe prefix must end at an original record sample.")
+    steps = round((5. + tail) / dt)
+    records = []
+    for component in values:
+        interpolated = []
+        for n in range(steps + 1):
+            t = n * dt
+            position = t / source_dt
+            index = int(position)
+            if t >= 5.:
+                factor = 1. if n <= round(5. / dt) else max(0., 1. - (t - 5.) / source_dt)
+                if t >= 5. + source_dt - 1e-10:
+                    factor = 0.
+                interpolated.append(component[-1] * factor)
+            else:
+                fraction = position - index
+                interpolated.append(component[index] + fraction * (component[index + 1] - component[index]))
+        records.append(interpolated)
+    diagnostic = dict(algorithm=algorithm, interval_s=dt, forcing_prefix_s=5., tail_s=tail,
+                      full_record=False, ramp_to_zero_s=source_dt if tail else 0.)
+    return dict(pair, runtime_dt_s=dt), records, steps, diagnostic
+
+
+def _rc_coupling_inputs(case, path):
+    """Bind an exploratory coupling input to a complete source identity."""
+    from components.model.lintel_beam_hinge import lintel_objects
+    from components.nonlinear_time_history.research_building_materials import validate_material_overrides
+
+    source = require_unlinked_export_path(path.absolute())
+    snapshot = source.read_bytes()
+    manifest = json.loads(snapshot)
+    if not isinstance(manifest, dict):
+        raise ValueError("Expected a source-bound coupling-beam demand object.")
+    expected = (case.model_sha256, case.config_sha256, case.source_edb_sha256)
+    actual = (manifest.get("model_data_sha256"), manifest.get("model_config_sha256"),
+              manifest.get("source_edb_sha256"))
+    if actual != expected:
+        raise ValueError("Coupling-beam research input belongs to a different source revision.")
+    if manifest.get("engineering_acceptance") != "RESEARCH_ONLY":
+        raise ValueError("Choose a source-bound research demand file for the coupling-beam pilot.")
+    overrides = manifest.get("wall_research_overrides", {})
+    if not isinstance(overrides, dict) or any(not key.startswith("wall.") for key in overrides):
+        raise ValueError("Coupling-beam pilot overrides must describe trial wall inputs.")
+    return dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
+                material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
 
 
 def main(argv=None):
@@ -368,21 +492,30 @@ def main(argv=None):
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, choices=(1, 2, 3, 4), default=2)
     p.add_argument("--publish", action="store_true")
+    trial = p.add_mutually_exclusive_group()
+    trial.add_argument("--five-second", action="store_true", help="Run the five-second Kobe XY solver comparison.")
+    trial.add_argument("--rc-coupling-demand", type=Path, help="Run the five-second Kobe XY/YX coupling-beam research pilot.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
-    p.add_argument("--worker", choices=CASES, help=argparse.SUPPRESS)
+    p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
     opts = p.parse_args(argv)
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
     if out == case.root or case.root in out.parents:
         raise ValueError("Choose a working folder outside the source export.")
-    if opts.worker:
+    rc_coupling = _rc_coupling_inputs(case, opts.rc_coupling_demand) if opts.rc_coupling_demand else None
+    cases = RC_COUPLING_CASES if rc_coupling else FIVE_SECOND_CASES if opts.five_second else CASES
+    if opts.worker and opts.worker not in cases:
+        p.error("Worker does not belong to the selected analysis.")
+    if opts.five_second:
+        variant, orientation = "FVD40", "XY"
+    elif opts.worker:
         variant, orientation = opts.worker.split("_")
     else:
-        variant, orientation = CASES[0].split("_")
+        variant, orientation = cases[0].split("_")
     case, plan, pair, values, steps = _trial_inputs(case.root, opts.workbook, Path(pair["x_path"]),
-                                                   Path(pair["y_path"]), None, orientation)
+                                                   Path(pair["y_path"]), 5. if opts.five_second or rc_coupling else None, orientation)
     identity = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                     source_edb_sha256=case.source_edb_sha256, workbook_sha256=plan["workbook_sha256"],
                     source_files=plan["source_sha256"], solver_code_sha256=sha256_file(Path(__file__)),
@@ -395,12 +528,28 @@ def main(argv=None):
                         Path(module.__file__).name: sha256_file(Path(module.__file__))
                         for module in (pilot_recording, component_response)
                     })
+    if rc_coupling:
+        identity.update(rc_coupling=rc_coupling,
+                        stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
     out.mkdir(parents=True, exist_ok=True)
+    if opts.five_second:
+        def worker_input(key):
+            local_pair, records, count, diagnostic = _diagnostic_motion(pair, values, cases[key])
+            return local_pair, records, count, dict(identity, prescribed_steps=count, five_second_diagnostic=diagnostic)
+
+        if opts.worker:
+            return _worker(out, out / opts.worker, case, plan, *worker_input(opts.worker))
+        identities = {key: worker_input(key)[3] for key in cases}
+    else:
+        identities = {key: dict(identity, variant=key.split("_")[0], orientation=key.split("_")[1]) for key in cases}
     if opts.worker:
         return _worker(out, out / opts.worker, case, plan, pair, values, steps, identity)
-    identities = {key: dict(identity, variant=key.split("_")[0], orientation=key.split("_")[1]) for key in CASES}
     with _case_lock(out):
-        queue = [key for key in CASES if _completed(out / key, identities[key]) is None]
+        results = {key: _completed(out / key, identities[key]) for key in cases}
+        queue = [key for key, result in results.items() if result is None]
+        if (opts.five_second or rc_coupling) and opts.publish:
+            _publish(case, out, {k: v for k, v in results.items() if v is not None},
+                     five_second=opts.five_second, rc_coupling=bool(rc_coupling))
         workers = {}
         env = dict(os.environ, OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", OMP_NUM_THREADS="1")
         while queue or workers:
@@ -412,21 +561,40 @@ def main(argv=None):
                            str(out), "--worker", key]
                 if opts.energy_balance:
                     command.append("--energy-balance")
+                if opts.five_second:
+                    command.append("--five-second")
+                if rc_coupling:
+                    command.extend(("--rc-coupling-demand", rc_coupling["input_file"]))
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):
                 if process.poll() is not None:
                     print(f"{key} stopped with exit {process.returncode}", flush=True)
                     del workers[key]
+                    if opts.five_second or rc_coupling:
+                        results[key] = _completed(out / key, identities[key])
+                        if opts.publish and results[key] is not None:
+                            _publish(case, out, {key: results[key]}, five_second=opts.five_second,
+                                     rc_coupling=bool(rc_coupling))
             if queue or workers:
                 time.sleep(1)
-        results = {key: _completed(out / key, identities[key]) for key in CASES}
+        if not opts.five_second:
+            results = {key: _completed(out / key, identities[key]) for key in cases}
         if any(result is None for result in results.values()):
             print("Incomplete pilot. Review Progress.json and Worker.log in the affected case.", flush=True)
             return 1
-        comparison = _comparison(out, results)
-        if opts.publish:
-            _publish(case, out, results, comparison)
+        if rc_coupling:
+            return 0
+        if opts.five_second:
+            rows = []
+            for key, (receipt, _) in results.items():
+                with (receipt.parent / FIVE_SECOND_METRICS).open(encoding="utf-8-sig", newline="") as file:
+                    rows.append(dict(case=key, **next(csv.DictReader(file))))
+            write_table(out / "Five_Second_Comparison.csv", rows, columns=tuple(rows[0]))
+        else:
+            comparison = _comparison(out, results)
+            if opts.publish:
+                _publish(case, out, results, comparison)
     return 0
 
 

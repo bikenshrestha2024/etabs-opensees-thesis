@@ -203,7 +203,7 @@ def _reported_test_norm(ops):
     return 'unavailable'
 
 
-def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None):
+def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None, *, on_reject=None):
     """Advance with configured Newton fallbacks and bounded time-step bisection."""
     if isinstance(dt, bool):
         raise ValueError("Nonlinear interval dt must be positive finite seconds")
@@ -243,6 +243,11 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # [REF OpenSees NewtonLineSearch] Replay the same state with a line
         # search before trying Newton. No tolerances or time limits change.
         algorithms = ('NewtonLineSearch',) + tuple(a for a in algorithms if a != 'NewtonLineSearch')
+    if depth == 0 and diagnostics.get("primary_algorithm") == "ModifiedNewton":
+        # Retain the Newton retry at the exact time step and the existing cutback rules.
+        algorithms = ("ModifiedNewton", "Newton") + tuple(
+            name for name in algorithms if name not in ("ModifiedNewton", "Newton")
+        )
     test_name = diagnostics.get('convergence_test', 'NormDispIncr')
     norm_label = 'disp_norm' if test_name == 'NormDispIncr' else 'energy_increment'
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
@@ -420,14 +425,18 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 f"{attempt_start:.12g}s to {failed_clock:.12g}s; "
                 "refusing retry on potentially contaminated trial state. "
                 "Inspect saved first-step evidence and rerun a fresh domain.")
+        if on_reject is not None:
+            on_reject()
     if depth >= max_depth:
         raise RuntimeError(f"Nonlinear step failed at t={ops.getTime():.6g}s, dt={dt:.6g}s after {depth} subdivision levels: " + "; ".join(failures))
     diagnostics['bisections']=diagnostics.get('bisections',0)+1
     half = float(dt) / 2.0
     diagnostics['last_bisection_time_s']=float(ops.getTime())
     diagnostics['last_bisection_dt_s']=float(dt)
-    return (_advance_nonlinear_interval(ops, half, depth + 1, max_depth,on_accept,diagnostics) +
-            _advance_nonlinear_interval(ops, half, depth + 1, max_depth,on_accept,diagnostics))
+    return (_advance_nonlinear_interval(ops, half, depth + 1, max_depth, on_accept, diagnostics,
+                                        on_reject=on_reject) +
+            _advance_nonlinear_interval(ops, half, depth + 1, max_depth, on_accept, diagnostics,
+                                        on_reject=on_reject))
 
 
 # SECTION 18.3 — Build one fresh model, freeze gravity, and configure damping

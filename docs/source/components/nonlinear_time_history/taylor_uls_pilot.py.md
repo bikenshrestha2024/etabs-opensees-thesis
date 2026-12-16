@@ -35,6 +35,26 @@ case replays in a fresh domain from gravity, preserving its old attempt.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
 
+## Five-second Kobe solver comparison
+
+Add `--five-second` to run the full-domain 40-device XY model with the
+registered Kobe record from 0–5 seconds. The comparison includes Newton at
+0.01 s and Modified Newton at 0.01, 0.005 and 0.0025 s. All cases use the
+same gravity stage, Newmark coefficients, support inventory and displacement
+tolerance. Failed Modified Newton increments try Newton at the same step
+before the regular fallback and subdivision sequence.
+
+The 0.01 s Modified Newton case also runs to 5.50 s. After the unmodified
+5.00 s sample, it ramps both components to zero at 5.01 s and keeps them
+zero through the tail. The tail is a numerical free-response check.
+Five-second metrics exclude the tail. Inspect the tail histories before
+interpreting endpoint displacement as residual drift.
+
+Each completed case can be published immediately with `--publish`, under
+`TAYLOR_FIVE_SECOND_DIAGNOSTIC`. The shared Results views open
+`Five_Second_Metrics.csv`. The complete matrix also writes
+`Five_Second_Comparison.csv` in the working folder.
+
 The published comparison includes peak roof motion, maximum interstorey
 drift ratios and the peak simultaneous sum of support reactions. The linked
 native run files also contain six reactions per physical support and the
@@ -51,3 +71,13 @@ attempts. Select `--energy-balance` to add the full-domain energy check. The
 expanded recorder version and energy option are part of attempt identity.
 Choose a new working folder for expanded coverage on a previously completed
 pilot. Historical Results snapshots remain selectable.
+
+See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/README.md) for the full-duration force, travel, energy and building comparisons and the measured solver timing and accuracy.
+
+## Five-second coupling-beam research pilot
+
+`--rc-coupling-demand research.json` runs the registered Kobe XY and YX prefixes on the full-domain research assembly. The input must be a local demand JSON containing the exact model, configuration and EDB hashes, complete native spandrel demand evidence for the registered lintels, and `engineering_acceptance=RESEARCH_ONLY`. Optional `wall_research_overrides` are limited to validated wall parameters. The worker snapshots the checked demand and confirms the resulting shear hinges. Other ordinary frame and brace roles use the existing nonlinear exploratory material cards. The mode retains the physical support audit, nominal 40-FVD mapping, shared recorder outputs, worker locks and live pause/reuse behavior.
+
+This mode stops at 5 s. Its coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
+
+The [D80-1.5 truss specimen replay](../../../validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md) documents the independent fiber-recorder and axial-force check used before considering project truss calibration.

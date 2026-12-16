@@ -4,6 +4,36 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_five_second_motion_keeps_input_samples_and_explicitly_ends_excitation():
+    from components.nonlinear_time_history.taylor_uls_pilot import _diagnostic_motion
+
+    original = [list(range(501)), [-value for value in range(501)]]
+    pair, values, n, details = _diagnostic_motion(
+        {"runtime_dt_s": .01}, original, ("ModifiedNewton", .0025, .5))
+    assert n == 2200 and pair["runtime_dt_s"] == .0025
+    assert details["full_record"] is False
+    for axis in (0, 1):
+        assert values[axis][:2001:4] == pytest.approx(original[axis])
+        assert values[axis][2001] == pytest.approx(original[axis][-1] * .75)
+        assert values[axis][2004:] == [0.] * (2201 - 2004)
+
+
+def test_edge_drift_uses_real_aligned_perimeter_nodes_and_gravity_reference():
+    from components.nonlinear_time_history.pilot_recording import prepare_edge_sampler
+
+    gravity = {1:[.01,.02], 2:[.03,.05], 3:[.02,.04], 4:[.04,.06]}
+    model = dict(base_z_m=0., nodes={"1": [0., 0., 4.], "2": [0., 0., 8.],
+                                    "3": [2., 0., 4.], "4": [2., 0., 8.]},
+                 diaphragms=[dict(storey_number=1, master_tag=10, master_xyz=[1.,0.,4.], slave_node_tags=[1,3]),
+                             dict(storey_number=2, master_tag=20, master_xyz=[1.,0.,8.], slave_node_tags=[2,4])])
+    sample = prepare_edge_sampler(SimpleNamespace(nodeDisp=gravity.__getitem__), model)
+    assert all(row["drift_X"] == 0 for row in sample(0.))
+    gravity[1][0] += .04
+    gravity[2][0] += .12
+    row = next(row for row in sample(.1) if row["lower_tag"] == 1)
+    assert row["upper_tag"] == 2 and row["drift_X"] == pytest.approx(.02)
+
+
 def test_floor_records_use_applied_native_acceleration_and_gravity_reference():
     from components.nonlinear_time_history.pilot_recording import prepare_storey_sampler
     from components.shared.runtime_utilities import uniform_acceleration
@@ -88,3 +118,41 @@ def test_reuse_skips_corrupt_and_missing_attempt_outputs(tmp_path):
     broken.mkdir()
     (broken / PILOT_RESULT).write_text("{", encoding="utf-8")
     assert _completed(tmp_path, identity) == (valid / PILOT_RESULT, result)
+
+
+
+def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_path, monkeypatch):
+    import json
+    from components.model import lintel_beam_hinge
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    case = SimpleNamespace(root=tmp_path / "export", model_sha256="a"*64,
+                           config_sha256="b"*64, source_edb_sha256="c"*64)
+    manifest = dict(model_data_sha256=case.model_sha256,
+                    model_config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
+                    engineering_acceptance="RESEARCH_ONLY", wall_research_overrides={"wall.rho_y": .005})
+    demand = tmp_path / "Demand.json"
+    demand.write_text(json.dumps(manifest), encoding="utf8")
+    monkeypatch.setattr(lintel_beam_hinge, "lintel_objects", lambda: dict.fromkeys(range(100)))
+    monkeypatch.setattr(pilot, "load_case", lambda _: case)
+    monkeypatch.setattr(pilot, "linked_gui_pairs", lambda _: [dict(pair_id="Kobe", x_path="A", y_path="B")])
+    calls = []
+
+    def verify_inputs(source, book, component_a, component_b, duration, orientation):
+        assert source == case.root and (component_a.name, component_b.name) == ("A", "B")
+        assert (duration, orientation) == (5., "YX")
+        return case, dict(workbook_sha256="d"*64, source_sha256={}), {}, [[0.], [0.]], 500
+
+    monkeypatch.setattr(pilot, "_trial_inputs", verify_inputs)
+    monkeypatch.setattr(pilot, "_worker", lambda *args: calls.append(args))
+    args = [str(case.root), str(tmp_path/"sized.xlsx"), str(tmp_path/"run"),
+            "--rc-coupling-demand", str(demand), "--worker", "FVD40_YX"]
+    pilot.main(args)
+    entry = calls[0][-1]
+    assert entry["rc_coupling"]["hinges"] == 100
+    assert entry["rc_coupling"]["material_overrides"] == {"wall.rho_y": .005}
+    assert entry["prescribed_steps"] == 500 and entry["orientation"] == "YX"
+    manifest["source_edb_sha256"] = "e"*64
+    demand.write_text(json.dumps(manifest), encoding="utf8")
+    with pytest.raises(ValueError, match="different source revision"):
+        pilot.main(args)
