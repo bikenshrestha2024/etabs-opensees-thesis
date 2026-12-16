@@ -51,6 +51,8 @@ RC_COUPLING_CASES = ("FVD40_XY", "FVD40_YX")
 RC_COUPLING_STATE = "RESEARCH_RC_COUPLING_PILOT"
 RC_COUPLING_RECEIPT = "Kobe_Coupling_Pilot.json"
 RC_COUPLING_COMPLETE = "COMPLETE_RC_COUPLING_5S_DIAGNOSTIC"
+RC_COUPLING_FULL_COMPLETE = "COMPLETE_RC_COUPLING_FULL_RECORD"
+RC_TOP_EDGE_MAP = "Lintel_Top_Edge_Transfer.json"
 _PILOT_ARTIFACTS = (
     "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
     "Native_Device_History.csv", "Gravity.json",
@@ -58,7 +60,7 @@ _PILOT_ARTIFACTS = (
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
-    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS,
+    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP,
 )
 
 
@@ -113,6 +115,12 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                   stiffness_basis=report["stiffness_basis"], native_opensees=ops.version())
     if rc_coupling:
         status["coupling_hinge_count"] = len(report["lintel_hinge_tags"])
+        if transfer := rc_coupling.get("top_edge_transfer"):
+            edges = report["lintel_top_edge_tags"]
+            if len(edges) != status["coupling_hinge_count"] * len(transfer["fractions"]):
+                raise RuntimeError("Distributed coupling-beam top-edge transfer has incomplete coverage.")
+            status["top_edge_transfer_count"] = len(edges)
+            atomic_json(attempt / RC_TOP_EDGE_MAP, edges)
     atomic_json(slot / "Progress.json", status)
     gravity = run_gravity_stage(ops, report["gravity_base_support_tags"], report["applied_vertical_load_kN"],
                                 model_nodes=ops.getNodeTags(), nsteps=5, system="UmfPack",
@@ -321,7 +329,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             "Native link end actions are demands. Connection checks and hydraulic, temperature and cyclic qualification require separate evidence.",
         ])
     atomic_json(attempt / pilot_recording.COVERAGE_FILE, recording)
-    end_status = RC_COUPLING_COMPLETE if rc_coupling else FIVE_SECOND_COMPLETE if benchmark else COMPLETE
+    end_status = (_rc_complete_status(status) if rc_coupling
+                  else FIVE_SECOND_COMPLETE if benchmark else COMPLETE)
     status.update(status=end_status, phase="RESULTS",
                   peak_roof_m=peak_roof, peak_drift=peak_drifts,
                   peak_base_kN=peak_base, recovery=recovery, devices=len(devices),
@@ -368,7 +377,7 @@ def _completed(slot, identity):
                 continue
             expected = COMPLETE
             if identity.get("rc_coupling"):
-                expected = RC_COUPLING_COMPLETE
+                expected = _rc_complete_status(identity)
             elif identity.get("five_second_diagnostic"):
                 expected = FIVE_SECOND_COMPLETE
             if (result.get("status") != expected or result.get("accepted_steps") != identity["prescribed_steps"]
@@ -402,6 +411,10 @@ def _comparison(out, results):
     return path
 
 
+def _rc_complete_status(record):
+    return RC_COUPLING_FULL_COMPLETE if record.get("rc_full_record") else RC_COUPLING_COMPLETE
+
+
 def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupling=False):
     from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
 
@@ -410,7 +423,9 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
     for name, (receipt, result) in results.items():
         target = f"EXP5_KOBE_5S_{name}" if five_second else f"EXP5_KOBE_{name}"
         if rc_coupling:
-            target = f"KOBE_RC_COUPLING_{result['orientation']}_5S"
+            duration = "FULL" if result.get("rc_full_record") else "5S"
+            suffix = "_DISTRIBUTED_EDGE" if result["rc_coupling"].get("top_edge_transfer") else ""
+            target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
         paths = [receipt.parent / filename for filename in _PILOT_ARTIFACTS if filename in result["outputs"]]
@@ -477,8 +492,15 @@ def _rc_coupling_inputs(case, path):
     overrides = manifest.get("wall_research_overrides", {})
     if not isinstance(overrides, dict) or any(not key.startswith("wall.") for key in overrides):
         raise ValueError("Coupling-beam pilot overrides must describe trial wall inputs.")
-    return dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
-                material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
+    inputs = dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
+                  material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
+    if "top_edge_transfer" in manifest:
+        transfer = manifest["top_edge_transfer"]
+        if (not isinstance(transfer, dict) or set(transfer) != {"source", "fractions"}
+                or not isinstance(transfer["source"], str) or not transfer["source"].strip()):
+            raise ValueError("Distributed top-edge transfer requires a source and station fractions.")
+        inputs["top_edge_transfer"] = transfer
+    return inputs
 
 
 def main(argv=None):
@@ -495,10 +517,14 @@ def main(argv=None):
     trial = p.add_mutually_exclusive_group()
     trial.add_argument("--five-second", action="store_true", help="Run the five-second Kobe XY solver comparison.")
     trial.add_argument("--rc-coupling-demand", type=Path, help="Run the five-second Kobe XY/YX coupling-beam research pilot.")
+    p.add_argument("--rc-full-record", action="store_true",
+                   help="Use the full Kobe records with the coupling-beam research input.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
     opts = p.parse_args(argv)
+    if opts.rc_full_record and opts.rc_coupling_demand is None:
+        p.error("--rc-full-record requires --rc-coupling-demand")
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
@@ -514,8 +540,9 @@ def main(argv=None):
         variant, orientation = opts.worker.split("_")
     else:
         variant, orientation = cases[0].split("_")
+    prefix = opts.five_second or (rc_coupling and not opts.rc_full_record)
     case, plan, pair, values, steps = _trial_inputs(case.root, opts.workbook, Path(pair["x_path"]),
-                                                   Path(pair["y_path"]), 5. if opts.five_second or rc_coupling else None, orientation)
+                                                   Path(pair["y_path"]), 5. if prefix else None, orientation)
     identity = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                     source_edb_sha256=case.source_edb_sha256, workbook_sha256=plan["workbook_sha256"],
                     source_files=plan["source_sha256"], solver_code_sha256=sha256_file(Path(__file__)),
@@ -531,6 +558,8 @@ def main(argv=None):
     if rc_coupling:
         identity.update(rc_coupling=rc_coupling,
                         stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
+        if opts.rc_full_record:
+            identity["rc_full_record"] = True
     out.mkdir(parents=True, exist_ok=True)
     if opts.five_second:
         def worker_input(key):
@@ -565,6 +594,8 @@ def main(argv=None):
                     command.append("--five-second")
                 if rc_coupling:
                     command.extend(("--rc-coupling-demand", rc_coupling["input_file"]))
+                if opts.rc_full_record:
+                    command.append("--rc-full-record")
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):

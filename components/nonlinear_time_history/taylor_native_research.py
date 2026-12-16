@@ -112,7 +112,9 @@ def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
         os.environ.update(prior)
         report = build_complete_model(
             isolated, mode="nonlinear" if rc_coupling else "elastic", preload=False, limit_state="ULS",
-            research_profile="LITERATURE_BUILDING_NL_V161" if rc_coupling else None)
+            research_profile="LITERATURE_BUILDING_NL_V161" if rc_coupling else None,
+            **({"lintel_top_edge_fractions": rc_coupling["top_edge_transfer"]["fractions"]}
+               if rc_coupling and "top_edge_transfer" in rc_coupling else {}))
         if rc_coupling and len(report.get("lintel_hinge_tags", {})) != rc_coupling["hinges"]:
             raise ValueError("The nonlinear assembly did not produce the checked coupling-beam inventory.")
     finally:

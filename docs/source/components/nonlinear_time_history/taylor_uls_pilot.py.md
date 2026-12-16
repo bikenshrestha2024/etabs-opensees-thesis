@@ -78,6 +78,8 @@ See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/RE
 
 `--rc-coupling-demand research.json` runs the registered Kobe XY and YX prefixes on the full-domain research assembly. The input must be a local demand JSON containing the exact model, configuration and EDB hashes, complete native spandrel demand evidence for the registered lintels, and `engineering_acceptance=RESEARCH_ONLY`. Optional `wall_research_overrides` are limited to validated wall parameters. The worker snapshots the checked demand and confirms the resulting shear hinges. Other ordinary frame and brace roles use the existing nonlinear exploratory material cards. The mode retains the physical support audit, nominal 40-FVD mapping, shared recorder outputs, worker locks and live pause/reuse behavior.
 
-This mode stops at 5 s. Its coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
+This mode stops at 5 s by default. Add `--rc-full-record` with a separate working folder for the full registered record after checking the two prefixes. Each duration and distributed-edge option has its own Results identifier. An optional `top_edge_transfer` entry in the demand file enables the [distributed slab-to-lintel interface](../model/lintel_beam_hinge.py.md#native-end-cuts-and-top-edge-load-transfer). Its provenance and native transfer station map are included in the saved run.
+
+The coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
 
 The [D80-1.5 truss specimen replay](../../../validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md) documents the independent fiber-recorder and axial-force check used before considering project truss calibration.

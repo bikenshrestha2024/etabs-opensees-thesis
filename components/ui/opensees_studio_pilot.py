@@ -21,6 +21,8 @@ PILOT_LABEL = "ULS FVD pilot and solver check"
 FULL_LABEL = "Full-record ULS"
 FIVE_LABEL = "Five-second Kobe solver check"
 RC_LABEL = "Five-second coupling-beam research pilot"
+RC_FULL_LABEL = "Full-record coupling-beam research"
+_CASE_FOLDERS = {FIVE_LABEL: "Five_Second", RC_LABEL: "RC_Coupling_5s", RC_FULL_LABEL: "RC_Coupling_Full"}
 
 
 def _preferences(case):
@@ -149,11 +151,12 @@ def open_pilot_controls(parent, case):
             raise ValueError("Choose a working folder outside the converted export.")
         if base:
             return root
-        child = {FIVE_LABEL: "Five_Second", RC_LABEL: "RC_Coupling_5s"}.get(mode.get())
+        child = _CASE_FOLDERS.get(mode.get())
         return require_unlinked_export_path(root / child) if child else root
 
     def displayed_cases():
-        return {FIVE_LABEL: FIVE_SECOND_CASES, RC_LABEL: RC_COUPLING_CASES}.get(mode.get(), CASES)
+        return {FIVE_LABEL: FIVE_SECOND_CASES, RC_LABEL: RC_COUPLING_CASES,
+                RC_FULL_LABEL: RC_COUPLING_CASES}.get(mode.get(), CASES)
 
     def refresh():
         nonlocal token
@@ -184,7 +187,7 @@ def open_pilot_controls(parent, case):
         book = _selected_path(workbook.get().strip())
         if not book.is_file():
             raise ValueError("Select a completed Taylor sizing workbook.")
-        demand = _selected_path(rc_demand.get().strip()) if mode.get() == RC_LABEL else None
+        demand = _selected_path(rc_demand.get().strip()) if mode.get() in (RC_LABEL, RC_FULL_LABEL) else None
         if demand is not None and not demand.is_file():
             raise ValueError("Select the source-bound coupling-beam research demand JSON.")
         root.mkdir(parents=True, exist_ok=True)
@@ -205,6 +208,8 @@ def open_pilot_controls(parent, case):
                 command.append("--five-second")
             if demand is not None:
                 command.extend(("--rc-coupling-demand", str(demand)))
+            if mode.get() == RC_FULL_LABEL:
+                command.append("--rc-full-record")
             if energy_balance.get():
                 command.append("--energy-balance")
             process = subprocess.Popen(
@@ -243,8 +248,8 @@ def open_pilot_controls(parent, case):
     settings = ttk.Frame(win)
     settings.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))
-    ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL, RC_LABEL), state="readonly",
-                 width=32).pack(side="left", padx=(0, 16))
+    ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL, RC_LABEL, RC_FULL_LABEL),
+                 state="readonly", width=43).pack(side="left", padx=(0, 16))
     ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
                  width=5).pack(side="left")
