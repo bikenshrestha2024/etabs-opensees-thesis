@@ -23,7 +23,9 @@ from components.model.support_case_contract import solver_reaction_support_tags
 from components.nonlinear_time_history import component_response, pilot_recording
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
 from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
-from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+from components.nonlinear_time_history.replay_prefix import (
+    AcceptedReplayPrefix, RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS, read_replay_prefix,
+)
 from components.nonlinear_time_history.runner_and_gui import (
     _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
 )
@@ -323,9 +325,9 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                     if status.get("rc_replay_line_search"):
                         # Get a converged trial before any rejected Maxwell increment.
                         # [REF OpenSees NewtonLineSearch documentation]
-                        analysis_settings["max_iterations"] = 48
+                        analysis_settings["max_iterations"] = RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS
                         recovery.update(primary_algorithm="NewtonLineSearch",
-                                        convergence_max_iterations=48)
+                                        convergence_max_iterations=analysis_settings["max_iterations"])
                         status["replay_continuation_started_s"] = start
                     for stream in streams:
                         stream.flush()
@@ -596,7 +598,7 @@ def main(argv=None):
     p.add_argument("--rc-full-record", action="store_true",
                    help="Use the full Kobe records with the coupling-beam research input.")
     p.add_argument("--rc-replay-prefix", type=Path,
-                   help="Reconstruct the accepted steps of an original failed coupling pilot before continuing.")
+                   help="Reconstruct the accepted steps of a matching failed coupling pilot before continuing.")
     p.add_argument("--rc-replay-line-search", action="store_true",
                    help="Start continuation with Newton line search and 48 iterations at the original tolerance.")
     p.add_argument("--energy-balance", action="store_true",

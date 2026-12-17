@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nonlinear_time_history/replay_prefix.py)
 
-`read_replay_prefix` accepts an original failed five-second pilot and an
+`read_replay_prefix` accepts a failed five-second pilot and an
 identity from the current solver. It checks the source model, configuration,
 EDB, source file hashes, FVD workbook, motion, orientation and coupling input.
 The returned plan binds the building history and worker log by SHA-256 and
@@ -20,4 +20,4 @@ numerical reconstruction of the state.
 See the [pilot and continuation guide](taylor_uls_pilot.py.md) for the
 CLI, limits of replay, and the native damper rollback reproduction.
 
-An original attempt stopped by the non-finite trial guard can provide a prefix when its archived rejection clock equals the last accepted building history sample. The reader fingerprints the rejection report and caps the first new interval at half the rejected increment. The accepted prefix still requires matching source, model, motion and material inputs. A live attempt or a previously replayed attempt cannot replace the original input receipt.
+An attempt stopped by the non-finite trial guard can provide a prefix when its archived rejection clock equals the last accepted building history sample. The reader fingerprints the rejection report and caps the first new interval at half the rejected increment. The accepted prefix still requires matching source, model, motion and material inputs. A failed replay can extend the accepted schedule with its newly accepted increments. Its inherited prefix stays SHA-256 bound, and inherited clocks and responses have to agree. After the recorded start of line search, the reconstructed increments retain the 48-iteration limit and the archived algorithm. A live attempt cannot serve as a replay source.
