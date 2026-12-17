@@ -13,6 +13,8 @@
 
 The user's **actual intended foundation/support set has 32 joints**. The familiar 76 mapped base-point IDs consist of **32 genuine foundation support joints plus 44 shear-wall *mesh* points**. The additional 44 are **NOT 44 independent foundation supports**. Their presence in an ETABS joint/mesh export, constraint inventory, or reaction-table enumeration must never be described as a decision to add 44 physical supports. Their connectivity and transfer of stiffness and reactions through adjacent shell elements, MPCs, edge constraints and parent physical support joints must be preserved/recovered from native evidence.
 
+The 44-point count applies to the archived ETABS Excel gravity verification. For a new OpenSees analysis, generate the mesh from the source geometry and model settings. Require the same 32 physical foundation tags and preserve the connected wall load path for the generated mesh. Replaying a previous analysis requires its original source and model settings and, where recorded, the same assembled mesh fingerprint.
+
 The current primary OpenSees base support tag set is:
 
 ```text

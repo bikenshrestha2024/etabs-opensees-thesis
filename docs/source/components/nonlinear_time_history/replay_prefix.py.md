@@ -2,11 +2,15 @@
 
 [Source](../../../../components/nonlinear_time_history/replay_prefix.py)
 
-`read_replay_prefix` accepts a failed five-second pilot and an
-identity from the current solver. It checks the source model, configuration,
-EDB, source file hashes, FVD workbook, motion, orientation and coupling input.
-The returned plan binds the building history and worker log by SHA-256 and
-derives a smaller first continuation increment from the last recorded failure.
+`read_replay_prefix` accepts a failed or gracefully interrupted coupling
+pilot and an identity from the current solver. It checks the source model,
+configuration, EDB, source file hashes, FVD workbook, motion, orientation,
+coupling input, target duration and any recorded native solver identity.
+The selected attempt can be pinned explicitly. The plan binds the accepted
+building history and attempt log by SHA-256. The first continuation
+increment is half the last rejected step, or half the nominal time step
+for an interruption. The runner compares the built node geometry and
+element connectivity fingerprint when the source attempt recorded one.
 
 `AcceptedReplayPrefix` starts with the gravity baseline and extracts the
 accepted substeps in seconds. It matches non-default algorithms to the worker

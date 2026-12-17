@@ -155,6 +155,124 @@ def test_replay_continuation_selects_line_search_without_relaxing_test():
     assert diagnostics["last_accepted_time_s"] == pytest.approx(2.3515625)
 
 
+def test_selected_recovery_pins_attempt_and_uses_its_frozen_log(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+
+    identity = dict(model_sha256="a", config_sha256="b", source_edb_sha256="c", workbook_sha256="d",
+                    source_files={}, motion={"runtime_dt_s": .01}, variant="FVD40", orientation="YX",
+                    rc_coupling={}, prescribed_steps=4094, rc_full_record=True, solver_backend={"sha256": "e"})
+    slot = tmp_path / "FVD40_YX"
+    attempt = slot / "Attempt_123"
+    attempt.mkdir(parents=True)
+    (attempt / "Building_History.csv").write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n0.005,0.001,0,0,0,2,0,1\n",
+        encoding="utf-8")
+    (attempt / "Worker.log").write_text(
+        "[NLTHA RECOVERY ACCEPTED] algorithm=NewtonLineSearch t_s=0.005 dt_s=0.005 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n", encoding="utf-8")
+    (slot / "Progress.json").write_text(json.dumps(dict(
+        identity, status="INTERRUPTED", attempt=attempt.name, reached_time_s=.005, native_mesh_sha256="f" * 64,
+    )), encoding="utf-8")
+    with pytest.raises(ValueError, match="selected attempt changed"):
+        read_replay_prefix(tmp_path, identity, expected_attempt="Attempt_122")
+    recovery = read_replay_prefix(tmp_path, identity, expected_attempt=attempt.name)
+    (slot / "Worker.log").write_text("Another attempt started.", encoding="utf-8")
+    assert recovery["parent_attempt"] == str(attempt)
+    assert recovery["target_end_s"] == pytest.approx(40.94)
+    assert recovery["native_mesh_sha256"] == "f" * 64
+    assert AcceptedReplayPrefix(recovery, .01).rows[-1][2] == "NewtonLineSearch"
+    with pytest.raises(ValueError, match="matching failed coupling pilot"):
+        read_replay_prefix(tmp_path, dict(identity, solver_backend={"sha256": "changed"}))
+
+
+def test_recovery_matches_clocks_across_log_precision(tmp_path):
+    from hashlib import sha256
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix
+
+    history = tmp_path / "Building_History.csv"
+    history.write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n2.48,0,0,0,0,0,0,1\n2.4850976562500002,0,0,0,0,0,0,1\n", encoding="utf-8")
+    log = tmp_path / "Worker.log"
+    log.write_text(
+        "[NLTHA RECOVERY ACCEPTED] algorithm=NewtonLineSearch t_s=2.48509765625 dt_s=0.00509765625 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n", encoding="utf-8")
+    plan = dict(first_continuation_dt_s=.002)
+    for key, path in (("history", history), ("log", log)):
+        plan[f"{key}_path"] = str(path)
+        plan[f"{key}_sha256"] = sha256(path.read_bytes()).hexdigest()
+    assert AcceptedReplayPrefix(plan, 2.48).rows[-1][2] == "NewtonLineSearch"
+
+
+def test_worker_archives_attempt_log_and_terminal_receipt(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    slot = tmp_path / "FVD40_XY"
+    slot.mkdir()
+    log = slot / "Worker.log"
+    log.write_text("Older attempt\n", encoding="utf-8")
+
+    def fail(_ops, _root, _slot, _attempt, _case, _plan, _pair, _values, _steps, progress):
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write("NewtonLineSearch recovery rejected\n")
+        progress["reached_time_s"] = .13
+        raise RuntimeError("Expected test stop")
+
+    ops = SimpleNamespace(wipe=lambda: None)
+    monkeypatch.setitem(sys.modules, "openseespy", SimpleNamespace(opensees=ops))
+    monkeypatch.setitem(sys.modules, "openseespy.opensees", ops)
+    monkeypatch.setattr(pilot, "_solve", fail)
+    with pytest.raises(RuntimeError, match="Expected test stop"):
+        pilot._worker(tmp_path, slot, None, None, None, None, 1, {})
+    progress = json.loads((slot / "Progress.json").read_bytes())
+    attempt = slot / progress["attempt"]
+    assert progress["status"] == "FAILED"
+    assert json.loads((attempt / pilot.ATTEMPT_RECEIPT).read_bytes()) == progress
+    assert (attempt / "Worker.log").read_text(encoding="utf-8") == "NewtonLineSearch recovery rejected\n"
+
+
+@pytest.mark.parametrize("mesh_tags", [[], [9001, 9002]])
+def test_kobe_support_gate_accepts_generated_mesh_with_32_foundations(tmp_path, monkeypatch, mesh_tags):
+    from components.model.support_case_contract import PROJECT_PRIMARY_32
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    report = dict(gravity_base_support_tags=list(PROJECT_PRIMARY_32), support_case_evidence={
+        "profile": "PHYSICAL_32", "excluded_mesh_point_tags": mesh_tags,
+    })
+    monkeypatch.setattr(pilot, "_build_trial_domain", lambda *_args, **_kwargs: (report, None))
+
+    def reached_devices(_ops, _plan):
+        raise RuntimeError("Physical support validation passed")
+
+    monkeypatch.setattr(pilot, "_attach_devices", reached_devices)
+    ops = SimpleNamespace(getFixedNodes=lambda: PROJECT_PRIMARY_32, getEleTags=lambda: [])
+    with pytest.raises(RuntimeError, match="Physical support validation passed"):
+        pilot._solve(ops, tmp_path, tmp_path, tmp_path, None, None, None, None, 1, {"variant": "FVD40"})
+
+
+def test_recovery_mesh_fingerprint_uses_native_geometry_and_connectivity():
+    from components.nonlinear_time_history.taylor_uls_pilot import _native_mesh_sha256
+
+    nodes = {1: [0., 0.], 2: [1., 0.], 3: [2., 0.]}
+    connectivity = {10: [1, 2], 20: [2, 3]}
+    ops = SimpleNamespace(getNodeTags=lambda: tuple(nodes), nodeCoord=nodes.__getitem__,
+                          eleNodes=connectivity.__getitem__)
+    baseline = _native_mesh_sha256(ops, (10, 20))
+    assert _native_mesh_sha256(ops, (20, 10)) == baseline
+    connectivity[20] = [1, 3]
+    assert _native_mesh_sha256(ops, (10, 20)) != baseline
+    connectivity[20] = [2, 3]
+    nodes[3][1] = 1.
+    assert _native_mesh_sha256(ops, (10, 20)) != baseline
+
+
 def test_native_viscous_damper_accepted_force_matches_after_rejected_step():
     """A forced rejection at nonzero velocity must preserve the next accepted path."""
     import math
