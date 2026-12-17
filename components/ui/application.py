@@ -2576,6 +2576,8 @@ class App:
         action(group_4_1,text="NLTHA independent model / record batch",command=lambda:self._launch_selected_tool("components.ui.nltha_batch_gui"))
         action(group_1_1,text="ETABS area mesh → OpenSees floors/wall panels",command=self._open_area_integration)
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
+        action(group_1_1,text="NBC 105:2025 coverage register — open items",
+               command=lambda:self._open_linked_studio_stage("NBC105_COVERAGE_REGISTER"))
         action(group_1_1,text="Full analysis sequence — gravity to nonlinear time history",
                command=lambda:self._open_linked_studio_stage("ANALYSIS_SEQUENCE"))
         action(group_4_1,text="Outrigger layouts M0–M6 — move outrigger, belt and cap trusses",
@@ -2789,7 +2791,7 @@ class App:
             from components.ui.opensees_studio_case import load_case
 
             case = load_case(folder)
-            if not case.can_launch_analyses:
+            if not case.can_launch_analyses and stage != "NBC105_COVERAGE_REGISTER":
                 raise ValueError("This export is not ready for linked analyses. Complete its assembly first.")
             root = runtime_repo_root(__file__, globals().get('_component_source'))
             return subprocess.Popen(

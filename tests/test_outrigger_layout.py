@@ -185,3 +185,14 @@ def test_studios_open_the_same_analysis_sequence(monkeypatch, tmp_path, edition)
     monkeypatch.setattr(gui, "open_sequence", open_sequence)
     converter._launch_analysis(parent, case, gui.ACTION)
     open_sequence.assert_called_once_with(parent, case)
+
+
+def test_nbc_coverage_register_is_registered_in_both_studios_and_the_main_gui():
+    import inspect
+
+    from components.ui import application, opensees_studio_module as converter, opensees_studio_native as native
+    from components.ui import opensees_studio_nbc_coverage as gui
+
+    assert native._ANALYSIS_ACTIONS[gui.ACTION] == gui.LABEL
+    assert "stage == nbc_coverage_ui.ACTION" in inspect.getsource(converter._launch_analysis)
+    assert '"NBC105_COVERAGE_REGISTER"' in inspect.getsource(application)
