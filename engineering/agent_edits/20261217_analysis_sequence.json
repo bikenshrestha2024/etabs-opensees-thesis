@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Guided full analysis sequence (gravity, modal, ESM, MRSM, LTHA, NLTHA) with saved-run status, in the converter, both Studios and the main GUI",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "87fefdc",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/model/analysis_sequence.py",
+    "components/ui/opensees_studio_sequence.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/application.py",
+    "tests/test_analysis_sequence.py",
+    "tests/test_outrigger_layout.py",
+    "docs/source/components/model/analysis_sequence.py.md",
+    "docs/source/components/ui/opensees_studio_sequence.py.md",
+    "components/model/README.md",
+    "components/ui/README.md"
+  ],
+  "existing_code": "Reads existing stage folders through output_layout.result_roots; opens each stage via the existing _launch_analysis forms. Adds no solver code.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_APPLICABLE. Saved run means folder content only."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 5 passed",
+    "Studio dispatch tests and the Tk form skipped or not run here (tkinter missing)."
+  ]
+}

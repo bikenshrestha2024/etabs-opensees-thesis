@@ -29,6 +29,7 @@ from components.ui.opensees_studio_inputs import (
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
+from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview
 from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
@@ -43,7 +44,8 @@ _ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combination
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
                      SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                      core_wall_history.ACTION: core_wall_history.LABEL,
-                     outrigger.ACTION: outrigger.LABEL, wall_sets_ui.ACTION: wall_sets_ui.LABEL, **_REFERENCE_ACTIONS,
+                     outrigger.ACTION: outrigger.LABEL, wall_sets_ui.ACTION: wall_sets_ui.LABEL,
+                     sequence_ui.ACTION: sequence_ui.LABEL, **_REFERENCE_ACTIONS,
                      CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
@@ -61,7 +63,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _show_linear_combinations(window, case)
     if not runs.current() or not case.can_launch_analyses or stage not in (
             *STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
-            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, CONTINUE_ACTION):
+            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, CONTINUE_ACTION):
         return
     try:
         current = load_case(case.root)
@@ -104,6 +106,8 @@ def _stage_action(key):
         return "Configure layout"
     if key == f"stage:{wall_sets_ui.ACTION}":
         return "Choose wall set modes"
+    if key == f"stage:{sequence_ui.ACTION}":
+        return "Open sequence"
     if key in (f"stage:{coupled_wall_history.ACTION}", f"stage:{core_wall_history.ACTION}"):
         return "Wall diagnostic controls"
     if key == f"stage:{SLAB_TRANSFER_ACTION}":
@@ -746,11 +750,12 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 slab = key == f"stage:{SLAB_TRANSFER_ACTION}"
                 layout = key == f"stage:{outrigger.ACTION}"
                 wall_sets_stage = key == f"stage:{wall_sets_ui.ACTION}"
+                sequence_stage = key == f"stage:{sequence_ui.ACTION}"
                 nbc_reference = _NBC_REFERENCE_MODULES.get(key.removeprefix("stage:")) if stage else None
                 kind = ("Native OpenSeesPy research trial" if direct else
                         "NBC 105:2025 linear design combinations" if combinations else
                         "Assembly load-transfer review" if slab else outrigger.LABEL if layout else
-                        wall_sets_ui.LABEL if wall_sets_stage else
+                        wall_sets_ui.LABEL if wall_sets_stage else sequence_ui.LABEL if sequence_stage else
                         "NBC 105:2025 reference" if nbc_reference else "Linked GUI analysis")
                 self._type_label.setText(kind if stage else "Saved analysis run")
                 record = self._linked.get(key)
@@ -764,6 +769,8 @@ def _ogunc_dialog_hooks(analysis, results_view):
                     self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
                 elif layout:
                     self._message.show_message("Move the Storey 13 outrigger and configure belt and cap trusses.")
+                elif sequence_stage:
+                    self._message.show_message("Run order with saved runs and blocked stages: gravity, modal, ESM, MRSM, linear and nonlinear time history.")
                 elif wall_sets_stage:
                     self._message.show_message("Choose nonlinear or elastic modelling for wall piers, spandrels and coupling-beam sets.")
                 elif nbc_reference:
