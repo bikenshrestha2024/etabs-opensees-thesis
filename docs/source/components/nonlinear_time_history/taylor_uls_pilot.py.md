@@ -44,7 +44,9 @@ process. All accepted substeps are recorded. Difficult intervals try the
 existing guarded Newton, Krylov-Newton and line-search recovery and bounded
 bisection without changing the ground motion or relaxing displacement tolerance.
 Failed runs preserve their last accepted samples, log and traceback, and
-leave the other cases running.
+leave the other cases running. Completion receipts store Maxwell rollback
+element tags in sorted order so the solver result, attempt receipt and
+live progress entry can all be written as JSON.
 
 From the GUI or either linked Studio edition, **Pause** asks the workers to
 flush their output at the next accepted record boundary and retain the live

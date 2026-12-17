@@ -263,6 +263,10 @@ def _watched_progress(root, case):
 
 
 def _pilot_run_title(record, root):
+    if record.get("linear_solver_after_replay") == "PYTHONSPARSE_SUPERLU_ROW_BALANCE":
+        return "Equilibrated replay"
+    if record.get("retry_profile") == "WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY":
+        return "Native solver replay"
     trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
     if trial.get("beam_core"):
         return "Confined beams and columns"
@@ -464,10 +468,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 elapsed = f"{reached:.6g} / {target:.6g}"
             run = _pilot_run_title(record, root)
             phase = record.get("phase", "")
-            replay_time = record.get("last_verified_replay_s")
-            if (phase == "DYNAMIC" and record.get("accepted_replay")
-                    and "replay_continuation_started_s" not in record
-                    and (replay_time is None or reached is None or reached <= replay_time)):
+            if (active and phase == "DYNAMIC" and record.get("accepted_replay")
+                    and "replay_continuation_started_s" not in record):
                 phase = "REPLAY"
             if state == "QUEUED":
                 phase = "MEMORY QUEUE" if phase == "WAITING FOR MEMORY" else "WAITING"

@@ -765,6 +765,7 @@ Date,Editor,Model,Title,Path
 2026-12-17,OpenAI Codex desktop,GPT-6,Show the active member and material configuration in the shared converter and Studio pilot controls,engineering/agent_edits/20261217_active_pilot_model_display.json
 2026-12-17,Claude Code (cloud session),claude-sonnet-5-5 (configured; serving model not independently observed),"Guided full analysis sequence (gravity, modal, ESM, MRSM, LTHA, NLTHA) with saved-run status, in the converter, both Studios and the main GU",engineering/agent_edits/20261217_analysis_sequence.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Report the directional geometry of connected wall sections and verify native corner attachments,engineering/agent_edits/20261217_connected_wall_direction_and_native_corners.json
+2026-12-17,OpenAI Codex desktop,GPT-6,Preserve completed Kobe transient receipts and distinguish conditioning replays,engineering/agent_edits/20261217_coupling_receipt.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Reconstruct accepted Kobe coupling-pilot increments and expose their progress in the shared pilot window,engineering/agent_edits/20261217_kobe_accepted_step_replay.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Continue the nonlinear Kobe pilot from accepted increments saved by a failed replay,engineering/agent_edits/20261217_kobe_chained_accepted_replay.json
 2026-12-17,OpenAI Codex desktop,GPT-6,"Wire optional confined beam cores, verify the beam face convention, and retain nonlinear equation correction evidence",engineering/agent_edits/20261217_kobe_confined_beam_fiber_layout.json

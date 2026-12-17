@@ -105,6 +105,8 @@ def etabs_piers(footprints, lintel_ids):
     X wall piers meeting it form one pier (an H or C section), as in the ETABS
     pier table. Sections are ordered left to right by plan-extent centre
     (then by y), matching the user-confirmed P1 left, P2 central, P3 right.
+
+    [REF docs/source/components/model/wall_sets.py.md]
     """
     parent = {}
 
@@ -141,6 +143,8 @@ def pier_sets(footprints, lintel_ids):
 
     Each wall-line piece lies inside exactly one section; otherwise the mesh is
     not conforming and the grouping stops.
+
+    [REF docs/source/components/model/wall_sets.py.md]
     """
     sections = etabs_piers(footprints, lintel_ids)
     member_of = {obj: index for index, members in enumerate(sections, 1) for obj in members}
@@ -275,6 +279,10 @@ def object_factors(selection, sets):
 
 
 def model_sha256(folder):
+    """Hash the exact exported model for the saved selection.
+
+    [REF docs/source/components/model/wall_sets.py.md]
+    """
     return sha256((Path(folder) / DATA_FILENAME).read_bytes()).hexdigest()
 
 

@@ -17,6 +17,10 @@ GROUP_ORDER = tuple(str(i) for i in range(1, 11)) + ("A", "B", "C")
 
 
 def group_title(group):
+    """Format the register heading for a clause or annex.
+
+    [REF docs/source/components/nbc105/coverage_view.py.md]
+    """
     return f"Annex {group}" if group in ("A", "B", "C") else f"Clause {group}"
 
 
@@ -56,7 +60,10 @@ def coverage_summary():
 
 
 def open_totals(summary):
-    """One line for status bars: how many register rows still need project or external evidence."""
+    """One line for status bars: how many register rows still need project or external evidence.
+
+    [REF docs/source/components/nbc105/coverage_view.py.md]
+    """
     reg = summary["register"]
     return (f"{summary['approval']} · {sum(reg['open_external'].values())} of {reg['rows']} register rows open "
             f"(manual project check, external data, deferred design or untested) · "

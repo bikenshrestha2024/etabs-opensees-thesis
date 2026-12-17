@@ -76,4 +76,4 @@ nonlinear build (`load_factors`) and logs `[WALL_SET_ELASTIC]`; each affected el
 keeps `lintel_elastic_candidate_factor` in its label. A changed model refuses the
 saved file. Existing results do not change. Rebuild the nonlinear model.
 
-The dialog is in [opensees_studio_wall_sets.py](opensees_studio_wall_sets.py.md).
+The dialog is in [opensees_studio_wall_sets.py](../ui/opensees_studio_wall_sets.py.md).
