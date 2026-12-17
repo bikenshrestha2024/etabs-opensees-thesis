@@ -8,12 +8,13 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES, RC_COUPLING_CASES
+from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES, RC_COUPLING_CASES, RC_MATERIALS
 
 
 PILOT_ACTION = "TAYLOR_ULS_PILOT"
@@ -157,6 +158,61 @@ def _watched_progress(root, case):
     return found
 
 
+def _pilot_run_title(record, root):
+    trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
+    if trial.get("beam_core"):
+        return "Confined beams and columns"
+    return "Confined columns" if trial else root.name
+
+
+def _pilot_model_setup(root, name, record):
+    """Describe assignments from the selected assembled attempt, independent of the launch form."""
+    attempt = record.get("attempt") or ""
+    materials = {}
+    if re.fullmatch(r"Attempt_[0-9]+", attempt):
+        try:
+            path = require_unlinked_export_path(root / name / attempt / "model" / RC_MATERIALS)
+            received = json.loads(path.read_bytes())
+            if isinstance(received, dict) and received.get("serialized_model_sha256") == record.get("model_sha256"):
+                materials = received
+        except (OSError, ValueError):
+            pass
+    pending = "Awaiting material assignment"
+    beam, column, wall, brace = pending, pending, pending, pending
+    if materials:
+        sections = materials.get("frame_sections", {})
+        cores = materials.get("beam_core_confinement", {}).get("sections", {})
+        models = sorted({sections.get(key, {}).get("core_model") for key in cores}
+                        - {None, ""})
+        beam = f"Confined fiber cores ({', '.join(models)})" if models else "Nonlinear fiber sections"
+        core = materials.get("column_core_confinement", {})
+        if core.get("core_model") and core.get("sections"):
+            column = f"Confined fiber cores ({core['core_model']})"
+            if (materials.get("frame_detailing_trial") or {}).get("column_core", {}).get("engage_perimeter_bars"):
+                column += " with crossties"
+        elif str(core.get("status", "")).startswith("UNCONFINED"):
+            column = "Unconfined fiber cores"
+        regions = materials.get("wall_regions", ())
+        if regions:
+            wall = "Nonlinear E-SFI-MVLEM-3D"
+            if all(row.get("confinement") == "UNCONFINED WEB THROUGHOUT" for row in regions):
+                wall += ", unconfined web concrete"
+            elif materials.get("wall_boundary_fsam_tag") is not None:
+                wall += ", unconfined web with mapped boundaries"
+            if count := record.get("wall_corner_transfer_count"):
+                wall += f", {count} corner transfers"
+        brace = materials.get("brace_steel", {}).get("model") or pending
+    hinges = record.get("coupling_hinge_count")
+    dampers = "Awaiting assembly"
+    if record.get("native_opensees"):
+        dampers = "40 active Maxwell FVDs" if record.get("variant") == "FVD40" else "Brace-only reference"
+    return {
+        "Beams": beam, "Columns": column, "Shear walls": wall,
+        "Coupling beams": f"{hinges} shear hinges" if hinges is not None else "Awaiting assembly",
+        "Braces": brace, "Dampers": dampers,
+    }
+
+
 def open_pilot_controls(parent, case, *, monitor_folders=()):
     """Open the shared source-bound pilot controls in the existing GUI process.
 
@@ -212,6 +268,29 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     table.tag_configure("complete", foreground="#256442")
     table.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
+    setup = ttk.LabelFrame(win, text="Selected run model")
+    setup.grid(row=5, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 8))
+    setup_fields = {}
+    for i, label in enumerate(("Beams", "Columns", "Shear walls", "Coupling beams", "Braces", "Dampers")):
+        row, side = divmod(i, 2)
+        ttk.Label(setup, text=label).grid(row=row, column=side * 2, sticky="nw", padx=8, pady=2)
+        entry = ttk.Label(setup, wraplength=320)
+        entry.grid(row=row, column=side * 2 + 1, sticky="nw", padx=(0, 12), pady=2)
+        setup.columnconfigure(side * 2 + 1, weight=1)
+        setup_fields[label] = entry
+
+    def update_setup(_event=None):
+        selected = table.selection()
+        row = selected_workers.get(selected[0]) if selected else None
+        if row is None or not row[2].get("rc_coupling"):
+            setup.grid_remove()
+            return
+        for label, value in _pilot_model_setup(*row).items():
+            setup_fields[label].configure(text=value)
+        setup.grid()
+
+    table.bind("<<TreeviewSelect>>", update_setup)
+
     def folder(*, base=False):
         root = _selected_path(output.get().strip())
         if root == case.root or case.root in root.parents:
@@ -266,13 +345,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 blocks = int(fraction * 10)
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
-            trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
-            crossties = trial.get("column_core", {}).get("engage_perimeter_bars")
-            run = ("Confined beams, crosstied columns" if crossties and trial.get("beam_core") else
-                   "Crosstied confined columns" if crossties else
-                   "Confined beams and columns" if trial.get("beam_core") else
-                   "Confined columns" if trial else
-                   root.name)
+            run = _pilot_run_title(record, root)
             phase = record.get("phase", "")
             replay_time = record.get("last_verified_replay_s")
             if (phase == "DYNAMIC" and record.get("accepted_replay")
@@ -288,7 +361,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                      "ended" if state and state != "QUEUED" else "")
             values = (run, name, phase, state, elapsed, progress, estimate)
             row_order.append((0 if state == "RUNNING" else 1 if active or state == "QUEUED" else 2, key))
-            selected_workers[key] = root, name
+            selected_workers[key] = root, name, record
             if table.exists(key):
                 table.item(key, values=values, tags=(style,))
             else:
@@ -299,6 +372,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         for index, (_, key) in enumerate(sorted(row_order, key=lambda row: row[0])):
             if table.index(key) != index:
                 table.move(key, "", index)
+        if not table.selection() and table.get_children():
+            table.selection_set(table.get_children()[0])
+        update_setup()
         if watched:
             monitored.set(f"Watching {live} live workers across {len({root for root, _ in entries})} run folders."
                           if entries else "The selected folders have no worker receipts for this export.")
@@ -386,7 +462,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             messagebox.showerror(PILOT_LABEL, str(error), parent=win)
 
     controls = ttk.Frame(win)
-    controls.grid(row=5, column=0, columnspan=3, sticky="ew", padx=8)
+    controls.grid(row=6, column=0, columnspan=3, sticky="ew", padx=8)
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
             ("Resume live", lambda: toggle_pause(False)),
@@ -394,22 +470,22 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             ("Open selected run", lambda: open_folder(selected_folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
     recording = ttk.Frame(win)
-    recording.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    recording.grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Checkbutton(recording, text="Record full-domain energy balance",
                     variable=energy_balance).pack(side="left", padx=(0, 14))
     ttk.Checkbutton(recording, text="Try line search first after replay (48 iterations)",
                     variable=replay_line_search).pack(side="left")
     settings = ttk.Frame(win)
-    settings.grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    settings.grid(row=8, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL, RC_LABEL, RC_FULL_LABEL),
                  state="readonly", width=43).pack(side="left", padx=(0, 16))
     ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
                  width=5).pack(side="left")
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=8, column=0, columnspan=3,
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=9, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
-    ttk.Label(win, textvariable=monitored).grid(row=9, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
+    ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
     win.columnconfigure(1, weight=1)
     refresh()
 

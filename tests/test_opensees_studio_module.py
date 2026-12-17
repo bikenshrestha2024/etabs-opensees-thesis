@@ -557,6 +557,40 @@ def test_watch_parent_finds_both_run_groups_and_filters_other_exports(tmp_path):
     }
 
 
+def test_selected_pilot_shows_active_model_materials(tmp_path):
+    import json
+    from components.nonlinear_time_history.taylor_uls_pilot import RC_MATERIALS
+    from components.ui.opensees_studio_pilot import _pilot_model_setup, _pilot_run_title
+
+    record = dict(attempt="Attempt_123", model_sha256="model", native_opensees="3.8.0",
+                  variant="FVD40", coupling_hinge_count=100, wall_corner_transfer_count=100,
+                  rc_coupling=dict(frame_detailing_trial=dict(beam_core={"hoop_spacing_mm": 100},
+                      column_core=dict(engage_perimeter_bars=True))))
+    materials = dict(serialized_model_sha256="model",
+                     frame_sections={"BEAM": {"core_model": "Concrete04"}},
+                     beam_core_confinement=dict(sections={"BEAM": {}}),
+                     column_core_confinement=dict(core_model="Concrete04", sections={"COLUMN": {}}),
+                     frame_detailing_trial=record["rc_coupling"]["frame_detailing_trial"],
+                     wall_regions=[dict(confinement="UNCONFINED WEB THROUGHOUT")],
+                     brace_steel=dict(model="Steel01 corotTruss axial idealization"))
+    path = tmp_path / "FVD40_XY" / record["attempt"] / "model" / RC_MATERIALS
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(materials), encoding="utf-8")
+
+    setup = _pilot_model_setup(tmp_path, "FVD40_XY", record)
+    assert setup == {
+        "Beams": "Confined fiber cores (Concrete04)",
+        "Columns": "Confined fiber cores (Concrete04) with crossties",
+        "Shear walls": "Nonlinear E-SFI-MVLEM-3D, unconfined web concrete, 100 corner transfers",
+        "Coupling beams": "100 shear hinges",
+        "Braces": "Steel01 corotTruss axial idealization",
+        "Dampers": "40 active Maxwell FVDs",
+    }
+    assert _pilot_run_title(record, tmp_path) == "Confined beams and columns"
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, model_sha256="different"))["Columns"] == (
+        "Awaiting material assignment")
+
+
 def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
     from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
     from components.ui.opensees_studio_module import _saved_result_rows
