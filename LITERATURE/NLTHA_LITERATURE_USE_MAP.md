@@ -40,7 +40,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (3) |
 | Newmark 1959 | CITED_NOT_INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94 | `outrigger_rom` (2), `runner_and_gui` (2) |
-| OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (3), `core_wall_history` (2), `coupling_beam_probe` (2), `damped_nltha_input_register` (1), `damping_regions` (3), `device_recording` (2), `failure_evidence` (1), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `pilot_recording` (1), `research_building_materials` (2), `runner_and_gui` (6) |
+| OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (3), `core_wall_history` (2), `coupling_beam_probe` (2), `damped_nltha_input_register` (1), `damping_regions` (3), `device_recording` (2), `failure_evidence` (1), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `pilot_recording` (1), `research_building_materials` (2), `runner_and_gui` (6), `taylor_uls_pilot` (1) |
 | PEER 2015/12 | REGISTER | Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12 | `building_exploratory` (2), `core_wall_history` (1), `coupled_wall_history` (1), `literature_materials` (2), `material_draft` (2), `material_source_sets` (2), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (4), `source_purity` (2), `wall_boundary_mapping` (1) |
 | PEER TBI 2017 | INDEXED | PEER Tall Buildings Initiative (2017) Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06 | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | R01 | REGISTER |  | `building_exploratory` (3), `core_wall_history` (1), `coupled_wall_history` (1), `literature_materials` (2), `material_draft` (5), `material_source_sets` (4), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (5), `wall_boundary_mapping` (2), `wall_material_review` (1) |
@@ -95,21 +95,21 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `pilot_recording` | 197 | 6 | yes | OpenSees documentation, R05 | 4 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
-| `replay_prefix` | 131 | 3 | yes | - | 3 |
+| `replay_prefix` | 161 | 4 | yes | - | 4 |
 | `research_building_materials` | 600 | 13 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `runner_and_gui` | 1943 | 21 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 8 |
+| `runner_and_gui` | 1944 | 21 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 8 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 226 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
-| `soil_c_run_matrix` | 312 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
+| `soil_c_run_matrix` | 316 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
 | `source_model_handoff` | 203 | 7 | yes | - | 7 |
 | `source_purity` | 153 | 9 | yes | EN 1992-1-1:2023, L006, L031, L068, L074, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `taylor_case` | 419 | 6 | yes | Taylor manual | 5 |
 | `taylor_native_research` | 245 | 2 | yes | - | 2 |
-| `taylor_uls_pilot` | 709 | 2 | yes | - | 2 |
+| `taylor_uls_pilot` | 733 | 3 | yes | OpenSees documentation | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
-| `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
+| `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 951 | 17 | yes | NBC105-2025, PEER 2015/12, R01 | 13 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |

@@ -212,7 +212,7 @@ def _run_row(record, case):
             else:
                 links.append(_anchor(path, path.name))
     links.extend([_anchor(inputs, "Run manifest"), _anchor(run, "Run folder")])
-    cells = [escape(record["state"]), escape(record["case_id"]),
+    cells = [escape(record["state"]), escape(record.get("case_label", record["case_id"])),
              escape(record["solver_status"]), escape(record["run_id"]), " · ".join(dict.fromkeys(links))]
     return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
 

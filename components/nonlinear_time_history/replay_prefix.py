@@ -46,20 +46,48 @@ def read_replay_prefix(prior_root, identity):
     if not re.fullmatch(r"Attempt_[0-9]+", folder):
         raise ValueError("The prior worker receipt does not identify its attempt.")
     failure = _FINAL_FAILURE.match(receipt.get("failure", ""))
-    if not failure or not 0 < float(failure[1]) < identity["motion"]["runtime_dt_s"]:
-        raise ValueError("The prior worker did not report the final rejected increment.")
-
     history_path = require_unlinked_export_path(slot / folder / "Building_History.csv")
     log_path = require_unlinked_export_path(slot / "Worker.log")
     history = history_path.read_bytes()
     log = log_path.read_bytes()
-    return {
+    plan = {
         "history_path": str(history_path),
         "history_sha256": sha256(history).hexdigest(),
         "log_path": str(log_path),
         "log_sha256": sha256(log).hexdigest(),
-        "first_continuation_dt_s": float(failure[1]) / 2.,
     }
+    if failure:
+        rejected_dt = float(failure[1])
+    else:
+        rejected_dt = _recorded_rejected_increment(slot / folder, receipt, history, plan)
+    if not 0 < rejected_dt <= identity["motion"]["runtime_dt_s"] + _TIME_TOL:
+        raise ValueError("The prior worker did not report a valid final rejected increment.")
+    plan["first_continuation_dt_s"] = rejected_dt / 2.
+    return plan
+
+
+def _recorded_rejected_increment(attempt, receipt, history, plan):
+    """Use only a rejected-trial report on the archived accepted clock.
+
+    [REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
+    """
+    if not receipt.get("failure", "").startswith("Non-finite trial response after nonlinear solver failure;"):
+        raise ValueError("The prior worker did not report the final rejected increment.")
+    path = require_unlinked_export_path(attempt / "Last_Rejected_Step_Evidence.json")
+    snapshot = path.read_bytes()
+    evidence = json.loads(snapshot)
+    last = None
+    for last in csv.DictReader(io.StringIO(history.decode("utf-8-sig"))):
+        pass
+    if (last is None or evidence.get("status") != "FAILED_STEP_DIAGNOSTIC"
+            or evidence.get("analysis_time_status") != "FINITE"
+            or type(evidence.get("return_code")) is not int or evidence["return_code"] == 0
+            or not (evidence.get("nonfinite_elements") or evidence.get("nonfinite_nodes"))
+            or not math.isclose(float(last["time_s"]), float(evidence["analysis_time_s"]),
+                                rel_tol=0., abs_tol=_TIME_TOL)):
+        raise ValueError("The archived rejection does not match the last accepted clock.")
+    plan.update(rejection_path=str(path), rejection_sha256=sha256(snapshot).hexdigest())
+    return float(evidence["attempt_dt_s"])
 
 
 def _read_snapshot(plan, key):
@@ -77,6 +105,8 @@ class AcceptedReplayPrefix:
     """
 
     def __init__(self, plan, nominal_dt):
+        if "rejection_path" in plan:
+            _read_snapshot(plan, "rejection")
         history = _read_snapshot(plan, "history").decode("utf-8-sig")
         log = _read_snapshot(plan, "log").decode("utf-8-sig", errors="replace").rsplit("[GRAVITY] PASS", 1)[-1]
         self.rows = []

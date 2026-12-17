@@ -14,13 +14,19 @@ from __future__ import annotations
 
 import math
 
+from components.nonlinear_time_history.variant_comparison import VARIANTS as VARIANT_DESCRIPTIONS
+
 EXCITATIONS = ('XY', 'X', 'Y', 'ZERO')
 DAMPING_MODES = {
     'Rayleigh (configured ratio)': {},
     'ZERO damping (diagnostic)': {'diagnostic_zero_damping': True},
     'Mass-only damping (diagnostic)': {'diagnostic_mass_damping': True},
 }
-VARIANTS = ('UNASSIGNED', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6')
+VARIANT_CHOICES = {
+    'Unassigned': 'UNASSIGNED',
+    **{f'{code} — {name}': code for code, name in VARIANT_DESCRIPTIONS.items()},
+}
+VARIANTS = tuple(VARIANT_CHOICES.values())
 # Record-name fragment -> Soil-C event name used by the run matrix / dashboard.
 EVENT_KEYS = (('GORKHA', 'Gorkha'), ('LANDERS', 'Landers'), ('NORTHR', 'Northridge'),
               ('KOBE', 'Kobe'), ('KOCAELI', 'Kocaeli'), ('CHICHI', 'Chi-Chi'),
@@ -95,6 +101,8 @@ def describe(options):
                f"Rayleigh {100 * options['inherent_damping_ratio']:g}%")
     tag = 'DIAGNOSTIC PROBE' if (options['diagnostic_excitation'] != 'XY' or 'diagnostic_zero_damping' in options
                                  or 'diagnostic_mass_damping' in options) else 'case'
-    return (f"{tag}: {options['pair_id']} {options['variant_id']} | excitation {options['diagnostic_excitation']}"
+    variant = options['variant_id']
+    label = f'{variant} — {VARIANT_DESCRIPTIONS[variant]}' if variant in VARIANT_DESCRIPTIONS else variant
+    return (f"{tag}: {options['pair_id']} {label} | excitation {options['diagnostic_excitation']}"
             f" | {damping} | modes {options.get('damping_reference_modes', 'first/last (exploratory)')}"
             f" | energy balance {'on' if options.get('energy_balance') else 'off'}")

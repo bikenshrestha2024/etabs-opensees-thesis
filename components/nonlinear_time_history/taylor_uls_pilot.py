@@ -297,6 +297,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             if energy is not None and sample_time:
                 energy.step(sample_time)
             sample_count += 1
+            status["reached_time_s"] = sample_time
+            status["accepted_samples"] = sample_count
             elapsed = time.perf_counter() - started
             if sample_time:
                 sample_seconds += elapsed
@@ -304,6 +306,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
 
         atomic_json(slot / "Progress.json", status)
         baseline_seconds = write_accepted(0.0)
+        continuation_due = False
         for n in range(1, steps + 1):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
@@ -317,12 +320,22 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 status["last_verified_replay_s"] = replay.last_verified_time_s
                 if replay.index == len(replay.rows):
                     replay.expected = None
+                    if status.get("rc_replay_line_search"):
+                        # Get a converged trial before any rejected Maxwell increment.
+                        # [REF OpenSees NewtonLineSearch documentation]
+                        analysis_settings["max_iterations"] = 48
+                        recovery.update(primary_algorithm="NewtonLineSearch",
+                                        convergence_max_iterations=48)
+                        status["replay_continuation_started_s"] = start
                     for stream in streams:
                         stream.flush()
                     atomic_json(slot / "Progress.json", status)
                     print(f"{variant} {status['orientation']} accepted replay verified to {start:.12g} s", flush=True)
-                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+                    continuation_due = True
             if target - start > 1e-9:
+                if continuation_due:
+                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+                    continuation_due = False
                 for segment in range(1, segments + 1):
                     next_time = start + (target - start) * segment / segments
                     if not _advance_nonlinear_interval(
@@ -471,7 +484,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
     from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
 
     state = RC_COUPLING_STATE if rc_coupling else FIVE_SECOND_STATE if five_second else PILOT_STATE
-    previous = {r["case_id"]: r for r in matching_saved_runs(case) if r["state"] == state}
+    previous = {r.get("case_label", r["case_id"]): r
+                for r in matching_saved_runs(case) if r["state"] == state}
     for name, (receipt, result) in results.items():
         target = f"EXP5_KOBE_5S_{name}" if five_second else f"EXP5_KOBE_{name}"
         if rc_coupling:
@@ -479,6 +493,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
             suffix = "_DISTRIBUTED_EDGE" if result["rc_coupling"].get("top_edge_transfer") else ""
             if result.get("accepted_replay"):
                 suffix += "_ACCEPTED_REPLAY"
+            if result.get("rc_replay_line_search"):
+                suffix += "_LINE_SEARCH"
             if result["rc_coupling"].get("frame_detailing_trial"):
                 suffix += "_CONFINED_COLUMNS"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
@@ -581,6 +597,8 @@ def main(argv=None):
                    help="Use the full Kobe records with the coupling-beam research input.")
     p.add_argument("--rc-replay-prefix", type=Path,
                    help="Reconstruct the accepted steps of an original failed coupling pilot before continuing.")
+    p.add_argument("--rc-replay-line-search", action="store_true",
+                   help="Start continuation with Newton line search and 48 iterations at the original tolerance.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
@@ -589,6 +607,8 @@ def main(argv=None):
         p.error("--rc-full-record requires --rc-coupling-demand")
     if opts.rc_replay_prefix and opts.rc_coupling_demand is None:
         p.error("--rc-replay-prefix requires --rc-coupling-demand")
+    if opts.rc_replay_line_search and opts.rc_replay_prefix is None:
+        p.error("--rc-replay-line-search requires --rc-replay-prefix")
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
@@ -644,6 +664,8 @@ def main(argv=None):
             raise ValueError("Choose a fresh replay output location outside the prior run folder.")
         for key in (opts.worker,) if opts.worker else cases:
             identities[key]["accepted_replay"] = read_replay_prefix(prior, identities[key])
+            if opts.rc_replay_line_search:
+                identities[key]["rc_replay_line_search"] = True
     if opts.worker:
         return _worker(out, out / opts.worker, case, plan, pair, values, steps, identities[opts.worker])
     with _case_lock(out):
@@ -671,6 +693,8 @@ def main(argv=None):
                     command.append("--rc-full-record")
                 if opts.rc_replay_prefix:
                     command.extend(("--rc-replay-prefix", str(prior)))
+                if opts.rc_replay_line_search:
+                    command.append("--rc-replay-line-search")
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):

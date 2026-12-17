@@ -183,11 +183,11 @@ def launch(parent,model_folder,output_folder=None):
     describe_basis()
     # [REF V168_FIRST_STEP_DIAGNOSTICS.md; components/ui/exploratory_options.py]
     # Probe, damping and case-identity settings previously only in RunConfig.json.
-    from components.ui.exploratory_options import DAMPING_MODES,EXCITATIONS,VARIANTS,build_options,describe,event_name
+    from components.ui.exploratory_options import DAMPING_MODES,EXCITATIONS,VARIANT_CHOICES,build_options,describe,event_name
     probe=ttk.LabelFrame(win,text='Diagnostics, damping and case identity');probe.pack(fill='x',padx=8,pady=(4,0))
     excitation=tk.StringVar(value='XY');damping_mode=tk.StringVar(value=list(DAMPING_MODES)[0])
     damping_ratio=tk.StringVar(value='0.025');allow_high=tk.BooleanVar(value=False);reference_modes=tk.StringVar(value='')
-    energy=tk.BooleanVar(value=False);energy_tol=tk.StringVar(value='0.05');variant=tk.StringVar(value='UNASSIGNED')
+    energy=tk.BooleanVar(value=False);energy_tol=tk.StringVar(value='0.05');variant=tk.StringVar(value=next(iter(VARIANT_CHOICES)))
     row1=ttk.Frame(probe);row1.pack(fill='x')
     ttk.Label(row1,text='Excitation').pack(side='left')
     ttk.Combobox(row1,textvariable=excitation,values=EXCITATIONS,state='readonly',width=6).pack(side='left',padx=(2,10))
@@ -203,7 +203,7 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Label(row2,text='tolerance').pack(side='left',padx=(6,2))
     ttk.Entry(row2,textvariable=energy_tol,width=6).pack(side='left',padx=(0,10))
     ttk.Label(row2,text='Variant').pack(side='left')
-    ttk.Combobox(row2,textvariable=variant,values=VARIANTS,state='readonly',width=12).pack(side='left',padx=(2,10))
+    ttk.Combobox(row2,textvariable=variant,values=tuple(VARIANT_CHOICES),state='readonly',width=58).pack(side='left',padx=(2,10))
     pair_note=tk.StringVar()
     ttk.Label(row2,textvariable=pair_note,foreground='#174a7e').pack(side='left')
     pair.trace_add('write',lambda *_:pair_note.set('pair_id = '+event_name(pair.get())));pair_note.set('pair_id = '+event_name(pair.get()))
@@ -348,7 +348,7 @@ def launch(parent,model_folder,output_folder=None):
             config['expected_model_sha256']=source_sha256(source/'OpenSees_Complete_Model_Data_V118.json')
             options=build_options(excitation=excitation.get(),damping_mode=damping_mode.get(),
                 ratio=damping_ratio.get(),allow_above_2_5=allow_high.get(),reference_modes=reference_modes.get(),
-                energy_balance=energy.get(),energy_tolerance=energy_tol.get(),variant=variant.get(),
+                energy_balance=energy.get(),energy_tolerance=energy_tol.get(),variant=VARIANT_CHOICES[variant.get()],
                 pair_label=pair.get())
             config.update(options)
             from components.sections.column_confinement_option import resolve_core_model

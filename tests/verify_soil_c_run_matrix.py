@@ -43,6 +43,8 @@ class RunMatrixTests(unittest.TestCase):
       # Source-to-result traceability: the native runner defaults to
       # UNASSIGNED/UNSPECIFIED if the generator omits these case keys.
       self.assertEqual(conf["variant_id"],"M0")
+      self.assertEqual(r["variant_descriptions"]["M0"], "Baseline without outriggers")
+      self.assertIn("Baseline without outriggers", Path(r["manifest"]).read_text(encoding="utf-8-sig"))
       self.assertEqual(conf["pair_id"],"Kobe")
       self.assertEqual(conf["earthquake_event"],"Kobe")
       self.assertEqual(conf["scale"],1.)

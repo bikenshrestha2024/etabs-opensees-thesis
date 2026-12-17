@@ -99,7 +99,13 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     paths = native_run_artifacts(current, run)
     state = run["state"]
     files = {path.name: path for path in paths if path.suffix.casefold() == ".csv"}
-    if state == FOUNDATION_STATE:
+    if run["stage"] == canonical_stage_folder("LTHA"):
+        default = next((name for name in files if name.endswith("_history.csv")), None)
+        if default is None:
+            open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
+            return
+        scope = "Saved linear time history"
+    elif state == FOUNDATION_STATE:
         default = run["case_id"] + ".csv"
         if default not in files:
             raise ValueError("The saved reaction table could not be verified.")
@@ -131,7 +137,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         scope = "48-mode ULS screening" if state == PILOT_MODAL_STATE else "Full-domain ULS pilot"
 
     dialog = tk.Toplevel(parent)
-    dialog.title(run["case_id"])
+    dialog.title(run.get("case_label", run["case_id"]))
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
     bar = ttk.Frame(dialog)
@@ -1117,7 +1123,8 @@ class StudioModule:
                 current[record["run"]] = record
                 producer = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}.get(
                     record.get("producer"))
-                values = (producer or record["stage"], record["state"], record["case_id"], record["solver_status"])
+                values = (producer or record["stage"], record["state"],
+                          record.get("case_label", record["case_id"]), record["solver_status"])
                 if table.exists(record["run"]):
                     table.item(record["run"], values=values)
                     table.move(record["run"], "", index)
@@ -1136,10 +1143,10 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE,
-                                FIVE_SECOND_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
-                                coupled_wall_history.STATE,
-                                *core_wall_history.STATES):
+            if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
+                    FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
+                    RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE, coupled_wall_history.STATE,
+                    *core_wall_history.STATES)):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":

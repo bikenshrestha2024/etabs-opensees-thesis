@@ -11,11 +11,15 @@ import json
 import math
 from pathlib import Path
 
-VARIANTS={
-"M0":"No outrigger","M1":"Conventional outrigger",
-"M2":"Damped conventional outrigger","M3":"Conventional + belt",
-"M4":"Damped + belt","M5":"Conventional + belt + cap",
-"M6":"Damped + belt + cap"}
+VARIANTS = {
+    "M0": "Baseline without outriggers",
+    "M1": "Conventional outriggers",
+    "M2": "Damped outriggers",
+    "M3": "Conventional outriggers with belt truss",
+    "M4": "Damped outriggers with belt truss",
+    "M5": "Conventional outriggers with belt and cap trusses",
+    "M6": "Damped outriggers with belt and cap trusses",
+}
 METRICS=("peak_roof_UX_m","peak_roof_UY_m","max_story_drift_X",
          "max_story_drift_Y","peak_base_shear_X_kN","peak_base_shear_Y_kN",
          "peak_roof_torsion_rad")

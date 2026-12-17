@@ -45,6 +45,63 @@ def test_accepted_replay_uses_recorded_algorithms_and_checks_response(tmp_path):
         replay.check(dict(replay.expected, time_s=.01125, base_Fx_kN=30.))
 
 
+def test_replay_can_use_guard_terminated_receipt_at_verified_clock(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+
+    identity = dict(model_sha256="a", config_sha256="b", source_edb_sha256="c", workbook_sha256="d",
+                    source_files={}, motion={"runtime_dt_s": .01}, variant="FVD40", orientation="XY",
+                    rc_coupling={"frame_detailing_trial": {}})
+    slot = tmp_path / "FVD40_XY"
+    attempt = slot / "Attempt_123"
+    attempt.mkdir(parents=True)
+    (slot / "Progress.json").write_text(json.dumps(dict(
+        identity, status="FAILED", attempt=attempt.name,
+        failure="Non-finite trial response after nonlinear solver failure; evidence saved."
+    )), encoding="utf-8")
+    (slot / "Worker.log").write_text("", encoding="utf-8")
+    (attempt / "Building_History.csv").write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n",
+        encoding="utf-8")
+    rejection = attempt / "Last_Rejected_Step_Evidence.json"
+    evidence = dict(status="FAILED_STEP_DIAGNOSTIC", analysis_time_status="FINITE",
+                    analysis_time_s=.01, return_code=-3, attempt_dt_s=.01,
+                    nonfinite_elements=[{"tag": 5, "response": "globalForce"}])
+    rejection.write_text(json.dumps(evidence), encoding="utf-8")
+    plan = read_replay_prefix(tmp_path, identity)
+    replay = AcceptedReplayPrefix(plan, .01)
+    assert replay.continuation_dt == pytest.approx(.005)
+    evidence["analysis_time_s"] = .02
+    rejection.write_text(json.dumps(evidence), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match the last accepted clock"):
+        read_replay_prefix(tmp_path, identity)
+    with pytest.raises(ValueError, match="rejection changed"):
+        AcceptedReplayPrefix(plan, .01)
+
+
+def test_replay_continuation_selects_line_search_without_relaxing_test():
+    from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval
+
+    clock = 2.35125
+    commands = []
+
+    def analyze(_increments, dt):
+        nonlocal clock
+        clock += dt
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, algorithm=lambda *args: commands.append(args),
+                          test=lambda *args: commands.append(args), testIter=lambda: 1, analyze=analyze)
+    diagnostics = dict(primary_algorithm="NewtonLineSearch", convergence_max_iterations=48,
+                       convergence_tolerance=1e-8)
+    assert _advance_nonlinear_interval(ops, .0003125, diagnostics=diagnostics)
+    assert commands == [("NormDispIncr", 1e-8, 48, 0), ("NewtonLineSearch",)]
+    assert diagnostics.get("relaxed_tolerance_steps", 0) == 0
+    assert diagnostics["last_accepted_time_s"] == pytest.approx(2.3515625)
+
+
 def test_native_viscous_damper_accepted_force_matches_after_rejected_step():
     """A forced rejection at nonzero velocity must preserve the next accepted path."""
     import math
