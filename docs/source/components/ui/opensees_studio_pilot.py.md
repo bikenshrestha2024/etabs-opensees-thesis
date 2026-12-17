@@ -52,4 +52,5 @@ Select **Prior failed coupling run** to reconstruct the accepted prefix of
 a matching failed five-second pilot. This option appends `_Replay` to the
 working subfolder. Review the reconstructed time and the saved comparison
 against the original accepted responses before interpreting the new result.
-\nThe progress table shows running work before paused and terminal cases. The finish projection requires at least 25 accepted nominal increments across observations and resets on pause or restart. It uses the desktop local timezone.\n
+
+The progress table shows running work before paused and terminal cases. The finish projection requires at least 25 accepted nominal increments across observations and resets on pause or restart. It uses the desktop local timezone.
