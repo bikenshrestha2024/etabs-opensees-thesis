@@ -617,10 +617,13 @@ def test_rc_receipt_keeps_research_history_bound_to_its_source(tmp_path, couplin
     receipt.write_text(json.dumps(identity), encoding="utf-8")
     csv_path = tmp_path / RC_STARTUP_REACTIONS
     csv_path.write_text("time_s,support_tag,Fx_kN\n0.10,32,0.25\n", encoding="utf-8")
-    record_gui_analysis_outputs(export, "NLTHA", "RESEARCH_STARTUP_XY", state,
+    label = "RESEARCH_STARTUP_XY_WITH_A_FULL_HUMAN_READABLE_CASE_LABEL"
+    record_gui_analysis_outputs(export, "NLTHA", label, state,
                                 model_sha256=case.model_sha256, files=[receipt, csv_path],
                                 snapshot=True, status="COMPLETED_SOLVER_ONLY")
     entry, = matching_saved_runs(case)
+    assert entry["case_label"] == label
+    assert len(entry["case_id"]) <= 48
     files = {artifact.name: artifact for artifact in native_run_artifacts(case, entry)}
     assert _saved_result_rows(files[RC_STARTUP_REACTIONS], state)[1] == [["0.10", "32", "0.25"]]
     case.config_sha256 = "d"*64

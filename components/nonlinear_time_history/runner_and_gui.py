@@ -248,8 +248,9 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md]
         # SmartAnalyze-style algorithm sweep before subdivision, with this runner's committed-time checks.
         algorithms = ('Newton', 'KrylovNewton', 'NewtonLineSearch', 'Broyden')
-    if diagnostics.get('w42_primary_line_search') and depth == 0:
-        # [REF OpenSees NewtonLineSearch] Replay the same state with a line
+    if depth == 0 and (diagnostics.get('w42_primary_line_search')
+                       or diagnostics.get('primary_algorithm') == 'NewtonLineSearch'):
+        # [REF OpenSees NewtonLineSearch] Start the increment with a line
         # search before trying Newton. No tolerances or time limits change.
         algorithms = ('NewtonLineSearch',) + tuple(a for a in algorithms if a != 'NewtonLineSearch')
     if depth == 0 and diagnostics.get("primary_algorithm") == "ModifiedNewton":

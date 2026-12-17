@@ -131,7 +131,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         scope = "48-mode ULS screening" if state == PILOT_MODAL_STATE else "Full-domain ULS pilot"
 
     dialog = tk.Toplevel(parent)
-    dialog.title(run["case_id"])
+    dialog.title(run.get("case_label", run["case_id"]))
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
     bar = ttk.Frame(dialog)
@@ -1117,7 +1117,8 @@ class StudioModule:
                 current[record["run"]] = record
                 producer = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}.get(
                     record.get("producer"))
-                values = (producer or record["stage"], record["state"], record["case_id"], record["solver_status"])
+                values = (producer or record["stage"], record["state"],
+                          record.get("case_label", record["case_id"]), record["solver_status"])
                 if table.exists(record["run"]):
                     table.item(record["run"], values=values)
                     table.move(record["run"], "", index)

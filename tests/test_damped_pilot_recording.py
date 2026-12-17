@@ -45,6 +45,27 @@ def test_accepted_replay_uses_recorded_algorithms_and_checks_response(tmp_path):
         replay.check(dict(replay.expected, time_s=.01125, base_Fx_kN=30.))
 
 
+def test_replay_continuation_selects_line_search_without_relaxing_test():
+    from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval
+
+    clock = 2.35125
+    commands = []
+
+    def analyze(_increments, dt):
+        nonlocal clock
+        clock += dt
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, algorithm=lambda *args: commands.append(args),
+                          test=lambda *args: commands.append(args), testIter=lambda: 1, analyze=analyze)
+    diagnostics = dict(primary_algorithm="NewtonLineSearch", convergence_max_iterations=48,
+                       convergence_tolerance=1e-8)
+    assert _advance_nonlinear_interval(ops, .0003125, diagnostics=diagnostics)
+    assert commands == [("NormDispIncr", 1e-8, 48, 0), ("NewtonLineSearch",)]
+    assert diagnostics.get("relaxed_tolerance_steps", 0) == 0
+    assert diagnostics["last_accepted_time_s"] == pytest.approx(2.3515625)
+
+
 def test_native_viscous_damper_accepted_force_matches_after_rejected_step():
     """A forced rejection at nonzero velocity must preserve the next accepted path."""
     import math

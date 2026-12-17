@@ -177,6 +177,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
+    replay_line_search = tk.BooleanVar(value=prefs.get("rc_replay_line_search") is True)
     saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
     mode = tk.StringVar(value=RC_LABEL if watched else saved_mode)
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
@@ -217,7 +218,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             return root
         child = _CASE_FOLDERS.get(mode.get())
         if replay.get().strip() and mode.get() in (RC_LABEL, RC_FULL_LABEL):
-            child += "_Replay"
+            child += "_Replay_LineSearch" if replay_line_search.get() else "_Replay"
         return require_unlinked_export_path(root / child) if child else root
 
     def displayed_cases():
@@ -263,6 +264,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
             run = ("Confined frame" if (record.get("rc_coupling") or {}).get("frame_detailing_trial") else
+                   "Replay with line search" if record.get("rc_replay_line_search") else
                    "Accepted-step replay" if record.get("accepted_replay") else root.name)
             style = ("active" if active else "complete" if state.startswith("COMPLETE") else "ended" if state else "")
             values = (run, name, record.get("phase", ""), state, elapsed, progress, estimate)
@@ -300,6 +302,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                                                 energy_balance=energy_balance.get(),
                                                 mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
                                                 rc_replay_prefix=replay.get(),
+                                                rc_replay_line_search=replay_line_search.get(),
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
@@ -315,6 +318,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 command.append("--rc-full-record")
             if prior is not None:
                 command.extend(("--rc-replay-prefix", str(prior)))
+                if replay_line_search.get():
+                    command.append("--rc-replay-line-search")
             if energy_balance.get():
                 command.append("--energy-balance")
             process = subprocess.Popen(
@@ -365,8 +370,12 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             ("Watch run folder…", watch),
             ("Open selected run", lambda: open_folder(selected_folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
-    ttk.Checkbutton(win, text="Record full-domain energy balance",
-                    variable=energy_balance).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    recording = ttk.Frame(win)
+    recording.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    ttk.Checkbutton(recording, text="Record full-domain energy balance",
+                    variable=energy_balance).pack(side="left", padx=(0, 14))
+    ttk.Checkbutton(recording, text="Try line search first after replay (48 iterations)",
+                    variable=replay_line_search).pack(side="left")
     settings = ttk.Frame(win)
     settings.grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))

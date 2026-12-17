@@ -361,7 +361,8 @@ def _linked_runs(window, case, current_model):
                       coupled_wall_history.STATE: coupled_wall_history.LABEL,
                       **dict.fromkeys(core_wall_history.STATES, core_wall_history.LABEL),
                       FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
-            return f"{stage} · {row['case_id']} · {row['state']} · {row['run_id']} ({source})"
+            label = row.get("case_label", row["case_id"])
+            return f"{stage} · {label} · {row['state']} · {row['run_id']} ({source})"
 
         def fill(self, combo):
             from PySide6.QtCore import QSignalBlocker

@@ -1,0 +1,41 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Continue source-bound Kobe replay with line search and share verified configuration and result labels",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "a39d7580b0f94382b56efb01bd8ff96754c17449",
+  "branch": "fix/kobe-replay-line-search-variant-labels",
+  "related_pull_request": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/730",
+  "edited_paths": [
+    "components/inputs/output_contract.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/soil_c_run_matrix.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/nonlinear_time_history/variant_comparison.py",
+    "components/ui/building_exploratory_gui.py",
+    "components/ui/exploratory_options.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/programs/36_SOIL_C_M0_M6_RUN_MATRIX.md",
+    "docs/source/components/inputs/output_contract.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "tests/test_damped_pilot_recording.py",
+    "tests/test_opensees_studio_module.py",
+    "tests/verify_soil_c_run_matrix.py"
+  ],
+  "existing_code": "Uses the shared compact case manifest, existing variant registry, one replay runner, and the common converter and Studio pilot window.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Preserves 32 source-matched physical supports, 44 connected wall mesh points and the same building, 40-device assignments and loads during replay.",
+    "gravity_and_mass": "Uses the original coupled attempt's gravity basis, record scale and Newmark settings.",
+    "source_checked": "The source-matched XY and YX accepted schedules were reproduced. A fresh rejected increment made the immediate Maxwell trial output non-finite. The optional continuation selects NewtonLineSearch with 48 iterations at the original NormDispIncr tolerance; the usual contamination guard remains active.",
+    "numerically_converged": "Regression validates continued-step algorithm and tolerance. The full-building run is pending.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "131 focused tests passed, 2 skipped and 45 subtests passed in Windows before the final viewer control update. All eight isolated model baselines ran with native OpenSees."
+  ]
+}
+

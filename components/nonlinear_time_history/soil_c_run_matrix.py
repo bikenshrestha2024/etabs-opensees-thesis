@@ -21,7 +21,9 @@ from components.nonlinear_time_history.soil_c_nltha_suite import (
 from components.inputs.output_contract import atomic_json, refuse_source_overwrite, write_table
 from components.shared.file_hashing import sha256_file
 
-VARIANTS=tuple("M"+str(i) for i in range(7))
+from components.nonlinear_time_history.variant_comparison import VARIANTS as VARIANT_DESCRIPTIONS
+
+VARIANTS = tuple(VARIANT_DESCRIPTIONS)
 STATES=("ULS","SLS")
 
 
@@ -181,6 +183,7 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
                     # Output provenance: without these exact identifiers the
                     # existing runner emits UNASSIGNED / UNSPECIFIED.
                     "variant_id":variant,
+                    "variant_description":VARIANT_DESCRIPTIONS[variant],
                     "pair_id":event,
                     "source_records_already_scaled":True,
                     "x_path":str(sources[event,"A"]),
@@ -264,19 +267,21 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         atomic_json(path, cfg)
     columns = ("order","variant","limit_state","earthquake","orientations",
                "expected_analysis_count","study_field_group","config_file",
-               "output_directory","status","blocking_review")
+               "output_directory","status","blocking_review","variant_description")
     rows = []
     for i,(path,cfg,variant,state,event) in enumerate(configurations,1):
         blocking=("GORKHA_ORIGINAL_120S_VS_MATCHED_322_94S" if event=="Gorkha"
                   else "LOMA_ONE_SAMPLE_DIFFERENCE" if event=="Loma Prieta" else
                     "MATERIAL_AND_MODAL_VERIFICATION_NOT_COMPLETE")
         rows.append(dict(zip(columns, (i,variant,state,event,"XY + YX",2,FIELD_TYPE[event],
-                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking))))
+                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking,
+                             VARIANT_DESCRIPTIONS[variant]))))
     refuse_source_overwrite(manifest, protected)
     write_table(manifest, rows, columns=columns)
     summary={
         "status":"CONFIGURATION_ONLY_NOT_EXECUTED",
         "soil_type":"C", "models":list(VARIANTS), "states":list(STATES),
+        "variant_descriptions":dict(VARIANT_DESCRIPTIONS),
         "earthquakes":list(EVENT_ORDER), "configs_generated":len(configurations),
         "orientations_per_config":["XY","YX"],"intended_total_analyses":len(configurations)*2,
         "matched_input_additional_scale":1.,

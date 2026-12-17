@@ -910,6 +910,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
             "manifest_problem":manifest_problem,
             "stage":data.get("stage"),"state":data.get("state"),
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
+            "case_label": data.get("original_case_id", data.get("case_id")) if not issues else data.get("case_id"),
             "run_layout":run_layout,"required_subfolders":subfolders,
             "solver_status":solver_status,
             "engineering_acceptance":acceptance,
