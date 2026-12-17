@@ -26,6 +26,11 @@ _IGNORED_SUFFIXES = (".processing.json", ".log")
 
 @dataclass(frozen=True)
 class Step:
+    """One ordered analysis stage and its prerequisites.
+
+    [REF docs/source/components/model/analysis_sequence.py.md]
+    """
+
     stage: str
     title: str
     requires: tuple = ()
@@ -48,7 +53,10 @@ STAGES = tuple(step.stage for step in SEQUENCE)
 
 
 def saved_runs(export_root, stage):
-    """Count run entries in a stage's canonical or legacy folders without creating anything."""
+    """Count run entries in a stage's canonical or legacy folders without creating anything.
+
+    [REF docs/source/components/model/analysis_sequence.py.md]
+    """
     count = 0
     for root in result_roots(export_root, stages=(stage,), include_legacy=False):
         count += sum(1 for entry in Path(root).iterdir()
@@ -57,7 +65,10 @@ def saved_runs(export_root, stage):
 
 
 def model_setup(export_root):
-    """Summarise the saved layout and wall-set modes bound to this export, read only."""
+    """Summarise the saved layout and wall-set modes bound to this export, read only.
+
+    [REF docs/source/components/model/analysis_sequence.py.md]
+    """
     from components.model import wall_sets
 
     root = Path(export_root)
@@ -92,6 +103,8 @@ def plan(export_root):
 
     States: ``SAVED`` (has run content), ``READY`` (required stages saved), ``BLOCKED`` (a required stage
     has no saved run). ``next`` is the first stage that is not SAVED and not BLOCKED.
+
+    [REF docs/source/components/model/analysis_sequence.py.md]
     """
     counts = {stage: saved_runs(export_root, stage) for stage in STAGES}
     rows, next_stage = [], None
