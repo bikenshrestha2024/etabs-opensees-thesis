@@ -161,7 +161,10 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
                                       hoop_spacing_mm, longitudinal_bar_diameter_mm,
                                       bars_per_side, legs_x, legs_y, fco_mpa, fyh_mpa,
                                       eps_co, hoop_ultimate_strain, ecu_coefficients):
-    """Compose Mander quantities for the symmetric column template (mm and MPa)."""
+    """Compose Mander quantities for the symmetric column template (mm and MPa).
+
+    [REF Mander et al. (1988), rectangular confinement Eqs. 22–24]
+    """
     return rectangular_confinement_from_detailing(
         width_mm=width_mm, depth_mm=depth_mm, cover_mm=cover_mm,
         hoop_diameter_mm=hoop_diameter_mm, hoop_spacing_mm=hoop_spacing_mm,
