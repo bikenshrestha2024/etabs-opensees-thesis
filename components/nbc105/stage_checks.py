@@ -152,6 +152,57 @@ def nlth_drift_screens(export_root):
     return out
 
 
+def nlth_record_set_drift_screens(export_root):
+    """§9.3.3 / §9.3.3.1: aggregate peak drift over the accepted full-record runs of each variant and orientation.
+
+    Accepted means ``status == COMPLETE_FULL_RECORD``. A five-second diagnostic or unfinished run is not
+    counted. One run per ``motion.pair_id`` (the newest) is used. Fewer than seven accepted records give the
+    maximum, more than seven the average and exactly seven is BLOCKED, as printed in the shared Clause 8 rule.
+    The declared set is eight records, so a smaller accepted set is reported as not meeting it.
+    """
+    from components.nonlinear_time_history.nbc105_2025_audit import (
+        history_drift_check, project_response_aggregation)
+
+    newest = {}
+    for path in _progress_files(export_root):
+        try:
+            record = json.loads(path.read_bytes())
+            pair = record["motion"]["pair_id"]
+            key = (str(record.get("variant", "?")), str(record.get("orientation", "?")), pair)
+            peaks = [float(v) for v in record["peak_drift"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if record.get("status") != "COMPLETE_FULL_RECORD" or len(peaks) != 2:
+            continue
+        if key not in newest or path.stat().st_mtime >= newest[key][0]:
+            newest[key] = (path.stat().st_mtime, peaks, str(record.get("limit_state", "ULS")).upper())
+    groups = {}
+    for (variant, orientation, _pair), (_t, peaks, limit_state) in newest.items():
+        groups.setdefault((variant, orientation, limit_state), []).append(peaks)
+    if not groups:
+        return [dict(clause="9.3.3", item="Record-set drift", state="NO_RECEIPT",
+                     value="no completed full-record run with peak_drift and a pair id")]
+    out = []
+    for (variant, orientation, limit_state), runs in sorted(groups.items()):
+        try:
+            values = [project_response_aggregation([r[i] for r in runs]) for i in (0, 1)]
+        except ValueError:
+            continue
+        item = f"Record-set drift {variant} {orientation}"
+        if any(v["status"] == "BLOCKED" for v in values):
+            out.append(dict(clause="9.3.3", item=item, state="NOT_CHECKED",
+                            value=f"{len(runs)} accepted records: {values[0]['rule']}; the printed rule does not define it"))
+            continue
+        checks = [history_drift_check(v["value"], limit_state) for v in values]
+        met = values[0]["declared_count_met"]
+        out.append(dict(clause="9.3.3.1", item=item,
+                        value=f"{len(runs)} of {values[0]['declared_count']} records, rule {values[0]['rule']}: "
+                              f"X {checks[0]['ratio']:.4f}, Y {checks[1]['ratio']:.4f} against {limit_state} limit "
+                              f"{checks[0]['limit']:g}" + ("" if met else "; declared record count not met"),
+                        state="SCREEN_MET" if all(c["pass"] for c in checks) and met else "SCREEN_NOT_MET"))
+    return out
+
+
 def nlth_pdelta_screens(export_root):
     """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
     out = []
@@ -181,5 +232,6 @@ def stage_checks(export_root, stage, index=None):
     elif stage == "NLTHA":
         path = latest_modal(export_root)
         result["screens"] = (nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
-                             + nlth_drift_screens(export_root) + nlth_pdelta_screens(export_root))
+                             + nlth_drift_screens(export_root)
+                             + nlth_record_set_drift_screens(export_root) + nlth_pdelta_screens(export_root))
     return result

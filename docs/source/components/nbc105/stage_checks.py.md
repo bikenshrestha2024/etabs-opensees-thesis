@@ -18,6 +18,11 @@ Per-stage clause map and receipt screens for the analysis sequence form
 - **Drift screen** (§9.3.3.1, limits §5.5.3): per run, `peak_drift` (X, Y) from `Progress.json` against the ULS or SLS
   limit through `history_drift_check`. It is one run's floor-master drift. The record-set rule of §9.3.3 (maximum
   below seven records, average above seven) is not applied, and runs that have not reached results show `NO_RECEIPT`.
+- **Record-set drift screen** (§9.3.3, §9.3.3.1): groups runs with status `COMPLETE_FULL_RECORD` by variant and
+  orientation, keeps the newest run per `motion.pair_id`, and applies the shared Clause 8 rule through
+  `project_response_aggregation`: maximum below seven records, average above seven, exactly seven blocked. The
+  declared set is eight records, so a smaller set shows `SCREEN_NOT_MET` with "declared record count not met".
+  Five-second diagnostics and unfinished runs are not counted. Combining XY and YX of one pair is not done.
 - **P-Delta screen** (§9.3.1.3): reports the receipt's `signed_initial_earthquake_pdelta`. `NOT_RUN` shows
   `SCREEN_NOT_MET`; any other value is shown but stays `NOT_CHECKED`, because the receipt is not independently verified.
 - States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have

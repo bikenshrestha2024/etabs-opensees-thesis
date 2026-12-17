@@ -103,3 +103,35 @@ def test_drift_and_pdelta_screens_read_run_receipts(tmp_path):
     assert sc.nlth_pdelta_screens(tmp_path)[0]["state"] == "NOT_CHECKED"
     path.write_text(json.dumps(dict(status="RUNNING")))
     assert sc.nlth_drift_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+
+
+def _full_run(root, name, pair, drift, status="COMPLETE_FULL_RECORD", orientation="XY"):
+    folder = root / seq.canonical_stage_folder("NLTHA") / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "Progress.json").write_text(json.dumps(dict(
+        status=status, variant="FVD40", orientation=orientation, limit_state="ULS",
+        motion=dict(pair_id=pair), peak_drift=[drift, drift])))
+
+
+def test_record_set_drift_uses_maximum_below_seven_and_requires_declared_count(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    assert sc.nlth_record_set_drift_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+    _full_run(tmp_path, "a", "Kobe", 0.010)
+    _full_run(tmp_path, "b", "Northridge", 0.020)
+    _full_run(tmp_path, "c", "Other", 0.030, status="RUNNING")
+    _full_run(tmp_path, "d", "Diag", 0.090, status="COMPLETE_FIVE_SECOND_DIAGNOSTIC")
+    row = sc.nlth_record_set_drift_screens(tmp_path)[0]
+    assert "2 of 8 records" in row["value"] and "MAXIMUM" in row["value"] and "0.0200" in row["value"]
+    assert row["state"] == "SCREEN_NOT_MET" and "not met" in row["value"]
+
+
+def test_record_set_drift_blocks_exactly_seven(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    for number in range(7):
+        _full_run(tmp_path, f"r{number}", f"P{number}", 0.01)
+    assert sc.nlth_record_set_drift_screens(tmp_path)[0]["state"] == "NOT_CHECKED"
+    _full_run(tmp_path, "r7", "P7", 0.01)
+    row = sc.nlth_record_set_drift_screens(tmp_path)[0]
+    assert row["state"] == "SCREEN_MET" and "8 of 8" in row["value"]
