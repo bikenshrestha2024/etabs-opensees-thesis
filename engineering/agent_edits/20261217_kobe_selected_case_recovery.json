@@ -1,0 +1,31 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Recover a selected Kobe pilot direction and preserve failed attempt history",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "b8b16654a3489e3785a5063dff32bd346f6964ac",
+  "branch": "feat/kobe-run-recovery",
+  "edited_paths": [
+    "components/ui/opensees_studio_pilot.py",
+    "components/nonlinear_time_history/replay_prefix.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "tests/test_damped_pilot_recording.py",
+    "tests/test_opensees_studio_module.py",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "docs/source/components/nonlinear_time_history/replay_prefix.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "AGENTS.md",
+    "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md"
+  ],
+  "existing_code": "Extends the accepted-prefix replay, recorder and pilot window shared by the converter and both Studio editions. Checked for overlapping open pull requests.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Retains the 32 foundation IDs. The count of extra ETABS gravity-verification points does not constrain the generated OpenSees mesh.",
+    "numerically_converged": "Existing XY and YX accepted prefix tables verified through 2.3625244141 s and 2.4861376953 s. No new full-building run was launched for this change.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "Windows Python 3.12 focused pilot, recorder, Studio and foundation suite: 101 passed, 2 skipped, 32 subtests passed.",
+    "Shared Tk controls opened archived Kobe YX attempt history and prepared one case-bound recovery command with the solver launch intercepted."
+  ]
+}

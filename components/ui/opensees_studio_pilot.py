@@ -11,9 +11,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from time import time_ns
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history.replay_prefix import ATTEMPT_RECEIPT, RECOVERABLE_STATUSES
 from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES, RC_COUPLING_CASES, RC_MATERIALS
 
 
@@ -69,6 +71,57 @@ def _read_progress(root, name, case):
     except (KeyError, OSError, TypeError, ValueError):
         pass
     return {}, 0.
+
+
+def _recovery_command(case, root, name, record, workbook, *, line_search):
+    """Launch one selected archived case, with its source inputs and an isolated output folder."""
+    attempt = record.get("attempt", "")
+    if (name not in RC_COUPLING_CASES or record.get("status") not in RECOVERABLE_STATUSES
+            or not record.get("rc_coupling") or record.get("retry_profile")
+            or not re.fullmatch(r"Attempt_[0-9]+", attempt) or not record.get("reached_time_s")):
+        raise ValueError("Select a standard failed or interrupted Kobe coupling case with accepted transient steps.")
+    book = _selected_path(record.get("recovery_workbook") or workbook.strip())
+    demand = _selected_path(record["rc_coupling"]["input_file"])
+    if not book.is_file() or not demand.is_file():
+        raise ValueError("The failed case needs its original Taylor workbook and coupling-beam demand file.")
+    target = require_unlinked_export_path(root.with_name(f"KobeRecovery_{name}_{time_ns()}"))
+    command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
+               str(case.root), str(book), str(target), "--publish", "--workers", "1",
+               "--rc-coupling-demand", str(demand), "--rc-replay-prefix", str(root),
+               "--recover-case", name, "--replay-attempt", attempt]
+    if record.get("rc_full_record"):
+        command.append("--rc-full-record")
+    if record.get("energy_balance_recording"):
+        command.append("--energy-balance")
+    if line_search:
+        command.append("--rc-replay-line-search")
+    return target, command
+
+
+def _attempt_history(root, name, record):
+    """Read the selected worker's receipts and the archive chain from prior recoveries."""
+    slot = root / name
+    history = {}
+    attempt = record.get("attempt", "")
+    if re.fullmatch(r"Attempt_[0-9]+", attempt):
+        history[slot / attempt] = record
+    paths = list(slot.glob("Attempt_[0-9]*"))
+    plan = record.get("accepted_replay")
+    while plan and plan.get("parent_attempt"):
+        path = _selected_path(plan["parent_attempt"])
+        if path in history:
+            break
+        paths.append(path)
+        history[path] = dict(status=plan.get("parent_status"), reached_time_s=plan.get("parent_accepted_time_s"),
+                             failure=plan.get("parent_failure"))
+        plan = plan.get("prior_replay")
+    for path in paths:
+        saved = require_unlinked_export_path(path / ATTEMPT_RECEIPT)
+        if saved.is_file():
+            receipt = json.loads(saved.read_bytes())
+            if all(receipt.get(key) == record.get(key) for key in ("model_sha256", "config_sha256", "source_edb_sha256")):
+                history[path] = receipt
+    return sorted(history.items(), key=lambda item: item[0].name, reverse=True)
 
 
 def _finish_estimate(history, record, stamp, root):
@@ -230,6 +283,14 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
     watched = {_selected_path(str(path)) for path in monitor_folders}
+    if not watched:
+        for path in prefs.get("watched", ()):
+            try:
+                candidate = _selected_path(path)
+                if candidate.is_dir():
+                    watched.add(candidate)
+            except (OSError, TypeError, ValueError):
+                continue
     info = tk.StringVar(value="")
     monitored = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
@@ -237,7 +298,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
     replay_line_search = tk.BooleanVar(value=prefs.get("rc_replay_line_search") is True)
     saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
-    mode = tk.StringVar(value=RC_LABEL if watched else saved_mode)
+    mode = tk.StringVar(value=RC_LABEL if monitor_folders else saved_mode)
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
@@ -307,7 +368,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 RC_FULL_LABEL: RC_COUPLING_CASES}.get(mode.get(), CASES)
 
     def refresh():
-        nonlocal token
+        nonlocal token, process
         entries = {}
         monitored.set("")
         if watched:
@@ -380,6 +441,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                           if entries else "The selected folders have no worker receipts for this export.")
         if process is not None and process.poll() is not None:
             info.set(f"Pilot command finished with exit {process.returncode}. See the pilot folder for details.")
+            process = None
         token = win.after(1700, refresh)
 
     def start():
@@ -402,6 +464,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                                                 mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
                                                 rc_replay_prefix=replay.get(),
                                                 rc_replay_line_search=replay_line_search.get(),
+                                                watched=[str(path) for path in sorted(watched)],
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
@@ -453,7 +516,80 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             info.set("Pause requested at the next accepted record time.")
         else:
             flag.unlink(missing_ok=True)
-            info.set("Resume requested for the live workers. Use Start / Reuse if the workers exited.")
+            selected = table.selection()
+            if selected:
+                _, name, _ = selected_workers[selected[0]]
+                require_unlinked_export_path(root / name / "PAUSE").unlink(missing_ok=True)
+            info.set("Resume requested for the live workers.")
+
+    def play():
+        nonlocal process
+        selected = table.selection()
+        if not selected:
+            raise ValueError("Select a pilot case to play or recover.")
+        root, name, _ = selected_workers[selected[0]]
+        current = _same_case(case)
+        record, _ = _read_progress(root, name, current)
+        if record.get("status") in ("RUNNING", "PAUSED_LIVE", "QUEUED"):
+            if _worker_is_alive(record.get("pid")) is False:
+                raise ValueError("The worker exited without a terminal receipt. Review its archived files.")
+            toggle_pause(False)
+            return
+        if process is not None and process.poll() is None:
+            raise ValueError("Wait for this window's previous pilot command to finish.")
+        target, command = _recovery_command(current, root, name, record, workbook.get(),
+                                            line_search=replay_line_search.get())
+        target.mkdir()
+        with (target / "Pilot_Launch.log").open("xb") as log:
+            process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2],
+                                       stdout=log, stderr=subprocess.STDOUT,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        watched.update((root, target))
+        saved = _settings(current)
+        atomic_json(_preferences(current), dict(saved, watched=[str(path) for path in sorted(watched)],
+                                                config_sha256=current.config_sha256,
+                                                source_edb_sha256=current.source_edb_sha256))
+        info.set(f"Recovering {name} by replay through {record['reached_time_s']:.6g} s. "
+                 "The previous attempt is archived.")
+
+    def show_history():
+        selected = table.selection()
+        if not selected:
+            raise ValueError("Select a case to view its attempt history.")
+        root, name, record = selected_workers[selected[0]]
+        attempts = _attempt_history(root, name, record)
+        if not attempts:
+            raise ValueError("This case has no recorded attempts yet.")
+        dialog = tk.Toplevel(win)
+        dialog.title(f"Attempt history · {name}")
+        panel = ttk.Treeview(dialog, columns=("attempt", "status", "accepted", "strategy", "message"),
+                             show="headings", selectmode="browse")
+        for column, label, width in zip(panel["columns"], ("Attempt", "Status", "Accepted (s)", "Continuation", "Reason"),
+                                        (190, 100, 95, 135, 340), strict=True):
+            panel.heading(column, text=label)
+            panel.column(column, width=width)
+        for path, receipt in attempts:
+            clock = receipt.get("reached_time_s")
+            strategy = ("Newton line search" if receipt.get("rc_replay_line_search") else
+                        "Standard retries" if receipt.get("accepted_replay") else "")
+            panel.insert("", "end", iid=str(path), values=(path.name, receipt.get("status", ""),
+                         f"{clock:.9g}" if clock is not None else "", strategy, receipt.get("failure", "")))
+        panel.pack(fill="both", expand=True, padx=8, pady=8)
+        reason = ttk.Label(dialog, wraplength=760, justify="left")
+        reason.pack(anchor="w", padx=8, pady=4)
+
+        def selected_reason(_event=None):
+            paths = panel.selection()
+            reason.configure(text=panel.set(paths[0], "message") if paths else "")
+
+        def open_attempt():
+            paths = panel.selection()
+            if paths:
+                open_folder(paths[0], parent=dialog, title=PILOT_LABEL)
+
+        panel.bind("<<TreeviewSelect>>", selected_reason)
+        panel.selection_set(str(attempts[0][0]))
+        ttk.Button(dialog, text="Open attempt files", command=open_attempt).pack(anchor="w", padx=8, pady=8)
 
     def guarded(action):
         try:
@@ -465,7 +601,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     controls.grid(row=6, column=0, columnspan=3, sticky="ew", padx=8)
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
-            ("Resume live", lambda: toggle_pause(False)),
+            ("Play / Recover", play),
+            ("Attempt history…", show_history),
             ("Watch run folder…", watch),
             ("Open selected run", lambda: open_folder(selected_folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))

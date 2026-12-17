@@ -703,3 +703,29 @@ def test_rc_receipt_keeps_research_history_bound_to_its_source(tmp_path, couplin
     assert _saved_result_rows(files[RC_STARTUP_REACTIONS], state)[1] == [["0.10", "32", "0.25"]]
     case.config_sha256 = "d"*64
     assert matching_saved_runs(case) == []
+
+
+def test_kobe_play_recovers_only_selected_failed_direction(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    workbook = tmp_path / "Original sizing.xlsx"
+    demand = tmp_path / "Archived demand.json"
+    for path in (workbook, demand):
+        path.touch()
+    monkeypatch.setattr(pilot, "time_ns", lambda: 123)
+    root = tmp_path / "Old case"
+    record = dict(attempt="Attempt_12", status="FAILED", reached_time_s=2.39, recovery_workbook=str(workbook),
+                  rc_full_record=True, energy_balance_recording=True, rc_coupling={"input_file": str(demand)})
+    target, command = pilot._recovery_command(SimpleNamespace(root=tmp_path / "Export"), root, "FVD40_YX", record,
+                                              "", line_search=True)
+    assert target == tmp_path / "KobeRecovery_FVD40_YX_123"
+    assert command[command.index("--recover-case") + 1] == "FVD40_YX"
+    assert command[command.index("--replay-attempt") + 1] == "Attempt_12"
+    assert command[command.index("--rc-replay-prefix") + 1] == str(root)
+    assert {"--rc-full-record", "--energy-balance", "--rc-replay-line-search"}.issubset(command)
+    for incompatible in ({"status": "RUNNING"}, {"retry_profile": "UNREGISTERED_DOMAIN"}, {"reached_time_s": 0.}):
+        with pytest.raises(ValueError, match="accepted transient steps"):
+            pilot._recovery_command(SimpleNamespace(root=tmp_path / "Export"), root, "FVD40_YX",
+                                    dict(record, **incompatible), "", line_search=True)

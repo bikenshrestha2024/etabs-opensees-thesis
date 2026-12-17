@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+from shutil import copyfileobj
 import subprocess
 import sys
 import time
@@ -24,7 +25,7 @@ from components.nonlinear_time_history import component_response, pilot_recordin
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
 from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
 from components.nonlinear_time_history.replay_prefix import (
-    AcceptedReplayPrefix, RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS, read_replay_prefix,
+    ATTEMPT_RECEIPT, AcceptedReplayPrefix, RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS, read_replay_prefix,
 )
 from components.nonlinear_time_history.runner_and_gui import (
     _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
@@ -117,22 +118,37 @@ def _coupling_retry(ops, recovery, analysis_settings):
     return rebuild
 
 
+def _native_mesh_sha256(ops, element_tags):
+    """Fingerprint node geometry and the element connectivity in the assembled domain."""
+    mesh = {
+        "nodes": [(tag, ops.nodeCoord(tag)) for tag in sorted(ops.getNodeTags())],
+        "elements": [(tag, ops.eleNodes(tag)) for tag in sorted(element_tags)],
+    }
+    return sha256(json.dumps(mesh, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+
+
 def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     variant = status["variant"]
     rc_coupling = status.get("rc_coupling")
     report, _ = _build_trial_domain(case, plan, attempt / "model", rc_coupling=rc_coupling)
     supports = sorted(solver_reaction_support_tags(report, "PHYSICAL_32"))
-    mesh = report["support_case_evidence"]["excluded_mesh_point_tags"]
-    if len(supports) != 32 or len(mesh) != 44:
-        raise ValueError("The pilot requires 32 physical supports and 44 additional wall mesh points.")
+    excluded_restraints = report["support_case_evidence"]["excluded_mesh_point_tags"]
     fixed = set(ops.getFixedNodes())
-    if set(mesh) & fixed:
-        raise ValueError("An excluded wall mesh node has a native ground restraint.")
+    if not set(supports) <= fixed or set(excluded_restraints) & fixed:
+        raise ValueError("Native ground restraints differ from the physical foundation selection.")
     element_tags = set(ops.getEleTags())
     devices = _attach_devices(ops, plan) if variant == "FVD40" else []
     if set(ops.getEleTags()) != element_tags:
         raise ValueError("The pilot changed the element tag inventory.")
-    status.update(phase="GRAVITY", physical_supports=supports, wall_mesh_points=mesh,
+    dt = pair["runtime_dt_s"]
+    replay_plan = status.get("accepted_replay")
+    replay = AcceptedReplayPrefix(replay_plan, dt) if replay_plan else None
+    if rc_coupling:
+        mesh_sha = _native_mesh_sha256(ops, element_tags)
+        if replay_plan and replay_plan.get("native_mesh_sha256", mesh_sha) != mesh_sha:
+            raise ValueError("The rebuilt OpenSees connectivity differs from the accepted replay source.")
+        status["native_mesh_sha256"] = mesh_sha
+    status.update(phase="GRAVITY", physical_supports=supports, wall_mesh_points=excluded_restraints,
                   stiffness_basis=report["stiffness_basis"], native_opensees=ops.version())
     if rc_coupling:
         status["coupling_hinge_count"] = len(report["lintel_hinge_tags"])
@@ -155,7 +171,6 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                                 adaptive=rc_coupling is not None)
     atomic_json(attempt / "Gravity.json", gravity)
 
-    dt = pair["runtime_dt_s"]
     pattern_tags = (31001, 31002)
     for axis, (tag, record) in enumerate(zip(pattern_tags, values, strict=True), 1):
         ops.timeSeries("Path", tag, "-dt", dt, "-values", *record,
@@ -176,7 +191,6 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     benchmark = status.get("five_second_diagnostic")
     if benchmark:
         recovery["primary_algorithm"] = benchmark["algorithm"]
-    replay = AcceptedReplayPrefix(status["accepted_replay"], dt) if status.get("accepted_replay") else None
     samplers = [prepare_device_sampler(ops, d, case.payload["nodes"]) for d in devices]
     initial = [sample() for sample in samplers]
     baseline = {d["element_tag"]: d["signed_force_kN"] for d in initial}
@@ -432,6 +446,8 @@ def _worker(root, slot, case, plan, pair, values, steps, identity):
             return
         attempt = slot / f"Attempt_{time.time_ns()}"
         attempt.mkdir()
+        worker_log = require_unlinked_export_path(slot / "Worker.log")
+        log_start = worker_log.stat().st_size if worker_log.is_file() else None
         status = dict(identity, status=RUNNING, phase="ASSEMBLY", attempt=attempt.name,
                       accepted_steps=0, reached_time_s=0.0, pid=os.getpid())
         atomic_json(slot / "Progress.json", status)
@@ -446,8 +462,21 @@ def _worker(root, slot, case, plan, pair, values, steps, identity):
             (attempt / "Error.log").write_text(traceback.format_exc(), encoding="utf-8")
             raise
         finally:
-            atomic_json(slot / "Progress.json", status)
-            ops.wipe()
+            try:
+                try:
+                    # Preserve the current attempt's own log segment for subsequent replay.
+                    if log_start is not None:
+                        sys.stdout.flush()
+                        sys.stderr.flush()
+                        with worker_log.open("rb") as source, (attempt / "Worker.log").open("xb") as target:
+                            source.seek(log_start)
+                            copyfileobj(source, target)
+                except OSError as error:
+                    status["attempt_log_error"] = str(error)
+                atomic_json(attempt / ATTEMPT_RECEIPT, status)
+            finally:
+                atomic_json(slot / "Progress.json", status)
+                ops.wipe()
 
 
 def _completed(slot, identity):
@@ -630,6 +659,9 @@ def main(argv=None):
                    help="Reconstruct the accepted steps of a matching failed coupling pilot before continuing.")
     p.add_argument("--rc-replay-line-search", action="store_true",
                    help="Start continuation with Newton line search and 48 iterations at the original tolerance.")
+    p.add_argument("--recover-case", choices=RC_COUPLING_CASES,
+                   help="Recover just the selected failed or interrupted coupling direction.")
+    p.add_argument("--replay-attempt", help="Require the exact attempt selected for recovery.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
@@ -640,6 +672,10 @@ def main(argv=None):
         p.error("--rc-replay-prefix requires --rc-coupling-demand")
     if opts.rc_replay_line_search and opts.rc_replay_prefix is None:
         p.error("--rc-replay-line-search requires --rc-replay-prefix")
+    if opts.recover_case and (not opts.rc_replay_prefix or not opts.replay_attempt or opts.worker):
+        p.error("--recover-case requires --rc-replay-prefix and --replay-attempt from the controller")
+    if opts.replay_attempt and not (opts.recover_case or opts.worker and opts.rc_replay_prefix):
+        p.error("--replay-attempt requires a selected recovery case")
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
@@ -647,6 +683,8 @@ def main(argv=None):
         raise ValueError("Choose a working folder outside the source export.")
     rc_coupling = _rc_coupling_inputs(case, opts.rc_coupling_demand) if opts.rc_coupling_demand else None
     cases = RC_COUPLING_CASES if rc_coupling else FIVE_SECOND_CASES if opts.five_second else CASES
+    if opts.recover_case:
+        cases = (opts.recover_case,)
     if opts.worker and opts.worker not in cases:
         p.error("Worker does not belong to the selected analysis.")
     if opts.five_second:
@@ -674,6 +712,7 @@ def main(argv=None):
         import openseespy.opensees as ops
 
         identity.update(rc_coupling=rc_coupling,
+                        recovery_workbook=str(opts.workbook.absolute()),
                         solver_backend=native_solver_identity(ops),
                         stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
         if opts.rc_full_record:
@@ -694,7 +733,10 @@ def main(argv=None):
         if prior == out or prior in out.parents or out in prior.parents:
             raise ValueError("Choose a fresh replay output location outside the prior run folder.")
         for key in (opts.worker,) if opts.worker else cases:
-            identities[key]["accepted_replay"] = read_replay_prefix(prior, identities[key])
+            identities[key]["accepted_replay"] = read_replay_prefix(
+                prior, identities[key], expected_attempt=opts.replay_attempt)
+            if not opts.worker:
+                AcceptedReplayPrefix(identities[key]["accepted_replay"], pair["runtime_dt_s"])
             if opts.rc_replay_line_search:
                 identities[key]["rc_replay_line_search"] = True
     if opts.worker:
@@ -733,6 +775,8 @@ def main(argv=None):
                     command.extend(("--rc-replay-prefix", str(prior)))
                 if opts.rc_replay_line_search:
                     command.append("--rc-replay-line-search")
+                if opts.replay_attempt:
+                    command.extend(("--replay-attempt", opts.replay_attempt))
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):

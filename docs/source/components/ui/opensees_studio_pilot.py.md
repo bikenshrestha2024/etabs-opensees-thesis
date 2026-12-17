@@ -8,11 +8,10 @@ History**. Each view uses the same model-bound working-folder preference and
 reads the same four progress files. Closing the controls leaves the
 background workers available.
 
-**Pause** and **Resume live** control the active workers at accepted
-record boundaries. **Start / Reuse** opens the same working folder after
-an interruption. The solver verifies completed case snapshots and replays
-only the missing or unfinished cases. The existing Results controls open
-the published comparison and case-specific evidence.
+**Pause** waits for an accepted record boundary. **Play / Recover** resumes
+a live worker from that boundary. **Start / Reuse** checks completed case
+snapshots and starts any unfinished cases in the working folder. The
+existing Results controls open published comparisons and case evidence.
 
 [Solver and continuation guide](../nonlinear_time_history/taylor_uls_pilot.py.md)
 
@@ -24,7 +23,7 @@ already completed pilot.
 
 The progress table estimates local finish time from recent accepted-step
 intervals for each live worker. It needs two observations from one attempt.
-A pause or a different attempt resets that estimate. Pause and Resume live
+A pause or a different attempt resets that estimate. Pause and Play / Recover
 use the same model, assembly configuration and EDB checks as the table.
 The controller continues after the window closes and verifies finished
 cases for reuse.
@@ -38,7 +37,7 @@ the converter and both Studio editions. Select a case to open its metrics,
 Use **Watch run folder** to attach an already-running pilot. Select its
 working directory or a parent containing several pilot directories.
 Additional selections add to the table. The selected row controls the
-target for Pause, Resume live and Open selected run. The Analysis dropdown
+target for Pause, Play / Recover and Open selected run. The Analysis dropdown
 sets up a new launch independently of the watched workers. The shared
 table shows accepted time, progress bars, process status and estimated
 finish in local time. The estimate uses the initial elapsed time and
@@ -53,7 +52,20 @@ unconfined wall web remains visible even when the frame cores are confined.
 
 ## Coupling beam option
 
-The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
+The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
+
+Select a standard failed or gracefully interrupted Kobe coupling case and
+choose **Play / Recover** to reconstruct its verified accepted steps and
+continue that direction in a fresh sibling folder. Older attempts may need
+the original Taylor workbook selected in the window. The source, materials,
+motion, duration and recorded solver build must match. Choose the line-search
+option to try it first after the replay.
+
+**Attempt history…** shows the selected case's prior attempts, including their
+last accepted times, recovery strategies and failure reasons. Open an attempt
+to inspect its saved status, solver log and available rejection diagnostics.
+Recovery requires a usable accepted-step trace and a terminal worker receipt.
+Custom solver experiments need their matching runner and settings.
 
 Select **Prior failed coupling run** to reconstruct the accepted prefix of
 a matching failed five-second pilot. This option appends `_Replay` to the

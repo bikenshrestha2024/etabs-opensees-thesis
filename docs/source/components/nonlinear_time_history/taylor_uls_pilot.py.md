@@ -28,7 +28,10 @@ The four independent analyses use the source-registered Kobe A/B components
 in XY and YX at the native 0.01 s sample interval. The recorder includes
 0.00 s after freezing gravity and the final 40.94 s sample. The two models
 share the 32 physical ground restraints, the connected wall mesh, distributed
-seismic mass and NBC Table 5-1 gravity loads. The device variant substitutes
+seismic mass and NBC Table 5-1 gravity loads. The OpenSees model generator
+determines the mesh from the export geometry and mesh settings. The 44
+additional points in the ETABS Excel gravity verification are specific to
+that comparison and do not prescribe the pilot mesh count. The device variant substitutes
 40 source-bound Maxwell links for the selected brace segments. Both variants
 use the elastic research host and zero inherent damping from the preceding
 native trial. The existing P-Delta transformations use the gravity equilibrium.
@@ -45,26 +48,33 @@ leave the other cases running.
 
 From the GUI or either linked Studio edition, **Pause** asks the workers to
 flush their output at the next accepted record boundary and retain the live
-solver state. **Resume live** removes the request and continues those processes.
+solver state. **Play / Recover** removes the request and continues those processes.
 For CLI control, create or remove an empty `PAUSE` file in the working folder
 or an individual case folder. If a process has exited, run the same command
-against the same folder. Verified completed cases are reused. An interrupted
-case replays in a fresh domain from gravity, preserving its old attempt.
+against the same folder to reuse verified completed cases and restart unfinished
+cases. Use **Play / Recover** on a standard failed or gracefully interrupted
+coupling case to replay its verified prefix in a fresh domain.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
 
 ## Replay a failed coupling-beam pilot
 
 Use `--rc-replay-prefix "<prior pilot folder>"` with the same coupling demand,
-sizing workbook, source export and Kobe pair. Select a fresh output folder.
-The option requires a matching failed five-second pilot and hashes its
-accepted response history and worker logs. It repeats the recorded algorithms
+sizing workbook, source export, duration and Kobe pair. Select a fresh output
+folder. To recover one worker, add `--recover-case FVD40_XY` or
+`--recover-case FVD40_YX` and `--replay-attempt Attempt_<id>`. The runner
+hashes the accepted response history and archived solver log. It repeats the recorded algorithms
 and accepted intervals in a fresh OpenSees domain after gravity. Each replayed
 state is checked against the prior roof translations, maximum centreline drift
 ratios and three base force resultants. The diagnostic agreement limits are
 0.000001 m, 0.0000001 drift ratio and 0.1 kN, respectively. Divergence or a
 rejected replay step stops the case. The restart receipt identifies the
-reconstructed interval and corresponding source hashes.
+reconstructed interval and corresponding source hashes. Each worker saves a
+terminal `Attempt_Status.json` with its configuration, outcome and previous
+attempt information, along with its own `Worker.log` when launched by the
+controller. Historical attempts without separate logs use the archived
+case log. The progress table focuses on the current worker, and the
+attempt history opens the linked evidence.
 
 For the remainder of the first interrupted nominal interval, the runner
 starts at half the previous failed increment. It then uses the ordinary
