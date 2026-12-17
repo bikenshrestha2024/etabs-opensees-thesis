@@ -67,7 +67,7 @@ def _saved_result_rows(path, state):
     if not preview:
         return [], [], clipped
     header, *rows = preview
-    if state == FOUNDATION_STATE:
+    if state == FOUNDATION_STATE and "support_tag" in header:
         columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
         headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
         numeric_start, precision = 1, ",.4f"
@@ -91,7 +91,9 @@ def _saved_result_rows(path, state):
 
 def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import messagebox, simpledialog, ttk
+
+    from components.nbc105.linear_foundation_combinations import MEMBER_ACTIONS
 
     current = _same_case(case)
     paths = native_run_artifacts(current, run)
@@ -136,7 +138,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
     ttk.Label(bar, text=scope).pack(side="left")
     choice = ttk.Combobox(bar, values=tuple(files), state="readonly", width=34)
-    if state != FOUNDATION_STATE:
+    if len(files) > 1:
         choice.pack(side="right", fill="x", padx=(16, 0))
     choice.set(default)
 
@@ -150,10 +152,36 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
 
     status = tk.StringVar(dialog)
     ttk.Label(dialog, textvariable=status).grid(row=3, column=0, sticky="w", padx=8, pady=4)
-    if state != FOUNDATION_STATE:
+    if state != FOUNDATION_STATE or len(files) > 1:
         ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
             Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
         ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
+
+    if MEMBER_ACTIONS in files:
+        def diagrams():
+            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+            from components.ui.plot_utilities import frame_action_figure
+
+            member = simpledialog.askstring("Native member diagrams", "ETABS source frame ID", parent=dialog)
+            if not member:
+                return
+            try:
+                path = files[MEMBER_ACTIONS]
+                if path not in native_run_artifacts(current, run, verify=path):
+                    raise ValueError("The saved member actions changed.")
+                figure = frame_action_figure(path, member.strip())
+            except (OSError, ValueError, KeyError) as error:
+                messagebox.showerror("Native member diagrams", str(error), parent=dialog)
+                return
+            plots = tk.Toplevel(dialog)
+            plots.title("OpenSees native member diagrams")
+            canvas = FigureCanvasTkAgg(figure, master=plots)
+            canvas.draw()
+            canvas.get_tk_widget().pack(fill="both", expand=True)
+
+        ttk.Button(dialog, text="Member diagrams…", command=diagrams).grid(
+            row=4, column=0, sticky="e", padx=8, pady=(0, 8))
 
     def show(*_, recheck=True):
         table.delete(*table.get_children())

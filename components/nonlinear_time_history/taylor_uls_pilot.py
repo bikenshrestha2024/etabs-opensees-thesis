@@ -58,6 +58,7 @@ RC_COUPLING_FULL_COMPLETE = "COMPLETE_RC_COUPLING_FULL_RECORD"
 RC_TOP_EDGE_MAP = "Lintel_Top_Edge_Transfer.json"
 RC_FIRST_REJECTION = "First_Rejected_Step_Evidence.json"
 RC_LAST_REJECTION = "Last_Rejected_Step_Evidence.json"
+RC_MATERIALS = "Research_Material_Assignment_V161.json"
 _PILOT_ARTIFACTS = (
     "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
     "Native_Device_History.csv", "Gravity.json",
@@ -66,6 +67,7 @@ _PILOT_ARTIFACTS = (
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
     pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_FIRST_REJECTION, RC_LAST_REJECTION,
+    RC_MATERIALS,
 )
 
 
@@ -130,6 +132,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                   stiffness_basis=report["stiffness_basis"], native_opensees=ops.version())
     if rc_coupling:
         status["coupling_hinge_count"] = len(report["lintel_hinge_tags"])
+        if rc_coupling.get("frame_detailing_trial"):
+            atomic_json(attempt / RC_MATERIALS, json.loads((attempt / "model" / RC_MATERIALS).read_bytes()))
         if transfer := rc_coupling.get("top_edge_transfer"):
             edges = report["lintel_top_edge_tags"]
             if len(edges) != status["coupling_hinge_count"] * len(transfer["fractions"]):
@@ -475,6 +479,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
             suffix = "_DISTRIBUTED_EDGE" if result["rc_coupling"].get("top_edge_transfer") else ""
             if result.get("accepted_replay"):
                 suffix += "_ACCEPTED_REPLAY"
+            if result["rc_coupling"].get("frame_detailing_trial"):
+                suffix += "_CONFINED_COLUMNS"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
@@ -544,6 +550,10 @@ def _rc_coupling_inputs(case, path):
         raise ValueError("Coupling-beam pilot overrides must describe trial wall inputs.")
     inputs = dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
                   material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
+    if "frame_detailing_trial" in manifest:
+        from components.nonlinear_time_history.research_building_materials import validate_frame_detailing_trial
+
+        inputs["frame_detailing_trial"] = validate_frame_detailing_trial(manifest["frame_detailing_trial"])
     if "top_edge_transfer" in manifest:
         transfer = manifest["top_edge_transfer"]
         if (not isinstance(transfer, dict) or set(transfer) != {"source", "fractions"}

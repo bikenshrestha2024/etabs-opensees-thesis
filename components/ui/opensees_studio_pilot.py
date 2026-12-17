@@ -23,6 +23,7 @@ FIVE_LABEL = "Five-second Kobe solver check"
 RC_LABEL = "Five-second coupling-beam research pilot"
 RC_FULL_LABEL = "Full-record coupling-beam research"
 _CASE_FOLDERS = {FIVE_LABEL: "Five_Second", RC_LABEL: "RC_Coupling_5s", RC_FULL_LABEL: "RC_Coupling_Full"}
+_WORKER_NAMES = (*CASES, *FIVE_SECOND_CASES)
 
 
 def _preferences(case):
@@ -87,6 +88,12 @@ def _finish_estimate(history, record, stamp, root):
         return ""
     if history and (history[-1][0] != attempt or step < history[-1][1]):
         history.clear()
+    if not history and step >= 25 and isinstance(attempt[1], str) and attempt[1].startswith("Attempt_"):
+        raw_time = attempt[1].removeprefix("Attempt_")
+        if raw_time.isdecimal():
+            started = int(raw_time) / 1e9
+            if 0. < stamp - started < 86400.:
+                history.append((attempt, 0, started))
     if not history or (step > history[-1][1] and stamp > history[-1][2]):
         history.append((attempt, step, stamp))
     if len(history) < 2:
@@ -100,7 +107,55 @@ def _finish_estimate(history, record, stamp, root):
     return datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)")
 
 
-def open_pilot_controls(parent, case, *, monitor_folder=None):
+def _worker_is_alive(pid):
+    if type(pid) is not int or pid < 1:
+        return None
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False if ctypes.get_last_error() == 87 else None
+        try:
+            code = wintypes.DWORD()
+            return code.value == 259 if kernel.GetExitCodeProcess(handle, ctypes.byref(code)) else None
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return None
+    return True
+
+
+def _watched_progress(root, case):
+    """Read worker receipts by folder and source identity, independent of launch mode.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    direct = [(root, name, *_read_progress(root, name, case)) for name in _WORKER_NAMES]
+    if any(row[2] for row in direct):
+        return [row for row in direct if row[2]]
+    found = []
+    for child in sorted(root.iterdir()):
+        if not child.is_dir() or child.is_symlink() or getattr(child, "is_junction", lambda: False)():
+            continue
+        for name in _WORKER_NAMES:
+            record, stamp = _read_progress(child, name, case)
+            if record:
+                found.append((child, name, record, stamp))
+    return found
+
+
+def open_pilot_controls(parent, case, *, monitor_folders=()):
     """Open the shared source-bound pilot controls in the existing GUI process.
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
@@ -116,8 +171,9 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
     win.title(PILOT_LABEL)
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
-    watched = Path(monitor_folder) if monitor_folder else None
-    info = tk.StringVar(value=f"Watching {watched}" if watched else "")
+    watched = {_selected_path(str(path)) for path in monitor_folders}
+    info = tk.StringVar(value="")
+    monitored = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
@@ -140,12 +196,17 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
         ttk.Entry(win, textvariable=variable, width=70).grid(row=i, column=1, sticky="ew", padx=8, pady=4)
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
-    columns = ("case", "stage", "state", "time", "progress", "eta")
-    estimates = {name: deque(maxlen=5) for name in (*CASES, *FIVE_SECOND_CASES)}
-    table = ttk.Treeview(win, columns=columns, show="headings", height=4)
-    for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)")):
+    columns = ("run", "case", "stage", "state", "time", "progress", "eta")
+    estimates = {}
+    selected_workers = {}
+    table = ttk.Treeview(win, columns=columns, show="headings", height=7, selectmode="browse")
+    headings = ("Run", "Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)")
+    for col, heading, width in zip(columns, headings, (220, 100, 85, 140, 143, 147, 132), strict=True):
         table.heading(col, text=heading)
-        table.column(col, width=130)
+        table.column(col, width=width)
+    table.tag_configure("active", foreground="#095D8C")
+    table.tag_configure("ended", foreground="#9C2C24")
+    table.tag_configure("complete", foreground="#256442")
     table.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
     def folder(*, base=False):
@@ -165,32 +226,63 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
 
     def refresh():
         nonlocal token
-        try:
-            root = watched or folder()
-        except ValueError:
-            root = None
-        names = displayed_cases()
-        for obsolete in set(table.get_children()) - set(names):
-            table.delete(obsolete)
-            estimates[obsolete].clear()
-        for name in names:
-            record, stamp = _read_progress(root, name, case) if root else ({}, 0.)
-            estimate = _finish_estimate(estimates[name], record, stamp, root)
+        entries = {}
+        monitored.set("")
+        if watched:
+            for watched_root in sorted(watched):
+                try:
+                    for root, name, record, stamp in _watched_progress(watched_root, case):
+                        entries[root, name] = record, stamp
+                except (OSError, ValueError):
+                    continue
+        else:
+            try:
+                root = folder()
+            except ValueError:
+                root = None
+            if root:
+                entries = {(root, name): _read_progress(root, name, case) for name in displayed_cases()}
+        selected_workers.clear()
+        live = 0
+        for (root, name), (record, stamp) in entries.items():
+            key = str(root / name)
+            state = record.get("status", "")
+            active = state in ("RUNNING", "PAUSED_LIVE")
+            if active and _worker_is_alive(record.get("pid")) is False:
+                state = "WORKER EXITED"
+                active = False
+            live += int(active)
+            estimate = _finish_estimate(estimates.setdefault(key, deque(maxlen=5)),
+                                        dict(record, status=state), stamp, root)
             reached = record.get("reached_time_s")
             target = record.get("prescribed_steps", 0) * record.get("motion", {}).get("runtime_dt_s", 0)
-            progress = f"{reached / target:.1%}" if target and reached is not None else ""
-            elapsed = f"{reached:.6g} / {target:.6g}" if progress else ""
-            values = (name, record.get("phase", ""), record.get("status", ""), elapsed, progress, estimate)
-            if table.exists(name):
-                table.item(name, values=values)
+            progress = elapsed = ""
+            if target and reached is not None:
+                fraction = min(1., max(0., reached / target))
+                blocks = int(fraction * 10)
+                progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
+                elapsed = f"{reached:.6g} / {target:.6g}"
+            run = ("Confined frame" if (record.get("rc_coupling") or {}).get("frame_detailing_trial") else
+                   "Accepted-step replay" if record.get("accepted_replay") else root.name)
+            style = ("active" if active else "complete" if state.startswith("COMPLETE") else "ended" if state else "")
+            values = (run, name, record.get("phase", ""), state, elapsed, progress, estimate)
+            selected_workers[key] = root, name
+            if table.exists(key):
+                table.item(key, values=values, tags=(style,))
             else:
-                table.insert("", "end", iid=name, values=values)
+                table.insert("", "end", iid=key, values=values, tags=(style,))
+        for obsolete in set(table.get_children()) - set(selected_workers):
+            table.delete(obsolete)
+            estimates.pop(obsolete, None)
+        if watched:
+            monitored.set(f"Watching {live} live workers across {len({root for root, _ in entries})} run folders."
+                          if entries else "The selected folders have no worker receipts for this export.")
         if process is not None and process.poll() is not None:
             info.set(f"Pilot command finished with exit {process.returncode}. See the pilot folder for details.")
         token = win.after(1700, refresh)
 
     def start():
-        nonlocal process, watched
+        nonlocal process
         current = _same_case(case)
         root = folder()
         book = _selected_path(workbook.get().strip())
@@ -228,20 +320,28 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
             process = subprocess.Popen(
                 command, cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        watched = None
+        if watched:
+            watched.add(root)
         info.set("Pilot command started. It checks for saved complete cases and releases the log on exit.")
 
     def watch():
-        nonlocal watched
         chosen = filedialog.askdirectory(parent=win)
         if chosen:
-            watched = _selected_path(chosen)
-            info.set(f"Watching {watched}")
+            watched.add(_selected_path(chosen))
+            info.set("")
+
+    def selected_folder():
+        selected = table.selection()
+        if selected:
+            return selected_workers[selected[0]][0]
+        if len(watched) == 1:
+            return next(iter(watched))
+        return folder()
 
     def toggle_pause(paused):
         current = _same_case(case)
-        root = watched or folder()
-        if not any(_read_progress(root, name, current)[0] for name in displayed_cases()):
+        root = selected_folder()
+        if not any(_read_progress(root, name, current)[0] for name in _WORKER_NAMES):
             raise ValueError("Choose a started pilot for this exact model, configuration and EDB.")
         flag = require_unlinked_export_path(root / "PAUSE")
         if paused:
@@ -262,8 +362,8 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
             ("Resume live", lambda: toggle_pause(False)),
-            ("Watch existing run", watch),
-            ("Open pilot folder", lambda: open_folder(watched or folder(), parent=win, title=PILOT_LABEL))):
+            ("Watch run folder…", watch),
+            ("Open selected run", lambda: open_folder(selected_folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
     ttk.Checkbutton(win, text="Record full-domain energy balance",
                     variable=energy_balance).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
@@ -277,6 +377,7 @@ def open_pilot_controls(parent, case, *, monitor_folder=None):
                  width=5).pack(side="left")
     ttk.Label(win, textvariable=info, wraplength=660).grid(row=8, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
+    ttk.Label(win, textvariable=monitored).grid(row=9, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
     win.columnconfigure(1, weight=1)
     refresh()
 

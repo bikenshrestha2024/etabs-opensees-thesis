@@ -7,6 +7,41 @@ import tkinter as tk
 from tkinter import ttk
 
 
+def frame_action_figure(path, member):
+    """Plot the signed native actions of one source frame from one ULS combination.
+
+    [REF docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
+    import csv
+
+    from matplotlib.figure import Figure
+
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        rows = [row for row in csv.DictReader(stream) if row["object"] == str(member)]
+    if not rows:
+        raise ValueError(f"No native frame actions found for source member {member}.")
+    if len({row["combination"] for row in rows}) != 1:
+        raise ValueError("Choose the signed actions for one load combination.")
+    rows.sort(key=lambda row: (float(row["station_m"]), int(row["tag"]), row["cut"]))
+    x = [float(row["station_m"]) for row in rows]
+    figure = Figure(figsize=(9.2, 6.4), layout="constrained")
+    figure.suptitle(f"OpenSees {rows[0]['category'].lower()} {member}  ·  {rows[0]['combination']}",
+                    fontsize=11)
+    panels = (
+        ("P_kN", "Axial force (kN)"), ("T_kNm", "Torsion (kN·m)"),
+        ("Vy_kN", "Shear Vy (kN)"), ("Mz_kNm", "Bending Mz (kN·m)"),
+        ("Vz_kN", "Shear Vz (kN)"), ("My_kNm", "Bending My (kN·m)"),
+    )
+    for axis, (channel, label) in zip(figure.subplots(3, 2, sharex=True).flat, panels, strict=True):
+        axis.axhline(0., color="#536476", linewidth=.7)
+        axis.plot(x, [float(row[channel]) for row in rows], marker=".", linewidth=1.5, color="#205D8D")
+        axis.set_ylabel(label)
+        axis.grid(True, color="#CFD7DE", alpha=.7)
+        axis.ticklabel_format(style="plain", axis="y", useOffset=False)
+    figure.supxlabel("Station from source frame I end (m)")
+    return figure
+
+
 def adaptive_id_ticks(axis, labels):
     """Locate actual categorical positions using the current visible range. [REF docs/source/components/ui/plot_utilities.py.md (software rule; no external source)]"""
     from matplotlib.ticker import Locator, FuncFormatter

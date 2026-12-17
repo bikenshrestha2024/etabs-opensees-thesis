@@ -2,6 +2,24 @@
 
 [Source](../../../../components/nonlinear_time_history/taylor_uls_pilot.py)
 
+## Source-bound confined-column trial
+
+A coupling research demand JSON can include `frame_detailing_trial`
+with a provenance statement, the explicit `LITERATURE_CONSISTENT` column
+core law, and trial reinforcement geometry for every RC frame template.
+The manifest can use `Concrete04` with the Mander strength and strain
+parameters. It retains the assigned unconfined cover law and its initial
+tangent. The solver records the layout and derived core inputs in the
+attempt's material assignment, and publishes the trial with its own
+`CONFINED_COLUMNS` label.
+
+Changing concrete or reinforcement requires a new domain and a new run
+from gravity. The accepted-step replay checks the complete demand JSON
+and rejects a change to the model or trial detailing.
+
+[Mander, Priestley and Park (1988), pp. 1804–1826](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
+[OpenSees Concrete04](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/uniaxialMaterials/Concrete04.html)
+
 ```powershell
 python -m components.nonlinear_time_history.taylor_uls_pilot "<export>" "<sized.xlsx>" "<working folder>" --workers 4 --publish
 ```

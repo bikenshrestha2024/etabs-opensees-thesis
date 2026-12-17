@@ -106,7 +106,17 @@ def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
         prior.update(OPENSEES_LINTEL_BEAM_HINGE="TBI", OPENSEES_LINTEL_ELASTIC_FACTOR="",
                      OPENSEES_LINTEL_DEMAND_JSON=str(demand),
                      OPENSEES_RESEARCH_MATERIAL_BASIS="PUBLISHED_REFERENCE",
-                     OPENSEES_RESEARCH_MATERIAL_OVERRIDES=json.dumps(rc_coupling["material_overrides"]))
+                     OPENSEES_RESEARCH_MATERIAL_OVERRIDES=json.dumps(rc_coupling["material_overrides"]),
+                     OPENSEES_RESEARCH_FRAME_DETAILING_TRIAL="")
+        if trial := rc_coupling.get("frame_detailing_trial"):
+            from components.sections.column_confinement_option import ENV_CORE_MODEL, ENV_ECU_COEFFICIENT, ENV_MODE
+
+            prior.update({
+                ENV_MODE: trial["column_core"]["mode"],
+                ENV_CORE_MODEL: trial["column_core"]["core_model"],
+                ENV_ECU_COEFFICIENT: str(trial["column_core"]["ecu_coefficient"]),
+                "OPENSEES_RESEARCH_FRAME_DETAILING_TRIAL": json.dumps(trial),
+            })
     saved = {key: os.environ.get(key) for key in prior}
     try:
         os.environ.update(prior)

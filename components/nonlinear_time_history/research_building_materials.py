@@ -224,6 +224,42 @@ def _apply_frame_layout(section, layout):
         section['bar_diameter_mm'] *= math.sqrt(project_area / layout['reference_section_area_mm2'])
 
 
+def validate_frame_detailing_trial(trial):
+    """Check explicit trial data without marking a proposed layout approved.
+
+    [REF docs/source/components/nonlinear_time_history/research_building_materials.py.md]
+    """
+    from components.sections import definitions
+    from components.sections.column_confinement_option import (
+        MODE_CONSISTENT, is_column_key, resolve_core_model, resolve_ecu_coefficient, resolve_mode,
+    )
+
+    if (not isinstance(trial, dict) or set(trial) != {"source", "column_core", "sections"}
+            or not isinstance(trial["source"], str) or not trial["source"].strip()):
+        raise ValueError("Frame detailing trial requires a documented source, column core and sections.")
+    core = trial["column_core"]
+    if not isinstance(core, dict) or set(core) != {"mode", "core_model", "ecu_coefficient"}:
+        raise ValueError("Provide explicit confinement mode, core material and ultimate-strain coefficient.")
+    mode = resolve_mode(core["mode"])
+    if mode != MODE_CONSISTENT:
+        raise ValueError("Use the consistent Mander confinement option for trial column detailing.")
+    result = dict(source=trial["source"], column_core=dict(
+        mode=mode, core_model=resolve_core_model(core["core_model"], mode=mode),
+        ecu_coefficient=resolve_ecu_coefficient(core["ecu_coefficient"])), sections={})
+    layouts = trial["sections"]
+    if not isinstance(layouts, dict) or set(layouts) != set(definitions.RC_SECTION_CONFIG):
+        raise ValueError("Provide a trial reinforcement layout for every RC section template.")
+    for key, layout in layouts.items():
+        if not isinstance(layout, dict) or set(layout) != set(FRAME_LAYOUT_BOUNDS) - {"reference_section_area_mm2"}:
+            raise ValueError(f"{key} requires cover, bar diameter, hoop diameter and bar count in both directions.")
+        values = validate_material_overrides({f"column.{name}": value for name, value in layout.items()})
+        layout = {name.split(".", 1)[1]: value for name, value in values.items()}
+        if is_column_key(key) and layout["bars_along_y"] != layout["bars_along_z"]:
+            raise ValueError(f"{key} needs a symmetric grid for the Mander column model.")
+        result["sections"][key] = layout
+    return result
+
+
 def brace_steel_parameters(material_overrides=None):
     """Return the user-specified 345 MPa research baseline in model units. [REF docs/source/components/nonlinear_time_history/research_building_materials.py.md (source not stated in repo; physics rule to be sourced)]"""
     overrides = validate_material_overrides(material_overrides or {})
@@ -314,6 +350,14 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     confinement_mode=resolve_mode()
     confinement_ecu=resolve_ecu_coefficient()
     confinement_core_model=resolve_core_model(mode=confinement_mode)
+    trial_json = os.environ.get("OPENSEES_RESEARCH_FRAME_DETAILING_TRIAL", "")
+    detailing_trial = validate_frame_detailing_trial(json.loads(trial_json)) if trial_json else None
+    if detailing_trial and (reinforcement_evidence or single):
+        raise ValueError("A proposed frame layout cannot replace reviewed geometry or a single-source material card.")
+    if detailing_trial and detailing_trial["column_core"] != dict(
+        mode=confinement_mode, core_model=confinement_core_model, ecu_coefficient=confinement_ecu,
+    ):
+        raise ValueError("The active column confinement differs from the source-bound frame trial.")
     confinement_sections={}
     saved=copy.deepcopy(sections.RC_SECTION_CONFIG)
     try:
@@ -324,6 +368,11 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
             sections.RC_SECTION_CONFIG.update(adopted)
         for section_key,q in sections.RC_SECTION_CONFIG.items():
             role = 'column' if is_column_key(section_key) else 'beam'
+            if detailing_trial:
+                layout = detailing_trial["sections"][section_key]
+                _apply_frame_layout(q, layout)
+                if role == "column":
+                    q["bars_per_side"] = int(layout["bars_along_y"])
             section_overrides = _frame_section_overrides(material_overrides, role)
             layout = {key: material_overrides[f'{role}.{key}'] for key in FRAME_LAYOUT_BOUNDS
                       if f'{role}.{key}' in material_overrides}
@@ -529,10 +578,13 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         material_source_table=(single['rows'] if single else None),
         frame_reinforcement_basis=('APPROVED_REGISTER_GEOMETRY_ONLY: no independently measured confined concrete law'
                                    if reinforcement_evidence else
+                                   'Source-bound trial layout screened against demands and code limits'
+                                   if detailing_trial else
                                    'Research layout overrides recorded in material_overrides'
                                    if any(k.split('.')[-1] in FRAME_LAYOUT_BOUNDS for k in material_overrides)
                                    else 'Existing section-layout templates; not verified project bar schedules'),
         frame_reinforcement_evidence=reinforcement_evidence,
+        frame_detailing_trial=detailing_trial,
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')
