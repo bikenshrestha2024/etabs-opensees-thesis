@@ -23,10 +23,17 @@ Per-stage clause map and receipt screens for the analysis sequence form
   `project_response_aggregation`: maximum below seven records, average above seven, exactly seven blocked. The
   declared set is eight records, so a smaller set shows `SCREEN_NOT_MET` with "declared record count not met".
   Five-second diagnostics and unfinished runs are not counted. Combining XY and YX of one pair is not done.
+- **Scaling screen** (§9.3.2.2): reads `NBC105_2025_NLTHA_Input_Screen.json` (written by `write_preflight` after
+  `validate_nbc105_design_metadata` accepted the reviewer-supplied inputs). It re-checks that the shared pair scale
+  lies in 0.33-3 and that each matching period window is ordered, and prints the windows. The independent X and Y
+  factors are not in that receipt, and the target spectrum fit is never reproduced.
+- **Record-count screen** (§9.3.2.1, §9.3.2.3): counts distinct `motion.pair_id` values with a `COMPLETE_FULL_RECORD`
+  run in both XY and YX, per variant. At least three are required; the declared set of eight is reported separately.
+  Magnitude, distance and mechanism selection is not screened.
 - **P-Delta screen** (§9.3.1.3): reports the receipt's `signed_initial_earthquake_pdelta`. `NOT_RUN` shows
   `SCREEN_NOT_MET`; any other value is shown but stays `NOT_CHECKED`, because the receipt is not independently verified.
 - States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have
-  clause lists only. No scaling or record-count screen exists yet.
+  clause lists only. No spectrum-fit or ground-motion selection screen exists.
 
 A screen is not code compliance, not certification and not engineering acceptance. Every register clause stays `OPEN`
 and the status stays `NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN`. Linear time history never blocks the nonlinear run.

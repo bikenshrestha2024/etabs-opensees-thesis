@@ -203,6 +203,70 @@ def nlth_record_set_drift_screens(export_root):
     return out
 
 
+INPUT_SCREEN_FILE = "NBC105_2025_NLTHA_Input_Screen.json"
+MIN_PAIRS = 3
+
+
+def nlth_scaling_screens(export_root):
+    """§9.3.2.2: read the saved reviewer-metadata screen and check the shared pair scale and matching windows.
+
+    The receipt is written by ``write_preflight`` only after ``validate_nbc105_design_metadata`` accepted the
+    inputs, so the independent X and Y factors (each 0.33 to 3) are not in it. This screen re-reads the shared
+    pair scale (lower factor, §9.3.2.2(c,d)) and the matching period window (§9.3.2.2(b)). The target spectrum is
+    never reproduced here.
+    """
+    found = []
+    for root in result_roots(export_root, stages=("NLTHA",), include_legacy=False):
+        found += [p for p in Path(root).rglob(INPUT_SCREEN_FILE) if p.is_file()]
+    if not found:
+        return [dict(clause="9.3.2.2", item="Ground motion scaling", state="NO_RECEIPT",
+                     value=f"no {INPUT_SCREEN_FILE} found")]
+    out = []
+    for path in sorted(found)[:4]:
+        item = f"Scaling {path.parent.name}"
+        try:
+            record = json.loads(path.read_bytes())
+            scale = float(record["shared_pair_scale"])
+            windows = {a: tuple(float(v) for v in record["matching_period_windows_s"][a]) for a in ("x", "y")}
+        except (OSError, ValueError, KeyError, TypeError):
+            out.append(dict(clause="9.3.2.2", item=item, value="receipt unreadable or incomplete", state="NOT_CHECKED"))
+            continue
+        ok = .33 <= scale <= 3 and all(0 < lo < hi for lo, hi in windows.values())
+        text = ", ".join(f"{a.upper()} {lo:.3f}-{hi:.3f} s" for a, (lo, hi) in windows.items())
+        out.append(dict(clause="9.3.2.2", item=item, state="SCREEN_MET" if ok else "SCREEN_NOT_MET",
+                        value=f"shared pair scale {scale:g} (limits 0.33-3), matching windows {text}; "
+                              "spectrum fit not reproduced"))
+    return out
+
+
+def nlth_record_count_screens(export_root):
+    """§9.3.2.1 / §9.3.2.3: distinct ground-motion pairs with full-record runs, and XY plus YX for each."""
+    pairs = {}
+    for path in _progress_files(export_root):
+        try:
+            record = json.loads(path.read_bytes())
+            if record.get("status") != "COMPLETE_FULL_RECORD":
+                continue
+            variant = str(record.get("variant", "?"))
+            pairs.setdefault(variant, {}).setdefault(record["motion"]["pair_id"], set()).add(record["orientation"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    if not pairs:
+        return [dict(clause="9.3.2.1", item="Record count", state="NO_RECEIPT",
+                     value="no completed full-record run with a pair id")]
+    from components.nbc105.clause_08_elastic_time_history import PROJECT_DECLARED_GROUND_MOTION_COUNT as declared
+
+    out = []
+    for variant, found in sorted(pairs.items()):
+        both = sorted(name for name, axes in found.items() if axes >= {"XY", "YX"})
+        met = len(both) >= MIN_PAIRS
+        out.append(dict(clause="9.3.2.1", item=f"Record count {variant}", state="SCREEN_MET" if met else "SCREEN_NOT_MET",
+                        value=f"{len(both)} pairs with both XY and YX of {len(found)} with a run "
+                              f"(minimum {MIN_PAIRS}, declared set {declared})"
+                              + ("" if len(both) >= declared else "; declared set incomplete")))
+    return out
+
+
 def nlth_pdelta_screens(export_root):
     """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
     out = []
@@ -233,5 +297,6 @@ def stage_checks(export_root, stage, index=None):
         path = latest_modal(export_root)
         result["screens"] = (nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
                              + nlth_drift_screens(export_root)
-                             + nlth_record_set_drift_screens(export_root) + nlth_pdelta_screens(export_root))
+                             + nlth_record_set_drift_screens(export_root) + nlth_scaling_screens(export_root) + nlth_record_count_screens(export_root)
+                             + nlth_pdelta_screens(export_root))
     return result

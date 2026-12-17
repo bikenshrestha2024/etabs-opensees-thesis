@@ -135,3 +135,29 @@ def test_record_set_drift_blocks_exactly_seven(tmp_path):
     _full_run(tmp_path, "r7", "P7", 0.01)
     row = sc.nlth_record_set_drift_screens(tmp_path)[0]
     assert row["state"] == "SCREEN_MET" and "8 of 8" in row["value"]
+
+
+def test_scaling_and_record_count_screens(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    assert sc.nlth_scaling_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+    assert sc.nlth_record_count_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+    folder = tmp_path / seq.canonical_stage_folder("NLTHA") / "Set"
+    folder.mkdir(parents=True)
+    receipt = folder / sc.INPUT_SCREEN_FILE
+    good = dict(shared_pair_scale=1.2, matching_period_windows_s=dict(x=[0.15, 2.0], y=[0.17, 2.9]))
+    receipt.write_text(json.dumps(good))
+    assert sc.nlth_scaling_screens(tmp_path)[0]["state"] == "SCREEN_MET"
+    receipt.write_text(json.dumps(dict(good, shared_pair_scale=3.5)))
+    assert sc.nlth_scaling_screens(tmp_path)[0]["state"] == "SCREEN_NOT_MET"
+    receipt.write_text("{}")
+    assert sc.nlth_scaling_screens(tmp_path)[0]["state"] == "NOT_CHECKED"
+    for pair in ("A", "B", "C"):
+        _full_run(tmp_path, f"{pair}xy", pair, 0.01, orientation="XY")
+    _full_run(tmp_path, "Ayx", "A", 0.01, orientation="YX")
+    _full_run(tmp_path, "Byx", "B", 0.01, orientation="YX")
+    row = sc.nlth_record_count_screens(tmp_path)[0]
+    assert row["state"] == "SCREEN_NOT_MET" and "2 pairs" in row["value"]
+    _full_run(tmp_path, "Cyx", "C", 0.01, orientation="YX")
+    row = sc.nlth_record_count_screens(tmp_path)[0]
+    assert row["state"] == "SCREEN_MET" and "declared set incomplete" in row["value"]
