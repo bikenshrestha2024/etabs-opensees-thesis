@@ -54,3 +54,35 @@ def test_setup_summary_reads_layout_and_wall_sets(tmp_path):
     config = dict(outrigger_layout=dict(variant="M5", storeys=[15], belt=True, cap=True, damped=False))
     (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(config), encoding="utf-8")
     assert seq.model_setup(tmp_path)["layout"] == "M5 · outrigger Storey 15 · belt · cap"
+
+
+def test_stage_clause_map_matches_register_and_never_certifies():
+    from components.nbc105 import stage_checks as sc
+
+    assert list(sc.STAGE_CLAUSES) == list(seq.STAGES)
+    for stage in seq.STAGES:
+        result = sc.stage_checks("/nonexistent", stage)
+        assert all(c["title"] != "NOT IN REGISTER" for c in result["clauses"]), stage
+        assert all(c["approval"] == "OPEN" for c in result["clauses"])
+        assert "not engineering acceptance" in result["disclaimer"]
+
+
+def test_modal_and_time_step_screens_read_receipts(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    modal = tmp_path / seq.canonical_stage_folder("MODAL") / "Case"
+    modal.mkdir(parents=True)
+    rows = [dict(mode=1, period_s=1.5, UX_participation_percent=90.0, UY_participation_percent=1.0),
+            dict(mode=2, period_s=1.2, UX_participation_percent=1.0, UY_participation_percent=90.0)]
+    (modal / sc.MODAL_FILE).write_text(json.dumps(dict(
+        target_directional_mass_percent=90.0, cumulative_UX_percent=91.0, cumulative_UY_percent=85.0,
+        returned_modes=2, modes_at_or_above_33_Hz=[], first_mode_reaching_target=dict(X=1, Y=2), rows=rows)))
+    states = {s["item"]: s["state"] for s in sc.stage_checks(tmp_path, "MODAL")["screens"]}
+    assert states["Directional modal mass X"] == "SCREEN_MET"
+    assert states["Directional modal mass Y"] == "SCREEN_NOT_MET"
+    nl = tmp_path / seq.canonical_stage_folder("NLTHA") / "Run"
+    nl.mkdir(parents=True)
+    (nl / "Progress.json").write_text(json.dumps(dict(motion=dict(runtime_dt_s=0.005))))
+    assert sc.stage_checks(tmp_path, "NLTHA")["screens"][0]["state"] == "SCREEN_MET"
+    (nl / "Progress.json").write_text(json.dumps(dict(motion=dict(runtime_dt_s=0.02))))
+    assert sc.stage_checks(tmp_path, "NLTHA")["screens"][0]["state"] == "SCREEN_NOT_MET"

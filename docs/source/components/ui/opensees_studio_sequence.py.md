@@ -8,3 +8,6 @@ saved-run counts and a Saved run, Ready or Blocked state. It refreshes every fiv
 **Open selected stage** and **Open next stage** start that stage's existing form after checking the export is
 unchanged. The same window opens the outrigger layout, wall-set and pilot (Play / Recover with
 progress and ETA) forms. Rules and definitions are in [the sequence model](../model/analysis_sequence.py.md).
+
+Selecting a stage shows its NBC 105:2025 clauses and receipt screens below the table
+([stage_checks.py](../nbc105/stage_checks.py.md)). These are screens, not acceptance.

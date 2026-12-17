@@ -1,0 +1,22 @@
+# NBC 105:2025 stage checks
+
+[Source](../../../../components/nbc105/stage_checks.py)
+
+Per-stage clause map and receipt screens for the analysis sequence form
+([sequence form](../ui/opensees_studio_sequence.py.md), [sequence](../model/analysis_sequence.py.md)).
+
+- **Clause map** (`STAGE_CLAUSES`): register ids for gravity (§5.2, Table 5-1, §8.1.1.2, §9.3.1.2), modal
+  (§5.1.1, §7.2, §7.3, §5.4.2.1), ESM (§6.1–6.4, §5.5.3), MRSM (§7.1, §7.4, §7.5), linear time history
+  (§8.1.1, §8.1.1.3, §8.1.3) and nonlinear time history (§9.3.1–§9.3.3.1). Title, printed page, approval and
+  test reference are read live from the source register ([compliance_coverage.py](compliance_coverage.py.md)).
+- **Modal screen** (§7.3): reads the newest `NBC105_Modal_V111.json` and compares the cumulative UX/UY mass with the
+  receipt's own 90 % target. Modes at or above 33 Hz stay `NOT_CHECKED`.
+- **Time-step screen** (§9.3.2.4): compares each `Progress.json` `motion.runtime_dt_s` with
+  `nbc105_time_step_limit`. T1 is the period of the mode with the largest participation in the axis (a heuristic;
+  mode shapes still need review) and Tn90 the period of the first mode reaching 90 %. The record digitisation
+  step is not stored in the receipt, so the runtime step stands in for it.
+- States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have
+  clause lists only. No scaling, drift, P-Delta or record-count screen exists yet.
+
+A screen is not code compliance, not certification and not engineering acceptance. Every register clause stays `OPEN`
+and the status stays `NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN`. Linear time history never blocks the nonlinear run.

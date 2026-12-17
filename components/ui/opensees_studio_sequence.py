@@ -4,6 +4,7 @@
 """
 
 from components.model import analysis_sequence as sequence
+from components.nbc105 import stage_checks
 
 ACTION = "ANALYSIS_SEQUENCE"
 LABEL = "Full analysis sequence (gravity → nonlinear time history)"
@@ -38,8 +39,33 @@ def open_sequence(parent, case):
     table.tag_configure("READY", foreground="#095D8C")
     table.tag_configure("BLOCKED", foreground="#9C2C24")
     table.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=10)
+    detail = tk.Text(win, height=9, width=120, wrap="word", state="disabled")
+    detail.grid(row=4, column=0, columnspan=2, sticky="nsew", padx=10, pady=(0, 10))
     token = None
     current = {"next": None}
+
+    def show_checks(_event=None):
+        picked = table.selection()
+        if not picked:
+            return
+        try:
+            result = stage_checks.stage_checks(case.root, picked[0])
+        except (OSError, ValueError) as error:
+            text = f"NBC checks could not be read: {error}"
+        else:
+            lines = [f"NBC 105:2025 checks for {picked[0]} (register clauses)"]
+            lines += [f"  §{c['id']} p.{c['page']} {c['title']} [{c['approval']}{', test' if c['has_test'] else ''}]"
+                      for c in result["clauses"]]
+            lines += ["Receipt screens"] + [f"  §{s['clause']} {s['item']}: {s['value']} -> {s['state']}"
+                                            for s in result["screens"]] if result["screens"] else \
+                ["Receipt screens: none defined for this stage; clauses stay open."]
+            text = "\n".join(lines + [result["disclaimer"]])
+        detail.configure(state="normal")
+        detail.delete("1.0", "end")
+        detail.insert("end", text)
+        detail.configure(state="disabled")
+
+    table.bind("<<TreeviewSelect>>", show_checks)
 
     def refresh():
         nonlocal token
