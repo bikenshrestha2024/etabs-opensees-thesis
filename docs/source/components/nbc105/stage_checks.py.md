@@ -15,8 +15,13 @@ Per-stage clause map and receipt screens for the analysis sequence form
   `nbc105_time_step_limit`. T1 is the period of the mode with the largest participation in the axis (a heuristic;
   mode shapes still need review) and Tn90 the period of the first mode reaching 90 %. The record digitisation
   step is not stored in the receipt, so the runtime step stands in for it.
+- **Drift screen** (§9.3.3.1, limits §5.5.3): per run, `peak_drift` (X, Y) from `Progress.json` against the ULS or SLS
+  limit through `history_drift_check`. It is one run's floor-master drift. The record-set rule of §9.3.3 (maximum
+  below seven records, average above seven) is not applied, and runs that have not reached results show `NO_RECEIPT`.
+- **P-Delta screen** (§9.3.1.3): reports the receipt's `signed_initial_earthquake_pdelta`. `NOT_RUN` shows
+  `SCREEN_NOT_MET`; any other value is shown but stays `NOT_CHECKED`, because the receipt is not independently verified.
 - States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have
-  clause lists only. No scaling, drift, P-Delta or record-count screen exists yet.
+  clause lists only. No scaling or record-count screen exists yet.
 
 A screen is not code compliance, not certification and not engineering acceptance. Every register clause stays `OPEN`
 and the status stays `NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN`. Linear time history never blocks the nonlinear run.

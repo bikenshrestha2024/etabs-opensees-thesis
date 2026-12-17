@@ -5,7 +5,7 @@
 
 Every stage lists the register clauses that govern it, read live from the repository's source register
 (title, printed page, approval, test reference). Where a saved receipt exists, a numeric screen is
-shown (modal mass, time step). A screen is not code compliance: it never certifies, the register stays
+shown (modal mass, time step, drift, P-Delta). A screen is not code compliance: it never certifies, the register stays
 open and a solver or screen result is not engineering acceptance.
 """
 from __future__ import annotations
@@ -111,6 +111,66 @@ def nlth_dt_screen(export_root, periods):
     return out
 
 
+def _progress_files(export_root):
+    found = []
+    for root in result_roots(export_root, stages=("NLTHA",), include_legacy=False):
+        found += [p for p in Path(root).rglob("Progress.json") if p.is_file()]
+    return sorted(found)[:8]
+
+
+def nlth_drift_screens(export_root):
+    """§9.3.3.1 / §5.5.3: per-run peak inter-storey drift ratio against the ULS or SLS limit.
+
+    Uses ``peak_drift`` (X, Y) that a run writes once it reaches RESULTS. Floor-master drift of one run
+    only: the record-set aggregation of §9.3.3 (maximum below seven, average above seven) is not applied.
+    """
+    from components.nonlinear_time_history.nbc105_2025_audit import history_drift_check
+
+    out = []
+    for path in _progress_files(export_root):
+        item = f"Drift {path.parent.name}"
+        try:
+            record = json.loads(path.read_bytes())
+        except (OSError, ValueError):
+            out.append(dict(clause="9.3.3.1", item=item, value="receipt unreadable", state="NOT_CHECKED"))
+            continue
+        peaks = record.get("peak_drift")
+        state_name = str(record.get("limit_state", "ULS")).upper()
+        if not (isinstance(peaks, list) and len(peaks) == 2):
+            out.append(dict(clause="9.3.3.1", item=item, value="run has not reached results (no peak_drift)",
+                            state="NO_RECEIPT"))
+            continue
+        try:
+            checks = [history_drift_check(float(v), state_name) for v in peaks]
+        except (TypeError, ValueError):
+            out.append(dict(clause="9.3.3.1", item=item, value="drift or limit state invalid", state="NOT_CHECKED"))
+            continue
+        out.append(dict(clause="9.3.3.1", item=item,
+                        value=f"peak X {checks[0]['ratio']:.4f}, Y {checks[1]['ratio']:.4f} against {state_name} limit "
+                              f"{checks[0]['limit']:g} (single run, elastic floor masters)",
+                        state="SCREEN_MET" if all(c["pass"] for c in checks) else "SCREEN_NOT_MET"))
+    return out
+
+
+def nlth_pdelta_screens(export_root):
+    """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
+    out = []
+    for path in _progress_files(export_root):
+        item = f"P-Delta {path.parent.name}"
+        try:
+            value = json.loads(path.read_bytes()).get("signed_initial_earthquake_pdelta")
+        except (OSError, ValueError):
+            value = None
+        if value is None:
+            out.append(dict(clause="9.3.1.3", item=item, value="receipt does not record P-Delta", state="NOT_CHECKED"))
+        elif str(value).upper() == "NOT_RUN":
+            out.append(dict(clause="9.3.1.3", item=item, value="receipt records NOT_RUN", state="SCREEN_NOT_MET"))
+        else:
+            out.append(dict(clause="9.3.1.3", item=item, value=f"receipt records {value}; not independently verified",
+                            state="NOT_CHECKED"))
+    return out or [dict(clause="9.3.1.3", item="P-Delta", value="no Progress.json found", state="NO_RECEIPT")]
+
+
 def stage_checks(export_root, stage, index=None):
     """Clause map plus receipt screens for one stage. Read only."""
     result = dict(stage=stage, clauses=clause_rows(stage, index), screens=[], disclaimer=DISCLAIMER)
@@ -120,5 +180,6 @@ def stage_checks(export_root, stage, index=None):
             dict(clause="7.3", item="Directional modal mass", value="no modal receipt found", state="NO_RECEIPT")]
     elif stage == "NLTHA":
         path = latest_modal(export_root)
-        result["screens"] = nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
+        result["screens"] = (nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
+                             + nlth_drift_screens(export_root) + nlth_pdelta_screens(export_root))
     return result

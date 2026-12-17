@@ -86,3 +86,20 @@ def test_modal_and_time_step_screens_read_receipts(tmp_path):
     assert sc.stage_checks(tmp_path, "NLTHA")["screens"][0]["state"] == "SCREEN_MET"
     (nl / "Progress.json").write_text(json.dumps(dict(motion=dict(runtime_dt_s=0.02))))
     assert sc.stage_checks(tmp_path, "NLTHA")["screens"][0]["state"] == "SCREEN_NOT_MET"
+
+
+def test_drift_and_pdelta_screens_read_run_receipts(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    run = tmp_path / seq.canonical_stage_folder("NLTHA") / "Run"
+    run.mkdir(parents=True)
+    path = run / "Progress.json"
+    path.write_text(json.dumps(dict(limit_state="ULS", peak_drift=[0.01, 0.02],
+                                    signed_initial_earthquake_pdelta="NOT_RUN")))
+    assert sc.nlth_drift_screens(tmp_path)[0]["state"] == "SCREEN_MET"
+    assert sc.nlth_pdelta_screens(tmp_path)[0]["state"] == "SCREEN_NOT_MET"
+    path.write_text(json.dumps(dict(limit_state="ULS", peak_drift=[0.01, 0.03])))
+    assert sc.nlth_drift_screens(tmp_path)[0]["state"] == "SCREEN_NOT_MET"
+    assert sc.nlth_pdelta_screens(tmp_path)[0]["state"] == "NOT_CHECKED"
+    path.write_text(json.dumps(dict(status="RUNNING")))
+    assert sc.nlth_drift_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
