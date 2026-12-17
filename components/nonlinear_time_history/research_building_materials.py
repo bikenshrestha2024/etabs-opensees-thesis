@@ -234,7 +234,8 @@ def validate_frame_detailing_trial(trial):
         MODE_CONSISTENT, is_column_key, resolve_core_model, resolve_ecu_coefficient, resolve_mode,
     )
 
-    if (not isinstance(trial, dict) or set(trial) != {"source", "column_core", "sections"}
+    required = {"source", "column_core", "sections"}
+    if (not isinstance(trial, dict) or not required <= trial.keys() <= required | {"beam_core"}
             or not isinstance(trial["source"], str) or not trial["source"].strip()):
         raise ValueError("Frame detailing trial requires a documented source, column core and sections.")
     core = trial["column_core"]
@@ -257,7 +258,56 @@ def validate_frame_detailing_trial(trial):
         if is_column_key(key) and layout["bars_along_y"] != layout["bars_along_z"]:
             raise ValueError(f"{key} needs a symmetric grid for the Mander column model.")
         result["sections"][key] = layout
+    if "beam_core" in trial:
+        beam_core = trial["beam_core"]
+        if not isinstance(beam_core, dict) or set(beam_core) != {
+            "hoop_spacing_mm", "vertical_legs", "horizontal_legs",
+        } or any(type(value) not in (int, float) or not math.isfinite(value) for value in beam_core.values()):
+            raise ValueError("Provide the uniform beam hoop spacing and both leg counts.")
+        for key, layout in result["sections"].items():
+            if is_column_key(key):
+                continue
+            if (beam_core["vertical_legs"] != layout["bars_along_y"]
+                    or beam_core["horizontal_legs"] != layout["bars_along_z"]):
+                raise ValueError(f"{key} requires hoop legs and crossties to engage every perimeter bar.")
+            section = {**definitions.RC_SECTION_CONFIG[key], **layout}
+            d = section["depth_mm"] - section["cover_mm"] - section["tie_diameter_mm"] - section["bar_diameter_mm"] / 2
+            limit = max(75., min(d / 4., 8. * section["bar_diameter_mm"], 100.))
+            # [REF NBC 105:2025 Annex A §4.1.3(d), (f), (g), printed pp. 62–63]
+            if (section["tie_diameter_mm"] < 8. or
+                    not section["tie_diameter_mm"] < beam_core["hoop_spacing_mm"] <= min(limit, d / 2)):
+                raise ValueError(f"{key} does not meet the Annex A hoop diameter and pitch screen.")
+        result["beam_core"] = dict(beam_core)
     return result
+
+
+def _confined_beam_core(section, hoops, ecu_coefficient):
+    """Build the explicit beam Concrete04 core with the selected cover initial tangent.
+
+    [REF Mander, Priestley and Park (1988) Eqs. 5, 22–24 and 29; OpenSees Concrete04]
+    """
+    from components.sections.column_confinement_option import ASSUMPTIONS
+    from components.sections.mander_confinement import rectangular_confinement_from_detailing
+
+    fco = section["cover_fc_mpa"]
+    eps_co = abs(section["cover_epsc0"])
+    fyh = section["fy_rebar_mpa"]
+    mander = rectangular_confinement_from_detailing(
+        width_mm=section["width_mm"], depth_mm=section["depth_mm"], cover_mm=section["cover_mm"],
+        hoop_diameter_mm=section["tie_diameter_mm"], hoop_spacing_mm=hoops["hoop_spacing_mm"],
+        longitudinal_bar_diameter_mm=section["bar_diameter_mm"],
+        bars_along_width=section["bars_along_y"], bars_along_depth=section["bars_along_z"],
+        legs_x=hoops["horizontal_legs"], legs_y=hoops["vertical_legs"],
+        fco_mpa=fco, fyh_mpa=fyh, eps_co=eps_co,
+        hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"], ecu_coefficients=(ecu_coefficient,),
+    )
+    material = dict(core_model="Concrete04", core_patch_boundary="HOOP_CENTRELINE",
+                    core_Ec_mpa=2. * fco / eps_co, core_fcc_mpa=mander["fcc_mpa"],
+                    core_epsc0=-mander["eps_cc"], core_epsU=-mander["eps_cu_by_coefficient"][str(ecu_coefficient)])
+    report = dict(mander=mander, detailing=hoops, assumed_hoop_yield_mpa=fyh,
+                  assumed_hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"],
+                  ecu_coefficient=ecu_coefficient, material=material)
+    return material, report
 
 
 def brace_steel_parameters(material_overrides=None):
@@ -358,7 +408,9 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         mode=confinement_mode, core_model=confinement_core_model, ecu_coefficient=confinement_ecu,
     ):
         raise ValueError("The active column confinement differs from the source-bound frame trial.")
-    confinement_sections={}
+    confinement_sections = {}
+    beam_confinement_sections = {}
+    beam_hoops = detailing_trial.get("beam_core") if detailing_trial else None
     saved=copy.deepcopy(sections.RC_SECTION_CONFIG)
     try:
         if reinforcement_evidence:
@@ -434,6 +486,11 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                 q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU','core_patch_boundary')})
                 confinement_sections[section_key]=lit
             q.update(section_overrides)
+            if role == "beam" and beam_hoops:
+                if layout or any(key.startswith("core_") for key in section_overrides):
+                    raise ValueError("The source-bound confined beam trial disallows layout or core overrides.")
+                core, beam_confinement_sections[section_key] = _confined_beam_core(q, beam_hoops, confinement_ecu)
+                q.update(core)
             if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
                 confinement_sections[section_key]['final_core_inputs']={
                     k:q[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')}
@@ -585,6 +642,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                                    else 'Existing section-layout templates; not verified project bar schedules'),
         frame_reinforcement_evidence=reinforcement_evidence,
         frame_detailing_trial=detailing_trial,
+        **({"beam_core_confinement": dict(sections=beam_confinement_sections,
+                                          project_verified=False,
+                                          source="Mander et al. (1988), NBC 105:2025 Annex A §4.1.3")}
+           if beam_confinement_sections else {}),
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')

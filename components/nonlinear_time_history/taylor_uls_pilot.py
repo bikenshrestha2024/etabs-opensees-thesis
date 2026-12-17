@@ -163,7 +163,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     after_rejection = None
     if rc_coupling:
         recovery.update(evidence_output_path=str(attempt / RC_LAST_REJECTION),
-                        first_rejection_output_path=str(attempt / RC_FIRST_REJECTION))
+                        first_rejection_output_path=str(attempt / RC_FIRST_REJECTION),
+                        capture_equation_correction=True)
         after_rejection = _coupling_retry(ops, recovery, analysis_settings)
     benchmark = status.get("five_second_diagnostic")
     if benchmark:
@@ -497,8 +498,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
                 suffix += "_ACCEPTED_REPLAY"
             if result.get("rc_replay_line_search"):
                 suffix += "_LINE_SEARCH"
-            if result["rc_coupling"].get("frame_detailing_trial"):
-                suffix += "_CONFINED_COLUMNS"
+            if trial := result["rc_coupling"].get("frame_detailing_trial"):
+                suffix += "_CONFINED_BEAMS_COLUMNS" if trial.get("beam_core") else "_CONFINED_COLUMNS"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)

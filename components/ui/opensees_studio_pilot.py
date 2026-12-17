@@ -99,6 +99,8 @@ def _finish_estimate(history, record, stamp, root):
     if len(history) < 2:
         return "Measuring"
     delta_step = history[-1][1] - history[0][1]
+    if delta_step < 25:
+        return "Measuring"
     seconds_per_step = (history[-1][2] - history[0][2]) / delta_step
     expected = stamp + (goal-step) * seconds_per_step
     now = datetime.now().timestamp()
@@ -245,6 +247,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 entries = {(root, name): _read_progress(root, name, case) for name in displayed_cases()}
         selected_workers.clear()
         live = 0
+        row_order = []
         for (root, name), (record, stamp) in entries.items():
             key = str(root / name)
             state = record.get("status", "")
@@ -263,11 +266,15 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 blocks = int(fraction * 10)
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
-            run = ("Confined frame" if (record.get("rc_coupling") or {}).get("frame_detailing_trial") else
+            trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
+            run = ("Confined beams and columns" if trial.get("beam_core") else
+                   "Confined columns" if trial else
+                   "Chained line-search replay" if (record.get("accepted_replay") or {}).get("prior_replay") else
                    "Replay with line search" if record.get("rc_replay_line_search") else
                    "Accepted-step replay" if record.get("accepted_replay") else root.name)
             style = ("active" if active else "complete" if state.startswith("COMPLETE") else "ended" if state else "")
             values = (run, name, record.get("phase", ""), state, elapsed, progress, estimate)
+            row_order.append((0 if state == "RUNNING" else 1 if active else 2, key))
             selected_workers[key] = root, name
             if table.exists(key):
                 table.item(key, values=values, tags=(style,))
@@ -276,6 +283,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         for obsolete in set(table.get_children()) - set(selected_workers):
             table.delete(obsolete)
             estimates.pop(obsolete, None)
+        for index, (_, key) in enumerate(sorted(row_order, key=lambda row: row[0])):
+            if table.index(key) != index:
+                table.move(key, "", index)
         if watched:
             monitored.set(f"Watching {live} live workers across {len({root for root, _ in entries})} run folders."
                           if entries else "The selected folders have no worker receipts for this export.")

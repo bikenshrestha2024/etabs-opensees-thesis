@@ -1,6 +1,7 @@
 """Bounded post-failure evidence capture; responses may be contaminated. [REF none: bounded diagnostic capture of solver state; no literature basis]"""
 from __future__ import annotations
 
+from heapq import nlargest
 import json
 import math
 from pathlib import Path
@@ -118,9 +119,41 @@ def snapshot_selected_state(ops, output_path, *, suspect_tags,
     return report
 
 
+def _last_iterate_correction(ops):
+    """Map the retained linear solution vector to node DOFs.
+
+    [REF OpenSeesPy nodeDOFs, OpenSees OPS_printX and CTestNormDispIncr]
+    The equation correction is diagnostic. Rollback can clear the residual
+    vector and leave the correction, which may contain constrained aliases.
+    """
+    try:
+        iterations = int(ops.testIter())
+        if iterations < 1:
+            return {"status": "NO_TEST_ITERATION"}
+        values = _numbers(ops.printX("-ret"))
+        if not values:
+            return {"status": "NO_EQUATION_VECTOR"}
+        ranked = nlargest(12, ((index, value) for index, value in enumerate(values)
+                              if math.isfinite(value) and value != 0.), key=lambda entry: abs(entry[1]))
+        mappings = {index: [] for index, _ in ranked}
+        for node in ops.getNodeTags():
+            for dof, equation in enumerate(ops.nodeDOFs(node), 1):
+                if equation in mappings and len(mappings[equation]) < 12:
+                    mappings[equation].append({"node": int(node), "dof": dof})
+    except Exception as error:
+        # Some OpenSees builds raise their own exception class for unavailable equation data.
+        return {"status": "UNAVAILABLE", "error": str(error)}
+    return {"status": "RETAINED_SOLVER_CORRECTION", "test_iterations": iterations,
+            "number_of_equations": len(values),
+            "nonfinite_equations": sum(not math.isfinite(value) for value in values),
+            "largest": [{"equation": index, "correction": value, "node_dofs": mappings[index]}
+                        for index, value in ranked]}
+
+
 def snapshot_failed_step(
     ops, output_path, *, algorithm, dt, return_code,
     element_map_path=None, maximum_findings=150, suspect_tags=None, scan_all=False,
+    include_equation_correction=False,
 ):
     """Write observed non-finite responses without treating missing responses as zero.
 
@@ -180,6 +213,9 @@ def snapshot_failed_step(
         "unsupported_responses": {},
         "query_errors": [],
     }
+
+    if include_equation_correction and return_code == -3:
+        report["last_iterate_correction"] = _last_iterate_correction(ops)
 
     focus=set(_focus_tags(suspect_tags)) if suspect_tags is not None else None
     report["focused_element_tags"]=sorted(focus) if focus is not None else None

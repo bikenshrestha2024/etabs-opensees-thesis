@@ -66,3 +66,27 @@ area screen.
 [NBC 105:2025 Annex A §§4.1–4.3, pp. 59–69](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=83) ·
 [Mander, Priestley and Park (1988), Eqs. (5), (22), (29)](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
 [OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)
+
+## Explicit beam core in the coupling-beam pilot
+
+A source-bound frame trial can also include a beam core with the uniform
+hoop pitch in millimetres and the vertical and horizontal leg counts.
+The legs and crossties must engage each bar in the rectangular layout.
+For the Export 5 beam basis the local Z axis is vertical, so
+``bars_along_y`` counts the bars across each top and bottom face.
+The trial rejects invalid hoop diameter or spacing against the Annex A
+limits. Nominal hoop strength uses the selected longitudinal nominal
+yield for the trial. The assumed hoop strain comes from the existing
+confinement register.
+
+The Mander calculation uses the two independent bar counts and the
+smaller effective lateral pressure. The hoop centreline defines the
+core fiber patch. Concrete04 uses the derived core strength, peak and
+ultimate strain with the initial modulus of the unconfined cover.
+The material assignment records the resulting geometry and constitutive
+inputs for the beam independently from the columns. The hoop screen
+does not establish capacity shear, ductile detailing or joint anchorage.
+
+[NBC 105:2025 Annex A §4.1.3, pp. 61–64 and Figs. 4-2, 4-4](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=84) ·
+[Mander, Priestley and Park (1988), pp. 1804–1826, Eqs. (5), (22)–(24), (29), Fig. 4](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
+[OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)

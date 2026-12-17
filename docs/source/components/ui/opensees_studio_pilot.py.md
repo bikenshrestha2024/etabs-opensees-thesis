@@ -49,6 +49,8 @@ recent accepted-step progress. Convergence changes can move it.
 The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
 
 Select **Prior failed coupling run** to reconstruct the accepted prefix of
-the original failed five-second pilot. This option appends `_Replay` to the
+a matching failed five-second pilot. This option appends `_Replay` to the
 working subfolder. Review the reconstructed time and the saved comparison
 against the original accepted responses before interpreting the new result.
+
+The progress table shows running work before paused and terminal cases. The finish projection requires at least 25 accepted nominal increments across observations and resets on pause or restart. It uses the desktop local timezone.

@@ -506,6 +506,20 @@ def test_resume_dispatch_reopens_the_original_form_without_running_it():
     module._open_operation.assert_called_once_with("audit_export_folders", arguments="--hash")
 
 
+def test_pilot_finish_estimate_waits_for_a_transient_sampling_interval():
+    from collections import deque
+    from datetime import datetime
+    from components.ui.opensees_studio_pilot import _finish_estimate
+
+    now = datetime.now().timestamp()
+    history = deque(maxlen=5)
+    record = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_1",
+                  accepted_steps=0, prescribed_steps=500)
+    assert _finish_estimate(history, record, now - 50, "case") == "Measuring"
+    assert _finish_estimate(history, dict(record, accepted_steps=1), now - 45, "case") == "Measuring"
+    assert _finish_estimate(history, dict(record, accepted_steps=25), now, "case") != "Measuring"
+
+
 def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     from collections import deque
     from datetime import datetime
@@ -514,9 +528,9 @@ def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
 
     history = deque(maxlen=5)
     now = datetime.now().timestamp()
-    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=101, prescribed_steps=200)
+    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=100, prescribed_steps=200)
     assert _finish_estimate(history, running, now - 35, "case") == "Measuring"
-    local = datetime.fromtimestamp(now + 113.5).strftime("%H:%M (%b %d)")
+    local = datetime.fromtimestamp(now + 109.).strftime("%H:%M (%b %d)")
     assert _finish_estimate(history, dict(running, accepted_steps=125), now + 1, "case") == local
     assert _finish_estimate(history, dict(running, status="PAUSED_LIVE"), now + 2, "case") == ""
     assert not history
