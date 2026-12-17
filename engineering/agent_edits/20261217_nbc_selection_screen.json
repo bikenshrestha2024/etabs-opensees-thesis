@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC ground-motion selection screen for NLTHA",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "4ee0529",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/stage_checks.py",
+    "tests/test_analysis_sequence.py",
+    "docs/source/components/nbc105/stage_checks.py.md"
+  ],
+  "existing_code": "Reads Soil_C_Matched_Source_Gate.json written by building_exploratory (verify_runner_pair output). No new NBC value; hazard compatibility is deliberately not screened.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: register titles only; clause text not re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Screens only; register stays NOT_CERTIFIED."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 12 passed",
+    "No real gate receipt available here"
+  ]
+}

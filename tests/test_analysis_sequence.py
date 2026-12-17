@@ -161,3 +161,29 @@ def test_scaling_and_record_count_screens(tmp_path):
     _full_run(tmp_path, "Cyx", "C", 0.01, orientation="YX")
     row = sc.nlth_record_count_screens(tmp_path)[0]
     assert row["state"] == "SCREEN_MET" and "declared set incomplete" in row["value"]
+
+
+def test_selection_screens_read_source_gates(tmp_path):
+    from components.nbc105 import stage_checks as sc
+
+    assert sc.nlth_selection_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+    base = tmp_path / seq.canonical_stage_folder("NLTHA")
+
+    def gate(name, **source):
+        folder = base / name
+        folder.mkdir(parents=True, exist_ok=True)
+        record = dict(event="Kobe", target_soil="C", additional_spectral_scale=1.0)
+        record.update(source)
+        (folder / sc.GATE_FILE).write_text(json.dumps(dict(input_source=record)))
+
+    gate("a")
+    rows = sc.nlth_selection_screens(tmp_path)
+    assert [r["state"] for r in rows] == ["SCREEN_MET", "NOT_CHECKED"]
+    assert "Kobe" in rows[-1]["value"]
+    gate("b", additional_spectral_scale=1.2)
+    assert "SCREEN_NOT_MET" in [r["state"] for r in sc.nlth_selection_screens(tmp_path)]
+    gate("b")
+    (base / "g").mkdir()
+    (base / "g" / sc.GATE_FILE).write_text(json.dumps(dict(input_source=dict(
+        event="Gorkha", target_soil="C", additional_spectral_scale=1.0, gorkha_provenance_reviewed=False))))
+    assert "SCREEN_NOT_MET" in [r["state"] for r in sc.nlth_selection_screens(tmp_path)]

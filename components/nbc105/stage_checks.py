@@ -267,6 +267,55 @@ def nlth_record_count_screens(export_root):
     return out
 
 
+GATE_FILE = "Soil_C_Matched_Source_Gate.json"
+
+
+def nlth_selection_screens(export_root):
+    """§9.3.2.1: what the saved source gates show about the selected records, and what they cannot show.
+
+    A gate (``Soil_C_Matched_Source_Gate.json``) records the event, the Soil C target, that no second spectral
+    factor was applied, and the event-specific review (Gorkha provenance, Loma Prieta end-sample policy with a
+    named reviewer). Magnitude, distance, mechanism, Vs30 and hazard compatibility are not in any receipt, so
+    that row is always ``NOT_CHECKED`` and names the events found for the reviewer.
+    """
+    gates = []
+    screens = []
+    for root in result_roots(export_root, stages=("NLTHA",), include_legacy=False):
+        gates += [p for p in Path(root).rglob(GATE_FILE) if p.is_file()]
+        screens += [p for p in Path(root).rglob(INPUT_SCREEN_FILE) if p.is_file()]
+    if not gates:
+        return [dict(clause="9.3.2.1", item="Ground motion selection", state="NO_RECEIPT",
+                     value=f"no {GATE_FILE} found; hazard compatibility needs reviewer evidence")]
+    out, events = [], set()
+    for path in sorted(gates)[:8]:
+        try:
+            gate = json.loads(path.read_bytes())["input_source"]
+            event = str(gate["event"])
+        except (OSError, ValueError, KeyError, TypeError):
+            out.append(dict(clause="9.3.2.1", item=f"Selection {path.parent.name}", value="receipt unreadable",
+                            state="NOT_CHECKED"))
+            continue
+        events.add(event)
+        problems = []
+        if str(gate.get("target_soil")) != "C":
+            problems.append("target soil is not C")
+        if gate.get("additional_spectral_scale") != 1.0:
+            problems.append("a second spectral factor was applied")
+        if event == "Gorkha" and gate.get("gorkha_provenance_reviewed") is not True:
+            problems.append("Gorkha provenance not reviewed")
+        if event == "Loma Prieta" and gate.get("loma_end_policy") == "append_zero_reviewed" and not gate.get("reviewer"):
+            problems.append("Loma Prieta end policy has no named reviewer")
+        out.append(dict(clause="9.3.2.1", item=f"Selection {path.parent.name}",
+                        state="SCREEN_NOT_MET" if problems else "SCREEN_MET",
+                        value=f"{event}, Soil C, no second spectral factor" if not problems else f"{event}: " + "; ".join(problems)))
+    note = ("selection reviewed flag accepted by the preflight (reviewer-asserted)" if screens
+            else "no input-screen receipt")
+    out.append(dict(clause="9.3.2.1", item="Hazard compatibility (magnitude, distance, mechanism, Vs30)",
+                    state="NOT_CHECKED",
+                    value=f"events found: {', '.join(sorted(events)) or 'none'}; metadata is not in the receipts; {note}"))
+    return out
+
+
 def nlth_pdelta_screens(export_root):
     """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
     out = []
@@ -297,6 +346,6 @@ def stage_checks(export_root, stage, index=None):
         path = latest_modal(export_root)
         result["screens"] = (nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
                              + nlth_drift_screens(export_root)
-                             + nlth_record_set_drift_screens(export_root) + nlth_scaling_screens(export_root) + nlth_record_count_screens(export_root)
+                             + nlth_record_set_drift_screens(export_root) + nlth_scaling_screens(export_root) + nlth_selection_screens(export_root) + nlth_record_count_screens(export_root)
                              + nlth_pdelta_screens(export_root))
     return result

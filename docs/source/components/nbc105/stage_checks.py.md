@@ -30,10 +30,14 @@ Per-stage clause map and receipt screens for the analysis sequence form
 - **Record-count screen** (§9.3.2.1, §9.3.2.3): counts distinct `motion.pair_id` values with a `COMPLETE_FULL_RECORD`
   run in both XY and YX, per variant. At least three are required; the declared set of eight is reported separately.
   Magnitude, distance and mechanism selection is not screened.
+- **Selection screen** (§9.3.2.1): reads each `Soil_C_Matched_Source_Gate.json`. A record passes the screen when the
+  target is Soil C, no second spectral factor was applied, a Gorkha record has reviewed provenance and a Loma Prieta
+  zero-end extension names a reviewer. A last row, hazard compatibility (magnitude, distance, mechanism, Vs30), is
+  always `NOT_CHECKED`: that metadata is in no receipt, so it lists the events found for the reviewer.
 - **P-Delta screen** (§9.3.1.3): reports the receipt's `signed_initial_earthquake_pdelta`. `NOT_RUN` shows
   `SCREEN_NOT_MET`; any other value is shown but stays `NOT_CHECKED`, because the receipt is not independently verified.
 - States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have
-  clause lists only. No spectrum-fit or ground-motion selection screen exists.
+  clause lists only. No spectrum-fit or hazard-compatibility screen exists.
 
 A screen is not code compliance, not certification and not engineering acceptance. Every register clause stays `OPEN`
 and the status stays `NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN`. Linear time history never blocks the nonlinear run.
