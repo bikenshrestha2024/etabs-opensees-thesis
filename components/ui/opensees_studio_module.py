@@ -29,6 +29,7 @@ from components.ui.opensees_studio_inputs import (
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
+    PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
     PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
     matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
@@ -105,6 +106,11 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
             return
         scope = "Saved linear time history"
+    elif state == PHYSICAL_FOUNDATION_AUDIT_STATE:
+        default = PHYSICAL_FOUNDATION_AUDIT_TABLE
+        if default not in files:
+            raise ValueError("The saved foundation mapping table could not be verified.")
+        scope = "Physical foundations · ETABS and OpenSees restraints"
     elif state == FOUNDATION_STATE:
         default = run["case_id"] + ".csv"
         if default not in files:
@@ -1145,7 +1151,8 @@ class StudioModule:
             run = current[selection[0]]
             if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
                     FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
-                    RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE, coupled_wall_history.STATE,
+                    PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
+                    coupled_wall_history.STATE,
                     *core_wall_history.STATES)):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return

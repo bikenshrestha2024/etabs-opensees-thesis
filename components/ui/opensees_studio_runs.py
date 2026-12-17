@@ -42,7 +42,11 @@ PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 RC_STARTUP_STATE = "RESEARCH_RC_STARTUP_0P10S"
 RC_STARTUP_RECEIPT = "Preliminary_Kobe_Startup.json"
 RC_STARTUP_REACTIONS = "Support_Reactions.csv"
+PHYSICAL_FOUNDATION_AUDIT_STATE = "PHYSICAL_FOUNDATION_MAPPING_AUDIT"
+PHYSICAL_FOUNDATION_AUDIT_TABLE = "Physical_32_ETABS_vs_OpenSees.csv"
+PHYSICAL_FOUNDATION_AUDIT_RECEIPT = "Physical_32_ETABS_vs_OpenSees.json"
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
+                   PHYSICAL_FOUNDATION_AUDIT_STATE: PHYSICAL_FOUNDATION_AUDIT_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT, FIVE_SECOND_STATE: PILOT_RESULT,
                    RC_STARTUP_STATE: RC_STARTUP_RECEIPT, RC_COUPLING_PILOT_STATE: RC_COUPLING_PILOT_RECEIPT,
                    coupled_wall_history.STATE: coupled_wall_history.RECEIPT,
@@ -82,6 +86,10 @@ def _run_matches(case, record):
         if digest_by_path.get(path) != sha256(snapshot).hexdigest():
             return False
         receipt = json.loads(snapshot)
+        if record["state"] == PHYSICAL_FOUNDATION_AUDIT_STATE:
+            # The assembly SHA binds its embedded model config fingerprint.
+            return (receipt["model_sha256"], receipt["source_edb_sha256"]) == (
+                case.model_sha256, case.source_edb_sha256)
         return (receipt["model_sha256"], receipt["config_sha256"], receipt["source_edb_sha256"]) == (
             case.model_sha256, case.config_sha256, case.source_edb_sha256)
     except (OSError, KeyError, TypeError, ValueError):
