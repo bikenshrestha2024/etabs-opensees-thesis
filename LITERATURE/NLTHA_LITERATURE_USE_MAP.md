@@ -95,6 +95,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `pilot_recording` | 197 | 6 | yes | OpenSees documentation, R05 | 4 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
+| `replay_prefix` | 122 | 0 | MISSING | - | 0 |
 | `research_building_materials` | 548 | 12 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 8 |
 | `runner_and_gui` | 1943 | 21 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 8 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
@@ -106,7 +107,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `taylor_case` | 419 | 6 | yes | Taylor manual | 5 |
 | `taylor_native_research` | 235 | 2 | yes | - | 2 |
-| `taylor_uls_pilot` | 661 | 2 | yes | - | 2 |
+| `taylor_uls_pilot` | 699 | 2 | yes | - | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 951 | 17 | yes | NBC105-2025, PEER 2015/12, R01 | 13 |

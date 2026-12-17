@@ -4,6 +4,99 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_accepted_replay_uses_recorded_algorithms_and_checks_response(tmp_path):
+    from hashlib import sha256
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix
+
+    history = tmp_path / "Building_History.csv"
+    history.write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n0.01125,0.0011,0,0,0,3,0,1\n",
+    )
+    log = tmp_path / "Worker.log"
+    log.write_text(
+        "[NLTHA RECOVERY ACCEPTED] algorithm=KrylovNewton t_s=0.01 dt_s=0.01 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n"
+        "[NLTHA RECOVERY ACCEPTED] algorithm=Newton t_s=0.01125 dt_s=0.00125 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n",
+    )
+    replay = AcceptedReplayPrefix(dict(
+        history_path=str(history), history_sha256=sha256(history.read_bytes()).hexdigest(),
+        log_path=str(log), log_sha256=sha256(log.read_bytes()).hexdigest(), first_continuation_dt_s=.0003125,
+    ), .01)
+    clock = 0.
+    trace = []
+
+    def analyze(n, step):
+        nonlocal clock
+        trace.append(step)
+        clock += step
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, test=lambda *_: None,
+                          algorithm=trace.append, analyze=analyze)
+    record = lambda time_s: replay.check(dict(replay.expected, time_s=time_s))
+    assert replay.advance(ops, .01, record, tolerance=1e-8, max_iterations=16) == .01
+    assert replay.advance(ops, .02, record, tolerance=1e-8, max_iterations=16) == .01125
+    assert trace[::2] == ["KrylovNewton", "Newton"]
+    assert trace[1::2] == pytest.approx([.01, .00125])
+    with pytest.raises(RuntimeError, match="Replay diverged.*base_Fx_kN"):
+        replay.check(dict(replay.expected, time_s=.01125, base_Fx_kN=30.))
+
+
+def test_native_viscous_damper_accepted_force_matches_after_rejected_step():
+    """A forced rejection at nonzero velocity must preserve the next accepted path."""
+    import math
+
+    ops = pytest.importorskip("openseespy.opensees")
+
+    def trajectory(reject):
+        ops.wipe()
+        ops.model("basic", "-ndm", 1, "-ndf", 1)
+        ops.node(1, 0.)
+        ops.node(2, 1.)
+        ops.fix(1, 1)
+        ops.mass(2, 10.)
+        ops.uniaxialMaterial("ViscousDamper", 1, 362000., 5600., .4)
+        ops.element("twoNodeLink", 1, 1, 2, "-mat", 1, "-dir", 1)
+        ops.uniaxialMaterial("Elastic", 2, 5000.)
+        ops.element("truss", 2, 1, 2, 1., 2)
+        ops.timeSeries("Linear", 1)
+        ops.pattern("Plain", 1, 1)
+        ops.load(2, 4000.)
+        ops.constraints("Transformation")
+        ops.numberer("Plain")
+        ops.system("UmfPack")
+        ops.test("NormDispIncr", 1e-10, 100, 0)
+        ops.algorithm("Newton")
+        ops.integrator("Newmark", .5, .25)
+        ops.analysis("Transient")
+
+        def state():
+            return (ops.getTime(), ops.nodeDisp(2, 1), ops.nodeVel(2, 1),
+                    ops.nodeAccel(2, 1), *ops.eleResponse(1, "globalForce"))
+
+        assert ops.analyze(4, .005) == 0
+        before = state()
+        assert before[2] != 0.
+        if reject:
+            ops.test("NormDispIncr", 1e-15, 1, 0)
+            assert ops.analyze(1, .005) == -3
+            rejected = state()
+            assert rejected[:4] == before[:4]
+            print("Post-rejection damper response finite:", all(map(math.isfinite, rejected[4:])))
+            ops.test("NormDispIncr", 1e-10, 100, 0)
+        assert ops.analyze(2, .0025) == 0
+        return state()
+
+    try:
+        expected = trajectory(False)
+        assert trajectory(True) == pytest.approx(expected, rel=1e-10, abs=1e-10)
+    finally:
+        ops.wipe()
+
+
 def test_five_second_motion_keeps_input_samples_and_explicitly_ends_excitation():
     from components.nonlinear_time_history.taylor_uls_pilot import _diagnostic_motion
 

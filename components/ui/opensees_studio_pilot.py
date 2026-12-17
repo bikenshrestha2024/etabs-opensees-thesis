@@ -100,7 +100,7 @@ def _finish_estimate(history, record, stamp, root):
     return datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)")
 
 
-def open_pilot_controls(parent, case):
+def open_pilot_controls(parent, case, *, monitor_folder=None):
     """Open the shared source-bound pilot controls in the existing GUI process.
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
@@ -116,11 +116,13 @@ def open_pilot_controls(parent, case):
     win.title(PILOT_LABEL)
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
-    info = tk.StringVar(value="")
+    watched = Path(monitor_folder) if monitor_folder else None
+    info = tk.StringVar(value=f"Watching {watched}" if watched else "")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
+    replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
     saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
-    mode = tk.StringVar(value=saved_mode)
+    mode = tk.StringVar(value=RC_LABEL if watched else saved_mode)
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
@@ -128,7 +130,8 @@ def open_pilot_controls(parent, case):
     for i, (label, variable, picker) in enumerate((
             ("Taylor sizing workbook", workbook, filedialog.askopenfilename),
             ("Pilot working folder", output, filedialog.askdirectory),
-            ("Coupling-beam research demand", rc_demand, filedialog.askopenfilename))):
+            ("Coupling-beam research demand", rc_demand, filedialog.askopenfilename),
+            ("Prior failed coupling run (optional)", replay, filedialog.askdirectory))):
         def browse(var=variable, choose=picker):
             selected = choose(parent=win)
             if selected:
@@ -137,13 +140,13 @@ def open_pilot_controls(parent, case):
         ttk.Entry(win, textvariable=variable, width=70).grid(row=i, column=1, sticky="ew", padx=8, pady=4)
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
-    columns = ("case", "stage", "state", "time", "eta")
+    columns = ("case", "stage", "state", "time", "progress", "eta")
     estimates = {name: deque(maxlen=5) for name in (*CASES, *FIVE_SECOND_CASES)}
     table = ttk.Treeview(win, columns=columns, show="headings", height=4)
-    for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted time (s)", "Est. finish (local)")):
+    for col, heading in zip(columns, ("Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)")):
         table.heading(col, text=heading)
-        table.column(col, width=145)
-    table.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
+        table.column(col, width=130)
+    table.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=8)
 
     def folder(*, base=False):
         root = _selected_path(output.get().strip())
@@ -152,6 +155,8 @@ def open_pilot_controls(parent, case):
         if base:
             return root
         child = _CASE_FOLDERS.get(mode.get())
+        if replay.get().strip() and mode.get() in (RC_LABEL, RC_FULL_LABEL):
+            child += "_Replay"
         return require_unlinked_export_path(root / child) if child else root
 
     def displayed_cases():
@@ -161,7 +166,7 @@ def open_pilot_controls(parent, case):
     def refresh():
         nonlocal token
         try:
-            root = folder()
+            root = watched or folder()
         except ValueError:
             root = None
         names = displayed_cases()
@@ -171,7 +176,11 @@ def open_pilot_controls(parent, case):
         for name in names:
             record, stamp = _read_progress(root, name, case) if root else ({}, 0.)
             estimate = _finish_estimate(estimates[name], record, stamp, root)
-            values = (name, record.get("phase", ""), record.get("status", ""), record.get("reached_time_s", ""), estimate)
+            reached = record.get("reached_time_s")
+            target = record.get("prescribed_steps", 0) * record.get("motion", {}).get("runtime_dt_s", 0)
+            progress = f"{reached / target:.1%}" if target and reached is not None else ""
+            elapsed = f"{reached:.6g} / {target:.6g}" if progress else ""
+            values = (name, record.get("phase", ""), record.get("status", ""), elapsed, progress, estimate)
             if table.exists(name):
                 table.item(name, values=values)
             else:
@@ -181,7 +190,7 @@ def open_pilot_controls(parent, case):
         token = win.after(1700, refresh)
 
     def start():
-        nonlocal process
+        nonlocal process, watched
         current = _same_case(case)
         root = folder()
         book = _selected_path(workbook.get().strip())
@@ -190,6 +199,7 @@ def open_pilot_controls(parent, case):
         demand = _selected_path(rc_demand.get().strip()) if mode.get() in (RC_LABEL, RC_FULL_LABEL) else None
         if demand is not None and not demand.is_file():
             raise ValueError("Select the source-bound coupling-beam research demand JSON.")
+        prior = _selected_path(replay.get().strip()) if demand is not None and replay.get().strip() else None
         root.mkdir(parents=True, exist_ok=True)
         count = int(workers.get())
         if count not in (1, 2, 3, 4):
@@ -197,6 +207,7 @@ def open_pilot_controls(parent, case):
         atomic_json(_preferences(current), dict(workbook=str(book), output=str(folder(base=True)),
                                                 energy_balance=energy_balance.get(),
                                                 mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
+                                                rc_replay_prefix=replay.get(),
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
@@ -210,16 +221,26 @@ def open_pilot_controls(parent, case):
                 command.extend(("--rc-coupling-demand", str(demand)))
             if mode.get() == RC_FULL_LABEL:
                 command.append("--rc-full-record")
+            if prior is not None:
+                command.extend(("--rc-replay-prefix", str(prior)))
             if energy_balance.get():
                 command.append("--energy-balance")
             process = subprocess.Popen(
                 command, cwd=Path(__file__).resolve().parents[2], stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        watched = None
         info.set("Pilot command started. It checks for saved complete cases and releases the log on exit.")
+
+    def watch():
+        nonlocal watched
+        chosen = filedialog.askdirectory(parent=win)
+        if chosen:
+            watched = _selected_path(chosen)
+            info.set(f"Watching {watched}")
 
     def toggle_pause(paused):
         current = _same_case(case)
-        root = folder()
+        root = watched or folder()
         if not any(_read_progress(root, name, current)[0] for name in displayed_cases()):
             raise ValueError("Choose a started pilot for this exact model, configuration and EDB.")
         flag = require_unlinked_export_path(root / "PAUSE")
@@ -237,23 +258,24 @@ def open_pilot_controls(parent, case):
             messagebox.showerror(PILOT_LABEL, str(error), parent=win)
 
     controls = ttk.Frame(win)
-    controls.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8)
+    controls.grid(row=5, column=0, columnspan=3, sticky="ew", padx=8)
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
             ("Resume live", lambda: toggle_pause(False)),
-            ("Open pilot folder", lambda: open_folder(folder(), parent=win, title=PILOT_LABEL))):
+            ("Watch existing run", watch),
+            ("Open pilot folder", lambda: open_folder(watched or folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
     ttk.Checkbutton(win, text="Record full-domain energy balance",
-                    variable=energy_balance).grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+                    variable=energy_balance).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     settings = ttk.Frame(win)
-    settings.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
+    settings.grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 0))
     ttk.Label(settings, text="Analysis").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=mode, values=(FULL_LABEL, FIVE_LABEL, RC_LABEL, RC_FULL_LABEL),
                  state="readonly", width=43).pack(side="left", padx=(0, 16))
     ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
                  width=5).pack(side="left")
-    ttk.Label(win, textvariable=info, wraplength=660).grid(row=7, column=0, columnspan=3,
+    ttk.Label(win, textvariable=info, wraplength=660).grid(row=8, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     win.columnconfigure(1, weight=1)
     refresh()

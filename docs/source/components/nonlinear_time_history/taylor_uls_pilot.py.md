@@ -35,6 +35,43 @@ case replays in a fresh domain from gravity, preserving its old attempt.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
 
+## Replay a failed coupling-beam pilot
+
+Use `--rc-replay-prefix "<prior pilot folder>"` with the same coupling demand,
+sizing workbook, source export and Kobe pair. Select a fresh output folder.
+The option requires the original failed five-second pilot and hashes its
+accepted response history and worker logs. It repeats the recorded algorithms
+and accepted intervals in a fresh OpenSees domain after gravity. Each replayed
+state is checked against the prior roof translations, maximum centreline drift
+ratios and three base force resultants. The diagnostic agreement limits are
+0.000001 m, 0.0000001 drift ratio and 0.1 kN, respectively. Divergence or a
+rejected replay step stops the case. The restart receipt identifies the
+reconstructed interval and corresponding source hashes.
+
+For the remainder of the first interrupted nominal interval, the runner
+starts at half the previous failed increment. It then uses the ordinary
+coupling pilot recovery. The research comparison keeps the original physical
+model, integration method, gravity and convergence tolerance. Replaying
+response histories does not deserialize the native constitutive state.
+The epoch starts at gravity and the replay gate compares selected global
+responses. The linked Results aliases include `ACCEPTED_REPLAY`.
+
+A synthetic one-link test reproduces a separate native damper rollback
+problem. OpenSees v3.8.0 sets the domain increment to zero and calls
+`update()` after a rejected step. A nonzero committed damper velocity
+then enters the `ViscousDamper` acceleration calculation with a zero time
+denominator. The immediately queried link force can be nonfinite while
+the nodal clock, displacement, velocity and acceleration return to their
+committed values. The next finite positive-step retry in the synthetic
+test reproduced the reference nodal state and damper force. The building
+runner still stops if it detects nonfinite trial responses. The coupon
+isolates the origin of that rollback symptom. It does not localize the
+residual that originally caused a building step to be rejected.
+
+[OpenSees v3.8.0 Domain rollback, lines 2055–2130](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/domain/domain/Domain.cpp#L2055-L2130) ·
+[OpenSees v3.8.0 ViscousDamper trial update, lines 142–202](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/material/uniaxial/ViscousDamper.cpp#L142-L202) ·
+[OpenSees Transformation rollback fix #1740](https://github.com/OpenSees/OpenSees/pull/1740)
+
 ## Five-second Kobe solver comparison
 
 Add `--five-second` to run the full-domain 40-device XY model with the

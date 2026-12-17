@@ -1,0 +1,30 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Reconstruct accepted Kobe coupling-pilot increments and expose their progress in the shared pilot window",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "8142ec6352254c318d6d2df388c87eefe94685d5",
+  "branch": "fix/kobe-accepted-step-replay",
+  "related_pull_request": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/728",
+  "edited_paths": [
+    "components/nonlinear_time_history/replay_prefix.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_damped_pilot_recording.py"
+  ],
+  "existing_code": "Uses the common coupling pilot, native Newmark clock assertion, source identity, research Results aliases and shared desktop controls.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Reuses the original solver-model assembly, with no support, connection, mass, force record or device substitutions.",
+    "gravity_and_mass": "Retains the original configured preload and the project separation of full gravity and seismic mass.",
+    "source_checked": "OpenSees v3.8.0 Domain::revertToLastCommit resets the time increment and updates elements. ViscousDamper divides the velocity difference by that increment when the velocity is nonzero. The synthetic native regression reproduced nonfinite immediate force, with the next accepted force matching a clean trajectory.",
+    "numerically_converged": "Native synthetic coupon passed. No full coupled-building completion claim.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "46 focused tests passed on Windows using the desktop interpreter. Replay regression checks reconstructed step size and algorithm and rejects a divergent base reaction.",
+    "The original accepted XY and YX interval schedules were parsed and matched to the local source receipts. Both replay workers entered transient analysis."
+  ]
+}
