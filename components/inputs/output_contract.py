@@ -14,6 +14,7 @@ import math
 import os
 import re
 import tempfile
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -180,13 +181,22 @@ def atomic_json(path, data, *, durable=True, ensure_ascii=False, expected_sha256
             stream.flush()
             if durable:
                 os.fsync(stream.fileno())
-        _refuse_linked_output_target(target)
-        if expected_sha256 is not None:
-            from components.shared.file_hashing import sha256_file
+        for retry_delay in (0.02, 0.05, 0.1, 0.2, 0.4, 0.8, None):
+            _refuse_linked_output_target(target)
+            if expected_sha256 is not None:
+                from components.shared.file_hashing import sha256_file
 
-            if sha256_file(target) != expected_sha256:
-                raise ValueError("Derived output changed before replacement: " + str(target))
-        os.replace(tmp, target)
+                if sha256_file(target) != expected_sha256:
+                    raise ValueError("Derived output changed before replacement: " + str(target))
+            try:
+                os.replace(tmp, target)
+                break
+            except PermissionError as exc:
+                # Windows readers can briefly deny deletion of the previous receipt.
+                # Leave it intact and retry the same fully written temporary file.
+                if retry_delay is None or getattr(exc, "winerror", None) not in (5, 32, 33):
+                    raise
+                time.sleep(retry_delay)
     finally:
         tmp.unlink(missing_ok=True)
     return requested
@@ -910,6 +920,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
             "manifest_problem":manifest_problem,
             "stage":data.get("stage"),"state":data.get("state"),
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
+            "case_label": data.get("original_case_id", data.get("case_id")) if not issues else data.get("case_id"),
             "run_layout":run_layout,"required_subfolders":subfolders,
             "solver_status":solver_status,
             "engineering_acceptance":acceptance,

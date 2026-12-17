@@ -44,6 +44,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [pilot_recording.py](pilot_recording.py) records synchronized FVD, storey, connection and support demands.
 - [paper_specimen_sources.py](paper_specimen_sources.py)
 - [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
+- [replay_prefix.py](replay_prefix.py)
 - [research_building_materials.py](research_building_materials.py)
 - [runner_and_gui.py](runner_and_gui.py)
 - [seismomatch_audit.py](seismomatch_audit.py)

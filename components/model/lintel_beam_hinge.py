@@ -358,6 +358,60 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
     return plan
 
 
+def plan_lintel_top_edges(data, plan, fractions):
+    """Attach interior stations only to physically coincident floor shell edges.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md native end cuts and top-edge transfer]
+    """
+    if (not isinstance(fractions, (list, tuple)) or len(fractions) < 2
+            or any(type(f) not in (int, float) or not 0 < f < 1 or abs(f - .5) < 1e-6 for f in fractions)
+            or sorted(set(fractions)) != list(fractions)):
+        raise ValueError("Expected strictly increasing interior top-edge fractions away from the existing midspan link")
+    nodes = data["nodes"]
+    floors = {}
+    for shell in data["shells"]:
+        if shell["category"] == "FLOOR":
+            corners = shell["nodes"]
+            floors.setdefault(round(nodes[str(corners[0])][2], 6), []).append(shell)
+    tolerance = 1e-6
+    for oid, beam in plan.items():
+        axis = beam["axis"]
+        transverse = 1 - axis
+        offset = nodes[str(beam["left_top"])][transverse]
+        height = beam["z_top"]
+        edges = []
+        for shell in floors.get(round(height, 6), ()):
+            corners = shell["nodes"]
+            xyz = {node: nodes[str(node)] for node in corners}
+            if any(abs(p[2] - height) > tolerance for p in xyz.values()):
+                continue
+            for i, a in enumerate(corners):
+                b = corners[(i + 1) % len(corners)]
+                if any(abs(xyz[node][transverse] - offset) > tolerance for node in (a, b)):
+                    continue
+                a, b = sorted((a, b), key=lambda node: xyz[node][axis])
+                lo, hi = xyz[a][axis], xyz[b][axis]
+                if hi <= beam["s_left"] or lo >= beam["s_right"]:
+                    continue
+                c = max(corners, key=lambda node: abs(xyz[node][transverse] - offset))
+                triangle_height = abs(xyz[c][transverse] - offset)
+                e = float(shell["properties"]["E"])
+                if triangle_height > tolerance and hi - lo > tolerance and math.isfinite(e) and e > 0:
+                    edges.append((triangle_height * (hi - lo) / 2, (a, b, c), lo, hi, e, str(shell["object"])))
+        stations = []
+        for fraction in fractions:
+            position = beam["s_left"] + fraction * beam["ln_m"]
+            hosts = [edge for edge in edges if edge[2] - tolerance <= position <= edge[3] + tolerance]
+            if not hosts:
+                raise ValueError(f"Lintel {oid}: no coincident floor shell edge at fraction {fraction:g}")
+            area, triangle, lo, hi, e, floor = min(hosts, key=lambda edge: (-edge[0], edge[1]))
+            right_weight = min(1., max(0., (position - lo) / (hi - lo)))
+            stations.append(dict(fraction=fraction, position_m=position, host_nodes=triangle,
+                                 weights=(1. - right_weight, right_weight, 0.), floor_object=floor,
+                                 host_area_m2=area, host_e_kpa=e))
+        beam["top_edge"] = stations
+
+
 def build_lintel_beam_hinges(ops, data, plan):
     """Create nodes, elements and materials in the open domain; returns {object id: [element tags]} and a label dict per element tag.
 
@@ -367,7 +421,7 @@ def build_lintel_beam_hinges(ops, data, plan):
     node_tags = [int(n) for n in data["nodes"]] + [int(g["master_tag"]) for g in data["diaphragms"]]
     next_node = max(node_tags) + 1
     elem = ELEMENT_TAG_BASE; link = RIGID_LINK_TAG_BASE; tr = TRANSF_TAG_BASE; mat = MATERIAL_TAG_BASE
-    element_map, labels, mats, rigid_tags = {}, {}, {}, []
+    element_map, labels, mats = {}, {}, {}
     ops.uniaxialMaterial("Elastic", mat, HINGE_RIGID_STIFFNESS); k_rigid = mat; mat += 1
     transf_h = {}
 
@@ -399,7 +453,33 @@ def build_lintel_beam_hinges(ops, data, plan):
         iy = tw * h ** 3 / 12.0 * bf; iz = h * tw ** 3 / 12.0
         av = ((sf * e * area) if sf is not None else 5.0 / 6.0 * g * area) / g
         tags = []
-        for a, b in ((nl, m1), (m2, nr)):
+        connections = [(nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
+                       (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))]
+        left, right = [nl], [m2]
+        upper_xyz = {}
+        for station in r.get("top_edge", ()):
+            center, upper = next_node, next_node + 1
+            next_node += 2
+            position = station["position_m"]
+            point = at(position)
+            ops.node(center, *point)
+            point[2] = r["z_top"]
+            ops.node(upper, *point)
+            upper_xyz[upper] = point
+            (left if position < smid else right).append(center)
+            connections.append((center, (upper,)))
+            link += 1
+            tags.append(link)
+            # Couple translations to the host slab without creating chained diaphragm MPCs.
+            # See OpenSees ASDEmbeddedNode Element, embedding geometry for 3D shells.
+            ops.element("ASDEmbeddedNodeElement", link, upper, *station["host_nodes"],
+                        "-K", station["host_e_kpa"])
+            labels[link] = dict(source_object=oid, category="LINTEL_TOP_EDGE_TRANSFER",
+                                property="ASDEmbeddedNodeElement", nodes=[upper, *station["host_nodes"]],
+                                station=station, lintel_beam_hinge=True)
+        left.append(m1)
+        right.append(nr)
+        for a, b in (*zip(left, left[1:]), *zip(right, right[1:])):
             elem += 1; tags.append(elem)
             ops.element("ElasticTimoshenkoBeam", elem, a, b, e, g, area, 1.0e-3 * area, iy, iz, 5.0 / 6.0 * area, av, hz(ax))
             labels[elem] = dict(source_object=oid, category="LINTEL_BEAM", property="ElasticTimoshenkoBeam", nodes=[a, b], lintel_beam_hinge=True)
@@ -415,11 +495,11 @@ def build_lintel_beam_hinges(ops, data, plan):
         elem += 1; tags.append(elem)
         ops.element("zeroLength", elem, m1, m2, "-mat", mats[mkey], k_rigid, k_rigid, k_rigid, k_rigid, k_rigid, "-dir", 3, 1, 2, 4, 5, 6)
         labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
-        for beam_node, pier_nodes in ((nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
-                                      (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))):
+        for beam_node, pier_nodes in connections:
             for pn in pier_nodes:
-                link += 1; rigid_tags.append(link); tags.append(link)
-                a, b = (pn, beam_node) if data["nodes"][str(pn)][2] < zmid else (beam_node, pn)
+                link += 1; tags.append(link)
+                point = upper_xyz[pn] if pn in upper_xyz else data["nodes"][str(pn)]
+                a, b = (pn, beam_node) if point[2] < zmid else (beam_node, pn)
                 ops.element("elasticBeamColumn", link, a, b, RIGID_AREA_M2, e, g, RIGID_INERTIA_M4, RIGID_INERTIA_M4, RIGID_INERTIA_M4, vt(ax))
                 labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property="elasticBeamColumn rigid", nodes=[a, b], lintel_beam_hinge=True)
         element_map[oid] = tags

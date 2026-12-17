@@ -161,8 +161,40 @@ For a second review include `--evidence WallEvidence.json` with the model SHA, s
 
 The report groups solid strips that share the same vertical node line at both elevations. Horizontal headers are excluded. Coincident coordinates alone cannot join disconnected tags. This inventory identifies possible composite sections. Verify intermediate edge transfer, effective lengths, flange participation and pier labels before assigning the design section. No sum of return lengths is substituted for the design wall length.
 
+For each connected section the report gives the shell-centreline spans in
+the directions of its legs. It also gives nominal outside-face spans from
+the assigned shell thickness normal to each strip. For a uniform thickness
+section the two geometric length-to-thickness ratios are shown together.
+The 20% boundary lengths describe what Annex A §5.3(2) would give **if** that
+geometric span were adopted as the design wall length. Neither projection
+assigns an effective structural flange width or an installed cage. The
+report keeps the effective length field empty pending verification of the
+wall section, continuous force transfer and gross-section stress demand.
+Annex A §5.2 permits an effective depth of (0.8 l_w) for a rectangular
+section. It gives no automatic effective depth for a connected C-section.
+[NBC 105:2025 Annex A §§5.1–5.3, pp. 76–78](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=98)
+
+Each top-and-bottom connected corner line lists the shared mesh tags and
+tags present on only some of the intersecting strips. A nonmatching edge
+triggers a native-constraint review. A tag count establishes topology.
+Native constraints or a matching edge and compatible interface forces
+establish continuous load transfer.
+
+After OpenSees assembly, the live-domain report adds actual element
+attachments and retained or constrained multipoint status for these
+intermediate nodes. It identifies where a node belongs only to the shells of
+one source wall and has no additional attachment. A recorded connection
+still requires checking its endpoint, constrained directions and force path.
+
 In the historical Storey 23 model, 225 strips yield 75 connected sections (three per storey). The 100 short 2 m returns have a separate isolated ratio of 3.33. At 600 mm thickness an isolated wall would need at least 2.4 m length. Thickening would reduce this ratio. Their isolated result stays in each strip's minima and the connected case requires review. A disconnected short wall retains the violation. There are separately 100 headers spanning 2 m. The conditional 0.2 lw research map still works strip by strip and verifies no stress trigger.
 
 For a coupling beam supply either earthquake-only stress in MPa or positive magnitude `earthquake_shear_kN`. The latter uses the actual header thickness and overall depth for gross shear stress. Factored shear for diagonal area stays separate. If a wider header is selected after analysis, re-export and reanalyse the changed stiffness, forces, mass and connections. The review never resizes a member or infers a required width from the diagonal trigger.
 
 In the 600 mm historical case the reference web layout has two curtains of D20 at 200 mm both ways. Its ratio is 0.5236% each way versus 0.7400% in the PEER web material. The report identifies that difference and keeps the historical bar layout separate from the active material. The optional PEER boundary model uses 5.87% longitudinal steel. Under Annex A §5.3(4), 0.8% through 6% is the permitted ratio interval. Above 4% the report adds a congestion advisory. Neither material card establishes installed bars. The Storey 13 demand files are separate from this geometry check.
+## Research transfer trial for nonmatching vertical wall corners
+
+The optional pilot input `wall_corner_transfer` enables translational compatibility where two orthogonal source pier strips share both endpoint tags and one strip has a native intermediate node within a real edge of the adjoining strip. The routine requires one unambiguous host panel, a native node attached only to its original wall, and an interior elevation bracket. It preserves the existing nodes, masses, loading and support conditions. The analysis adds a massless element before gravity and saves the endpoint tags, weights, source host modulus and any ambiguous candidates in `Wall_Corner_Transfer.json`. Element count and transfer scope are visible in the shared pilot receipt. [CSI ETABS Auto Edge Constraints](https://docs.csiamerica.com/help-files/etabs/Menus/Assign/Shell/Auto_Edge_Constraints.htm)
+
+The installed OpenSees 3.8.0 Windows build sent the whole force to the first retained node when the three-retained-node translation routine projected a test point along a vertical edge. In `TRI_3D_U`, the inverse Jacobian's global-Z input column is set to zero. The trial uses the native four-retained-node form with the node on the edge of the reference tetrahedron. The two off-edge vertices are existing mesh nodes with zero interpolation weights. It supplies the optional fourth tag as text because this backend parses that tag with `OPS_GetString`. The four-node coupon apportioned the load 75:25 in both vertical planes, with zero force on the off-edge vertices, for host modulus factors of 1 and 2. The primary trial uses 1. The native translation penalty coefficient is scaled by the cube root of the reference volume. [Petracca and Camata, OpenSees ASDEmbeddedNode Element §3.1.3.99](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ASDEmbeddedNodeElement.html) [OpenSees source at tested upstream revision](https://github.com/OpenSees/OpenSees/blob/04ed155cffe8fa22735cbef1347c7566e05594c3/SRC/element/CEqElement/ASDEmbeddedNodeElement.cpp#L985)
+
+This research trial checks transfer across a nonmatching mesh under the existing native Transformation handler. ETABS assignment equivalence, inelastic corner-bar development, forces across actual joints, effective wall dimensions and code acceptance require independent evidence.

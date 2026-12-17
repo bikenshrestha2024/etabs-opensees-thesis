@@ -1,0 +1,34 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Wire optional confined beam cores, verify the beam face convention, and retain nonlinear equation correction evidence",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "c1d804626fe93feee52d9d3891f903c56ecd0bd2",
+  "branch": "fix/kobe-confined-beam-fiber-layout",
+  "related_pull_request": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/732",
+  "edited_paths": [
+    "components/nonlinear_time_history/failure_evidence.py",
+    "components/nonlinear_time_history/research_building_materials.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/sections/mander_confinement.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/nonlinear_time_history/failure_evidence.py.md",
+    "docs/source/components/nonlinear_time_history/research_building_materials.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "tests/test_column_confinement_option.py",
+    "tests/test_opensees_studio_module.py",
+    "tests/verify_failure_evidence.py"
+  ],
+  "existing_code": "Reuses the input-driven Mander functions, Concrete04 fiber builder, native failure evidence and converter/Studio pilot controls.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Corrected source trial retains 32 physical supports, 44 wall mesh nodes, 40 dampers, 100 coupling hinge records and 400 distributed interface stations.",
+    "source_checked": "All 3,300 beam segments were checked for their vertical local Z axis. The correct trial binds six longitudinal fibers across each top and bottom face. The confined beam reference is provisional and has no approved reinforcement schedule.",
+    "numerically_converged": "Verified native gravity for the corrected Export 5 XY case and the first dynamic step. The corrected five-second XY/YX runs are still in progress.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "97 focused Windows tests and 17 subtests passed, including a native UmfPack rejection and equation-to-DOF mapping coupon. The new beam core regression failed before the implementation."
+  ]
+}

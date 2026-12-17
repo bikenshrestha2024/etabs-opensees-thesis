@@ -1,0 +1,13 @@
+{
+  "task": "Document matched ETABS spandrel end forces and upper-edge transfer",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-16 15:36:16 UTC",
+  "branch": "docs/native-spandrel-interface-check",
+  "base_sha": "1b52ca5eb11152303940ea9bb98b99e13ebc3dd2",
+  "edited_paths": [
+    "docs/source/components/model/lintel_beam_hinge.py.md"
+  ],
+  "tests": "Recovered shell joint actions and cut geometry from the hash-matched ETABS copy. Matched 384 signed native cut pairs across 32 spandrels, including the six force and moment components per station. The reconciliation explicitly retains the upper-edge transfer.",
+  "scope": "Validation and documentation. Public methods and aggregate evidence."
+}

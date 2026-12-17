@@ -29,6 +29,7 @@ from components.ui.opensees_studio_inputs import (
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui.opensees_studio_runs import (
+    PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
     PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
     matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
@@ -67,7 +68,7 @@ def _saved_result_rows(path, state):
     if not preview:
         return [], [], clipped
     header, *rows = preview
-    if state == FOUNDATION_STATE:
+    if state == FOUNDATION_STATE and "support_tag" in header:
         columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
         headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
         numeric_start, precision = 1, ",.4f"
@@ -91,13 +92,26 @@ def _saved_result_rows(path, state):
 
 def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import messagebox, simpledialog, ttk
+
+    from components.nbc105.linear_foundation_combinations import MEMBER_ACTIONS
 
     current = _same_case(case)
     paths = native_run_artifacts(current, run)
     state = run["state"]
     files = {path.name: path for path in paths if path.suffix.casefold() == ".csv"}
-    if state == FOUNDATION_STATE:
+    if run["stage"] == canonical_stage_folder("LTHA"):
+        default = next((name for name in files if name.endswith("_history.csv")), None)
+        if default is None:
+            open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
+            return
+        scope = "Saved linear time history"
+    elif state == PHYSICAL_FOUNDATION_AUDIT_STATE:
+        default = PHYSICAL_FOUNDATION_AUDIT_TABLE
+        if default not in files:
+            raise ValueError("The saved foundation mapping table could not be verified.")
+        scope = "Physical foundations · ETABS and OpenSees restraints"
+    elif state == FOUNDATION_STATE:
         default = run["case_id"] + ".csv"
         if default not in files:
             raise ValueError("The saved reaction table could not be verified.")
@@ -129,14 +143,14 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         scope = "48-mode ULS screening" if state == PILOT_MODAL_STATE else "Full-domain ULS pilot"
 
     dialog = tk.Toplevel(parent)
-    dialog.title(run["case_id"])
+    dialog.title(run.get("case_label", run["case_id"]))
     dialog.columnconfigure(0, weight=1)
     dialog.rowconfigure(1, weight=1)
     bar = ttk.Frame(dialog)
     bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
     ttk.Label(bar, text=scope).pack(side="left")
     choice = ttk.Combobox(bar, values=tuple(files), state="readonly", width=34)
-    if state != FOUNDATION_STATE:
+    if len(files) > 1:
         choice.pack(side="right", fill="x", padx=(16, 0))
     choice.set(default)
 
@@ -150,10 +164,36 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
 
     status = tk.StringVar(dialog)
     ttk.Label(dialog, textvariable=status).grid(row=3, column=0, sticky="w", padx=8, pady=4)
-    if state != FOUNDATION_STATE:
+    if state != FOUNDATION_STATE or len(files) > 1:
         ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
             Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
         ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
+
+    if MEMBER_ACTIONS in files:
+        def diagrams():
+            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+            from components.ui.plot_utilities import frame_action_figure
+
+            member = simpledialog.askstring("Native member diagrams", "ETABS source frame ID", parent=dialog)
+            if not member:
+                return
+            try:
+                path = files[MEMBER_ACTIONS]
+                if path not in native_run_artifacts(current, run, verify=path):
+                    raise ValueError("The saved member actions changed.")
+                figure = frame_action_figure(path, member.strip())
+            except (OSError, ValueError, KeyError) as error:
+                messagebox.showerror("Native member diagrams", str(error), parent=dialog)
+                return
+            plots = tk.Toplevel(dialog)
+            plots.title("OpenSees native member diagrams")
+            canvas = FigureCanvasTkAgg(figure, master=plots)
+            canvas.draw()
+            canvas.get_tk_widget().pack(fill="both", expand=True)
+
+        ttk.Button(dialog, text="Member diagrams…", command=diagrams).grid(
+            row=4, column=0, sticky="e", padx=8, pady=(0, 8))
 
     def show(*_, recheck=True):
         table.delete(*table.get_children())
@@ -1089,7 +1129,8 @@ class StudioModule:
                 current[record["run"]] = record
                 producer = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}.get(
                     record.get("producer"))
-                values = (producer or record["stage"], record["state"], record["case_id"], record["solver_status"])
+                values = (producer or record["stage"], record["state"],
+                          record.get("case_label", record["case_id"]), record["solver_status"])
                 if table.exists(record["run"]):
                     table.item(record["run"], values=values)
                     table.move(record["run"], "", index)
@@ -1108,10 +1149,11 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if run["state"] in (FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE,
-                                FIVE_SECOND_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
-                                coupled_wall_history.STATE,
-                                *core_wall_history.STATES):
+            if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
+                    FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
+                    PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
+                    coupled_wall_history.STATE,
+                    *core_wall_history.STATES)):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
             if run["stage"] == "STUDIO_REVISION":

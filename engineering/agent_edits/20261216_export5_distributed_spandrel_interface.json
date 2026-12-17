@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-16",
+  "task": "Connect the slab edge to the explicit coupling beams and expose the full-record research option",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "1300e3dfd2525a4e281fc95ac84a01b1c2486dd8",
+  "branch": "feat/export5-distributed-spandrel-interface",
+  "pull_request": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/727",
+  "edited_paths": [
+    "components/model/assembly.py",
+    "components/model/lintel_beam_hinge.py",
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_lintel_top_edge_transfer.py"
+  ],
+  "existing_code": "Extends the lintel beam assembly and shared coupling research worker from #724, following the native end-cut evidence in #726. Open scoped issues and PRs checked for overlap.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "32 physical supports, with 44 released wall mesh points tracked separately.",
+    "gravity_and_mass": "Preserves the 1D+1L benchmark convention, existing ULS seismic gravity profile and NBC 105:2025 Table 5-1 mass provenance.",
+    "etabs_opensees_matched": "The native signed end-cut evidence supplied the station locations. Project force parity for the distributed interface remains unverified.",
+    "reinforcement": "24 split-cage layouts passed the 25 mm trial screen against coplanar longitudinal bars. Remaining detail and cyclic qualification are separate.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "51 focused Windows assembly, pilot and Studio tests passed, including native three-component reaction transfer through a slab edge.",
+    "Native Export 5 distributed pilot built two full domains with 400 interface points, 40 active FVDs and 32 physical supports. Gravity passed in both cases. Completed histories and their independent viewing checks belong to the source-bound private run archive."
+  ]
+}

@@ -46,3 +46,55 @@ Baseline `6dbb168ac0dc6360314d4b88506428e2210078ad`; source blobs `52d98ab11e6d0
 Each role may also specify `cover_mm`, `tie_diameter_mm`, `bar_diameter_mm`, `bars_along_y`, `bars_along_z` and `reference_section_area_mm2`. Counts include both corners on each face. `bars_along_y` counts the fibers on each face at constant local Z. `bars_along_z` counts the fibers on each face at constant local Y. Set the count to 2 on faces with corner fibers only. With `reference_section_area_mm2`, the specified diameter belongs to the reference specimen. The section builder scales the fiber area by the ratio of project to reference gross section area. Without the reference area the diameter is used directly. Coordinates and fiber areas follow the local [OpenSees fiber section](https://openseespydoc.readthedocs.io/en/latest/src/fiber.html) convention.
 
 Layout overrides describe an assumption-only research model. Column layout overrides require the unconfined mode because the confined-core calculations use separate documented transverse detailing. A layout override cannot be combined with an approved reinforcement register. The material assignment records the original role overrides and the final applied sections. [Storey 3 Kobe application and exact sources](../../../validation/20261207_STOREY3_LITERATURE_KOBE.md)
+## Proposed frame geometry for a confined-column pilot
+
+The case-bound research input can specify cover, bar diameter, hoop
+diameter and bar count in both directions for the existing frame
+templates. Symmetric column counts let the same fiber grid drive the
+Mander geometry calculation. The assumed hoop leg layout and pitch come
+from the existing NBC Annex A confinement checks. The proposed frame
+layout is recorded separately from any approved reinforcement register.
+
+The selected unconfined core reference strength and the cover peak
+strain enter the Mander calculation. With `Concrete04`, OpenSees uses
+a Popovics envelope with the supplied Mander strength, peak strain and
+strain limit. The reference initial modulus is retained for this
+research comparison. Report actual nominal tie strength, material-law
+assumptions and confinement limits separately from the reinforcement
+area screen.
+
+[NBC 105:2025 Annex A §§4.1–4.3, pp. 59–69](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=83) ·
+[Mander, Priestley and Park (1988), Eqs. (5), (22), (29)](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
+[OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)
+
+The wall assignment records the two applied FSAM ratios and positive and
+negative SteelMPF yield magnitudes under `wall_regions[].reinforcement`.
+Each ratio records its origin. The historical two-curtain details have
+their own `reference_web_layout` entry so template steel and spacing cannot
+be mistaken for the material inputs used during the run. The applied
+ratios are area ratios. The report alone gives no proposed bar spacing
+where those ratios were overridden.
+
+## Explicit beam core in the coupling-beam pilot
+
+A source-bound frame trial can also include a beam core with the uniform
+hoop pitch in millimetres and the vertical and horizontal leg counts.
+The legs and crossties must engage each bar in the rectangular layout.
+For the Export 5 beam basis the local Z axis is vertical, so
+``bars_along_y`` counts the bars across each top and bottom face.
+The trial rejects invalid hoop diameter or spacing against the Annex A
+limits. Nominal hoop strength uses the selected longitudinal nominal
+yield for the trial. The assumed hoop strain comes from the existing
+confinement register.
+
+The Mander calculation uses the two independent bar counts and the
+smaller effective lateral pressure. The hoop centreline defines the
+core fiber patch. Concrete04 uses the derived core strength, peak and
+ultimate strain with the initial modulus of the unconfined cover.
+The material assignment records the resulting geometry and constitutive
+inputs for the beam independently from the columns. The hoop screen
+does not establish capacity shear, ductile detailing or joint anchorage.
+
+[NBC 105:2025 Annex A §4.1.3, pp. 61–64 and Figs. 4-2, 4-4](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=84) ·
+[Mander, Priestley and Park (1988), pp. 1804–1826, Eqs. (5), (22)–(24), (29), Fig. 4](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
+[OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)

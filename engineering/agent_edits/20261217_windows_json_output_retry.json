@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Retry atomic JSON publication when a Windows reader temporarily prevents replacement",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "9b01119fb16950c41fcb1d2574338eebd858243e",
+  "branch": "fix/windows-progress-file-sharing",
+  "edited_paths": [
+    "components/inputs/output_contract.py",
+    "docs/source/components/inputs/output_contract.py.md",
+    "tests/test_unified_output_contract.py"
+  ],
+  "existing_code": "Reuses the derived-output writer, link checks, digest check, temporary file cleanup and atomic replace.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "The publication change has no structural model inputs.",
+    "source_checked": "A real Windows file handle reproduced WinError 5 and the patched writer published the complete replacement after the handle released.",
+    "numerically_converged": "The first repaired XY attempt had committed 0.50 s when publication failed. The initial trace did not show convergence rejection.",
+    "code_accepted": "NOT_APPLICABLE"
+  },
+  "checks": [
+    "Focused output, timing and pilot tests passed, including the retry and changed-digest regressions."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Open the source-bound physical-foundation mapping audit in the converter Results viewer",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "0a5bcc84dc8dda41094d77cbbfe31eb7c9ff1250",
+  "branch": "fix/show-foundation-audit",
+  "edited_paths": [
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "existing_code": "Uses the shared saved-run registry and table viewer. Keeps the assembly hash and ETABS identity checks together in the run reader.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Export 5 audit matched the 32 physical foundation joints and all six restraint components at each joint.",
+    "source_checked": "A byte-verified ETABS copy and native OpenSees assembly supplied the matched point records.",
+    "numerically_converged": "The audit concerns the boundary conditions of the assembled model.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "40 Studio module tests passed, including mismatched and modified audit receipts.",
+    "The registered support audit was opened in the installed converter, OpenSeesPy Studio and Tcl Studio Results viewers."
+  ]
+}

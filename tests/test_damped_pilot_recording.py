@@ -4,6 +4,209 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_accepted_replay_uses_recorded_algorithms_and_checks_response(tmp_path):
+    from hashlib import sha256
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix
+
+    history = tmp_path / "Building_History.csv"
+    history.write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n0.01125,0.0011,0,0,0,3,0,1\n",
+    )
+    log = tmp_path / "Worker.log"
+    log.write_text(
+        "[NLTHA RECOVERY ACCEPTED] algorithm=KrylovNewton t_s=0.01 dt_s=0.01 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n"
+        "[NLTHA RECOVERY ACCEPTED] algorithm=Newton t_s=0.01125 dt_s=0.00125 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n",
+    )
+    replay = AcceptedReplayPrefix(dict(
+        history_path=str(history), history_sha256=sha256(history.read_bytes()).hexdigest(),
+        log_path=str(log), log_sha256=sha256(log.read_bytes()).hexdigest(), first_continuation_dt_s=.0003125,
+    ), .01)
+    clock = 0.
+    trace = []
+
+    def analyze(n, step):
+        nonlocal clock
+        trace.append(step)
+        clock += step
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, test=lambda *_: None,
+                          algorithm=trace.append, analyze=analyze)
+    record = lambda time_s: replay.check(dict(replay.expected, time_s=time_s))
+    assert replay.advance(ops, .01, record, tolerance=1e-8, max_iterations=16) == .01
+    assert replay.advance(ops, .02, record, tolerance=1e-8, max_iterations=16) == .01125
+    assert trace[::2] == ["KrylovNewton", "Newton"]
+    assert trace[1::2] == pytest.approx([.01, .00125])
+    with pytest.raises(RuntimeError, match="Replay diverged.*base_Fx_kN"):
+        replay.check(dict(replay.expected, time_s=.01125, base_Fx_kN=30.))
+
+
+def test_replay_can_use_guard_terminated_receipt_at_verified_clock(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+
+    identity = dict(model_sha256="a", config_sha256="b", source_edb_sha256="c", workbook_sha256="d",
+                    source_files={}, motion={"runtime_dt_s": .01}, variant="FVD40", orientation="XY",
+                    rc_coupling={"frame_detailing_trial": {}})
+    slot = tmp_path / "FVD40_XY"
+    attempt = slot / "Attempt_123"
+    attempt.mkdir(parents=True)
+    (slot / "Progress.json").write_text(json.dumps(dict(
+        identity, status="FAILED", attempt=attempt.name,
+        failure="Non-finite trial response after nonlinear solver failure; evidence saved."
+    )), encoding="utf-8")
+    (slot / "Worker.log").write_text("", encoding="utf-8")
+    (attempt / "Building_History.csv").write_text(
+        "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+        "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n",
+        encoding="utf-8")
+    rejection = attempt / "Last_Rejected_Step_Evidence.json"
+    evidence = dict(status="FAILED_STEP_DIAGNOSTIC", analysis_time_status="FINITE",
+                    analysis_time_s=.01, return_code=-3, attempt_dt_s=.01,
+                    nonfinite_elements=[{"tag": 5, "response": "globalForce"}])
+    rejection.write_text(json.dumps(evidence), encoding="utf-8")
+    plan = read_replay_prefix(tmp_path, identity)
+    replay = AcceptedReplayPrefix(plan, .01)
+    assert replay.continuation_dt == pytest.approx(.005)
+    evidence["analysis_time_s"] = .02
+    rejection.write_text(json.dumps(evidence), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match the last accepted clock"):
+        read_replay_prefix(tmp_path, identity)
+    with pytest.raises(ValueError, match="rejection changed"):
+        AcceptedReplayPrefix(plan, .01)
+
+
+def test_replay_can_carry_verified_line_search_substeps_after_a_second_failure(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+
+    identity = dict(model_sha256="a", config_sha256="b", source_edb_sha256="c", workbook_sha256="d",
+                    source_files={}, motion={"runtime_dt_s": .01}, variant="FVD40", orientation="XY",
+                    rc_coupling={})
+    header = "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+    original_rows = "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n"
+
+    def archive(name, rows, log, **fields):
+        root = tmp_path / name
+        slot = root / "FVD40_XY"
+        attempt = slot / "Attempt_123"
+        attempt.mkdir(parents=True)
+        (attempt / "Building_History.csv").write_text(header + rows, encoding="utf-8")
+        (slot / "Worker.log").write_text(log, encoding="utf-8")
+        (slot / "Progress.json").write_text(json.dumps(dict(
+            identity, status="FAILED", attempt=attempt.name,
+            failure="Nonlinear step failed at t=0.01s, dt=0.005s after Newton", **fields,
+        )), encoding="utf-8")
+        return root
+
+    first = read_replay_prefix(archive("first", original_rows, ""), identity)
+    second = archive(
+        "second", original_rows + "0.0125,0.0012,0,0,0,3,0,1\n",
+        "[NLTHA RECOVERY ACCEPTED] algorithm=NewtonLineSearch t_s=0.0125 dt_s=0.0025 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n",
+        accepted_replay=first, rc_replay_line_search=True, replay_continuation_started_s=.01,
+    )
+    replay = AcceptedReplayPrefix(read_replay_prefix(second, identity), .01)
+    clock = 0.
+    commands = []
+
+    def analyze(_steps, step):
+        nonlocal clock
+        clock += step
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, test=lambda *args: commands.append(args),
+                          algorithm=commands.append, analyze=analyze)
+    replay.advance(ops, .02, lambda time_s: replay.check(dict(replay.expected, time_s=time_s)),
+                   tolerance=1e-8, max_iterations=16)
+    assert clock == pytest.approx(.0125)
+    assert commands == [("NormDispIncr", 1e-8, 16, 0), "Newton",
+                        ("NormDispIncr", 1e-8, 48, 0), "NewtonLineSearch"]
+
+    (tmp_path / "first" / "FVD40_XY" / "Worker.log").write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="log changed"):
+        AcceptedReplayPrefix(read_replay_prefix(second, identity), .01)
+
+
+def test_replay_continuation_selects_line_search_without_relaxing_test():
+    from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval
+
+    clock = 2.35125
+    commands = []
+
+    def analyze(_increments, dt):
+        nonlocal clock
+        clock += dt
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, algorithm=lambda *args: commands.append(args),
+                          test=lambda *args: commands.append(args), testIter=lambda: 1, analyze=analyze)
+    diagnostics = dict(primary_algorithm="NewtonLineSearch", convergence_max_iterations=48,
+                       convergence_tolerance=1e-8)
+    assert _advance_nonlinear_interval(ops, .0003125, diagnostics=diagnostics)
+    assert commands == [("NormDispIncr", 1e-8, 48, 0), ("NewtonLineSearch",)]
+    assert diagnostics.get("relaxed_tolerance_steps", 0) == 0
+    assert diagnostics["last_accepted_time_s"] == pytest.approx(2.3515625)
+
+
+def test_native_viscous_damper_accepted_force_matches_after_rejected_step():
+    """A forced rejection at nonzero velocity must preserve the next accepted path."""
+    import math
+
+    ops = pytest.importorskip("openseespy.opensees")
+
+    def trajectory(reject):
+        ops.wipe()
+        ops.model("basic", "-ndm", 1, "-ndf", 1)
+        ops.node(1, 0.)
+        ops.node(2, 1.)
+        ops.fix(1, 1)
+        ops.mass(2, 10.)
+        ops.uniaxialMaterial("ViscousDamper", 1, 362000., 5600., .4)
+        ops.element("twoNodeLink", 1, 1, 2, "-mat", 1, "-dir", 1)
+        ops.uniaxialMaterial("Elastic", 2, 5000.)
+        ops.element("truss", 2, 1, 2, 1., 2)
+        ops.timeSeries("Linear", 1)
+        ops.pattern("Plain", 1, 1)
+        ops.load(2, 4000.)
+        ops.constraints("Transformation")
+        ops.numberer("Plain")
+        ops.system("UmfPack")
+        ops.test("NormDispIncr", 1e-10, 100, 0)
+        ops.algorithm("Newton")
+        ops.integrator("Newmark", .5, .25)
+        ops.analysis("Transient")
+
+        def state():
+            return (ops.getTime(), ops.nodeDisp(2, 1), ops.nodeVel(2, 1),
+                    ops.nodeAccel(2, 1), *ops.eleResponse(1, "globalForce"))
+
+        assert ops.analyze(4, .005) == 0
+        before = state()
+        assert before[2] != 0.
+        if reject:
+            ops.test("NormDispIncr", 1e-15, 1, 0)
+            assert ops.analyze(1, .005) == -3
+            rejected = state()
+            assert rejected[:4] == before[:4]
+            print("Post-rejection damper response finite:", all(map(math.isfinite, rejected[4:])))
+            ops.test("NormDispIncr", 1e-10, 100, 0)
+        assert ops.analyze(2, .0025) == 0
+        return state()
+
+    try:
+        expected = trajectory(False)
+        assert trajectory(True) == pytest.approx(expected, rel=1e-10, abs=1e-10)
+    finally:
+        ops.wipe()
+
+
 def test_five_second_motion_keeps_input_samples_and_explicitly_ends_excitation():
     from components.nonlinear_time_history.taylor_uls_pilot import _diagnostic_motion
 
@@ -144,6 +347,7 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
         return case, dict(workbook_sha256="d"*64, source_sha256={}), {}, [[0.], [0.]], 500
 
     monkeypatch.setattr(pilot, "_trial_inputs", verify_inputs)
+    monkeypatch.setattr(pilot, "native_solver_identity", lambda _: {"native_backend_sha256": "1"*64})
     monkeypatch.setattr(pilot, "_worker", lambda *args: calls.append(args))
     args = [str(case.root), str(tmp_path/"sized.xlsx"), str(tmp_path/"run"),
             "--rc-coupling-demand", str(demand), "--worker", "FVD40_YX"]
@@ -152,7 +356,39 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
     assert entry["rc_coupling"]["hinges"] == 100
     assert entry["rc_coupling"]["material_overrides"] == {"wall.rho_y": .005}
     assert entry["prescribed_steps"] == 500 and entry["orientation"] == "YX"
+    assert entry["solver_backend"] == {"native_backend_sha256": "1"*64}
     manifest["source_edb_sha256"] = "e"*64
     demand.write_text(json.dumps(manifest), encoding="utf8")
     with pytest.raises(ValueError, match="different source revision"):
         pilot.main(args)
+
+
+def test_coupling_retry_rebuilds_transformation_objects_before_retrying_committed_clock():
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    time = 0.0
+    rebuilds = []
+    attempts = []
+
+    def analyze(steps, dt):
+        nonlocal time
+        attempts.append((steps, dt, time, len(rebuilds)))
+        if len(attempts) == 1:
+            return -3
+        time += dt
+        return 0
+
+    ops = SimpleNamespace(
+        analyze=analyze, getTime=lambda: time, getNodeTags=lambda: [], test=lambda *_: None,
+        wipeAnalysis=lambda: rebuilds.append(("analysis", time)),
+        constraints=lambda kind: rebuilds.append((kind, time)),
+        numberer=lambda *_: None, system=lambda *_: None, algorithm=lambda *_: None,
+        integrator=lambda *settings: rebuilds.append((settings, time)), analysis=lambda *_: None,
+    )
+    recovery = dict(convergence_tolerance=1e-8, convergence_max_iterations=16)
+    rebuild = pilot._coupling_retry(ops, recovery, dict(tolerance=1e-8, max_iterations=16, linear_solver="UmfPack"))
+    assert pilot._advance_nonlinear_interval(ops, .01, diagnostics=recovery, on_reject=rebuild) == 1
+    assert attempts == [(1, .01, 0.0, 0), (1, .01, 0.0, 3)]
+    assert rebuilds == [("analysis", 0.0), ("Transformation", 0.0), (("Newmark", .5, .25), 0.0)]
+    assert recovery["retry_analysis_rebuilds"] == 1
+    assert recovery["accepted_test_tolerance"] == 1e-8

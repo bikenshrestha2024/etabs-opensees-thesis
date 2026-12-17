@@ -150,7 +150,7 @@ def resolve_ecu_coefficient(value: float | str | None = None) -> float:
     return coefficient
 
 
-def column_detailing(cfg: Mapping[str, Any]) -> dict:
+def column_detailing(cfg: Mapping[str, Any], *, engage_perimeter_bars: bool = False) -> dict:
     """Annex A Cl. 4.3 minimum hoop spacing and leg counts for a column template.
 
     [REF NBC105-2025 Annex A §§4.2.3(d), 4.3(b)] Hoop pitch along the column is min(Bc/4, 8 db, 100 mm).
@@ -162,6 +162,20 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
     core_cl_x = b - 2.0 * cover - dh
     core_cl_y = d - 2.0 * cover - dh
     # [REF L031 Eqs. 23–24] The x-directed steel is distributed across dc (y), and vice versa.
+    if engage_perimeter_bars:
+        # [REF L031 Eq. 22] Use a crosstie at each interior bar position and the two outer hoop legs.
+        legs = int(cfg["bars_per_side"])
+        if legs < 2 or core_cl_x <= dh + db or core_cl_y <= dh + db:
+            raise ValueError("The proposed column cage cannot engage the perimeter bars.")
+        offset = (dh + db) / 2.0
+        if legs == 2:
+            leg_spacing = max(core_cl_x, core_cl_y)
+        else:
+            leg_spacing = (max(core_cl_x, core_cl_y) - 2.0 * offset) / (legs - 1) + offset
+        if leg_spacing > 300.0:
+            raise ValueError("The proposed column cage exceeds 300 mm between hoop legs.")
+        return {"hoop_spacing_mm": spacing, "legs_x": legs, "legs_y": legs,
+                "max_leg_spacing_mm": leg_spacing, "engage_perimeter_bars": True}
     legs_x = math.ceil(core_cl_y / 300.0) + 1
     legs_y = math.ceil(core_cl_x / 300.0) + 1
     leg_spacing = max(core_cl_y / (legs_x - 1), core_cl_x / (legs_y - 1))
@@ -171,7 +185,8 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
 def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
                            ecu_coefficient: float | str | None = None,
                            eps_co: float | None = None,
-                           hoop_ultimate_strain: float | None = None) -> dict:
+                           hoop_ultimate_strain: float | None = None,
+                           engage_perimeter_bars: bool = False) -> dict:
     """Confined-core ``Concrete01``/``Concrete04`` inputs for one column template (MPa, strains negative).
 
     [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
@@ -182,7 +197,7 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
     label. Raises ValueError for geometry the Mander composer rejects.
     """
     coefficient = resolve_ecu_coefficient(ecu_coefficient)
-    det = column_detailing(cfg)
+    det = column_detailing(cfg, engage_perimeter_bars=engage_perimeter_bars)
     mander = column_confinement_from_detailing(
         width_mm=float(cfg["width_mm"]), depth_mm=float(cfg["depth_mm"]), cover_mm=float(cfg["cover_mm"]),
         hoop_diameter_mm=float(cfg["tie_diameter_mm"]), hoop_spacing_mm=det["hoop_spacing_mm"],
@@ -219,7 +234,8 @@ def _coefficient_key(coefficient: float) -> str:
     raise ValueError(f"Unsupported eps_cu coefficient {coefficient!r}.")
 
 
-def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None) -> dict:
+def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None,
+                           engage_perimeter_bars: bool = False) -> dict:
     """Resolve a core from the selected cover law and assumed hoop detailing.
 
     [REF docs/source/components/sections/column_confinement_option.py.md]
@@ -230,7 +246,7 @@ def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None) -> d
     """
     lit = literature_core_values(cfg, fco_mpa=cfg["cover_fc_mpa"],
         fyh_mpa=cfg["fy_rebar_mpa"], ecu_coefficient=ecu_coefficient,
-        eps_co=abs(cfg["cover_epsc0"]))
+        eps_co=abs(cfg["cover_epsc0"]), engage_perimeter_bars=engage_perimeter_bars)
     return {**lit, "core_patch_boundary": "HOOP_CENTRELINE",
             "unconfined_peak_strain_magnitude": abs(cfg["cover_epsc0"]),
             "assumed_hoop_yield_mpa": cfg["fy_rebar_mpa"],

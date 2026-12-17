@@ -1,6 +1,7 @@
 """Bounded post-failure evidence capture; responses may be contaminated. [REF none: bounded diagnostic capture of solver state; no literature basis]"""
 from __future__ import annotations
 
+from heapq import nlargest
 import json
 import math
 from pathlib import Path
@@ -118,18 +119,51 @@ def snapshot_selected_state(ops, output_path, *, suspect_tags,
     return report
 
 
+def _last_iterate_correction(ops):
+    """Map the retained linear solution vector to node DOFs.
+
+    [REF OpenSeesPy nodeDOFs, OpenSees OPS_printX and CTestNormDispIncr]
+    The equation correction is diagnostic. Rollback can clear the residual
+    vector and leave the correction, which may contain constrained aliases.
+    """
+    try:
+        iterations = int(ops.testIter())
+        if iterations < 1:
+            return {"status": "NO_TEST_ITERATION"}
+        values = _numbers(ops.printX("-ret"))
+        if not values:
+            return {"status": "NO_EQUATION_VECTOR"}
+        ranked = nlargest(12, ((index, value) for index, value in enumerate(values)
+                              if math.isfinite(value) and value != 0.), key=lambda entry: abs(entry[1]))
+        mappings = {index: [] for index, _ in ranked}
+        for node in ops.getNodeTags():
+            for dof, equation in enumerate(ops.nodeDOFs(node), 1):
+                if equation in mappings and len(mappings[equation]) < 12:
+                    mappings[equation].append({"node": int(node), "dof": dof})
+    except Exception as error:
+        # Some OpenSees builds raise their own exception class for unavailable equation data.
+        return {"status": "UNAVAILABLE", "error": str(error)}
+    return {"status": "RETAINED_SOLVER_CORRECTION", "test_iterations": iterations,
+            "number_of_equations": len(values),
+            "nonfinite_equations": sum(not math.isfinite(value) for value in values),
+            "largest": [{"equation": index, "correction": value, "node_dofs": mappings[index]}
+                        for index, value in ranked]}
+
+
 def snapshot_failed_step(
     ops, output_path, *, algorithm, dt, return_code,
     element_map_path=None, maximum_findings=150, suspect_tags=None, scan_all=False,
+    include_equation_correction=False,
 ):
-    """Write observed non-finite responses without treating missing responses as zero.
+    """Collect observed non-finite responses without treating missing responses as zero.
 
     A standalone focused snapshot can restrict queries. Recovery callers must
     use scan_all=True: focus then only prioritizes selected live element tags.
+    An output path persists the observation for other consumers.
     [REF docs/source/components/nonlinear_time_history/failure_evidence.py.md]
     """
     _validate_capture_limits(maximum_findings)
-    out = Path(output_path)
+    out = Path(output_path) if output_path is not None else None
     inverse = {}
     mapping_error = None
     if element_map_path:
@@ -177,9 +211,13 @@ def snapshot_failed_step(
         "elements_scanned": 0,
         "nonfinite_nodes": [],
         "nonfinite_elements": [],
+        "nonfinite_element_response_count": 0,
         "unsupported_responses": {},
         "query_errors": [],
     }
+
+    if include_equation_correction and return_code == -3:
+        report["last_iterate_correction"] = _last_iterate_correction(ops)
 
     focus=set(_focus_tags(suspect_tags)) if suspect_tags is not None else None
     report["focused_element_tags"]=sorted(focus) if focus is not None else None
@@ -225,6 +263,7 @@ def snapshot_failed_step(
                     unsupported = report["unsupported_responses"]
                     unsupported[label] = unsupported.get(label, 0) + 1
                 elif any(not math.isfinite(value) for value in values):
+                    report["nonfinite_element_response_count"] += 1
                     if len(report["nonfinite_elements"]) < maximum_findings:
                         report["nonfinite_elements"].append({
                             "tag": int(tag),
@@ -240,5 +279,29 @@ def snapshot_failed_step(
                         "error": str(exc),
                     })
 
-    atomic_json(out,report)
+    if out is not None:
+        atomic_json(out,report)
     return report
+
+
+def is_maxwell_rollback_response(report, device_tags):
+    """Recognize the zero-time NaN trial-force signature after native rollback.
+
+    [REF OpenSees Domain::revertToLastCommit and ViscousDamper::setTrialStrain]
+    With zero domain time increment, the latter evaluates a nonzero strain
+    rate divided by zero, although the committed material history is still intact.
+    """
+    bad = report["nonfinite_elements"]
+    correction = report.get("last_iterate_correction", {})
+    return (
+        report["scan_scope"] == "FULL_DOMAIN"
+        and report["return_code"] == -3
+        and not report["query_errors"]
+        and not report["nonfinite_nodes"]
+        and correction.get("status") == "RETAINED_SOLVER_CORRECTION"
+        and correction.get("nonfinite_equations") == 0
+        and 0 < len(bad) == report["nonfinite_element_response_count"]
+        and all(row["tag"] in device_tags and row["response"] == "globalForce"
+                and row["values"] and all(value == "nan" for value in row["values"])
+                for row in bad)
+    )

@@ -6,9 +6,35 @@ Command reference: https://openseespydoc.readthedocs.io/en/latest/src/pathTs.htm
 """
 
 __release__ = '134'
+from importlib import metadata
 import json
 import math
 from pathlib import Path
+import sys
+
+from components.shared.file_hashing import sha256_file
+
+
+def native_solver_identity(ops):
+    """Identify the loaded OpenSees binary independently of its version banner.
+
+    [REF docs/source/components/shared/runtime_utilities.py.md]
+    """
+    identity = {"native_solver": ops.version()}
+    for package in ("openseespywin", "openseespylinux", "openseespymac"):
+        backend = sys.modules.get(f"{package}.opensees")
+        if backend is None:
+            continue
+        identity["native_backend"] = package
+        try:
+            identity["native_backend_version"] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            pass
+        path = getattr(backend, "__file__", None)
+        if path:
+            identity["native_backend_sha256"] = sha256_file(Path(path))
+        break
+    return identity
 
 
 def excel_cell(value):

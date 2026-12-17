@@ -16,10 +16,24 @@ except Exception:  # pragma: no cover
     ops = None
 
 COL = "RC_COLUMN_1100x1100_FIBER"
+WIDE_COL = "RC_COLUMN_1250x1250_FIBER"
 BEAM = "RC_BEAM_600x800_FIBER"
 
 
 class ModeResolutionTests(unittest.TestCase):
+    def test_bad_trial_column_layout_cannot_drive_the_consistent_core(self):
+        from components.nonlinear_time_history.research_building_materials import validate_frame_detailing_trial
+        from components.sections.definitions import RC_SECTION_CONFIG
+
+        trial = dict(source="Test detailing trial", column_core=dict(
+            mode=cco.MODE_CONSISTENT, core_model="Concrete04", ecu_coefficient=.6),
+            sections={key: dict(cover_mm=40, tie_diameter_mm=16, bar_diameter_mm=32,
+                                bars_along_y=5, bars_along_z=5) for key in RC_SECTION_CONFIG})
+        self.assertEqual(validate_frame_detailing_trial(trial)["sections"][COL]["bars_along_y"], 5)
+        trial["sections"][COL]["bars_along_z"] = 6
+        with self.assertRaisesRegex(ValueError, "symmetric"):
+            validate_frame_detailing_trial(trial)
+
     def test_default_is_unconfined(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop(cco.ENV_MODE, None)
@@ -45,15 +59,22 @@ class ModeResolutionTests(unittest.TestCase):
 
 @unittest.skipIf(ops is None, "openseespy not installed")
 class EndToEndMaterialAssignmentTests(unittest.TestCase):
-    def _run(self, mode, basis="PUBLISHED_REFERENCE", overrides=None, coefficient="0.6"):
+    def _run(self, mode, basis="PUBLISHED_REFERENCE", overrides=None, coefficient="0.6", trial=None,
+             wall_thickness=None):
         from components.nonlinear_time_history.research_building_materials import define_building_materials
         env = {cco.ENV_MODE: mode, cco.ENV_ECU_COEFFICIENT: coefficient,
                "OPENSEES_RESEARCH_MATERIAL_BASIS": basis}
+        if trial is not None:
+            env.update(OPENSEES_RESEARCH_FRAME_DETAILING_TRIAL=json.dumps(trial),
+                       OPENSEES_COLUMN_CORE_MODEL="Concrete04")
         with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as folder:
             Path(folder, "OpenSees_Complete_Model_Data_V118.json").write_text("{}", encoding="utf-8")
             ops.wipe()
             ops.model("basic", "-ndm", 3, "-ndf", 6)
-            return define_building_materials(ops, {"shells": []}, folder, material_overrides=overrides)["report"]
+            shells = [] if wall_thickness is None else [
+                {"category": "SHEAR WALL", "properties": {"property": "Trial wall", "thickness": wall_thickness}}
+            ]
+            return define_building_materials(ops, {"shells": shells}, folder, material_overrides=overrides)["report"]
 
     def test_default_keeps_the_unconfined_core_exactly(self):
         rep = self._run("UNCONFINED")
@@ -94,10 +115,80 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
             for cover_key in ("cover_fc_mpa", "cover_epsc0", "cover_fcu_mpa", "cover_epsU"):
                 self.assertEqual(conf[key][cover_key], base[key][cover_key])
 
+    def test_explicit_beam_confinement_matches_the_native_top_and_bottom_layout(self):
+        from components.sections.definitions import RC_SECTION_CONFIG
+
+        trial = dict(
+            source="Trial six bars per top and bottom face",
+            column_core=dict(mode=cco.MODE_CONSISTENT, core_model="Concrete04", ecu_coefficient=.6),
+            beam_core=dict(hoop_spacing_mm=100., vertical_legs=6, horizontal_legs=2),
+            sections={key: dict(cover_mm=40, tie_diameter_mm=16, bar_diameter_mm=32,
+                                bars_along_y=5, bars_along_z=5) for key in RC_SECTION_CONFIG},
+        )
+        trial["sections"][BEAM].update(tie_diameter_mm=12, bars_along_y=6, bars_along_z=2)
+        report = self._run(cco.MODE_CONSISTENT, trial=trial)
+        beam = report["frame_sections"][BEAM]
+        review = report["beam_core_confinement"]["sections"][BEAM]
+        self.assertEqual(beam["core_model"], "Concrete04")
+        self.assertEqual((beam["bars_along_y"], beam["bars_along_z"]), (6, 2))
+        self.assertEqual(review["mander"]["bar_count"], 12)
+        self.assertAlmostEqual(review["mander"]["clear_bar_gap_x_mm"], 60.8)
+        self.assertAlmostEqual(review["mander"]["clear_bar_gap_y_mm"], 632.0)
+        self.assertGreater(beam["core_fcc_mpa"], beam["cover_fc_mpa"])
+        self.assertAlmostEqual(beam["core_Ec_mpa"], -2 * beam["cover_fc_mpa"] / beam["cover_epsc0"])
+        self.assertEqual(beam["core_patch_boundary"], "HOOP_CENTRELINE")
+
+        trial["sections"][BEAM].update(bars_along_y=2, bars_along_z=6)
+        with self.assertRaisesRegex(ValueError, "engage"):
+            self._run(cco.MODE_CONSISTENT, trial=trial)
+
     def test_larger_ecu_coefficient_gives_larger_ultimate_strain(self):
         low = self._run("LITERATURE_CODE_MINIMUM", coefficient="0.6")["frame_sections"][COL]["core_epsU"]
         high = self._run("LITERATURE_CODE_MINIMUM", coefficient="1.4")["frame_sections"][COL]["core_epsU"]
         self.assertLess(high, low)  # more negative = larger ultimate strain
+
+    def test_explicit_crossties_follow_wide_column_perimeter_grid(self):
+        from components.sections.definitions import RC_SECTION_CONFIG
+
+        trial = dict(
+            source="Proposed perimeter crossties",
+            column_core=dict(mode=cco.MODE_CONSISTENT, core_model="Concrete04", ecu_coefficient=.6),
+            sections={key: dict(cover_mm=40, tie_diameter_mm=16, bar_diameter_mm=32,
+                                bars_along_y=5, bars_along_z=5) for key in RC_SECTION_CONFIG},
+        )
+        trial["sections"][WIDE_COL].update(bars_along_y=6, bars_along_z=6)
+        prior = self._run(cco.MODE_CONSISTENT, trial=trial)
+        trial["column_core"]["engage_perimeter_bars"] = True
+        report = self._run(cco.MODE_CONSISTENT, trial=trial)
+        prior_core = prior["column_core_confinement"]["sections"][WIDE_COL]
+        core = report["column_core_confinement"]["sections"][WIDE_COL]
+        self.assertEqual(prior_core["detailing"]["legs_x"], 5)
+        self.assertEqual((core["detailing"]["legs_x"], core["detailing"]["legs_y"]), (6, 6))
+        self.assertAlmostEqual(core["detailing"]["max_leg_spacing_mm"], 245.2)
+        self.assertAlmostEqual(core["mander"]["rho_x"] / prior_core["mander"]["rho_x"], 6 / 5)
+        cover_keys = ("cover_fc_mpa", "cover_epsc0", "cover_epsU")
+        for key in cover_keys:
+            self.assertEqual(report["frame_sections"][WIDE_COL][key], prior["frame_sections"][WIDE_COL][key])
+        self.assertEqual(report["frame_sections"][BEAM], prior["frame_sections"][BEAM])
+        self.assertFalse(report["column_core_confinement"]["project_verified"])
+
+        trial["sections"][WIDE_COL].update(bars_along_y=4, bars_along_z=4)
+        with self.assertRaisesRegex(ValueError, "300 mm"):
+            self._run(cco.MODE_CONSISTENT, trial=trial)
+
+    def test_wall_report_distinguishes_applied_overrides_from_layout_reference(self):
+        report = self._run("UNCONFINED", wall_thickness=.6, overrides={
+            "wall.rho_x": .0084, "wall.fyp_mpa": 415., "wall.fyn_mpa": 415.,
+        })
+        row, = report["wall_regions"]
+        applied = row["reinforcement"]
+        self.assertEqual(applied["fsam_rouX_horizontal"], .0084)
+        self.assertEqual(applied["rho_x_source"], "EXPLICIT_RESEARCH_OVERRIDE")
+        self.assertEqual(applied["rho_y_source"], "HISTORICAL_PROJECT_WEB_LAYOUT_TEMPLATE")
+        self.assertEqual(applied["steel_yield_positive_mpa"], 415.)
+        self.assertEqual(applied["steel_yield_negative_mpa"], 415.)
+        self.assertAlmostEqual(row["reference_web_layout"]["rho_horizontal"], .005235987755982989)
+        self.assertNotIn("steel_grade", applied)
 
     def test_explicit_user_override_wins_over_the_literature_core(self):
         rep = self._run("LITERATURE_CODE_MINIMUM", overrides={"frame.core_fcc_mpa": 40.0})

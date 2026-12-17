@@ -35,6 +35,48 @@ Tests: `tests/verify_failure_evidence.py`; added to NLTHA Python quality workflo
 ## Recovery guard scope
 The shared nonlinear interval recovery caller sets `scan_all=True` even when `suspect_tags` is supplied. Selected live tags are queried first for evidence, but all live element tags and nodal displacement responses are screened before retry. Missing focused tags are reported. Standalone focused snapshots retain their narrower semantics. Unsupported/error responses are not proof of finite material states; this is a bounded numerical screen, not native constitutive validation.
 
+### Zero-time Maxwell response during rollback
+
+The native rollback resets the domain increment to zero and updates every
+element. A previously moving Maxwell device then divides a velocity
+difference by zero inside `ViscousDamper::setTrialStrain`. Its trial force
+can become NaN even with the committed displacement, velocity, acceleration
+and time restored. The first rejected iteration and the subsequent
+zero-time force query describe different events. [OpenSees Domain rollback at
+04ed155c](https://github.com/OpenSees/OpenSees/blob/04ed155cffe8fa22735cbef1347c7566e05594c3/SRC/domain/domain/Domain.cpp#L2186-L2210) ·
+[OpenSees Maxwell trial update at 04ed155c](https://github.com/OpenSees/OpenSees/blob/04ed155cffe8fa22735cbef1347c7566e05594c3/SRC/material/uniaxial/ViscousDamper.cpp#L146-L176)
+
+The Taylor RC pilot can rebuild the analysis and retry at a smaller positive
+increment after this exact signature. The guard requires the native -3
+return, a finite retained correction, the unchanged committed clock, and a
+complete scan whose only nonfinite responses are all-NaN global force queries
+of the assembled Maxwell link tags. A successful retry must pass a fresh
+full-domain response scan before the normal accepted response recorders run.
+The receipt records the completed recovery count. The 1D native regression
+compares 24 subsequent states to a clean cutback at the same step size,
+with equal displacement, velocity, acceleration and device force on the
+tested Windows OpenSees 3.8.0 backend. Building convergence has its own gate.
+
 ## 2026-11-29 — exact source-map element identity
 
 The failed-step source-map ingestion previously used `int(raw)` and therefore silently converted fractional, boolean and integral floating-point values into potentially unrelated solver element identities. Share the existing exact positive integer/decimal-string tag contract through a private single-tag utility. Retain the focused-selection limit of 16 unique tags, but do not apply it to the full source map. Invalid mapping still clears the inverse map and records INVALID_SOURCE_MAPPING, retaining observed nonfinite response evidence without source attribution. Existing conflict detection and solver scanning are unchanged. Actual isolated Python execution of the exact source-map ingestion block, with real temporary JSON files: 4/7 checks passed before and 7/7 after; compilation of both excerpts passed. Full production-module regression pending CI. No native solver or physical cause established.
+
+## Nonlinear coupling pilot equation corrections
+
+When the nonlinear algorithm returns -3, the Taylor coupling pilot
+requests the last linear equation correction retained by OpenSees.
+A bounded ranking maps the largest finite entries to native node tags
+and one-based DOFs. One equation can map to several constrained nodes.
+The report counts nonfinite entries and identifies an unavailable vector
+or a missing convergence-test iteration. The check does not change the
+convergence test or admit a rejected increment.
+
+In a one-DOF transient test, OpenSees rolled the model back to the
+committed time after rejection. The correction remained readable, but
+the residual returned after the rollback was zero. Do not interpret that
+post-rollback residual as equilibrium or the largest correction as proof
+of a failing element. Compare the mapped DOFs with the connected native
+elements and their accepted response histories.
+
+[OpenSeesPy nodeDOFs](https://openseespydoc.readthedocs.io/en/latest/src/nodeDOFs.html) ·
+[OpenSees NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html)

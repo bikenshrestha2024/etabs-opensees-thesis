@@ -1,0 +1,37 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Recover signed and modal RC member actions and run a source-bound confined-column coupling pilot",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "8acbce9359cb84e72ddaae36a0da2121bd13c340",
+  "branch": "feat/native-frame-demands-confined-kobe",
+  "related_pull_request": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/729",
+  "edited_paths": [
+    "components/nbc105/linear_foundation_combinations.py",
+    "components/nonlinear_time_history/research_building_materials.py",
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/plot_utilities.py",
+    "docs/source/components/nbc105/linear_foundation_combinations.py.md",
+    "docs/source/components/nonlinear_time_history/research_building_materials.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "tests/test_column_confinement_option.py",
+    "tests/test_nbc105_clause3_load_combinations.py"
+  ],
+  "existing_code": "Reuses the NBC combination schedule, 32-support signed and CQC solutions, source-bound coupling worker, Mander material calculation, and linked Results panes.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "No changes to the 32 physical restraints or 44 connected mesh points.",
+    "gravity_and_mass": "No change to the source linear combination factors, modal residual correction or the separately configured nonlinear preload.",
+    "source_checked": "NBC 105:2025 Clauses 3, 5, 6 and 7 and Annex A §§4.1 through 4.3. Reference Mander trial core inputs are saved separately from unconfined cover inputs.",
+    "numerically_converged": "The local source-bound OpenSees extraction completed signed static/ESM and component-wise MRSM member actions. The new nonlinear coupling pilot is separate from linear demand evidence.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "Compare signed ESM frame actions with a direct combined solve. Compare a recovered MRSM member mode with its independent static modal-inertia solve.",
+    "Column trial inputs use existing confinement validation and do not impersonate reviewed ETABS reinforcement.",
+    "The ESM records preserve concurrent signed cuts. The MRSM outputs explicitly label separate component envelopes."
+  ]
+}

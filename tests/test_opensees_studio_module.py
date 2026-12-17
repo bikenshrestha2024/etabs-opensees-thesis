@@ -277,6 +277,33 @@ def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_pa
     assert "SAVED_MODAL" not in page.read_text(encoding="utf-8")
 
 
+def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
+    import json
+    from components.inputs.output_contract import record_gui_analysis_outputs
+    from components.ui.opensees_studio_runs import (
+        PHYSICAL_FOUNDATION_AUDIT_RECEIPT, PHYSICAL_FOUNDATION_AUDIT_STATE,
+        PHYSICAL_FOUNDATION_AUDIT_TABLE, matching_saved_runs, native_run_artifacts,
+    )
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, source_edb_sha256="b" * 64)
+    table = tmp_path / PHYSICAL_FOUNDATION_AUDIT_TABLE
+    table.write_text("etabs_joint,opensees_node,match\n702,53,True\n", encoding="utf-8")
+    receipt = tmp_path / PHYSICAL_FOUNDATION_AUDIT_RECEIPT
+    receipt.write_text(json.dumps(dict(model_sha256=case.model_sha256,
+                                       source_edb_sha256=case.source_edb_sha256)), encoding="utf-8")
+    run = record_gui_analysis_outputs(
+        case.root, "GRAVITY", "Foundation_Check", PHYSICAL_FOUNDATION_AUDIT_STATE,
+        model_sha256=case.model_sha256, status="PREFLIGHT_ONLY_NO_SOLVER_RUN",
+        files=[table, receipt], snapshot=True,
+    )
+    entry, = matching_saved_runs(case)
+    assert run / "02_RESULTS" / table.name in native_run_artifacts(case, entry)
+    assert not matching_saved_runs(SimpleNamespace(root=case.root, model_sha256=case.model_sha256,
+                                                   source_edb_sha256="c" * 64))
+    (run / "02_RESULTS" / receipt.name).write_text("{}", encoding="utf-8")
+    assert not matching_saved_runs(case)
+
+
 def test_generated_history_link_tracks_exact_assembly(tmp_path):
     import hashlib
     import json
@@ -506,6 +533,20 @@ def test_resume_dispatch_reopens_the_original_form_without_running_it():
     module._open_operation.assert_called_once_with("audit_export_folders", arguments="--hash")
 
 
+def test_pilot_finish_estimate_waits_for_a_transient_sampling_interval():
+    from collections import deque
+    from datetime import datetime
+    from components.ui.opensees_studio_pilot import _finish_estimate
+
+    now = datetime.now().timestamp()
+    history = deque(maxlen=5)
+    record = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_1",
+                  accepted_steps=0, prescribed_steps=500)
+    assert _finish_estimate(history, record, now - 50, "case") == "Measuring"
+    assert _finish_estimate(history, dict(record, accepted_steps=1), now - 45, "case") == "Measuring"
+    assert _finish_estimate(history, dict(record, accepted_steps=25), now, "case") != "Measuring"
+
+
 def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     from collections import deque
     from datetime import datetime
@@ -514,13 +555,67 @@ def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
 
     history = deque(maxlen=5)
     now = datetime.now().timestamp()
-    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=101, prescribed_steps=200)
+    running = dict(status="RUNNING", phase="DYNAMIC", attempt="Attempt_A", accepted_steps=100, prescribed_steps=200)
     assert _finish_estimate(history, running, now - 35, "case") == "Measuring"
-    local = datetime.fromtimestamp(now + 113.5).strftime("%H:%M (%b %d)")
+    local = datetime.fromtimestamp(now + 109.).strftime("%H:%M (%b %d)")
     assert _finish_estimate(history, dict(running, accepted_steps=125), now + 1, "case") == local
     assert _finish_estimate(history, dict(running, status="PAUSED_LIVE"), now + 2, "case") == ""
     assert not history
     assert _finish_estimate(history, dict(running, attempt="Attempt_B"), now + 3, "case") == "Measuring"
+
+
+def test_watch_parent_finds_both_run_groups_and_filters_other_exports(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui.opensees_studio_pilot import _watched_progress
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    identity = vars(case)
+    for group in ("replay", "confined"):
+        for name in ("FVD40_XY", "FVD40_YX", "Modified_010"):
+            path = tmp_path / group / name / "Progress.json"
+            path.parent.mkdir(parents=True)
+            payload = identity if name.startswith("FVD") else dict(identity, model_sha256="different")
+            path.write_text(json.dumps(payload), encoding="utf-8")
+    results = _watched_progress(tmp_path, case)
+    assert {(root.name, name) for root, name, _, _ in results} == {
+        (folder, name) for folder in ("replay", "confined") for name in ("FVD40_XY", "FVD40_YX")
+    }
+
+
+def test_selected_pilot_shows_active_model_materials(tmp_path):
+    import json
+    from components.nonlinear_time_history.taylor_uls_pilot import RC_MATERIALS
+    from components.ui.opensees_studio_pilot import _pilot_model_setup, _pilot_run_title
+
+    record = dict(attempt="Attempt_123", model_sha256="model", native_opensees="3.8.0",
+                  variant="FVD40", coupling_hinge_count=100, wall_corner_transfer_count=100,
+                  rc_coupling=dict(frame_detailing_trial=dict(beam_core={"hoop_spacing_mm": 100},
+                      column_core=dict(engage_perimeter_bars=True))))
+    materials = dict(serialized_model_sha256="model",
+                     frame_sections={"BEAM": {"core_model": "Concrete04"}},
+                     beam_core_confinement=dict(sections={"BEAM": {}}),
+                     column_core_confinement=dict(core_model="Concrete04", sections={"COLUMN": {}}),
+                     frame_detailing_trial=record["rc_coupling"]["frame_detailing_trial"],
+                     wall_regions=[dict(confinement="UNCONFINED WEB THROUGHOUT")],
+                     brace_steel=dict(model="Steel01 corotTruss axial idealization"))
+    path = tmp_path / "FVD40_XY" / record["attempt"] / "model" / RC_MATERIALS
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(materials), encoding="utf-8")
+
+    setup = _pilot_model_setup(tmp_path, "FVD40_XY", record)
+    assert setup == {
+        "Beams": "Confined fiber cores (Concrete04)",
+        "Columns": "Confined fiber cores (Concrete04) with crossties",
+        "Shear walls": "Nonlinear E-SFI-MVLEM-3D, unconfined web concrete, 100 corner transfers",
+        "Coupling beams": "100 shear hinges",
+        "Braces": "Steel01 corotTruss axial idealization",
+        "Dampers": "40 active Maxwell FVDs",
+    }
+    assert _pilot_run_title(record, tmp_path) == "Confined beams and columns"
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, model_sha256="different"))["Columns"] == (
+        "Awaiting material assignment")
 
 
 def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
@@ -597,10 +692,13 @@ def test_rc_receipt_keeps_research_history_bound_to_its_source(tmp_path, couplin
     receipt.write_text(json.dumps(identity), encoding="utf-8")
     csv_path = tmp_path / RC_STARTUP_REACTIONS
     csv_path.write_text("time_s,support_tag,Fx_kN\n0.10,32,0.25\n", encoding="utf-8")
-    record_gui_analysis_outputs(export, "NLTHA", "RESEARCH_STARTUP_XY", state,
+    label = "RESEARCH_STARTUP_XY_WITH_A_FULL_HUMAN_READABLE_CASE_LABEL"
+    record_gui_analysis_outputs(export, "NLTHA", label, state,
                                 model_sha256=case.model_sha256, files=[receipt, csv_path],
                                 snapshot=True, status="COMPLETED_SOLVER_ONLY")
     entry, = matching_saved_runs(case)
+    assert entry["case_label"] == label
+    assert len(entry["case_id"]) <= 48
     files = {artifact.name: artifact for artifact in native_run_artifacts(case, entry)}
     assert _saved_result_rows(files[RC_STARTUP_REACTIONS], state)[1] == [["0.10", "32", "0.25"]]
     case.config_sha256 = "d"*64

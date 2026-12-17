@@ -2,6 +2,24 @@
 
 [Source](../../../../components/nonlinear_time_history/taylor_uls_pilot.py)
 
+## Source-bound confined-column trial
+
+A coupling research demand JSON can include `frame_detailing_trial`
+with a provenance statement, the explicit `LITERATURE_CONSISTENT` column
+core law, and trial reinforcement geometry for every RC frame template.
+The manifest can use `Concrete04` with the Mander strength and strain
+parameters. It retains the assigned unconfined cover law and its initial
+tangent. The solver records the layout and derived core inputs in the
+attempt's material assignment, and publishes the trial with its own
+`CONFINED_COLUMNS` label.
+
+Changing concrete or reinforcement requires a new domain and a new run
+from gravity. The accepted-step replay checks the complete demand JSON
+and rejects a change to the model or trial detailing.
+
+[Mander, Priestley and Park (1988), pp. 1804–1826](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
+[OpenSees Concrete04](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/uniaxialMaterials/Concrete04.html)
+
 ```powershell
 python -m components.nonlinear_time_history.taylor_uls_pilot "<export>" "<sized.xlsx>" "<working folder>" --workers 4 --publish
 ```
@@ -34,6 +52,43 @@ against the same folder. Verified completed cases are reused. An interrupted
 case replays in a fresh domain from gravity, preserving its old attempt.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
+
+## Replay a failed coupling-beam pilot
+
+Use `--rc-replay-prefix "<prior pilot folder>"` with the same coupling demand,
+sizing workbook, source export and Kobe pair. Select a fresh output folder.
+The option requires a matching failed five-second pilot and hashes its
+accepted response history and worker logs. It repeats the recorded algorithms
+and accepted intervals in a fresh OpenSees domain after gravity. Each replayed
+state is checked against the prior roof translations, maximum centreline drift
+ratios and three base force resultants. The diagnostic agreement limits are
+0.000001 m, 0.0000001 drift ratio and 0.1 kN, respectively. Divergence or a
+rejected replay step stops the case. The restart receipt identifies the
+reconstructed interval and corresponding source hashes.
+
+For the remainder of the first interrupted nominal interval, the runner
+starts at half the previous failed increment. It then uses the ordinary
+coupling pilot recovery. The research comparison keeps the original physical
+model, integration method, gravity and convergence tolerance. Replaying
+response histories does not deserialize the native constitutive state.
+The epoch starts at gravity and the replay gate compares selected global
+responses. The linked Results aliases include `ACCEPTED_REPLAY`.
+
+A synthetic one-link test reproduces a separate native damper rollback
+problem. OpenSees v3.8.0 sets the domain increment to zero and calls
+`update()` after a rejected step. A nonzero committed damper velocity
+then enters the `ViscousDamper` acceleration calculation with a zero time
+denominator. The immediately queried link force can be nonfinite while
+the nodal clock, displacement, velocity and acceleration return to their
+committed values. The next finite positive-step retry in the synthetic
+test reproduced the reference nodal state and damper force. The building
+runner still stops if it detects nonfinite trial responses. The coupon
+isolates the origin of that rollback symptom. It does not localize the
+residual that originally caused a building step to be rejected.
+
+[OpenSees v3.8.0 Domain rollback, lines 2055–2130](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/domain/domain/Domain.cpp#L2055-L2130) ·
+[OpenSees v3.8.0 ViscousDamper trial update, lines 142–202](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/material/uniaxial/ViscousDamper.cpp#L142-L202) ·
+[OpenSees Transformation rollback fix #1740](https://github.com/OpenSees/OpenSees/pull/1740)
 
 ## Five-second Kobe solver comparison
 
@@ -78,6 +133,20 @@ See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/RE
 
 `--rc-coupling-demand research.json` runs the registered Kobe XY and YX prefixes on the full-domain research assembly. The input must be a local demand JSON containing the exact model, configuration and EDB hashes, complete native spandrel demand evidence for the registered lintels, and `engineering_acceptance=RESEARCH_ONLY`. Optional `wall_research_overrides` are limited to validated wall parameters. The worker snapshots the checked demand and confirms the resulting shear hinges. Other ordinary frame and brace roles use the existing nonlinear exploratory material cards. The mode retains the physical support audit, nominal 40-FVD mapping, shared recorder outputs, worker locks and live pause/reuse behavior.
 
-This mode stops at 5 s. Its coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
+This mode stops at 5 s by default. Add `--rc-full-record` with a separate working folder for the full registered record after checking the two prefixes. Each duration and distributed-edge option has its own Results identifier. An optional `top_edge_transfer` entry in the demand file enables the [distributed slab-to-lintel interface](../model/lintel_beam_hinge.py.md#native-end-cuts-and-top-edge-load-transfer). Its provenance and native transfer station map are included in the saved run.
+
+The coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
+
+The shared coupling worker used by the converter and both Studio editions rebuilds the Transformation handler and analysis objects after a rejected step with a verified committed clock. The model domain, load patterns, nodal state and committed material history stay in memory. A reduced interval uses a line-search retry at the same convergence tolerance, with up to five subdivisions. The progress record and completed receipt report `retry_analysis_rebuilds`. This applies to fresh coupling-beam workers for both durations. It is the same recovery operation used by the isolated explicit-beam wall-core runner. The March 2026 release predates the April fix. A patched executable can still report 3.8.0, so the worker adds the loaded binary SHA-256 and available backend package version to its run identity. The same build is required when reusing a completed coupling run. [OpenSees #1723](https://github.com/OpenSees/OpenSees/issues/1723) · [OpenSees fix #1740](https://github.com/OpenSees/OpenSees/pull/1740)
+
+A failed coupling attempt can supply its verified accepted prefix. Use a new working folder and `--rc-replay-prefix PRIOR_FOLDER --rc-replay-line-search` to test Newton line search with up to 48 iterations after that prefix. Replay uses each increment's recorded algorithm and its 16- or 48-iteration limit. Both use the same displacement-increment tolerance of `1e-8`. If rollback produces a non-finite trial response, the existing guard preserves evidence and ends that attempt. Progress reports the last time whose response samples were written, including accepted substeps inside a failed interval. The proposed recovery needs both five-second orientations before a full-record run. If the accepted replay ends at a nominal step boundary, the continuation cap applies to the next nonzero interval. [OpenSees Newton Line Search](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) · [Trace of domain rollback in OpenSees](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/domain/domain/Domain.cpp#L2055-L2130)
 
 The [D80-1.5 truss specimen replay](../../../validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md) documents the independent fiber-recorder and axial-force check used before considering project truss calibration.
+
+The pilot accepts the optional beam core in the same source-bound
+coupling research demand file used by the converter and both Studio
+editions. Its saved result label identifies confined beams and columns
+when that option is present. Changing the beam layout or core changes
+the model's physical inputs and requires fresh gravity and transient
+analysis. A numerical result from one material layout cannot be resumed
+with another layout.

@@ -638,6 +638,48 @@ def _pier_screen(pier, thickness, matched, evidence, coupled):
                 matches_conditional_map=matched, violations=violations, missing_evidence=missing)
 
 
+def _directional_projections(data, strips):
+    """Report geometric spans and conditional NBC boundary lengths by direction.
+
+    [REF NBC105-2025 Annex A §§1.2, 5.1(3), 5.3(2); wall_boundary_mapping.py.md]
+    Nominal faces are shell centrelines offset by half thickness perpendicular
+    to each strip. They describe the footprint, with no inferred flange
+    participation, corner reinforcement, or gross-section stress demand.
+    """
+    limits = [([], []) for _ in range(2)]
+    supported_axes, thicknesses = set(), set()
+    for strip in strips:
+        a, b = strip["start_xy_m"], strip["end_xy_m"]
+        direction = 0 if abs(b[0]-a[0]) > TOL else 1
+        supported_axes.add(direction)
+        for index in strip["source_shell_indices"]:
+            shell = data["shells"][index]
+            thickness = float(shell["properties"]["thickness"])
+            thicknesses.add(thickness)
+            points = [data["nodes"][str(tag)] for tag in shell["nodes"]]
+            for axis, (center, face) in enumerate(limits):
+                lo = min(point[axis] for point in points)
+                hi = max(point[axis] for point in points)
+                offset = 0. if axis == direction else thickness/2.
+                center.extend((lo, hi))
+                face.extend((lo-offset, hi+offset))
+    result = {}
+    thickness_mm = 1000*next(iter(thicknesses)) if len(thicknesses) == 1 else None
+    for axis in sorted(supported_axes):
+        center, face = limits[axis]
+        center_length, face_length = (1000*(max(bounds)-min(bounds)) for bounds in (center, face))
+        result["XY"[axis]] = dict(
+            centerline_length_mm=center_length, nominal_face_length_mm=face_length,
+            uniform_thickness_mm=thickness_mm,
+            centerline_length_over_thickness=center_length/thickness_mm if thickness_mm else None,
+            nominal_face_length_over_thickness=face_length/thickness_mm if thickness_mm else None,
+            conditional_centerline_boundary_length_mm=rc.rc_wall_boundary_length_mm(center_length),
+            conditional_nominal_face_boundary_length_mm=rc.rc_wall_boundary_length_mm(face_length),
+            verified_effective_length_mm=None,
+        )
+    return result
+
+
 def _connected_sections(data, strips):
     """Group orthogonal strips sharing both end elevations at a common node line.
 
@@ -648,6 +690,8 @@ def _connected_sections(data, strips):
     from collections import defaultdict
 
     lines = defaultdict(list)
+    strip_nodes = {}
+    by_id = {strip["id"]: strip for strip in strips}
     for strip in strips:
         z0, z1 = strip["z_min_m"], strip["z_max_m"]
         tags = {n for i in strip["source_shell_indices"] for n in data["shells"][i]["nodes"]}
@@ -658,13 +702,17 @@ def _connected_sections(data, strips):
                 low[n] = (x, y)
             if abs(z-z1) < TOL:
                 high.setdefault((x, y), []).append(n)
+        strip_nodes[strip["id"]] = tags
         for n, xy in low.items():
             for m in high.get(xy, []):
                 lines[n, m].append(strip["id"])
     adjacent = {s["id"]: set() for s in strips}
-    for group in lines.values():
+    corner_lines = defaultdict(list)
+    for line, group in lines.items():
         for key in group:
             adjacent[key].update(group)
+            if len(group) > 1:
+                corner_lines[key].append(line)
     sections = []
     membership = {}
     for key in adjacent:
@@ -675,11 +723,165 @@ def _connected_sections(data, strips):
             current = todo.pop()
             keys.add(current)
             todo.update(adjacent[current] - keys)
-        section = dict(id=f"section_{len(sections)+1}", strip_ids=sorted(keys))
+        corners = []
+        for lower, upper in sorted({line for member in keys for line in corner_lines[member]}):
+            ids = sorted(lines[lower, upper])
+            xy = data["nodes"][str(lower)][:2]
+            edge_nodes = [{tag for tag in strip_nodes[member]
+                           if math.dist(data["nodes"][str(tag)][:2], xy) <= TOL} for member in ids]
+            shared = set.intersection(*edge_nodes)
+            unmatched = set.union(*edge_nodes) - shared
+            corners.append(dict(plan_xy_m=list(xy), strip_ids=ids, shared_node_tags=sorted(shared),
+                                unmatched_node_tags=sorted(unmatched),
+                                intermediate_edge_transfer=("REVIEW_NATIVE_CONSTRAINTS" if unmatched
+                                                            else "SHARED_MESH_NODES")))
+        section = dict(id=f"section_{len(sections)+1}", strip_ids=sorted(keys), corner_lines=corners,
+                       directional_projections=_directional_projections(
+                           data, [by_id[member] for member in sorted(keys)]))
         sections.append(section)
         for member in keys:
             membership[member] = section
     return sections, membership
+
+
+def attach_native_corner_evidence(ops, report, element_labels):
+    """Record actual intermediate-node restraints and attachments after assembly.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    A multipoint constraint or an extra element calls for endpoint and
+    transfer review. Its presence alone does not prove continuity.
+    """
+    corners = [corner for section in report["connected_sections"] for corner in section["corner_lines"]
+               if corner["unmatched_node_tags"]]
+    if not corners:
+        return
+    constrained = set(ops.getConstrainedNodes())
+    retained = set(ops.getRetainedNodes())
+    watched = {tag for corner in corners for tag in corner["unmatched_node_tags"]}
+    elements = {tag: [] for tag in watched}
+    for tag in ops.getEleTags():
+        nodes = ops.eleNodes(tag)
+        label = element_labels.get(tag, {})
+        for node in watched.intersection(nodes):
+            elements[node].append(dict(tag=tag, category=label.get("category"),
+                                       source_object=label.get("source_object")))
+    unattached_nodes = set()
+    for corner in corners:
+        rows = []
+        for node in corner["unmatched_node_tags"]:
+            no_extra_attachment = (node not in constrained and node not in retained and
+                                   bool(elements[node]) and
+                                   all(row["category"] == "SHEAR WALL" and row["source_object"]
+                                       for row in elements[node]) and
+                                   len({row["source_object"] for row in elements[node]}) == 1)
+            if no_extra_attachment:
+                unattached_nodes.add(node)
+            rows.append(dict(node_tag=node, mpc_constrained=node in constrained,
+                             mpc_retained=node in retained, attached_elements=elements[node],
+                             status=("NO_ADDITIONAL_NATIVE_ATTACHMENT_OBSERVED" if no_extra_attachment
+                                     else "REVIEW_NATIVE_TRANSFER_PATH")))
+        corner["native_intermediate_node_evidence"] = rows
+    report["summary"]["corner_nodes_without_additional_native_attachment"] = len(unattached_nodes)
+
+
+def _corner_transfer_geometry(data, strips, corner, slave, source_object):
+    """Return an unambiguous bracketing edge and a positively oriented native tetrahedron."""
+    if len(corner["strip_ids"]) != 2:
+        return None
+    point = data["nodes"][str(slave)]
+    shells = data["shells"]
+    panels = [[shells[i] for i in strips[key]["source_shell_indices"]] for key in corner["strip_ids"]]
+    source_panels = [[panel for panel in group if slave in panel["nodes"]] for group in panels]
+    if sum(bool(group) for group in source_panels) != 1:
+        return None
+    source_side = 0 if source_panels[0] else 1
+    arm_panels = source_panels[source_side]
+    if {str(panel["object"]) for panel in arm_panels} != {source_object}:
+        return None
+    host_edges = {}
+    for panel in panels[1-source_side]:
+        if str(panel["object"]) == source_object:
+            continue
+        tags = panel["nodes"]
+        for a, b in zip(tags, tags[1:]+tags[:1]):
+            low, high = sorted((a, b), key=lambda tag: data["nodes"][str(tag)][2])
+            xa, ya, za = data["nodes"][str(low)]
+            xb, yb, zb = data["nodes"][str(high)]
+            if (za+TOL < point[2] < zb-TOL and math.dist((xa, ya), point[:2]) <= TOL
+                    and math.dist((xb, yb), point[:2]) <= TOL):
+                host_edges.setdefault((low, high), []).append(panel)
+    if len(host_edges) != 1:
+        return None
+    (low, high), hosts = next(iter(host_edges.items()))
+    if len(hosts) != 1:
+        return None
+    host = hosts[0]
+    x, y, z = data["nodes"][str(low)]
+    height = data["nodes"][str(high)][2] - z
+    candidates = []
+    for c in sorted(set(host["nodes"]) - {low, high}):
+        cx, cy, _ = data["nodes"][str(c)]
+        for d in sorted({n for panel in arm_panels for n in panel["nodes"]} - {low, high, slave}):
+            dx, dy, _ = data["nodes"][str(d)]
+            volume = height*((cx-x)*(dy-y)-(cy-y)*(dx-x))/6.
+            if abs(volume) > TOL:
+                off_edge = (c, d) if volume > 0 else (d, c)
+                candidates.append((abs(volume), off_edge))
+    if not candidates:
+        return None
+    volume, off_edge = min(candidates, key=lambda choice: (-choice[0], choice[1]))
+    modulus = float(host["properties"]["E"])
+    if not math.isfinite(modulus) or modulus <= 0:
+        raise ValueError("Wall corner transfer requires positive source host Young's modulus")
+    fraction = (point[2]-z)/height
+    return dict(retained_nodes=(low, high, *off_edge), weights=(1.-fraction, fraction, 0., 0.),
+                reference_volume_m3=volume, host_e_kPa=modulus, host_object=str(host["object"]),
+                source_object=source_object, node_tag=slave)
+
+
+def build_native_corner_transfer(ops, data, model_sha256, element_labels, trial):
+    """Add only source-matched, otherwise untied research corner translations before gravity.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    layout = _nbc_layout(data, model_sha256)
+    strips = {strip["id"]: strip for strip in layout["piers"]}
+    sections, _ = _connected_sections(data, layout["piers"])
+    evidence = dict(connected_sections=sections, summary={})
+    attach_native_corner_evidence(ops, evidence, element_labels)
+    proposals, skipped = {}, {}
+    fixed = set(ops.getFixedNodes())
+    for section in sections:
+        for corner in section["corner_lines"]:
+            for row in corner.get("native_intermediate_node_evidence", ()):
+                node = row["node_tag"]
+                if node in fixed or row["status"] != "NO_ADDITIONAL_NATIVE_ATTACHMENT_OBSERVED":
+                    continue
+                geometry = _corner_transfer_geometry(
+                    data, strips, corner, node, row["attached_elements"][0]["source_object"])
+                if geometry is None or (node in proposals and proposals[node] != geometry):
+                    skipped[node] = "AMBIGUOUS_OR_UNBRACKETED_NATIVE_EDGE"
+                else:
+                    proposals[node] = geometry
+    elements = {}
+    tag = max(ops.getEleTags())
+    for node, geometry in sorted(proposals.items()):
+        if node in skipped:
+            continue
+        tag += 1
+        low, high, off_a, off_b = geometry["retained_nodes"]
+        penalty = trial["stiffness_factor"]*geometry["host_e_kPa"]
+        # The 3.8 Windows Python parser reads the optional fourth tag as a string.
+        # The three-retained-node translation routine drops global Z in its interpolation.
+        ops.element("ASDEmbeddedNodeElement", tag, node, low, high, off_a, str(off_b), "-K", penalty)
+        if tuple(ops.eleNodes(tag)) != (node, low, high, off_a, off_b):
+            raise RuntimeError("OpenSees did not build the verified four-retained-node edge transfer")
+        elements[tag] = dict(geometry, category="WALL_CORNER_EDGE_TRANSFER",
+                             property="ASDEmbeddedNodeElement", nodes=(node, low, high, off_a, off_b),
+                             penalty_input_kPa=penalty, active_dofs=(1, 2, 3))
+    if not elements:
+        raise ValueError("No unambiguous unrestrained wall-corner edge matches the selected trial")
+    return dict(elements=elements, skipped=skipped, trial=trial)
 
 
 def _model_steel(thicknesses, basis, overrides, mapped):
@@ -809,6 +1011,9 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
     expected = {p["shell_index"]:p["boundary_intervals_m"] for p in (manifest or {}).get("panels", [])}
     sections, membership = _connected_sections(data, layout["piers"])
     advisories = set()
+    if any(corner["unmatched_node_tags"] for section in sections for corner in section["corner_lines"]):
+        missing.add("5.1 verify native edge transfer at nonmatching wall-corner mesh nodes")
+        advisories.add("CONNECTED_WALL_CORNER_EDGE_TRANSFER_UNVERIFIED")
     for pier in layout["piers"]:
         values = {1000*float(data["shells"][i]["properties"]["thickness"])
                   for i in pier["source_shell_indices"]}

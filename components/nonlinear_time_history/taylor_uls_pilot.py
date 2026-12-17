@@ -23,11 +23,16 @@ from components.model.support_case_contract import solver_reaction_support_tags
 from components.nonlinear_time_history import component_response, pilot_recording
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
 from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
-from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval, _configure_nonlinear_transient
+from components.nonlinear_time_history.replay_prefix import (
+    AcceptedReplayPrefix, RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS, read_replay_prefix,
+)
+from components.nonlinear_time_history.runner_and_gui import (
+    _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
+)
 from components.nonlinear_time_history.taylor_case import demand_rows
 from components.nonlinear_time_history.taylor_native_research import _attach_devices, _build_trial_domain, _trial_inputs
 from components.shared.file_hashing import sha256_file
-from components.shared.runtime_utilities import uniform_acceleration
+from components.shared.runtime_utilities import native_solver_identity, uniform_acceleration
 from components.validation.reaction_common_cut import _resultant, _sum
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_inputs import linked_gui_pairs
@@ -51,6 +56,12 @@ RC_COUPLING_CASES = ("FVD40_XY", "FVD40_YX")
 RC_COUPLING_STATE = "RESEARCH_RC_COUPLING_PILOT"
 RC_COUPLING_RECEIPT = "Kobe_Coupling_Pilot.json"
 RC_COUPLING_COMPLETE = "COMPLETE_RC_COUPLING_5S_DIAGNOSTIC"
+RC_COUPLING_FULL_COMPLETE = "COMPLETE_RC_COUPLING_FULL_RECORD"
+RC_TOP_EDGE_MAP = "Lintel_Top_Edge_Transfer.json"
+RC_WALL_CORNER_MAP = "Wall_Corner_Transfer.json"
+RC_FIRST_REJECTION = "First_Rejected_Step_Evidence.json"
+RC_LAST_REJECTION = "Last_Rejected_Step_Evidence.json"
+RC_MATERIALS = "Research_Material_Assignment_V161.json"
 _PILOT_ARTIFACTS = (
     "Native_Link_Demands.csv", "Building_History.csv", "Physical_32_Reactions.csv",
     "Native_Device_History.csv", "Gravity.json",
@@ -58,7 +69,9 @@ _PILOT_ARTIFACTS = (
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
-    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS,
+    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_WALL_CORNER_MAP,
+    RC_FIRST_REJECTION, RC_LAST_REJECTION,
+    RC_MATERIALS,
 )
 
 
@@ -94,6 +107,16 @@ def _writer(stack, directory, filename, fields):
     return stream, writer
 
 
+def _coupling_retry(ops, recovery, analysis_settings):
+    # Rebuild only after a rejected step whose committed clock has already been checked.
+    recovery["recovery_strategy"] = "LINE_SEARCH_ON_SUBDIVISION"
+
+    def rebuild():
+        _rebuild_transient_after_rejection(ops, recovery, **analysis_settings)
+
+    return rebuild
+
+
 def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     variant = status["variant"]
     rc_coupling = status.get("rc_coupling")
@@ -113,6 +136,18 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                   stiffness_basis=report["stiffness_basis"], native_opensees=ops.version())
     if rc_coupling:
         status["coupling_hinge_count"] = len(report["lintel_hinge_tags"])
+        if rc_coupling.get("frame_detailing_trial"):
+            atomic_json(attempt / RC_MATERIALS, json.loads((attempt / "model" / RC_MATERIALS).read_bytes()))
+        if transfer := rc_coupling.get("top_edge_transfer"):
+            edges = report["lintel_top_edge_tags"]
+            if len(edges) != status["coupling_hinge_count"] * len(transfer["fractions"]):
+                raise RuntimeError("Distributed coupling-beam top-edge transfer has incomplete coverage.")
+            status["top_edge_transfer_count"] = len(edges)
+            atomic_json(attempt / RC_TOP_EDGE_MAP, edges)
+        if corner_transfer := report.get("wall_corner_transfer"):
+            status["wall_corner_transfer_count"] = len(corner_transfer["elements"])
+            status["wall_corner_transfer_skipped"] = len(corner_transfer["skipped"])
+            atomic_json(attempt / RC_WALL_CORNER_MAP, corner_transfer)
     atomic_json(slot / "Progress.json", status)
     gravity = run_gravity_stage(ops, report["gravity_base_support_tags"], report["applied_vertical_load_kN"],
                                 model_nodes=ops.getNodeTags(), nsteps=5, system="UmfPack",
@@ -126,12 +161,22 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
         ops.timeSeries("Path", tag, "-dt", dt, "-values", *record,
                        "-factor", pair["opensees_path_unit_factor"], "-useLast")
         ops.pattern("UniformExcitation", tag, axis, "-accel", tag)
-    _configure_nonlinear_transient(ops, tolerance=1e-8, max_iterations=16, linear_solver="UmfPack")
+    analysis_settings = dict(tolerance=1e-8, max_iterations=16, linear_solver="UmfPack")
+    _configure_nonlinear_transient(ops, **analysis_settings)
     recovery = dict(efficient_recovery=True, early_algorithm_fallback=True, krylov_before_line_search=True,
-                    convergence_tolerance=1e-8, convergence_max_iterations=16, report_recovery=True)
+                    convergence_tolerance=analysis_settings["tolerance"],
+                    convergence_max_iterations=analysis_settings["max_iterations"], report_recovery=True)
+    after_rejection = None
+    if rc_coupling:
+        recovery.update(evidence_output_path=str(attempt / RC_LAST_REJECTION),
+                        first_rejection_output_path=str(attempt / RC_FIRST_REJECTION),
+                        maxwell_rollback_tags=frozenset(device["tag"] for device in devices),
+                        capture_equation_correction=True)
+        after_rejection = _coupling_retry(ops, recovery, analysis_settings)
     benchmark = status.get("five_second_diagnostic")
     if benchmark:
         recovery["primary_algorithm"] = benchmark["algorithm"]
+    replay = AcceptedReplayPrefix(status["accepted_replay"], dt) if status.get("accepted_replay") else None
     samplers = [prepare_device_sampler(ops, d, case.payload["nodes"]) for d in devices]
     initial = [sample() for sample in samplers]
     baseline = {d["element_tag"]: d["signed_force_kN"] for d in initial}
@@ -164,6 +209,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     # These timers do not count live pause time as CPU work.
     sample_seconds = interval_seconds = comparison_seconds = 0.
     sample_count = 0
+    next_progress = time.monotonic() + 5.
     with ExitStack() as stack:
         streams = []
 
@@ -192,6 +238,16 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             connections = open_research_file(pilot_recording.CONNECTION_FILE, pilot_recording.CONNECTION_FIELDS)
             device_work = [pilot_recording.prepare_maxwell_sampler(device["parameters"], row)
                            for device, row in zip(devices, initial, strict=True)]
+
+        def publish_progress():
+            nonlocal next_progress
+            if rc_coupling:
+                status["retry_analysis_rebuilds"] = recovery.get("retry_analysis_rebuilds", 0)
+                status["maxwell_rollback_recoveries"] = recovery.get("maxwell_rollback_recoveries", 0)
+            for stream in streams:
+                stream.flush()
+            atomic_json(slot / "Progress.json", status)
+            next_progress = time.monotonic() + 5.
 
         def write_accepted(sample_time):
             nonlocal sample_seconds, sample_count
@@ -222,9 +278,12 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             for i in range(2):
                 peak_roof[i] = max(peak_roof[i], abs(lower[i]))
                 peak_drifts[i] = max(peak_drifts[i], max_drift[i])
-            building.writerow(dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
-                                        "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
-                                       (sample_time, *lower, *max_drift, *total))))
+            building_row = dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
+                                     "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
+                                    (sample_time, *lower, *max_drift, *total)))
+            if replay is not None and replay.expected is not None:
+                replay.check(building_row)
+            building.writerow(building_row)
             applied = uniform_acceleration(ops, pattern_tags)
             ground_writer.writerow(dict(zip(pilot_recording.GROUND_FIELDS, (sample_time, *applied), strict=True)))
             floors = list(storeys(sample_time, applied))
@@ -259,20 +318,55 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             if energy is not None and sample_time:
                 energy.step(sample_time)
             sample_count += 1
+            status["reached_time_s"] = sample_time
+            status["accepted_samples"] = sample_count
             elapsed = time.perf_counter() - started
             if sample_time:
                 sample_seconds += elapsed
+                if time.monotonic() >= next_progress:
+                    publish_progress()
             return elapsed
 
         atomic_json(slot / "Progress.json", status)
         baseline_seconds = write_accepted(0.0)
+        continuation_due = False
         for n in range(1, steps + 1):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
             interval_started = time.perf_counter()
-            if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=4, diagnostics=recovery,
-                                               on_accept=lambda: write_accepted(float(ops.getTime()))):
-                raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
+            target = n * dt
+            segments = 1
+            if replay is not None and replay.expected is not None:
+                start = replay.advance(ops, target, write_accepted,
+                                       tolerance=analysis_settings["tolerance"],
+                                       max_iterations=analysis_settings["max_iterations"])
+                status["last_verified_replay_s"] = replay.last_verified_time_s
+                if replay.index == len(replay.rows):
+                    replay.expected = None
+                    status["replay_continuation_started_s"] = start
+                    if status.get("rc_replay_line_search"):
+                        # Get a converged trial before any rejected Maxwell increment.
+                        # [REF OpenSees NewtonLineSearch documentation]
+                        analysis_settings["max_iterations"] = RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS
+                        recovery.update(primary_algorithm="NewtonLineSearch",
+                                        convergence_max_iterations=analysis_settings["max_iterations"])
+                    for stream in streams:
+                        stream.flush()
+                    atomic_json(slot / "Progress.json", status)
+                    print(f"{variant} {status['orientation']} accepted replay verified to {start:.12g} s", flush=True)
+                    continuation_due = True
+            if target - start > 1e-9:
+                if continuation_due:
+                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+                    continuation_due = False
+                for segment in range(1, segments + 1):
+                    next_time = start + (target - start) * segment / segments
+                    if not _advance_nonlinear_interval(
+                        ops, next_time - float(ops.getTime()), max_depth=5 if rc_coupling else 4,
+                        diagnostics=recovery, on_reject=after_rejection,
+                        on_accept=lambda: write_accepted(float(ops.getTime())),
+                    ):
+                        raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
             elapsed = time.perf_counter() - interval_started
             interval_seconds += elapsed
             if benchmark and n * dt <= 5. + 1e-8:
@@ -282,9 +376,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 raise RuntimeError(f"Committed solver clock {actual:.12g} differs from target {n * dt:.12g}.")
             status.update(accepted_steps=n, reached_time_s=actual)
             if n == 1 or n % 25 == 0 or n == steps:
-                for stream in streams:
-                    stream.flush()
-                atomic_json(slot / "Progress.json", status)
+                publish_progress()
                 print(f"{variant} {status['orientation']} {n}/{steps} accepted, t={actual:.2f} s", flush=True)
     if devices:
         with (attempt / "Native_Device_History.csv").open(encoding="utf-8", newline="") as stream:
@@ -321,7 +413,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             "Native link end actions are demands. Connection checks and hydraulic, temperature and cyclic qualification require separate evidence.",
         ])
     atomic_json(attempt / pilot_recording.COVERAGE_FILE, recording)
-    end_status = RC_COUPLING_COMPLETE if rc_coupling else FIVE_SECOND_COMPLETE if benchmark else COMPLETE
+    end_status = (_rc_complete_status(status) if rc_coupling
+                  else FIVE_SECOND_COMPLETE if benchmark else COMPLETE)
     status.update(status=end_status, phase="RESULTS",
                   peak_roof_m=peak_roof, peak_drift=peak_drifts,
                   peak_base_kN=peak_base, recovery=recovery, devices=len(devices),
@@ -368,7 +461,7 @@ def _completed(slot, identity):
                 continue
             expected = COMPLETE
             if identity.get("rc_coupling"):
-                expected = RC_COUPLING_COMPLETE
+                expected = _rc_complete_status(identity)
             elif identity.get("five_second_diagnostic"):
                 expected = FIVE_SECOND_COMPLETE
             if (result.get("status") != expected or result.get("accepted_steps") != identity["prescribed_steps"]
@@ -402,15 +495,32 @@ def _comparison(out, results):
     return path
 
 
+def _rc_complete_status(record):
+    return RC_COUPLING_FULL_COMPLETE if record.get("rc_full_record") else RC_COUPLING_COMPLETE
+
+
 def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupling=False):
     from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
 
     state = RC_COUPLING_STATE if rc_coupling else FIVE_SECOND_STATE if five_second else PILOT_STATE
-    previous = {r["case_id"]: r for r in matching_saved_runs(case) if r["state"] == state}
+    previous = {r.get("case_label", r["case_id"]): r
+                for r in matching_saved_runs(case) if r["state"] == state}
     for name, (receipt, result) in results.items():
         target = f"EXP5_KOBE_5S_{name}" if five_second else f"EXP5_KOBE_{name}"
         if rc_coupling:
-            target = f"KOBE_RC_COUPLING_{result['orientation']}_5S"
+            duration = "FULL" if result.get("rc_full_record") else "5S"
+            suffix = "_DISTRIBUTED_EDGE" if result["rc_coupling"].get("top_edge_transfer") else ""
+            if result.get("accepted_replay"):
+                suffix += "_ACCEPTED_REPLAY"
+            if result.get("rc_replay_line_search"):
+                suffix += "_LINE_SEARCH"
+            if trial := result["rc_coupling"].get("frame_detailing_trial"):
+                suffix += "_CONFINED_BEAMS_COLUMNS" if trial.get("beam_core") else "_CONFINED_COLUMNS"
+                if trial.get("column_core", {}).get("engage_perimeter_bars"):
+                    suffix += "_PERIMETER_CROSSTIES"
+            if corner := result["rc_coupling"].get("wall_corner_transfer"):
+                suffix += f"_WALL_CORNERS_K{corner['stiffness_factor']:g}"
+            target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
         paths = [receipt.parent / filename for filename in _PILOT_ARTIFACTS if filename in result["outputs"]]
@@ -477,8 +587,27 @@ def _rc_coupling_inputs(case, path):
     overrides = manifest.get("wall_research_overrides", {})
     if not isinstance(overrides, dict) or any(not key.startswith("wall.") for key in overrides):
         raise ValueError("Coupling-beam pilot overrides must describe trial wall inputs.")
-    return dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
-                material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
+    inputs = dict(input_file=str(source), sha256=sha256(snapshot).hexdigest(),
+                  material_overrides=validate_material_overrides(overrides), hinges=len(lintel_objects()))
+    if "frame_detailing_trial" in manifest:
+        from components.nonlinear_time_history.research_building_materials import validate_frame_detailing_trial
+
+        inputs["frame_detailing_trial"] = validate_frame_detailing_trial(manifest["frame_detailing_trial"])
+    if "top_edge_transfer" in manifest:
+        transfer = manifest["top_edge_transfer"]
+        if (not isinstance(transfer, dict) or set(transfer) != {"source", "fractions"}
+                or not isinstance(transfer["source"], str) or not transfer["source"].strip()):
+            raise ValueError("Distributed top-edge transfer requires a source and station fractions.")
+        inputs["top_edge_transfer"] = transfer
+    if "wall_corner_transfer" in manifest:
+        trial = manifest["wall_corner_transfer"]
+        if (not isinstance(trial, dict) or set(trial) != {"source", "stiffness_factor"}
+                or not isinstance(trial["source"], str) or not trial["source"].strip()
+                or type(trial["stiffness_factor"]) not in (int, float)
+                or trial["stiffness_factor"] not in (1., 2.)):
+            raise ValueError("Wall corner trial requires a source and host modulus factor of 1 or 2.")
+        inputs["wall_corner_transfer"] = trial
+    return inputs
 
 
 def main(argv=None):
@@ -495,10 +624,22 @@ def main(argv=None):
     trial = p.add_mutually_exclusive_group()
     trial.add_argument("--five-second", action="store_true", help="Run the five-second Kobe XY solver comparison.")
     trial.add_argument("--rc-coupling-demand", type=Path, help="Run the five-second Kobe XY/YX coupling-beam research pilot.")
+    p.add_argument("--rc-full-record", action="store_true",
+                   help="Use the full Kobe records with the coupling-beam research input.")
+    p.add_argument("--rc-replay-prefix", type=Path,
+                   help="Reconstruct the accepted steps of a matching failed coupling pilot before continuing.")
+    p.add_argument("--rc-replay-line-search", action="store_true",
+                   help="Start continuation with Newton line search and 48 iterations at the original tolerance.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
     opts = p.parse_args(argv)
+    if opts.rc_full_record and opts.rc_coupling_demand is None:
+        p.error("--rc-full-record requires --rc-coupling-demand")
+    if opts.rc_replay_prefix and opts.rc_coupling_demand is None:
+        p.error("--rc-replay-prefix requires --rc-coupling-demand")
+    if opts.rc_replay_line_search and opts.rc_replay_prefix is None:
+        p.error("--rc-replay-line-search requires --rc-replay-prefix")
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
@@ -514,8 +655,9 @@ def main(argv=None):
         variant, orientation = opts.worker.split("_")
     else:
         variant, orientation = cases[0].split("_")
+    prefix = opts.five_second or (rc_coupling and not opts.rc_full_record)
     case, plan, pair, values, steps = _trial_inputs(case.root, opts.workbook, Path(pair["x_path"]),
-                                                   Path(pair["y_path"]), 5. if opts.five_second or rc_coupling else None, orientation)
+                                                   Path(pair["y_path"]), 5. if prefix else None, orientation)
     identity = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                     source_edb_sha256=case.source_edb_sha256, workbook_sha256=plan["workbook_sha256"],
                     source_files=plan["source_sha256"], solver_code_sha256=sha256_file(Path(__file__)),
@@ -529,8 +671,13 @@ def main(argv=None):
                         for module in (pilot_recording, component_response)
                     })
     if rc_coupling:
+        import openseespy.opensees as ops
+
         identity.update(rc_coupling=rc_coupling,
+                        solver_backend=native_solver_identity(ops),
                         stiffness_scope="Nonlinear research walls, RC frames and braces, explicit shear hinges and Maxwell dampers")
+        if opts.rc_full_record:
+            identity["rc_full_record"] = True
     out.mkdir(parents=True, exist_ok=True)
     if opts.five_second:
         def worker_input(key):
@@ -542,11 +689,26 @@ def main(argv=None):
         identities = {key: worker_input(key)[3] for key in cases}
     else:
         identities = {key: dict(identity, variant=key.split("_")[0], orientation=key.split("_")[1]) for key in cases}
+    if opts.rc_replay_prefix:
+        prior = require_unlinked_export_path(opts.rc_replay_prefix.absolute()).resolve()
+        if prior == out or prior in out.parents or out in prior.parents:
+            raise ValueError("Choose a fresh replay output location outside the prior run folder.")
+        for key in (opts.worker,) if opts.worker else cases:
+            identities[key]["accepted_replay"] = read_replay_prefix(prior, identities[key])
+            if opts.rc_replay_line_search:
+                identities[key]["rc_replay_line_search"] = True
     if opts.worker:
-        return _worker(out, out / opts.worker, case, plan, pair, values, steps, identity)
+        return _worker(out, out / opts.worker, case, plan, pair, values, steps, identities[opts.worker])
     with _case_lock(out):
         results = {key: _completed(out / key, identities[key]) for key in cases}
         queue = [key for key, result in results.items() if result is None]
+        for key in queue:
+            slot = out / key
+            slot.mkdir(exist_ok=True)
+            progress = slot / "Progress.json"
+            if not progress.exists():
+                atomic_json(progress, dict(identities[key], status="QUEUED", phase="WAITING",
+                                           accepted_steps=0, reached_time_s=0.0))
         if (opts.five_second or rc_coupling) and opts.publish:
             _publish(case, out, {k: v for k, v in results.items() if v is not None},
                      five_second=opts.five_second, rc_coupling=bool(rc_coupling))
@@ -565,6 +727,12 @@ def main(argv=None):
                     command.append("--five-second")
                 if rc_coupling:
                     command.extend(("--rc-coupling-demand", rc_coupling["input_file"]))
+                if opts.rc_full_record:
+                    command.append("--rc-full-record")
+                if opts.rc_replay_prefix:
+                    command.extend(("--rc-replay-prefix", str(prior)))
+                if opts.rc_replay_line_search:
+                    command.append("--rc-replay-line-search")
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):
