@@ -58,6 +58,7 @@ RC_COUPLING_RECEIPT = "Kobe_Coupling_Pilot.json"
 RC_COUPLING_COMPLETE = "COMPLETE_RC_COUPLING_5S_DIAGNOSTIC"
 RC_COUPLING_FULL_COMPLETE = "COMPLETE_RC_COUPLING_FULL_RECORD"
 RC_TOP_EDGE_MAP = "Lintel_Top_Edge_Transfer.json"
+RC_WALL_CORNER_MAP = "Wall_Corner_Transfer.json"
 RC_FIRST_REJECTION = "First_Rejected_Step_Evidence.json"
 RC_LAST_REJECTION = "Last_Rejected_Step_Evidence.json"
 RC_MATERIALS = "Research_Material_Assignment_V161.json"
@@ -68,7 +69,8 @@ _PILOT_ARTIFACTS = (
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
-    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_FIRST_REJECTION, RC_LAST_REJECTION,
+    pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_WALL_CORNER_MAP,
+    RC_FIRST_REJECTION, RC_LAST_REJECTION,
     RC_MATERIALS,
 )
 
@@ -142,6 +144,10 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 raise RuntimeError("Distributed coupling-beam top-edge transfer has incomplete coverage.")
             status["top_edge_transfer_count"] = len(edges)
             atomic_json(attempt / RC_TOP_EDGE_MAP, edges)
+        if corner_transfer := report.get("wall_corner_transfer"):
+            status["wall_corner_transfer_count"] = len(corner_transfer["elements"])
+            status["wall_corner_transfer_skipped"] = len(corner_transfer["skipped"])
+            atomic_json(attempt / RC_WALL_CORNER_MAP, corner_transfer)
     atomic_json(slot / "Progress.json", status)
     gravity = run_gravity_stage(ops, report["gravity_base_support_tags"], report["applied_vertical_load_kN"],
                                 model_nodes=ops.getNodeTags(), nsteps=5, system="UmfPack",
@@ -203,6 +209,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     # These timers do not count live pause time as CPU work.
     sample_seconds = interval_seconds = comparison_seconds = 0.
     sample_count = 0
+    next_progress = time.monotonic() + 5.
     with ExitStack() as stack:
         streams = []
 
@@ -231,6 +238,16 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             connections = open_research_file(pilot_recording.CONNECTION_FILE, pilot_recording.CONNECTION_FIELDS)
             device_work = [pilot_recording.prepare_maxwell_sampler(device["parameters"], row)
                            for device, row in zip(devices, initial, strict=True)]
+
+        def publish_progress():
+            nonlocal next_progress
+            if rc_coupling:
+                status["retry_analysis_rebuilds"] = recovery.get("retry_analysis_rebuilds", 0)
+                status["maxwell_rollback_recoveries"] = recovery.get("maxwell_rollback_recoveries", 0)
+            for stream in streams:
+                stream.flush()
+            atomic_json(slot / "Progress.json", status)
+            next_progress = time.monotonic() + 5.
 
         def write_accepted(sample_time):
             nonlocal sample_seconds, sample_count
@@ -306,6 +323,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             elapsed = time.perf_counter() - started
             if sample_time:
                 sample_seconds += elapsed
+                if time.monotonic() >= next_progress:
+                    publish_progress()
             return elapsed
 
         atomic_json(slot / "Progress.json", status)
@@ -357,12 +376,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 raise RuntimeError(f"Committed solver clock {actual:.12g} differs from target {n * dt:.12g}.")
             status.update(accepted_steps=n, reached_time_s=actual)
             if n == 1 or n % 25 == 0 or n == steps:
-                if rc_coupling:
-                    status["retry_analysis_rebuilds"] = recovery.get("retry_analysis_rebuilds", 0)
-                    status["maxwell_rollback_recoveries"] = recovery.get("maxwell_rollback_recoveries", 0)
-                for stream in streams:
-                    stream.flush()
-                atomic_json(slot / "Progress.json", status)
+                publish_progress()
                 print(f"{variant} {status['orientation']} {n}/{steps} accepted, t={actual:.2f} s", flush=True)
     if devices:
         with (attempt / "Native_Device_History.csv").open(encoding="utf-8", newline="") as stream:
@@ -504,6 +518,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
                 suffix += "_CONFINED_BEAMS_COLUMNS" if trial.get("beam_core") else "_CONFINED_COLUMNS"
                 if trial.get("column_core", {}).get("engage_perimeter_bars"):
                     suffix += "_PERIMETER_CROSSTIES"
+            if corner := result["rc_coupling"].get("wall_corner_transfer"):
+                suffix += f"_WALL_CORNERS_K{corner['stiffness_factor']:g}"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
@@ -583,6 +599,14 @@ def _rc_coupling_inputs(case, path):
                 or not isinstance(transfer["source"], str) or not transfer["source"].strip()):
             raise ValueError("Distributed top-edge transfer requires a source and station fractions.")
         inputs["top_edge_transfer"] = transfer
+    if "wall_corner_transfer" in manifest:
+        trial = manifest["wall_corner_transfer"]
+        if (not isinstance(trial, dict) or set(trial) != {"source", "stiffness_factor"}
+                or not isinstance(trial["source"], str) or not trial["source"].strip()
+                or type(trial["stiffness_factor"]) not in (int, float)
+                or trial["stiffness_factor"] not in (1., 2.)):
+            raise ValueError("Wall corner trial requires a source and host modulus factor of 1 or 2.")
+        inputs["wall_corner_transfer"] = trial
     return inputs
 
 

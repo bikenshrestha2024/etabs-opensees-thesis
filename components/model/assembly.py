@@ -1494,7 +1494,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
                         native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
-                        first_order=False, lintel_top_edge_fractions=None):
+                        first_order=False, lintel_top_edge_fractions=None, wall_corner_transfer=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1502,6 +1502,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     """
     if first_order and (mode != 'elastic' or preload or native_edge_gravity):
         raise ValueError('First-order load combinations require an unloaded elastic assembly')
+    if wall_corner_transfer is not None and (mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'):
+        raise ValueError('Wall corner transfer requires the full nonlinear wall research profile')
     research=research_profile in ('LITERATURE_EXPLORATORY_V138','LITERATURE_FRAME_NL_ELASTIC_WALL_V138','LITERATURE_BUILDING_NL_V161')
     research_elastic_walls=research_profile=='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
     if research_profile is not None and not research:raise ValueError('Unknown exploratory profile')
@@ -1887,6 +1889,15 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
         for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
         element_labels.update(hinge_labels)
+    corner_transfer = None
+    if wall_corner_transfer is not None:
+        from components.nonlinear_time_history.wall_boundary_mapping import build_native_corner_transfer
+        from components.shared.file_hashing import sha256_file
+
+        corner_transfer = build_native_corner_transfer(
+            ops, data, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
+            element_labels, wall_corner_transfer)
+        element_labels.update(corner_transfer['elements'])
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.
@@ -2025,6 +2036,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 geometric_transformation='Linear' if first_order else 'PDelta',
                 nbc_wall_review=wall_review,
+                wall_corner_transfer=corner_transfer,
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
                 fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
                                 for d in device_catalog if d['kind']=='FVD'},

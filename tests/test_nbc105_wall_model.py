@@ -176,7 +176,7 @@ def test_connected_c_section_keeps_directions_and_unmatched_corner_nodes():
         tags = [nodes.setdefault((*xy, z), len(nodes) + 1)
                 for xy, z in ((a, bottom), (b, bottom), (b, top), (a, top))]
         shells.append(dict(category="SHEAR WALL", object=name, nodes=tags,
-                           properties=dict(property="wall", thickness=.6)))
+                           properties=dict(property="wall", thickness=.6, E=33_541_020.)))
 
     for y in (0, 6):
         panel(f"arm-{y}", (0, y), (2, y), 0, 1)
@@ -225,6 +225,56 @@ def test_connected_c_section_keeps_directions_and_unmatched_corner_nodes():
     assert rows[nodes[0, 0, 1]]["status"] == "REVIEW_NATIVE_TRANSFER_PATH"
     assert rows[nodes[0, 6, 1]]["status"] == "NO_ADDITIONAL_NATIVE_ATTACHMENT_OBSERVED"
     assert report["summary"]["corner_nodes_without_additional_native_attachment"] == 1
+    corner = next(row for row in section["corner_lines"] if row["plan_xy_m"] == [0, 6])
+    geometry = wm._corner_transfer_geometry(
+        data, {strip["id"]: strip for strip in strips}, corner, nodes[0, 6, 1], "arm-6")
+    assert geometry["retained_nodes"][:2] == (nodes[0, 6, 0], nodes[0, 6, 3])
+    assert geometry["host_object"] == "spine"
+    assert geometry["reference_volume_m3"] == pytest.approx(6.)
+    assert geometry["weights"] == pytest.approx((2/3, 1/3, 0., 0.))
+
+
+@pytest.mark.parametrize("swap_axes", [False, True])
+@pytest.mark.parametrize("factor", [1., 2.])
+def test_native_four_retained_nodes_transfer_vertical_edge(swap_axes, factor):
+    """A vertical edge must transfer force to both end nodes in any model direction."""
+    ops = pytest.importorskip("openseespy.opensees")
+    e = 33_541_020.
+    ops.wipe()
+    try:
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        positions = ((0., 0., 0.), (0., 0., 4.), (3., 0., 0.), (0., 2., 0.), (0., 0., 1.))
+        for tag, (x, y, z) in enumerate(positions, 1):
+            ops.node(tag, *((y+12., x+7., z+10.) if swap_axes else (x, y, z)))
+            ops.fix(tag, 0, 0, 0, 1, 1, 1)
+        off_a, off_b = (4, 3) if swap_axes else (3, 4)
+        ops.element("ASDEmbeddedNodeElement", 1, 5, 1, 2, off_a, str(off_b), "-K", factor*e)
+        assert tuple(ops.eleNodes(1)) == (5, 1, 2, off_a, off_b)
+        ops.timeSeries("Linear", 1)
+        ops.pattern("Plain", 1, 1)
+        imposed = ((0., .001, .002), (.002, -.003, 0.), (.111, .22, -.333), (-.20, .25, .11))
+        for node, vector in enumerate(imposed, 1):
+            for dof, value in enumerate(vector, 1):
+                ops.sp(node, dof, value)
+        force = (5., -10., 17.)
+        ops.load(5, *force, 0., 0., 0.)
+        ops.constraints("Transformation")
+        ops.numberer("Plain")
+        ops.system("FullGeneral")
+        ops.test("NormDispIncr", 1e-12, 10)
+        ops.algorithm("Newton")
+        ops.integrator("LoadControl", 1.)
+        ops.analysis("Static")
+        assert ops.analyze(1) == 0
+        ops.reactions()
+        for node, weight in enumerate((.75, .25, 0., 0.), 1):
+            assert ops.nodeReaction(node)[:3] == pytest.approx([-weight*f for f in force], abs=1e-7)
+        stiffness = 4.**(1/3)*e*factor
+        expected = [.75*a + .25*b + f/stiffness
+                    for a, b, f in zip(*imposed[:2], force, strict=True)]
+        assert ops.nodeDisp(5)[:3] == pytest.approx(expected, abs=1e-12)
+    finally:
+        ops.wipe()
 
 
 def test_boundary_steel_advisory_vs_mandatory():

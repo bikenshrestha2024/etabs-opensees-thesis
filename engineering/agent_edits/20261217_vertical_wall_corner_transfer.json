@@ -1,0 +1,27 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Add a verified research transfer trial for vertical nonmatching wall mesh corners and report live committed progress",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "00d3dfc4cc4def65bcd9c876f7c9a7ca0ea8b09a",
+  "branch": "fix/vertical-wall-corner-transfer",
+  "edited_paths": [
+    "components/model/assembly.py",
+    "components/nonlinear_time_history/taylor_native_research.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md",
+    "tests/test_nbc105_wall_model.py"
+  ],
+  "existing_code": "Reuses the connected-pier report, source-bound Taylor manifest, native Transformation handler and shared result publisher.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Actual Export 5 assembly retained 32 physical supports, 44 additional mesh nodes and 40 active FVDs.",
+    "source_checked": "Four-retained-node vertical-edge coupon transferred the specified force proportions in both vertical planes. Existing host geometry and Young's modulus are drawn from the source model.",
+    "numerically_converged": "Verified the force-transfer coupons and full-domain gravity. Five-second bidirectional transient checks were launched separately.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "75 focused regressions passed, including native vertical interpolation at two stiffness factors and shared Studio pilot integration. Four reference checks passed."
+  ]
+}

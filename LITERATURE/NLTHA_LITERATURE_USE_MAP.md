@@ -106,11 +106,11 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `source_purity` | 153 | 9 | yes | EN 1992-1-1:2023, L006, L031, L068, L074, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `taylor_case` | 419 | 6 | yes | Taylor manual | 5 |
-| `taylor_native_research` | 245 | 2 | yes | - | 2 |
-| `taylor_uls_pilot` | 747 | 3 | yes | OpenSees documentation | 2 |
+| `taylor_native_research` | 247 | 2 | yes | - | 2 |
+| `taylor_uls_pilot` | 771 | 3 | yes | OpenSees documentation | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
-| `wall_boundary_mapping` | 1056 | 19 | yes | NBC105-2025, PEER 2015/12, R01 | 15 |
+| `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |
