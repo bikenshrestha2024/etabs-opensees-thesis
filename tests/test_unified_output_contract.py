@@ -428,6 +428,46 @@ class UnifiedOutputContractTests(unittest.TestCase):
                 atomic_json(root/"broken.json",{"nonfinite":float("nan")})
             self.assertFalse((root/"broken.json").exists())
 
+    def test_atomic_json_retries_windows_reader_conflict(self):
+        import os
+        from components.shared.file_hashing import sha256_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = atomic_json(Path(directory)/"Progress.json", {"accepted_s": .49})
+            original = target.read_bytes()
+            actual_replace = os.replace
+            busy = PermissionError("Live reader has opened the result")
+            busy.winerror = 5
+            with patch("components.inputs.output_contract.os.replace", side_effect=[busy]) as replace, patch(
+                           "components.inputs.output_contract.time.sleep") as sleep:
+                def release(_delay):
+                    self.assertEqual(target.read_bytes(), original)
+                    replace.side_effect = actual_replace
+
+                sleep.side_effect = release
+                atomic_json(target, {"accepted_s": .5}, expected_sha256=sha256_file(target))
+                sleep.assert_called_once_with(.02)
+                self.assertEqual(replace.call_count, 2)
+            self.assertEqual(json.loads(target.read_bytes()), {"accepted_s": .5})
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
+    def test_atomic_json_rechecks_digest_after_windows_reader_conflict(self):
+        from components.shared.file_hashing import sha256_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = atomic_json(Path(directory)/"Progress.json", {"accepted_s": .49})
+            previous = sha256_file(target)
+            busy = PermissionError("Sharing violation")
+            busy.winerror = 32
+            with patch("components.inputs.output_contract.os.replace", side_effect=busy) as replace, patch(
+                    "components.inputs.output_contract.time.sleep",
+                    side_effect=lambda _: target.write_text('{"accepted_s": 0.51}', encoding="utf-8")):
+                with self.assertRaisesRegex(ValueError, "Derived output changed"):
+                    atomic_json(target, {"accepted_s": .5}, expected_sha256=previous)
+                replace.assert_called_once()
+            self.assertEqual(json.loads(target.read_bytes()), {"accepted_s": .51})
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
     def test_shared_writers_refuse_linked_parent_or_target(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
