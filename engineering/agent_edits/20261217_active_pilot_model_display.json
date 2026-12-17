@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Show the active member and material configuration in the shared converter and Studio pilot controls",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "2789bf9b2e304a7ba241a1e19f33819f84c52e55",
+  "branch": "fix/show-active-pilot-model",
+  "edited_paths": [
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "existing_code": "Reuses the shared pilot table, source-bound worker receipt, and assembled material assignment.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "The display reads the existing research results and does not edit model supports or mesh points.",
+    "source_checked": "Read the material assignment and device histories from both active source-matched attempts.",
+    "numerically_converged": "The active five-second jobs are independent of this display change.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "The pilot display test checks the selected material types, crossties, wall status, hinges, braces, dampers, and mismatched material reports."
+  ]
+}

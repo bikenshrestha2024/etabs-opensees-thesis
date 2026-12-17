@@ -44,6 +44,13 @@ table shows accepted time, progress bars, process status and estimated
 finish in local time. The estimate uses the initial elapsed time and
 recent accepted-step progress. Convergence changes can move it.
 
+For a coupling-beam pilot, **Selected run model** displays the beam and
+column confinement, shear-wall formulation and material, coupling hinges,
+steel brace formulation and active damper option. The panel uses the
+selected worker receipt and its saved, model-matched material assignment.
+Crossties are shown as part of the column confinement detailing. An
+unconfined wall web remains visible even when the frame cores are confined.
+
 ## Coupling beam option
 
 The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
