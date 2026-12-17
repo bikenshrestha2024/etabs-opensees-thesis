@@ -277,6 +277,33 @@ def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_pa
     assert "SAVED_MODAL" not in page.read_text(encoding="utf-8")
 
 
+def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
+    import json
+    from components.inputs.output_contract import record_gui_analysis_outputs
+    from components.ui.opensees_studio_runs import (
+        PHYSICAL_FOUNDATION_AUDIT_RECEIPT, PHYSICAL_FOUNDATION_AUDIT_STATE,
+        PHYSICAL_FOUNDATION_AUDIT_TABLE, matching_saved_runs, native_run_artifacts,
+    )
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, source_edb_sha256="b" * 64)
+    table = tmp_path / PHYSICAL_FOUNDATION_AUDIT_TABLE
+    table.write_text("etabs_joint,opensees_node,match\n702,53,True\n", encoding="utf-8")
+    receipt = tmp_path / PHYSICAL_FOUNDATION_AUDIT_RECEIPT
+    receipt.write_text(json.dumps(dict(model_sha256=case.model_sha256,
+                                       source_edb_sha256=case.source_edb_sha256)), encoding="utf-8")
+    run = record_gui_analysis_outputs(
+        case.root, "GRAVITY", "Foundation_Check", PHYSICAL_FOUNDATION_AUDIT_STATE,
+        model_sha256=case.model_sha256, status="PREFLIGHT_ONLY_NO_SOLVER_RUN",
+        files=[table, receipt], snapshot=True,
+    )
+    entry, = matching_saved_runs(case)
+    assert run / "02_RESULTS" / table.name in native_run_artifacts(case, entry)
+    assert not matching_saved_runs(SimpleNamespace(root=case.root, model_sha256=case.model_sha256,
+                                                   source_edb_sha256="c" * 64))
+    (run / "02_RESULTS" / receipt.name).write_text("{}", encoding="utf-8")
+    assert not matching_saved_runs(case)
+
+
 def test_generated_history_link_tracks_exact_assembly(tmp_path):
     import hashlib
     import json

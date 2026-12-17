@@ -36,3 +36,7 @@ For a saved ULS FVD pilot, **Open selected run or model** opens the existing com
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
 
 The converter's saved-run table opens a linked LTHA history in the same verified CSV preview used for other analyses. An older LTHA run with no history CSV opens its results folder.
+
+## Physical foundations
+
+Gravity Results opens the saved physical-foundation mapping audit as a table in the converter and both Studio editions. The receipt binds the ETABS source and OpenSees assembly. The audit records joint identity, coordinates and restraint flags.
