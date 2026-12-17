@@ -19,7 +19,10 @@ LABEL = "Outrigger layouts M0–M6"
 
 
 def open_layout(parent, case):
-    """Select target levels and build a new export in a background process."""
+    """Select target levels and build a new export in a background process.
+
+    [REF docs/source/components/ui/opensees_studio_outrigger.py.md]
+    """
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 

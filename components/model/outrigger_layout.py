@@ -40,6 +40,10 @@ RECEIPT = "Outrigger_Layout.json"
 
 
 def layout_name(storeys, belt, cap, damped):
+    """Name the selected geometry using the existing study variants.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
     if not storeys:
         return "Custom" if belt or cap or damped else "M0"
     flags = (belt, cap, damped)
@@ -149,7 +153,10 @@ def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=Fa
 
 
 def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=False, source_model_sha=None):
-    """Assemble a fresh, separately identifiable OpenSees export using the canonical builder."""
+    """Assemble a fresh, separately identifiable OpenSees export using the canonical builder.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
     from components.model.assembly import prepare_complete_export
 
     source = require_unlinked_export_path(Path(source).resolve())
@@ -229,6 +236,10 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
 
 
 def main():
+    """Build the requested source-bound layout from command-line options.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
