@@ -30,6 +30,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [clause_09_nonlinear_analysis.py](clause_09_nonlinear_analysis.py)
 - [clause_10_parts_and_components.py](clause_10_parts_and_components.py)
 - [compliance_coverage.py](compliance_coverage.py)
+- [coverage_view.py](coverage_view.py)
 - [constants.py](constants.py)
 - [normative_register.py](normative_register.py)
 - [clause_07_missing_mass.py](clause_07_missing_mass.py)
