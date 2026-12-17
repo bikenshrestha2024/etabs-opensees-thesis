@@ -9,8 +9,13 @@ and roof-band classification supplies the roles for generic export braces.
 Export 5 has 20 outrigger diagonals and 36 belt diagonals at Storey 13,
 and 56 cap diagonals at Storey 25.
 
-Select any subset of Storeys 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 and 23.
-Replicated diagonals preserve the plan coordinates and fractional height
+The outrigger is **moved**, not copied. It exists at only one storey at a
+time: choose one of Storeys 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 or 23 (the
+source position is Storey 13), or none for M0. Selecting more than one storey
+is refused. The source Storey 13 trusses are removed and the target storey
+receives the same diagonals. The belt truss, when requested, moves with the
+outrigger to that same storey. The cap truss is independent of the outrigger
+storey and always stays in the top roof band (Storey 25). Moved diagonals preserve the plan coordinates and fractional height
 within the source storey band. Both ends must match unique, connected
 joints in the target band within the export's six-decimal metre coordinate
 resolution. An existing coincident member, an unconnected joint, an
@@ -20,15 +25,14 @@ floor and wall areas and foundation restraints are used in the derived
 export. The existing builder recomputes stiffness, self-weight and the
 storey mass ledger.
 
-Belt trusses are chosen per outrigger storey (`belt_storeys`, CLI
-`--belt-storey N`, repeatable). The legacy `--belt` flag still means every
-selected storey. A belt on a subset of the outrigger storeys is labelled
-`Custom`; M3–M6 keep their all-storey meaning. Adding or removing a cap or
-belt truss is a change to the requested layout, always rebuilt from the
-original Export 5 template, so the original export is never edited. The
-shared dialog (`opensees_studio_outrigger.py`) provides *Replicate 13 to
-all*, *Add/Remove belt* and *Add/Remove cap* shortcuts. It opens from the
-converter, OpenSeesPy Studio and Tcl Studio.
+Belt and cap trusses are added or removed as part of the requested layout
+(`--belt` or `--belt-storey N` with N equal to the outrigger storey, and
+`--cap`). A change is always rebuilt from the original Export 5 template, so
+the original export is never edited. The shared dialog
+(`opensees_studio_outrigger.py`) has one storey selector, Belt and Cap
+checkboxes and *Back to Storey 13*, *Add/Remove belt* and *Add/Remove cap*
+shortcuts. It opens from the converter, OpenSeesPy Studio, Tcl Studio and the
+main GUI.
 
 The control writes a separate export, source fingerprints, member-level
 template and destination IDs, and a completion receipt. The original
@@ -38,12 +42,12 @@ force path, demand and device sizing require their own engineering review.
 | Preset | Outriggers | Belt | Cap | Device intent |
 | --- | --- | --- | --- | --- |
 | M0 | Off | Off | Off | Conventional |
-| M1 | Selected storeys | Off | Off | Conventional |
-| M2 | Selected storeys | Off | Off | Damped |
-| M3 | Selected storeys | On | Off | Conventional |
-| M4 | Selected storeys | On | Off | Damped |
-| M5 | Selected storeys | On | On | Conventional |
-| M6 | Selected storeys | On | On | Damped |
+| M1 | One storey | Off | Off | Conventional |
+| M2 | One storey | Off | Off | Damped |
+| M3 | One storey | On | Off | Conventional |
+| M4 | One storey | On | Off | Damped |
+| M5 | One storey | On | On | Conventional |
+| M6 | One storey | On | On | Damped |
 
 M2, M4 and M6 stage the host geometry and record `REVIEW_REQUIRED` for
 device assignment. The original diagonals are present as conventional

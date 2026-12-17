@@ -31,21 +31,25 @@ def template():
     return {"node_map": nodes, "elements": elements}, {"display_member_roles": roles}
 
 
-def test_replicates_selected_levels_without_creating_nodes_or_duplication(template):
+def test_outrigger_moves_to_one_storey_without_creating_nodes_or_duplication(template):
     topology, config = template
     original = deepcopy(topology)
-    plan, removed, added, roles = plan_layout(topology, config, [3, 13, 23, 3], belt=True)
+    plan, removed, added, roles = plan_layout(topology, config, [23], belt=True)
     assert topology == original
-    assert removed == {"CT1"}
+    assert removed == {"CO1", "BT1", "CT1"}  # source Storey 13 trusses leave; cap not requested
     assert plan["node_map"] == topology["node_map"]
-    assert [row["node_tags"] for _, _, row in added] == [[21, 32], [22, 33], [221, 232], [222, 233]]
-    assert list(roles.values()).count("CO") == 3
-    assert list(roles.values()).count("BT") == 3
+    assert [row["node_tags"] for _, _, row in added] == [[221, 232], [222, 233]]
+    assert list(roles.values()).count("CO") == 1 and list(roles.values()).count("BT") == 1
     assert len({row["element_tag"] for row in plan["elements"]}) == len(plan["elements"])
 
 
+def test_outrigger_cannot_exist_at_two_storeys(template):
+    with pytest.raises(ValueError, match="one storey at a time"):
+        plan_layout(*template, [3, 13])
+
+
 @pytest.mark.parametrize("level", [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23])
-def test_all_requested_storeys_are_selectable_and_cap_is_independent(template, level):
+def test_every_storey_is_a_move_target_and_cap_is_independent(template, level):
     _, removed, added, roles = plan_layout(*template, [level], cap=True)
     assert set(roles.values()) == {"CO", "CT"}
     assert "BT1" in removed
@@ -115,22 +119,14 @@ def test_studios_open_the_same_outrigger_controls(monkeypatch, tmp_path, edition
     open_layout.assert_called_once_with(parent, case)
 
 
-def test_belt_can_sit_at_a_subset_of_outrigger_storeys(template):
-    _, removed, added, roles = plan_layout(*template, [3, 13, 23], belt_storeys=[13, 23])
-    belts = sorted(row["storey_number"] for _, role, row in added if role == "BT")
-    assert belts == [23]  # Storey 13 keeps its source belt; only Storey 23 is new
-    assert list(roles.values()).count("BT") == 2
-    assert list(roles.values()).count("CO") == 3
-    assert "BT1" not in removed
+def test_belt_moves_with_the_outrigger_or_is_removed(template):
+    _, removed, added, roles = plan_layout(*template, [15], belt_storeys=[15])
+    assert {role for _, role, _ in added} == {"CO", "BT"} and {"CO1", "BT1"} <= removed
+    _, removed, _, roles = plan_layout(*template, [13], belt=False)
+    assert "BT1" in removed and "BT" not in roles.values()
 
 
-def test_belt_removal_at_a_storey_drops_the_source_belt(template):
-    _, removed, _, roles = plan_layout(*template, [13, 15], belt_storeys=[15])
-    assert "BT1" in removed
-    assert list(roles.values()).count("BT") == 1
-
-
-def test_belt_storeys_must_be_selected_outrigger_storeys(template):
+def test_belt_storey_must_be_the_outrigger_storey(template):
     with pytest.raises(ValueError, match="selected outrigger storeys"):
         plan_layout(*template, [13], belt_storeys=[15])
     with pytest.raises(ValueError, match="selected outrigger storeys"):
@@ -144,7 +140,6 @@ def test_cap_add_and_remove_are_independent_of_belt(template):
     assert "CT1" in removed and "CT" not in roles.values()
 
 
-def test_partial_belt_is_a_custom_layout():
-    assert layout_name([13, 15], True, False, False, belt_storeys=[13]) == "Custom"
-    assert layout_name([13, 15], False, False, False, belt_storeys=[13, 15]) == "M3"
+def test_belt_storey_labels_follow_the_single_outrigger_storey():
+    assert layout_name([15], False, False, False, belt_storeys=[15]) == "M3"
     assert layout_name([13], False, True, True, belt_storeys=[13]) == "M6"

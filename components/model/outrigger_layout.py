@@ -19,6 +19,7 @@ from components.sections.brace_lot_plan import classify_brace_roles
 
 STOREYS = tuple(range(3, 24, 2))
 TEMPLATE_STOREY = 13
+CAP_STOREY = 25  # roof band that holds the source cap truss (top storey)
 PRESETS = {
     "M0": (False, False, False),
     "M1": (False, False, False),
@@ -90,13 +91,19 @@ def _source_roles(topology, settings):
 
 
 def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=False, belt_storeys=None):
-    """Plan member removals and replications with coordinates in metres.
+    """Plan the move of the Storey 13 outrigger (and its belt) to one target storey.
+
+    The outrigger exists at only one storey at a time; every source truss that
+    is not kept is removed. The cap truss stays at the top storey. Coordinates
+    are in metres.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
     """
     storeys = tuple(sorted(set(storeys)))
     if any(type(level) is not int or level not in STOREYS for level in storeys):
         raise ValueError(f"Choose target storeys from {STOREYS}.")
+    if len(storeys) > 1:
+        raise ValueError("An outrigger sits at one storey at a time. Move it by choosing a single storey.")
     belts = resolve_belt_storeys(storeys, belt, belt_storeys)
     belt = bool(belts)
     if not storeys and (belt or damped or belt_storeys):
@@ -274,10 +281,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--storey", action="append", type=int, default=[])
-    parser.add_argument("--belt", action="store_true", help="belt truss at every selected storey")
+    parser.add_argument("--storey", action="append", type=int, default=[],
+                        help="the one storey the outrigger is moved to (omit for M0)")
+    parser.add_argument("--belt", action="store_true", help="belt truss at the outrigger storey")
     parser.add_argument("--belt-storey", action="append", type=int, default=None,
-                        help="belt truss only at this selected storey (repeatable; overrides --belt)")
+                        help="belt truss storey; must equal the single outrigger storey (overrides --belt)")
     parser.add_argument("--cap", action="store_true")
     parser.add_argument("--damped", action="store_true")
     parser.add_argument("--source-model-sha256")
