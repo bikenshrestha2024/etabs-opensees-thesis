@@ -107,10 +107,12 @@ class FailureEvidenceTests(unittest.TestCase):
             self.assertTrue(report["warning"].startswith("Post-failure responses"))
 
     def test_native_failed_step_records_the_correction_in_node_coordinates(self):
-        import pytest
         from components.nonlinear_time_history.failure_evidence import snapshot_failed_step
 
-        ops = pytest.importorskip("openseespy.opensees")
+        try:
+            import openseespy.opensees as ops
+        except ImportError:
+            self.skipTest("OpenSeesPy is not installed")
         ops.wipe()
         try:
             ops.model("basic", "-ndm", 1, "-ndf", 1)
