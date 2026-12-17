@@ -43,7 +43,7 @@ def export_id_audit(folder, payload=None, report=None):
         "CONVENTIONAL OUTRIGGER","BELT TRUSS","CAP TRUSS","FVD","BRB"}
     elements=[dict(e) for e in topology.get("elements",[])]
     classified=[]
-    source_ids={str(e.get("etabs_object")) for e in elements}
+    source_ids={str(e.get("etabs_object")) for e in elements if e.get("dimension")=="line_2_node"}
     unrecognized=set(map(str,role_overrides))-source_ids
     if unrecognized:
         raise ValueError("display_member_roles references absent ETABS IDs: "
@@ -51,7 +51,8 @@ def export_id_audit(folder, payload=None, report=None):
     for element in elements:
         category=str(element.get("category","")).upper().strip()
         storey=valid_floor(element.get("storey_number"))
-        override=role_overrides.get(str(element.get("etabs_object")))
+        override=(role_overrides.get(str(element.get("etabs_object")))
+                  if element.get("dimension")=="line_2_node" else None)
         if category in structural_categories:
             identity=member_identity(category, override)
             element["member_family"]=identity["family"]
