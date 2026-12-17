@@ -16,7 +16,7 @@ Total records: 780. Full list: [INDEX.csv](INDEX.csv).
 | Date | Editor | Title | Record |
 |---|---|---|---|
 | 2026-12-17 | OpenAI Codex desktop | Retry atomic JSON publication when a Windows reader temporarily prevents replacement | [20261217_windows_json_output_retry.json](20261217_windows_json_output_retry.json) |
-| 2026-12-17 | Claude Code (cloud session) | Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode | [20261217_wall_pier_spandrel_sets.json](20261217_wall_pier_spandrel_sets.json) |
+| 2026-12-17 | Claude Code (cloud session) | Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode (revised: pier sets aligned to ETABS P1/ | [20261217_wall_pier_spandrel_sets.json](20261217_wall_pier_spandrel_sets.json) |
 | 2026-12-17 | OpenAI Codex desktop | Add a verified research transfer trial for vertical nonmatching wall mesh corners and report live committed progress | [20261217_vertical_wall_corner_transfer.json](20261217_vertical_wall_corner_transfer.json) |
 | 2026-12-17 | OpenAI Codex desktop | Open the source-bound physical-foundation mapping audit in the converter Results viewer | [20261217_physical_foundation_audit_view.json](20261217_physical_foundation_audit_view.json) |
 | 2026-12-17 | Claude Code (cloud session) | Outrigger layouts move the Storey 13 trusses to one storey at a time; belt follows the outrigger; cap stays at the top storey | [20261217_outrigger_single_storey_move.json](20261217_outrigger_single_storey_move.json) |

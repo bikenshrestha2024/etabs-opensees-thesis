@@ -38,13 +38,40 @@ def test_sets_are_derived_from_geometry():
     data, lintels, mapping = _model()
     sets = ws.wall_sets(data, lintels, mapping)
     assert sets["S1"]["objects"] == ["2", "12"] and sets["S1"]["bay"] == "W21"
-    assert sets["P01"]["objects"] == ["1", "11"]      # pier A across both storeys
-    assert sets["P02"]["objects"] == ["3", "13"]      # pier B: the opening keeps it apart
-    assert sets["P03"]["objects"] == ["4", "14"]      # separate wall line
-    assert sets["P01"]["kind"] == "PIER" and "900" not in {o for s in sets.values() for o in s["objects"]}
+    # Sections are ordered left to right by plan-extent centre: A, the separate wall, then B.
+    assert sets["P1"]["objects"] == ["1", "11"] and sets["P1"]["plan"] == [0.0, 2.0, 0.0, 0.0]
+    assert sets["P2"]["objects"] == ["4", "14"]
+    assert sets["P3"]["objects"] == ["3", "13"]   # the opening keeps pier B apart from A
+    assert sets["P1.1"]["objects"] == sets["P1"]["objects"] and sets["P1"]["kind"] == "PIER"
+    assert sets["P1.1"]["kind"] == "PIER_WALL_LINE"
+    assert "900" not in {o for s in sets.values() for o in s["objects"]}
     cb = sets["CB1"]
-    assert cb["piers"] == ["P01", "P02"] and cb["spandrel"] == "S1"
+    assert cb["piers"] == ["P1", "P3"] and cb["spandrel"] == "S1"
     assert cb["objects"] == ["1", "2", "3", "11", "12", "13"]
+
+
+def test_h_section_is_one_etabs_pier_with_wall_line_pieces():
+    """A Y wall meeting two X piers at its ends is one pier (as in the ETABS pier table)."""
+    nodes, shells = {}, []
+
+    def node(x, y, z):
+        for tag, xyz in nodes.items():
+            if xyz == [x, y, z]:
+                return int(tag)
+        nodes[str(len(nodes) + 1)] = [x, y, z]
+        return len(nodes)
+
+    def panel(obj, a, b):
+        shells.append(dict(object=obj, category="SHEAR WALL", nodes=[
+            node(*a, 0.), node(*b, 0.), node(*b, 4.), node(*a, 4.)]))
+
+    panel("1", (0., 0.), (2., 0.))     # X pier at y=0
+    panel("2", (0., 0.), (0., 6.))     # Y wall joining the ends
+    panel("3", (0., 6.), (2., 6.))     # X pier at y=6
+    panel("4", (10., 0.), (12., 0.))   # a separate pier
+    sets = ws.pier_sets(ws._footprints(dict(nodes=nodes, shells=shells)), set())
+    assert sets["P1"] == ["1", "2", "3"] and sets["P2"] == ["4"]
+    assert sets["P1.1"] == ["2"] and sets["P1.2"] == ["1"] and sets["P1.3"] == ["3"]
 
 
 def test_missing_lintel_object_is_a_blocker():
@@ -56,12 +83,12 @@ def test_missing_lintel_object_is_a_blocker():
 def test_factors_validate_and_resolve():
     data, lintels, mapping = _model()
     sets = ws.wall_sets(data, lintels, mapping)
-    got = ws.object_factors({"S1": dict(mode="ELASTIC", factor=0.15), "P03": dict(mode="NONLINEAR")}, sets)
+    got = ws.object_factors({"S1": dict(mode="ELASTIC", factor=0.15), "P2": dict(mode="NONLINEAR")}, sets)
     assert got == {"2": 0.15, "12": 0.15}
-    assert ws.object_factors({"CB1": dict(mode="ELASTIC", factor=0.5), "P01": dict(mode="ELASTIC", factor=0.5)},
+    assert ws.object_factors({"CB1": dict(mode="ELASTIC", factor=0.5), "P1": dict(mode="ELASTIC", factor=0.5)},
                              sets)["1"] == 0.5
     with pytest.raises(ValueError, match="different factor"):
-        ws.object_factors({"CB1": dict(mode="ELASTIC", factor=0.5), "P01": dict(mode="ELASTIC", factor=0.3)}, sets)
+        ws.object_factors({"CB1": dict(mode="ELASTIC", factor=0.5), "P1": dict(mode="ELASTIC", factor=0.3)}, sets)
     for bad in (0, -0.1, 1.5, None, "0.2"):
         with pytest.raises(ValueError, match=r"\(0, 1\]"):
             ws.validate_selection({"S1": dict(mode="ELASTIC", factor=bad)}, sets)
@@ -84,3 +111,40 @@ def test_saved_selection_is_bound_to_the_model(tmp_path, monkeypatch):
     (tmp_path / ws.DATA_FILENAME).write_text(json.dumps(dict(data, changed=True)), encoding="utf-8")
     with pytest.raises(ValueError, match="different model"):
         ws.load_factors(tmp_path, data)
+
+
+import math
+from pathlib import Path
+
+REAL = Path(__file__).resolve().parents[1] / "Saved_Project_V156" / "OpenSees_Complete_Model_Data_V118.json"
+ETABS_PIERS = Path(__file__).resolve().parents[1] / "engineering/model_candidates/pier_demand_etabs_storey13_case.json"
+
+
+@pytest.mark.skipif(not (REAL.is_file() and ETABS_PIERS.is_file()), reason="preserved model or ETABS pier sections absent")
+def test_sets_match_the_etabs_pier_and_spandrel_labels():
+    """Geometry check against the ETABS pier table (P1 left, P2 centre, P3 right) and S1-S4 lintel bays.
+
+    The preserved V156 model data supplies geometry only. This is not a native
+    solver or load check and does not accept the model.
+    """
+    data = json.loads(REAL.read_text(encoding="utf-8"))
+    etabs = json.loads(ETABS_PIERS.read_text(encoding="utf-8"))["sections"]
+    sets = ws.wall_sets(data)
+    footprints = ws._footprints(data)
+    assert [name for name in sets if sets[name]["kind"] == "PIER"] == ["P1", "P2", "P3"] == list(etabs)
+    for label, section in etabs.items():
+        x0, x1, y0, y1 = sets[label]["plan"]
+        assert [x0, x1] == section["x_range"] and (y0 + y1) / 2 == section["cy"]
+        # Lowest-storey wall length times thickness equals the ETABS gross section area.
+        low = [o for o in sets[label]["objects"] if footprints[o]["z"][1] <= 3.8 + 1e-6]
+        length = sum(max(footprints[o]["x"][1] - footprints[o]["x"][0], footprints[o]["y"][1] - footprints[o]["y"][0])
+                     for o in low)
+        thickness = next(c["properties"]["thickness"] for c in data["shells"] if str(c["object"]) == low[0])
+        assert math.isclose(length * thickness, section["area_m2"], rel_tol=1e-6)
+        assert math.isclose(thickness, section["thickness_m"])
+    spandrels = {name: row for name, row in sets.items() if row["kind"] == "SPANDREL"}
+    assert {name: row["bay"] for name, row in spandrels.items()} == {"S1": "W21", "S2": "W22", "S3": "W37", "S4": "W42"}
+    assert all(len(row["objects"]) == 25 for row in spandrels.values())
+    assert [sets[name]["piers"] for name in ("CB1", "CB2", "CB3", "CB4")] == [["P1", "P2"], ["P2", "P3"]] * 2
+    walls = {o for row in sets.values() for o in row["objects"]}
+    assert len(walls) == len(footprints) == 375   # 11 pier objects + 4 lintels on each of 25 storeys

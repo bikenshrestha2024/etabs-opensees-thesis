@@ -9,7 +9,8 @@ from components.model import wall_sets as sets_module
 
 ACTION = "WALL_SET_MODES"
 LABEL = "Wall pier / spandrel / coupling-beam sets"
-KIND_LABELS = {"PIER": "Pier", "SPANDREL": "Spandrel", "PIER_COUPLING_BEAM": "Pier + coupling beam"}
+KIND_LABELS = {"PIER": "ETABS pier", "PIER_WALL_LINE": "Pier wall line", "SPANDREL": "Spandrel",
+               "PIER_COUPLING_BEAM": "Pier + coupling beam"}
 
 
 def open_sets(parent, case):
@@ -40,15 +41,16 @@ def open_sets(parent, case):
     win.title(LABEL)
     modes = {name: dict(saved.get(name, dict(mode="NONLINEAR"))) for name in groups}
     ttk.Label(win, wraplength=760, justify="left", text=(
-        "Sets are grouped from the assembled model geometry. Spandrels S1–S4 are the lintel panels of bays "
-        "W21, W22, W37 and W42. Pier sets are the other wall objects on one wall line. A pier + coupling-beam "
-        "set is a spandrel plus the piers that share mesh nodes with it. NONLINEAR keeps the existing wall "
+        "Sets are grouped from the assembled model geometry. P1, P2, P3 are the ETABS piers (left, central, "
+        "right): connected wall sections once the lintels are removed. P1.1… are their wall-line pieces. "
+        "Spandrels S1–S4 are the lintel panels of bays W21, W22, W37 and W42. A pier + coupling-beam set is a "
+        "spandrel plus the ETABS piers that share mesh nodes with it. NONLINEAR keeps the existing wall "
         "panels. ELASTIC uses an effective-stiffness elastic panel: a model hypothesis with no wall capacity, "
         "not ETABS equivalence and not acceptance.")).grid(row=0, column=0, columnspan=4, sticky="w", padx=10, pady=8)
-    columns = ("set", "kind", "members", "levels", "mode")
+    columns = ("set", "kind", "members", "plan", "levels", "mode")
     table = ttk.Treeview(win, columns=columns, show="headings", height=14, selectmode="extended")
-    for column, title, width in zip(columns, ("Set", "Kind", "Wall objects", "Height range (m)", "Mode"),
-                                    (70, 150, 100, 130, 170), strict=True):
+    for column, title, width in zip(columns, ("Set", "Kind", "Wall objects", "Plan x0–x1, y0–y1 (m)", "Height range (m)", "Mode"),
+                                    (60, 140, 90, 190, 120, 150), strict=True):
         table.heading(column, text=title)
         table.column(column, width=width)
     table.grid(row=1, column=0, columnspan=4, sticky="nsew", padx=10)
@@ -60,7 +62,8 @@ def open_sets(parent, case):
 
     def fill():
         for name, row in groups.items():
-            values = (name, KIND_LABELS[row["kind"]], len(row["objects"]),
+            x0, x1, y0, y1 = row["plan"]
+            values = (name, KIND_LABELS[row["kind"]], len(row["objects"]), f"{x0:g}–{x1:g}, {y0:g}–{y1:g}",
                       f"{row['storeys'][0]:g} to {row['storeys'][1]:g}", describe(name))
             if table.exists(name):
                 table.item(name, values=values)

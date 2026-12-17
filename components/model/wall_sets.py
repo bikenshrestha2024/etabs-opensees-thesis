@@ -7,10 +7,12 @@ Sets come from the assembled OpenSees model geometry, not from ETABS labels:
 * ``S1``..``S4`` spandrel sets: the 1.5 m lintel wall objects of the reviewed
   register (`lintel_beam_hinge.lintel_objects`) grouped by the user-confirmed
   spandrel-to-bay map (S1..S4 = W21, W22, W37, W42).
-* ``P01``.. pier sets: the other SHEAR WALL objects. Objects on the same axis-
-  aligned wall line whose plan intervals touch or overlap form one set across all storeys.
+* ``P1``, ``P2``.. pier sets: the other SHEAR WALL objects joined by shared mesh
+  nodes, ordered left to right, matching the ETABS pier labels (P1 left, P2 central,
+  P3 right, user-confirmed 2026-12-13). ``P1.1``.. are the pieces of a pier on one
+  axis-aligned wall line, for selecting part of an H or C section.
 * ``CB1``..``CB4`` pier-coupling-beam sets: spandrel set Sk plus every pier set
-  that shares at least one mesh node with it.
+  that shares at least one mesh node with it (whole ETABS piers only).
 
 A set mode is ``NONLINEAR`` (the default, nothing stored) or ``ELASTIC`` with an
 effective-stiffness factor in (0, 1]. The elastic panel is the existing lintel
@@ -69,11 +71,8 @@ def spandrel_sets(lintels, mapping):
     return {name: sorted(members, key=int) for name, members in sorted(sets.items())}
 
 
-def pier_sets(footprints, lintel_ids):
-    """Merge non-lintel wall objects on one wall line into pier sets P01, P02, ...
-
-    [REF docs/source/components/model/wall_sets.py.md]
-    """
+def _line_groups(footprints, lintel_ids):
+    """Wall objects on one axis-aligned wall line whose plan intervals touch or overlap."""
     lines = defaultdict(list)
     for obj, fp in footprints.items():
         if obj in lintel_ids:
@@ -81,24 +80,80 @@ def pier_sets(footprints, lintel_ids):
         dx, dy = fp["x"][1] - fp["x"][0], fp["y"][1] - fp["y"][0]
         if min(dx, dy) > _TOL:
             raise ValueError(f"Wall object {obj} is not on an axis-aligned wall line; it needs a manual set.")
-        axis = "Y" if dx >= dy else "X"  # wall running along X sits at constant Y
+        axis = "Y" if dx >= dy else "X"  # a wall running along X sits at constant Y
         along, across = (fp["x"], fp["y"]) if axis == "Y" else (fp["y"], fp["x"])
         lines[axis, round((across[0] + across[1]) / 2, 3)].append((along[0], along[1], obj))
-    pier_list = []
-    for (axis, position), spans in sorted(lines.items()):
+    groups = []
+    for key, spans in sorted(lines.items()):
         spans.sort()
-        group = [spans[0]]
-        reach = spans[0][1]
+        group, reach = [spans[0]], spans[0][1]
         for span in spans[1:]:
             if span[0] <= reach + _TOL:
                 group.append(span)
                 reach = max(reach, span[1])
             else:
-                pier_list.append((axis, position, group[0][0], [o for *_, o in group]))
+                groups.append([o for *_, o in group])
                 group, reach = [span], span[1]
-        pier_list.append((axis, position, group[0][0], [o for *_, o in group]))
-    return {f"P{index:02d}": sorted(members, key=int)
-            for index, (_, _, _, members) in enumerate(pier_list, 1)}
+        groups.append([o for *_, o in group])
+    return groups
+
+
+def etabs_piers(footprints, lintel_ids):
+    """Connected wall sections once the lintel objects are removed, ordered like the ETABS pier labels.
+
+    Objects that share a mesh node belong to one section, so a Y wall and the
+    X wall piers meeting it form one pier (an H or C section), as in the ETABS
+    pier table. Sections are ordered left to right by plan-extent centre
+    (then by y), matching the user-confirmed P1 left, P2 central, P3 right.
+    """
+    parent = {}
+
+    def find(a):
+        while parent.setdefault(a, a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    owner = {}
+    for obj, fp in footprints.items():
+        if obj in lintel_ids:
+            continue
+        find(("o", obj))
+        for tag in fp["nodes"]:
+            parent[find(("o", obj))] = find(("n", tag)) if ("n", tag) not in owner else find(("o", owner[("n", tag)]))
+            owner.setdefault(("n", tag), obj)
+    sections = defaultdict(list)
+    for obj in footprints:
+        if obj not in lintel_ids:
+            sections[find(("o", obj))].append(obj)
+
+    def centre(members):
+        xs = [footprints[o]["x"] for o in members]
+        ys = [footprints[o]["y"] for o in members]
+        return ((min(a for a, _ in xs) + max(b for _, b in xs)) / 2, (min(a for a, _ in ys) + max(b for _, b in ys)) / 2)
+
+    ordered = sorted(sections.values(), key=lambda members: tuple(round(v, 3) for v in centre(members)))
+    return [sorted(members, key=int) for members in ordered]
+
+
+def pier_sets(footprints, lintel_ids):
+    """ETABS-labelled pier sections P1, P2, ... and their wall-line pieces P1.1, P1.2, ...
+
+    Each wall-line piece lies inside exactly one section; otherwise the mesh is
+    not conforming and the grouping stops.
+    """
+    sections = etabs_piers(footprints, lintel_ids)
+    member_of = {obj: index for index, members in enumerate(sections, 1) for obj in members}
+    result = {f"P{index}": members for index, members in enumerate(sections, 1)}
+    counts = defaultdict(int)
+    for group in _line_groups(footprints, lintel_ids):
+        homes = {member_of[o] for o in group}
+        if len(homes) != 1:
+            raise ValueError(f"Wall objects {group[:3]} lie on one wall line but in different connected sections.")
+        home = homes.pop()
+        counts[home] += 1
+        result[f"P{home}.{counts[home]}"] = sorted(group, key=int)
+    return result
 
 
 def coupling_sets(spandrels, piers, footprints):
@@ -109,8 +164,8 @@ def coupling_sets(spandrels, piers, footprints):
     result = {}
     for name, lintel_members in spandrels.items():
         edge = set().union(*(footprints[o]["nodes"] for o in lintel_members if o in footprints))
-        flanking = [pier for pier, members in piers.items()
-                    if any(footprints[o]["nodes"] & edge for o in members)]
+        flanking = [pier for pier, members in piers.items() if "." not in pier
+                    and any(footprints[o]["nodes"] & edge for o in members)]
         result[f"CB{name.removeprefix('S')}"] = dict(spandrel=name, piers=flanking)
     return result
 
@@ -133,14 +188,23 @@ def wall_sets(data, lintels=None, mapping=None):
     piers = pier_sets(footprints, set(lintels))
     sets = {}
     for name, members in piers.items():
-        sets[name] = dict(kind="PIER", objects=members, storeys=_levels(footprints, members))
+        sets[name] = dict(kind="PIER" if "." not in name else "PIER_WALL_LINE", objects=members,
+                          storeys=_levels(footprints, members), plan=_plan(footprints, members))
     for name, members in spandrels.items():
-        sets[name] = dict(kind="SPANDREL", objects=members, bay=mapping[name], storeys=_levels(footprints, members))
+        sets[name] = dict(kind="SPANDREL", objects=members, bay=mapping[name], storeys=_levels(footprints, members),
+                          plan=_plan(footprints, members))
     for name, row in coupling_sets(spandrels, piers, footprints).items():
         members = sorted(set(spandrels[row["spandrel"]]).union(*(piers[p] for p in row["piers"])), key=int)
         sets[name] = dict(kind="PIER_COUPLING_BEAM", objects=members, spandrel=row["spandrel"], piers=row["piers"],
-                          storeys=_levels(footprints, members))
+                          storeys=_levels(footprints, members), plan=_plan(footprints, members))
     return sets
+
+
+def _plan(footprints, members):
+    xs = [footprints[o]["x"] for o in members]
+    ys = [footprints[o]["y"] for o in members]
+    return [round(min(a for a, _ in xs), 3), round(max(b for _, b in xs), 3),
+            round(min(a for a, _ in ys), 3), round(max(b for _, b in ys), 3)]
 
 
 def _levels(footprints, members):
