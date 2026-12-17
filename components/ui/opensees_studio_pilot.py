@@ -212,6 +212,10 @@ def _watched_progress(root, case):
 
 
 def _pilot_run_title(record, root):
+    if record.get("linear_solver_after_replay") == "PYTHONSPARSE_SUPERLU_ROW_BALANCE":
+        return "Equilibrated replay"
+    if record.get("retry_profile") == "WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY":
+        return "Native solver replay"
     trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
     if trial.get("beam_core"):
         return "Confined beams and columns"

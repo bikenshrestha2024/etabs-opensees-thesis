@@ -614,6 +614,10 @@ def test_selected_pilot_shows_active_model_materials(tmp_path):
         "Dampers": "40 active Maxwell FVDs",
     }
     assert _pilot_run_title(record, tmp_path) == "Confined beams and columns"
+    native = dict(record, retry_profile="WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY")
+    scaled = dict(record, linear_solver_after_replay="PYTHONSPARSE_SUPERLU_ROW_BALANCE")
+    assert _pilot_run_title(native, tmp_path) == "Native solver replay"
+    assert _pilot_run_title(scaled, tmp_path) == "Equilibrated replay"
     assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, model_sha256="different"))["Columns"] == (
         "Awaiting material assignment")
 

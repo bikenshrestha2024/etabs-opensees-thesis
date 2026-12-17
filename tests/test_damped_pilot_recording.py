@@ -481,6 +481,36 @@ def test_coupling_research_pilot_uses_the_five_second_yx_registered_motion(tmp_p
         pilot.main(args)
 
 
+def test_completed_coupling_worker_saves_rollback_tags_in_all_receipts(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import ModuleType
+
+    from components.nonlinear_time_history import taylor_uls_pilot as pilot
+
+    package = ModuleType("openseespy")
+    package.opensees = ModuleType("openseespy.opensees")
+    package.opensees.wipe = lambda: None
+    monkeypatch.setitem(sys.modules, "openseespy", package)
+    monkeypatch.setitem(sys.modules, "openseespy.opensees", package.opensees)
+
+    def finish(ops, root, slot, attempt, case, plan, pair, values, steps, status):
+        status.update(status=pilot.RC_COUPLING_COMPLETE, phase="RESULTS",
+                      accepted_steps=steps, reached_time_s=5.0,
+                      recovery={"maxwell_rollback_tags": frozenset({101, 82})})
+
+    monkeypatch.setattr(pilot, "_solve", finish)
+    slot = tmp_path / "FVD40_XY"
+    pilot._worker(tmp_path, slot, None, None, None, None, 500, {"prescribed_steps": 500})
+    live = json.loads((slot / "Progress.json").read_bytes())
+    attempt = slot / live["attempt"]
+    for name in (pilot.PILOT_RESULT, pilot.ATTEMPT_RECEIPT):
+        assert json.loads((attempt / name).read_bytes()) == live
+    assert live["recovery"]["maxwell_rollback_tags"] == [82, 101]
+    assert live["reached_time_s"] == 5.0
+    assert not (attempt / "Error.log").exists()
+
+
 def test_coupling_retry_rebuilds_transformation_objects_before_retrying_committed_clock():
     from components.nonlinear_time_history import taylor_uls_pilot as pilot
 

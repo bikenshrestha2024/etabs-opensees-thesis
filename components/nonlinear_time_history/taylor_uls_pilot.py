@@ -454,6 +454,10 @@ def _worker(root, slot, case, plan, pair, values, steps, identity):
         try:
             _pause(root, slot, status)
             _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status)
+            recovery = status.get("recovery")
+            if recovery is not None and "maxwell_rollback_tags" in recovery:
+                # Keep the runtime set for rollback checks and persist stable JSON tags.
+                recovery["maxwell_rollback_tags"] = sorted(recovery["maxwell_rollback_tags"])
             status["outputs"] = {path.name: sha256_file(path) for path in attempt.iterdir() if path.is_file()}
             atomic_json(attempt / PILOT_RESULT, status)
         except BaseException as error:

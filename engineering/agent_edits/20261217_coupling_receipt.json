@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Preserve completed Kobe transient receipts and distinguish conditioning replays",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "64434e9c1e0b01f851205a83c0cb53824a45b943",
+  "branch": "fix/nltha-run-receipt",
+  "edited_paths": [
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "tests/test_damped_pilot_recording.py",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "read_first_contract": "CHECKED",
+  "existing_code": "Retains the existing receipt and Solver Pilot paths. No model, solver default, nonlinear tolerance, or physical supports change.",
+  "engineering_status": {
+    "physical_supports": "The separate native Export 5 conditioning check uses 32 physical supports and 40 FVDs.",
+    "numerically_converged": "The two-step native conditioned test advanced to 0.02 s. The 2.50 s Kobe diagnostic remains a separate qualification.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "Coupling worker serialization regression and shared converter/Studio progress title check."
+  ]
+}
