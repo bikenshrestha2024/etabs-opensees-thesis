@@ -211,6 +211,35 @@ def _levels(footprints, members):
     return [round(min(footprints[o]["z"][0] for o in members), 3), round(max(footprints[o]["z"][1] for o in members), 3)]
 
 
+LABELS = Path(__file__).resolve().parents[2] / "engineering/model_candidates/wall_pier_spandrel_labels_etabs.json"
+
+
+def compare_with_etabs_labels(sets, labels=None):
+    """Return mismatches between the pier/spandrel sets and the ETABS label assignments.
+
+    ``labels`` is the committed label register (object -> pier or spandrel label,
+    story and wall bay). An empty list means every ETABS label is the same object
+    set as the model set of that name and no wall object is unlabelled.
+
+    [REF docs/source/components/model/wall_sets.py.md]
+    """
+    register = json.loads(LABELS.read_text(encoding="utf-8")) if labels is None else labels
+    etabs = defaultdict(set)
+    for row in register["objects"]:
+        etabs[row["label"]].add(str(row["id"]))
+    problems = []
+    for label, members in sorted(etabs.items()):
+        mine = set(sets.get(label, {}).get("objects", ()))
+        if mine != members:
+            problems.append(f"{label}: ETABS {len(members)} objects, model {len(mine)}; "
+                            f"only ETABS {sorted(members - mine, key=int)[:3]}, only model {sorted(mine - members, key=int)[:3]}")
+    labelled = {o for members in etabs.values() for o in members}
+    for name, row in sets.items():
+        if row["kind"] in ("PIER", "SPANDREL") and not set(row["objects"]) <= labelled:
+            problems.append(f"{name}: has wall objects without an ETABS label")
+    return problems
+
+
 def validate_selection(selection, sets):
     """Return the validated {set: {mode, factor}} selection without NONLINEAR rows.
 

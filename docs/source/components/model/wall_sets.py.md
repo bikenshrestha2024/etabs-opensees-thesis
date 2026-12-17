@@ -30,15 +30,27 @@ here is a solver or load check.
 | P2 | 10–14 | 6–12 | 10–14 | 14 m × 0.6 m | 8.4 m² |
 | P3 | 16–18 | 6–12 | 16–18 | 10 m × 0.6 m | 6.0 m² |
 
-The model has 375 wall objects: 275 pier objects (11 per storey) and 100 lintels
-(4 per storey). S1–S4 hold 25 lintels each (bays W21, W22, W37, W42), spanning
-2.3 m to the top of Storey 25 (95 m), the 1.5 m lintel above a 2.3 m opening
-height. CB1 = S1 with P1 and P2, CB2 = S2 with P2 and P3, CB3 = S3 with P1 and P2,
-CB4 = S4 with P2 and P3. The ETABS pier and spandrel *assignment* tables
-("Area Assignments - Pier Labels" and "Spandrel Labels") are not in the repository,
-so pier labels are matched through the confirmed left-to-right order and the
-pier section geometry, not by an object-by-object ETABS label listing. Export those
-two tables from the ETABS EDB to compare object by object.
+## Object-by-object check against the ETABS label tables
+
+`engineering/model_candidates/wall_pier_spandrel_labels_etabs.json` records the
+ETABS label of each of the 375 wall objects. It joins *Area Assignments - Pier
+Labels* and *Spandrel Labels* to *Wall Object Connectivity* from the user's
+Assignment export (source file SHA-256 stored in the register). `compare_with_etabs_labels`
+and `test_every_wall_object_has_the_same_etabs_pier_or_spandrel_label` compare it with
+the model sets.
+
+* ETABS defines pier labels P1 to P15 but assigns only P1 (75 objects), P2 (125) and
+  P3 (75). S1 to S4 hold 25 objects each. No wall object is unlabelled.
+* The model sets P1, P2, P3 and S1 to S4 contain exactly the ETABS objects. All 375
+  wall object IDs match, and every model object's top elevation equals its ETABS
+  story top (Storey height 3.8 m).
+* Wall-line pieces map to ETABS wall bays: P1.1 = W11, P1.2 = W1, P1.3 = W6,
+  P2.1 = W9, P2.2 = W2 + W3, P2.3 = W5 + W8, P3.1 = W12, P3.2 = W4, P3.3 = W7.
+* The Storey 13 *Pier Forces* and *Spandrel Forces* exports use exactly the labels P1, P2, P3
+  and S1, S2, S3, S4 over 25 storeys.
+
+The model data used is the preserved V156 geometry, so this confirms set membership
+and storey elevations only. It is not a solver, load or stiffness check.
 
 ## Modes
 

@@ -148,3 +148,30 @@ def test_sets_match_the_etabs_pier_and_spandrel_labels():
     assert [sets[name]["piers"] for name in ("CB1", "CB2", "CB3", "CB4")] == [["P1", "P2"], ["P2", "P3"]] * 2
     walls = {o for row in sets.values() for o in row["objects"]}
     assert len(walls) == len(footprints) == 375   # 11 pier objects + 4 lintels on each of 25 storeys
+
+
+LABELS = Path(__file__).resolve().parents[1] / "engineering/model_candidates/wall_pier_spandrel_labels_etabs.json"
+
+
+@pytest.mark.skipif(not REAL.is_file(), reason="preserved model absent")
+def test_every_wall_object_has_the_same_etabs_pier_or_spandrel_label():
+    """Object-by-object comparison with Area Assignments - Pier/Spandrel Labels (375 wall objects)."""
+    data = json.loads(REAL.read_text(encoding="utf-8"))
+    sets = ws.wall_sets(data)
+    register = json.loads(LABELS.read_text(encoding="utf-8"))
+    assert len(register["objects"]) == 375 and len(register["source_sha256"]) == 64
+    assert ws.compare_with_etabs_labels(sets) == []
+    # ETABS defines P1-P15 but assigns only P1-P3; S1-S4 are all assigned.
+    assert register["defined_pier_labels"][-1] == "P15" and {r["label"] for r in register["objects"]} == {
+        "P1", "P2", "P3", "S1", "S2", "S3", "S4"}
+    bays = {name: sorted({r["bay"] for r in register["objects"] if str(r["id"]) in set(row["objects"])})
+            for name, row in sets.items() if row["kind"] == "PIER_WALL_LINE"}
+    assert bays == {"P1.1": ["W11"], "P2.1": ["W9"], "P3.1": ["W12"], "P1.2": ["W1"], "P2.2": ["W2", "W3"],
+                    "P3.2": ["W4"], "P1.3": ["W6"], "P2.3": ["W5", "W8"], "P3.3": ["W7"]}
+
+
+def test_label_mismatch_is_reported():
+    data, lintels, mapping = _model()
+    sets = ws.wall_sets(data, lintels, mapping)
+    register = dict(objects=[dict(id="1", label="P1"), dict(id="11", label="P1"), dict(id="3", label="P1")])
+    assert any("P1: ETABS 3 objects, model 2" in line for line in ws.compare_with_etabs_labels(sets, register))
