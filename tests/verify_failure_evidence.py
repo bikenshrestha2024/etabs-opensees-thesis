@@ -106,6 +106,44 @@ class FailureEvidenceTests(unittest.TestCase):
             self.assertEqual(report["nonfinite_elements"][0]["tag"], 110280)
             self.assertTrue(report["warning"].startswith("Post-failure responses"))
 
+    def test_native_failed_step_records_the_correction_in_node_coordinates(self):
+        import pytest
+        from components.nonlinear_time_history.failure_evidence import snapshot_failed_step
+
+        ops = pytest.importorskip("openseespy.opensees")
+        ops.wipe()
+        try:
+            ops.model("basic", "-ndm", 1, "-ndf", 1)
+            ops.node(1, 0.)
+            ops.node(2, 1.)
+            ops.fix(1, 1)
+            ops.mass(2, 1.)
+            ops.uniaxialMaterial("Steel01", 1, 2., 1000., .02)
+            ops.element("corotTruss", 1, 1, 2, 1., 1)
+            ops.timeSeries("Linear", 1)
+            ops.pattern("Plain", 1, 1)
+            ops.load(2, 100.)
+            ops.constraints("Transformation")
+            ops.numberer("RCM")
+            ops.system("UmfPack")
+            ops.test("NormDispIncr", 1e-30, 1, 0)
+            ops.algorithm("Newton")
+            ops.integrator("Newmark", .5, .25)
+            ops.analysis("Transient")
+            result = ops.analyze(1, .1)
+            self.assertEqual(result, -3)
+            with tempfile.TemporaryDirectory() as folder:
+                evidence = snapshot_failed_step(ops, Path(folder) / "evidence.json",
+                                                algorithm="Newton", dt=.1, return_code=result,
+                                                include_equation_correction=True)
+            self.assertEqual(evidence["analysis_time_s"], 0.)
+            correction = evidence["last_iterate_correction"]["largest"]
+            self.assertEqual(len(correction), 1)
+            self.assertEqual(correction[0]["node_dofs"], [{"node": 2, "dof": 1}])
+            self.assertAlmostEqual(correction[0]["correction"], 10. / 1400.)
+        finally:
+            ops.wipe()
+
     def test_recovery_guard_detects_nonfinite_node_outside_focus(self):
         class ContaminatedNode(FakeOps):
             def nodeDisp(self, tag):

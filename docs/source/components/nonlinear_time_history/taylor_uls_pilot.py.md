@@ -142,3 +142,11 @@ The shared coupling worker used by the converter and both Studio editions rebuil
 A failed coupling attempt can supply its verified accepted prefix. Use a new working folder and `--rc-replay-prefix PRIOR_FOLDER --rc-replay-line-search` to test Newton line search with up to 48 iterations after that prefix. Replay uses each increment's recorded algorithm and its 16- or 48-iteration limit. Both use the same displacement-increment tolerance of `1e-8`. If rollback produces a non-finite trial response, the existing guard preserves evidence and ends that attempt. Progress reports the last time whose response samples were written, including accepted substeps inside a failed interval. The proposed recovery needs both five-second orientations before a full-record run. If the accepted replay ends at a nominal step boundary, the continuation cap applies to the next nonzero interval. [OpenSees Newton Line Search](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) · [Trace of domain rollback in OpenSees](https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/domain/domain/Domain.cpp#L2055-L2130)
 
 The [D80-1.5 truss specimen replay](../../../validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md) documents the independent fiber-recorder and axial-force check used before considering project truss calibration.
+
+The pilot accepts the optional beam core in the same source-bound
+coupling research demand file used by the converter and both Studio
+editions. Its saved result label identifies confined beams and columns
+when that option is present. Changing the beam layout or core changes
+the model's physical inputs and requires fresh gravity and transient
+analysis. A numerical result from one material layout cannot be resumed
+with another layout.

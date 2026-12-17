@@ -367,7 +367,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             report = snapshot_failed_step(
                 ops, evidence_path, algorithm=algorithm, dt=dt, return_code=rc,
                 element_map_path=diagnostics.get("element_map_path"),
-                suspect_tags=diagnostics.get("suspect_tags"),scan_all=True)
+                suspect_tags=diagnostics.get("suspect_tags"),scan_all=True,
+                include_equation_correction=diagnostics.get("capture_equation_correction", False))
             archive_path = diagnostics.get("first_rejection_output_path")
             if archive_path and "first_rejected_step" not in diagnostics:
                 from components.inputs.output_contract import atomic_json

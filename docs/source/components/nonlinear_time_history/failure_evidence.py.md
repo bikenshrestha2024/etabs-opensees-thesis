@@ -38,3 +38,23 @@ The shared nonlinear interval recovery caller sets `scan_all=True` even when `su
 ## 2026-11-29 — exact source-map element identity
 
 The failed-step source-map ingestion previously used `int(raw)` and therefore silently converted fractional, boolean and integral floating-point values into potentially unrelated solver element identities. Share the existing exact positive integer/decimal-string tag contract through a private single-tag utility. Retain the focused-selection limit of 16 unique tags, but do not apply it to the full source map. Invalid mapping still clears the inverse map and records INVALID_SOURCE_MAPPING, retaining observed nonfinite response evidence without source attribution. Existing conflict detection and solver scanning are unchanged. Actual isolated Python execution of the exact source-map ingestion block, with real temporary JSON files: 4/7 checks passed before and 7/7 after; compilation of both excerpts passed. Full production-module regression pending CI. No native solver or physical cause established.
+
+## Nonlinear coupling pilot equation corrections
+
+When the nonlinear algorithm returns -3, the Taylor coupling pilot
+requests the last linear equation correction retained by OpenSees.
+A bounded ranking maps the largest finite entries to native node tags
+and one-based DOFs. One equation can map to several constrained nodes.
+The report counts nonfinite entries and identifies an unavailable vector
+or a missing convergence-test iteration. The check does not change the
+convergence test or admit a rejected increment.
+
+In a one-DOF transient test, OpenSees rolled the model back to the
+committed time after rejection. The correction remained readable, but
+the residual returned after the rollback was zero. Do not interpret that
+post-rollback residual as equilibrium or the largest correction as proof
+of a failing element. Compare the mapped DOFs with the connected native
+elements and their accepted response histories.
+
+[OpenSeesPy nodeDOFs](https://openseespydoc.readthedocs.io/en/latest/src/nodeDOFs.html) ·
+[OpenSees NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html)

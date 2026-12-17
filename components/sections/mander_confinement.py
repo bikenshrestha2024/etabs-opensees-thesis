@@ -29,7 +29,8 @@ from . import verified_source_values as _v
 __all__ = [
     "confinement_effectiveness_rectangular", "effective_lateral_pressure",
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
-    "column_confinement_from_detailing", "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
+    "column_confinement_from_detailing", "rectangular_confinement_from_detailing",
+    "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
     "popovics_confined_stress", "ultimate_strain_numerical_energy_balance",
     "karthik_mander_core_parameters", "popovics1973_stress", "popovics1973_initial_modulus_ratio",
     "saatcioglu_razvi_envelope",
@@ -160,11 +161,27 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
                                       hoop_spacing_mm, longitudinal_bar_diameter_mm,
                                       bars_per_side, legs_x, legs_y, fco_mpa, fyh_mpa,
                                       eps_co, hoop_ultimate_strain, ecu_coefficients):
-    """Compose the Mander quantities for a rectangular column from a detailing description.
+    """Compose Mander quantities for the symmetric column template (mm and MPa)."""
+    return rectangular_confinement_from_detailing(
+        width_mm=width_mm, depth_mm=depth_mm, cover_mm=cover_mm,
+        hoop_diameter_mm=hoop_diameter_mm, hoop_spacing_mm=hoop_spacing_mm,
+        longitudinal_bar_diameter_mm=longitudinal_bar_diameter_mm,
+        bars_along_width=bars_per_side, bars_along_depth=bars_per_side,
+        legs_x=legs_x, legs_y=legs_y, fco_mpa=fco_mpa, fyh_mpa=fyh_mpa,
+        eps_co=eps_co, hoop_ultimate_strain=hoop_ultimate_strain,
+        ecu_coefficients=ecu_coefficients,
+    )
 
-    [REF Mander et al. (1988); composition of the functions in this module] Units: mm
-    and MPa. ``cover_mm`` is the CLEAR cover to the OUTER face of the hoop. Bars sit
-    on a regular perimeter grid of ``bars_per_side`` per face; EVERY bar is assumed
+
+def rectangular_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diameter_mm,
+                                           hoop_spacing_mm, longitudinal_bar_diameter_mm,
+                                           bars_along_width, bars_along_depth, legs_x, legs_y,
+                                           fco_mpa, fyh_mpa, eps_co, hoop_ultimate_strain, ecu_coefficients):
+    """Compose Mander quantities for a rectangular section (mm and MPa).
+
+    [REF Mander et al. (1988); composition of the functions in this module]
+    ``cover_mm`` is the CLEAR cover to the OUTER face of the hoop. Bars sit
+    at regular spacing along each face. Every bar is assumed
     engaged by a hoop leg or cross-tie (so each clear bar gap counts as a restrained
     gap). ``legs_x`` runs along x and is distributed across the hoop-centreline depth.
     ``legs_y`` runs along y and is distributed across the hoop-centreline width.
@@ -179,9 +196,10 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
     dh = _pos(hoop_diameter_mm, "hoop_diameter_mm")
     s = _pos(hoop_spacing_mm, "hoop_spacing_mm")
     db = _pos(longitudinal_bar_diameter_mm, "longitudinal_bar_diameter_mm")
-    if isinstance(bars_per_side, bool) or int(bars_per_side) != bars_per_side or bars_per_side < 2:
-        raise ValueError("bars_per_side must be an integer >= 2")
-    n_side = int(bars_per_side)
+    counts = [_pos(value, "perimeter bar count") for value in (bars_along_width, bars_along_depth)]
+    if any(value < 2 or not value.is_integer() for value in counts):
+        raise ValueError("Perimeter bar counts must be integers >= 2")
+    n_width, n_depth = (int(value) for value in counts)
     lx = _pos(legs_x, "legs_x")
     ly = _pos(legs_y, "legs_y")
     fco = _pos(fco_mpa, "fco_mpa")
@@ -193,12 +211,12 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
     if bc <= 0.0 or dc <= 0.0 or s <= dh:
         raise ValueError("cover/hoop geometry leaves no core or no clear hoop spacing")
     inset = cover + dh + db / 2.0
-    gap_x = (b - 2.0 * inset) / (n_side - 1) - db
-    gap_y = (d - 2.0 * inset) / (n_side - 1) - db
+    gap_x = (b - 2.0 * inset) / (n_width - 1) - db
+    gap_y = (d - 2.0 * inset) / (n_depth - 1) - db
     if gap_x < 0.0 or gap_y < 0.0:
         raise ValueError("longitudinal bars overlap")
-    gaps = [gap_x] * (2 * (n_side - 1)) + [gap_y] * (2 * (n_side - 1))
-    n_bars = 4 * (n_side - 1)
+    gaps = [gap_x] * (2 * (n_width - 1)) + [gap_y] * (2 * (n_depth - 1))
+    n_bars = 2 * (n_width + n_depth) - 4
     rho_cc = n_bars * math.pi * db * db / 4.0 / (bc * dc)
     ke = confinement_effectiveness_rectangular(bc, dc, s - dh, gaps, rho_cc)
     ah = math.pi * dh * dh / 4.0

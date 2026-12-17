@@ -58,10 +58,13 @@ class ModeResolutionTests(unittest.TestCase):
 
 @unittest.skipIf(ops is None, "openseespy not installed")
 class EndToEndMaterialAssignmentTests(unittest.TestCase):
-    def _run(self, mode, basis="PUBLISHED_REFERENCE", overrides=None, coefficient="0.6"):
+    def _run(self, mode, basis="PUBLISHED_REFERENCE", overrides=None, coefficient="0.6", trial=None):
         from components.nonlinear_time_history.research_building_materials import define_building_materials
         env = {cco.ENV_MODE: mode, cco.ENV_ECU_COEFFICIENT: coefficient,
                "OPENSEES_RESEARCH_MATERIAL_BASIS": basis}
+        if trial is not None:
+            env.update(OPENSEES_RESEARCH_FRAME_DETAILING_TRIAL=json.dumps(trial),
+                       OPENSEES_COLUMN_CORE_MODEL="Concrete04")
         with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as folder:
             Path(folder, "OpenSees_Complete_Model_Data_V118.json").write_text("{}", encoding="utf-8")
             ops.wipe()
@@ -106,6 +109,33 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
             self.assertGreater(conf[key]["core_fcc_mpa"], base[key]["core_fcc_mpa"])
             for cover_key in ("cover_fc_mpa", "cover_epsc0", "cover_fcu_mpa", "cover_epsU"):
                 self.assertEqual(conf[key][cover_key], base[key][cover_key])
+
+    def test_explicit_beam_confinement_matches_the_native_top_and_bottom_layout(self):
+        from components.sections.definitions import RC_SECTION_CONFIG
+
+        trial = dict(
+            source="Trial six bars per top and bottom face",
+            column_core=dict(mode=cco.MODE_CONSISTENT, core_model="Concrete04", ecu_coefficient=.6),
+            beam_core=dict(hoop_spacing_mm=100., vertical_legs=6, horizontal_legs=2),
+            sections={key: dict(cover_mm=40, tie_diameter_mm=16, bar_diameter_mm=32,
+                                bars_along_y=5, bars_along_z=5) for key in RC_SECTION_CONFIG},
+        )
+        trial["sections"][BEAM].update(tie_diameter_mm=12, bars_along_y=6, bars_along_z=2)
+        report = self._run(cco.MODE_CONSISTENT, trial=trial)
+        beam = report["frame_sections"][BEAM]
+        review = report["beam_core_confinement"]["sections"][BEAM]
+        self.assertEqual(beam["core_model"], "Concrete04")
+        self.assertEqual((beam["bars_along_y"], beam["bars_along_z"]), (6, 2))
+        self.assertEqual(review["mander"]["bar_count"], 12)
+        self.assertAlmostEqual(review["mander"]["clear_bar_gap_x_mm"], 60.8)
+        self.assertAlmostEqual(review["mander"]["clear_bar_gap_y_mm"], 632.0)
+        self.assertGreater(beam["core_fcc_mpa"], beam["cover_fc_mpa"])
+        self.assertAlmostEqual(beam["core_Ec_mpa"], -2 * beam["cover_fc_mpa"] / beam["cover_epsc0"])
+        self.assertEqual(beam["core_patch_boundary"], "HOOP_CENTRELINE")
+
+        trial["sections"][BEAM].update(bars_along_y=2, bars_along_z=6)
+        with self.assertRaisesRegex(ValueError, "engage"):
+            self._run(cco.MODE_CONSISTENT, trial=trial)
 
     def test_larger_ecu_coefficient_gives_larger_ultimate_strain(self):
         low = self._run("LITERATURE_CODE_MINIMUM", coefficient="0.6")["frame_sections"][COL]["core_epsU"]

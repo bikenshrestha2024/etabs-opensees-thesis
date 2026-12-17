@@ -99,6 +99,8 @@ def _finish_estimate(history, record, stamp, root):
     if len(history) < 2:
         return "Measuring"
     delta_step = history[-1][1] - history[0][1]
+    if delta_step < 25:
+        return "Measuring"
     seconds_per_step = (history[-1][2] - history[0][2]) / delta_step
     expected = stamp + (goal-step) * seconds_per_step
     now = datetime.now().timestamp()
@@ -263,7 +265,10 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 blocks = int(fraction * 10)
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
-            run = ("Confined frame" if (record.get("rc_coupling") or {}).get("frame_detailing_trial") else
+            trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
+            run = ("Confined beams and columns" if trial.get("beam_core") else
+                   "Confined columns" if trial else
+                   "Chained line-search replay" if (record.get("accepted_replay") or {}).get("prior_replay") else
                    "Replay with line search" if record.get("rc_replay_line_search") else
                    "Accepted-step replay" if record.get("accepted_replay") else root.name)
             style = ("active" if active else "complete" if state.startswith("COMPLETE") else "ended" if state else "")
