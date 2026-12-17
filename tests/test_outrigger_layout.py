@@ -143,3 +143,24 @@ def test_cap_add_and_remove_are_independent_of_belt(template):
 def test_belt_storey_labels_follow_the_single_outrigger_storey():
     assert layout_name([15], False, False, False, belt_storeys=[15]) == "M3"
     assert layout_name([13], False, True, True, belt_storeys=[13]) == "M6"
+
+
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_studios_open_the_same_wall_set_controls(monkeypatch, tmp_path, edition):
+    from components.ui import opensees_studio_module as converter
+    from components.ui import opensees_studio_native as native
+    from components.ui import opensees_studio_wall_sets as gui
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+    launch = Mock()
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(QMessageBox=Mock()))
+    monkeypatch.setattr(native, "load_case", lambda _: case)
+    monkeypatch.setattr(native.subprocess, "Popen", launch)
+    assert native._ANALYSIS_ACTIONS[gui.ACTION] == gui.LABEL
+    native._open_gui_stage(Mock(), case, SimpleNamespace(current=lambda: True), gui.ACTION, edition=edition)
+    assert launch.call_args.args[0][-2:] == ["--stage", gui.ACTION]
+    parent, open_sets = Mock(), Mock()
+    monkeypatch.setattr(gui, "open_sets", open_sets)
+    converter._launch_analysis(parent, case, gui.ACTION)
+    open_sets.assert_called_once_with(parent, case)

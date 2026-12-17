@@ -1,0 +1,32 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "0aa0a5e",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/model/wall_sets.py",
+    "components/model/assembly.py",
+    "components/ui/opensees_studio_wall_sets.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/application.py",
+    "tests/test_wall_sets.py",
+    "tests/test_outrigger_layout.py",
+    "docs/source/components/model/wall_sets.py.md",
+    "docs/source/components/ui/opensees_studio_wall_sets.py.md"
+  ],
+  "existing_code": "Reuses the elastic-lintel path in assembly (ElasticMembranePlateSection keyed by wall object) and lintel_objects/spandrel_bay_map. The new file Wall_Set_Modes.json is read only in a nonlinear build; absent file means no change.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Unchanged.",
+    "source_checked": "Synthetic two-storey wall only. Pier grouping on the real 32-support model was not run; member counts must be reviewed against ETABS.",
+    "numerically_converged": "NOT_RUN. No OpenSees model was built with a set mode.",
+    "code_accepted": "NOT_ACCEPTED. Elastic sets are a model hypothesis that removes wall capacity."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_wall_sets.py tests/test_lintel_elastic_candidate.py tests/test_outrigger_layout.py: all passed except two skips",
+    "Tk dialog and the assembly branch were not exercised here (tkinter and openseespy missing)."
+  ]
+}

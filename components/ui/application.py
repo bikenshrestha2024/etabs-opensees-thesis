@@ -2578,6 +2578,8 @@ class App:
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
         action(group_4_1,text="Outrigger layouts M0–M6 — replicate, belt and cap trusses",
                command=lambda:self._open_linked_studio_stage("OUTRIGGER_LAYOUT"))
+        action(group_4_1,text="Wall pier / spandrel / coupling-beam sets — modelling mode",
+               command=lambda:self._open_linked_studio_stage("WALL_SET_MODES"))
         action(group_4_1,text="NLTHA pilot — Play / Recover with progress + ETA",
                command=lambda:self._open_linked_studio_stage(__import__("components.ui.opensees_studio_pilot",fromlist=["PILOT_ACTION"]).PILOT_ACTION))
         action(group_6_1,text="OpenSees result interpretation + mode shapes",command=self._open_result_interpretation)
