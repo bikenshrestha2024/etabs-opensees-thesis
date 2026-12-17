@@ -1,0 +1,2662 @@
+{
+ "purpose": "ETABS pier and spandrel label of every wall object (Area Assignments - Pier Labels / Spandrel Labels joined to Wall Object Connectivity), read from the user's Assignment export. Evidence for components/model/wall_sets.py; not an ETABS equivalence claim.",
+ "source_workbook": "Assignment_Export_ULS_3_storey.xlsx",
+ "source_sha256": "94034efa7fa5a93a93bbcdad8f405113c9092c713946ff58ec196ddfb61ec302",
+ "tables": [
+  "Area Assigns - Pier Labels",
+  "Area Assigns - Spandrel Labels",
+  "Wall Object Connectivity",
+  "Pier Label Definitions",
+  "Spandrel Label Definitions"
+ ],
+ "defined_pier_labels": [
+  "P1",
+  "P2",
+  "P3",
+  "P4",
+  "P5",
+  "P6",
+  "P7",
+  "P8",
+  "P9",
+  "P10",
+  "P11",
+  "P12",
+  "P13",
+  "P14",
+  "P15"
+ ],
+ "defined_spandrel_labels": [
+  "S1",
+  "S2",
+  "S3",
+  "S4"
+ ],
+ "objects": [
+  {
+   "id": "1",
+   "story": "Story15",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "2",
+   "story": "Story25",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "3",
+   "story": "Story24",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "4",
+   "story": "Story23",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "5",
+   "story": "Story22",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "6",
+   "story": "Story21",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "7",
+   "story": "Story20",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "8",
+   "story": "Story19",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "9",
+   "story": "Story18",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "10",
+   "story": "Story17",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "11",
+   "story": "Story16",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "12",
+   "story": "Story14",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "13",
+   "story": "Story13",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "14",
+   "story": "Story12",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "15",
+   "story": "Story15",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "16",
+   "story": "Story25",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "17",
+   "story": "Story24",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "18",
+   "story": "Story23",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "19",
+   "story": "Story22",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "20",
+   "story": "Story21",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "21",
+   "story": "Story20",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "22",
+   "story": "Story19",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "23",
+   "story": "Story18",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "24",
+   "story": "Story17",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "25",
+   "story": "Story16",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "26",
+   "story": "Story14",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "27",
+   "story": "Story13",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "28",
+   "story": "Story12",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "229",
+   "story": "Story11",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "230",
+   "story": "Story10",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "231",
+   "story": "Story9",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "232",
+   "story": "Story8",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "233",
+   "story": "Story7",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "234",
+   "story": "Story6",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "235",
+   "story": "Story5",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "236",
+   "story": "Story4",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "237",
+   "story": "Story3",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "238",
+   "story": "Story2",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "239",
+   "story": "Story1",
+   "bay": "W11",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "290",
+   "story": "Story11",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "291",
+   "story": "Story10",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "292",
+   "story": "Story9",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "293",
+   "story": "Story8",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "294",
+   "story": "Story7",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "295",
+   "story": "Story6",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "296",
+   "story": "Story5",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "297",
+   "story": "Story4",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "298",
+   "story": "Story3",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "299",
+   "story": "Story2",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "300",
+   "story": "Story1",
+   "bay": "W12",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "351",
+   "story": "Story1",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "352",
+   "story": "Story15",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "353",
+   "story": "Story1",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "354",
+   "story": "Story1",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "355",
+   "story": "Story25",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "356",
+   "story": "Story24",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "357",
+   "story": "Story23",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "358",
+   "story": "Story22",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "359",
+   "story": "Story21",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "360",
+   "story": "Story20",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "361",
+   "story": "Story19",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "362",
+   "story": "Story18",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "363",
+   "story": "Story17",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "364",
+   "story": "Story16",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "365",
+   "story": "Story15",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "366",
+   "story": "Story14",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "367",
+   "story": "Story13",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "368",
+   "story": "Story12",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "369",
+   "story": "Story11",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "370",
+   "story": "Story10",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "371",
+   "story": "Story9",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "372",
+   "story": "Story8",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "373",
+   "story": "Story7",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "374",
+   "story": "Story6",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "375",
+   "story": "Story5",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "376",
+   "story": "Story4",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "377",
+   "story": "Story3",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "378",
+   "story": "Story2",
+   "bay": "W1",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "379",
+   "story": "Story25",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "380",
+   "story": "Story25",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "381",
+   "story": "Story24",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "382",
+   "story": "Story23",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "383",
+   "story": "Story22",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "384",
+   "story": "Story21",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "385",
+   "story": "Story20",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "386",
+   "story": "Story19",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "387",
+   "story": "Story18",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "388",
+   "story": "Story17",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "389",
+   "story": "Story16",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "390",
+   "story": "Story15",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "391",
+   "story": "Story14",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "392",
+   "story": "Story13",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "393",
+   "story": "Story12",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "394",
+   "story": "Story11",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "395",
+   "story": "Story10",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "396",
+   "story": "Story9",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "397",
+   "story": "Story8",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "398",
+   "story": "Story7",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "399",
+   "story": "Story6",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "400",
+   "story": "Story5",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "401",
+   "story": "Story4",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "402",
+   "story": "Story3",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "403",
+   "story": "Story2",
+   "bay": "W2",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "404",
+   "story": "Story24",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "405",
+   "story": "Story1",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "406",
+   "story": "Story25",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "407",
+   "story": "Story24",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "408",
+   "story": "Story23",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "409",
+   "story": "Story22",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "410",
+   "story": "Story21",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "411",
+   "story": "Story20",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "412",
+   "story": "Story19",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "413",
+   "story": "Story18",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "414",
+   "story": "Story17",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "415",
+   "story": "Story16",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "416",
+   "story": "Story15",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "417",
+   "story": "Story14",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "418",
+   "story": "Story13",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "419",
+   "story": "Story12",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "420",
+   "story": "Story11",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "421",
+   "story": "Story10",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "422",
+   "story": "Story9",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "423",
+   "story": "Story8",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "424",
+   "story": "Story7",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "425",
+   "story": "Story6",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "426",
+   "story": "Story5",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "427",
+   "story": "Story4",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "428",
+   "story": "Story3",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "429",
+   "story": "Story2",
+   "bay": "W3",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "430",
+   "story": "Story25",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "431",
+   "story": "Story24",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "432",
+   "story": "Story23",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "433",
+   "story": "Story22",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "434",
+   "story": "Story21",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "435",
+   "story": "Story20",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "436",
+   "story": "Story19",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "437",
+   "story": "Story18",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "438",
+   "story": "Story17",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "439",
+   "story": "Story16",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "440",
+   "story": "Story15",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "441",
+   "story": "Story14",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "442",
+   "story": "Story13",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "443",
+   "story": "Story12",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "444",
+   "story": "Story11",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "445",
+   "story": "Story10",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "446",
+   "story": "Story9",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "447",
+   "story": "Story8",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "448",
+   "story": "Story7",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "449",
+   "story": "Story6",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "450",
+   "story": "Story25",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "451",
+   "story": "Story24",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "452",
+   "story": "Story23",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "453",
+   "story": "Story22",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "454",
+   "story": "Story21",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "455",
+   "story": "Story20",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "456",
+   "story": "Story19",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "457",
+   "story": "Story18",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "458",
+   "story": "Story17",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "459",
+   "story": "Story16",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "460",
+   "story": "Story15",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "461",
+   "story": "Story14",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "462",
+   "story": "Story13",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "463",
+   "story": "Story12",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "464",
+   "story": "Story11",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "465",
+   "story": "Story10",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "466",
+   "story": "Story9",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "467",
+   "story": "Story8",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "468",
+   "story": "Story7",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "469",
+   "story": "Story6",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "470",
+   "story": "Story5",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "471",
+   "story": "Story4",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "472",
+   "story": "Story3",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "473",
+   "story": "Story2",
+   "bay": "W21",
+   "kind": "spandrel",
+   "label": "S1"
+  },
+  {
+   "id": "474",
+   "story": "Story1",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "475",
+   "story": "Story5",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "476",
+   "story": "Story1",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "477",
+   "story": "Story4",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "478",
+   "story": "Story3",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "479",
+   "story": "Story2",
+   "bay": "W4",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "480",
+   "story": "Story23",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "481",
+   "story": "Story1",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "482",
+   "story": "Story1",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "483",
+   "story": "Story1",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "484",
+   "story": "Story25",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "485",
+   "story": "Story24",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "486",
+   "story": "Story23",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "487",
+   "story": "Story22",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "488",
+   "story": "Story21",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "489",
+   "story": "Story20",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "490",
+   "story": "Story19",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "491",
+   "story": "Story18",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "492",
+   "story": "Story17",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "493",
+   "story": "Story16",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "494",
+   "story": "Story15",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "495",
+   "story": "Story14",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "496",
+   "story": "Story13",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "497",
+   "story": "Story12",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "498",
+   "story": "Story11",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "499",
+   "story": "Story10",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "500",
+   "story": "Story9",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "501",
+   "story": "Story8",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "502",
+   "story": "Story7",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "503",
+   "story": "Story6",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "504",
+   "story": "Story5",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "505",
+   "story": "Story4",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "506",
+   "story": "Story3",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "507",
+   "story": "Story2",
+   "bay": "W6",
+   "kind": "pier",
+   "label": "P1"
+  },
+  {
+   "id": "508",
+   "story": "Story25",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "509",
+   "story": "Story24",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "510",
+   "story": "Story23",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "511",
+   "story": "Story22",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "512",
+   "story": "Story21",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "513",
+   "story": "Story20",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "514",
+   "story": "Story19",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "515",
+   "story": "Story18",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "516",
+   "story": "Story17",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "517",
+   "story": "Story16",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "518",
+   "story": "Story15",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "519",
+   "story": "Story14",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "520",
+   "story": "Story13",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "521",
+   "story": "Story12",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "522",
+   "story": "Story11",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "523",
+   "story": "Story10",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "524",
+   "story": "Story9",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "525",
+   "story": "Story8",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "526",
+   "story": "Story7",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "527",
+   "story": "Story6",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "528",
+   "story": "Story5",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "529",
+   "story": "Story4",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "530",
+   "story": "Story3",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "531",
+   "story": "Story2",
+   "bay": "W5",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "532",
+   "story": "Story1",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "533",
+   "story": "Story25",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "534",
+   "story": "Story24",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "535",
+   "story": "Story23",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "536",
+   "story": "Story22",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "537",
+   "story": "Story21",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "538",
+   "story": "Story20",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "539",
+   "story": "Story19",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "540",
+   "story": "Story18",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "541",
+   "story": "Story17",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "542",
+   "story": "Story16",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "543",
+   "story": "Story15",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "544",
+   "story": "Story14",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "545",
+   "story": "Story13",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "546",
+   "story": "Story12",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "547",
+   "story": "Story11",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "548",
+   "story": "Story10",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "549",
+   "story": "Story9",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "550",
+   "story": "Story8",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "551",
+   "story": "Story7",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "552",
+   "story": "Story6",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "553",
+   "story": "Story5",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "554",
+   "story": "Story4",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "555",
+   "story": "Story3",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "556",
+   "story": "Story2",
+   "bay": "W8",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "557",
+   "story": "Story25",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "558",
+   "story": "Story24",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "559",
+   "story": "Story23",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "560",
+   "story": "Story22",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "561",
+   "story": "Story21",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "562",
+   "story": "Story20",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "563",
+   "story": "Story19",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "564",
+   "story": "Story18",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "565",
+   "story": "Story17",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "566",
+   "story": "Story16",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "567",
+   "story": "Story15",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "568",
+   "story": "Story14",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "569",
+   "story": "Story13",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "570",
+   "story": "Story12",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "571",
+   "story": "Story11",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "572",
+   "story": "Story10",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "573",
+   "story": "Story25",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "574",
+   "story": "Story24",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "575",
+   "story": "Story23",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "576",
+   "story": "Story22",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "577",
+   "story": "Story21",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "578",
+   "story": "Story20",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "579",
+   "story": "Story19",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "580",
+   "story": "Story18",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "581",
+   "story": "Story17",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "582",
+   "story": "Story16",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "583",
+   "story": "Story15",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "584",
+   "story": "Story14",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "585",
+   "story": "Story13",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "586",
+   "story": "Story12",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "587",
+   "story": "Story11",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "588",
+   "story": "Story10",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "589",
+   "story": "Story9",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "590",
+   "story": "Story8",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "591",
+   "story": "Story7",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "592",
+   "story": "Story6",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "593",
+   "story": "Story5",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "594",
+   "story": "Story4",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "595",
+   "story": "Story3",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "596",
+   "story": "Story2",
+   "bay": "W22",
+   "kind": "spandrel",
+   "label": "S2"
+  },
+  {
+   "id": "597",
+   "story": "Story1",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "598",
+   "story": "Story9",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "599",
+   "story": "Story8",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "600",
+   "story": "Story7",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "601",
+   "story": "Story6",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "602",
+   "story": "Story5",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "603",
+   "story": "Story4",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "604",
+   "story": "Story3",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "605",
+   "story": "Story2",
+   "bay": "W7",
+   "kind": "pier",
+   "label": "P3"
+  },
+  {
+   "id": "606",
+   "story": "Story22",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "607",
+   "story": "Story21",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "608",
+   "story": "Story20",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "609",
+   "story": "Story19",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "610",
+   "story": "Story18",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "611",
+   "story": "Story17",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "612",
+   "story": "Story16",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "613",
+   "story": "Story14",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "614",
+   "story": "Story13",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "615",
+   "story": "Story12",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "616",
+   "story": "Story11",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "617",
+   "story": "Story10",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "618",
+   "story": "Story9",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "619",
+   "story": "Story8",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "620",
+   "story": "Story7",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "621",
+   "story": "Story6",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "622",
+   "story": "Story5",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "623",
+   "story": "Story4",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "624",
+   "story": "Story3",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "625",
+   "story": "Story2",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "626",
+   "story": "Story1",
+   "bay": "W9",
+   "kind": "pier",
+   "label": "P2"
+  },
+  {
+   "id": "698",
+   "story": "Story25",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "699",
+   "story": "Story24",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "700",
+   "story": "Story23",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "701",
+   "story": "Story22",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "702",
+   "story": "Story21",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "703",
+   "story": "Story20",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "704",
+   "story": "Story19",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "705",
+   "story": "Story18",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "706",
+   "story": "Story17",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "707",
+   "story": "Story16",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "708",
+   "story": "Story15",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "709",
+   "story": "Story14",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "710",
+   "story": "Story13",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "711",
+   "story": "Story12",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "712",
+   "story": "Story11",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "713",
+   "story": "Story10",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "714",
+   "story": "Story9",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "715",
+   "story": "Story8",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "716",
+   "story": "Story7",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "717",
+   "story": "Story6",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "718",
+   "story": "Story5",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "719",
+   "story": "Story4",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "720",
+   "story": "Story3",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "721",
+   "story": "Story2",
+   "bay": "W37",
+   "kind": "spandrel",
+   "label": "S3"
+  },
+  {
+   "id": "722",
+   "story": "Story1",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "823",
+   "story": "Story25",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "824",
+   "story": "Story24",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "825",
+   "story": "Story23",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "826",
+   "story": "Story22",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "827",
+   "story": "Story21",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "828",
+   "story": "Story20",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "829",
+   "story": "Story19",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "830",
+   "story": "Story18",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "831",
+   "story": "Story17",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "832",
+   "story": "Story16",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "833",
+   "story": "Story15",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "834",
+   "story": "Story14",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "835",
+   "story": "Story13",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "836",
+   "story": "Story12",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "837",
+   "story": "Story11",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "838",
+   "story": "Story10",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "839",
+   "story": "Story9",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "840",
+   "story": "Story8",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "841",
+   "story": "Story7",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "842",
+   "story": "Story6",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "843",
+   "story": "Story5",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "844",
+   "story": "Story4",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "845",
+   "story": "Story3",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  },
+  {
+   "id": "846",
+   "story": "Story2",
+   "bay": "W42",
+   "kind": "spandrel",
+   "label": "S4"
+  }
+ ]
+}

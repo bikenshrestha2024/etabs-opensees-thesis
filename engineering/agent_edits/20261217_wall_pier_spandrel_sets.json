@@ -1,6 +1,6 @@
 {
   "date_utc": "2026-12-17",
-  "task": "Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode",
+  "task": "Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode (revised: pier sets aligned to ETABS P1/P2/P3 labels)",
   "editor": "Claude Code (cloud session)",
   "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
   "base_sha": "0aa0a5e",
@@ -15,18 +15,19 @@
     "tests/test_wall_sets.py",
     "tests/test_outrigger_layout.py",
     "docs/source/components/model/wall_sets.py.md",
-    "docs/source/components/ui/opensees_studio_wall_sets.py.md"
+    "docs/source/components/ui/opensees_studio_wall_sets.py.md",
+    "engineering/model_candidates/wall_pier_spandrel_labels_etabs.json"
   ],
   "existing_code": "Reuses the elastic-lintel path in assembly (ElasticMembranePlateSection keyed by wall object) and lintel_objects/spandrel_bay_map. The new file Wall_Set_Modes.json is read only in a nonlinear build; absent file means no change.",
   "read_first_contract": "CHECKED earlier in this session",
   "engineering_status": {
     "physical_supports": "Unchanged.",
-    "source_checked": "Synthetic two-storey wall only. Pier grouping on the real 32-support model was not run; member counts must be reviewed against ETABS.",
+    "source_checked": "Object-by-object: all 375 wall object IDs of the preserved Saved_Project_V156 geometry match the ETABS Assignment export (Area Assignments - Pier/Spandrel Labels); P1/P2/P3 (75/125/75 objects) and S1-S4 (25 each) are identical sets, and every object's top elevation equals its ETABS story top. Storey 13 Pier/Spandrel Forces use only those labels. V156 data does not match active code: membership and elevation only, no solver or load evidence.",
     "numerically_converged": "NOT_RUN. No OpenSees model was built with a set mode.",
     "code_accepted": "NOT_ACCEPTED. Elastic sets are a model hypothesis that removes wall capacity."
   },
   "checks": [
-    "python3 -m pytest tests/test_wall_sets.py tests/test_lintel_elastic_candidate.py tests/test_outrigger_layout.py: all passed except two skips",
-    "Tk dialog and the assembly branch were not exercised here (tkinter and openseespy missing)."
+    "python3 -m pytest tests/test_wall_sets.py tests/test_lintel_elastic_candidate.py tests/test_outrigger_layout.py tests/test_pier_demand_20261213.py: passed except Tk skips",
+    "Tk dialog and the assembly branch were not exercised here."
   ]
 }
