@@ -113,3 +113,38 @@ def test_studios_open_the_same_outrigger_controls(monkeypatch, tmp_path, edition
     monkeypatch.setattr(gui, "open_layout", open_layout)
     converter._launch_analysis(parent, case, gui.ACTION)
     open_layout.assert_called_once_with(parent, case)
+
+
+def test_belt_can_sit_at_a_subset_of_outrigger_storeys(template):
+    _, removed, added, roles = plan_layout(*template, [3, 13, 23], belt_storeys=[13, 23])
+    belts = sorted(row["storey_number"] for _, role, row in added if role == "BT")
+    assert belts == [23]  # Storey 13 keeps its source belt; only Storey 23 is new
+    assert list(roles.values()).count("BT") == 2
+    assert list(roles.values()).count("CO") == 3
+    assert "BT1" not in removed
+
+
+def test_belt_removal_at_a_storey_drops_the_source_belt(template):
+    _, removed, _, roles = plan_layout(*template, [13, 15], belt_storeys=[15])
+    assert "BT1" in removed
+    assert list(roles.values()).count("BT") == 1
+
+
+def test_belt_storeys_must_be_selected_outrigger_storeys(template):
+    with pytest.raises(ValueError, match="selected outrigger storeys"):
+        plan_layout(*template, [13], belt_storeys=[15])
+    with pytest.raises(ValueError, match="selected outrigger storeys"):
+        plan_layout(*template, [], belt_storeys=[13])
+
+
+def test_cap_add_and_remove_are_independent_of_belt(template):
+    _, removed, _, roles = plan_layout(*template, [13], belt_storeys=[13], cap=True)
+    assert "CT1" not in removed and "CT" in roles.values()
+    _, removed, _, roles = plan_layout(*template, [13], belt_storeys=[13], cap=False)
+    assert "CT1" in removed and "CT" not in roles.values()
+
+
+def test_partial_belt_is_a_custom_layout():
+    assert layout_name([13, 15], True, False, False, belt_storeys=[13]) == "Custom"
+    assert layout_name([13, 15], False, False, False, belt_storeys=[13, 15]) == "M3"
+    assert layout_name([13], False, True, True, belt_storeys=[13]) == "M6"

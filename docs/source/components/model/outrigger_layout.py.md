@@ -20,6 +20,16 @@ floor and wall areas and foundation restraints are used in the derived
 export. The existing builder recomputes stiffness, self-weight and the
 storey mass ledger.
 
+Belt trusses are chosen per outrigger storey (`belt_storeys`, CLI
+`--belt-storey N`, repeatable). The legacy `--belt` flag still means every
+selected storey. A belt on a subset of the outrigger storeys is labelled
+`Custom`; M3–M6 keep their all-storey meaning. Adding or removing a cap or
+belt truss is a change to the requested layout, always rebuilt from the
+original Export 5 template, so the original export is never edited. The
+shared dialog (`opensees_studio_outrigger.py`) provides *Replicate 13 to
+all*, *Add/Remove belt* and *Add/Remove cap* shortcuts. It opens from the
+converter, OpenSeesPy Studio and Tcl Studio.
+
 The control writes a separate export, source fingerprints, member-level
 template and destination IDs, and a completion receipt. The original
 ETABS export stays available for future variants. The new model's geometry,

@@ -51,7 +51,10 @@ def open_layout(parent, case):
     choose_preset.grid(row=1, column=1, sticky="ew", padx=10)
     selected = {storey: tk.BooleanVar(value=storey in (variant or {}).get("storeys", [13]))
                 for storey in layout.STOREYS}
-    belt = tk.BooleanVar(value=(variant or {}).get("belt", True))
+    previous_belts = (variant or {}).get("belt_storeys")
+    if previous_belts is None:
+        previous_belts = (variant or {}).get("storeys", [13]) if (variant or {}).get("belt", True) else []
+    belts = {storey: tk.BooleanVar(value=storey in previous_belts) for storey in layout.STOREYS}
     cap = tk.BooleanVar(value=(variant or {}).get("cap", True))
     damped = tk.BooleanVar(value=(variant or {}).get("damped", False))
     status = tk.StringVar()
@@ -59,11 +62,13 @@ def open_layout(parent, case):
     running = None
 
     def options():
-        return tuple(level for level, checked in selected.items() if checked.get()), belt.get(), cap.get(), damped.get()
+        levels = tuple(level for level, checked in selected.items() if checked.get())
+        belt_levels = tuple(level for level in levels if belts[level].get())
+        return levels, belt_levels, cap.get(), damped.get()
 
     def refresh():
-        levels, use_belt, use_cap, use_fvd = options()
-        key = layout.layout_name(levels, use_belt, use_cap, use_fvd)
+        levels, belt_levels, use_cap, use_fvd = options()
+        key = layout.layout_name(levels, bool(belt_levels), use_cap, use_fvd, belt_levels)
         preset.set(next((label for label, model in presets.items() if model == key), key))
         qualifier = " · FVD assignment review required" if use_fvd else ""
         status.set("Proposed layout · " + key + qualifier)
@@ -77,8 +82,34 @@ def open_layout(parent, case):
                 checked.set(False)
         elif not options()[0]:
             selected[13].set(True)
-        for variable, value in zip((belt, cap, damped), layout.PRESETS[key], strict=True):
-            variable.set(value)
+        use_belt, use_cap, use_fvd = layout.PRESETS[key]
+        for level, checked in belts.items():
+            checked.set(use_belt and selected[level].get())
+        cap.set(use_cap)
+        damped.set(use_fvd)
+        refresh()
+
+    def set_storeys(levels):
+        for level, checked in selected.items():
+            checked.set(level in levels)
+            if level not in levels:
+                belts[level].set(False)
+        refresh()
+
+    def set_belts(on):
+        for level, checked in belts.items():
+            if selected[level].get():
+                checked.set(on)
+        refresh()
+
+    def set_cap(on):
+        cap.set(on)
+        refresh()
+
+    def drop_unselected_belts():
+        for level, checked in belts.items():
+            if not selected[level].get():
+                checked.set(False)
         refresh()
 
     choose_preset.bind("<<ComboboxSelected>>", pick_preset)
@@ -87,14 +118,29 @@ def open_layout(parent, case):
     floors.grid(row=2, column=1, sticky="w", padx=8, pady=4)
     editable = [choose_preset]
     for index, (level, checked) in enumerate(selected.items()):
-        button = ttk.Checkbutton(floors, text=str(level), variable=checked, command=refresh)
+        button = ttk.Checkbutton(floors, text=str(level), variable=checked, command=drop_unselected_belts)
         button.grid(row=index // 6, column=index % 6, sticky="w", padx=3)
         editable.append(button)
-    for index, (label, variable) in enumerate((
-            ("Belt truss at selected storeys", belt), ("Roof cap truss", cap), ("Damped layout", damped)), 3):
-        button = ttk.Checkbutton(win, text=label, variable=variable, command=refresh)
-        button.grid(row=index, column=1, sticky="w", padx=8)
+    ttk.Label(win, text="Belt truss at storey").grid(row=3, column=0, sticky="w", padx=10)
+    belt_frame = ttk.Frame(win)
+    belt_frame.grid(row=3, column=1, sticky="w", padx=8, pady=4)
+    for index, (level, checked) in enumerate(belts.items()):
+        button = ttk.Checkbutton(belt_frame, text=str(level), variable=checked, command=refresh)
+        button.grid(row=index // 6, column=index % 6, sticky="w", padx=3)
         editable.append(button)
+    ttk.Label(win, text="Quick edit").grid(row=4, column=0, sticky="w", padx=10)
+    quick = ttk.Frame(win)
+    quick.grid(row=4, column=1, sticky="w", padx=8, pady=2)
+    for label, command in (
+            ("Replicate 13 to all", lambda: set_storeys(layout.STOREYS)), ("Storey 13 only", lambda: set_storeys((13,))),
+            ("Add belt", lambda: set_belts(True)), ("Remove belt", lambda: set_belts(False)),
+            ("Add cap", lambda: set_cap(True)), ("Remove cap", lambda: set_cap(False))):
+        button = ttk.Button(quick, text=label, command=command)
+        button.pack(side="left", padx=2)
+        editable.append(button)
+    button = ttk.Checkbutton(win, text="Damped layout", variable=damped, command=refresh)
+    button.grid(row=5, column=1, sticky="w", padx=8)
+    editable.append(button)
 
     def open_export():
         from components.ui.opensees_studio_module import launch
@@ -126,16 +172,16 @@ def open_layout(parent, case):
         nonlocal out, running
         try:
             _same_case(case)
-            levels, use_belt, use_cap, use_fvd = options()
-            if (use_belt or use_fvd) and not levels:
-                raise ValueError("Choose an outrigger storey for belts or a damped layout.")
+            levels, belt_levels, use_cap, use_fvd = options()
+            if use_fvd and not levels:
+                raise ValueError("Choose an outrigger storey for a damped layout.")
             parent_dir = filedialog.askdirectory(parent=win, title="Select a folder for the new variant")
             if not parent_dir:
                 return
             folder = require_unlinked_export_path(Path(parent_dir).resolve())
             if folder == source or source in folder.parents:
                 raise ValueError("Choose an output folder outside the original ETABS export.")
-            model = layout.layout_name(levels, use_belt, use_cap, use_fvd)
+            model = layout.layout_name(levels, bool(belt_levels), use_cap, use_fvd, belt_levels)
             levels_text = "-".join(map(str, levels)) or "NoOutrigger"
             out = folder / f"{model}_{levels_text}_{time_ns() // 10**6}"
             log = out.with_suffix(".log")
@@ -143,7 +189,9 @@ def open_layout(parent, case):
                     "--source-model-sha256", source_model_sha]
             for level in levels:
                 argv.extend(("--storey", str(level)))
-            argv.extend(name for name, flag in (("--belt", use_belt), ("--cap", use_cap), ("--damped", use_fvd)) if flag)
+            for level in belt_levels:
+                argv.extend(("--belt-storey", str(level)))
+            argv.extend(name for name, flag in (("--cap", use_cap), ("--damped", use_fvd)) if flag)
             with log.open("xb") as stream:
                 running = subprocess.Popen(argv, cwd=Path(__file__).resolve().parents[2], stdout=stream,
                                            stderr=subprocess.STDOUT,
