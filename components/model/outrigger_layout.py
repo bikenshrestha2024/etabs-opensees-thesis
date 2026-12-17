@@ -19,6 +19,7 @@ from components.sections.brace_lot_plan import classify_brace_roles
 
 STOREYS = tuple(range(3, 24, 2))
 TEMPLATE_STOREY = 13
+CAP_STOREY = 25  # roof band that holds the source cap truss (top storey)
 PRESETS = {
     "M0": (False, False, False),
     "M1": (False, False, False),
@@ -39,11 +40,35 @@ MATERIALS = "ETABS_Materials.csv"
 RECEIPT = "Outrigger_Layout.json"
 
 
-def layout_name(storeys, belt, cap, damped):
-    """Name the selected geometry using the existing study variants.
+def resolve_belt_storeys(storeys, belt=False, belt_storeys=None):
+    """Return the outrigger storeys that carry a belt truss.
+
+    ``belt_storeys`` (an explicit subset) overrides the legacy ``belt`` flag,
+    which means "every selected outrigger storey".
 
     [REF docs/source/components/model/outrigger_layout.py.md]
     """
+    storeys = tuple(sorted(set(storeys)))
+    if belt_storeys is None:
+        return storeys if belt else ()
+    chosen = tuple(sorted(set(belt_storeys)))
+    if not set(chosen) <= set(storeys):
+        raise ValueError("Belt trusses can only sit at selected outrigger storeys.")
+    return chosen
+
+
+def layout_name(storeys, belt, cap, damped, belt_storeys=None):
+    """Name the selected geometry using the existing study variants.
+
+    A belt on only part of the outrigger storeys is a ``Custom`` layout.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+    if belt_storeys is not None:
+        chosen = resolve_belt_storeys(storeys, False, belt_storeys)
+        if chosen and chosen != tuple(sorted(set(storeys))):
+            return "Custom"
+        belt = bool(chosen)
     if not storeys:
         return "Custom" if belt or cap or damped else "M0"
     flags = (belt, cap, damped)
@@ -65,15 +90,23 @@ def _source_roles(topology, settings):
     return frames, roles
 
 
-def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=False):
-    """Plan member removals and replications with coordinates in metres.
+def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=False, belt_storeys=None):
+    """Plan the move of the Storey 13 outrigger (and its belt) to one target storey.
+
+    The outrigger exists at only one storey at a time; every source truss that
+    is not kept is removed. The cap truss stays at the top storey. Coordinates
+    are in metres.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
     """
     storeys = tuple(sorted(set(storeys)))
     if any(type(level) is not int or level not in STOREYS for level in storeys):
         raise ValueError(f"Choose target storeys from {STOREYS}.")
-    if not storeys and (belt or damped):
+    if len(storeys) > 1:
+        raise ValueError("An outrigger sits at one storey at a time. Move it by choosing a single storey.")
+    belts = resolve_belt_storeys(storeys, belt, belt_storeys)
+    belt = bool(belts)
+    if not storeys and (belt or damped or belt_storeys):
         raise ValueError("Select an outrigger storey for belts or a damped variant.")
     frames, roles = _source_roles(topology, settings)
     by_id = {str(row["etabs_object"]): row for row in frames}
@@ -102,14 +135,14 @@ def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=Fa
             coords[tuple(round(v, 6) for v in xyz)].append(tag)
 
     kept = {name for name, role in roles.items() if (
-        role == "CT" and cap or owner[name] in storeys and (role == "CO" or role == "BT" and belt))}
+        role == "CT" and cap or owner[name] in storeys and (role == "CO" or role == "BT" and owner[name] in belts))}
     removed = set(roles) - kept
     lookup = {tuple(sorted(map(int, row["node_tags"]))): str(row["etabs_object"])
               for row in frames if str(row["etabs_object"]) not in removed}
     next_tag = max(int(row["element_tag"]) for row in topology["elements"]) + 1
     added = []
     for level in storeys:
-        for role in (("CO", "BT") if belt else ("CO",)):
+        for role in (("CO", "BT") if level in belts else ("CO",)):
             if any(roles[name] == role and owner[name] == level for name in kept):
                 continue
             for row in template[role]:
@@ -152,7 +185,8 @@ def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=Fa
     return result, removed, added, final_roles
 
 
-def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=False, source_model_sha=None):
+def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=False, source_model_sha=None,
+                 belt_storeys=None):
     """Assemble a fresh, separately identifiable OpenSees export using the canonical builder.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
@@ -171,7 +205,10 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
     if base_model.get("config_sha256") != sha256(snapshots[CONFIG]).hexdigest() or config.get("outrigger_layout"):
         raise ValueError("Choose the original assembled Export 5 as the template.")
     storeys = tuple(sorted(set(storeys)))
-    topology, removed, added, roles = plan_layout(topology, config, storeys, belt=belt, cap=cap, damped=damped)
+    belts = resolve_belt_storeys(storeys, belt, belt_storeys)
+    belt = bool(belts)
+    topology, removed, added, roles = plan_layout(topology, config, storeys, cap=cap, damped=damped,
+                                                  belt_storeys=belts)
 
     applied = loads.get("applied_frame_loads_as_equivalent_nodal_forces", [])
     affected = removed | {original for original, _, _ in added}
@@ -201,7 +238,8 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
     config["nonlinear_parameters_reviewed"] = False
     config["nonlinear_materials_file"] = ""
     config["outrigger_layout"] = dict(
-        variant=layout_name(storeys, belt, cap, damped), storeys=list(storeys), belt=belt, cap=cap, damped=damped,
+        variant=layout_name(storeys, belt, cap, damped, belts), storeys=list(storeys), belt=belt,
+        belt_storeys=list(belts), cap=cap, damped=damped,
         source_export=str(source), source_sha256={name: sha256(data).hexdigest() for name, data in snapshots.items()},
         device_assignment="REVIEW_REQUIRED" if damped else "CONVENTIONAL_BRACES",
     )
@@ -243,14 +281,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--storey", action="append", type=int, default=[])
-    parser.add_argument("--belt", action="store_true")
+    parser.add_argument("--storey", action="append", type=int, default=[],
+                        help="the one storey the outrigger is moved to (omit for M0)")
+    parser.add_argument("--belt", action="store_true", help="belt truss at the outrigger storey")
+    parser.add_argument("--belt-storey", action="append", type=int, default=None,
+                        help="belt truss storey; must equal the single outrigger storey (overrides --belt)")
     parser.add_argument("--cap", action="store_true")
     parser.add_argument("--damped", action="store_true")
     parser.add_argument("--source-model-sha256")
     args = parser.parse_args()
     build_layout(args.source, args.destination, args.storey, belt=args.belt, cap=args.cap, damped=args.damped,
-                 source_model_sha=args.source_model_sha256)
+                 source_model_sha=args.source_model_sha256, belt_storeys=args.belt_storey)
 
 
 if __name__ == "__main__":

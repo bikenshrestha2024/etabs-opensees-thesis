@@ -25,6 +25,19 @@ The progress table estimates local finish time from recent accepted-step
 intervals for each live worker. It needs two observations from one attempt.
 A pause or a different attempt resets that estimate. Pause and Play / Recover
 use the same model, assembly configuration and EDB checks as the table.
+The **Time left** column converts the same estimate to a remaining duration
+(`h min`, `min s` or `s`). The line under the table summarises all RUNNING
+workers: mean progress, the latest estimated finish and the time left, since
+parallel workers end with the slowest. It reads "still being measured" until
+every live worker has its two observations (at least 25 accepted steps in one
+attempt). These are elapsed-time projections only. They are not a solver
+acceptance result and move with convergence and worker contention.
+
+The main GUI (Group 4 buttons "NLTHA pilot — Play / Recover with progress +
+ETA" and "Outrigger layouts M0–M6") opens these same forms for the selected
+export through `components.ui.opensees_studio_module --stage`, so the
+converter, OpenSeesPy Studio, Tcl Studio and main GUI share one implementation.
+
 The controller continues after the window closes and verifies finished
 cases for reuse.
 

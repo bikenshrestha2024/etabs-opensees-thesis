@@ -124,12 +124,13 @@ def _attempt_history(root, name, record):
     return sorted(history.items(), key=lambda item: item[0].name, reverse=True)
 
 
-def _finish_estimate(history, record, stamp, root):
+def _finish_timestamp(history, record, stamp, root):
     """Estimate finish from published accepted-step intervals in one live attempt.
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
     Discard pauses, restarts and non-dynamic states. This is an elapsed-time
-    projection and may move with convergence and worker contention.
+    projection and may move with convergence and worker contention. Returns
+    an epoch-seconds float, or one of "", "Measuring" and "Awaiting progress".
     """
     if record.get("status") != "RUNNING" or record.get("phase") != "DYNAMIC":
         history.clear()
@@ -160,7 +161,57 @@ def _finish_estimate(history, record, stamp, root):
     now = datetime.now().timestamp()
     if expected <= now or now - stamp > max(15 * 60, 4 * seconds_per_step * 25):
         return "Awaiting progress"
+    return expected
+
+
+def _finish_estimate(history, record, stamp, root):
+    """Format the local finish estimate for the progress table.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    expected = _finish_timestamp(history, record, stamp, root)
+    if isinstance(expected, str):
+        return expected
     return datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)")
+
+
+def _time_left(expected, now=None):
+    """Return a short remaining-time label for an epoch finish estimate.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    if isinstance(expected, str):
+        return expected
+    seconds = max(0, int(round(expected - (datetime.now().timestamp() if now is None else now))))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours} h {minutes:02d} min"
+    return f"{minutes} min {secs:02d} s" if minutes else f"{secs} s"
+
+
+def _overall_summary(rows, now=None):
+    """Summarise live workers: mean fraction and the latest estimated finish.
+
+    ``rows`` holds (fraction or None, expected float/str) per live worker.
+    Workers run in parallel, so the batch ends with the slowest estimate.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    if not rows:
+        return ""
+    fractions = [fraction for fraction, _ in rows if fraction is not None]
+    text = f"Overall: {len(rows)} live worker{'s' if len(rows) != 1 else ''}"
+    if fractions:
+        text += f" · mean {sum(fractions) / len(fractions):.1%}"
+    stamps = [expected for _, expected in rows if not isinstance(expected, str)]
+    if len(stamps) == len(rows):
+        latest = max(stamps)
+        text += (f" · all finish by {datetime.fromtimestamp(latest).strftime('%H:%M (%b %d)')}"
+                 f" · about {_time_left(latest, now)} left")
+    else:
+        text += " · finish time is still being measured"
+    return text
 
 
 def _worker_is_alive(pid):
@@ -297,6 +348,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 continue
     info = tk.StringVar(value="")
     monitored = tk.StringVar(value="")
+    overall = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
@@ -320,12 +372,12 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         ttk.Entry(win, textvariable=variable, width=70).grid(row=i, column=1, sticky="ew", padx=8, pady=4)
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
-    columns = ("run", "case", "stage", "state", "time", "progress", "eta")
+    columns = ("run", "case", "stage", "state", "time", "progress", "eta", "left")
     estimates = {}
     selected_workers = {}
     table = ttk.Treeview(win, columns=columns, show="headings", height=7, selectmode="browse")
-    headings = ("Run", "Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)")
-    for col, heading, width in zip(columns, headings, (220, 100, 85, 140, 143, 147, 132), strict=True):
+    headings = ("Run", "Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)", "Time left")
+    for col, heading, width in zip(columns, headings, (220, 100, 85, 140, 143, 147, 132, 90), strict=True):
         table.heading(col, text=heading)
         table.column(col, width=width)
     table.tag_configure("active", foreground="#095D8C")
@@ -392,6 +444,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         selected_workers.clear()
         live = 0
         row_order = []
+        running_rows = []
         for (root, name), (record, stamp) in entries.items():
             key = str(root / name)
             state = record.get("status", "")
@@ -400,8 +453,11 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 state = "WORKER EXITED"
                 active = False
             live += int(active)
-            estimate = _finish_estimate(estimates.setdefault(key, deque(maxlen=5)),
-                                        dict(record, status=state), stamp, root)
+            expected = _finish_timestamp(estimates.setdefault(key, deque(maxlen=5)),
+                                         dict(record, status=state), stamp, root)
+            estimate = (expected if isinstance(expected, str) else
+                        datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)"))
+            left = "" if expected == "" else _time_left(expected) if not isinstance(expected, str) else expected
             reached = record.get("reached_time_s")
             target = record.get("prescribed_steps", 0) * record.get("motion", {}).get("runtime_dt_s", 0)
             progress = elapsed = ""
@@ -424,7 +480,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 phase = f"DYNAMIC ({recoveries} recovered)"
             style = ("active" if active else "complete" if state.startswith("COMPLETE") else
                      "ended" if state and state != "QUEUED" else "")
-            values = (run, name, phase, state, elapsed, progress, estimate)
+            values = (run, name, phase, state, elapsed, progress, estimate, left)
+            if state == "RUNNING":
+                running_rows.append((fraction if target and reached is not None else None, expected))
             row_order.append((0 if state == "RUNNING" else 1 if active or state == "QUEUED" else 2, key))
             selected_workers[key] = root, name, record
             if table.exists(key):
@@ -440,6 +498,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         if not table.selection() and table.get_children():
             table.selection_set(table.get_children()[0])
         update_setup()
+        overall.set(_overall_summary(running_rows))
         if watched:
             monitored.set(f"Watching {live} live workers across {len({root for root, _ in entries})} run folders."
                           if entries else "The selected folders have no worker receipts for this export.")
@@ -626,7 +685,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                  width=5).pack(side="left")
     ttk.Label(win, textvariable=info, wraplength=660).grid(row=9, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
-    ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
+    ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 4))
+    ttk.Label(win, textvariable=overall, font=("Segoe UI", 10, "bold")).grid(
+        row=11, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
     win.columnconfigure(1, weight=1)
     refresh()
 

@@ -31,21 +31,25 @@ def template():
     return {"node_map": nodes, "elements": elements}, {"display_member_roles": roles}
 
 
-def test_replicates_selected_levels_without_creating_nodes_or_duplication(template):
+def test_outrigger_moves_to_one_storey_without_creating_nodes_or_duplication(template):
     topology, config = template
     original = deepcopy(topology)
-    plan, removed, added, roles = plan_layout(topology, config, [3, 13, 23, 3], belt=True)
+    plan, removed, added, roles = plan_layout(topology, config, [23], belt=True)
     assert topology == original
-    assert removed == {"CT1"}
+    assert removed == {"CO1", "BT1", "CT1"}  # source Storey 13 trusses leave; cap not requested
     assert plan["node_map"] == topology["node_map"]
-    assert [row["node_tags"] for _, _, row in added] == [[21, 32], [22, 33], [221, 232], [222, 233]]
-    assert list(roles.values()).count("CO") == 3
-    assert list(roles.values()).count("BT") == 3
+    assert [row["node_tags"] for _, _, row in added] == [[221, 232], [222, 233]]
+    assert list(roles.values()).count("CO") == 1 and list(roles.values()).count("BT") == 1
     assert len({row["element_tag"] for row in plan["elements"]}) == len(plan["elements"])
 
 
+def test_outrigger_cannot_exist_at_two_storeys(template):
+    with pytest.raises(ValueError, match="one storey at a time"):
+        plan_layout(*template, [3, 13])
+
+
 @pytest.mark.parametrize("level", [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23])
-def test_all_requested_storeys_are_selectable_and_cap_is_independent(template, level):
+def test_every_storey_is_a_move_target_and_cap_is_independent(template, level):
     _, removed, added, roles = plan_layout(*template, [level], cap=True)
     assert set(roles.values()) == {"CO", "CT"}
     assert "BT1" in removed
@@ -113,3 +117,50 @@ def test_studios_open_the_same_outrigger_controls(monkeypatch, tmp_path, edition
     monkeypatch.setattr(gui, "open_layout", open_layout)
     converter._launch_analysis(parent, case, gui.ACTION)
     open_layout.assert_called_once_with(parent, case)
+
+
+def test_belt_moves_with_the_outrigger_or_is_removed(template):
+    _, removed, added, roles = plan_layout(*template, [15], belt_storeys=[15])
+    assert {role for _, role, _ in added} == {"CO", "BT"} and {"CO1", "BT1"} <= removed
+    _, removed, _, roles = plan_layout(*template, [13], belt=False)
+    assert "BT1" in removed and "BT" not in roles.values()
+
+
+def test_belt_storey_must_be_the_outrigger_storey(template):
+    with pytest.raises(ValueError, match="selected outrigger storeys"):
+        plan_layout(*template, [13], belt_storeys=[15])
+    with pytest.raises(ValueError, match="selected outrigger storeys"):
+        plan_layout(*template, [], belt_storeys=[13])
+
+
+def test_cap_add_and_remove_are_independent_of_belt(template):
+    _, removed, _, roles = plan_layout(*template, [13], belt_storeys=[13], cap=True)
+    assert "CT1" not in removed and "CT" in roles.values()
+    _, removed, _, roles = plan_layout(*template, [13], belt_storeys=[13], cap=False)
+    assert "CT1" in removed and "CT" not in roles.values()
+
+
+def test_belt_storey_labels_follow_the_single_outrigger_storey():
+    assert layout_name([15], False, False, False, belt_storeys=[15]) == "M3"
+    assert layout_name([13], False, True, True, belt_storeys=[13]) == "M6"
+
+
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_studios_open_the_same_wall_set_controls(monkeypatch, tmp_path, edition):
+    from components.ui import opensees_studio_module as converter
+    from components.ui import opensees_studio_native as native
+    from components.ui import opensees_studio_wall_sets as gui
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+    launch = Mock()
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(QMessageBox=Mock()))
+    monkeypatch.setattr(native, "load_case", lambda _: case)
+    monkeypatch.setattr(native.subprocess, "Popen", launch)
+    assert native._ANALYSIS_ACTIONS[gui.ACTION] == gui.LABEL
+    native._open_gui_stage(Mock(), case, SimpleNamespace(current=lambda: True), gui.ACTION, edition=edition)
+    assert launch.call_args.args[0][-2:] == ["--stage", gui.ACTION]
+    parent, open_sets = Mock(), Mock()
+    monkeypatch.setattr(gui, "open_sets", open_sets)
+    converter._launch_analysis(parent, case, gui.ACTION)
+    open_sets.assert_called_once_with(parent, case)

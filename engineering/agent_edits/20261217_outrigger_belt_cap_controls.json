@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Per-storey belt truss selection and explicit add/remove cap and belt controls for M0-M6 outrigger layouts",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "64434e9c1e0b01f851205a83c0cb53824a45b943",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/model/outrigger_layout.py",
+    "components/ui/opensees_studio_outrigger.py",
+    "docs/source/components/model/outrigger_layout.py.md",
+    "tests/test_outrigger_layout.py"
+  ],
+  "existing_code": "Extends plan_layout/build_layout and the shared Studio dialog merged in PR 741; no new module. Rebuild always starts from the original Export 5 template.",
+  "read_first_contract": "CHECKED (AGENTS.md, READ_FIRST_PHYSICAL_MODEL_CONTRACT.md, skill header, handoff protocol)",
+  "engineering_status": {
+    "physical_supports": "Unchanged; build_layout still rejects any change to the source support inventory.",
+    "source_checked": "Synthetic 26-level fixture only. No real ETABS export was available in this session.",
+    "numerically_converged": "NOT_RUN. No OpenSees solve was performed. Kobe XY/YX recovery runs were not executed here.",
+    "code_accepted": "NOT_ACCEPTED. Research layout only; geometry, force path and device sizing need engineering review."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_outrigger_layout.py tests/test_fvd_outrigger_integration.py: 32 passed, 2 skipped",
+    "Full suite not run: scipy and other dependencies are missing in this container; the Tk dialog was not exercised."
+  ]
+}

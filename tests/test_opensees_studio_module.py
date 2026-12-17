@@ -733,3 +733,34 @@ def test_kobe_play_recovers_only_selected_failed_direction(tmp_path, monkeypatch
         with pytest.raises(ValueError, match="accepted transient steps"):
             pilot._recovery_command(SimpleNamespace(root=tmp_path / "Export"), root, "FVD40_YX",
                                     dict(record, **incompatible), "", line_search=True)
+
+
+def test_pilot_time_left_and_overall_summary_use_the_same_estimate():
+    from datetime import datetime
+
+    from components.ui.opensees_studio_pilot import _overall_summary, _time_left
+
+    now = datetime(2026, 12, 17, 10, 0, 0).timestamp()
+    assert _time_left(now + 45, now) == "45 s"
+    assert _time_left(now + 125, now) == "2 min 05 s"
+    assert _time_left(now + 3 * 3600 + 7 * 60, now) == "3 h 07 min"
+    assert _time_left(now - 5, now) == "0 s"
+    assert _time_left("Measuring", now) == "Measuring"
+    assert _overall_summary([], now) == ""
+    both = _overall_summary([(0.4, now + 600), (0.2, now + 3600)], now)
+    assert "2 live workers" in both and "mean 30.0%" in both and "about 1 h 00 min left" in both
+    assert "still being measured" in _overall_summary([(0.4, now + 600), (None, "Measuring")], now)
+    assert "1 live worker " in _overall_summary([(None, "Measuring")], now) + " "
+
+
+def test_main_gui_offers_the_shared_outrigger_and_pilot_forms():
+    import inspect
+
+    from components.ui import application, opensees_studio_module as module
+    from components.ui.opensees_studio_outrigger import ACTION as outrigger
+    from components.ui.opensees_studio_pilot import PILOT_ACTION
+
+    source = inspect.getsource(application)
+    assert "_open_linked_studio_stage" in source and '"OUTRIGGER_LAYOUT"' in source
+    assert outrigger == "OUTRIGGER_LAYOUT"
+    assert "--stage" in inspect.getsource(module.main) and PILOT_ACTION

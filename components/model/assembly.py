@@ -1789,6 +1789,13 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
     lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}
+    if mode=='nonlinear':
+        # Per-set elastic wall piers / spandrels chosen in the Studio dialog (see components/model/wall_sets.py).
+        from components.model.wall_sets import load_factors
+        set_factors=load_factors(folder,data)
+        if set_factors and lintel_factors: raise ValueError('Use either OPENSEES_LINTEL_ELASTIC_FACTOR or the saved wall-set modes, not both')
+        if set_factors: print('[WALL_SET_ELASTIC]',json.dumps(dict(objects=len(set_factors),factors=sorted(set(set_factors.values())),status='MODEL_HYPOTHESIS_NOT_ACCEPTANCE')),flush=True)
+        lintel_factors=lintel_factors or set_factors
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
     from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
                                                     build_lintel_beam_hinges, plan_lintel_top_edges)

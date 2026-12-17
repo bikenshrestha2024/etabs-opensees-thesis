@@ -2576,6 +2576,12 @@ class App:
         action(group_4_1,text="NLTHA independent model / record batch",command=lambda:self._launch_selected_tool("components.ui.nltha_batch_gui"))
         action(group_1_1,text="ETABS area mesh → OpenSees floors/wall panels",command=self._open_area_integration)
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
+        action(group_4_1,text="Outrigger layouts M0–M6 — replicate, belt and cap trusses",
+               command=lambda:self._open_linked_studio_stage("OUTRIGGER_LAYOUT"))
+        action(group_4_1,text="Wall pier / spandrel / coupling-beam sets — modelling mode",
+               command=lambda:self._open_linked_studio_stage("WALL_SET_MODES"))
+        action(group_4_1,text="NLTHA pilot — Play / Recover with progress + ETA",
+               command=lambda:self._open_linked_studio_stage(__import__("components.ui.opensees_studio_pilot",fromlist=["PILOT_ACTION"]).PILOT_ACTION))
         action(group_6_1,text="OpenSees result interpretation + mode shapes",command=self._open_result_interpretation)
         action(group_6_0,text="All modules — audit folder structure, duplicates and file formats",command=self._open_all_module_file_audit)
         action(group_4_0,text='Nonlinear dependencies - available / missing inputs',command=lambda:self._launch_selected_tool('components.model.nonlinear_preflight'))
@@ -2765,6 +2771,32 @@ class App:
     def _open_opensees_studio_module(self):
         """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module")
+
+    def _open_linked_studio_stage(self, stage):
+        """Open a shared Studio analysis form for the selected export from this GUI.
+
+        Uses the same module entry as both Studio editions, so the outrigger
+        layout and pilot progress/ETA forms are identical everywhere.
+        [REF docs/source/components/ui/opensees_studio_outrigger.py.md]
+        """
+        folder = self._model_review_folder()
+        if folder is None:
+            return None
+        try:
+            from components.shared.repository_paths import runtime_repo_root
+            from components.ui.opensees_studio_case import load_case
+
+            case = load_case(folder)
+            if not case.can_launch_analyses:
+                raise ValueError("This export is not ready for linked analyses. Complete its assembly first.")
+            root = runtime_repo_root(__file__, globals().get('_component_source'))
+            return subprocess.Popen(
+                [sys.executable, "-m", "components.ui.opensees_studio_module", "--export", str(case.root),
+                 "--model-sha256", case.model_sha256, "--stage", stage], cwd=str(root),
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception as exc:
+            messagebox.showerror("Could not open the linked analysis form", str(exc), parent=self.root)
+            return None
 
     def _open_converted_model_in_studio(self):
         """Open the linked Studio review. [REF docs/programs/OPENSEES_STUDIO.md]"""
