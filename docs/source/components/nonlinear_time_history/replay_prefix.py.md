@@ -19,3 +19,5 @@ numerical reconstruction of the state.
 
 See the [pilot and continuation guide](taylor_uls_pilot.py.md) for the
 CLI, limits of replay, and the native damper rollback reproduction.
+
+An original attempt stopped by the non-finite trial guard can provide a prefix when its archived rejection clock equals the last accepted building history sample. The reader fingerprints the rejection report and caps the first new interval at half the rejected increment. The accepted prefix still requires matching source, model, motion and material inputs. A live attempt or a previously replayed attempt cannot replace the original input receipt.

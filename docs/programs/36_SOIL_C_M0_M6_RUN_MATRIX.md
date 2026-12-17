@@ -40,7 +40,7 @@ Each `configs/M#/ULS|SLS/Event.json` includes: actual model folder, input SHA-id
 
 ## 3. Generated output format
 
-- `configs/M0/ULS/Kobe.json`, etc. contains the stable model ID and its configuration description. The 112 configurations require explicit execution.
+- `configs/M0/ULS/Kobe.json`, etc. contains the stable model ID. The configuration descriptions appear in the CSV and JSON run matrix. The 112 configurations require explicit execution.
 - `00_SOIL_C_M0_M6_RUN_MATRIX.csv`: 112 ordered rows, model, state, event, orientations, expected count, config file, unique result directory and blocking source review.
 - `00_SOIL_C_RESEARCH_RUN_MATRIX.json`: 224 intended case slots and evidence limitations.
 - `results/M#/ULS|SLS/Event/XY` and `.../YX`: output paths reserved for future complete nonlinear runs.

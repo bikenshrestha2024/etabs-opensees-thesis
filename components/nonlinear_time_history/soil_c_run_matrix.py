@@ -183,7 +183,6 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
                     # Output provenance: without these exact identifiers the
                     # existing runner emits UNASSIGNED / UNSPECIFIED.
                     "variant_id":variant,
-                    "variant_description":VARIANT_DESCRIPTIONS[variant],
                     "pair_id":event,
                     "source_records_already_scaled":True,
                     "x_path":str(sources[event,"A"]),

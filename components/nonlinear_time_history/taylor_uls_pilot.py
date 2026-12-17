@@ -306,6 +306,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
 
         atomic_json(slot / "Progress.json", status)
         baseline_seconds = write_accepted(0.0)
+        continuation_due = False
         for n in range(1, steps + 1):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
@@ -330,8 +331,11 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                         stream.flush()
                     atomic_json(slot / "Progress.json", status)
                     print(f"{variant} {status['orientation']} accepted replay verified to {start:.12g} s", flush=True)
-                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+                    continuation_due = True
             if target - start > 1e-9:
+                if continuation_due:
+                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+                    continuation_due = False
                 for segment in range(1, segments + 1):
                     next_time = start + (target - start) * segment / segments
                     if not _advance_nonlinear_interval(
