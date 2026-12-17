@@ -1,0 +1,246 @@
+"""Build an isolated OpenSees truss variant from existing ETABS joint geometry.
+
+[REF docs/source/components/model/outrigger_layout.py.md]
+"""
+
+import argparse
+from collections import Counter, defaultdict
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
+from components.model.display_ids import member_identity
+from components.nonlinear_time_history.variant_comparison import VARIANTS
+from components.sections.brace_lot_plan import classify_brace_roles
+
+
+STOREYS = tuple(range(3, 24, 2))
+TEMPLATE_STOREY = 13
+PRESETS = {
+    "M0": (False, False, False),
+    "M1": (False, False, False),
+    "M2": (False, False, True),
+    "M3": (True, False, False),
+    "M4": (True, False, True),
+    "M5": (True, True, False),
+    "M6": (True, True, True),
+}
+assert tuple(PRESETS) == tuple(VARIANTS)
+TOPOLOGY = "OpenSees_Element_Connectivity.json"
+ASSIGNMENTS = "OpenSees_Section_Assignment_Audit.json"
+METADATA = "OpenSees_Source_Model_Metadata_V118.json"
+LOADS = "OpenSees_Load_Conversion_Audit.json"
+CONFIG = "OpenSees_Complete_Model_Config_V118.json"
+MODEL = "OpenSees_Complete_Model_Data_V118.json"
+MATERIALS = "ETABS_Materials.csv"
+RECEIPT = "Outrigger_Layout.json"
+
+
+def layout_name(storeys, belt, cap, damped):
+    if not storeys:
+        return "Custom" if belt or cap or damped else "M0"
+    flags = (belt, cap, damped)
+    return next((key for key, value in PRESETS.items() if key != "M0" and value == flags), "Custom")
+
+
+def _source_roles(topology, settings):
+    frames = [row for row in topology["elements"] if row["dimension"] == "line_2_node"]
+    checked = settings.get("display_member_roles", {})
+    fallback = classify_brace_roles(topology) if any(row["category"] == "BRACE" for row in frames) else {}
+    roles = {}
+    for row in frames:
+        key = str(row["etabs_object"])
+        role = member_identity(row["category"], checked.get(key))["brace_role"]
+        if role == "BR" and key not in checked:
+            role = fallback.get(row["etabs_object"], {}).get("role", "BR")
+        if role in {"CO", "BT", "CT"}:
+            roles[key] = role
+    return frames, roles
+
+
+def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=False):
+    """Plan member removals and replications with coordinates in metres.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+    storeys = tuple(sorted(set(storeys)))
+    if any(type(level) is not int or level not in STOREYS for level in storeys):
+        raise ValueError(f"Choose target storeys from {STOREYS}.")
+    if not storeys and (belt or damped):
+        raise ValueError("Select an outrigger storey for belts or a damped variant.")
+    frames, roles = _source_roles(topology, settings)
+    by_id = {str(row["etabs_object"]): row for row in frames}
+    owner = {name: by_id[name]["storey_number"] for name in roles}
+    template = {role: [by_id[name] for name in roles
+                       if roles[name] == role and owner[name] == TEMPLATE_STOREY]
+                for role in ("CO", "BT")}
+    if storeys and (not template["CO"] or belt and not template["BT"]):
+        raise ValueError("The source needs its Storey 13 outrigger and requested belt template.")
+    if cap and "CT" not in roles.values():
+        raise ValueError("The source needs a cap truss template to add a cap.")
+
+    # Keep the points and all non-truss members, including the existing chords.
+    nodes = {int(row["opensees_node_tag"]): row for row in topology["node_map"]}
+    connected = {int(tag) for row in topology["elements"]
+                 if row["dimension"] != "line_2_node" or str(row["etabs_object"]) not in roles
+                 for tag in row["node_tags"]}
+    coords = defaultdict(list)
+    levels = {}
+    for tag, row in nodes.items():
+        xyz = row["coordinates_m"]
+        level = row.get("etabs_storey_number")
+        if isinstance(level, int):
+            levels[level] = max(levels.get(level, float("-inf")), xyz[2])
+        if tag in connected:
+            coords[tuple(round(v, 6) for v in xyz)].append(tag)
+
+    kept = {name for name, role in roles.items() if (
+        role == "CT" and cap or owner[name] in storeys and (role == "CO" or role == "BT" and belt))}
+    removed = set(roles) - kept
+    lookup = {tuple(sorted(map(int, row["node_tags"]))): str(row["etabs_object"])
+              for row in frames if str(row["etabs_object"]) not in removed}
+    next_tag = max(int(row["element_tag"]) for row in topology["elements"]) + 1
+    added = []
+    for level in storeys:
+        for role in (("CO", "BT") if belt else ("CO",)):
+            if any(roles[name] == role and owner[name] == level for name in kept):
+                continue
+            for row in template[role]:
+                original = str(row["etabs_object"])
+                endpoints = []
+                for tag in row["node_tags"]:
+                    x, y, z = nodes[int(tag)]["coordinates_m"]
+                    source_base, source_top = (levels[k] for k in (TEMPLATE_STOREY - 1, TEMPLATE_STOREY))
+                    if not source_base - 1e-6 <= z <= source_top + 1e-6:
+                        raise ValueError(f"Template frame {original} spans outside Storey 13.")
+                    ratio = (z - source_base) / (source_top - source_base)
+                    if level - 1 not in levels or level not in levels:
+                        raise ValueError(f"The source has no complete Storey {level} band.")
+                    target_z = levels[level - 1] + ratio * (levels[level] - levels[level - 1])
+                    matches = coords[tuple(round(v, 6) for v in (x, y, target_z))]
+                    if len(matches) != 1:
+                        raise ValueError(f"Storey {level}, frame {original} needs one connected joint at "
+                                         f"({x:g}, {y:g}, {target_z:g}) m. Found {len(matches)}.")
+                    endpoints.append(matches[0])
+                pair = tuple(sorted(endpoints))
+                if pair[0] == pair[1] or pair in lookup:
+                    raise ValueError(f"Storey {level}, frame {original} conflicts with {lookup.get(pair, 'itself')}.")
+                new_id = f"Layout_{role}_S{level:02d}_{original}"
+                if new_id in by_id:
+                    raise ValueError(f"The source already uses generated ID {new_id}.")
+                clone = dict(row, etabs_object=new_id, element_tag=next_tag, opensees_element_tag=next_tag,
+                             storey_number=level, node_tags=endpoints,
+                             node_names=[nodes[tag]["etabs_point_name"] for tag in endpoints])
+                added.append((original, role, clone))
+                lookup[pair] = new_id
+                next_tag += 1
+    result = deepcopy(topology)
+    result["elements"] = [row for row in result["elements"] if
+                          row["dimension"] != "line_2_node" or str(row["etabs_object"]) not in removed]
+    result["elements"].extend(row for _, _, row in added)
+    result.update(element_record_count=len(result["elements"]),
+                  element_counts=dict(Counter(row["category"] for row in result["elements"])))
+    final_roles = {name: role for name, role in roles.items() if name not in removed}
+    final_roles.update((row["etabs_object"], role) for _, role, row in added)
+    return result, removed, added, final_roles
+
+
+def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=False, source_model_sha=None):
+    """Assemble a fresh, separately identifiable OpenSees export using the canonical builder."""
+    from components.model.assembly import prepare_complete_export
+
+    source = require_unlinked_export_path(Path(source).resolve())
+    destination = require_unlinked_export_path(Path(destination).absolute())
+    if destination == source or source in destination.parents or destination in source.parents:
+        raise ValueError("Choose a new variant folder outside the source export.")
+    files = (TOPOLOGY, ASSIGNMENTS, METADATA, LOADS, CONFIG, MODEL)
+    snapshots = {name: require_unlinked_export_path(source / name).read_bytes() for name in files}
+    if source_model_sha and sha256(snapshots[MODEL]).hexdigest() != source_model_sha:
+        raise ValueError("The model changed since the layout controls opened.")
+    topology, sections, metadata, loads, config, base_model = (json.loads(snapshots[name]) for name in files)
+    if base_model.get("config_sha256") != sha256(snapshots[CONFIG]).hexdigest() or config.get("outrigger_layout"):
+        raise ValueError("Choose the original assembled Export 5 as the template.")
+    storeys = tuple(sorted(set(storeys)))
+    topology, removed, added, roles = plan_layout(topology, config, storeys, belt=belt, cap=cap, damped=damped)
+
+    applied = loads.get("applied_frame_loads_as_equivalent_nodal_forces", [])
+    affected = removed | {original for original, _, _ in added}
+    if affected & {str(row["object"]) for row in applied}:
+        raise ValueError("A changed truss carries an assigned distributed load. Review the load transfer first.")
+    original_rows = {str(row["etabs_object"]): row for row in sections["frame_assignments"]}
+    sections["frame_assignments"] = [row for key, row in original_rows.items() if key not in removed]
+    original_meta = metadata["frames"]
+    metadata["frames"] = {key: row for key, row in original_meta.items() if key not in removed}
+    for original, _, clone in added:
+        new_id = clone["etabs_object"]
+        settings = original_meta[original]
+        offset = settings.get("GetEndLengthOffset", ())
+        if offset and (offset[-1] != 0 or any(offset[1:3])):
+            raise ValueError(f"Template frame {original} has end offsets that need destination review.")
+        sections["frame_assignments"].append(dict(original_rows[original], etabs_object=new_id))
+        metadata["frames"][new_id] = settings
+    loads["frame_connectivity"] = {str(row["etabs_object"]): row["node_names"] for row in topology["elements"]
+                                   if row["dimension"] == "line_2_node"}
+    loads["frame_count"] = len(loads["frame_connectivity"])
+    for payload in (topology, sections, loads):
+        payload.pop("source_edb", None)
+    config["display_member_roles"] = {
+        **{key: value for key, value in config.get("display_member_roles", {}).items() if key not in removed},
+        **roles,
+    }
+    config["nonlinear_parameters_reviewed"] = False
+    config["nonlinear_materials_file"] = ""
+    config["outrigger_layout"] = dict(
+        variant=layout_name(storeys, belt, cap, damped), storeys=list(storeys), belt=belt, cap=cap, damped=damped,
+        source_export=str(source), source_sha256={name: sha256(data).hexdigest() for name, data in snapshots.items()},
+        device_assignment="REVIEW_REQUIRED" if damped else "CONVENTIONAL_BRACES",
+    )
+    receipt = dict(config["outrigger_layout"], source_role_basis="EXPLICIT_ROLES_OR_WALL_AND_ROOF_TOPOLOGY",
+                   role_counts=dict(Counter(roles.values())), removed=sorted(removed), added=[
+                       dict(template=original, role=role, member=row["etabs_object"], storey=row["storey_number"],
+                            nodes=row["node_tags"]) for original, role, row in added],
+                   acceptance="RESEARCH_LAYOUT_ONLY")
+
+    materials = require_unlinked_export_path(source / MATERIALS)
+    material_snapshot = materials.read_bytes() if materials.is_file() else None
+    if material_snapshot is not None:
+        receipt["source_sha256"][MATERIALS] = sha256(material_snapshot).hexdigest()
+    destination.mkdir()
+    for name, data in zip((TOPOLOGY, ASSIGNMENTS, METADATA, LOADS, CONFIG),
+                          (topology, sections, metadata, loads, config), strict=True):
+        atomic_json(destination / name, data)
+    if material_snapshot is not None:
+        (destination / MATERIALS).write_bytes(material_snapshot)
+    _, report = prepare_complete_export(destination)
+    if not report.get("elastic_assembled"):
+        raise ValueError("Variant assembly failed. See the export report for its original errors.")
+    assembled = json.loads((destination / MODEL).read_bytes())
+    if assembled["supports"] != base_model["supports"]:
+        raise ValueError("The variant changed the source base restraint inventory.")
+    actual = {str(member["object"]) for member in assembled["frames"]}
+    if not set(roles) <= actual or removed & actual:
+        raise ValueError("The native assembly did not apply the requested truss inventory.")
+    receipt["model_sha256"] = sha256((destination / MODEL).read_bytes()).hexdigest()
+    atomic_json(destination / RECEIPT, receipt)
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--storey", action="append", type=int, default=[])
+    parser.add_argument("--belt", action="store_true")
+    parser.add_argument("--cap", action="store_true")
+    parser.add_argument("--damped", action="store_true")
+    parser.add_argument("--source-model-sha256")
+    args = parser.parse_args()
+    build_layout(args.source, args.destination, args.storey, belt=args.belt, cap=args.cap, damped=args.damped,
+                 source_model_sha=args.source_model_sha256)
+
+
+if __name__ == "__main__":
+    main()
