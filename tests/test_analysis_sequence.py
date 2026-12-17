@@ -187,3 +187,34 @@ def test_selection_screens_read_source_gates(tmp_path):
     (base / "g" / sc.GATE_FILE).write_text(json.dumps(dict(input_source=dict(
         event="Gorkha", target_soil="C", additional_spectral_scale=1.0, gorkha_provenance_reviewed=False))))
     assert "SCREEN_NOT_MET" in [r["state"] for r in sc.nlth_selection_screens(tmp_path)]
+
+
+def test_spectrum_fit_screen_compares_record_with_saved_target(tmp_path, monkeypatch):
+    import hashlib
+
+    import numpy as np
+    from components.nbc105 import stage_checks as sc
+    from components.response_spectrum import site_spectrum_and_scaling as spectra
+
+    assert sc.nlth_spectrum_fit_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
+    base = tmp_path / seq.canonical_stage_folder("NLTHA")
+    base.mkdir(parents=True)
+    (base / sc.INPUT_SCREEN_FILE).write_text(json.dumps(dict(
+        shared_pair_scale=1.0, matching_period_windows_s=dict(x=[0.2, 2.0], y=[0.2, 2.5]))))
+    target = base / "target_C.csv"
+    target.write_text("T_s,Sa_g\n0.0,1.0\n6.0,1.0\n")
+    (base / sc.TARGET_METADATA_FILE).write_text(json.dumps(dict(
+        target_files=dict(C=str(target)),
+        target_files_sha256=dict(C=hashlib.sha256(target.read_bytes()).hexdigest()))))
+    _full_run(tmp_path, "r", "Kobe", 0.01)
+    progress = base / "r" / "Progress.json"
+    progress.write_text(json.dumps(dict(status="COMPLETE_FULL_RECORD", motion=dict(
+        pair_id="Kobe", x_path="x.txt", y_path="y.txt"))))
+    monkeypatch.setattr(spectra, "_read_record", lambda path: (np.zeros(10), 0.01))
+    monkeypatch.setattr(spectra, "response_spectrum_5pct", lambda a, dt, periods: np.full(len(periods), 0.5))
+    row = sc.nlth_spectrum_fit_screens(tmp_path)[0]
+    assert row["state"] == "SCREEN_MET" and "2.000" in row["value"]
+    monkeypatch.setattr(spectra, "response_spectrum_5pct", lambda a, dt, periods: np.full(len(periods), 0.1))
+    assert sc.nlth_spectrum_fit_screens(tmp_path)[0]["state"] == "SCREEN_NOT_MET"
+    target.write_text("T_s,Sa_g\n0.0,2.0\n")
+    assert sc.nlth_spectrum_fit_screens(tmp_path)[0]["state"] == "NOT_CHECKED"

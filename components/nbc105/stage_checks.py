@@ -316,6 +316,95 @@ def nlth_selection_screens(export_root):
     return out
 
 
+TARGET_METADATA_FILE = "NBC105_2025_RC_DUAL_C_D_Target_Metadata.json"
+SPECTRUM_PERIODS = 100
+
+
+def _find_files(export_root, name):
+    found = []
+    for root in result_roots(export_root, stages=("NLTHA",), include_legacy=False):
+        found += [p for p in Path(root).rglob(name) if p.is_file()]
+    top = Path(export_root) / name
+    if top.is_file():
+        found.append(top)
+    return sorted(found)
+
+
+def nlth_spectrum_fit_screens(export_root):
+    """§9.3.2.2: mean 5 % damped record spectrum against the saved Soil C target C(T)/Omega_u over the window.
+
+    Inputs are the saved input screen (matching window), the target metadata and Soil C target CSV (its SHA-256
+    must equal the metadata digest) and the record files named in each completed run's ``motion``. The factor shown
+    is mean target / mean record, as in ``candidate_scale_factor``; the screen needs the lower factor of the pair
+    inside 0.33 to 3. Records already matched should sit near 1. NBC prints no tolerance for the fit, so none is
+    applied and the numbers are shown. Records are read where the run recorded them.
+    """
+    try:
+        import numpy as np
+    except ImportError:
+        return [dict(clause="9.3.2.2", item="Spectrum fit", state="NOT_CHECKED", value="numpy is not available")]
+    return _spectrum_fit(export_root, np)
+
+
+def _spectrum_fit(export_root, np):
+    import csv
+    import hashlib
+
+    screens, metas = _find_files(export_root, INPUT_SCREEN_FILE), _find_files(export_root, TARGET_METADATA_FILE)
+    if not (screens and metas):
+        missing = [n for n, f in ((INPUT_SCREEN_FILE, screens), (TARGET_METADATA_FILE, metas)) if not f]
+        return [dict(clause="9.3.2.2", item="Spectrum fit", state="NO_RECEIPT", value="missing " + ", ".join(missing))]
+    try:
+        windows = json.loads(screens[-1].read_bytes())["matching_period_windows_s"]
+        low = min(float(v[0]) for v in windows.values())
+        high = max(float(v[1]) for v in windows.values())
+        meta = json.loads(metas[-1].read_bytes())
+        target_path = Path(meta["target_files"]["C"])
+        if not target_path.is_file():
+            target_path = metas[-1].parent / target_path.name
+        digest = meta["target_files_sha256"]["C"]
+        if hashlib.sha256(target_path.read_bytes()).hexdigest() != digest:
+            return [dict(clause="9.3.2.2", item="Spectrum fit", state="NOT_CHECKED",
+                         value="Soil C target file does not match its metadata digest")]
+        with target_path.open(newline="", encoding="utf-8") as stream:
+            table = [(float(r["T_s"]), float(r["Sa_g"])) for r in csv.DictReader(stream)]
+        t_axis, sa_axis = (np.array(c) for c in zip(*table))
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return [dict(clause="9.3.2.2", item="Spectrum fit", state="NOT_CHECKED",
+                     value="input screen or target evidence unreadable")]
+    from components.response_spectrum.site_spectrum_and_scaling import _read_record, response_spectrum_5pct
+
+    periods = np.linspace(low, high, SPECTRUM_PERIODS)
+    target = np.interp(periods, t_axis, sa_axis)
+    pairs = {}
+    for path in _progress_files(export_root):
+        try:
+            motion = json.loads(path.read_bytes())["motion"]
+            pairs[motion["pair_id"]] = motion
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    if not pairs:
+        return [dict(clause="9.3.2.2", item="Spectrum fit", state="NO_RECEIPT", value="no run names its records")]
+    out = []
+    for pair_id, motion in sorted(pairs.items()):
+        item = f"Spectrum fit {pair_id}"
+        try:
+            factors = []
+            for key in ("x_path", "y_path"):
+                samples, dt = _read_record(motion[key])
+                record = response_spectrum_5pct(samples, dt, periods)
+                factors.append(float(np.mean(target) / np.mean(record)))
+        except (OSError, ValueError, KeyError, TypeError):
+            out.append(dict(clause="9.3.2.2", item=item, state="NOT_CHECKED", value="record file not readable here"))
+            continue
+        lower = min(factors)
+        out.append(dict(clause="9.3.2.2", item=item,
+                        state="SCREEN_MET" if .33 <= lower <= 3 and max(factors) <= 3 else "SCREEN_NOT_MET",
+                        value=f"mean target / mean record: X {factors[0]:.3f}, Y {factors[1]:.3f} over "
+                              f"{low:.3f}-{high:.3f} s (limits 0.33-3, no fit tolerance printed)"))
+    return out
+
+
 def nlth_pdelta_screens(export_root):
     """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
     out = []
@@ -346,6 +435,6 @@ def stage_checks(export_root, stage, index=None):
         path = latest_modal(export_root)
         result["screens"] = (nlth_dt_screen(export_root, modal_screens(path)[1] if path else None)
                              + nlth_drift_screens(export_root)
-                             + nlth_record_set_drift_screens(export_root) + nlth_scaling_screens(export_root) + nlth_selection_screens(export_root) + nlth_record_count_screens(export_root)
+                             + nlth_record_set_drift_screens(export_root) + nlth_scaling_screens(export_root) + nlth_selection_screens(export_root) + nlth_spectrum_fit_screens(export_root) + nlth_record_count_screens(export_root)
                              + nlth_pdelta_screens(export_root))
     return result

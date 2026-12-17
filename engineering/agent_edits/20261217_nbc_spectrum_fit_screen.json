@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC spectrum-fit screen for NLTHA",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "d8f1e08",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/stage_checks.py",
+    "tests/test_analysis_sequence.py",
+    "docs/source/components/nbc105/stage_checks.py.md"
+  ],
+  "existing_code": "Uses response_spectrum_5pct and _read_record from site_spectrum_and_scaling and the saved target CSV. No new NBC value; 0.33-3 factor limits are the existing 9.3.2.2 rule. No fit tolerance invented.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: register titles only; clause text not re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Screens only; register stays NOT_CERTIFIED."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 13 passed (spectrum functions stubbed)",
+    "Real accelerograms, target CSV and Windows record paths were not available here"
+  ]
+}

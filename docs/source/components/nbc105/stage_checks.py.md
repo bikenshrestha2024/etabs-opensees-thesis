@@ -34,10 +34,17 @@ Per-stage clause map and receipt screens for the analysis sequence form
   target is Soil C, no second spectral factor was applied, a Gorkha record has reviewed provenance and a Loma Prieta
   zero-end extension names a reviewer. A last row, hazard compatibility (magnitude, distance, mechanism, Vs30), is
   always `NOT_CHECKED`: that metadata is in no receipt, so it lists the events found for the reviewer.
+- **Spectrum-fit screen** (§9.3.2.2): needs the saved input screen, `NBC105_2025_RC_DUAL_C_D_Target_Metadata.json` and its
+  Soil C target CSV (SHA-256 must equal the metadata digest). For each pair named in a run's `motion` it computes the
+  5 % damped spectrum of both component files over the saved matching window (100 periods, union of the X and Y windows)
+  and shows mean target / mean record, the factor definition of `candidate_scale_factor`. The lower factor must lie in
+  0.33-3. NBC prints no fit tolerance, so none is applied; matched records should sit near 1. Record files are read
+  where the run recorded them, so on another machine the row shows `NOT_CHECKED`. The Soil C target is used, since the
+  existing suite is Soil C only. The fit is not independently approved.
 - **P-Delta screen** (§9.3.1.3): reports the receipt's `signed_initial_earthquake_pdelta`. `NOT_RUN` shows
   `SCREEN_NOT_MET`; any other value is shown but stays `NOT_CHECKED`, because the receipt is not independently verified.
 - States: `SCREEN_MET`, `SCREEN_NOT_MET`, `NO_RECEIPT`, `NOT_CHECKED`. Gravity, ESM, MRSM and linear history have
-  clause lists only. No spectrum-fit or hazard-compatibility screen exists.
+  clause lists only. No hazard-compatibility screen exists.
 
 A screen is not code compliance, not certification and not engineering acceptance. Every register clause stays `OPEN`
 and the status stays `NOT_CERTIFIED_SOURCE_AND_NATIVE_EVIDENCE_OPEN`. Linear time history never blocks the nonlinear run.
