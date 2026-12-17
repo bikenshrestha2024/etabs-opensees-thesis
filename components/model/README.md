@@ -31,6 +31,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [input_identity.py](input_identity.py)
 - [outrigger_layout.py](outrigger_layout.py)
 - [wall_sets.py](wall_sets.py)
+- [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)

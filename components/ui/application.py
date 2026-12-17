@@ -2576,7 +2576,9 @@ class App:
         action(group_4_1,text="NLTHA independent model / record batch",command=lambda:self._launch_selected_tool("components.ui.nltha_batch_gui"))
         action(group_1_1,text="ETABS area mesh → OpenSees floors/wall panels",command=self._open_area_integration)
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
-        action(group_4_1,text="Outrigger layouts M0–M6 — replicate, belt and cap trusses",
+        action(group_1_1,text="Full analysis sequence — gravity to nonlinear time history",
+               command=lambda:self._open_linked_studio_stage("ANALYSIS_SEQUENCE"))
+        action(group_4_1,text="Outrigger layouts M0–M6 — move outrigger, belt and cap trusses",
                command=lambda:self._open_linked_studio_stage("OUTRIGGER_LAYOUT"))
         action(group_4_1,text="Wall pier / spandrel / coupling-beam sets — modelling mode",
                command=lambda:self._open_linked_studio_stage("WALL_SET_MODES"))
