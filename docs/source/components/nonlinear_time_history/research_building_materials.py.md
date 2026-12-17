@@ -67,6 +67,14 @@ area screen.
 [Mander, Priestley and Park (1988), Eqs. (5), (22), (29)](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
 [OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)
 
+The wall assignment records the two applied FSAM ratios and positive and
+negative SteelMPF yield magnitudes under `wall_regions[].reinforcement`.
+Each ratio records its origin. The historical two-curtain details have
+their own `reference_web_layout` entry so template steel and spacing cannot
+be mistaken for the material inputs used during the run. The applied
+ratios are area ratios. The report alone gives no proposed bar spacing
+where those ratios were overridden.
+
 ## Explicit beam core in the coupling-beam pilot
 
 A source-bound frame trial can also include a beam core with the uniform

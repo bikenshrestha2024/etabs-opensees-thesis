@@ -19,6 +19,18 @@ Detailing is ASSUMED at the code minimum (hoop spacing min(Bc/4, 8 db, 100 mm), 
 
 The rectangular template spaces each set of parallel hoop legs across the perpendicular clear core dimension. The 300 mm spacing comes from NBC Annex A §4.2.3(d), and the separate vertical pitch comes from §4.3(b). The per-axis steel areas follow Mander Eqs. (23)–(24). The rectangular regression includes the original and rotated orientations.
 
+An explicit research frame trial can set
+`column_core.engage_perimeter_bars=true` to match two outer hoop legs and
+interior crossties to the longitudinal bar positions. This supplies the
+perimeter restraint assumed in Mander Eq. (22). The pitch comes from the
+existing Annex A check. The spacing screen uses the separation between
+adjacent bar-aligned legs and the end interval to the outer hoop
+centreline. The report includes the resulting leg count and maximum spacing.
+The proposal still needs crosstie hooks, anchorage, joint interference, and
+capacity detailing checked against the project geometry. Archived inputs
+without the field retain their calculated confinement values. [Mander,
+Priestley and Park (1988), pp. 1804–1826, Eqs. 22–24 and Fig. 4](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804))
+
 ## 2026-12-02 — optional Concrete04 core law and the Concrete01 stiffness finding
 OpenSees `Concrete01` fixes its initial tangent at 2 f'c / eps_c0. For a Mander core (eps_cc = eps_co[1 + 5(r - 1)], r = f'cc / f'co) the core tangent is therefore only roughly 0.4 to 0.5 of the cover tangent, so a confined core is modelled softer than unconfined cover in the elastic range. The module reports this as `initial_tangent_ratio_concrete01`.
 
