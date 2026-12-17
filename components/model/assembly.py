@@ -2013,12 +2013,15 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
     wall_review = None
     if mode == 'nonlinear':
-        from components.nonlinear_time_history.wall_boundary_mapping import review_nbc_wall_model
+        from components.nonlinear_time_history.wall_boundary_mapping import (
+            attach_native_corner_evidence, review_nbc_wall_model,
+        )
         from components.shared.file_hashing import sha256_file
         wall_review = review_nbc_wall_model(data, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
             boundary_plan=boundary_plan,
             material_basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE') if research_profile=='LITERATURE_BUILDING_NL_V161' else None,
             material_overrides=material_overrides if research else {})
+        attach_native_corner_evidence(ops, wall_review, element_labels)
     return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 geometric_transformation='Linear' if first_order else 'PDelta',
                 nbc_wall_review=wall_review,

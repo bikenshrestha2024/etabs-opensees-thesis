@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Report the directional geometry of connected wall sections and verify native corner attachments",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "f142405845025fafcc1a9da00408331c533af717",
+  "branch": "fix/connected-wall-directions",
+  "edited_paths": [
+    "components/model/assembly.py",
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md",
+    "tests/test_nbc105_wall_model.py"
+  ],
+  "existing_code": "Extends the NBC wall model review and native assembly report without changing assembly connectivity, mass or materials.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "Native Export 5 assembly retains 32 physical supports and 44 connected wall mesh points.",
+    "source_checked": "Panels and native constraints examined for the source C-shaped walls. Four intermediate corner nodes had no direct return attachment in the investigated sections.",
+    "numerically_converged": "Native assembly and topology checks passed. Transient convergence was outside this change.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "Focused wall-model, boundary and native connectivity tests passed. Rebuilt the complete nonlinear Export 5 domain with 40 active FVDs to verify the native corner evidence."
+  ]
+}

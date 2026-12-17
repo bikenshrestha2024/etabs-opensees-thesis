@@ -169,6 +169,64 @@ def test_short_wall_return_and_header_are_distinct():
     assert "WALL_LENGTH_TO_THICKNESS_LT_4" in r["issues"]
 
 
+def test_connected_c_section_keeps_directions_and_unmatched_corner_nodes():
+    nodes, shells = {}, []
+
+    def panel(name, a, b, bottom, top):
+        tags = [nodes.setdefault((*xy, z), len(nodes) + 1)
+                for xy, z in ((a, bottom), (b, bottom), (b, top), (a, top))]
+        shells.append(dict(category="SHEAR WALL", object=name, nodes=tags,
+                           properties=dict(property="wall", thickness=.6)))
+
+    for y in (0, 6):
+        panel(f"arm-{y}", (0, y), (2, y), 0, 1)
+        panel(f"arm-{y}", (0, y), (2, y), 1, 3)
+    panel("spine", (0, 0), (0, 6), 0, 3)
+    data = dict(nodes={str(tag): point for point, tag in nodes.items()}, shells=shells)
+    strips = []
+    for y in (0, 6):
+        strips.append(dict(id=f"arm-{y}", start_xy_m=[0, y], end_xy_m=[2, y],
+                           z_min_m=0, z_max_m=3, source_shell_indices=[0, 1] if y == 0 else [2, 3]))
+    strips.append(dict(id="spine", start_xy_m=[0, 0], end_xy_m=[0, 6], z_min_m=0, z_max_m=3,
+                       source_shell_indices=[4]))
+    sections, _ = wm._connected_sections(data, strips)
+    section, = sections
+    x, y = section["directional_projections"].values()
+    assert (x["centerline_length_mm"], y["centerline_length_mm"]) == (2000, 6000)
+    assert (x["conditional_centerline_boundary_length_mm"], y["conditional_centerline_boundary_length_mm"]) == (400, 1200)
+    assert x["nominal_face_length_mm"] == pytest.approx(2300)
+    assert y["nominal_face_length_mm"] == pytest.approx(6600)
+    assert x["nominal_face_length_over_thickness"] < 4 < y["nominal_face_length_over_thickness"]
+    assert x["verified_effective_length_mm"] is None
+    for corner in section["corner_lines"]:
+        assert len(corner["shared_node_tags"]) == 2
+        assert len(corner["unmatched_node_tags"]) == 1
+        assert corner["intermediate_edge_transfer"] == "REVIEW_NATIVE_CONSTRAINTS"
+
+    class Native:
+        def getConstrainedNodes(self):
+            return [nodes[0, 0, 1]]
+
+        def getRetainedNodes(self):
+            return [nodes[0, 0, 0]]
+
+        def getEleTags(self):
+            return list(range(len(shells)))
+
+        def eleNodes(self, tag):
+            return shells[tag]["nodes"]
+
+    report = dict(connected_sections=sections, summary={})
+    labels = {i: dict(category=shell["category"], source_object=shell["object"])
+              for i, shell in enumerate(shells)}
+    wm.attach_native_corner_evidence(Native(), report, labels)
+    rows = {row["node_tag"]: row for corner in section["corner_lines"]
+            for row in corner["native_intermediate_node_evidence"]}
+    assert rows[nodes[0, 0, 1]]["status"] == "REVIEW_NATIVE_TRANSFER_PATH"
+    assert rows[nodes[0, 6, 1]]["status"] == "NO_ADDITIONAL_NATIVE_ATTACHMENT_OBSERVED"
+    assert report["summary"]["corner_nodes_without_additional_native_attachment"] == 1
+
+
 def test_boundary_steel_advisory_vs_mandatory():
     for rho, compliant, advisory in [(.008,True,False),(.04,True,False),(.0587,True,True),
                                       (.06,True,True),(.0601,False,True),(.0079,False,False)]:

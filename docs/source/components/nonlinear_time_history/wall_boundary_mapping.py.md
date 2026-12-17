@@ -161,6 +161,31 @@ For a second review include `--evidence WallEvidence.json` with the model SHA, s
 
 The report groups solid strips that share the same vertical node line at both elevations. Horizontal headers are excluded. Coincident coordinates alone cannot join disconnected tags. This inventory identifies possible composite sections. Verify intermediate edge transfer, effective lengths, flange participation and pier labels before assigning the design section. No sum of return lengths is substituted for the design wall length.
 
+For each connected section the report gives the shell-centreline spans in
+the directions of its legs. It also gives nominal outside-face spans from
+the assigned shell thickness normal to each strip. For a uniform thickness
+section the two geometric length-to-thickness ratios are shown together.
+The 20% boundary lengths describe what Annex A §5.3(2) would give **if** that
+geometric span were adopted as the design wall length. Neither projection
+assigns an effective structural flange width or an installed cage. The
+report keeps the effective length field empty pending verification of the
+wall section, continuous force transfer and gross-section stress demand.
+Annex A §5.2 permits an effective depth of (0.8 l_w) for a rectangular
+section. It gives no automatic effective depth for a connected C-section.
+[NBC 105:2025 Annex A §§5.1–5.3, pp. 76–78](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=98)
+
+Each top-and-bottom connected corner line lists the shared mesh tags and
+tags present on only some of the intersecting strips. A nonmatching edge
+triggers a native-constraint review. A tag count establishes topology.
+Native constraints or a matching edge and compatible interface forces
+establish continuous load transfer.
+
+After OpenSees assembly, the live-domain report adds actual element
+attachments and retained or constrained multipoint status for these
+intermediate nodes. It identifies where a node belongs only to the shells of
+one source wall and has no additional attachment. A recorded connection
+still requires checking its endpoint, constrained directions and force path.
+
 In the historical Storey 23 model, 225 strips yield 75 connected sections (three per storey). The 100 short 2 m returns have a separate isolated ratio of 3.33. At 600 mm thickness an isolated wall would need at least 2.4 m length. Thickening would reduce this ratio. Their isolated result stays in each strip's minima and the connected case requires review. A disconnected short wall retains the violation. There are separately 100 headers spanning 2 m. The conditional 0.2 lw research map still works strip by strip and verifies no stress trigger.
 
 For a coupling beam supply either earthquake-only stress in MPa or positive magnitude `earthquake_shear_kN`. The latter uses the actual header thickness and overall depth for gross shear stress. Factored shear for diagonal area stays separate. If a wider header is selected after analysis, re-export and reanalyse the changed stiffness, forces, mass and connections. The review never resizes a member or infers a required width from the diagonal trigger.
