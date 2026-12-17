@@ -40,6 +40,9 @@ from components.ui.opensees_studio_case import load_case
 
 
 COMPONENTS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+MEMBER_COMPONENTS = ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
+MEMBER_ACTIONS = "Native_Member_Actions.csv"
+MEMBER_ENVELOPES = "Native_Member_Component_Envelopes.csv"
 AXES = ("X", "Y")
 ECCENTRICITY = {"Eplus": 1., "Eminus": -1.}
 SITE_KEYS = ("soil", "Z", "I", "rmu", "omegau", "omegas")
@@ -139,7 +142,7 @@ def _site_inputs(case, state):
                   ("seismic_height_m", "aw_candidate_m2", "aw_evidence", "source_parameters")}
 
 
-def _esm_basis(ops, supports, coords, stories, widths, site, wall, state):
+def _esm_basis(ops, supports, coords, stories, widths, site, wall, state, member_sample=None):
     records, axes = {}, {}
     for index, axis in enumerate(AXES):
         empirical = empirical_period_s(wall["seismic_height_m"], "concrete shear-wall",
@@ -162,11 +165,12 @@ def _esm_basis(ops, supports, coords, stories, widths, site, wall, state):
         print(f"[ESM] {axis} T={period:.5f} s; V={adopted['base_shear_kN']:.1f} kN.", flush=True)
         for ecc, sign in ECCENTRICITY.items():
             loads = _esm_loads(adopted, index, widths[axis], sign)
-            records[(axis, ecc)] = (_solve_static(ops, supports, coords, loads)[0], loads)
+            reactions = _solve_static(ops, supports, coords, loads)[0]
+            records[(axis, ecc)] = (reactions, loads, member_sample() if member_sample else None)
     return records, axes
 
 
-def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, modes):
+def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample=None):
     _clean_state(ops)
     ops.constraints("Transformation")
     ops.numberer("RCM")
@@ -188,6 +192,7 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
                              + .3 * float(r["other_live_load_kN"]) for r in stories]) / GRAVITY_M_S2
     cfg = dict(site, limit_state=state)
     cases = {(axis, ecc): [] for axis in AXES for ecc in ECCENTRICITY}
+    member_modes = {key: [] for key in cases} if member_sample else {}
     mass_nodes = {tag: np.asarray(ops.nodeMass(tag)) for tag in ops.getNodeTags()}
     mass_nodes = {tag: mass for tag, mass in mass_nodes.items() if np.any(mass) or tag in master_tags}
     tags = list(mass_nodes)
@@ -205,6 +210,7 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
     support_xyz = np.asarray([coords[tag] for tag in supports])
     modes_used = 0
     balance_max_kN = 0.
+    member_mode_reference = None
     for j in np.flatnonzero(active):
         w = omega[j]
         ref = int(np.argmax(abs(factors[:, j])))
@@ -218,16 +224,21 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
             # torque can still excite torsion. Solve their unit inertia loads.
             modal_load = {tag: v for tag, v in zip(tags, mass_phi, strict=True) if v.any()}
             unit = _solve_static(ops, supports, coords, modal_load)[0]
+            member_unit = member_sample() if member_sample else None
             _clean_state(ops)
         else:
             # Unit spectrum into the strongest participating DOF provides the
             # same modal displacement operator for all directions and signs.
             ops.responseSpectrumAnalysis(ref + 1, "-Tn", 0., 100., "-Sa", 1., 1., "-mode", mode)
             unit = _reactions(ops, supports) / gamma_ref
+            member_unit = member_sample() / gamma_ref if member_sample else None
             balance = unit[:, :3].sum(axis=0) + factors[:3, j]
             balance_max_kN = max(balance_max_kN, float(np.max(abs(balance))))
             if not np.allclose(unit[:, :3].sum(axis=0), -factors[:3, j], rtol=1e-5, atol=.001):
                 raise RuntimeError(f"Mode {mode} support reaction does not balance the normalized inertia: {balance}.")
+            if member_sample and member_mode_reference is None:
+                modal_load = {tag: v for tag, v in zip(tags, mass_phi, strict=True) if v.any()}
+                member_mode_reference = mode, modal_load, member_unit
         sa = design_cd(2 * np.pi / w, cfg) * GRAVITY_M_S2
         for index, axis in enumerate(AXES):
             # Eigenvectors from the existing sparse solver are M-normalized.
@@ -236,13 +247,25 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
             for ecc, sign in ECCENTRICITY.items():
                 gamma = factors[index, j] + sign * torque
                 cases[(axis, ecc)].append(unit * gamma * sa)
+                if member_sample:
+                    member_modes[(axis, ecc)].append(member_unit * gamma * sa)
                 residual[(axis, ecc)] -= gamma * mass_phi
         modes_used += 1
         if mode % 12 == 0:
             print(f"[MRSM] recovered native modal reactions through mode {mode}.", flush=True)
+    # A direct static comparison rebuilds the AnalysisModel, so defer it
+    # until responseSpectrumAnalysis has consumed all of the eigenmodes.
+    member_mode_check = None
+    if member_mode_reference is not None:
+        mode, modal_load, member_unit = member_mode_reference
+        _solve_static(ops, supports, coords, modal_load)
+        direct = member_sample()
+        if not np.allclose(direct, member_unit, rtol=1e-6, atol=.005):
+            raise RuntimeError("Direct modal inertia solve disagrees with native spectrum member actions.")
+        member_mode_check = dict(mode=mode, max_residual=float(np.max(abs(direct - member_unit))))
     rho = cqc_matrix(omega[active], .05)
     zpa = design_cd(zpa_period_s(), cfg) * GRAVITY_M_S2
-    responses, details = {}, {}
+    responses, details, members = {}, {}, {}
     for (axis, ecc), values in cases.items():
         # Combine the global load path after summing signed modal reactions
         # and moments. Summing individual support peaks would be a different quantity.
@@ -255,6 +278,8 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
         index = AXES.index(axis)
         scale = force_scale_factor(esm_axes[axis]["base_shear_kN"], base[index])
         responses[(axis, ecc)] = (np.hypot(combine(values, rho), residual_reactions) * scale, base * scale)
+        if member_sample:
+            members[(axis, ecc)] = np.hypot(combine(member_modes[(axis, ecc)], rho), member_sample()) * scale
         details[axis + "_" + ecc] = dict(unscaled_base_shear_kN=float(base[index]),
                                         cqc_base_shear_kN=float(cqc_base[index]),
                                         residual_base_reaction_kN=float(residual_resultant[index]),
@@ -264,26 +289,58 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
                            highest_frequency_hz=float(max(frequencies[active])), damping=.05, cases=details,
                            omitted_force_treatment="Residual-rigid nodal inertia, SRSS with CQC",
                            residual_zpa_m_s2=zpa,
-                           normalized_modal_balance_max_kN=balance_max_kN)
+                           member_inertia_balance_check=member_mode_check,
+                           normalized_modal_balance_max_kN=balance_max_kN), members
+
+
+def _signed_response_terms(row):
+    return [(axis, factor, ecc) for axis, factor, ecc in (
+        ("X", row["Ex_factor"], row["X_eccentricity"]), ("Y", row["Ey_factor"], row["Y_eccentricity"]),
+    ) if factor]
 
 
 def _case_reactions(row, gravity, esm, mrsm, xyz):
     result = gravity.copy()
     total = _resultant(result, xyz)
-    for axis, factor, ecc in (("X", row["Ex_factor"], row["X_eccentricity"]),
-                              ("Y", row["Ey_factor"], row["Y_eccentricity"])):
-        if factor:
-            if row["method"] == "MRSM":
-                peak, base = mrsm[(axis, ecc)]
-            else:
-                peak = esm[(axis, ecc)][0]
-                base = _resultant(peak, xyz)
-            result += factor * peak
-            total += factor * base
+    for axis, factor, ecc in _signed_response_terms(row):
+        if row["method"] == "MRSM":
+            peak, base = mrsm[(axis, ecc)]
+        else:
+            peak = esm[(axis, ecc)][0]
+            base = _resultant(peak, xyz)
+        result += factor * peak
+        total += factor * base
     return result, total
 
 
-def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm, publish):
+def _member_actions(ops, targets):
+    actions = np.asarray([ops.eleResponse(tag, "localForce") for tag, _ in targets], dtype=float)
+    if actions.shape != (len(targets), 12) or not np.isfinite(actions).all():
+        raise ValueError("OpenSees did not return finite local end actions for every RC frame segment.")
+    return actions
+
+
+def _member_rows(combination, targets, actions, envelopes=None):
+    # Reverse the I resisting action and keep the J action to express both
+    # cuts on the same positive face. Source lengths are from the ETABS I end.
+    # The ESM inputs in this module are applied at nodes.
+    for index, ((tag, frame), vector) in enumerate(zip(targets, actions, strict=True)):
+        section_values = np.concatenate((-vector[:6], vector[6:]))
+        scope = "CONCURRENT_SIGNED_STATIC_ACTIONS"
+        if envelopes is not None:
+            section_values += envelopes[index]
+            scope = "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT"
+        for end, station, section in (
+            ("I+", frame["start"], section_values[:6]), ("J-", frame["end"], section_values[6:]),
+        ):
+            yield dict(combination=combination, object=frame["object"], tag=tag,
+                       category=frame["category"], section=frame["properties"]["section"],
+                       station_m=station, cut=end, scope=scope,
+                       **dict(zip(MEMBER_COMPONENTS, section, strict=True)))
+
+
+def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm, publish,
+                  *, targets=(), member_gravity=None, member_mrsm=None):
     xyz = np.asarray([coords[n] for n in supports])
     stage = report["method"]
     stage_dir = out / stage
@@ -307,11 +364,24 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
         write_table(path, entries, columns=("combination", "support_tag", *COMPONENTS, "scope"))
         inputs = path.with_suffix(".json")
         atomic_json(inputs, row)
+        additional = []
+        if targets:
+            actions = member_gravity[key].copy()
+            envelopes = np.zeros_like(actions) if row["method"] == "MRSM" else None
+            for axis, factor, ecc in _signed_response_terms(row):
+                if envelopes is None:
+                    actions += factor * esm[(axis, ecc)][2]
+                else:
+                    envelopes += factor * member_mrsm[(axis, ecc)]
+            records = list(_member_rows(row["case"], targets, actions, envelopes))
+            member_path = stage_dir / row["case"] / (MEMBER_ACTIONS if envelopes is None else MEMBER_ENVELOPES)
+            write_table(member_path, records, columns=tuple(records[0]))
+            additional.append(member_path)
         if publish:
             saved = record_gui_analysis_outputs(
                 case.root, stage, row["case"], FOUNDATION_STATE,
                 model_sha256=case.model_sha256, status="COMPLETED_SOLVER_ONLY",
-                files=[path, inputs, receipt], snapshot=True,
+                files=[path, inputs, receipt, *additional], snapshot=True,
             )
             print(f"[{stage} SAVED] {saved}", flush=True)
         results.extend(entries)
@@ -320,7 +390,7 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
-def run(source, output, *, modes=48, publish=False):
+def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False):
     """Recover source-bound first-order ULS reactions at the 32 physical supports.
 
     [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
@@ -373,18 +443,24 @@ def run(source, output, *, modes=48, publish=False):
             coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
             support_positions = np.asarray([coords[n] for n in supports])
             gravity = {}
+            targets = [(tag, frame) for tag, frame in enumerate(case.payload["frames"], 100001)
+                       if frame["category"] in ("BEAM", "COLUMN")]
+            member_gravity = {}
             for r in rows:
                 if r["status"] in ("STATIC_LOADS_BOUND", "REQUIRES_RESPONSE_BASIS"):
                     key = tuple(sorted(r["load_pattern_factors"].items()))
                     if key not in gravity:
                         gravity[key] = _solve_static(ops, supports, coords, _vectors(case.payload, dict(key)))[0]
-            esm, esm_axes = _esm_basis(ops, supports, coords, stories, widths, site, wall, state)
+                        if targets:
+                            member_gravity[key] = _member_actions(ops, targets)
+            member_sample = (lambda: _member_actions(ops, targets)) if targets else None
+            esm, esm_axes = _esm_basis(ops, supports, coords, stories, widths, site, wall, state, member_sample)
             sample = next(r for r in rows if r["method"] == "ESM" and r["Ex_factor"] < 0)
             sample_pattern = _vectors(case.payload, sample["load_pattern_factors"])
             for axis in AXES:
                 factor = sample[f"E{axis.lower()}_factor"]
                 if factor:
-                    _, loads = esm[(axis, sample[f"{axis}_eccentricity"])]
+                    loads = esm[(axis, sample[f"{axis}_eccentricity"])][1]
                     for node, v in loads.items():
                         sample_pattern.setdefault(node, np.zeros(6))[:] += factor * v
             alternate = _solve_static(ops, supports, coords, sample_pattern)[0]
@@ -392,24 +468,42 @@ def run(source, output, *, modes=48, publish=False):
                                        esm, {}, support_positions)[0]
             if not np.allclose(alternate, expected, rtol=1e-7, atol=.005):
                 raise RuntimeError("Direct combined ESM solve disagrees with signed linear superposition.")
+            member_residual = None
+            if targets:
+                actions = member_gravity[tuple(sorted(sample["load_pattern_factors"].items()))].copy()
+                for axis, factor, ecc in _signed_response_terms(sample):
+                    actions += factor * esm[(axis, ecc)][2]
+                directly_combined = _member_actions(ops, targets)
+                if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
+                    raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
+                member_residual = float(np.max(abs(directly_combined - actions)))
             receipt = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,
                            geometry="First-order elastic", equilibrium_scope="32 physical supports",
                            esm_direct_recheck_max_residual=float(np.max(abs(alternate - expected))),
+                           esm_member_direct_recheck_max_residual=member_residual,
+                           esm_member_segments=len(targets),
                            signed_initial_pdelta="Separate engineering check", design_acceptance="NOT_VERIFIED",
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
                            stiffness_basis=assembled["stiffness_basis"])
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
-            _write_method(case, out, [r for r in rows if r["method"] in ("ESM", "Static")],
-                          dict(receipt, method="ESM"), supports, coords, gravity, esm, {}, publish)
-            mrsm, info = _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, modes)
+            if not mrsm_only:
+                _write_method(case, out, [r for r in rows if r["method"] in ("ESM", "Static")],
+                              dict(receipt, method="ESM"), supports, coords, gravity, esm, {}, publish,
+                              targets=targets, member_gravity=member_gravity)
+            if esm_only:
+                return
+            mrsm, info, member_mrsm = _mrsm_basis(
+                ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample,
+            )
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing MRSM.")
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
-                          dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish)
+                          dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,
+                          targets=targets, member_gravity=member_gravity, member_mrsm=member_mrsm)
     finally:
         ops.wipe()
         for key, value in before.items():
@@ -429,8 +523,12 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    method = parser.add_mutually_exclusive_group()
+    method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
+    method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
-    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish)
+    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
+        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only)
 
 
 if __name__ == "__main__":

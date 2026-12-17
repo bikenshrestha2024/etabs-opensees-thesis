@@ -35,11 +35,14 @@ Completed diagnostic cases appear in the same analysis and Results lists in
 the converter and both Studio editions. Select a case to open its metrics,
 32-support reactions, device histories and perimeter drift.
 
-Use **Watch existing run** to read an already-running pilot in its exact
-working folder. The shared table shows the accepted time, requested duration,
-percentage and estimated finish in local time. The estimate begins after a
-second progress observation and can change around convergence difficulties.
-Select the matching analysis type to view the appropriate cases.
+Use **Watch run folder** to attach an already-running pilot. Select its
+working directory or a parent containing several pilot directories.
+Additional selections add to the table. The selected row controls the
+target for Pause, Resume live and Open selected run. The Analysis dropdown
+sets up a new launch independently of the watched workers. The shared
+table shows accepted time, progress bars, process status and estimated
+finish in local time. The estimate uses the initial elapsed time and
+recent accepted-step progress. Convergence changes can move it.
 
 ## Coupling beam option
 

@@ -20,6 +20,19 @@ BEAM = "RC_BEAM_600x800_FIBER"
 
 
 class ModeResolutionTests(unittest.TestCase):
+    def test_bad_trial_column_layout_cannot_drive_the_consistent_core(self):
+        from components.nonlinear_time_history.research_building_materials import validate_frame_detailing_trial
+        from components.sections.definitions import RC_SECTION_CONFIG
+
+        trial = dict(source="Test detailing trial", column_core=dict(
+            mode=cco.MODE_CONSISTENT, core_model="Concrete04", ecu_coefficient=.6),
+            sections={key: dict(cover_mm=40, tie_diameter_mm=16, bar_diameter_mm=32,
+                                bars_along_y=5, bars_along_z=5) for key in RC_SECTION_CONFIG})
+        self.assertEqual(validate_frame_detailing_trial(trial)["sections"][COL]["bars_along_y"], 5)
+        trial["sections"][COL]["bars_along_z"] = 6
+        with self.assertRaisesRegex(ValueError, "symmetric"):
+            validate_frame_detailing_trial(trial)
+
     def test_default_is_unconfined(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop(cco.ENV_MODE, None)

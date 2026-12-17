@@ -523,6 +523,26 @@ def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     assert _finish_estimate(history, dict(running, attempt="Attempt_B"), now + 3, "case") == "Measuring"
 
 
+def test_watch_parent_finds_both_run_groups_and_filters_other_exports(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui.opensees_studio_pilot import _watched_progress
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    identity = vars(case)
+    for group in ("replay", "confined"):
+        for name in ("FVD40_XY", "FVD40_YX", "Modified_010"):
+            path = tmp_path / group / name / "Progress.json"
+            path.parent.mkdir(parents=True)
+            payload = identity if name.startswith("FVD") else dict(identity, model_sha256="different")
+            path.write_text(json.dumps(payload), encoding="utf-8")
+    results = _watched_progress(tmp_path, case)
+    assert {(root.name, name) for root, name, _, _ in results} == {
+        (folder, name) for folder in ("replay", "confined") for name in ("FVD40_XY", "FVD40_YX")
+    }
+
+
 def test_pilot_saved_view_reads_reaction_and_device_previews(tmp_path):
     from components.nonlinear_time_history.taylor_uls_pilot import PILOT_STATE
     from components.ui.opensees_studio_module import _saved_result_rows

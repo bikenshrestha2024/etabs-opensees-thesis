@@ -128,3 +128,17 @@ def test_solved_combinations_use_signed_esm_and_separately_combined_mrsm_resulta
     )
     np.testing.assert_array_equal(reactions[:, 0], [-3., -5.])
     np.testing.assert_array_equal(total, -modal_resultant)
+def test_native_member_cut_signs_and_cqc_scope():
+    import numpy as np
+
+    from components.nbc105.linear_foundation_combinations import _member_rows
+
+    frame = dict(object="F1", category="BEAM", start=1., end=2., properties={"section": "RC"})
+    actions = np.array([[-30., -5., 7., 0., -11., 20., 30., 5., -7., 0., 11., -20.]])
+    before, after = _member_rows("signed", [(1, frame)], actions)
+    assert (before["P_kN"], after["P_kN"]) == (30., 30.)
+    assert (before["Vy_kN"], before["Vz_kN"], before["My_kNm"], before["Mz_kNm"]) == (5., -7., 11., -20.)
+    assert (before["station_m"], after["station_m"]) == (1., 2.)
+    before, after = _member_rows("envelope", [(1, frame)], actions, np.ones_like(actions))
+    assert (before["P_kN"], after["P_kN"]) == (31., 31.)
+    assert before["scope"] == "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT"

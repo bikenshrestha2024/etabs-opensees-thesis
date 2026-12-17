@@ -452,9 +452,10 @@ def _result_controls(tabs, case, runs):
     from PySide6.QtCore import QSignalBlocker, Qt, QUrl
     from PySide6.QtGui import QDesktopServices
     from PySide6.QtWidgets import (
-        QComboBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
+        QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
         QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
     )
+    from components.nbc105.linear_foundation_combinations import MEMBER_ACTIONS
 
     page = QWidget(tabs)
     page.setObjectName("guiRunOutput")
@@ -470,8 +471,11 @@ def _result_controls(tabs, case, runs):
     files.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     files.setMinimumContentsLength(24)
     open_file = QPushButton("Open full file", page)
+    diagrams = QPushButton("Member diagrams…", page)
+    diagrams.setVisible(False)
     bar.addWidget(files, 1)
     bar.addWidget(open_file)
+    bar.addWidget(diagrams)
     layout.addLayout(bar)
     stack = QStackedWidget(page)
     note = QPlainTextEdit(stack)
@@ -496,6 +500,7 @@ def _result_controls(tabs, case, runs):
 
     def preview():
         open_file.setEnabled(False)
+        diagrams.setVisible(False)
         stack.setCurrentWidget(note)
         try:
             path = path_for_selection()
@@ -503,6 +508,7 @@ def _result_controls(tabs, case, runs):
                 note.setPlainText("No verified result file is selected.")
                 return
             open_file.setEnabled(True)
+            diagrams.setVisible(path.name == MEMBER_ACTIONS)
             if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
                 note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
                 return
@@ -583,8 +589,32 @@ def _result_controls(tabs, case, runs):
         except (OSError, ValueError, KeyError, TypeError) as error:
             status.setText(str(error))
 
+    def show_diagrams():
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+
+        from components.ui.plot_utilities import frame_action_figure
+
+        member, confirmed = QInputDialog.getText(page, "Native member diagrams", "ETABS source frame ID")
+        if not confirmed or not member.strip():
+            return
+        try:
+            path = path_for_selection()
+            if path is None or path.name != MEMBER_ACTIONS:
+                return
+            figure = frame_action_figure(path, member.strip())
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            status.setText(str(error))
+            return
+        plots = QDialog(page)
+        plots.setWindowTitle("OpenSees native member diagrams")
+        plot_layout = QVBoxLayout(plots)
+        plot_layout.addWidget(FigureCanvasQTAgg(figure))
+        plots.resize(930, 660)
+        plots.exec()
+
     files.currentIndexChanged.connect(lambda *_: preview())
     open_file.clicked.connect(open_full)
+    diagrams.clicked.connect(show_diagrams)
     # Receiver-scoped connection keeps the polling process independent of dialogs.
     from PySide6.QtCore import QObject, Slot
 

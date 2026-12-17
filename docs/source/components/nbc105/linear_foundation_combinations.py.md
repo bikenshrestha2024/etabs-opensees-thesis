@@ -2,6 +2,38 @@
 
 [Source](../../../../components/nbc105/linear_foundation_combinations.py)
 
+## Native RC frame actions
+
+The same OpenSees solutions now read the 12 local resisting-force ordinates
+of each beam and column segment. The signed static and ESM result
+`Native_Member_Actions.csv` contains concurrent (P,V_y,V_z,T,M_y,M_z)
+at both ends. It preserves the source frame ID, solver segment, original
+station and named combination. The I resisting force is negated and the
+J resisting force is retained to express both limits on the same face.
+Piecewise diagrams apply to this nodal-load assembly. At shared stations,
+the two adjacent cuts retain the point-load discontinuity.
+
+The `Native_Member_Component_Envelopes.csv` result separately applies the
+existing CQC, residual-rigid-mode and NBC base-shear scaling to every
+member-force ordinate. Component-wise maxima are unsuitable as a single
+concurrent axial–shear–moment tuple or a physical moment diagram.
+A normalized direct modal inertia solve checks a recovered modal member
+vector before case publication. A signed direct solve independently
+checks the ESM combination superposition.
+
+In the converter Results window, **Member diagrams** plots one source
+frame. Both Studio editions expose the same action CSV in the existing
+Results viewer. Select `Native_Member_Actions.csv` to use **Member diagrams**
+on a signed case. The MRSM file is a component envelope table.
+
+These files supply native demand inputs. Source load-case eligibility,
+capacity design shear, biaxial interaction and joint anchorage checks are
+additional design evidence. Use `--esm-only` or `--mrsm-only` to rerun one
+method without republishing the other.
+
+[NBC 105:2025 §§3.2, 3.6, 5.6, 6–7](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf) ·
+[OpenSees local and global element force responses](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html)
+
 Run the source-verified ULS model with OpenSeesPy.
 
 ```text
