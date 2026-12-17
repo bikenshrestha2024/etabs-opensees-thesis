@@ -1,4 +1,7 @@
-"""Reconstruct a failed coupling pilot from its accepted integration steps."""
+"""Reconstruct a failed coupling pilot from its accepted integration steps.
+
+[REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
+"""
 
 import csv
 from hashlib import sha256
@@ -28,7 +31,10 @@ _FINAL_FAILURE = re.compile(r"^Nonlinear step failed at t=\S+s, dt=(\S+)s after 
 
 
 def read_replay_prefix(prior_root, identity):
-    """Bind the archived accepted schedule to one failed case with matching inputs."""
+    """Bind the archived accepted schedule to one failed case with matching inputs.
+
+    [REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
+    """
     slot = Path(prior_root) / f"FVD40_{identity['orientation']}"
     receipt_path = require_unlinked_export_path(slot / "Progress.json")
     receipt = json.loads(receipt_path.read_bytes())
@@ -65,7 +71,10 @@ def _read_snapshot(plan, key):
 
 
 class AcceptedReplayPrefix:
-    """Replay only the old accepted increments, then check their recorded responses."""
+    """Replay only the old accepted increments, then check their recorded responses.
+
+    [REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
+    """
 
     def __init__(self, plan, nominal_dt):
         history = _read_snapshot(plan, "history").decode("utf-8-sig")

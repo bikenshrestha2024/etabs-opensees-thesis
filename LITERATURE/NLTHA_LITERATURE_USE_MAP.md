@@ -95,7 +95,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `pilot_recording` | 197 | 6 | yes | OpenSees documentation, R05 | 4 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
-| `replay_prefix` | 122 | 0 | MISSING | - | 0 |
+| `replay_prefix` | 131 | 3 | yes | - | 3 |
 | `research_building_materials` | 548 | 12 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 8 |
 | `runner_and_gui` | 1943 | 21 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 8 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
