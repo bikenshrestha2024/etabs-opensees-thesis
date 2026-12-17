@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Recover the confirmed zero-time Maxwell trial-force artifact and align proposed column crossties with modeled perimeter reinforcement",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "f0e89b14c9267decaeafa5bf55440174be9325f6",
+  "branch": "fix/nltha-cage-evidence",
+  "edited_paths": [
+    "components/nonlinear_time_history/failure_evidence.py",
+    "components/nonlinear_time_history/research_building_materials.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "components/sections/column_confinement_option.py",
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/nonlinear_time_history/failure_evidence.py.md",
+    "docs/source/components/nonlinear_time_history/research_building_materials.py.md",
+    "docs/source/components/sections/column_confinement_option.py.md",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "tests/test_column_confinement_option.py",
+    "tests/verify_failure_evidence.py"
+  ],
+  "existing_code": "Extends the existing recovery guard, native analysis rebuild, source-bound frame input, material assignment report and shared converter/Studio progress controls.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": {
+    "physical_supports": "The research run retains 32 physical supports and 44 connected wall mesh points.",
+    "source_checked": "The native solver regression compares a forced rejection and positive-time cutback with an otherwise identical control. The column option uses the recorded longitudinal bar grid and a proposed matching crosstie arrangement.",
+    "numerically_converged": "Native recovery coupon matched all 24 subsequent states. This evidence does not cover full-building convergence.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "Focused failure evidence, native confinement, damped pilot recording and Studio integration tests passed on the installed OpenSeesPy runtime."
+  ]
+}

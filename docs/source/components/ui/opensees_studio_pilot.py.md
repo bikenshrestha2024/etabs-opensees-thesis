@@ -53,4 +53,8 @@ a matching failed five-second pilot. This option appends `_Replay` to the
 working subfolder. Review the reconstructed time and the saved comparison
 against the original accepted responses before interpreting the new result.
 
-The progress table shows running work before paused and terminal cases. The finish projection requires at least 25 accepted nominal increments across observations and resets on pause or restart. It uses the desktop local timezone.
+The progress table shows running work, then paused and queued work, then
+terminal cases. The phase identifies reconstruction of the accepted prefix
+and indicates completed Maxwell rollback recoveries. The finish projection
+requires at least 25 accepted nominal increments across observations and
+resets on pause or restart. It uses the desktop local timezone.

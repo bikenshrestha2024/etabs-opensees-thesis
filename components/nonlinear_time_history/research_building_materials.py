@@ -239,7 +239,8 @@ def validate_frame_detailing_trial(trial):
             or not isinstance(trial["source"], str) or not trial["source"].strip()):
         raise ValueError("Frame detailing trial requires a documented source, column core and sections.")
     core = trial["column_core"]
-    if not isinstance(core, dict) or set(core) != {"mode", "core_model", "ecu_coefficient"}:
+    core_fields = {"mode", "core_model", "ecu_coefficient"}
+    if not isinstance(core, dict) or not core_fields <= core.keys() <= core_fields | {"engage_perimeter_bars"}:
         raise ValueError("Provide explicit confinement mode, core material and ultimate-strain coefficient.")
     mode = resolve_mode(core["mode"])
     if mode != MODE_CONSISTENT:
@@ -247,6 +248,10 @@ def validate_frame_detailing_trial(trial):
     result = dict(source=trial["source"], column_core=dict(
         mode=mode, core_model=resolve_core_model(core["core_model"], mode=mode),
         ecu_coefficient=resolve_ecu_coefficient(core["ecu_coefficient"])), sections={})
+    if "engage_perimeter_bars" in core:
+        if core["engage_perimeter_bars"] is not True:
+            raise ValueError("Set engage_perimeter_bars to true to model the proposed column crossties.")
+        result["column_core"]["engage_perimeter_bars"] = True
     layouts = trial["sections"]
     if not isinstance(layouts, dict) or set(layouts) != set(definitions.RC_SECTION_CONFIG):
         raise ValueError("Provide a trial reinforcement layout for every RC section template.")
@@ -404,10 +409,14 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     detailing_trial = validate_frame_detailing_trial(json.loads(trial_json)) if trial_json else None
     if detailing_trial and (reinforcement_evidence or single):
         raise ValueError("A proposed frame layout cannot replace reviewed geometry or a single-source material card.")
-    if detailing_trial and detailing_trial["column_core"] != dict(
-        mode=confinement_mode, core_model=confinement_core_model, ecu_coefficient=confinement_ecu,
-    ):
-        raise ValueError("The active column confinement differs from the source-bound frame trial.")
+    engage_column_bars = False
+    if detailing_trial:
+        trial_core = detailing_trial["column_core"]
+        expected_core = dict(mode=confinement_mode, core_model=confinement_core_model,
+                             ecu_coefficient=confinement_ecu)
+        if any(trial_core[key] != value for key, value in expected_core.items()):
+            raise ValueError("The active column confinement differs from the source-bound frame trial.")
+        engage_column_bars = trial_core.get("engage_perimeter_bars", False)
     confinement_sections = {}
     beam_confinement_sections = {}
     beam_hoops = detailing_trial.get("beam_core") if detailing_trial else None
@@ -476,7 +485,8 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                         raise ValueError('Matched unconfined reference disallows independent core overrides')
                     lit=consistent_unconfined_core_values(q)
                 else:
-                    lit=consistent_core_values(q,ecu_coefficient=confinement_ecu)
+                    lit=consistent_core_values(q, ecu_coefficient=confinement_ecu,
+                                               engage_perimeter_bars=engage_column_bars)
                     if confinement_core_model=='Concrete04':
                         if 'core_fpcu_mpa' in section_overrides:
                             raise ValueError('Concrete04 has no residual branch; use Concrete01 for residual strength sensitivity')
@@ -547,25 +557,31 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     for i,(key,p) in enumerate(sorted(walls.items())):
         # Available layout in the historical project library: two curtains,
         # 20-mm bars at 200-mm spacing. It remains confirmation-pending.
-        ratios=sections.wall_reinforcement_ratios(p['thickness']*1000.)
+        reference = sections.wall_reinforcement_ratios(p['thickness']*1000.)
+        x = reference['fsam_rouX_horizontal']
+        y = reference['fsam_rouY_vertical']
+        source = 'HISTORICAL_PROJECT_WEB_LAYOUT_TEMPLATE'
         if single:
             # PEER 2015/12 B.3 FSAM 6: published WEB rhoX=rhoY=.0074.
             # The source specimen's boundary FSAM 7 is NOT applied to
             # arbitrary building wall properties without a boundary map.
             web=single['fsam_panels']['web']
-            ratios['fsam_rouX_horizontal']=web['rho_x']
-            ratios['fsam_rouY_vertical']=web['rho_y']
-            ratios['source']='PEER_2015_12_APPENDIX_B3_WEB_SPECIMEN_TRANSFER'
-        if 'wall.rho_x' in material_overrides:
-            ratios['fsam_rouX_horizontal']=material_overrides['wall.rho_x']
-        if 'wall.rho_y' in material_overrides:
-            ratios['fsam_rouY_vertical']=material_overrides['wall.rho_y']
+            x, y = web['rho_x'], web['rho_y']
+            source = 'PEER_2015_12_APPENDIX_B3_WEB_SPECIMEN_TRANSFER'
+        ratios = dict(
+            fsam_rouX_horizontal=material_overrides.get('wall.rho_x', x),
+            fsam_rouY_vertical=material_overrides.get('wall.rho_y', y),
+            rho_x_source='EXPLICIT_RESEARCH_OVERRIDE' if 'wall.rho_x' in material_overrides else source,
+            rho_y_source='EXPLICIT_RESEARCH_OVERRIDE' if 'wall.rho_y' in material_overrides else source,
+            steel_yield_positive_mpa=s['fyp'], steel_yield_negative_mpa=s['fyn'],
+        )
         tag=962000+i;tags[key]=tag
         ops.nDMaterial('FSAM',tag,0.,steel_tag,steel_tag,concrete_tag,
                        ratios['fsam_rouX_horizontal'],ratios['fsam_rouY_vertical'],
                        fsam['nu'],fsam['alpha'])
         rows.append(dict(property=key,fsam_tag=tag,thickness_m=p['thickness'],
-                         reinforcement=ratios,confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
+                         reinforcement=ratios,reference_web_layout=reference,
+                         confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
                          source_region=('PEER_B3_WEB_NOT_BOUNDARY' if single else 'UNVERIFIED_LAYOUT'),
                          research_transfer_only=bool(single)))
     boundary_card=None; boundary_tag=None

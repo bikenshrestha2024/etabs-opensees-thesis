@@ -164,6 +164,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     if rc_coupling:
         recovery.update(evidence_output_path=str(attempt / RC_LAST_REJECTION),
                         first_rejection_output_path=str(attempt / RC_FIRST_REJECTION),
+                        maxwell_rollback_tags=frozenset(device["tag"] for device in devices),
                         capture_equation_correction=True)
         after_rejection = _coupling_retry(ops, recovery, analysis_settings)
     benchmark = status.get("five_second_diagnostic")
@@ -323,13 +324,13 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                 status["last_verified_replay_s"] = replay.last_verified_time_s
                 if replay.index == len(replay.rows):
                     replay.expected = None
+                    status["replay_continuation_started_s"] = start
                     if status.get("rc_replay_line_search"):
                         # Get a converged trial before any rejected Maxwell increment.
                         # [REF OpenSees NewtonLineSearch documentation]
                         analysis_settings["max_iterations"] = RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS
                         recovery.update(primary_algorithm="NewtonLineSearch",
                                         convergence_max_iterations=analysis_settings["max_iterations"])
-                        status["replay_continuation_started_s"] = start
                     for stream in streams:
                         stream.flush()
                     atomic_json(slot / "Progress.json", status)
@@ -358,6 +359,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             if n == 1 or n % 25 == 0 or n == steps:
                 if rc_coupling:
                     status["retry_analysis_rebuilds"] = recovery.get("retry_analysis_rebuilds", 0)
+                    status["maxwell_rollback_recoveries"] = recovery.get("maxwell_rollback_recoveries", 0)
                 for stream in streams:
                     stream.flush()
                 atomic_json(slot / "Progress.json", status)
@@ -500,6 +502,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
                 suffix += "_LINE_SEARCH"
             if trial := result["rc_coupling"].get("frame_detailing_trial"):
                 suffix += "_CONFINED_BEAMS_COLUMNS" if trial.get("beam_core") else "_CONFINED_COLUMNS"
+                if trial.get("column_core", {}).get("engage_perimeter_bars"):
+                    suffix += "_PERIMETER_CROSSTIES"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
@@ -674,6 +678,13 @@ def main(argv=None):
     with _case_lock(out):
         results = {key: _completed(out / key, identities[key]) for key in cases}
         queue = [key for key, result in results.items() if result is None]
+        for key in queue:
+            slot = out / key
+            slot.mkdir(exist_ok=True)
+            progress = slot / "Progress.json"
+            if not progress.exists():
+                atomic_json(progress, dict(identities[key], status="QUEUED", phase="WAITING",
+                                           accepted_steps=0, reached_time_s=0.0))
         if (opts.five_second or rc_coupling) and opts.publish:
             _publish(case, out, {k: v for k, v in results.items() if v is not None},
                      five_second=opts.five_second, rc_coupling=bool(rc_coupling))

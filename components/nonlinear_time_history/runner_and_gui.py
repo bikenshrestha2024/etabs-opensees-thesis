@@ -311,6 +311,22 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     verify_committed_transient_increment)
                 accepted_clock=verify_committed_transient_increment(
                     attempt_start,ops.getTime(),dt)
+                if diagnostics.get("maxwell_rollback_pending"):
+                    from components.nonlinear_time_history.failure_evidence import snapshot_failed_step
+
+                    # A successful solver return does not itself prove the rebuilt
+                    # positive increment restored native responses.
+                    tags = diagnostics["maxwell_rollback_tags"]
+                    recovered = snapshot_failed_step(
+                        ops, None, algorithm=algorithm, dt=dt, return_code=rc, scan_all=True,
+                        element_map_path=diagnostics.get("element_map_path"))
+                    forces = [ops.eleResponse(tag, "globalForce") for tag in tags]
+                    if (recovered["nonfinite_nodes"] or recovered["nonfinite_elements"]
+                            or recovered["query_errors"] or not all(forces)
+                            or any(not math.isfinite(value) for force in forces for value in force)):
+                        raise RuntimeError("Rebuilt Maxwell increment did not restore finite native responses.")
+                    diagnostics.pop("maxwell_rollback_pending")
+                    diagnostics["maxwell_rollback_recoveries"] = diagnostics.get("maxwell_rollback_recoveries", 0) + 1
                 diagnostics['accepted_test_tolerance']=tolerance
                 # A response recorder may discover NaN/Inf even when OpenSees
                 # reports success. Never increment accepted-step counters,
@@ -358,10 +374,11 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} rc={rc} "
                          f"test={test_name} tol={tolerance:.6g} relaxed={relaxed} "
                          f"{norm_label}={_reported_test_norm(ops)}")
-        # Do not retry a domain whose trial state already contains NaN/Inf.
-        # Such a retry can propagate a failed linear solve into every element;
-        # it does not constitute a convergence recovery.
+        # [REF OpenSees Domain::revertToLastCommit and ViscousDamper::setTrialStrain]
+        # Ordinarily stop at nonfinite response. The research pilot can identify
+        # the specific zero-time Maxwell trial-force artifact before rebuilding.
         evidence_path = diagnostics.get("evidence_output_path")
+        maxwell_rollback = False
         if evidence_path:
             from components.nonlinear_time_history.failure_evidence import snapshot_failed_step
             report = snapshot_failed_step(
@@ -392,9 +409,15 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 atomic_json(archive, {**report, **first_rejection})
                 diagnostics["first_rejected_step"] = first_rejection
             if report["nonfinite_nodes"] or report["nonfinite_elements"]:
-                raise RuntimeError(
-                    "Non-finite trial response after nonlinear solver failure; "
-                    "evidence saved to " + str(evidence_path))
+                from components.nonlinear_time_history.failure_evidence import is_maxwell_rollback_response
+
+                maxwell_rollback = (on_reject is not None
+                                    and is_maxwell_rollback_response(
+                                        report, diagnostics.get("maxwell_rollback_tags", ())))
+                if not maxwell_rollback:
+                    raise RuntimeError(
+                        "Non-finite trial response after nonlinear solver failure; "
+                        "evidence saved to " + str(evidence_path))
         else:
             for node in ops.getNodeTags():
                 displacement = ops.nodeDisp(node)
@@ -438,6 +461,13 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 "Inspect saved first-step evidence and rerun a fresh domain.")
         if on_reject is not None:
             on_reject()
+        if maxwell_rollback:
+            diagnostics["maxwell_rollback_pending"] = True
+            if diagnostics.get("report_recovery"):
+                recovery_log("[NLTHA RECOVERY] Zero-time Maxwell trial-force artifact. "
+                             "Rebuilt analysis at the committed clock. Verifying the next positive step.")
+            if depth < max_depth:
+                break
     if depth >= max_depth:
         raise RuntimeError(f"Nonlinear step failed at t={ops.getTime():.6g}s, dt={dt:.6g}s after {depth} subdivision levels: " + "; ".join(failures))
     diagnostics['bisections']=diagnostics.get('bisections',0)+1

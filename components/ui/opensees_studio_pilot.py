@@ -267,14 +267,27 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
             trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
-            run = ("Confined beams and columns" if trial.get("beam_core") else
+            crossties = trial.get("column_core", {}).get("engage_perimeter_bars")
+            run = ("Confined beams, crosstied columns" if crossties and trial.get("beam_core") else
+                   "Crosstied confined columns" if crossties else
+                   "Confined beams and columns" if trial.get("beam_core") else
                    "Confined columns" if trial else
-                   "Chained line-search replay" if (record.get("accepted_replay") or {}).get("prior_replay") else
-                   "Replay with line search" if record.get("rc_replay_line_search") else
-                   "Accepted-step replay" if record.get("accepted_replay") else root.name)
-            style = ("active" if active else "complete" if state.startswith("COMPLETE") else "ended" if state else "")
-            values = (run, name, record.get("phase", ""), state, elapsed, progress, estimate)
-            row_order.append((0 if state == "RUNNING" else 1 if active else 2, key))
+                   root.name)
+            phase = record.get("phase", "")
+            replay_time = record.get("last_verified_replay_s")
+            if (phase == "DYNAMIC" and record.get("accepted_replay")
+                    and "replay_continuation_started_s" not in record
+                    and (replay_time is None or reached is None or reached <= replay_time)):
+                phase = "REPLAY"
+            if state == "QUEUED":
+                phase = "MEMORY QUEUE" if phase == "WAITING FOR MEMORY" else "WAITING"
+            recoveries = record.get("maxwell_rollback_recoveries", 0)
+            if phase == "DYNAMIC" and recoveries:
+                phase = f"DYNAMIC ({recoveries} recovered)"
+            style = ("active" if active else "complete" if state.startswith("COMPLETE") else
+                     "ended" if state and state != "QUEUED" else "")
+            values = (run, name, phase, state, elapsed, progress, estimate)
+            row_order.append((0 if state == "RUNNING" else 1 if active or state == "QUEUED" else 2, key))
             selected_workers[key] = root, name
             if table.exists(key):
                 table.item(key, values=values, tags=(style,))
