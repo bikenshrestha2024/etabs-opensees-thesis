@@ -1,0 +1,27 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Time-left and overall ETA in the pilot monitor; main GUI buttons for the outrigger layout and pilot forms",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "3bfbf5f",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/ui/opensees_studio_pilot.py",
+    "components/ui/application.py",
+    "tests/test_opensees_studio_module.py",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "docs/source/components/ui/opensees_studio_outrigger.py.md"
+  ],
+  "existing_code": "Extends the existing progress table and _finish_estimate; _finish_estimate output is unchanged. Reuses the module --stage entry both Studios use.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "No model inputs touched.",
+    "source_checked": "NOT_APPLICABLE",
+    "numerically_converged": "NOT_RUN. Kobe XY/YX runs were not executed; no solver evidence is claimed.",
+    "code_accepted": "NOT_APPLICABLE"
+  },
+  "checks": [
+    "Helper logic checked by a script with tkinter stubbed (time-left formats, overall summary, unchanged _finish_estimate output).",
+    "tests/test_opensees_studio_module.py is skipped in this container (tkinter missing), so the added tests and the Tk widgets did not run here."
+  ]
+}

@@ -17,3 +17,12 @@ can be opened in either Studio edition.
 A damped preset stages the geometry and marks its device assignment
 for review. The [layout guide](../model/outrigger_layout.py.md) gives
 the exact member mapping and modeling limits.
+
+
+## Main GUI entry
+
+The main GUI button "Outrigger layouts M0–M6 — replicate, belt and cap
+trusses" opens this dialog for the selected export through
+`application._open_linked_studio_stage`. It verifies the saved model hash and
+that linked analyses are allowed, then starts the same module entry used by
+both Studios.
