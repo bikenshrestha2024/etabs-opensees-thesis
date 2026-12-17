@@ -35,6 +35,17 @@ Completed diagnostic cases appear in the same analysis and Results lists in
 the converter and both Studio editions. Select a case to open its metrics,
 32-support reactions, device histories and perimeter drift.
 
+Use **Watch existing run** to read an already-running pilot in its exact
+working folder. The shared table shows the accepted time, requested duration,
+percentage and estimated finish in local time. The estimate begins after a
+second progress observation and can change around convergence difficulties.
+Select the matching analysis type to view the appropriate cases.
+
 ## Coupling beam option
 
 The shared pilot controls offer **Five-second coupling-beam research pilot** and **Full-record coupling-beam research**. Select the registered project, the Taylor sizing file, a scratch folder and the case-bound coupling demand JSON. The scratch folder contains `RC_Coupling_5s` and `RC_Coupling_Full` working areas with individual XY/YX status and logs. Check both five-second cases before running the full records. Use the existing Pause and Resume live controls. Completed output is available through the ordinary Analysis and Results controls in the converter and both Studio editions.
+
+Select **Prior failed coupling run** to reconstruct the accepted prefix of
+the original failed five-second pilot. This option appends `_Replay` to the
+working subfolder. Review the reconstructed time and the saved comparison
+against the original accepted responses before interpreting the new result.

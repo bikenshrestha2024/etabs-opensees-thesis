@@ -23,6 +23,7 @@ from components.model.support_case_contract import solver_reaction_support_tags
 from components.nonlinear_time_history import component_response, pilot_recording
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
 from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
 from components.nonlinear_time_history.runner_and_gui import (
     _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
 )
@@ -161,6 +162,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
     benchmark = status.get("five_second_diagnostic")
     if benchmark:
         recovery["primary_algorithm"] = benchmark["algorithm"]
+    replay = AcceptedReplayPrefix(status["accepted_replay"], dt) if status.get("accepted_replay") else None
     samplers = [prepare_device_sampler(ops, d, case.payload["nodes"]) for d in devices]
     initial = [sample() for sample in samplers]
     baseline = {d["element_tag"]: d["signed_force_kN"] for d in initial}
@@ -251,9 +253,12 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             for i in range(2):
                 peak_roof[i] = max(peak_roof[i], abs(lower[i]))
                 peak_drifts[i] = max(peak_drifts[i], max_drift[i])
-            building.writerow(dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
-                                        "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
-                                       (sample_time, *lower, *max_drift, *total))))
+            building_row = dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
+                                     "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
+                                    (sample_time, *lower, *max_drift, *total)))
+            if replay is not None and replay.expected is not None:
+                replay.check(building_row)
+            building.writerow(building_row)
             applied = uniform_acceleration(ops, pattern_tags)
             ground_writer.writerow(dict(zip(pilot_recording.GROUND_FIELDS, (sample_time, *applied), strict=True)))
             floors = list(storeys(sample_time, applied))
@@ -299,10 +304,29 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             _pause(root, slot, status, streams)
             start = float(ops.getTime())
             interval_started = time.perf_counter()
-            if not _advance_nonlinear_interval(ops, n * dt - start, max_depth=5 if rc_coupling else 4,
-                                               diagnostics=recovery, on_reject=after_rejection,
-                                               on_accept=lambda: write_accepted(float(ops.getTime()))):
-                raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
+            target = n * dt
+            segments = 1
+            if replay is not None and replay.expected is not None:
+                start = replay.advance(ops, target, write_accepted,
+                                       tolerance=analysis_settings["tolerance"],
+                                       max_iterations=analysis_settings["max_iterations"])
+                status["last_verified_replay_s"] = replay.last_verified_time_s
+                if replay.index == len(replay.rows):
+                    replay.expected = None
+                    for stream in streams:
+                        stream.flush()
+                    atomic_json(slot / "Progress.json", status)
+                    print(f"{variant} {status['orientation']} accepted replay verified to {start:.12g} s", flush=True)
+                    segments = max(1, math.ceil((target - start) / replay.continuation_dt - 1e-8))
+            if target - start > 1e-9:
+                for segment in range(1, segments + 1):
+                    next_time = start + (target - start) * segment / segments
+                    if not _advance_nonlinear_interval(
+                        ops, next_time - float(ops.getTime()), max_depth=5 if rc_coupling else 4,
+                        diagnostics=recovery, on_reject=after_rejection,
+                        on_accept=lambda: write_accepted(float(ops.getTime())),
+                    ):
+                        raise RuntimeError(f"All recovery attempts failed in interval {n} starting at {start:.9f} s.")
             elapsed = time.perf_counter() - interval_started
             interval_seconds += elapsed
             if benchmark and n * dt <= 5. + 1e-8:
@@ -449,6 +473,8 @@ def _publish(case, out, results, comparison=None, *, five_second=False, rc_coupl
         if rc_coupling:
             duration = "FULL" if result.get("rc_full_record") else "5S"
             suffix = "_DISTRIBUTED_EDGE" if result["rc_coupling"].get("top_edge_transfer") else ""
+            if result.get("accepted_replay"):
+                suffix += "_ACCEPTED_REPLAY"
             target = f"KOBE_RC_COUPLING_{result['orientation']}_{duration}{suffix}"
             receipt = receipt.with_name(RC_COUPLING_RECEIPT)
             atomic_json(receipt, result)
@@ -543,12 +569,16 @@ def main(argv=None):
     trial.add_argument("--rc-coupling-demand", type=Path, help="Run the five-second Kobe XY/YX coupling-beam research pilot.")
     p.add_argument("--rc-full-record", action="store_true",
                    help="Use the full Kobe records with the coupling-beam research input.")
+    p.add_argument("--rc-replay-prefix", type=Path,
+                   help="Reconstruct the accepted steps of an original failed coupling pilot before continuing.")
     p.add_argument("--energy-balance", action="store_true",
                    help="Also sample full-domain work and kinetic energy at every accepted state.")
     p.add_argument("--worker", choices=(*CASES, *FIVE_SECOND_CASES), help=argparse.SUPPRESS)
     opts = p.parse_args(argv)
     if opts.rc_full_record and opts.rc_coupling_demand is None:
         p.error("--rc-full-record requires --rc-coupling-demand")
+    if opts.rc_replay_prefix and opts.rc_coupling_demand is None:
+        p.error("--rc-replay-prefix requires --rc-coupling-demand")
     case = load_case(opts.export)
     pair = next(row for row in linked_gui_pairs(case) if row["pair_id"] == "Kobe")
     out = require_unlinked_export_path(opts.output.absolute()).resolve()
@@ -598,8 +628,14 @@ def main(argv=None):
         identities = {key: worker_input(key)[3] for key in cases}
     else:
         identities = {key: dict(identity, variant=key.split("_")[0], orientation=key.split("_")[1]) for key in cases}
+    if opts.rc_replay_prefix:
+        prior = require_unlinked_export_path(opts.rc_replay_prefix.absolute()).resolve()
+        if prior == out or prior in out.parents or out in prior.parents:
+            raise ValueError("Choose a fresh replay output location outside the prior run folder.")
+        for key in (opts.worker,) if opts.worker else cases:
+            identities[key]["accepted_replay"] = read_replay_prefix(prior, identities[key])
     if opts.worker:
-        return _worker(out, out / opts.worker, case, plan, pair, values, steps, identity)
+        return _worker(out, out / opts.worker, case, plan, pair, values, steps, identities[opts.worker])
     with _case_lock(out):
         results = {key: _completed(out / key, identities[key]) for key in cases}
         queue = [key for key, result in results.items() if result is None]
@@ -623,6 +659,8 @@ def main(argv=None):
                     command.extend(("--rc-coupling-demand", rc_coupling["input_file"]))
                 if opts.rc_full_record:
                     command.append("--rc-full-record")
+                if opts.rc_replay_prefix:
+                    command.extend(("--rc-replay-prefix", str(prior)))
                 with (folder / "Worker.log").open("ab") as log:
                     workers[key] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
             for key, process in list(workers.items()):
