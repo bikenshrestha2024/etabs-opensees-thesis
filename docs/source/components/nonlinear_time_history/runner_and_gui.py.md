@@ -35,6 +35,11 @@ The exploratory GUI and direct runner offer `LINE_SEARCH_ON_SUBDIVISION`. The in
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
 
+## Opt-in sparse tangent equilibration
+
+Programmatic Newmark callers can select an original-equation residual check and
+two-sided tangent scaling using the [PythonSparse adapter](equilibrated_sparse.py.md).
+
 ## Nonfinite accepted-step safety (2026-11-04)
 
 `record_accepted` calls `full_record_gate.verify_numeric_accepted_row` before `HistoryStream.append`. This guards against generating a supposedly successful history with `NaN`, infinite or missing numeric response channels even when OpenSees returns 0. This is a **recorder** check, not proof that every constitutive integration point is finite or calibrated. CI covers the utility and compiles this module; native transient is still required.

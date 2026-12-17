@@ -168,14 +168,21 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 
 
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
-                                   linear_solver=DEFAULT_NLTHA_SYSTEM, *, convergence_test="NormDispIncr"):
+                                   linear_solver=DEFAULT_NLTHA_SYSTEM, *, convergence_test="NormDispIncr",
+                                   python_sparse_solver=None):
     """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
-    if linear_solver not in LINEAR_SYSTEMS:
+    python_sparse = linear_solver == "PythonSparse"
+    if python_sparse != (python_sparse_solver is not None):
+        raise ValueError("PythonSparse and its sparse solver callback must be selected together.")
+    if not python_sparse and linear_solver not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     ops.wipeAnalysis()
     ops.constraints("Transformation")
     ops.numberer("RCM")
-    if linear_solver == "SparseGeneral":
+    if python_sparse:
+        python_sparse_solver.invalidate()
+        ops.system("PythonSparse", {"solver": python_sparse_solver, "scheme": "CSR", "writable": "none"})
+    elif linear_solver == "SparseGeneral":
         ops.system("SparseGeneral", "-piv")
     else:
         ops.system(linear_solver)

@@ -31,7 +31,10 @@ DISCLAIMER = ("Screens only: not code compliance, not certification, not enginee
 
 
 def clause_rows(stage, index=None):
-    """Return the register rows named for a stage; an id missing from the register is reported, not hidden."""
+    """Return the register rows named for a stage; an id missing from the register is reported, not hidden.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     index = {row["id"]: row for row in (index if index is not None else read_source_index())}
     rows = []
     for clause in STAGE_CLAUSES[stage]:
@@ -43,7 +46,10 @@ def clause_rows(stage, index=None):
 
 
 def latest_modal(export_root):
-    """Newest saved modal receipt below the modal stage folders, or None."""
+    """Newest saved modal receipt below the modal stage folders, or None.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     found = []
     for root in result_roots(export_root, stages=("MODAL",), include_legacy=False):
         found += [p for p in Path(root).rglob(MODAL_FILE) if p.is_file()]
@@ -58,7 +64,10 @@ def _period(rows, axis, mode):
 
 
 def modal_screens(path):
-    """§7.3 directional mass screen and the §9.3.2.4 periods read from one modal receipt."""
+    """§7.3 directional mass screen and the §9.3.2.4 periods read from one modal receipt.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     data = json.loads(Path(path).read_bytes())
     target = data.get("target_directional_mass_percent", 90.0)
     out = []
@@ -83,7 +92,10 @@ def modal_screens(path):
 
 
 def nlth_dt_screen(export_root, periods):
-    """§9.3.2.4: compare each Progress.json runtime step with the limit from the modal receipt."""
+    """§9.3.2.4: compare each Progress.json runtime step with the limit from the modal receipt.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     from components.nonlinear_time_history.nbc105_2025_audit import nbc105_time_step_limit
 
     records = []
@@ -123,6 +135,8 @@ def nlth_drift_screens(export_root):
 
     Uses ``peak_drift`` (X, Y) that a run writes once it reaches RESULTS. Floor-master drift of one run
     only: the record-set aggregation of §9.3.3 (maximum below seven, average above seven) is not applied.
+
+[REF docs/source/components/nbc105/stage_checks.py.md]
     """
     from components.nonlinear_time_history.nbc105_2025_audit import history_drift_check
 
@@ -159,6 +173,8 @@ def nlth_record_set_drift_screens(export_root):
     counted. One run per ``motion.pair_id`` (the newest) is used. Fewer than seven accepted records give the
     maximum, more than seven the average and exactly seven is BLOCKED, as printed in the shared Clause 8 rule.
     The declared set is eight records, so a smaller accepted set is reported as not meeting it.
+
+[REF docs/source/components/nbc105/stage_checks.py.md]
     """
     from components.nonlinear_time_history.nbc105_2025_audit import (
         history_drift_check, project_response_aggregation)
@@ -214,6 +230,8 @@ def nlth_scaling_screens(export_root):
     inputs, so the independent X and Y factors (each 0.33 to 3) are not in it. This screen re-reads the shared
     pair scale (lower factor, §9.3.2.2(c,d)) and the matching period window (§9.3.2.2(b)). The target spectrum is
     never reproduced here.
+
+[REF docs/source/components/nbc105/stage_checks.py.md]
     """
     found = []
     for root in result_roots(export_root, stages=("NLTHA",), include_legacy=False):
@@ -240,7 +258,10 @@ def nlth_scaling_screens(export_root):
 
 
 def nlth_record_count_screens(export_root):
-    """§9.3.2.1 / §9.3.2.3: distinct ground-motion pairs with full-record runs, and XY plus YX for each."""
+    """§9.3.2.1 / §9.3.2.3: distinct ground-motion pairs with full-record runs, and XY plus YX for each.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     pairs = {}
     for path in _progress_files(export_root):
         try:
@@ -277,6 +298,8 @@ def nlth_selection_screens(export_root):
     factor was applied, and the event-specific review (Gorkha provenance, Loma Prieta end-sample policy with a
     named reviewer). Magnitude, distance, mechanism, Vs30 and hazard compatibility are not in any receipt, so
     that row is always ``NOT_CHECKED`` and names the events found for the reviewer.
+
+[REF docs/source/components/nbc105/stage_checks.py.md]
     """
     gates = []
     screens = []
@@ -338,6 +361,8 @@ def nlth_spectrum_fit_screens(export_root):
     is mean target / mean record, as in ``candidate_scale_factor``; the screen needs the lower factor of the pair
     inside 0.33 to 3. Records already matched should sit near 1. NBC prints no tolerance for the fit, so none is
     applied and the numbers are shown. Records are read where the run recorded them.
+
+[REF docs/source/components/nbc105/stage_checks.py.md]
     """
     try:
         import numpy as np
@@ -406,7 +431,10 @@ def _spectrum_fit(export_root, np):
 
 
 def nlth_pdelta_screens(export_root):
-    """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case."""
+    """§9.3.1.3: report what each run receipt records for the signed initial earthquake P-Delta case.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     out = []
     for path in _progress_files(export_root):
         item = f"P-Delta {path.parent.name}"
@@ -425,7 +453,10 @@ def nlth_pdelta_screens(export_root):
 
 
 def stage_checks(export_root, stage, index=None):
-    """Clause map plus receipt screens for one stage. Read only."""
+    """Clause map plus receipt screens for one stage. Read only.
+
+    [REF docs/source/components/nbc105/stage_checks.py.md]
+    """
     result = dict(stage=stage, clauses=clause_rows(stage, index), screens=[], disclaimer=DISCLAIMER)
     if stage == "MODAL":
         path = latest_modal(export_root)

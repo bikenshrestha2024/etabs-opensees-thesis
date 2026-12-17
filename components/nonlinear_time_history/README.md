@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [damping_regions.py](damping_regions.py)
 - [device_recording.py](device_recording.py)
 - [energy_balance.py](energy_balance.py)
+- [equilibrated_sparse.py](equilibrated_sparse.py) provides an opt-in tangent solver.
 - [failure_evidence.py](failure_evidence.py)
 - [first_step_transition.py](first_step_transition.py)
 - [full_record_gate.py](full_record_gate.py)
