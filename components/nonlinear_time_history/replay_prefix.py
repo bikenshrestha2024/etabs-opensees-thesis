@@ -15,6 +15,8 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.nonlinear_time_history.full_record_gate import verify_committed_transient_increment
 
 
+RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS = 48
+
 _STATE_KEYS = ("model_sha256", "config_sha256", "source_edb_sha256", "workbook_sha256",
                "source_files", "motion", "variant", "orientation", "rc_coupling")
 _RESPONSE_TOLERANCES = {
@@ -38,10 +40,10 @@ def read_replay_prefix(prior_root, identity):
     slot = Path(prior_root) / f"FVD40_{identity['orientation']}"
     receipt_path = require_unlinked_export_path(slot / "Progress.json")
     receipt = json.loads(receipt_path.read_bytes())
-    if (receipt.get("status") != "FAILED" or receipt.get("retry_profile") or receipt.get("accepted_replay")
+    if (receipt.get("status") != "FAILED" or receipt.get("retry_profile")
             or receipt.get("rc_full_record")
             or any(receipt.get(key) != identity[key] for key in _STATE_KEYS)):
-        raise ValueError("The replay requires the matching original failed coupling pilot.")
+        raise ValueError("The replay requires a matching failed coupling pilot.")
     folder = receipt.get("attempt", "")
     if not re.fullmatch(r"Attempt_[0-9]+", folder):
         raise ValueError("The prior worker receipt does not identify its attempt.")
@@ -63,6 +65,10 @@ def read_replay_prefix(prior_root, identity):
     if not 0 < rejected_dt <= identity["motion"]["runtime_dt_s"] + _TIME_TOL:
         raise ValueError("The prior worker did not report a valid final rejected increment.")
     plan["first_continuation_dt_s"] = rejected_dt / 2.
+    if prior := receipt.get("accepted_replay"):
+        plan["prior_replay"] = prior
+        if receipt.get("rc_replay_line_search"):
+            plan["line_search_start_s"] = receipt.get("replay_continuation_started_s")
     return plan
 
 
@@ -116,8 +122,15 @@ class AcceptedReplayPrefix:
         self.continuation_dt = plan["first_continuation_dt_s"]
         algorithms = {round(float(time), 10): (name, float(delta))
                       for name, time, delta in _ACCEPTED.findall(log)}
+        prior = AcceptedReplayPrefix(plan["prior_replay"], nominal_dt) if "prior_replay" in plan else None
+        line_search_start = plan.get("line_search_start_s")
+        if "line_search_start_s" in plan and (
+            prior is None or type(line_search_start) not in (int, float)
+            or not math.isclose(line_search_start, prior.rows[-1][0], rel_tol=0., abs_tol=_TIME_TOL)
+        ):
+            raise ValueError("The recorded line search did not start at the end of the prior replay.")
         previous = 0.
-        for raw in csv.DictReader(io.StringIO(history)):
+        for index, raw in enumerate(csv.DictReader(io.StringIO(history))):
             time_s = float(raw["time_s"])
             expected = {key: float(raw[key]) for key in _RESPONSE_TOLERANCES}
             if not all(math.isfinite(value) for value in (time_s, *expected.values())):
@@ -127,11 +140,23 @@ class AcceptedReplayPrefix:
                 self.expected = expected
             elif not 0. < delta <= nominal_dt + _TIME_TOL:
                 raise ValueError("The historical history skips or repeats an integration step.")
-            algorithm, logged_dt = algorithms.get(round(time_s, 10), ("Newton", nominal_dt))
-            if time_s and not math.isclose(delta, logged_dt, rel_tol=0., abs_tol=_TIME_TOL):
-                raise ValueError(f"No accepted algorithm and step size agree at {time_s:.12g} s.")
-            self.rows.append((time_s, expected, algorithm))
+            if prior is not None and index < len(prior.rows):
+                prior_time, prior_response, algorithm, iterations = prior.rows[index]
+                if not math.isclose(time_s, prior_time, rel_tol=0., abs_tol=_TIME_TOL):
+                    raise ValueError(f"The replayed clock differs from the prior schedule at {time_s:.12g} s.")
+                _check_response(prior_response, expected, time_s)
+            else:
+                algorithm, logged_dt = algorithms.get(round(time_s, 10), ("Newton", nominal_dt))
+                if time_s and not math.isclose(delta, logged_dt, rel_tol=0., abs_tol=_TIME_TOL):
+                    raise ValueError(f"No accepted algorithm and step size agree at {time_s:.12g} s.")
+                iterations = (
+                    RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS
+                    if line_search_start is not None and time_s > line_search_start else None
+                )
+            self.rows.append((time_s, expected, algorithm, iterations))
             previous = time_s
+        if prior is not None and len(self.rows) < len(prior.rows):
+            raise ValueError("The new history ended before the prior replay was verified.")
         if len(self.rows) < 2 or self.rows[0][0] != 0.:
             raise ValueError("The recorded schedule requires a baseline and accepted transient response.")
         if self.rows[-1][0] >= 5. - _TIME_TOL:
@@ -142,8 +167,8 @@ class AcceptedReplayPrefix:
         """Replay steps within the next nominal interval and return the last advanced time."""
         end = float(ops.getTime())
         while self.index < len(self.rows) and self.rows[self.index][0] <= end_s + _TIME_TOL:
-            target, self.expected, algorithm = self.rows[self.index]
-            ops.test("NormDispIncr", tolerance, max_iterations, 0)
+            target, self.expected, algorithm, iterations = self.rows[self.index]
+            ops.test("NormDispIncr", tolerance, max_iterations if iterations is None else iterations, 0)
             ops.algorithm(algorithm)
             if ops.analyze(1, target - end) != 0:
                 raise RuntimeError(f"Recorded {algorithm} step failed on replay at {target:.12g} s.")
@@ -153,8 +178,12 @@ class AcceptedReplayPrefix:
         return end
 
     def check(self, row):
-        for key, tolerance in _RESPONSE_TOLERANCES.items():
-            error = abs(self.expected[key] - row[key])
-            if not math.isfinite(error) or error > tolerance:
-                raise RuntimeError(f"Replay diverged at {row['time_s']:.12g} s for {key}: {error:.6g}.")
+        _check_response(self.expected, row, row["time_s"])
         self.last_verified_time_s = row["time_s"]
+
+
+def _check_response(expected, actual, time_s):
+    for key, tolerance in _RESPONSE_TOLERANCES.items():
+        error = abs(expected[key] - actual[key])
+        if not math.isfinite(error) or error > tolerance:
+            raise RuntimeError(f"Replay diverged at {time_s:.12g} s for {key}: {error:.6g}.")

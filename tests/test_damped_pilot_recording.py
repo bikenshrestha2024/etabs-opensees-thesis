@@ -81,6 +81,59 @@ def test_replay_can_use_guard_terminated_receipt_at_verified_clock(tmp_path):
         AcceptedReplayPrefix(plan, .01)
 
 
+def test_replay_can_carry_verified_line_search_substeps_after_a_second_failure(tmp_path):
+    import json
+
+    from components.nonlinear_time_history.replay_prefix import AcceptedReplayPrefix, read_replay_prefix
+
+    identity = dict(model_sha256="a", config_sha256="b", source_edb_sha256="c", workbook_sha256="d",
+                    source_files={}, motion={"runtime_dt_s": .01}, variant="FVD40", orientation="XY",
+                    rc_coupling={})
+    header = "time_s,roof_X_m,roof_Y_m,max_drift_X,max_drift_Y,base_Fx_kN,base_Fy_kN,base_Fz_kN\n"
+    original_rows = "0,0,0,0,0,0,0,1\n0.01,0.001,0,0,0,2,0,1\n"
+
+    def archive(name, rows, log, **fields):
+        root = tmp_path / name
+        slot = root / "FVD40_XY"
+        attempt = slot / "Attempt_123"
+        attempt.mkdir(parents=True)
+        (attempt / "Building_History.csv").write_text(header + rows, encoding="utf-8")
+        (slot / "Worker.log").write_text(log, encoding="utf-8")
+        (slot / "Progress.json").write_text(json.dumps(dict(
+            identity, status="FAILED", attempt=attempt.name,
+            failure="Nonlinear step failed at t=0.01s, dt=0.005s after Newton", **fields,
+        )), encoding="utf-8")
+        return root
+
+    first = read_replay_prefix(archive("first", original_rows, ""), identity)
+    second = archive(
+        "second", original_rows + "0.0125,0.0012,0,0,0,3,0,1\n",
+        "[NLTHA RECOVERY ACCEPTED] algorithm=NewtonLineSearch t_s=0.0125 dt_s=0.0025 "
+        "test=NormDispIncr tol=1e-08 disp_norm=1e-09\n",
+        accepted_replay=first, rc_replay_line_search=True, replay_continuation_started_s=.01,
+    )
+    replay = AcceptedReplayPrefix(read_replay_prefix(second, identity), .01)
+    clock = 0.
+    commands = []
+
+    def analyze(_steps, step):
+        nonlocal clock
+        clock += step
+        return 0
+
+    ops = SimpleNamespace(getTime=lambda: clock, test=lambda *args: commands.append(args),
+                          algorithm=commands.append, analyze=analyze)
+    replay.advance(ops, .02, lambda time_s: replay.check(dict(replay.expected, time_s=time_s)),
+                   tolerance=1e-8, max_iterations=16)
+    assert clock == pytest.approx(.0125)
+    assert commands == [("NormDispIncr", 1e-8, 16, 0), "Newton",
+                        ("NormDispIncr", 1e-8, 48, 0), "NewtonLineSearch"]
+
+    (tmp_path / "first" / "FVD40_XY" / "Worker.log").write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="log changed"):
+        AcceptedReplayPrefix(read_replay_prefix(second, identity), .01)
+
+
 def test_replay_continuation_selects_line_search_without_relaxing_test():
     from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_interval
 
