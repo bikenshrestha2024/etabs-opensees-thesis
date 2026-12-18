@@ -4,20 +4,23 @@
 
 Open **ULS FVD pilot and solver check** in the thesis workbench or from the linked
 Studio analysis cases. The Tcl edition also offers it under **Dynamic → Time
-History**. Each view uses the same model-bound working-folder preference and
-reads the same four progress files. Closing the controls leaves the
-background workers available.
+History**. Each view uses the same model-bound working-folder preferences and
+worker receipts. Watch accepts the Export 5 queue folder above the profile
+and duration folders. Closing the controls leaves background workers available.
 
-**Pause** waits for an accepted record boundary. **Play / Recover** resumes
-a live worker from that boundary. **Start / Reuse** checks completed case
+**Pause** requests a stop for the selected worker at its next accepted record
+boundary. The other direction continues. **Play / Recover** resumes the selected
+live worker from that boundary. For a prior version's folder-wide pause, Play clears
+the shared pause as well. **Start / Reuse** checks completed case
 snapshots and starts any unfinished cases in the working folder. The
 existing Results controls open published comparisons and case evidence.
 
 [Solver and continuation guide](../nonlinear_time_history/taylor_uls_pilot.py.md)
 
-All three controls offer **Record full-domain energy balance** for a new
-attempt. The option and working folder are saved with the model-bound
-preferences. The expanded recorder files open from the existing Results
+**Save settings** persists the analysis mode, worker count, file selections
+and optional recording and replay controls for this export without starting an
+analysis. The watch-folder selection is saved independently. Settings for a
+new attempt are applied at launch. The expanded energy-balance files open from the existing Results
 viewers. Use a fresh working folder when collecting new channels for an
 already completed pilot.
 
