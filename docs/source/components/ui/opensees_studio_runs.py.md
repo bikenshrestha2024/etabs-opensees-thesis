@@ -17,7 +17,7 @@ case has a saved solver override or an inactive Studio-only link.
 
 The converter and both Studio Results viewers reuse the bounded preview reader to display saved case CSV and JSON artifacts. Selection checks the model and artifact identity through the saved-run discovery path. The preview limits are 250 CSV rows or 192 KiB for JSON, with the complete file available in the case folder.
 
-Use the [model-check publisher](../../tools/publish_export_model_checks.py.md) to register the read-only slab weight audit under Gravity and the isolated combined Kobe trial under Nonlinear time history. Both entries verify the source EDB, configuration and assembly fingerprints. The full building and isolated trial appear under separate result identities.
+Use the [model-check publisher](../../tools/publish_export_model_checks.py.md) to register the read-only slab weight audit under Gravity and the isolated combined Kobe trial under Nonlinear time history. Both entries verify the source EDB, configuration and assembly fingerprints. The converter and both Studio editions select the joint-weight or component-envelope table automatically. The full building and isolated trial appear under separate result identities.
 
 ## W42 wall-only diagnostic
 

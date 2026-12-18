@@ -32,7 +32,9 @@ from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
-from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview
+from components.ui.opensees_studio_runs import (
+    MODEL_CHECK_PREVIEWS, PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview,
+)
 from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
@@ -573,7 +575,10 @@ def _result_controls(tabs, case, runs):
                 for path in paths:
                     files.addItem(path.name, str(path))
                 if paths:
-                    if row["state"] == FOUNDATION_STATE:
+                    if row["state"] in MODEL_CHECK_PREVIEWS:
+                        filename, _ = MODEL_CHECK_PREVIEWS[row["state"]]
+                        index = next((i for i, path in enumerate(paths) if path.name == filename), 0)
+                    elif row["state"] == FOUNDATION_STATE:
                         index = next((i for i, path in enumerate(paths)
                                       if path.name == row["case_id"] + ".csv"), 0)
                     elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):

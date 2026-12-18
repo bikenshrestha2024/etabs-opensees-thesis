@@ -129,15 +129,19 @@ def audit_slab_weight_delivery(data):
         coords = [nodes[str(tag)] for tag in tags]
         if len(set(tags)) != 4 or max(z for _, _, z in coords) - min(z for _, _, z in coords) > 1e-7:
             raise ValueError("Slab self-weight audit expects a horizontal four-node cell.")
-        cross = [a[0]*b[1] - b[0]*a[1] for a,b in zip(coords,coords[1:] + coords[:1])]
+        edge_pairs = list(zip(coords, coords[1:] + coords[:1], strict=True))
+        cross = [a[0]*b[1] - b[0]*a[1] for a,b in edge_pairs]
         area_twice = math.fsum(cross)
         cell_area = abs(area_twice)/2
         if cell_area <= 0:
             raise ValueError("Slab self-weight audit found a zero-area cell.")
         cx, cy = (
-            math.fsum((a[i]+b[i])*c for a,b,c in zip(coords,coords[1:] + coords[:1],cross,strict=True))
+            math.fsum((a[i]+b[i])*c for (a,b),c in zip(edge_pairs, cross, strict=True))
             / (3*area_twice) for i in (0, 1)
         )
+        if any(not math.isclose(center, math.fsum(p[i] for p in coords)/4, abs_tol=1e-7)
+               for i,center in enumerate((cx, cy))):
+            raise ValueError(f"Slab self-weight quarters do not preserve the centroid of {slab['object']}.")
         prop = slab["properties"]
         cell_weight = cell_area * prop["thickness"] * prop["weight"]
         if not math.isfinite(cell_weight) or cell_weight <= 0:
