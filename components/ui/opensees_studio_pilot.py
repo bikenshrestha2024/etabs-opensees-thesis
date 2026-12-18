@@ -299,7 +299,10 @@ def _watched_progress(root, case):
     return list(search(root, 2))
 
 
-def _pilot_run_title(record, root):
+def _pilot_run_title(record, root, monitor_labels=()):
+    for folder, label in monitor_labels:
+        if root.is_relative_to(folder):
+            return label
     if record.get("building_edge_native_repair_sha256"):
         return "Export 5 · repaired wall and slab edges"
     if record.get("linear_solver_after_replay") == "PYTHONSPARSE_SUPERLU_ROW_BALANCE":
@@ -372,7 +375,7 @@ def _pilot_model_setup(root, name, record):
     }
 
 
-def open_pilot_controls(parent, case, *, monitor_folders=()):
+def open_pilot_controls(parent, case, *, monitor_folders=(), monitor_labels=None):
     """Open the shared source-bound pilot controls in the existing GUI process.
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
@@ -389,6 +392,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
     watched = {_selected_path(str(path)) for path in monitor_folders}
+    labels = sorted(((_selected_path(str(path)), label) for path, label in (monitor_labels or {}).items()),
+                    key=lambda entry: len(entry[0].parts), reverse=True)
     if not watched:
         for path in prefs.get("watched", ()):
             try:
@@ -517,7 +522,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 blocks = int(fraction * 10)
                 progress = f"{'■' * blocks}{'□' * (10 - blocks)}  {fraction:.1%}"
                 elapsed = f"{reached:.6g} / {target:.6g}"
-            run = _pilot_run_title(record, root)
+            run = _pilot_run_title(record, root, labels)
             phase = record.get("phase", "")
             if (active and phase == "DYNAMIC" and record.get("accepted_replay")
                     and "replay_continuation_started_s" not in record):

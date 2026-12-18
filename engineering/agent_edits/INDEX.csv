@@ -794,4 +794,5 @@ Date,Editor,Model,Title,Path
 2026-12-18,Codex,GPT-6,Document the Export 5 Kobe workflow and verify synchronized nonlinear histories,engineering/agent_edits/2026-12-18/export5-kobe-history-workflow.json
 2026-12-18,OpenAI Codex desktop,GPT-6,Qualify conforming opening-wall refinement and link Kobe progress to Studio,engineering/agent_edits/2026-12-18/export5-kobe-opening-refinement.json
 2026-12-18,Codex,UNKNOWN,export5-slab-joint-weight-and-kobe-component-evidence,engineering/agent_edits/2026-12-18/export5-slab-joint-weight-and-kobe-component-evidence.json
+2026-12-18,OpenAI Codex desktop,GPT-6,"Distinguish the Export 5 Kobe control, opening refinement and verified-history recovery in live controls",engineering/agent_edits/2026-12-18/kobe-comparison-run-labels.json
 2026-12-18,Codex,GPT-6,Display the source ETABS grid and global origin in the converter and both linked Studio editions,engineering/agent_edits/2026-12-18/source-etabs-grid-overlay.json

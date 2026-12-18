@@ -61,6 +61,11 @@ table shows accepted time, progress bars, process status and estimated
 finish in local time. The estimate uses the initial elapsed time and
 recent accepted-step progress. Convergence changes can move it.
 
+A comparison launcher can supply labels for its watched folders. Nested
+duration folders use the closest labeled ancestor, and other workers keep
+their model-based labels. This distinguishes a failed control from its
+refinement or recovery when all share a model hash and case name.
+
 For a coupling-beam pilot, **Selected run model** displays the beam and
 column confinement, shear-wall formulation and material, coupling hinges,
 steel brace formulation and active damper option. The panel uses the
