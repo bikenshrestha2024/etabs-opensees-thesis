@@ -191,10 +191,13 @@ def test_selection_screens_read_source_gates(tmp_path):
 
 def test_spectrum_fit_screen_compares_record_with_saved_target(tmp_path, monkeypatch):
     import hashlib
+    from importlib import import_module
 
     import numpy as np
     from components.nbc105 import stage_checks as sc
-    from components.response_spectrum import site_spectrum_and_scaling as spectra
+
+    # Patch the active module even if a parity fixture loaded a temporary copy.
+    spectra = import_module("components.response_spectrum.site_spectrum_and_scaling")
 
     assert sc.nlth_spectrum_fit_screens(tmp_path)[0]["state"] == "NO_RECEIPT"
     base = tmp_path / seq.canonical_stage_folder("NLTHA")
@@ -213,7 +216,7 @@ def test_spectrum_fit_screen_compares_record_with_saved_target(tmp_path, monkeyp
     monkeypatch.setattr(spectra, "_read_record", lambda path: (np.zeros(10), 0.01))
     monkeypatch.setattr(spectra, "response_spectrum_5pct", lambda a, dt, periods: np.full(len(periods), 0.5))
     row = sc.nlth_spectrum_fit_screens(tmp_path)[0]
-    assert row["state"] == "SCREEN_MET" and "2.000" in row["value"]
+    assert row["state"] == "SCREEN_MET" and "2.000" in row["value"], row
     monkeypatch.setattr(spectra, "response_spectrum_5pct", lambda a, dt, periods: np.full(len(periods), 0.1))
     assert sc.nlth_spectrum_fit_screens(tmp_path)[0]["state"] == "SCREEN_NOT_MET"
     target.write_text("T_s,Sa_g\n0.0,2.0\n")
