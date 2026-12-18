@@ -42,7 +42,7 @@ def _lines(count, ids, ordinates, visible, bubbles):
 
 
 def link_native_grid(case, path):
-    """Bind a private, metre-based ETABS API capture to a selected export."""
+    """Bind a private ETABS capture. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     raw = json.loads(require_unlinked_export_path(Path(path)).read_bytes())
     if not case.source_edb_sha256 or raw["source_edb_sha256"] != case.source_edb_sha256 or raw["units"] != "m":
         raise ValueError("The grid capture must match the selected ETABS source and use metres.")
@@ -64,7 +64,7 @@ def link_native_grid(case, path):
 
 
 def load_grid(case):
-    """Return the grid overlay for this exact model, if one has been captured."""
+    """Read this model's optional grid. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     path = _sidecar(case)
     if not path.is_file():
         return None
@@ -76,6 +76,7 @@ def load_grid(case):
 
 
 def portable_grid_systems(overlay):
+    """Build ogunc grid records. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     return [dict(name="Global")] + [
         dict(name=grid["name"] if grid["name"] != "Global" else "ETABS Global grid",
              coord=dict(origin=grid["origin_m"], rotation_deg=[0., 0., grid["rotation_deg"]]),
@@ -92,7 +93,7 @@ def _span(values):
 
 
 def plan_segments(overlay):
-    """Yield the label, endpoints, and bubble positions of each visible base grid line."""
+    """Yield world lines and label positions. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     for grid in overlay["grids"]:
         x0, y0, z0 = grid["origin_m"]
         angle = radians(grid["rotation_deg"])
@@ -114,7 +115,7 @@ def plan_segments(overlay):
 
 
 def open_grid_plan(parent, case):
-    """Open the converter's base plan with native ETABS labels and the global origin."""
+    """Open the converter's grid plan. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     import tkinter as tk
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
     from matplotlib.figure import Figure
@@ -147,7 +148,7 @@ def open_grid_plan(parent, case):
 
 
 def install_tcl_grid(viewport):
-    """Use the same world grid in the linked Tcl edition's millimetre viewport."""
+    """Draw the linked Tcl grid. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QFont, QPen
 
@@ -192,7 +193,7 @@ def install_tcl_grid(viewport):
 
 
 def install_portable_origin(renderer, case):
-    """Add an explicit label to ogunc's existing world-origin triad."""
+    """Label ogunc's world origin. [REF docs/source/components/ui/etabs_grid_display.py.md]"""
     if load_grid(case) is None:
         return
     build_triad = renderer._build_origin_triad
