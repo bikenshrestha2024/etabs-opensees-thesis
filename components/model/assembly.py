@@ -581,6 +581,17 @@ def _mesh_areas(source_nodes, records, area_rows, materials, floor_subdivisions=
         for i in range(len(uu)-1):
             for j in range(len(vv)-1):
                 cell=[grid[i,j],grid[i+1,j],grid[i+1,j+1],grid[i,j+1]]
+                if len(set(cell)) < 4:
+                    # Two generated lines can map to the same coordinates at
+                    # the solver node precision. Omit a fully collapsed strip.
+                    # A single collapsed edge changes topology and needs review.
+                    width = (uu[i+1] - uu[i]) * math.sqrt(_dot(a, a))
+                    height = (vv[j+1] - vv[j]) * math.sqrt(_dot(b, b))
+                    collapsed_width = cell[0] == cell[1] and cell[3] == cell[2] and width <= 2e-8
+                    collapsed_height = cell[0] == cell[3] and cell[1] == cell[2] and height <= 2e-8
+                    if collapsed_width or collapsed_height:
+                        continue
+                    raise ValueError(f"Area {obj}: shell cell has a collapsed edge at node tags {cell}.")
                 if e['category']=='FLOOR' and normal[2]<0: cell.reverse()
                 child=dict(object=obj,nodes=cell,category=e['category'],properties=prop,
                            area=area*(uu[i+1]-uu[i])*(vv[j+1]-vv[j]))

@@ -1,0 +1,18 @@
+{
+  "task": "Prevent collapsed slab strips during source-matched wall refinement",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-18",
+  "branch": "fix/skip-collapsed-refinement-strips",
+  "base_sha": "9c22ee7fd4e3cafa741bbd092c17ae701cca2193",
+  "edited_paths": [
+    "components/model/assembly.py",
+    "tests/test_wall_mesh_refinement_option.py",
+    "docs/source/components/model/assembly.py.md",
+    "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "tests": "The new regression failed on the previous code. Nine focused default and refined mesh tests passed on Windows. The real Export 5 geometry audit with a 0.76 m refinement found 800 collapsed floor strips before the fix and zero after it. Wall 405 area remained 7.60 m2.",
+  "scope": "Geometry assembly correction and evidence. Native ETABS analytical panels were read from a verified copy. The active Kobe baseline keeps its prior mesh. The refined candidate still needs newly bound foundation, joint, brace and FVD assignments and a full native comparison."
+}

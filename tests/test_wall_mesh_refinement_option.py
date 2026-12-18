@@ -106,6 +106,18 @@ class DefaultMeshTests(unittest.TestCase):
 
 
 class RefinedMeshTests(unittest.TestCase):
+    def test_coincident_generated_floor_lines_do_not_emit_collapsed_shells(self):
+        nodes = {1: [0., 0., 0.], 2: [1., 0., 0.], 3: [1., 1., 0.],
+                 4: [0., 1., 0.], 5: [.500000002, 0., 0.]}
+        records = [dict(dimension="area_polygon", category="FLOOR", etabs_object="F", node_tags=[1, 2, 3, 4])]
+        points, shells, _ = _mesh_areas(nodes, records, {"F": dict(SLAB)}, {}, 2,
+                                        wall_max_cell_size_m=.76)
+        self.assertEqual(len(shells), 4)
+        self.assertTrue(all(len(set(cell["nodes"])) == 4 for cell in shells))
+        self.assertAlmostEqual(math.fsum(cell["area"] for cell in shells), 1., places=8)
+        self.assertEqual(points[5], nodes[5])
+        self.assertEqual(sum(5 in cell["nodes"] for cell in shells), 2)
+
     def test_isolated_6m_by_3p8m_wall_grid(self):
         nodes = {1: [0., 0., 0.], 2: [6., 0., 0.], 3: [6., 0., 3.8], 4: [0., 0., 3.8]}
         records = [dict(dimension='area_polygon', category='SHEAR WALL',
