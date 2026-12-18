@@ -792,4 +792,5 @@ Date,Editor,Model,Title,Path
 2026-12-18,Codex,GPT-6,Prevent collapsed slab strips during source-matched wall refinement,engineering/agent_edits/2026-12-18/export5-collapsed-floor-strips.json
 2026-12-18,Codex,GPT-6,Preserve the qualified Export 5 edge repair and verify linked NLTHA controls,engineering/agent_edits/2026-12-18/export5-edge-repair-controls.json
 2026-12-18,Codex,GPT-6,Document the Export 5 Kobe workflow and verify synchronized nonlinear histories,engineering/agent_edits/2026-12-18/export5-kobe-history-workflow.json
+2026-12-18,Codex,UNKNOWN,export5-slab-joint-weight-and-kobe-component-evidence,engineering/agent_edits/2026-12-18/export5-slab-joint-weight-and-kobe-component-evidence.json
 2026-12-18,Codex,GPT-6,Display the source ETABS grid and global origin in the converter and both linked Studio editions,engineering/agent_edits/2026-12-18/source-etabs-grid-overlay.json
