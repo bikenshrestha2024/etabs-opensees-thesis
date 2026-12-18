@@ -590,6 +590,23 @@ def test_pilot_finish_estimate_waits_for_a_transient_sampling_interval():
     assert _finish_estimate(history, dict(record, accepted_steps=25), now, "case") != "Measuring"
 
 
+def test_pilot_eta_retains_enough_samples_with_per_step_progress_receipts():
+    from collections import deque
+    from time import time
+
+    from components.ui.opensees_studio_pilot import _finish_timestamp
+
+    history = deque(maxlen=5)
+    now = time()
+    record = dict(status="RUNNING", phase="DYNAMIC", attempt="Trial", prescribed_steps=500,
+                  motion=dict(runtime_dt_s=.01))
+    for step in range(27):
+        estimate = _finish_timestamp(history, dict(record, accepted_steps=step), now - 26 + step, "case")
+    assert isinstance(estimate, float)
+    substep = dict(record, accepted_steps=26, reached_time_s=.265, retry_analysis_rebuilds=1)
+    assert _finish_timestamp(history, substep, now, "case") == "Recovering · ETA pending"
+
+
 def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     from collections import deque
     from datetime import datetime

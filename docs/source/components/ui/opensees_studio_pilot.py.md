@@ -25,7 +25,9 @@ viewers. Use a fresh working folder when collecting new channels for an
 already completed pilot.
 
 The progress table estimates local finish time from recent accepted-step
-intervals for each live worker. It needs two observations from one attempt.
+intervals for each live worker. It retains observations spaced at least 25
+accepted record increments apart, even when the worker publishes every step.
+A recovery inside a record increment displays `Recovering · ETA pending`.
 A pause or a different attempt resets that estimate. Pause and Play / Recover
 use the same model, assembly configuration and EDB checks as the table.
 The **Time left** column converts the same estimate to a remaining duration

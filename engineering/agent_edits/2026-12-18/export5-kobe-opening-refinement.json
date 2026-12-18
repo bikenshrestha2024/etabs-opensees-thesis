@@ -7,7 +7,7 @@
   "branch": "feat/export5-kobe-opening-refinement",
   "head": "Recorded by the companion pull request",
   "existing_code_search": "Read and extended the qualified research edge tool, shell/hinge assembly, and Studio companion renderer.",
-  "edited_paths": ["tools/export5_edge_repair.py", "components/model/assembly.py", "components/ui/opensees_studio_runs.py", "tests/test_wall_mesh_refinement_option.py", "tests/test_opensees_studio_module.py"],
+  "edited_paths": ["tools/export5_edge_repair.py", "components/model/assembly.py", "components/ui/opensees_studio_runs.py", "components/ui/opensees_studio_pilot.py", "tests/test_wall_mesh_refinement_option.py", "tests/test_opensees_studio_module.py"],
   "executed_checks": ["Focused wall-mesh and Studio regressions", "Native building connectivity re-audit", "Native five-step gravity and first three eigenperiods", "Native 100-spandrel exclusive representation inventory", "Desktop converter and both Studio companion project launches"],
   "scientific_gates": {
     "source_checked": "Verified Export 5 hashes, 32 physical support tags, 40 FVD tags and the prior station register",

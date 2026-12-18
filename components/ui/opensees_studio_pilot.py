@@ -165,20 +165,28 @@ def _finish_timestamp(history, record, stamp, root):
         return ""
     if history and (history[-1][0] != attempt or step < history[-1][1]):
         history.clear()
-    if not history and step >= 25 and isinstance(attempt[1], str) and attempt[1].startswith("Attempt_"):
+    if (not history and step >= 25 and not record.get("retry_analysis_rebuilds")
+            and isinstance(attempt[1], str) and attempt[1].startswith("Attempt_")):
         raw_time = attempt[1].removeprefix("Attempt_")
         if raw_time.isdecimal():
             started = int(raw_time) / 1e9
             if 0. < stamp - started < 86400.:
                 history.append((attempt, 0, started))
-    if not history or (step > history[-1][1] and stamp > history[-1][2]):
+    # Keep whole sampling intervals in a bounded deque even if the worker
+    # publishes its receipt at every individual accepted increment.
+    if not history or (step - history[-1][1] >= 25 and stamp > history[-1][2]):
         history.append((attempt, step, stamp))
+    dt = record.get("motion", {}).get("runtime_dt_s")
+    reached = record.get("reached_time_s")
+    if (record.get("retry_analysis_rebuilds") and dt is not None and reached is not None
+            and reached > dt * step + 1e-8 and reached < dt * (step + 1) - 1e-8):
+        return "Recovering · ETA pending"
     if len(history) < 2:
         return "Measuring"
-    delta_step = history[-1][1] - history[0][1]
+    delta_step = history[-1][1] - history[-2][1]
     if delta_step < 25:
         return "Measuring"
-    seconds_per_step = (history[-1][2] - history[0][2]) / delta_step
+    seconds_per_step = (history[-1][2] - history[-2][2]) / delta_step
     expected = stamp + (goal-step) * seconds_per_step
     now = datetime.now().timestamp()
     if expected <= now or now - stamp > max(15 * 60, 4 * seconds_per_step * 25):
