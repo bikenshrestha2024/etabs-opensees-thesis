@@ -304,6 +304,36 @@ def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
     assert not matching_saved_runs(case)
 
 
+def test_combined_kobe_trial_requires_full_clock_for_completed_results(tmp_path, monkeypatch):
+    import json
+    from tools import publish_export_model_checks as publisher
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
+
+    export = tmp_path / "export"
+    export.mkdir()
+    case = SimpleNamespace(root=export, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    pair = {"runtime_dt_s": .01, "runtime_duration_s": .02}
+    monkeypatch.setattr(publisher, "_motion", lambda *_: (pair, (range(3), range(3))))
+    trial = tmp_path / "trial"
+    trial.mkdir()
+    receipt = trial / "Combined_Trial_Receipt.json"
+    receipt.write_text(json.dumps(dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+        source_edb_sha256=case.source_edb_sha256, full_building=False, brace_count=1, FVD_count=1,
+        structural_acceptance="NOT_VERIFIED", status="COMPLETE_COMPONENT_TRIAL", reached_time_s=.02,
+        source_motion_pair=pair)), encoding="utf-8")
+    for name in ("Combined_Kobe_History.csv", "Combined_Trial_Envelopes.csv", "Combined_Trial_Gravity.csv"):
+        (trial / name).write_text("time_s,measurement\n0,1\n.01,2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="every registered sample"):
+        publisher.link_combined_trial(case, trial)
+    (trial / "Combined_Kobe_History.csv").write_text("time_s,measurement\n0,1\n.01,2\n.02,3\n", encoding="utf-8")
+    run = publisher.link_combined_trial(case, trial)
+    entry, = matching_saved_runs(case)
+    assert run / "02_RESULTS" / "Combined_Kobe_History.csv" in native_run_artifacts(case, entry)
+    (run / "02_RESULTS" / receipt.name).write_text("{}", encoding="utf-8")
+    assert not matching_saved_runs(case)
+
+
 def test_generated_history_link_tracks_exact_assembly(tmp_path):
     import hashlib
     import json

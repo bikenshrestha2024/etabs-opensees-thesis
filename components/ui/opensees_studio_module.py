@@ -33,7 +33,7 @@ from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
 from components.ui.opensees_studio_runs import (
-    PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
+    MODEL_CHECK_PREVIEWS, PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
     PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
     matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
@@ -110,6 +110,10 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
             return
         scope = "Saved linear time history"
+    elif state in MODEL_CHECK_PREVIEWS:
+        default, scope = MODEL_CHECK_PREVIEWS[state]
+        if default not in files:
+            raise ValueError("The saved model-check table could not be verified.")
     elif state == PHYSICAL_FOUNDATION_AUDIT_STATE:
         default = PHYSICAL_FOUNDATION_AUDIT_TABLE
         if default not in files:
@@ -1196,7 +1200,7 @@ class StudioModule:
             if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
                     FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
                     PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
-                    coupled_wall_history.STATE,
+                    coupled_wall_history.STATE, *MODEL_CHECK_PREVIEWS,
                     *core_wall_history.STATES)):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return

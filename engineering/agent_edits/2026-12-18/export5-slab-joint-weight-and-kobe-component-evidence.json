@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-18",
+  "editor": "Codex",
+  "provider": "OpenAI",
+  "model": "UNKNOWN",
+  "title": "Verify slab self-weight delivery and link isolated Kobe evidence",
+  "base_sha": "d733a104f667df57c932c69abc2b3633af202742",
+  "branch": "feat/export5-load-weight-evidence",
+  "paths": [
+    "components/model/single_count_self_weight.py",
+    "components/ui/opensees_studio_runs.py",
+    "tools/publish_export_model_checks.py"
+  ],
+  "existing_code_search": "Extended the physical self-weight audit and the shared, digest-bound results index.",
+  "verification": "59 focused tests passed. The native source export independently reconciled 7,000 floor cells and 10,500 slab-to-joint entries.",
+  "scientific_gates": "Source geometry and joint FZ conservation verified. Joint-solid ownership and full-building seismic acceptance remain open.",
+  "next_action": "Link the isolated full-record trial and retain the running full-building Kobe qualification as a separate case."
+}
