@@ -27,6 +27,7 @@ from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
+from components.ui import etabs_grid_display
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
@@ -889,6 +890,7 @@ def _ogunc(case, project):
 
     def build(qapp, splash, stages):
         window = original(qapp, splash, stages)
+        etabs_grid_display.install_portable_origin(window._canvas._renderer, case)
         if not window.files.open_project(project):
             raise ValueError("Ogunc Studio did not load the linked project.")
 
@@ -1151,6 +1153,7 @@ def _sumonrh(case, project):
     theme.apply_theme(qt)
     qt.setWindowIcon(icons.app_icon())
     window = LinkedWindow()
+    etabs_grid_display.install_tcl_grid(window.viewport)
     # Open the load-heavy review with an uncluttered viewport. The native
     # Show Loads action and the load-case display controls still show vectors.
     window.a_loads_visible.setChecked(False)

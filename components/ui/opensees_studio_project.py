@@ -9,6 +9,8 @@ import math
 from hashlib import sha256
 from uuid import uuid4
 
+from components.ui import etabs_grid_display
+
 from components.inputs.output_contract import atomic_json, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
@@ -382,13 +384,20 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     fields, inputs = studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
+    grid_overlay = etabs_grid_display.load_grid(case)
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+        if grid_overlay:
+            project["coord_systems"] = etabs_grid_display.portable_grid_systems(grid_overlay)
     else:
+        if grid_overlay:
+            project["settings"][etabs_grid_display.TCL_SETTINGS_KEY] = grid_overlay
         project["settings"]["thesis_load_inputs"] = bool(inputs["load_patterns"] or inputs["motion_series"])
         if inputs["uniform_excitation"]:
             project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
     project.update(fields)
+    if grid_overlay:
+        evidence["etabs_grid_display"] = grid_overlay
     if linked_results is not None:
         uri = linked_results.as_uri()
         evidence["linked_analysis_results"] = uri
