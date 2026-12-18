@@ -19,7 +19,7 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
-from components.ui import opensees_studio, studio_workflow
+from components.ui import etabs_grid_display, opensees_studio, studio_workflow
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
@@ -387,6 +387,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
 
 
 def _launch_analysis(parent, case: StudioCase, stage):
+    if stage == etabs_grid_display.ACTION:
+        return etabs_grid_display.open_grid_plan(parent, case)
     if stage == SLAB_TRANSFER_ACTION:
         return _show_slab_transfer(parent, case)
     if stage == nbc_coverage_ui.ACTION:
@@ -545,6 +547,9 @@ class StudioModule:
         self._button(studio_actions, "Open converted model in Studio",
                      lambda: self._guard(self._view_linked_case), case_button=True)
         self._button(studio_actions, "Open saved Studio project…", self._choose_project)
+        self._button(studio_actions, etabs_grid_display.LABEL,
+                     lambda: self._use_case(lambda case: etabs_grid_display.open_grid_plan(self.window, case)),
+                     case_button=True)
         self._button(studio_actions, "Open this case in main GUI",
                      lambda: self._open_operation("main_gui"), case_button=True)
         evidence = ttk.Frame(view)
@@ -555,6 +560,7 @@ class StudioModule:
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
         self._button(evidence, "Link registered ground motions…", self._choose_motions, case_button=True)
+        self._button(evidence, "Link ETABS grid capture…", self._choose_etabs_grid, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
@@ -608,6 +614,17 @@ class StudioModule:
         button.pack(side="left", padx=(0, 5))
         if case_button:
             self._case_buttons.append(button)
+
+    def _choose_etabs_grid(self):
+        from tkinter import filedialog
+
+        path = filedialog.askopenfilename(parent=self.window, title="Select native ETABS grid capture",
+                                          filetypes=[("ETABS grid capture", "*.json")])
+        if path:
+            def link(case):
+                etabs_grid_display.link_native_grid(case, path)
+                self._status.set("ETABS grid linked. New Studio projects include the grid overlay.")
+            self._use_case(link)
 
     def _update_buttons(self):
         idle = self._pending is None
@@ -1277,7 +1294,8 @@ def main(argv=None):
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
                                              outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION,
-                                             nbc_coverage_ui.ACTION, studio_workflow.CONTINUE_ACTION), required=True)
+                                             nbc_coverage_ui.ACTION, etabs_grid_display.ACTION,
+                                             studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()
@@ -1289,7 +1307,8 @@ def main(argv=None):
         else:
             _launch_analysis(root, case, args.stage)
             try:
-                studio_workflow.remember_operation(case, entry=args.stage, stage=True)
+                if args.stage != etabs_grid_display.ACTION:
+                    studio_workflow.remember_operation(case, entry=args.stage, stage=True)
             except (OSError, ValueError) as error:
                 messagebox.showwarning("Saved continuation", str(error), parent=root)
     except (OSError, ValueError, RuntimeError) as error:

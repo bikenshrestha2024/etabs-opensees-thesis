@@ -24,6 +24,11 @@ Use **Set executable…** in each edition's row to select its own
 account. Use the individual rows to choose an edition or **Start blank** for
 an independent project. **Open saved Studio project…** routes by file extension.
 
+Open **ETABS grid plan** from the main GUI or Module 37 to compare the source
+grid with the OpenSees base in global metres. Once an ETABS grid capture is
+linked, newly generated projects show the same grid in both linked Studio
+editions. [Capture and display guide](../source/components/ui/etabs_grid_display.py.md)
+
 For ogunc, **Options → Solver** selects the OpenSeesPy engine. On Windows,
 ogunc 0.0.93 uses 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
 installation, you can select the compatible environment's Python executable.

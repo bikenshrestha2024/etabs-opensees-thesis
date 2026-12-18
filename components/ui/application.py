@@ -2550,6 +2550,7 @@ class App:
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
+        action(group_1_1,text="ETABS grid plan",command=lambda:self._open_linked_studio_stage("ETABS_GRID_PLAN"))
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
         action(group_1_1,text="Taylor Excel — size and stage Storey 13 + cap FVDs",command=self._open_taylor_design)
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
@@ -2791,7 +2792,7 @@ class App:
             from components.ui.opensees_studio_case import load_case
 
             case = load_case(folder)
-            if not case.can_launch_analyses and stage != "NBC105_COVERAGE_REGISTER":
+            if not case.can_launch_analyses and stage not in ("NBC105_COVERAGE_REGISTER", "ETABS_GRID_PLAN"):
                 raise ValueError("This export is not ready for linked analyses. Complete its assembly first.")
             root = runtime_repo_root(__file__, globals().get('_component_source'))
             return subprocess.Popen(
