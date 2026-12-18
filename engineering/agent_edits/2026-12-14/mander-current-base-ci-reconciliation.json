@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-14",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Reconcile measured Mander candidate after Taylor literature-map CI fix",
+  "classification": "EXISTING_CANDIDATE_RECONCILIATION",
+  "base_sha": "e4afa951d2ce9edee39d3fa9502cfdd78da05de9",
+  "previous_head": "b761cf4054981d30cb402d11fc27b2fe6691d30b",
+  "branch": "perf/20261209-mander-energy-shape",
+  "pr": 670,
+  "changed_paths": [
+    "components/sections/mander_confinement.py",
+    "docs/source/components/sections/mander_confinement.py.md",
+    "tests/test_mander_energy_shape_reuse.py",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+    "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "read_first": "Read AGENTS, physical contract, repository preflight, core rules, engineering gates, handoff, Mander guide and performance standard; EDB/workbook identity unavailable. 32 physical supports + 44 connected mesh points; full gravity incl roof live; separate NBC Table 5-1; 12 m X walls; no changes to project physics or solver.",
+  "overlap": "21 open PRs, 6 drafts; all 20 other changed-file inventories inspected. #523, #695, #696 share generated edit indexes; no overlap in Mander source, guide, test or evidence. Current main 14 commits ahead of prior merge base, no changes to the five candidate paths. Preserve original candidate blobs exactly.",
+  "ci": {
+    "main_runs": [
+      49283340191,
+      49283340194,
+      49283340218,
+      49283340184,
+      49283340213
+    ],
+    "main": "5/5 successful push workflows returned; 5375 passed, 16 skipped, 3097 subtests passed",
+    "old_candidate": "5/6 passed; sole failure stale Taylor literature map, 5356 passed, 16 skipped, 3097 subtests passed",
+    "old_candidate_failure_run": 49128255099,
+    "semantic": {
+      "ast_errors": 0,
+      "risk_pattern_queue": 1078,
+      "duplicate_blob_groups": 663,
+      "verified": false
+    },
+    "candidate": "Fresh exact-head CI required; no merge before review and success."
+  },
+  "performance": {
+    "new_local_benchmark": false,
+    "previous_mander": {
+      "dec09_median_ms": [
+        234.444,
+        97.027
+      ],
+      "dec12_median_ms": [
+        224.544,
+        105.866
+      ],
+      "dec12_mad_ms": [
+        8.808,
+        5.764
+      ],
+      "dec12_peak_python_bytes": [
+        1098,
+        1098
+      ],
+      "dec12_exact_checks": "80/80 reported",
+      "scope": "transcribed comparison kernel; no native or full imported acceptance"
+    },
+    "current_main_ci_observations": {
+      "scope": "existing CI benchmarks read from actual run 49283340191; not rerun independently",
+      "readiness_median_s": [
+        0.0424736880000296,
+        0.0411314670000138
+      ],
+      "readiness_peak_python_bytes": [
+        3888133,
+        3888220
+      ],
+      "folder_audit_median_s": [
+        0.01942218699997511,
+        0.01810610600000473
+      ],
+      "folder_audit_peak_python_bytes": [
+        286683,
+        287804
+      ],
+      "nbc_sync_median_s": [
+        0.007554363999986435,
+        0.0029857689999630566
+      ],
+      "nbc_sync_peak_python_bytes": [
+        837060,
+        703149
+      ],
+      "nbc_sync_equivalent_normalized_outputs": true,
+      "steel02_median_s": [
+        0.04918481599997904,
+        0.03811423999997032
+      ],
+      "steel02_exact_fit": true,
+      "fvd_median_s": [
+        0.042127203999996254,
+        0.042376770999965174
+      ],
+      "fvd_exact_force": true
+    }
+  },
+  "nltha": "Existing 20261214_taylor_full_record_uls_pilot.json reports four native workers reached dynamic analysis after gravity at 32 physical supports; pause/resume same process IDs. 48-mode screen completed Kobe 40.94 s four cases; native full-record still RUNNING_AT_EDIT_RECORD, persistent checkpoint unverified; not independent acceptance.",
+  "gates": {
+    "SOURCE_CHECKED": "selected source/diff only",
+    "NUMERICALLY_CONVERGED": "NOT_VERIFIED",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "limitations": "No new local/native run, no complete checkout or canonical index generator execution; both existing index outputs reproduced byte-for-byte with equivalent deterministic rendering; fresh index check required. No Superpowers/Impeccable listed.",
+  "next": "Merge #670 only after latest base, exact-head CI and review; reconcile #523 with current indexes; prioritize native pilot endpoint inspection and state update/recorder profiling."
+}

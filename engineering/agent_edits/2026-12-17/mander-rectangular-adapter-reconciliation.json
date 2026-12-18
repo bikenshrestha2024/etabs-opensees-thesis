@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-17",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Reconcile green Mander performance candidate with concurrent rectangular detailing adapter",
+  "base_sha": "b8b16654a3489e3785a5063dff32bd346f6964ac",
+  "previous_candidate": "155e2f478940a0cdf5b2e939ec9b0ea8b87e7c6a",
+  "previous_merge_base": "1b52ca5eb11152303940ea9bb98b99e13ebc3dd2",
+  "branch": "perf/20261209-mander-energy-shape",
+  "scope": "Existing PR 670; only exact unchanged stress and energy function section replacement, existing test, source guide, immutable benchmark records and generated indexes. No project material changes.",
+  "preflight": {
+    "read_first": "AGENTS.md, physical contract, dedicated read-first skill, handoff, core rules, engineering gates, performance standard and source guide consulted",
+    "physical_supports": 32,
+    "mesh_transfer_points": 44,
+    "full_gravity": "100% DL+LL+assigned roof LL",
+    "seismic_mass": "NBC 105:2025 §5.2 Table 5-1",
+    "model_identity": "UNAVAILABLE",
+    "native": "UNAVAILABLE"
+  },
+  "concurrent_changes": {
+    "main_commits": 19,
+    "source_base_blob": "d3c43edb272a5d253d6f965bbf6e84055634c616",
+    "current_main_source_blob": "0dfb909960046913e3491c40bfe5efb88cb87709",
+    "previous_optimized_source_blob": "ff49c8db1c2f9f4d4833e5ae7b612dcc199d98f0",
+    "exact_optimization_section_unchanged": true,
+    "rectangular_adapter": "preserved from latest main, including independent width/depth bar counts and symmetric wrapper",
+    "source_register_blob": "892705d68977d3b576d0aae06f741e13e30149a1",
+    "guide_base_blob": "cd3cc8a52abd963ce97e25eae196b03b3657e841",
+    "other_pr_file_inventories": 20,
+    "shared_index_prs": [
+      523,
+      695,
+      696
+    ]
+  },
+  "previous_candidate_ci": {
+    "passed": 6,
+    "headless_passed": 5456,
+    "skipped": 16,
+    "subtests": 3178,
+    "run": 49834855221
+  },
+  "main_ci": {
+    "passed": 9,
+    "headless_passed": 5479,
+    "skipped": 16,
+    "subtests": 3178,
+    "run": 50078324195
+  },
+  "ci_benchmarks": {
+    "scope": "Retrieved existing exact main CI log; not independently rerun, raw variability unavailable",
+    "python": "3.12.16",
+    "nbc_import": {
+      "before_s": 0.01193449300001248,
+      "after_s": 0.004938055000025088,
+      "peak_before_B": 836582,
+      "peak_after_B": 703029,
+      "repetitions": 7,
+      "normalized_equal": true
+    },
+    "material_commands": {
+      "before_s": 0.08340017099999386,
+      "after_s": 0.04200887000001785,
+      "peak_before_B": 4674,
+      "peak_after_B": 4530,
+      "repetitions": 9,
+      "equivalence": "exact except documented conversion"
+    },
+    "steel02": {
+      "before_s": 0.07053415100000393,
+      "after_s": 0.05485639300002276,
+      "repetitions": 9,
+      "exact_fit": true
+    },
+    "folder_audit": {
+      "before_s": 0.026273651999986214,
+      "after_s": 0.02454690600001186,
+      "peak_before_B": 286683,
+      "peak_after_B": 287804,
+      "repetitions": 5,
+      "equivalent": true
+    },
+    "readiness": {
+      "before_s": 0.060408903999984886,
+      "after_s": 0.059896402999982,
+      "peak_before_B": 3888074,
+      "peak_after_B": 3888279,
+      "repetitions": 7,
+      "equivalence": "except additive diagnostics"
+    },
+    "maxwell": {
+      "before_s": 0.07001400899997634,
+      "after_s": 0.07062453599996843,
+      "repetitions": 7,
+      "exact_force": true
+    }
+  },
+  "historical_mander": {
+    "speedup_range": [
+      2.121,
+      2.416
+    ],
+    "exact_comparisons_dec12": 80,
+    "scope": "transcribed research comparison kernel; no new A/B or native execution"
+  },
+  "semantic": {
+    "risk_pattern_queue": 1090,
+    "duplicate_blob_groups": 641,
+    "unmatched_doi_count": 62,
+    "full_semantic_review": "NOT_VERIFIED"
+  },
+  "native_reports": {
+    "scope": "existing repository records; not independently executed",
+    "recovery": "Maxwell forced rejection and positive-time cutback coupon matched 24 subsequent states; full building not established",
+    "replay": "Chained accepted-step replay preserves Newton and NewtonLineSearch accepted increments; full native convergence pending",
+    "foundation": "Export 5 physical audit reported 32 joints and six restraint components matched; not six-component reaction equivalence"
+  },
+  "preserved_files": [
+    {
+      "path": "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+      "blob": "3df2034cca49265556d5042df6c6790918572e4a"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+      "blob": "308fdf4f7770a9f34eb75e85fd4820c05e513fae"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+      "blob": "f5bd8c78bc35f2a49a4d8fbca3faeced7e092744"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+      "blob": "5e5cac2b65f084b0676145ccf511d9b0d5da77f5"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json",
+      "blob": "18e88a43448bc214d9fdd38efd6a2ce8eb5db748"
+    },
+    {
+      "path": "tests/test_mander_energy_shape_reuse.py",
+      "blob": "fcb3717a621b6c395317f0a25d3ab3393734801a"
+    }
+  ],
+  "changed_paths": [
+    "components/sections/mander_confinement.py",
+    "docs/source/components/sections/mander_confinement.py.md",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+    "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+    "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+    "engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json",
+    "tests/test_mander_energy_shape_reuse.py",
+    "engineering/agent_edits/2026-12-17/mander-rectangular-adapter-reconciliation.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "index_generation": "Reconstructed main and previous candidate CSV/Markdown byte-for-byte from their parsed rows and canonical generator algorithm; parsed five preserved JSON entries individually. Actual generator --check required in fresh CI.",
+  "limitations": [
+    "No local checkout (GitHub DNS failure); no imported full production test executed locally",
+    "No OpenSeesPy, XARA or Windows COM",
+    "Superpowers and Impeccable not returned by installed skills listing",
+    "Fresh combined-head CI and independent review required before merge; no changed physical law, step, tolerance or acceptance status"
+  ],
+  "next": "Integrate #670 after current-base gates pass; reconcile #523; prioritize fully nonlinear RC host, accepted-step replay and Maxwell native recovery, measure native solver/recovery/recording separately; maintain module rotation from preceding records."
+}

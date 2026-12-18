@@ -1,0 +1,150 @@
+{
+  "task": "Reconcile green Mander candidate and record native mesh and performance evidence",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "utc": "2026-12-18",
+  "branch": "perf/20261209-mander-energy-shape",
+  "base_sha": "753db5cdeff948928aad26d5dbfd59889152885a",
+  "previous_candidate_sha": "f0837f74539fbc1ee28203f27409952551990f72",
+  "previous_base_sha": "b8b16654a3489e3785a5063dff32bd346f6964ac",
+  "scope": "Reconciliation only; no new numerical algorithm, material defaults, mesh or solver changes. Existing Mander candidate source, test, guide and six ledger records reused by exact Git blob; current main retains all concurrent changes. Only generated indexes and this new evidence record are produced.",
+  "edited_paths": [
+    "components/sections/mander_confinement.py",
+    "docs/source/components/sections/mander_confinement.py.md",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+    "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+    "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+    "engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json",
+    "engineering/agent_edits/2026-12-17/mander-rectangular-adapter-reconciliation.json",
+    "tests/test_mander_energy_shape_reuse.py",
+    "engineering/agent_edits/2026-12-18/mander-ci-and-native-mesh-reconciliation.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "preserved_blobs": {
+    "components/sections/mander_confinement.py": "9397f0d87bb6f80797f8f457d36b8fc40816de98",
+    "docs/source/components/sections/mander_confinement.py.md": "bd486a44a5967facd6f2ea3d1dca49a0bfe6d9d8",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json": "3df2034cca49265556d5042df6c6790918572e4a",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json": "308fdf4f7770a9f34eb75e85fd4820c05e513fae",
+    "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json": "f5bd8c78bc35f2a49a4d8fbca3faeced7e092744",
+    "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json": "5e5cac2b65f084b0676145ccf511d9b0d5da77f5",
+    "engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json": "18e88a43448bc214d9fdd38efd6a2ce8eb5db748",
+    "engineering/agent_edits/2026-12-17/mander-rectangular-adapter-reconciliation.json": "20cb2f5473188f17ae2c37f22fc54def601fb3ae",
+    "tests/test_mander_energy_shape_reuse.py": "fcb3717a621b6c395317f0a25d3ab3393734801a"
+  },
+  "concurrent_commits": 34,
+  "prior_candidate_ci": {
+    "passed": 6,
+    "tests_passed": 5482,
+    "skipped": 16,
+    "subtests_passed": 3178,
+    "run_ids": [
+      50081024765,
+      50081024442,
+      50081024910,
+      50081024441,
+      50081024433,
+      50081024391
+    ]
+  },
+  "main_ci": {
+    "passed": 10,
+    "tests_passed": 5559,
+    "skipped": 16,
+    "subtests_passed": 3178,
+    "run_ids": [
+      50216693653,
+      50216693570,
+      50216693613,
+      50216693562,
+      50216693679,
+      50216693572,
+      50216693574,
+      50216693649,
+      50216693620,
+      50216693647
+    ]
+  },
+  "benchmarks": {
+    "scope": "Retrieved current-main CI comparator medians, not independently executed. Linux Python 3.12.16. Raw replicate variability not provided; peak allocation is Python traced memory, not RSS.",
+    "workflow_run": 50216693647,
+    "nbc_import": {
+      "before_s": 0.010110907000012048,
+      "after_s": 0.003965205000042715,
+      "repeats": 7,
+      "peak_bytes": [
+        836321,
+        703273
+      ],
+      "normalized_equal": true
+    },
+    "material_validated_reuse": {
+      "before_s": 0.07399685600000794,
+      "after_s": 0.037711485000045286,
+      "repeats": 9,
+      "peak_bytes": [
+        4674,
+        4530
+      ],
+      "equivalence": "Exact except documented conversion PEER_Web_SteelMPF"
+    },
+    "steel02": {
+      "before_s": 0.04961033300003237,
+      "after_s": 0.03910551100000248,
+      "repeats": 9,
+      "exact_fit": true
+    },
+    "folder": {
+      "before_s": 0.019574216000023625,
+      "after_s": 0.01787212400000726,
+      "repeats": 5,
+      "peak_bytes": [
+        286683,
+        287804
+      ],
+      "comparable_equal": true
+    },
+    "readiness": {
+      "before_s": 0.04301304200004097,
+      "after_s": 0.03996029099999987,
+      "repeats": 7,
+      "peak_bytes": [
+        3888133,
+        3888279
+      ],
+      "equal_except_additive_diagnostics": true
+    },
+    "fvd": {
+      "before_s": 0.05471907399999054,
+      "after_s": 0.05535281400000258,
+      "repeats": 7,
+      "exact_force": true
+    }
+  },
+  "native_repository_evidence": {
+    "recorder_workflow": 50216693562,
+    "screen": "NATIVE_TCL_RECORDER_SCREEN_PASSED; component screen only",
+    "workflow_doc": "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md",
+    "mesh_record": "engineering/agent_edits/2026-12-18/export5-collapsed-floor-strips.json",
+    "corrected_confined_XY_last_committed_s": 2.99375,
+    "accepted_samples": 336,
+    "corrected_YX": "Crossed 2.486138 s; full endpoint not established",
+    "refined_mesh_collapsed_strips_before": 800,
+    "after": 0,
+    "wall405_area_m2": 7.6,
+    "baseline_shells": 10400,
+    "refined_shells": 25200,
+    "qualification": "Existing baseline keeps its mesh; new mesh requires fresh source-bound mappings and native comparison. No full nonlinear RC acceptance."
+  },
+  "semantic": {
+    "risk_pattern_queue": 1096,
+    "duplicate_blob_groups": 639,
+    "unmatched_doi_count": 62,
+    "full_review": "NOT_VERIFIED"
+  },
+  "tests": "Read actual current main and prior PR logs; verified exact source and registry identities against prior base; compared actual PR diff; regenerated indexes from current and prior CSVs using equivalent deterministic algorithm after reproducing four original index files byte-for-byte; independently parsed six prior JSON records. Fresh actual canonical generator and regression suite required. No independent runtime or native test executed.",
+  "limitations": "Local git checkout DNS failure; OpenSeesPy, XARA, Windows COM absent; Superpowers/Impeccable not available in listed skills; GitHub auto-merge disabled and branch protection read denied. No native source model or workbook accessed. No new independent performance benchmark. No claim of merge or full acceptance.",
+  "physical_invariants": "32 physical supports; archived 44 mesh-transfer points remain connected; 1.0D+1.0L including roof live for full gravity; separate NBC Table 5-1 seismic weight; two reviewed 12 m X walls, binary64, original integration and tolerances preserved.",
+  "next": "Verify fresh exact-head and current-base CI; merge only when applicable gates pass. Reconcile #523 separately; profile synchronized recorder stages and rejected-step recovery without reducing output or changing physics. Prioritize full-duration nonlinear RC model and wall 405 mesh qualification."
+}

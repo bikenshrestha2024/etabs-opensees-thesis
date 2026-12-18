@@ -589,6 +589,7 @@ Date,Editor,Model,Title,Path
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-recording-failures.json
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-setup-receipts.json
 2026-12-09,OpenAI Codex,GPT-6,launchers,engineering/agent_edits/2026-12-09/launcher-signal-status.json
+2026-12-09,ChatGPT,UNKNOWN,mander-energy-shape-profile,engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json
 2026-12-09,OpenAI Codex,UNKNOWN,"Ordered review of the six numbered prompts and their changelog, with documentation corrections and a baseline migration inventory",engineering/agent_edits/2026-12-09/ordered-thesis-prompt-review.json
 2026-12-09,OpenAI Codex,UNKNOWN,Follow up the output writer and reader review with bounded result-discovery corrections and a pinned legacy-reference ledger,engineering/agent_edits/2026-12-09/saved-result-readback.json
 2026-12-09,OpenAI Codex,GPT-6,src,engineering/agent_edits/2026-12-09/src-standalone-benchmark-output.json
@@ -697,6 +698,7 @@ Date,Editor,Model,Title,Path
 2026-12-12,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record: SteelMPF cR1 fix and Newton-stall cause search,engineering/agent_edits/20261212_steelmpf_cr1_fix_cause_search.md
 2026-12-12,OpenAI Codex,GPT-6,Support portable OpenSees Studio and export all Module 02 workflow tabs to Excel,engineering/agent_edits/20261212_studio_and_workflow_excel.json
 2026-12-12,OpenAI Codex,GPT-6,Integrate every numbered thesis workflow launcher with the Studio workbench,engineering/agent_edits/20261212_studio_numbered_operations.json
+2026-12-13,ChatGPT,GPT-6.2,Reconcile Mander performance PR with current main,engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json
 2026-12-13,Codex,UNKNOWN,Case 3 W42 source-mesh slab transfer (2026-12-13),engineering/agent_edits/20261213_case3_w42_slab_transfer.md
 2026-12-13,Codex,GPT-6,Distinguish connected wall returns from spandrels and check Storey 13 screening values under NBC 105 Annex A,engineering/agent_edits/20261213_connected_wall_and_spandrel_review.json
 2026-12-13,UNKNOWN,Claude Sonnet 5.5 (session label),"Coupling-beam shear hinge from literature, diagonal reinforcement (20261213)",engineering/agent_edits/20261213_coupling_beam_hinge.md
@@ -727,6 +729,7 @@ Date,Editor,Model,Title,Path
 2026-12-13,Codex,GPT-6,Connect Taylor Excel to OpenSees and NLTHA and review NBC 105:2025 Annex A walls and coupling beams,engineering/agent_edits/20261213_taylor_nltha_and_nbc.json
 2026-12-13,Codex,GPT-6,Replay Kobe XY with the Storey 17 W42 coupling beam and isolate post-retry acceleration spikes,engineering/agent_edits/20261213_w42_kobe.json
 2026-12-13,Codex desktop,GPT-6,Restore case review geometry and clarify serialized model workbook load bases,engineering/agent_edits/20261213_workbook_reconciliation.json
+2026-12-14,ChatGPT,GPT-6.2,Reconcile measured Mander candidate after Taylor literature-map CI fix,engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json
 2026-12-14,Codex desktop,GPT-6,Expose floor and diaphragm load-transfer checks in the thesis GUI and both linked Studio Analysis selectors,engineering/agent_edits/20261214_linked_slab_transfer_review.json
 2026-12-14,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 2 General Principles in the converter and both linked OpenSees Studio editions,engineering/agent_edits/20261214_nbc105_general_principles_desktop.json
 2026-12-14,Codex desktop,GPT-6,Integrate the shared NBC 105:2025 ESM and MRSM load-combination schedule into both Studio editions,engineering/agent_edits/20261214_nbc105_linear_combinations_studio.json
@@ -740,6 +743,7 @@ Date,Editor,Model,Title,Path
 2026-12-14,Codex desktop,GPT-6,Connect the Tcl Studio Dynamic ribbon to the verified thesis time-history workflow,engineering/agent_edits/20261214_studio_dynamic_history.json
 2026-12-14,Codex desktop,GPT-6,Run the four Export 5 Kobe ULS pilot cases and link shared live pause and resume controls,engineering/agent_edits/20261214_taylor_full_record_uls_pilot.json
 2026-12-15,Codex,GPT-6.2,Link the five-second Kobe solver comparison to all three analysis and Results views,engineering/agent_edits/2026-12-15/export5-five-second-pilot.json
+2026-12-15,ChatGPT,GPT-6.2,Correct Mander candidate generated-index regression and reconcile current main,engineering/agent_edits/2026-12-15/mander-index-ci-correction.json
 2026-12-15,OpenAI Codex desktop,UNKNOWN,Isolate the source W42 piers for a registered Kobe transient comparison and link the outputs to both Studio editions and the converter,engineering/agent_edits/20261215_coupled_wall_history.json
 2026-12-15,Codex desktop,UNKNOWN,Add synchronized native recorders to the full-domain damped-outrigger pilot and direct NLTHA,engineering/agent_edits/20261215_damped_outrigger_recorders.json
 2026-12-15,Codex desktop,UNKNOWN,Resume saved model-bound operations from the converter and both Studio editions,engineering/agent_edits/20261215_model_workflow_continuation.json
@@ -751,6 +755,7 @@ Date,Editor,Model,Title,Path
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 8 into the ETABS converter and both Studio editions,engineering/agent_edits/20261215_nbc105_section8_desktop.json
 2026-12-15,Codex desktop,UNKNOWN,Integrate NBC 105:2025 Section 9 nonlinear analysis review into all three desktop apps,engineering/agent_edits/20261215_nbc105_section9_desktop.json
 2026-12-16,Codex,GPT-6,Verify and document native fiber recorders for the published D80-1.5 coupling-beam benchmark,engineering/agent_edits/2026-12-16/coupling-truss-recorder-replay.json
+2026-12-16,ChatGPT,GPT-6.2,Preserve green Mander candidate and reconcile concurrent main evidence,engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json
 2026-12-16,Codex,GPT-6,Document matched ETABS spandrel end forces and upper-edge transfer,engineering/agent_edits/2026-12-16/native-spandrel-interface-check.json
 2026-12-16,Codex,GPT-6,Check RC hoop and developed diagonal geometry and link building pilot results,engineering/agent_edits/2026-12-16/rc-detailing-coupling-pilot-results.json
 2026-12-16,Codex,GPT-6,Run the source-bound Kobe coupling pilot from the converter and both Studio editions,engineering/agent_edits/2026-12-16/source-bound-coupling-pilot.json
@@ -762,6 +767,7 @@ Date,Editor,Model,Title,Path
 2026-12-16,OpenAI Codex desktop,UNKNOWN,Add the Export 5 ShellMITC4 layered wall research option to the shared desktop analysis workflow,engineering/agent_edits/20261216_export5_layered_wall_study.json
 2026-12-16,OpenAI Codex desktop,UNKNOWN,Open the registered full-domain Kobe startup diagnostics in the converter Results table,engineering/agent_edits/20261216_full_domain_rc_startup_results.json
 2026-12-16,OpenAI Codex desktop,GPT-6,Share Transformation rollback recovery across coupling-beam analysis entry points,engineering/agent_edits/20261216_shared_kobe_transformation_recovery.json
+2026-12-17,ChatGPT,GPT-6.2,Reconcile green Mander performance candidate with concurrent rectangular detailing adapter,engineering/agent_edits/2026-12-17/mander-rectangular-adapter-reconciliation.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Show the active member and material configuration in the shared converter and Studio pilot controls,engineering/agent_edits/20261217_active_pilot_model_display.json
 2026-12-17,Claude Code (cloud session),claude-sonnet-5-5 (configured; serving model not independently observed),"Guided full analysis sequence (gravity, modal, ESM, MRSM, LTHA, NLTHA) with saved-run status, in the converter, both Studios and the main GU",engineering/agent_edits/20261217_analysis_sequence.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Report the directional geometry of connected wall sections and verify native corner attachments,engineering/agent_edits/20261217_connected_wall_direction_and_native_corners.json
@@ -791,3 +797,4 @@ Date,Editor,Model,Title,Path
 2026-12-17,OpenAI Codex desktop,GPT-6,Retry atomic JSON publication when a Windows reader temporarily prevents replacement,engineering/agent_edits/20261217_windows_json_output_retry.json
 2026-12-18,Codex,GPT-6,Prevent collapsed slab strips during source-matched wall refinement,engineering/agent_edits/2026-12-18/export5-collapsed-floor-strips.json
 2026-12-18,Codex,GPT-6,Document the Export 5 Kobe workflow and verify synchronized nonlinear histories,engineering/agent_edits/2026-12-18/export5-kobe-history-workflow.json
+2026-12-18,ChatGPT,GPT-6.2,Reconcile green Mander candidate and record native mesh and performance evidence,engineering/agent_edits/2026-12-18/mander-ci-and-native-mesh-reconciliation.json
