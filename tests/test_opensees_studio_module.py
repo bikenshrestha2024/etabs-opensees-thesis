@@ -584,6 +584,85 @@ def test_watch_parent_finds_both_run_groups_and_filters_other_exports(tmp_path):
     }
 
 
+def test_watch_export5_pair_finds_both_durations_below_the_profile(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui.opensees_studio_pilot import _watched_progress
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    profile = tmp_path / "compatible_confined"
+    for duration in ("5s", "40p94s"):
+        worker = profile / duration / "FVD40_XY"
+        worker.mkdir(parents=True)
+        (worker / "Progress.json").write_text(json.dumps(vars(case)), encoding="utf-8")
+    assert {row[0] for row in _watched_progress(tmp_path, case)} == {
+        profile / "5s", profile / "40p94s",
+    }
+
+
+def test_pause_and_play_only_change_the_selected_pilot_worker(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    monkeypatch.setattr(pilot, "_worker_is_alive", lambda pid: pid == 1)
+    active = dict(vars(case), status="RUNNING", pid=1)
+    xy, yx = [tmp_path / name for name in ("FVD40_XY", "FVD40_YX")]
+    for worker in (xy, yx):
+        worker.mkdir()
+        (worker / "Progress.json").write_text(json.dumps(active), encoding="utf-8")
+    pilot._set_worker_pause(case, tmp_path, xy.name, True)
+    pilot._set_worker_pause(case, tmp_path, yx.name, True)
+    assert (xy / "PAUSE").is_file()
+    assert (yx / "PAUSE").is_file()
+    assert not (tmp_path / "PAUSE").exists()
+    pilot._set_worker_pause(case, tmp_path, xy.name, False)
+    assert not (xy / "PAUSE").exists()
+    assert (yx / "PAUSE").is_file()
+    (xy / "Progress.json").write_text(json.dumps(dict(active, status="FAILED")), encoding="utf-8")
+    with pytest.raises(ValueError, match="live worker"):
+        pilot._set_worker_pause(case, tmp_path, xy.name, True)
+
+
+def test_saving_watch_folders_preserves_model_bound_nltha_settings(tmp_path):
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    pilot._save_settings(case, mode=pilot.RC_FULL_LABEL, workers=1, energy_balance=True,
+                         rc_replay_line_search=True)
+    pilot._save_settings(case, watched=[str(tmp_path / "run")])
+    saved = pilot._settings(case)
+    assert (saved["mode"], saved["workers"], saved["energy_balance"], saved["rc_replay_line_search"]) == (
+        pilot.RC_FULL_LABEL, 1, True, True,
+    )
+    assert saved["watched"] == [str(tmp_path / "run")]
+    assert pilot._settings(SimpleNamespace(**(vars(case) | {"config_sha256": "other"}))) == {}
+
+
+def test_repaired_pilot_uses_the_executed_layered_wall_assignment(tmp_path):
+    import json
+
+    from components.ui.opensees_studio_pilot import _pilot_model_setup, _pilot_run_title
+
+    record = dict(attempt="Attempt_1", model_sha256="model", source_edb_sha256="edb",
+                  building_edge_native_repair_sha256="repair")
+    attempt = tmp_path / "FVD40_XY" / record["attempt"]
+    attempt.mkdir(parents=True)
+    (attempt / "Layered_Core_Transfer.json").write_text(
+        json.dumps(dict(model_sha256="model", source_edb_sha256="edb", wall_panel_count=3400,
+                        confined_boundary_panel_count=1200)), encoding="utf-8")
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", record)["Shear walls"] == (
+        "3,400 layered shell panels, 1,200 with confined boundaries")
+    assert "repaired wall and slab edges" in _pilot_run_title(record, tmp_path)
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, source_edb_sha256="other"))["Shear walls"] == (
+        "Awaiting material assignment")
+
+
 def test_selected_pilot_shows_active_model_materials(tmp_path):
     import json
     from components.nonlinear_time_history.taylor_uls_pilot import RC_MATERIALS

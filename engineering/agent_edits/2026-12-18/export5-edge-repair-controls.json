@@ -1,0 +1,21 @@
+{
+  "task": "Preserve the qualified Export 5 edge repair and verify linked NLTHA controls",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-18",
+  "branch": "fix/export5-kobe-controls-20261218",
+  "base_sha": "753db5cdeff948928aad26d5dbfd59889152885a",
+  "edited_paths": [
+    "components/ui/opensees_studio_pilot.py",
+    "docs/source/components/ui/opensees_studio_pilot.py.md",
+    "docs/source/tools/export5_edge_repair.py.md",
+    "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_opensees_studio_module.py",
+    "tools/export5_edge_repair.py"
+  ],
+  "existing_code_search": "Read the shared pilot controller, accepted-boundary pause protocol and existing recovery tests. Checked current main and the open PR list for overlapping controls or wall-edge work.",
+  "tests": "Ran the focused Studio, damped-pilot, NBC settings and wall-refinement tests in Windows Python 3.12. An actual Tk control test with OpenSees 3.8.0 paused at 0.01 s, resumed to 0.02 s and preserved the selected analysis, workers and energy recording settings. A fresh native Export 5 assembly reproduced the qualified repair fingerprint and zero unmatched edge observations.",
+  "scope": "Default solver physics and load purposes are unchanged. The source-bound research module preserves the audited repair for 32 physical supports and 40 FVDs. Full paired dynamic qualification and the separate nonlinear rigid-end-zone correction remain open."
+}

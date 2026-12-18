@@ -27,6 +27,7 @@ RC_LABEL = "Five-second coupling-beam research pilot"
 RC_FULL_LABEL = "Full-record coupling-beam research"
 _CASE_FOLDERS = {FIVE_LABEL: "Five_Second", RC_LABEL: "RC_Coupling_5s", RC_FULL_LABEL: "RC_Coupling_Full"}
 _WORKER_NAMES = (*CASES, *FIVE_SECOND_CASES)
+_LIVE_STATES = ("RUNNING", "PAUSED_LIVE")
 
 
 def _preferences(case):
@@ -46,6 +47,13 @@ def _settings(case):
             case.config_sha256, case.source_edb_sha256):
         return {}
     return saved
+
+
+def _save_settings(case, **changes):
+    atomic_json(_preferences(case), {
+        **_settings(case), **changes,
+        "config_sha256": case.config_sha256, "source_edb_sha256": case.source_edb_sha256,
+    })
 
 
 def _selected_path(text):
@@ -71,6 +79,20 @@ def _read_progress(root, name, case):
     except (KeyError, OSError, TypeError, ValueError):
         pass
     return {}, 0.
+
+
+def _set_worker_pause(case, root, name, paused):
+    """Request a pause or resume at a verified live worker's accepted boundary."""
+    record, _ = _read_progress(root, name, case)
+    if record.get("status") not in _LIVE_STATES or _worker_is_alive(record.get("pid")) is False:
+        raise ValueError("Select a live worker for this exact model, configuration and EDB.")
+    flag = require_unlinked_export_path(root / name / "PAUSE")
+    if paused:
+        flag.touch()
+    else:
+        # Older versions wrote a folder-wide pause file.
+        require_unlinked_export_path(root / "PAUSE").unlink(missing_ok=True)
+        flag.unlink(missing_ok=True)
 
 
 def _recovery_command(case, root, name, record, workbook, *, line_search):
@@ -248,21 +270,30 @@ def _watched_progress(root, case):
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
     """
-    direct = [(root, name, *_read_progress(root, name, case)) for name in _WORKER_NAMES]
-    if any(row[2] for row in direct):
-        return [row for row in direct if row[2]]
-    found = []
-    for child in sorted(root.iterdir()):
-        if not child.is_dir() or child.is_symlink() or getattr(child, "is_junction", lambda: False)():
-            continue
-        for name in _WORKER_NAMES:
-            record, stamp = _read_progress(child, name, case)
+    def search(folder, remaining):
+        children = sorted(folder.iterdir())
+        worker_names = {child.name for child in children} & set(_WORKER_NAMES)
+        for name in sorted(worker_names):
+            try:
+                record, stamp = _read_progress(folder, name, case)
+            except (OSError, ValueError):
+                continue
             if record:
-                found.append((child, name, record, stamp))
-    return found
+                yield folder, name, record, stamp
+        if remaining:
+            for child in children:
+                if (child.name in _WORKER_NAMES or not child.is_dir() or child.is_symlink()
+                        or getattr(child, "is_junction", lambda: False)()):
+                    continue
+                yield from search(child, remaining - 1)
+
+    # The Export 5 queue has a profile and a duration above its worker slots.
+    return list(search(root, 2))
 
 
 def _pilot_run_title(record, root):
+    if record.get("building_edge_native_repair_sha256"):
+        return "Export 5 · repaired wall and slab edges"
     if record.get("linear_solver_after_replay") == "PYTHONSPARSE_SUPERLU_ROW_BALANCE":
         return "Equilibrated replay"
     if record.get("retry_profile") == "WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY":
@@ -276,13 +307,21 @@ def _pilot_run_title(record, root):
 def _pilot_model_setup(root, name, record):
     """Describe assignments from the selected assembled attempt, independent of the launch form."""
     attempt = record.get("attempt") or ""
-    materials = {}
+    materials, layering = {}, {}
     if re.fullmatch(r"Attempt_[0-9]+", attempt):
         try:
             path = require_unlinked_export_path(root / name / attempt / "model" / RC_MATERIALS)
             received = json.loads(path.read_bytes())
             if isinstance(received, dict) and received.get("serialized_model_sha256") == record.get("model_sha256"):
                 materials = received
+        except (OSError, ValueError):
+            pass
+        try:
+            path = require_unlinked_export_path(root / name / attempt / "Layered_Core_Transfer.json")
+            received = json.loads(path.read_bytes())
+            if (isinstance(received, dict) and received.get("model_sha256") == record.get("model_sha256")
+                    and received.get("source_edb_sha256") == record.get("source_edb_sha256")):
+                layering = received
         except (OSError, ValueError):
             pass
     pending = "Awaiting material assignment"
@@ -310,6 +349,10 @@ def _pilot_model_setup(root, name, record):
             if count := record.get("wall_corner_transfer_count"):
                 wall += f", {count} corner transfers"
         brace = materials.get("brace_steel", {}).get("model") or pending
+    if type(layering.get("wall_panel_count")) is int:
+        wall = f"{layering['wall_panel_count']:,} layered shell panels"
+        if confined := layering.get("confined_boundary_panel_count"):
+            wall += f", {confined:,} with confined boundaries"
     hinges = record.get("coupling_hinge_count")
     dampers = "Awaiting assembly"
     if record.get("native_opensees"):
@@ -353,8 +396,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
     replay_line_search = tk.BooleanVar(value=prefs.get("rc_replay_line_search") is True)
-    saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
-    mode = tk.StringVar(value=RC_LABEL if monitor_folders else saved_mode)
+    saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else None)
+    mode = tk.StringVar(value=saved_mode or (RC_LABEL if monitor_folders else FULL_LABEL))
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
@@ -448,7 +491,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         for (root, name), (record, stamp) in entries.items():
             key = str(root / name)
             state = record.get("status", "")
-            active = state in ("RUNNING", "PAUSED_LIVE")
+            active = state in _LIVE_STATES
             if active and _worker_is_alive(record.get("pid")) is False:
                 state = "WORKER EXITED"
                 active = False
@@ -505,6 +548,20 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             process = None
         token = win.after(1700, refresh)
 
+    def save_settings():
+        current = _same_case(case)
+        count = int(workers.get())
+        if count not in (1, 2, 3, 4):
+            raise ValueError("Select between one and four independent workers.")
+        _save_settings(current, workbook=workbook.get().strip(),
+                       output=str(folder(base=True)) if output.get().strip() else "",
+                       energy_balance=energy_balance.get(), mode=mode.get(), workers=count,
+                       rc_demand=rc_demand.get().strip(), rc_replay_prefix=replay.get().strip(),
+                       rc_replay_line_search=replay_line_search.get(),
+                       watched=[str(path) for path in sorted(watched)])
+        info.set("NLTHA pilot settings saved for this export.")
+        return count
+
     def start():
         nonlocal process
         current = _same_case(case)
@@ -517,19 +574,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             raise ValueError("Select the source-bound coupling-beam research demand JSON.")
         prior = _selected_path(replay.get().strip()) if demand is not None and replay.get().strip() else None
         root.mkdir(parents=True, exist_ok=True)
-        count = int(workers.get())
-        if count not in (1, 2, 3, 4):
-            raise ValueError("Select between one and four independent workers.")
-        atomic_json(_preferences(current), dict(workbook=str(book), output=str(folder(base=True)),
-                                                energy_balance=energy_balance.get(),
-                                                mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
-                                                rc_replay_prefix=replay.get(),
-                                                rc_replay_line_search=replay_line_search.get(),
-                                                watched=[str(path) for path in sorted(watched)],
-                                                config_sha256=current.config_sha256,
-                                                source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
             raise ValueError("This window already started the pilot.")
+        count = save_settings()
         with (root / "Pilot_Launch.log").open("ab") as log:
             command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
                        str(current.root), str(book), str(root), "--publish", "--workers", str(count)]
@@ -556,6 +603,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         chosen = filedialog.askdirectory(parent=win)
         if chosen:
             watched.add(_selected_path(chosen))
+            _save_settings(_same_case(case), watched=[str(path) for path in sorted(watched)])
             info.set("")
 
     def selected_folder():
@@ -567,21 +615,14 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         return folder()
 
     def toggle_pause(paused):
+        selected = table.selection()
+        if not selected:
+            raise ValueError("Select a live worker to pause or resume.")
+        root, name, _ = selected_workers[selected[0]]
         current = _same_case(case)
-        root = selected_folder()
-        if not any(_read_progress(root, name, current)[0] for name in _WORKER_NAMES):
-            raise ValueError("Choose a started pilot for this exact model, configuration and EDB.")
-        flag = require_unlinked_export_path(root / "PAUSE")
-        if paused:
-            flag.touch()
-            info.set("Pause requested at the next accepted record time.")
-        else:
-            flag.unlink(missing_ok=True)
-            selected = table.selection()
-            if selected:
-                _, name, _ = selected_workers[selected[0]]
-                require_unlinked_export_path(root / name / "PAUSE").unlink(missing_ok=True)
-            info.set("Resume requested for the live workers.")
+        _set_worker_pause(current, root, name, paused)
+        info.set(f"{name} pause requested at its next accepted record time." if paused else
+                 f"{name} resume requested.")
 
     def play():
         nonlocal process
@@ -591,7 +632,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         root, name, _ = selected_workers[selected[0]]
         current = _same_case(case)
         record, _ = _read_progress(root, name, current)
-        if record.get("status") in ("RUNNING", "PAUSED_LIVE", "QUEUED"):
+        if record.get("status") in _LIVE_STATES:
             if _worker_is_alive(record.get("pid")) is False:
                 raise ValueError("The worker exited without a terminal receipt. Review its archived files.")
             toggle_pause(False)
@@ -606,10 +647,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                                        stdout=log, stderr=subprocess.STDOUT,
                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         watched.update((root, target))
-        saved = _settings(current)
-        atomic_json(_preferences(current), dict(saved, watched=[str(path) for path in sorted(watched)],
-                                                config_sha256=current.config_sha256,
-                                                source_edb_sha256=current.source_edb_sha256))
+        _save_settings(current, watched=[str(path) for path in sorted(watched)])
         info.set(f"Recovering {name} by replay through {record['reached_time_s']:.6g} s. "
                  "The previous attempt is archived.")
 
@@ -681,6 +719,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     ttk.Label(settings, text="Independent workers").pack(side="left", padx=(0, 6))
     ttk.Combobox(settings, textvariable=workers, values=(1, 2, 3, 4), state="readonly",
                  width=5).pack(side="left")
+    ttk.Button(settings, text="Save settings", command=lambda: guarded(save_settings)).pack(side="left", padx=8)
     ttk.Label(win, textvariable=info, wraplength=660).grid(row=9, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
     ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 4))
