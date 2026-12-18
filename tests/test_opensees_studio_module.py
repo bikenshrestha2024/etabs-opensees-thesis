@@ -277,6 +277,19 @@ def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_pa
     assert "SAVED_MODAL" not in page.read_text(encoding="utf-8")
 
 
+def test_both_studio_companions_can_show_model_bound_live_nltha_progress(tmp_path):
+    from components.ui.opensees_studio_runs import publish_live_nltha_progress, publish_results_page
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    row = dict(case="Kobe XY", status="RUNNING", accepted="3.1", target="5",
+               estimated_finish_local="23:45 (+0545)", remaining="42 min")
+    page = publish_live_nltha_progress(case, title="Kobe opening refinement", observed_local="23:03", rows=[row])
+    assert "23:45 (+0545)" in page.read_text(encoding="utf-8")
+    case.config_sha256 = "d" * 64
+    assert "23:45 (+0545)" not in publish_results_page(case).read_text(encoding="utf-8")
+
+
 def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
     import json
     from components.inputs.output_contract import record_gui_analysis_outputs

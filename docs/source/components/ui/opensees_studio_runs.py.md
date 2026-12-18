@@ -23,6 +23,10 @@ Use the [model-check publisher](../../tools/publish_export_model_checks.py.md) t
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
 
+## Live nonlinear time history
+
+`publish_live_nltha_progress` writes the current progress and local finish estimate into the Studio companion. The same page serves both Studio editions. The monitor supplies approved steps, target time and ETA from the live solver receipts. The renderer checks the assembly, configuration and source EDB hashes and escapes the displayed fields. The mutable status remains separate from immutable completed runs, and a case can display `Measuring` while its pace is uncertain.
+
 ## Preliminary full-domain Kobe startup
 
 A preliminary 0.10-second startup uses the regular nonlinear time-history

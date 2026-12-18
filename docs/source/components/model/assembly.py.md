@@ -4,6 +4,8 @@
 
 `build_complete_model` writes the generated solver element map to `element_map_output` when the caller supplies one. Stage 38 directs it to the orientation result folder. Other callers still receive `OpenSees_Complete_Element_Map_V118.json` in the existing model folder.
 
+Each registered opening member uses one analysis representation. Shell mode assembles the spandrel panels. Coupling-beam mode skips those source panels, assembles the beam segments, shear hinge and connection elements, and checks for a pre-existing area entry before writing the hinge mapping. The source spandrel ID remains available for geometry and demand traceability. [Coupling-beam source guide](lintel_beam_hinge.py.md)
+
 For verified wall-edge gravity, the assembler uses thin floor elements only in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
 
 The [linear foundation solver](../nbc105/linear_foundation_combinations.py.md)

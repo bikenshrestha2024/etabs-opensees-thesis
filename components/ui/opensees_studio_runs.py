@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
-from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
+from components.inputs.output_contract import atomic_json, inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
 from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATE
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
@@ -49,6 +49,8 @@ SLAB_WEIGHT_AUDIT_STATE = "SLAB_JOINT_WEIGHT_AUDIT"
 SLAB_WEIGHT_AUDIT_RECEIPT = "Slab_Joint_Weight_Audit.json"
 COMBINED_COMPONENT_TRIAL_STATE = "KOBE_COMBINED_COMPONENT_TRIAL"
 COMBINED_COMPONENT_TRIAL_RECEIPT = "Combined_Trial_Receipt.json"
+LIVE_PROGRESS = "Linked_NLTHA_Progress.json"
+LIVE_COLUMNS = ("case", "status", "accepted", "target", "estimated_finish_local", "remaining")
 MODEL_CHECK_PREVIEWS = {
     SLAB_WEIGHT_AUDIT_STATE: ("Slab_Joint_Weight_Audit.csv", "Slab self-weight at receiving joints"),
     COMBINED_COMPONENT_TRIAL_STATE: ("Combined_Trial_Envelopes.csv", "Kobe XY isolated component envelopes"),
@@ -250,6 +252,41 @@ def _fvd_text(case):
         return "FVD assignment evidence could not be read."
 
 
+def publish_live_nltha_progress(case, *, title, observed_local, rows):
+    """Write model-bound, mutable progress for the two Studio companions.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
+    destination = results_page(case).with_name(LIVE_PROGRESS)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(require_unlinked_export_path(destination), dict(
+        model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+        source_edb_sha256=case.source_edb_sha256, title=title, observed_local=observed_local,
+        rows=[{column: str(row[column]) for column in LIVE_COLUMNS} for row in rows]), durable=False)
+    return publish_results_page(case)
+
+
+def _live_progress_html(case, page):
+    try:
+        receipt = require_unlinked_export_path(page.with_name(LIVE_PROGRESS))
+        if receipt.stat().st_size > _PREVIEW_BYTES:
+            return ""
+        data = json.loads(receipt.read_bytes())
+        keys = ("model_sha256", "config_sha256", "source_edb_sha256")
+        if any(data[key] != getattr(case, key, None) for key in keys):
+            return ""
+        rows = "".join("<tr>" + "".join(f"<td>{escape(row[key])}</td>" for key in LIVE_COLUMNS) + "</tr>"
+                       for row in data["rows"])
+        if not rows:
+            return ""
+        return (f"<section><h2>{escape(data['title'])}</h2><p>Observed {escape(data['observed_local'])}</p>"
+                "<table><thead><tr><th>Case</th><th>Status</th><th>Accepted (s)</th><th>Target (s)</th>"
+                "<th>Est. finish (local)</th><th>Time left</th></tr></thead>"
+                f"<tbody>{rows}</tbody></table></section>")
+    except (OSError, ValueError, TypeError, KeyError):
+        return ""
+
+
 def publish_results_page(case, *, stale=False):
     """Refresh the Studio companion from current local evidence.
 
@@ -257,7 +294,7 @@ def publish_results_page(case, *, stale=False):
     """
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
-    sections = []
+    sections = [] if stale else [_live_progress_html(case, destination)]
     for stage, label in STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'

@@ -1904,6 +1904,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
     hinge_labels={}
     if beam_hinge_plan:
+        overlap = sorted(oid for oid in beam_hinge_plan if element_map.get('AREA:'+oid))
+        if overlap:
+            raise ValueError(f'Coupling-beam replacement would overlap assembled spandrel shells: {overlap}')
         hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
         for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
         element_labels.update(hinge_labels)
