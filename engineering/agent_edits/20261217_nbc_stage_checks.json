@@ -1,0 +1,29 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC 105:2025 checks per stage in the analysis sequence",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "3bdbc5d",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/stage_checks.py",
+    "components/ui/opensees_studio_sequence.py",
+    "tests/test_analysis_sequence.py",
+    "docs/source/components/nbc105/stage_checks.py.md",
+    "docs/source/components/ui/opensees_studio_sequence.py.md",
+    "components/nbc105/README.md"
+  ],
+  "existing_code": "Uses read_source_index and nbc105_time_step_limit. Clause ids were taken from the repository register. No new NBC value added.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: register titles only; clause text not re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Screens only; register stays NOT_CERTIFIED."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 7 passed",
+    "Modal screen run on Worked_Example_V132/Modal_ULS receipt: UX 98.1 %, UY 97.9 % SCREEN_MET",
+    "Tk form not run here (no tkinter)"
+  ]
+}

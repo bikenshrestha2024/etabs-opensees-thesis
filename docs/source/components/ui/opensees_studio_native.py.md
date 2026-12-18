@@ -9,6 +9,8 @@ tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
 
 Open a **GUI controls** row to launch the original analysis form on the linked
 assembly. A previously saved run opens its output through the same case picker.
+Choose **Outrigger layouts M0–M6** from the linked cases in either edition to
+open the [shared truss layout controls](opensees_studio_outrigger.py.md).
 The Tcl model tree shows the linked time series and excitation patterns under
 Loads and its native Ground Motion Catalog opens the shared samples.
 

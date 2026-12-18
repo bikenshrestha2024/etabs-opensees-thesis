@@ -614,6 +614,10 @@ def test_selected_pilot_shows_active_model_materials(tmp_path):
         "Dampers": "40 active Maxwell FVDs",
     }
     assert _pilot_run_title(record, tmp_path) == "Confined beams and columns"
+    native = dict(record, retry_profile="WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY")
+    scaled = dict(record, linear_solver_after_replay="PYTHONSPARSE_SUPERLU_ROW_BALANCE")
+    assert _pilot_run_title(native, tmp_path) == "Native solver replay"
+    assert _pilot_run_title(scaled, tmp_path) == "Equilibrated replay"
     assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, model_sha256="different"))["Columns"] == (
         "Awaiting material assignment")
 
@@ -703,3 +707,60 @@ def test_rc_receipt_keeps_research_history_bound_to_its_source(tmp_path, couplin
     assert _saved_result_rows(files[RC_STARTUP_REACTIONS], state)[1] == [["0.10", "32", "0.25"]]
     case.config_sha256 = "d"*64
     assert matching_saved_runs(case) == []
+
+
+def test_kobe_play_recovers_only_selected_failed_direction(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    workbook = tmp_path / "Original sizing.xlsx"
+    demand = tmp_path / "Archived demand.json"
+    for path in (workbook, demand):
+        path.touch()
+    monkeypatch.setattr(pilot, "time_ns", lambda: 123)
+    root = tmp_path / "Old case"
+    record = dict(attempt="Attempt_12", status="FAILED", reached_time_s=2.39, recovery_workbook=str(workbook),
+                  rc_full_record=True, energy_balance_recording=True, rc_coupling={"input_file": str(demand)})
+    target, command = pilot._recovery_command(SimpleNamespace(root=tmp_path / "Export"), root, "FVD40_YX", record,
+                                              "", line_search=True)
+    assert target == tmp_path / "KobeRecovery_FVD40_YX_123"
+    assert command[command.index("--recover-case") + 1] == "FVD40_YX"
+    assert command[command.index("--replay-attempt") + 1] == "Attempt_12"
+    assert command[command.index("--rc-replay-prefix") + 1] == str(root)
+    assert {"--rc-full-record", "--energy-balance", "--rc-replay-line-search"}.issubset(command)
+    for incompatible in ({"status": "RUNNING"}, {"retry_profile": "UNREGISTERED_DOMAIN"}, {"reached_time_s": 0.}):
+        with pytest.raises(ValueError, match="accepted transient steps"):
+            pilot._recovery_command(SimpleNamespace(root=tmp_path / "Export"), root, "FVD40_YX",
+                                    dict(record, **incompatible), "", line_search=True)
+
+
+def test_pilot_time_left_and_overall_summary_use_the_same_estimate():
+    from datetime import datetime
+
+    from components.ui.opensees_studio_pilot import _overall_summary, _time_left
+
+    now = datetime(2026, 12, 17, 10, 0, 0).timestamp()
+    assert _time_left(now + 45, now) == "45 s"
+    assert _time_left(now + 125, now) == "2 min 05 s"
+    assert _time_left(now + 3 * 3600 + 7 * 60, now) == "3 h 07 min"
+    assert _time_left(now - 5, now) == "0 s"
+    assert _time_left("Measuring", now) == "Measuring"
+    assert _overall_summary([], now) == ""
+    both = _overall_summary([(0.4, now + 600), (0.2, now + 3600)], now)
+    assert "2 live workers" in both and "mean 30.0%" in both and "about 1 h 00 min left" in both
+    assert "still being measured" in _overall_summary([(0.4, now + 600), (None, "Measuring")], now)
+    assert "1 live worker " in _overall_summary([(None, "Measuring")], now) + " "
+
+
+def test_main_gui_offers_the_shared_outrigger_and_pilot_forms():
+    import inspect
+
+    from components.ui import application, opensees_studio_module as module
+    from components.ui.opensees_studio_outrigger import ACTION as outrigger
+    from components.ui.opensees_studio_pilot import PILOT_ACTION
+
+    source = inspect.getsource(application)
+    assert "_open_linked_studio_stage" in source and '"OUTRIGGER_LAYOUT"' in source
+    assert outrigger == "OUTRIGGER_LAYOUT"
+    assert "--stage" in inspect.getsource(module.main) and PILOT_ACTION

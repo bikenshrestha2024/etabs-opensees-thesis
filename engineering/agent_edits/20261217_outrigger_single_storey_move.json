@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Outrigger layouts move the Storey 13 trusses to one storey at a time; belt follows the outrigger; cap stays at the top storey",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "d523697",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/model/outrigger_layout.py",
+    "components/ui/opensees_studio_outrigger.py",
+    "docs/source/components/model/outrigger_layout.py.md",
+    "tests/test_outrigger_layout.py"
+  ],
+  "existing_code": "Tightens the existing planner and dialog; a multi-storey request is now refused. The belt-storey option stays but must equal the single outrigger storey.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Unchanged; build_layout still rejects any change to the support inventory.",
+    "source_checked": "Synthetic 26-level fixture only; no real ETABS export in this session.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Research layout only."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_outrigger_layout.py: 28 passed, 2 skipped",
+    "The Tk dialog was not exercised (tkinter missing in this container)."
+  ]
+}

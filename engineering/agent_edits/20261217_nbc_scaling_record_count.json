@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC scaling and record-count screens for NLTHA",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "2995f14",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/stage_checks.py",
+    "tests/test_analysis_sequence.py",
+    "docs/source/components/nbc105/stage_checks.py.md"
+  ],
+  "existing_code": "Reads NBC105_2025_NLTHA_Input_Screen.json from write_preflight and Progress.json pair ids. No new NBC value; limits 0.33-3 and minimum 3 pairs are the register's 9.3.2.1/9.3.2.2 rules already in clause_09.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: register titles only; clause text not re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Screens only; register stays NOT_CERTIFIED."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 11 passed",
+    "No real preflight receipt or multi-record run available here"
+  ]
+}

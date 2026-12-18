@@ -263,6 +263,13 @@ def load_case(selected: str | Path, *, expected_edb=None, expected=None, expecte
     config, config_sha = _read(config_path)
     if payload.get("config_sha256") != config_sha:
         raise ValueError("Saved config SHA-256 differs from the assembled model. Rebuild the saved export.")
+    if config.get("outrigger_layout"):
+        from components.model.outrigger_layout import RECEIPT
+
+        receipt, _ = _read(_require_file(root / RECEIPT))
+        if (receipt.get("model_sha256") != model_sha
+                or any(receipt.get(key) != value for key, value in config["outrigger_layout"].items())):
+            raise ValueError("The saved truss variant receipt does not match its assembled model.")
     for data in (payload, config):
         if data.get("units", "kN-m-s") != "kN-m-s":
             raise ValueError("Saved assembly units must be kN-m-s")

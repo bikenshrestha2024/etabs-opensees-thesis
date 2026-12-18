@@ -1,0 +1,32 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Copy Storey 13 outriggers and configure cap and belt trusses for M0–M6",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "91e143eab7070e068366274b2a7b5070831f6070",
+  "branch": "feat/outrigger-controls",
+  "edited_paths": [
+    "components/model/outrigger_layout.py",
+    "components/ui/opensees_studio_outrigger.py",
+    "components/ui/opensees_studio_case.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/source/components/model/outrigger_layout.py.md",
+    "docs/source/components/ui/opensees_studio_outrigger.py.md",
+    "tests/test_outrigger_layout.py",
+    "components/model/id_audit.py",
+    "docs/source/components/ui/opensees_studio_native.py.md"
+  ],
+  "read_first_contract": "CHECKED",
+  "existing_code": "Reuses the canonical model builder, brace-role classifier, case workbench and native Studio dispatch. Checked related open PRs 695 and 696; this change stages geometry without inheriting spandrel demands or device sizing.",
+  "engineering_status": {
+    "physical_supports": "The M0 and all-storey M5 native domains were built with the same 32 foundation tags. The source was left read-only.",
+    "numerically_converged": "Layout and native domain construction verified. No changed-geometry NLTHA was launched.",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "87 passed, 1 skipped in the Windows layout, identifier and Studio integration suites.",
+    "Export 5 M5 assembled with 220 CO, 396 BT and 56 CT members across the requested storeys. M0 and two-storey M6 host also assembled.",
+    "Verified 32 physical support identities in the native M0 and M5 domains. M6 device assignment requires review."
+  ]
+}

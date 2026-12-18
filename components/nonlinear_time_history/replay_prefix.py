@@ -3,6 +3,7 @@
 [REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
 """
 
+from bisect import bisect_left, bisect_right
 import csv
 from hashlib import sha256
 import io
@@ -16,6 +17,8 @@ from components.nonlinear_time_history.full_record_gate import verify_committed_
 
 
 RC_REPLAY_LINE_SEARCH_MAX_ITERATIONS = 48
+ATTEMPT_RECEIPT = "Attempt_Status.json"
+RECOVERABLE_STATUSES = ("FAILED", "INTERRUPTED")
 
 _STATE_KEYS = ("model_sha256", "config_sha256", "source_edb_sha256", "workbook_sha256",
                "source_files", "motion", "variant", "orientation", "rc_coupling")
@@ -32,7 +35,7 @@ _ACCEPTED = re.compile(
 _FINAL_FAILURE = re.compile(r"^Nonlinear step failed at t=\S+s, dt=(\S+)s after ")
 
 
-def read_replay_prefix(prior_root, identity):
+def read_replay_prefix(prior_root, identity, *, expected_attempt=None):
     """Bind the archived accepted schedule to one failed case with matching inputs.
 
     [REF docs/source/components/nonlinear_time_history/replay_prefix.py.md]
@@ -40,29 +43,50 @@ def read_replay_prefix(prior_root, identity):
     slot = Path(prior_root) / f"FVD40_{identity['orientation']}"
     receipt_path = require_unlinked_export_path(slot / "Progress.json")
     receipt = json.loads(receipt_path.read_bytes())
-    if (receipt.get("status") != "FAILED" or receipt.get("retry_profile")
-            or receipt.get("rc_full_record")
+    if (receipt.get("status") not in RECOVERABLE_STATUSES or receipt.get("retry_profile")
+            or bool(receipt.get("rc_full_record")) != bool(identity.get("rc_full_record"))
+            or (receipt.get("solver_backend") and receipt["solver_backend"] != identity.get("solver_backend"))
             or any(receipt.get(key) != identity[key] for key in _STATE_KEYS)):
         raise ValueError("The replay requires a matching failed coupling pilot.")
     folder = receipt.get("attempt", "")
     if not re.fullmatch(r"Attempt_[0-9]+", folder):
         raise ValueError("The prior worker receipt does not identify its attempt.")
+    if expected_attempt is not None and folder != expected_attempt:
+        raise ValueError("The selected attempt changed. Refresh the pilot table and select it again.")
+    attempt = require_unlinked_export_path(slot / folder)
     failure = _FINAL_FAILURE.match(receipt.get("failure", ""))
-    history_path = require_unlinked_export_path(slot / folder / "Building_History.csv")
-    log_path = require_unlinked_export_path(slot / "Worker.log")
+    history_path = require_unlinked_export_path(attempt / "Building_History.csv")
+    log_path = require_unlinked_export_path(attempt / "Worker.log")
+    if receipt.get("attempt_log_error") or not log_path.is_file():
+        log_path = require_unlinked_export_path(slot / "Worker.log")
     history = history_path.read_bytes()
     log = log_path.read_bytes()
+    nominal_dt = identity["motion"]["runtime_dt_s"]
+    target_steps = receipt.get("prescribed_steps")
+    if target_steps is not None and (type(target_steps) is not int or target_steps <= 0
+                                     or target_steps != identity.get("prescribed_steps", target_steps)):
+        raise ValueError("The selected recovery changes the original target duration.")
     plan = {
         "history_path": str(history_path),
         "history_sha256": sha256(history).hexdigest(),
         "log_path": str(log_path),
         "log_sha256": sha256(log).hexdigest(),
+        "target_end_s": target_steps * nominal_dt if target_steps else 5.,
+        "parent_attempt": str(attempt),
+        "parent_status": receipt["status"],
+        "parent_failure": receipt.get("failure", ""),
     }
+    if "reached_time_s" in receipt:
+        plan["parent_accepted_time_s"] = receipt["reached_time_s"]
+    if "native_mesh_sha256" in receipt:
+        plan["native_mesh_sha256"] = receipt["native_mesh_sha256"]
     if failure:
         rejected_dt = float(failure[1])
+    elif receipt["status"] == "INTERRUPTED":
+        rejected_dt = nominal_dt
     else:
-        rejected_dt = _recorded_rejected_increment(slot / folder, receipt, history, plan)
-    if not 0 < rejected_dt <= identity["motion"]["runtime_dt_s"] + _TIME_TOL:
+        rejected_dt = _recorded_rejected_increment(attempt, receipt, history, plan)
+    if not 0 < rejected_dt <= nominal_dt + _TIME_TOL:
         raise ValueError("The prior worker did not report a valid final rejected increment.")
     plan["first_continuation_dt_s"] = rejected_dt / 2.
     if prior := receipt.get("accepted_replay"):
@@ -120,8 +144,9 @@ class AcceptedReplayPrefix:
         self.expected = None
         self.last_verified_time_s = None
         self.continuation_dt = plan["first_continuation_dt_s"]
-        algorithms = {round(float(time), 10): (name, float(delta))
+        algorithms = {float(time): (name, float(delta))
                       for name, time, delta in _ACCEPTED.findall(log)}
+        logged_times = sorted(algorithms)
         prior = AcceptedReplayPrefix(plan["prior_replay"], nominal_dt) if "prior_replay" in plan else None
         line_search_start = plan.get("line_search_start_s")
         if "line_search_start_s" in plan and (
@@ -146,7 +171,11 @@ class AcceptedReplayPrefix:
                     raise ValueError(f"The replayed clock differs from the prior schedule at {time_s:.12g} s.")
                 _check_response(prior_response, expected, time_s)
             else:
-                algorithm, logged_dt = algorithms.get(round(time_s, 10), ("Newton", nominal_dt))
+                start = bisect_left(logged_times, time_s - _TIME_TOL)
+                end = bisect_right(logged_times, time_s + _TIME_TOL)
+                if end - start > 1:
+                    raise ValueError(f"Multiple logged increments match {time_s:.12g} s.")
+                algorithm, logged_dt = (algorithms[logged_times[start]] if start < end else ("Newton", nominal_dt))
                 if time_s and not math.isclose(delta, logged_dt, rel_tol=0., abs_tol=_TIME_TOL):
                     raise ValueError(f"No accepted algorithm and step size agree at {time_s:.12g} s.")
                 iterations = (
@@ -159,8 +188,11 @@ class AcceptedReplayPrefix:
             raise ValueError("The new history ended before the prior replay was verified.")
         if len(self.rows) < 2 or self.rows[0][0] != 0.:
             raise ValueError("The recorded schedule requires a baseline and accepted transient response.")
-        if self.rows[-1][0] >= 5. - _TIME_TOL:
-            raise ValueError("Expected an incomplete five-second replay prefix.")
+        if self.rows[-1][0] >= plan.get("target_end_s", 5.) - _TIME_TOL:
+            raise ValueError("Expected a replay prefix shorter than the diagnostic target.")
+        if "parent_accepted_time_s" in plan and not math.isclose(
+                self.rows[-1][0], plan["parent_accepted_time_s"], rel_tol=0., abs_tol=_TIME_TOL):
+            raise ValueError("The building history and last accepted worker time disagree.")
         self.index = 1
 
     def advance(self, ops, end_s, record, *, tolerance, max_iterations):

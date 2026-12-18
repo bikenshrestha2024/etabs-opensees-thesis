@@ -28,6 +28,10 @@ from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
+from components.ui import opensees_studio_outrigger as outrigger
+from components.ui import opensees_studio_wall_sets as wall_sets_ui
+from components.ui import opensees_studio_sequence as sequence_ui
+from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
 from components.ui.opensees_studio_runs import (
     PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
     PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
@@ -385,10 +389,18 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
 def _launch_analysis(parent, case: StudioCase, stage):
     if stage == SLAB_TRANSFER_ACTION:
         return _show_slab_transfer(parent, case)
+    if stage == nbc_coverage_ui.ACTION:
+        return nbc_coverage_ui.open_coverage(parent, case)
     if not case.can_launch_analyses:
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
     if stage == PILOT_ACTION:
         return open_pilot_controls(parent, case)
+    if stage == outrigger.ACTION:
+        return outrigger.open_layout(parent, case)
+    if stage == wall_sets_ui.ACTION:
+        return wall_sets_ui.open_sets(parent, case)
+    if stage == sequence_ui.ACTION:
+        return sequence_ui.open_sequence(parent, case)
     if stage == coupled_wall_history.ACTION:
         return _open_wall_diagnostic(parent, case)
     if stage == core_wall_history.ACTION:
@@ -576,6 +588,17 @@ class StudioModule:
                           command=lambda: self._open_analysis(core_wall_history.ACTION))
         core.grid(row=5, column=3, sticky="ne", padx=(8, 0))
         self._analysis_buttons.append(core)
+        layout = ttk.Button(runs, text=outrigger.LABEL, command=lambda: self._open_analysis(outrigger.ACTION))
+        layout.grid(row=6, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(layout)
+        sets = ttk.Button(runs, text=wall_sets_ui.LABEL, command=lambda: self._open_analysis(wall_sets_ui.ACTION))
+        sets.grid(row=7, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(sets)
+        full = ttk.Button(runs, text=sequence_ui.LABEL, command=lambda: self._open_analysis(sequence_ui.ACTION))
+        full.grid(row=8, column=3, sticky="ne", padx=(8, 0))
+        self._analysis_buttons.append(full)
+        nbc = ttk.Button(runs, text=nbc_coverage_ui.LABEL, command=lambda: self._open_analysis(nbc_coverage_ui.ACTION))
+        nbc.grid(row=9, column=3, sticky="ne", padx=(8, 0))
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -951,7 +974,8 @@ class StudioModule:
                 self._status.set("No saved operation matches this model. Select an operation to begin.")
             elif saved["stage"]:
                 if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
-                                          core_wall_history.ACTION):
+                                          core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION,
+                                          sequence_ui.ACTION, nbc_coverage_ui.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
                 self._open_analysis(saved["entry"])
             else:
@@ -963,7 +987,10 @@ class StudioModule:
         def start(case):
             _launch_analysis(self.window, case, stage)
             labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL,
-                      coupled_wall_history.ACTION: coupled_wall_history.LABEL, core_wall_history.ACTION: core_wall_history.LABEL}
+                      coupled_wall_history.ACTION: coupled_wall_history.LABEL,
+                      core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
+                      wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
+                      nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)
 
@@ -1248,7 +1275,9 @@ def main(argv=None):
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
-                                             coupled_wall_history.ACTION, core_wall_history.ACTION, studio_workflow.CONTINUE_ACTION), required=True)
+                                             coupled_wall_history.ACTION, core_wall_history.ACTION,
+                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION,
+                                             nbc_coverage_ui.ACTION, studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()

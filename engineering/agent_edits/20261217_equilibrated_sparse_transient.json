@@ -1,0 +1,27 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "Version the reusable equilibrated sparse transient adapter and its verification",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "base_sha": "c0e1d505791412e6f5bdaf16bc91d7a761dec2ed",
+  "branch": "feat/equilibrated-sparse-transient",
+  "edited_paths": [
+    "components/nonlinear_time_history/equilibrated_sparse.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/README.md",
+    "docs/source/components/nonlinear_time_history/equilibrated_sparse.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "tests/test_equilibrated_sparse.py"
+  ],
+  "read_first_contract": "CHECKED",
+  "existing_code": "Uses the existing Newmark, Transformation and retry setup. Scaling is an explicit solver callback and leaves launcher defaults, NBC factors and geometry unchanged.",
+  "engineering_status": {
+    "physical_supports": "32 retained in the earlier local native 0.02 s check. No assembly code is altered.",
+    "numerically_converged": "Native startup check reached 0.02 s. The longer trial uses the archived solver source and has its own receipt.",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED"
+  },
+  "checks": [
+    "108 focused tests and 22 subtests passed, including sparse residual checks and the shared Newmark configuration. OpenSees 3.8.0 matched the native UMFPACK displacement on the two-increment truss comparison."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC 105:2025 coverage register form in the Studios and main GUI",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "527a574",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/coverage_view.py",
+    "components/ui/opensees_studio_nbc_coverage.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/application.py",
+    "tests/test_nbc105_coverage_view.py",
+    "tests/test_outrigger_layout.py",
+    "docs/source/components/nbc105/coverage_view.py.md",
+    "docs/source/components/ui/opensees_studio_nbc_coverage.py.md",
+    "components/nbc105/README.md",
+    "components/ui/README.md"
+  ],
+  "existing_code": "Reads compliance_coverage.full_audit and the committed source index and normative register. No new NBC rule or clause value was added.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: counts of the existing register only; no clause text was re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. The view reports NOT_CERTIFIED and all 13 mandatory gates OPEN."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_nbc105_coverage_view.py: passed",
+    "Tk form and Studio dispatch tests skipped or not run here (tkinter missing)."
+  ]
+}

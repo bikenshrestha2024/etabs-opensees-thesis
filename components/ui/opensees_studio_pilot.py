@@ -11,9 +11,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from time import time_ns
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history.replay_prefix import ATTEMPT_RECEIPT, RECOVERABLE_STATUSES
 from components.nonlinear_time_history.taylor_uls_pilot import CASES, FIVE_SECOND_CASES, RC_COUPLING_CASES, RC_MATERIALS
 
 
@@ -71,12 +73,64 @@ def _read_progress(root, name, case):
     return {}, 0.
 
 
-def _finish_estimate(history, record, stamp, root):
+def _recovery_command(case, root, name, record, workbook, *, line_search):
+    """Launch one selected archived case, with its source inputs and an isolated output folder."""
+    attempt = record.get("attempt", "")
+    if (name not in RC_COUPLING_CASES or record.get("status") not in RECOVERABLE_STATUSES
+            or not record.get("rc_coupling") or record.get("retry_profile")
+            or not re.fullmatch(r"Attempt_[0-9]+", attempt) or not record.get("reached_time_s")):
+        raise ValueError("Select a standard failed or interrupted Kobe coupling case with accepted transient steps.")
+    book = _selected_path(record.get("recovery_workbook") or workbook.strip())
+    demand = _selected_path(record["rc_coupling"]["input_file"])
+    if not book.is_file() or not demand.is_file():
+        raise ValueError("The failed case needs its original Taylor workbook and coupling-beam demand file.")
+    target = require_unlinked_export_path(root.with_name(f"KobeRecovery_{name}_{time_ns()}"))
+    command = [sys.executable, "-m", "components.nonlinear_time_history.taylor_uls_pilot",
+               str(case.root), str(book), str(target), "--publish", "--workers", "1",
+               "--rc-coupling-demand", str(demand), "--rc-replay-prefix", str(root),
+               "--recover-case", name, "--replay-attempt", attempt]
+    if record.get("rc_full_record"):
+        command.append("--rc-full-record")
+    if record.get("energy_balance_recording"):
+        command.append("--energy-balance")
+    if line_search:
+        command.append("--rc-replay-line-search")
+    return target, command
+
+
+def _attempt_history(root, name, record):
+    """Read the selected worker's receipts and the archive chain from prior recoveries."""
+    slot = root / name
+    history = {}
+    attempt = record.get("attempt", "")
+    if re.fullmatch(r"Attempt_[0-9]+", attempt):
+        history[slot / attempt] = record
+    paths = list(slot.glob("Attempt_[0-9]*"))
+    plan = record.get("accepted_replay")
+    while plan and plan.get("parent_attempt"):
+        path = _selected_path(plan["parent_attempt"])
+        if path in history:
+            break
+        paths.append(path)
+        history[path] = dict(status=plan.get("parent_status"), reached_time_s=plan.get("parent_accepted_time_s"),
+                             failure=plan.get("parent_failure"))
+        plan = plan.get("prior_replay")
+    for path in paths:
+        saved = require_unlinked_export_path(path / ATTEMPT_RECEIPT)
+        if saved.is_file():
+            receipt = json.loads(saved.read_bytes())
+            if all(receipt.get(key) == record.get(key) for key in ("model_sha256", "config_sha256", "source_edb_sha256")):
+                history[path] = receipt
+    return sorted(history.items(), key=lambda item: item[0].name, reverse=True)
+
+
+def _finish_timestamp(history, record, stamp, root):
     """Estimate finish from published accepted-step intervals in one live attempt.
 
     [REF docs/source/components/ui/opensees_studio_pilot.py.md]
     Discard pauses, restarts and non-dynamic states. This is an elapsed-time
-    projection and may move with convergence and worker contention.
+    projection and may move with convergence and worker contention. Returns
+    an epoch-seconds float, or one of "", "Measuring" and "Awaiting progress".
     """
     if record.get("status") != "RUNNING" or record.get("phase") != "DYNAMIC":
         history.clear()
@@ -107,7 +161,57 @@ def _finish_estimate(history, record, stamp, root):
     now = datetime.now().timestamp()
     if expected <= now or now - stamp > max(15 * 60, 4 * seconds_per_step * 25):
         return "Awaiting progress"
+    return expected
+
+
+def _finish_estimate(history, record, stamp, root):
+    """Format the local finish estimate for the progress table.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    expected = _finish_timestamp(history, record, stamp, root)
+    if isinstance(expected, str):
+        return expected
     return datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)")
+
+
+def _time_left(expected, now=None):
+    """Return a short remaining-time label for an epoch finish estimate.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    if isinstance(expected, str):
+        return expected
+    seconds = max(0, int(round(expected - (datetime.now().timestamp() if now is None else now))))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours} h {minutes:02d} min"
+    return f"{minutes} min {secs:02d} s" if minutes else f"{secs} s"
+
+
+def _overall_summary(rows, now=None):
+    """Summarise live workers: mean fraction and the latest estimated finish.
+
+    ``rows`` holds (fraction or None, expected float/str) per live worker.
+    Workers run in parallel, so the batch ends with the slowest estimate.
+
+    [REF docs/source/components/ui/opensees_studio_pilot.py.md]
+    """
+    if not rows:
+        return ""
+    fractions = [fraction for fraction, _ in rows if fraction is not None]
+    text = f"Overall: {len(rows)} live worker{'s' if len(rows) != 1 else ''}"
+    if fractions:
+        text += f" · mean {sum(fractions) / len(fractions):.1%}"
+    stamps = [expected for _, expected in rows if not isinstance(expected, str)]
+    if len(stamps) == len(rows):
+        latest = max(stamps)
+        text += (f" · all finish by {datetime.fromtimestamp(latest).strftime('%H:%M (%b %d)')}"
+                 f" · about {_time_left(latest, now)} left")
+    else:
+        text += " · finish time is still being measured"
+    return text
 
 
 def _worker_is_alive(pid):
@@ -159,6 +263,10 @@ def _watched_progress(root, case):
 
 
 def _pilot_run_title(record, root):
+    if record.get("linear_solver_after_replay") == "PYTHONSPARSE_SUPERLU_ROW_BALANCE":
+        return "Equilibrated replay"
+    if record.get("retry_profile") == "WALL479_COUPLED_SFI_3D_ACCEPTED_REPLAY":
+        return "Native solver replay"
     trial = (record.get("rc_coupling") or {}).get("frame_detailing_trial") or {}
     if trial.get("beam_core"):
         return "Confined beams and columns"
@@ -230,14 +338,23 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     workbook = tk.StringVar(value=prefs.get("workbook", ""))
     output = tk.StringVar(value=prefs.get("output", ""))
     watched = {_selected_path(str(path)) for path in monitor_folders}
+    if not watched:
+        for path in prefs.get("watched", ()):
+            try:
+                candidate = _selected_path(path)
+                if candidate.is_dir():
+                    watched.add(candidate)
+            except (OSError, TypeError, ValueError):
+                continue
     info = tk.StringVar(value="")
     monitored = tk.StringVar(value="")
+    overall = tk.StringVar(value="")
     energy_balance = tk.BooleanVar(value=prefs.get("energy_balance") is True)
     rc_demand = tk.StringVar(value=prefs.get("rc_demand", ""))
     replay = tk.StringVar(value=prefs.get("rc_replay_prefix", ""))
     replay_line_search = tk.BooleanVar(value=prefs.get("rc_replay_line_search") is True)
     saved_mode = prefs.get("mode") or (FIVE_LABEL if prefs.get("five_second") else FULL_LABEL)
-    mode = tk.StringVar(value=RC_LABEL if watched else saved_mode)
+    mode = tk.StringVar(value=RC_LABEL if monitor_folders else saved_mode)
     workers = tk.StringVar(value=str(prefs.get("workers", 2)))
     process = None
     token = None
@@ -255,12 +372,12 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         ttk.Entry(win, textvariable=variable, width=70).grid(row=i, column=1, sticky="ew", padx=8, pady=4)
         ttk.Button(win, text="Browse…", command=browse).grid(row=i, column=2, padx=8)
 
-    columns = ("run", "case", "stage", "state", "time", "progress", "eta")
+    columns = ("run", "case", "stage", "state", "time", "progress", "eta", "left")
     estimates = {}
     selected_workers = {}
     table = ttk.Treeview(win, columns=columns, show="headings", height=7, selectmode="browse")
-    headings = ("Run", "Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)")
-    for col, heading, width in zip(columns, headings, (220, 100, 85, 140, 143, 147, 132), strict=True):
+    headings = ("Run", "Case", "Stage", "Status", "Accepted / target (s)", "Progress", "Est. finish (local)", "Time left")
+    for col, heading, width in zip(columns, headings, (220, 100, 85, 140, 143, 147, 132, 90), strict=True):
         table.heading(col, text=heading)
         table.column(col, width=width)
     table.tag_configure("active", foreground="#095D8C")
@@ -307,7 +424,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 RC_FULL_LABEL: RC_COUPLING_CASES}.get(mode.get(), CASES)
 
     def refresh():
-        nonlocal token
+        nonlocal token, process
         entries = {}
         monitored.set("")
         if watched:
@@ -327,6 +444,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         selected_workers.clear()
         live = 0
         row_order = []
+        running_rows = []
         for (root, name), (record, stamp) in entries.items():
             key = str(root / name)
             state = record.get("status", "")
@@ -335,8 +453,11 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 state = "WORKER EXITED"
                 active = False
             live += int(active)
-            estimate = _finish_estimate(estimates.setdefault(key, deque(maxlen=5)),
-                                        dict(record, status=state), stamp, root)
+            expected = _finish_timestamp(estimates.setdefault(key, deque(maxlen=5)),
+                                         dict(record, status=state), stamp, root)
+            estimate = (expected if isinstance(expected, str) else
+                        datetime.fromtimestamp(expected).strftime("%H:%M (%b %d)"))
+            left = "" if expected == "" else _time_left(expected) if not isinstance(expected, str) else expected
             reached = record.get("reached_time_s")
             target = record.get("prescribed_steps", 0) * record.get("motion", {}).get("runtime_dt_s", 0)
             progress = elapsed = ""
@@ -347,10 +468,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 elapsed = f"{reached:.6g} / {target:.6g}"
             run = _pilot_run_title(record, root)
             phase = record.get("phase", "")
-            replay_time = record.get("last_verified_replay_s")
-            if (phase == "DYNAMIC" and record.get("accepted_replay")
-                    and "replay_continuation_started_s" not in record
-                    and (replay_time is None or reached is None or reached <= replay_time)):
+            if (active and phase == "DYNAMIC" and record.get("accepted_replay")
+                    and "replay_continuation_started_s" not in record):
                 phase = "REPLAY"
             if state == "QUEUED":
                 phase = "MEMORY QUEUE" if phase == "WAITING FOR MEMORY" else "WAITING"
@@ -359,7 +478,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                 phase = f"DYNAMIC ({recoveries} recovered)"
             style = ("active" if active else "complete" if state.startswith("COMPLETE") else
                      "ended" if state and state != "QUEUED" else "")
-            values = (run, name, phase, state, elapsed, progress, estimate)
+            values = (run, name, phase, state, elapsed, progress, estimate, left)
+            if state == "RUNNING":
+                running_rows.append((fraction if target and reached is not None else None, expected))
             row_order.append((0 if state == "RUNNING" else 1 if active or state == "QUEUED" else 2, key))
             selected_workers[key] = root, name, record
             if table.exists(key):
@@ -375,11 +496,13 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
         if not table.selection() and table.get_children():
             table.selection_set(table.get_children()[0])
         update_setup()
+        overall.set(_overall_summary(running_rows))
         if watched:
             monitored.set(f"Watching {live} live workers across {len({root for root, _ in entries})} run folders."
                           if entries else "The selected folders have no worker receipts for this export.")
         if process is not None and process.poll() is not None:
             info.set(f"Pilot command finished with exit {process.returncode}. See the pilot folder for details.")
+            process = None
         token = win.after(1700, refresh)
 
     def start():
@@ -402,6 +525,7 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                                                 mode=mode.get(), rc_demand=rc_demand.get(), workers=count,
                                                 rc_replay_prefix=replay.get(),
                                                 rc_replay_line_search=replay_line_search.get(),
+                                                watched=[str(path) for path in sorted(watched)],
                                                 config_sha256=current.config_sha256,
                                                 source_edb_sha256=current.source_edb_sha256))
         if process is not None and process.poll() is None:
@@ -453,7 +577,80 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
             info.set("Pause requested at the next accepted record time.")
         else:
             flag.unlink(missing_ok=True)
-            info.set("Resume requested for the live workers. Use Start / Reuse if the workers exited.")
+            selected = table.selection()
+            if selected:
+                _, name, _ = selected_workers[selected[0]]
+                require_unlinked_export_path(root / name / "PAUSE").unlink(missing_ok=True)
+            info.set("Resume requested for the live workers.")
+
+    def play():
+        nonlocal process
+        selected = table.selection()
+        if not selected:
+            raise ValueError("Select a pilot case to play or recover.")
+        root, name, _ = selected_workers[selected[0]]
+        current = _same_case(case)
+        record, _ = _read_progress(root, name, current)
+        if record.get("status") in ("RUNNING", "PAUSED_LIVE", "QUEUED"):
+            if _worker_is_alive(record.get("pid")) is False:
+                raise ValueError("The worker exited without a terminal receipt. Review its archived files.")
+            toggle_pause(False)
+            return
+        if process is not None and process.poll() is None:
+            raise ValueError("Wait for this window's previous pilot command to finish.")
+        target, command = _recovery_command(current, root, name, record, workbook.get(),
+                                            line_search=replay_line_search.get())
+        target.mkdir()
+        with (target / "Pilot_Launch.log").open("xb") as log:
+            process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2],
+                                       stdout=log, stderr=subprocess.STDOUT,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        watched.update((root, target))
+        saved = _settings(current)
+        atomic_json(_preferences(current), dict(saved, watched=[str(path) for path in sorted(watched)],
+                                                config_sha256=current.config_sha256,
+                                                source_edb_sha256=current.source_edb_sha256))
+        info.set(f"Recovering {name} by replay through {record['reached_time_s']:.6g} s. "
+                 "The previous attempt is archived.")
+
+    def show_history():
+        selected = table.selection()
+        if not selected:
+            raise ValueError("Select a case to view its attempt history.")
+        root, name, record = selected_workers[selected[0]]
+        attempts = _attempt_history(root, name, record)
+        if not attempts:
+            raise ValueError("This case has no recorded attempts yet.")
+        dialog = tk.Toplevel(win)
+        dialog.title(f"Attempt history · {name}")
+        panel = ttk.Treeview(dialog, columns=("attempt", "status", "accepted", "strategy", "message"),
+                             show="headings", selectmode="browse")
+        for column, label, width in zip(panel["columns"], ("Attempt", "Status", "Accepted (s)", "Continuation", "Reason"),
+                                        (190, 100, 95, 135, 340), strict=True):
+            panel.heading(column, text=label)
+            panel.column(column, width=width)
+        for path, receipt in attempts:
+            clock = receipt.get("reached_time_s")
+            strategy = ("Newton line search" if receipt.get("rc_replay_line_search") else
+                        "Standard retries" if receipt.get("accepted_replay") else "")
+            panel.insert("", "end", iid=str(path), values=(path.name, receipt.get("status", ""),
+                         f"{clock:.9g}" if clock is not None else "", strategy, receipt.get("failure", "")))
+        panel.pack(fill="both", expand=True, padx=8, pady=8)
+        reason = ttk.Label(dialog, wraplength=760, justify="left")
+        reason.pack(anchor="w", padx=8, pady=4)
+
+        def selected_reason(_event=None):
+            paths = panel.selection()
+            reason.configure(text=panel.set(paths[0], "message") if paths else "")
+
+        def open_attempt():
+            paths = panel.selection()
+            if paths:
+                open_folder(paths[0], parent=dialog, title=PILOT_LABEL)
+
+        panel.bind("<<TreeviewSelect>>", selected_reason)
+        panel.selection_set(str(attempts[0][0]))
+        ttk.Button(dialog, text="Open attempt files", command=open_attempt).pack(anchor="w", padx=8, pady=8)
 
     def guarded(action):
         try:
@@ -465,7 +662,8 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
     controls.grid(row=6, column=0, columnspan=3, sticky="ew", padx=8)
     for text, command in (
             ("Start / Reuse", start), ("Pause", lambda: toggle_pause(True)),
-            ("Resume live", lambda: toggle_pause(False)),
+            ("Play / Recover", play),
+            ("Attempt history…", show_history),
             ("Watch run folder…", watch),
             ("Open selected run", lambda: open_folder(selected_folder(), parent=win, title=PILOT_LABEL))):
         ttk.Button(controls, text=text, command=lambda cb=command: guarded(cb)).pack(side="left", padx=(0, 7))
@@ -485,7 +683,9 @@ def open_pilot_controls(parent, case, *, monitor_folders=()):
                  width=5).pack(side="left")
     ttk.Label(win, textvariable=info, wraplength=660).grid(row=9, column=0, columnspan=3,
                                                            sticky="w", padx=8, pady=8)
-    ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
+    ttk.Label(win, textvariable=monitored).grid(row=10, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 4))
+    ttk.Label(win, textvariable=overall, font=("Segoe UI", 10, "bold")).grid(
+        row=11, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 8))
     win.columnconfigure(1, weight=1)
     refresh()
 

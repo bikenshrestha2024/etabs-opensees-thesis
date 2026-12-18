@@ -28,7 +28,10 @@ The four independent analyses use the source-registered Kobe A/B components
 in XY and YX at the native 0.01 s sample interval. The recorder includes
 0.00 s after freezing gravity and the final 40.94 s sample. The two models
 share the 32 physical ground restraints, the connected wall mesh, distributed
-seismic mass and NBC Table 5-1 gravity loads. The device variant substitutes
+seismic mass and NBC Table 5-1 gravity loads. The OpenSees model generator
+determines the mesh from the export geometry and mesh settings. The 44
+additional points in the ETABS Excel gravity verification are specific to
+that comparison and do not prescribe the pilot mesh count. The device variant substitutes
 40 source-bound Maxwell links for the selected brace segments. Both variants
 use the elastic research host and zero inherent damping from the preceding
 native trial. The existing P-Delta transformations use the gravity equilibrium.
@@ -41,30 +44,39 @@ process. All accepted substeps are recorded. Difficult intervals try the
 existing guarded Newton, Krylov-Newton and line-search recovery and bounded
 bisection without changing the ground motion or relaxing displacement tolerance.
 Failed runs preserve their last accepted samples, log and traceback, and
-leave the other cases running.
+leave the other cases running. Completion receipts store Maxwell rollback
+element tags in sorted order so the solver result, attempt receipt and
+live progress entry can all be written as JSON.
 
 From the GUI or either linked Studio edition, **Pause** asks the workers to
 flush their output at the next accepted record boundary and retain the live
-solver state. **Resume live** removes the request and continues those processes.
+solver state. **Play / Recover** removes the request and continues those processes.
 For CLI control, create or remove an empty `PAUSE` file in the working folder
 or an individual case folder. If a process has exited, run the same command
-against the same folder. Verified completed cases are reused. An interrupted
-case replays in a fresh domain from gravity, preserving its old attempt.
+against the same folder to reuse verified completed cases and restart unfinished
+cases. Use **Play / Recover** on a standard failed or gracefully interrupted
+coupling case to replay its verified prefix in a fresh domain.
 Exact restoration after process loss would require a verified native checkpoint
 for every element, material, integrator and excitation class in this model.
 
 ## Replay a failed coupling-beam pilot
 
 Use `--rc-replay-prefix "<prior pilot folder>"` with the same coupling demand,
-sizing workbook, source export and Kobe pair. Select a fresh output folder.
-The option requires a matching failed five-second pilot and hashes its
-accepted response history and worker logs. It repeats the recorded algorithms
+sizing workbook, source export, duration and Kobe pair. Select a fresh output
+folder. To recover one worker, add `--recover-case FVD40_XY` or
+`--recover-case FVD40_YX` and `--replay-attempt Attempt_<id>`. The runner
+hashes the accepted response history and archived solver log. It repeats the recorded algorithms
 and accepted intervals in a fresh OpenSees domain after gravity. Each replayed
 state is checked against the prior roof translations, maximum centreline drift
 ratios and three base force resultants. The diagnostic agreement limits are
 0.000001 m, 0.0000001 drift ratio and 0.1 kN, respectively. Divergence or a
 rejected replay step stops the case. The restart receipt identifies the
-reconstructed interval and corresponding source hashes.
+reconstructed interval and corresponding source hashes. Each worker saves a
+terminal `Attempt_Status.json` with its configuration, outcome and previous
+attempt information, along with its own `Worker.log` when launched by the
+controller. Historical attempts without separate logs use the archived
+case log. The progress table focuses on the current worker, and the
+attempt history opens the linked evidence.
 
 For the remainder of the first interrupted nominal interval, the runner
 starts at half the previous failed increment. It then uses the ordinary
@@ -134,6 +146,13 @@ See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/RE
 `--rc-coupling-demand research.json` runs the registered Kobe XY and YX prefixes on the full-domain research assembly. The input must be a local demand JSON containing the exact model, configuration and EDB hashes, complete native spandrel demand evidence for the registered lintels, and `engineering_acceptance=RESEARCH_ONLY`. Optional `wall_research_overrides` are limited to validated wall parameters. The worker snapshots the checked demand and confirms the resulting shear hinges. Other ordinary frame and brace roles use the existing nonlinear exploratory material cards. The mode retains the physical support audit, nominal 40-FVD mapping, shared recorder outputs, worker locks and live pause/reuse behavior.
 
 This mode stops at 5 s by default. Add `--rc-full-record` with a separate working folder for the full registered record after checking the two prefixes. Each duration and distributed-edge option has its own Results identifier. An optional `top_edge_transfer` entry in the demand file enables the [distributed slab-to-lintel interface](../model/lintel_beam_hinge.py.md#native-end-cuts-and-top-edge-load-transfer). Its provenance and native transfer station map are included in the saved run.
+
+Before writing a new completed coupling receipt, the worker verifies the
+finite building, foundation and FVD histories on the same accepted clock.
+The hashed `Kobe_History_Synchronization.json` summary opens through shared
+Run outputs in the converter and both Studio editions. See the
+[recorder guide](pilot_recording.py.md) and
+[Export 5 worked example](../../../validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md).
 
 The coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
 

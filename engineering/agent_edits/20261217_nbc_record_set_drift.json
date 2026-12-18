@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-17",
+  "task": "NBC record-set aggregation screen for NLTHA drift",
+  "editor": "Claude Code (cloud session)",
+  "model": "claude-sonnet-5-5 (configured; serving model not independently observed)",
+  "base_sha": "09a580b",
+  "branch": "claude/modest-lovelace-4yfyxl",
+  "edited_paths": [
+    "components/nbc105/stage_checks.py",
+    "tests/test_analysis_sequence.py",
+    "docs/source/components/nbc105/stage_checks.py.md"
+  ],
+  "existing_code": "Uses project_response_aggregation (Clause 8 record rule) and history_drift_check. No new NBC value.",
+  "read_first_contract": "CHECKED earlier in this session",
+  "engineering_status": {
+    "physical_supports": "Not touched.",
+    "source_checked": "NOT_APPLICABLE: register titles only; clause text not re-verified.",
+    "numerically_converged": "NOT_RUN",
+    "code_accepted": "NOT_ACCEPTED. Screens only; register stays NOT_CERTIFIED."
+  },
+  "checks": [
+    "python3 -m pytest tests/test_analysis_sequence.py: 10 passed",
+    "No real multi-record NLTHA results available here"
+  ]
+}
