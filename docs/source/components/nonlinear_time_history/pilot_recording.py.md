@@ -18,6 +18,17 @@ The model basis is kN, m and s.
 | `Component_Accepted_History.csv` and accompanying coverage and envelope | Source-mapped frame and wall histories around the device attachments and wall base |
 | `Energy_Balance.csv` and `Energy_Balance.json` | Optional full-domain input, gravity, kinetic, Rayleigh, structural and device work and numerical closure |
 | `Pilot_Recorder_Coverage.json` | Selected channel basis, counts, scope limits and optional closure summary |
+| `Kobe_History_Synchronization.json` | Accepted endpoint and sample count, prescribed grid count, and the native identities of the 32 foundations and 40 links in a completed Kobe coupling run |
+
+The Kobe completion check reads the three primary CSV files together. It
+requires the gravity baseline, every prescribed endpoint and any accepted
+substeps in increasing time order. At each sample the two inventory files
+must carry the identical clock and every expected tag exactly once. The
+building values, six components per support and three device response
+channels must be finite. This streams one time group from each inventory
+file and supports independent checks of older results using their saved
+support and device inventories. Additive output leaves existing saved
+results and the OpenSees model unchanged.
 
 Absolute translational acceleration under UniformExcitation adds the applied
 ground acceleration to the recorded relative acceleration. Storey drift

@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import csv
+from itertools import groupby
 import math
 
 from components.nonlinear_time_history.component_response import select_components
@@ -16,8 +18,12 @@ MAXWELL_FILE = "Maxwell_Device_History.csv"
 CONNECTION_FILE = "Damper_End_Actions.csv"
 COVERAGE_FILE = "Pilot_Recorder_Coverage.json"
 EDGE_FILE = "Edge_Drift.csv"
+SYNC_FILE = "Kobe_History_Synchronization.json"
 
 GROUND_FIELDS = ("time_s", "ag_X_m_s2", "ag_Y_m_s2")
+BUILDING_FIELDS = ("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
+                   "base_Fx_kN", "base_Fy_kN", "base_Fz_kN")
+DEVICE_RESPONSE_FIELDS = ("relative_displacement_m", "relative_velocity_m_s", "signed_force_kN")
 STOREY_FIELDS = (
     "time_s", "storey", "master_tag", "master_X_m", "master_Y_m", "master_Z_m",
     "UX_m", "UY_m", "RZ_rad", "relative_vel_X_m_s", "relative_vel_Y_m_s",
@@ -33,6 +39,80 @@ REACTION_FIELDS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
 CONNECTION_FIELDS = ("time_s", "element_tag", "end", "node_tag", *REACTION_FIELDS)
 BASE_CUT_FIELDS = ("time_s", "origin_X_m", "origin_Y_m", "origin_Z_m", *REACTION_FIELDS)
 EDGE_FIELDS = ("time_s", "storey", "master_tag", "x_m", "y_m", "lower_tag", "upper_tag", "drift_X", "drift_Y")
+
+
+def verify_kobe_histories(attempt, *, supports, devices, dt_s, prescribed_steps, accepted_samples):
+    """Verify the committed Kobe clock and finite actions for the native tag inventories.
+
+    [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
+    Adaptive substeps are permitted. Each prescribed time and the gravity
+    baseline are required. The building, reaction and FVD clocks must agree.
+    """
+    support_tags, device_tags = set(supports), set(devices)
+    if len(support_tags) != 32 or len(device_tags) != 40:
+        raise ValueError("Kobe requires the exact inventories of 32 physical supports and 40 FVDs.")
+    if not math.isfinite(dt_s) or dt_s <= 0 or prescribed_steps < 1:
+        raise ValueError("Kobe requires a positive diagnostic or full-record time grid.")
+
+    def reader(stream, required):
+        rows = csv.DictReader(stream)
+        if not set(required) <= set(rows.fieldnames or ()):
+            raise ValueError(f"{stream.name} lacks required Kobe recorder fields.")
+        return rows
+
+    def finite(row, fields):
+        try:
+            values = tuple(float(row[field]) for field in fields)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Kobe recorder values must be finite numbers.") from error
+        if not all(map(math.isfinite, values)):
+            raise ValueError("Kobe recorder values must be finite numbers.")
+        return values
+
+    def batches(stream, key, fields):
+        rows = reader(stream, ("time_s", key, *fields))
+        return groupby(rows, key=lambda row: finite(row, ("time_s",))[0])
+
+    def check_group(groups, time_s, key, expected, fields):
+        clock, rows = next(groups, (None, ()))
+        if clock != time_s:
+            raise ValueError(f"Kobe {key} history clock differs at {time_s:g} s.")
+        tags = []
+        for row in rows:
+            tags.append(int(row[key] or ""))
+            finite(row, fields)
+        if len(tags) != len(expected) or set(tags) != expected:
+            raise ValueError(f"Kobe {key} history changed its native tag inventory at {time_s:g} s.")
+
+    sample_count, next_step = 0, 0
+    prior = -math.inf
+    tolerance = 1e-8
+    endpoint = prescribed_steps * dt_s
+    with ((attempt / "Building_History.csv").open(encoding="utf-8-sig", newline="") as building,
+          (attempt / "Physical_32_Reactions.csv").open(encoding="utf-8-sig", newline="") as reactions,
+          (attempt / "Native_Device_History.csv").open(encoding="utf-8-sig", newline="") as fvd_history):
+        support_groups = batches(reactions, "support_tag", REACTION_FIELDS)
+        device_groups = batches(fvd_history, "element_tag", DEVICE_RESPONSE_FIELDS)
+        for row in reader(building, BUILDING_FIELDS):
+            time_s = finite(row, BUILDING_FIELDS)[0]
+            if not sample_count and time_s != 0.:
+                raise ValueError("Kobe building history lacks its zero-time gravity baseline.")
+            if time_s <= prior or time_s < 0. or time_s > endpoint + tolerance:
+                raise ValueError(f"Invalid Kobe building history clock at {time_s:g} s.")
+            target = next_step * dt_s
+            if time_s > target + tolerance:
+                raise ValueError(f"Kobe building history lacks the prescribed sample at {target:g} s.")
+            if math.isclose(time_s, target, rel_tol=0., abs_tol=tolerance):
+                next_step += 1
+            check_group(support_groups, time_s, "support_tag", support_tags, REACTION_FIELDS)
+            check_group(device_groups, time_s, "element_tag", device_tags, DEVICE_RESPONSE_FIELDS)
+            sample_count += 1
+            prior = time_s
+        if next(support_groups, None) is not None or next(device_groups, None) is not None:
+            raise ValueError("Kobe reaction or FVD history contains an extra sample.")
+    if next_step != prescribed_steps + 1 or sample_count != accepted_samples:
+        raise ValueError("Kobe history did not reach the prescribed endpoint with the receipt sample count.")
+    return sample_count
 
 
 def prepare_edge_sampler(ops, model):

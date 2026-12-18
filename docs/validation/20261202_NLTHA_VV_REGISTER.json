@@ -641,6 +641,7 @@
       "modules": [
         "components/nonlinear_time_history/building_exploratory.py",
         "components/nonlinear_time_history/runner_and_gui.py",
+        "components/nonlinear_time_history/equilibrated_sparse.py",
         "components/nonlinear_time_history/batch_execution.py",
         "components/nonlinear_time_history/first_step_transition.py",
         "components/nonlinear_time_history/full_record_gate.py",
@@ -657,6 +658,7 @@
       "tests": [
         "tests/test_first_step_transition.py",
         "tests/test_nltha_step_clock_contract_20261122.py",
+        "tests/test_equilibrated_sparse.py",
         "tests/verify_full_record_gate.py",
         "tests/verify_failure_evidence.py",
         "tests/verify_soil_c_run_matrix.py",

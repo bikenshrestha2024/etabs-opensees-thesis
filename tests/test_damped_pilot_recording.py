@@ -4,6 +4,52 @@ from types import SimpleNamespace
 import pytest
 
 
+@pytest.mark.parametrize("fault, message", [
+    (None, None), ("skip_step", "prescribed sample"), ("clock", "clock"),
+    ("duplicate_tag", "tag inventory"), ("nonfinite", "finite"), ("extra_sample", "extra sample"),
+    ("no_baseline", "gravity baseline"),
+])
+def test_kobe_histories_require_the_same_committed_samples_and_tags(tmp_path, fault, message):
+    import csv
+
+    from components.nonlinear_time_history import pilot_recording as recording
+
+    times = [0., .005, .01, .02] if fault != "skip_step" else [0., .005, .02]
+    if fault == "no_baseline":
+        times = times[1:]
+    supports, devices = range(1, 33), range(41, 81)
+
+    def write(name, headings, rows):
+        with (tmp_path / name).open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(headings)
+            writer.writerows(rows)
+
+    write("Building_History.csv", recording.BUILDING_FIELDS, [(t, *([0.] * 7)) for t in times])
+    reactions = [(t, node, *([0.] * 6)) for t in times for node in supports]
+    if fault == "duplicate_tag":
+        reactions[1] = reactions[0]
+    write("Physical_32_Reactions.csv", ("time_s", "support_tag", *recording.REACTION_FIELDS), reactions)
+
+    device_times = times if fault != "clock" else [0., .004, .01, .02]
+    if fault == "extra_sample":
+        device_times = [*times, .03]
+    rows = [(t, tag, 0., 0., 0.) for t in device_times for tag in devices]
+    if fault == "nonfinite":
+        rows[0] = (0., devices[0], 0., 0., float("nan"))
+    write("Native_Device_History.csv", ("time_s", "element_tag", *recording.DEVICE_RESPONSE_FIELDS), rows)
+
+    def verify():
+        return recording.verify_kobe_histories(tmp_path, supports=supports, devices=devices,
+                                               dt_s=.01, prescribed_steps=2, accepted_samples=len(times))
+
+    if message:
+        with pytest.raises(ValueError, match=message):
+            verify()
+    else:
+        assert verify() == len(times)
+
+
 def test_accepted_replay_uses_recorded_algorithms_and_checks_response(tmp_path):
     from hashlib import sha256
 
