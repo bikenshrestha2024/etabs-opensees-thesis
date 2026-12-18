@@ -3,7 +3,7 @@
 [REF docs/source/tools/export5_edge_repair.py.md]
 """
 
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 import csv
 import math
 from pathlib import Path
@@ -165,7 +165,137 @@ def split_returns(api, nodes, xyz, mapping, directory, next_node, next_element, 
     return new_nodes, new_panels
 
 
-def install(api, build, directory, model, expected, read, *, stations):
+def _vertical_edges(quad):
+    a, b, c, d = quad
+    return (a, d), (b, c)
+
+
+def _wall_row_cuts(quads, xyz, seeds, max_height_m, min_aspect, *, source=None, seams=()):
+    """Plan horizontal rows across shared shell edges, stopping at open edges."""
+    edges = defaultdict(set)
+    vertical_lines = defaultdict(list)
+    for tag, quad in quads.items():
+        for edge in _vertical_edges(quad):
+            edges[edge].add(tag)
+            if seams:
+                vertical_lines[tuple(np.round(xyz[edge[0]][:2], 7))].append((tag, edge))
+    queue = deque()
+    for tag in sorted(seeds):
+        a, b, _, d = quads[tag]
+        z = xyz[a][2]
+        height = xyz[d][2] - z
+        width = np.linalg.norm(xyz[b] - xyz[a])
+        if height > max_height_m and height / width >= min_aspect:
+            count = math.ceil(height / max_height_m)
+            queue.extend((tag, round(z + i * height / count, 9)) for i in range(1, count))
+    cuts = defaultdict(set)
+    while queue:
+        tag, level = queue.popleft()
+        if level in cuts[tag]:
+            continue
+        cuts[tag].add(level)
+        for edge in _vertical_edges(quads[tag]):
+            queue.extend((neighbor, level) for neighbor in edges[edge] if neighbor != tag)
+            if seams:
+                for neighbor, (low, high) in vertical_lines[tuple(np.round(xyz[edge[0]][:2], 7))]:
+                    if (frozenset((source.get(tag), source.get(neighbor))) in seams
+                            and xyz[low][2] + TOL < level < xyz[high][2] - TOL):
+                        queue.append((neighbor, level))
+    return cuts
+
+
+def split_opening_rows(api, xyz, mapping, directory, next_node, next_element, read, refinement):
+    """Refine source-selected wall strips while retaining sections and common nodes.
+
+    [REF docs/source/tools/export5_edge_repair.py.md]
+    """
+    max_height = float(refinement["max_height_m"])
+    min_aspect = float(refinement["min_aspect"])
+    if not math.isfinite(max_height) or max_height <= 0 or not math.isfinite(min_aspect) or min_aspect <= 1:
+        raise ValueError("Invalid wall strip refinement thresholds.")
+    layered_path = directory / "Layered_Core_Transfer.json"
+    confined_path = directory / "Confined_Wall_Panels.json"
+    layered, confined = read(layered_path), read(confined_path)
+    branches = confined["panel_assignments"]
+    default_section = layered["wall_section"]["section_tag"]
+    wall_tags = set(layered["wall_tags"])
+    source = {tag: key for key, tags in mapping.items() if key.startswith("AREA:")
+              for tag in tags if tag in wall_tags}
+    seeds = {tag for obj in refinement["source_walls"] for tag in mapping[f"AREA:{obj}"] if tag in wall_tags}
+    quads = {}
+    for tag in sorted(wall_tags):
+        nodes = tuple(api.eleNodes(tag))
+        if api.eleType(tag) != "ShellMITC4" or len(nodes) != 4:
+            continue
+        a, b, c, d = (xyz[n] for n in nodes)
+        if (d[2] - a[2] > TOL and np.linalg.norm(a[:2] - b[:2]) > TOL
+                and max(abs(a[2] - b[2]), abs(c[2] - d[2]),
+                        np.linalg.norm(a[:2] - d[:2]), np.linalg.norm(b[:2] - c[:2])) <= TOL):
+            quads[tag] = nodes
+    if not seeds or not seeds <= quads.keys():
+        raise ValueError("Opening refinement requires upright rectangular source wall shells.")
+    seams = {frozenset(f"AREA:{obj}" for obj in pair) for pair in refinement.get("verified_wall_seams", ())}
+    cuts = _wall_row_cuts(quads, xyz, seeds, max_height, min_aspect, source=source, seams=seams)
+    if not cuts:
+        raise ValueError("No source-selected wall strips met the refinement criteria.")
+    # The independent building edge audit checks interfaces with slabs, frames
+    # and walls that have nonmatching edge tags.
+    for tag in cuts:
+        if tag not in source:
+            raise ValueError(f"Refined native panel {tag} has no source area owner.")
+    station_tags = {}
+    station_owners = {}
+    split_panels = []
+    for tag, levels in sorted(cuts.items()):
+        a, b, c, d = quads[tag]
+        rows = [(a, b)]
+        for level in sorted(levels):
+            row = []
+            for low, high in _vertical_edges(quads[tag]):
+                key = (*np.round(xyz[low][:2], 7), level)
+                edge = (low, high)
+                if key not in station_tags:
+                    station = station_tags[key] = next(next_node)
+                    station_owners[key] = (tag, edge)
+                    ratio = (level - xyz[low][2]) / (xyz[high][2] - xyz[low][2])
+                    xyz[station] = xyz[low] + ratio * (xyz[high] - xyz[low])
+                    api.node(station, *xyz[station])
+                else:
+                    owner, prior_edge = station_owners[key]
+                    if prior_edge != edge and frozenset((source[owner], source[tag])) not in seams:
+                        raise ValueError(f"Unverified overlap at a new wall station {key}.")
+                row.append(station_tags[key])
+            rows.append(tuple(row))
+        rows.append((d, c))
+        children = [(p, q, s, r) for (p, q), (r, s) in zip(rows[:-1], rows[1:], strict=True)]
+        area = shell_area([xyz[n] for n in quads[tag]])
+        areas = [shell_area([xyz[n] for n in child]) for child in children]
+        if min(areas) <= TOL or abs(sum(areas) - area) > 1e-8:
+            raise ValueError(f"Opening refinement changed the native shell area of panel {tag}.")
+        boundary = branches.get(str(tag))
+        section = boundary["section_tag"] if boundary else default_section
+        child_tags = [tag, *(next(next_element) for _ in levels)]
+        api.remove("element", tag)
+        for child_tag, child in zip(child_tags, children, strict=True):
+            api.element("ShellMITC4", child_tag, *child, section)
+            if api.eleNodes(child_tag) != list(child):
+                raise ValueError(f"Opening refinement did not install panel {child_tag}.")
+        new_tags = child_tags[1:]
+        mapping[source[tag]].extend(new_tags)
+        layered["wall_tags"].extend(new_tags)
+        if boundary:
+            branches.update({str(child_tag): dict(boundary, conforming_split_parent_tag=tag) for child_tag in new_tags})
+        split_panels.append(dict(source_wall=source[tag].split(":", 1)[1], parent_tag=tag,
+                                 child_tags=child_tags, section_tag=section, parent_area_m2=area,
+                                 levels_m=sorted(levels), child_nodes=children))
+    layered["wall_panel_count"] = len(layered["wall_tags"])
+    layered["confined_boundary_panel_count"] = confined["panel_count"] = len(branches)
+    atomic_json(layered_path, layered)
+    atomic_json(confined_path, confined)
+    return list(station_tags.values()), split_panels
+
+
+def install(api, build, directory, model, expected, read, *, stations, wall_refinement=None):
     """Apply an independently verified station register to a fresh Export 5 domain.
 
     The calling research runner must match the register and model fingerprints
@@ -191,16 +321,21 @@ def install(api, build, directory, model, expected, read, *, stations):
             raise ValueError(f"Existing edge connector would be duplicated by the repair at element {ele}.")
     new_nodes, new_panels = split_returns(api, groups[WALL_RETURN], xyz, mapping, directory,
                                           node_sequence, element_sequence, read)
+    refinement_nodes, refinement_panels = [], []
+    if wall_refinement is not None:
+        refinement_nodes, refinement_panels = split_opening_rows(
+            api, xyz, mapping, directory, node_sequence, element_sequence, read, wall_refinement)
     for row in slabs:
         tag = row["element"] = next(element_sequence)
         api.element("ASDEmbeddedNodeElement", tag, row["node"], *row["host_nodes"], "-K", row["host_e_kPa"])
         if api.eleNodes(tag) != [row["node"], *row["host_nodes"]]:
             raise ValueError(f"Incorrect native slab connection at wall node {row['node']}.")
     if any(api.nodeMass(tag) != values for tag, values in source_masses.items()) or any(
-            any(api.nodeMass(tag)) for tag in new_nodes):
+            any(api.nodeMass(tag)) for tag in new_nodes + refinement_nodes):
         raise ValueError("The edge repair changed the exported nodal mass ledger.")
     all_elements = set(api.getEleTags())
     planned_tags = {row["element"] for row in slabs} | {row["new_upper_tag"] for row in new_panels}
+    planned_tags.update(tag for row in refinement_panels for tag in row["child_tags"][1:])
     if all_elements != original_elements | planned_tags:
         raise ValueError("The assembled change differs from the planned native element inventory.")
     counts = Counter(row["storey"] for row in slabs)
@@ -219,6 +354,9 @@ def install(api, build, directory, model, expected, read, *, stations):
         active_fvd_tags=expected["rayleigh_calibration"]["active_fvd_tags"],
         source_edb_sha256=expected["source_edb_sha256"], model_sha256=expected["model_sha256"],
     )
+    if wall_refinement is not None:
+        repair["opening_wall_refinement"] = dict(settings=wall_refinement, new_nodes=refinement_nodes,
+                                                split_panels=refinement_panels)
     atomic_json(directory / REPAIR_FILE, repair)
     return repair
 

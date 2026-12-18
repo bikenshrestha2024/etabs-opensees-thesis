@@ -393,3 +393,35 @@ class SyntheticExportTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+def test_opening_rows_follow_shared_vertical_edges_only():
+    import numpy as np
+
+    from tools.export5_edge_repair import _wall_row_cuts
+
+    xyz = {
+        tag: np.array(point)
+        for tag, point in enumerate(((0, 0, 0), (.1, 0, 0), (.1, 0, 2.3), (0, 0, 2.3),
+                                     (1, 0, 0), (1, 0, 2.3), (2, 0, 0), (3, 0, 0),
+                                     (3, 0, 2.3), (2, 0, 2.3)), 1)
+    }
+    quads = {11: (1, 2, 3, 4), 12: (2, 5, 6, 3), 13: (7, 8, 9, 10)}
+    cuts = _wall_row_cuts(quads, xyz, {11}, .6, 8.)
+    assert set(cuts) == {11, 12}
+    assert sorted(cuts[11]) == sorted(cuts[12])
+    assert np.allclose(sorted(cuts[11]), [.575, 1.15, 1.725])
+
+
+def test_opening_rows_cross_verified_nonmatching_return_edges():
+    import numpy as np
+
+    from tools.export5_edge_repair import _wall_row_cuts
+
+    xyz = {tag: np.array(point) for tag, point in enumerate(
+        ((0, 0, 0), (.1, 0, 0), (.1, 0, 2.3), (0, 0, 2.3),
+         (.1, 1, 0), (.1, 1, 3.8), (.1, 0, 3.8)), 1)}
+    quads = {11: (1, 2, 3, 4), 12: (2, 5, 6, 7)}
+    sources = {11: "pier", 12: "return"}
+    assert set(_wall_row_cuts(quads, xyz, {11}, .6, 8., source=sources)) == {11}
+    cuts = _wall_row_cuts(quads, xyz, {11}, .6, 8., source=sources,
+                          seams={frozenset(sources.values())})
+    assert cuts[11] == cuts[12]

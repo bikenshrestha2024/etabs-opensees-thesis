@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-18",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "task": "Qualify conforming opening-wall refinement and link Kobe progress to Studio",
+  "base_sha": "38a674d7a871c20117b6970a0e0cf96ed3d17163",
+  "branch": "feat/export5-kobe-opening-refinement",
+  "head": "Recorded by the companion pull request",
+  "existing_code_search": "Read and extended the qualified research edge tool, shell/hinge assembly, and Studio companion renderer.",
+  "edited_paths": ["tools/export5_edge_repair.py", "components/model/assembly.py", "components/ui/opensees_studio_runs.py", "components/ui/opensees_studio_pilot.py", "tests/test_wall_mesh_refinement_option.py", "tests/test_opensees_studio_module.py"],
+  "executed_checks": ["Focused wall-mesh and Studio regressions", "Native building connectivity re-audit", "Native five-step gravity and first three eigenperiods", "Native 100-spandrel exclusive representation inventory", "Desktop converter and both Studio companion project launches"],
+  "scientific_gates": {
+    "source_checked": "Verified Export 5 hashes, 32 physical support tags, 40 FVD tags and the prior station register",
+    "numerically_converged": "Native gravity complete. Kobe XY and YX transient analysis in progress at hand-off",
+    "etabs_opensees_matched": "Not verified for member forces or dynamic response",
+    "experiment_validated": "Not verified",
+    "code_accepted": "Not verified"
+  }
+}
