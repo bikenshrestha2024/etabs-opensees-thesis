@@ -68,6 +68,7 @@ _PILOT_ARTIFACTS = (
     "Native_Device_History.csv", "Gravity.json",
     pilot_recording.GROUND_FILE, pilot_recording.STOREY_FILE, pilot_recording.BASE_CUT_FILE,
     pilot_recording.MAXWELL_FILE, pilot_recording.CONNECTION_FILE, pilot_recording.COVERAGE_FILE,
+    pilot_recording.SYNC_FILE,
     component_response.HISTORY_FILE, component_response.ENVELOPE_FILE, component_response.COVERAGE_FILE,
     "Energy_Balance.csv", "Energy_Balance.json",
     pilot_recording.EDGE_FILE, FIVE_SECOND_METRICS, RC_TOP_EDGE_MAP, RC_WALL_CORNER_MAP,
@@ -238,9 +239,7 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             edge_writer = open_research_file(pilot_recording.EDGE_FILE, pilot_recording.EDGE_FIELDS)
         base_writer = open_research_file(pilot_recording.BASE_CUT_FILE, pilot_recording.BASE_CUT_FIELDS)
         record_components = stack.enter_context(component_response.record_components(attempt, ops, model, targets))
-        stream, building = _writer(stack, attempt, "Building_History.csv",
-                                   ("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
-                                    "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"))
+        stream, building = _writer(stack, attempt, "Building_History.csv", pilot_recording.BUILDING_FIELDS)
         streams.append(stream)
         stream, reactions = _writer(stack, attempt, "Physical_32_Reactions.csv",
                                     ("time_s", "support_tag", *components))
@@ -292,9 +291,8 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             for i in range(2):
                 peak_roof[i] = max(peak_roof[i], abs(lower[i]))
                 peak_drifts[i] = max(peak_drifts[i], max_drift[i])
-            building_row = dict(zip(("time_s", "roof_X_m", "roof_Y_m", "max_drift_X", "max_drift_Y",
-                                     "base_Fx_kN", "base_Fy_kN", "base_Fz_kN"),
-                                    (sample_time, *lower, *max_drift, *total)))
+            building_row = dict(zip(pilot_recording.BUILDING_FIELDS,
+                                    (sample_time, *lower, *max_drift, *total), strict=True))
             if replay is not None and replay.expected is not None:
                 replay.check(building_row)
             building.writerow(building_row)
@@ -392,6 +390,16 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
             if n == 1 or n % 25 == 0 or n == steps:
                 publish_progress()
                 print(f"{variant} {status['orientation']} {n}/{steps} accepted, t={actual:.2f} s", flush=True)
+    if rc_coupling and devices:
+        verified_samples = pilot_recording.verify_kobe_histories(
+            attempt, supports=supports, devices=device_tags, dt_s=dt,
+            prescribed_steps=steps, accepted_samples=sample_count)
+        atomic_json(attempt / pilot_recording.SYNC_FILE, {
+            "status": "SYNCHRONIZED_ACCEPTED_HISTORIES",
+            "orientation": status["orientation"], "accepted_time_s": status["reached_time_s"],
+            "prescribed_steps": steps, "accepted_samples": verified_samples,
+            "physical_support_tags": supports, "active_fvd_tags": sorted(device_tags),
+        })
     if devices:
         with (attempt / "Native_Device_History.csv").open(encoding="utf-8", newline="") as stream:
             demands = demand_rows(plan, (dict(element_tag=int(row["element_tag"]),

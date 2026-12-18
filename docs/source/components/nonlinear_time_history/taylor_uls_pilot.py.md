@@ -147,6 +147,13 @@ See the [verified Export 5 Kobe results](../../../validation/Export5_Kobe_FVD/RE
 
 This mode stops at 5 s by default. Add `--rc-full-record` with a separate working folder for the full registered record after checking the two prefixes. Each duration and distributed-edge option has its own Results identifier. An optional `top_edge_transfer` entry in the demand file enables the [distributed slab-to-lintel interface](../model/lintel_beam_hinge.py.md#native-end-cuts-and-top-edge-load-transfer). Its provenance and native transfer station map are included in the saved run.
 
+Before writing a new completed coupling receipt, the worker verifies the
+finite building, foundation and FVD histories on the same accepted clock.
+The hashed `Kobe_History_Synchronization.json` summary opens through shared
+Run outputs in the converter and both Studio editions. See the
+[recorder guide](pilot_recording.py.md) and
+[Export 5 worked example](../../../validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md).
+
 The coupling model uses a demand-derived shear hinge. Experimental truss calibration, reinforcement and connection qualification, and signed P-Delta initialization are separate engineering checks.
 
 The shared coupling worker used by the converter and both Studio editions rebuilds the Transformation handler and analysis objects after a rejected step with a verified committed clock. The model domain, load patterns, nodal state and committed material history stay in memory. A reduced interval uses a line-search retry at the same convergence tolerance, with up to five subdivisions. The progress record and completed receipt report `retry_analysis_rebuilds`. This applies to fresh coupling-beam workers for both durations. It is the same recovery operation used by the isolated explicit-beam wall-core runner. The March 2026 release predates the April fix. A patched executable can still report 3.8.0, so the worker adds the loaded binary SHA-256 and available backend package version to its run identity. The same build is required when reusing a completed coupling run. [OpenSees #1723](https://github.com/OpenSees/OpenSees/issues/1723) · [OpenSees fix #1740](https://github.com/OpenSees/OpenSees/pull/1740)

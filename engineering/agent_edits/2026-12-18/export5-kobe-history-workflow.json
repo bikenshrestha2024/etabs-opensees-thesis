@@ -1,0 +1,21 @@
+{
+  "task": "Document the Export 5 Kobe workflow and verify synchronized nonlinear histories",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-18",
+  "branch": "docs/export5-kobe-full-workflow",
+  "base_sha": "f33cc1f6ecb0471b2575d2ff1783ee4c6d5acf32",
+  "edited_paths": [
+    "components/nonlinear_time_history/pilot_recording.py",
+    "components/nonlinear_time_history/taylor_uls_pilot.py",
+    "docs/source/components/nonlinear_time_history/pilot_recording.py.md",
+    "docs/source/components/nonlinear_time_history/taylor_uls_pilot.py.md",
+    "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md",
+    "tests/test_damped_pilot_recording.py",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "existing_code_search": "Reviewed current main, open and recent Kobe pull requests, the shared pilot recorder and the Studio run artifact reader.",
+  "tests": "86 focused pytest checks and 23 subtests passed on Windows. The literature code map is current and the nonlinear literature audit enumerated 48 modules and 42 sources. The verifier checked the saved 5.00 s layered XY and both 2.50 s matched-control histories and their output hashes.",
+  "scope": "Receipt and recorder validation. The new check leaves native model mechanics and solver settings unchanged. The full Export 5 research analysis, ETABS reaction equivalence and NBC design acceptance are pending."
+}
