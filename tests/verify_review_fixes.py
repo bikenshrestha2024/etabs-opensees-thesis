@@ -12,7 +12,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import openseespy.opensees as ops
+try:
+    import openseespy.opensees as ops
+except ModuleNotFoundError:  # software-only machines (no OpenSeesPy): skip, do not fail collection
+    raise unittest.SkipTest("openseespy is not installed")
 from openpyxl import Workbook, load_workbook
 from OpenSees_Area_Element_Integration_V116 import (
     apply_etabs_area_uniform_loads, calculate_area_seismic_mass_contribution,
