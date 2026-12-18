@@ -789,4 +789,5 @@ Date,Editor,Model,Title,Path
 2026-12-17,OpenAI Codex desktop,GPT-6,Add a verified research transfer trial for vertical nonmatching wall mesh corners and report live committed progress,engineering/agent_edits/20261217_vertical_wall_corner_transfer.json
 2026-12-17,Claude Code (cloud session),claude-sonnet-5-5 (configured; serving model not independently observed),"Selectable wall pier, spandrel and pier-coupling-beam sets with a per-set elastic or nonlinear mode (revised: pier sets aligned to ETABS P1/",engineering/agent_edits/20261217_wall_pier_spandrel_sets.json
 2026-12-17,OpenAI Codex desktop,GPT-6,Retry atomic JSON publication when a Windows reader temporarily prevents replacement,engineering/agent_edits/20261217_windows_json_output_retry.json
+2026-12-18,Codex,GPT-6,Prevent collapsed slab strips during source-matched wall refinement,engineering/agent_edits/2026-12-18/export5-collapsed-floor-strips.json
 2026-12-18,Codex,GPT-6,Document the Export 5 Kobe workflow and verify synchronized nonlinear histories,engineering/agent_edits/2026-12-18/export5-kobe-history-workflow.json

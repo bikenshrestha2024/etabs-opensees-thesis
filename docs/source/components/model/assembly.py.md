@@ -19,6 +19,19 @@ superposition. Frame transformations are linear in that build.
 
 Source: [OpenSees E-SFI 3D](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html); [NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) §§9.3.1–9.3.3.
 
+## Near-coincident lines during wall refinement
+
+Adjacent generated lines sometimes resolve to the same nodes at the
+assembler's eight-decimal coordinate precision. The mesher omits a
+strip when both corresponding edges collapse to the same node pairs
+and the nominal separation is at most 20 nm. It reports a source-area
+and node-tag error for a partially collapsed cell. Authored node IDs and
+the source-coordinate identity checks still apply. The retained floor
+shells continue to meet the existing wall edge nodes.
+
+The [Export 5 Kobe workflow](../../../validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md)
+records why this mattered in the source-matched mesh sensitivity.
+
 2026-11-10 publication: runtime workbook packaging delegates to
 `copy_project_workbooks` in the canonical inputs module. New exports receive
 only the three small calculator/scaling workbooks under excel/source and a
