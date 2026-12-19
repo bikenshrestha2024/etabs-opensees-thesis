@@ -26,7 +26,11 @@ CASES = (
 def run_one(
     h, pier, dyn, control, study, level, side, node, end, split, fit, trbdf2=False
 ):
-    folder = study / ("Load_Path/TRBDF2" if trbdf2 else "Load_Path/Jambs")
+    folder = (
+        study
+        / "Load_Path"
+        / ("TRBDF2" if trbdf2 else "Matrix" if fit in {"core", "web"} else "Jambs")
+    )
     folder.mkdir(exist_ok=True)
     prefix = folder / f"{node}_{fit}_{split}_{round(end * 10**7)}"
     if prefix.with_suffix(".csv").exists() or prefix.with_suffix(".json").exists():
@@ -58,7 +62,10 @@ def run_one(
         )
     finally:
         h.ops.wipe()
-    if not rows or len(changed) != (41 if fit == "both" else 0):
+    if (
+        not rows
+        or len(changed) != {"original": 0, "both": 41, "web": 1, "core": 40}[fit]
+    ):
         raise ValueError("Missing wall actions or law coverage")
     if not all(math.isfinite(x) for r in rows for x in r):
         raise ValueError("Nonfinite cut response")
@@ -125,7 +132,11 @@ def main():
         "--nodes", nargs="+", type=int, choices=[c[2] for c in CASES + SHARED]
     )
     parser.add_argument("--shared-xy", action="store_true")
-    parser.add_argument("--trbdf2", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--trbdf2", action="store_true")
+    group.add_argument(
+        "--matrix", action="store_true", help="Change one concrete region at a time"
+    )
     a = parser.parse_args()
     for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
         os.environ[key] = "1"
@@ -149,11 +160,18 @@ def main():
     import m6_peak_control as control
 
     study = Path.cwd() / "M6_Edge_Kobe"
+    variants = (
+        ("original",)
+        if a.trbdf2
+        else ("core", "web")
+        if a.matrix
+        else ("original", "both")
+    )
     for level, side, node in selected:
         if a.nodes and node not in a.nodes:
             continue
         for split in (1, 2):
-            for fit in ("original",) if a.trbdf2 else ("original", "both"):
+            for fit in variants:
                 if (
                     psutil.virtual_memory().available < 2**31
                     or proc.memory_info().peak_wset > 2**30

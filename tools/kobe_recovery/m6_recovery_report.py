@@ -117,6 +117,134 @@ def experiments(root, model, hashes):
                 )
         if len(clock) != 1:
             raise ValueError("Motion changed during comparison")
-    return dict(
+    result = dict(
         unit=unit, rotations=rotations, acceleration=acceleration, scheme=scheme
     )
+    if (root / "Matrix/19352_web_2_29000000.json").exists():
+        result["matrix"] = matrix_controls(read, verify, model)
+    if (root / "Algorithms/12511_krylov_2_29350000.json").exists():
+        result["strategies"] = solver_controls(read, verify, model)
+        result["paired"] = paired(verify)
+    return result
+
+
+def matrix_controls(read, verify, model):
+    rows = []
+    for node in (19579, 19352):
+        clocks = set()
+        for split in (1, 2):
+            for fit, changes in (
+                ("original", 0),
+                ("web", 1),
+                ("core", 40),
+                ("both", 41),
+            ):
+                folder = "Jambs" if fit in ("original", "both") else "Matrix"
+                key = f"{folder}/{node}_{fit}_{split}_29000000"
+                r = read(key + ".json")
+                verify(key + ".csv", r["csv_sha256"])
+                if (
+                    r["node"],
+                    r["model"],
+                    r["fit"],
+                    r["split"],
+                    r["changes"],
+                    r["end"],
+                    r.get("integrator", "Newmark"),
+                ) != (node, model, fit, split, changes, 2.9, "Newmark"):
+                    raise ValueError("Unmatched concrete region")
+                for name, expected in r["inputs"].items():
+                    if name not in ("WebFit.json", "Calibrated.json"):
+                        raise ValueError("Unknown fit")
+                    verify("Law/" + name, expected)
+                clocks.add(r["motion"])
+                rows.append(
+                    [
+                        node,
+                        fit,
+                        split,
+                        r["accepted"],
+                        r["retries"],
+                        r["peak"]["free_kN"],
+                        "Stopped" if r["unreliable"] else "Reached",
+                        changes,
+                    ]
+                )
+        if len(clocks) != 1:
+            raise ValueError("Different matrix motion")
+    return rows
+
+
+def solver_controls(read, verify, model):
+    rows = []
+    for node in (19579, 12567, 19355, 12511):
+        end = 2.9 if node == 19579 else 2.935
+        methods = (
+            ("krylov", "search", "bisection")
+            if node == 19579
+            else ("baseline", "krylov")
+        )
+        clocks = set()
+        for split in (1, 2):
+            for name in methods:
+                key = f"Algorithms/{node}_{name}_{split}_{round(end * 1e7)}"
+                r = read(key + ".json")
+                verify(key + ".csv", r["csv_sha256"])
+                if (r["node"], r["model"], r["name"], r["split"], r["end"]) != (
+                    node,
+                    model,
+                    name,
+                    split,
+                    end,
+                ):
+                    raise ValueError("Changed algorithm test")
+                if (
+                    len(r["calls"]) != r["attempts"]
+                    or sum(row[3] != 0 for row in r["calls"]) != r["retries"]
+                ):
+                    raise ValueError("Solver log mismatch")
+                clocks.add(r["motion"])
+                rows.append(
+                    [
+                        node,
+                        name,
+                        split,
+                        r["accepted"],
+                        r["retries"],
+                        r["peaks"][0],
+                        r["elapsed"],
+                        end,
+                    ]
+                )
+        if len(clocks) != 1:
+            raise ValueError("Different recorded path")
+    return rows
+
+
+def paired(verify):
+    """Maximum difference at common times divided by reference peak at those times."""
+    rows = []
+    for node in (12567, 19355, 12511):
+        for split in (1, 2):
+            series = []
+            for method in ("baseline", "krylov"):
+                f = verify(f"Algorithms/{node}_{method}_{split}_29350000.csv")
+                with f.open(encoding="utf-8-sig") as stream:
+                    data = list(csv.DictReader(stream))
+                samples = {round(float(x["time_s"]), 10): x for x in data}
+                if len(samples) != len(data) or max(samples) != 2.935:
+                    raise ValueError("Time collision or truncated matching history")
+                series.append(samples)
+            a, b = series
+            times = a.keys() & b.keys()
+            row = [node, split, len(times)]
+            for field in ("watch_m", "base_X_kN", "base_Y_kN", "base_Z_kN"):
+                ref = max(abs(float(a[t][field])) for t in times)
+                if not ref > 0:
+                    raise ValueError("Reference response scale")
+                row.append(
+                    max(abs(float(a[t][field]) - float(b[t][field])) for t in times)
+                    / ref
+                )
+            rows.append(row)
+    return rows

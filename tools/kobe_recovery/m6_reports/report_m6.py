@@ -433,6 +433,10 @@ if "joints" in d:
             "OpenSeesPy TRBDF2",
             "https://openseespydoc.readthedocs.io/en/latest/src/trbdf2.html",
         )
+        if "matrix" in checks:
+            para(
+                "Changing only the confined boundary matrix took the storey 15 cut to 2.90 s without retries at both resolutions. Changing only the web and covers stopped at 1.92 and 1.725625 s. This isolates material sensitivity in this cut. The Wall controls sheet gives the matched comparisons."
+            )
         h("Limits on interpretation")
         para(
             "These tests isolate mechanisms at the openings. Full XY and YX interpretation requires complete records, checks on the final damper demands, force and energy balance, and review of the model assumptions."
