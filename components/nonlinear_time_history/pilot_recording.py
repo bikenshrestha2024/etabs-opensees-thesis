@@ -46,7 +46,8 @@ EDGE_FIELDS = ("time_s", "storey", "master_tag", "x_m", "y_m", "lower_tag", "upp
 def checked_path_pair(ops, tags, records, *, dt, factor):
     """Install two Path series and check the actual acceleration at accepted times.
 
-    [REF https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html]
+    [REF OpenSees documentation: Path TimeSeries, interpolation and -useLast]
+    https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html
     [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
     """
     if (len(tags) != 2 or len(set(tags)) != 2 or len(records) != 2 or len(records[0]) < 2
