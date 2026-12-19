@@ -53,7 +53,8 @@ REGION_MASS_NODES = 9102
 # OpenSees class names (ops.eleType) that are discrete devices or axial members.
 # [REF OpenSees TwoNodeLink / Truss / CorotTruss manual: '-doRayleigh' flag]
 # Rigid links of the optional beam-plus-hinge lintel (components/model/lintel_beam_hinge.py) are elastic beams with a huge K:
-# stiffness-proportional damping on them is not physical, so tags from this base upward are excluded.
+# stiffness-proportional damping on them is not physical. Match the native kind
+# as well as the tag range because a remesh can put structural shells in that range.
 from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
 EXCLUDED_ELEMENT_TYPES = frozenset({
     'TwoNodeLink', 'ZeroLength', 'ZeroLengthSection', 'ZeroLengthND',
@@ -107,7 +108,9 @@ def classify_elements(ops, element_tags=None, *, extra_excluded_tags=()):
     for tag in tags:
         kind = str(ops.eleType(tag))
         types[kind] = types.get(kind, 0) + 1
-        if tag in extra or kind in EXCLUDED_ELEMENT_TYPES or RIGID_LINK_TAG_BASE <= tag < RIGID_LINK_TAG_END:
+        lintel_link = (RIGID_LINK_TAG_BASE <= tag < RIGID_LINK_TAG_END
+                       and kind in ('ElasticBeam3d', 'ASDEmbeddedNodeElement'))
+        if tag in extra or kind in EXCLUDED_ELEMENT_TYPES or lintel_link:
             excluded.append(tag)
             excluded_types[kind] = excluded_types.get(kind, 0) + 1
         else:

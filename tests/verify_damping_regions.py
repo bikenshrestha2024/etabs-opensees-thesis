@@ -21,6 +21,7 @@ from components.nonlinear_time_history.damping_regions import (
     DEFAULT_INHERENT_DAMPING_RATIO, NBC105_FIVE_PERCENT)
 from components.nonlinear_time_history.energy_balance import (
     EnergyBalanceRecorder, energy_balance_check)
+from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE
 
 DT = 0.005
 STEPS = 600
@@ -154,6 +155,31 @@ class RegionRayleigh(unittest.TestCase):
         self.assertGreater(final['device_kJ'], 0.)
         self.assertGreater(final['rayleigh_kJ'], 0.)
         self.assertGreater(final['input_kJ'], 0.)
+
+    def test_remeshed_shell_rayleigh_work_uses_the_assembled_force(self):
+        tag = RIGID_LINK_TAG_BASE + 1
+        for kind in ('ShellMITC4', 'ASDShellQ4'):
+            with self.subTest(kind=kind):
+                ops.wipe()
+                ops.model('basic', '-ndm', 3, '-ndf', 6)
+                for node, xyz in enumerate(((0., 0., 0.), (1., 0., 0.), (1., 1., 0.), (0., 1., 0.)), 1):
+                    ops.node(node, *xyz)
+                ops.section('ElasticMembranePlateSection', 1, 30.0e6, .2, .2, 0.)
+                ops.element(kind, tag, 1, 2, 3, 4, 1)
+                self.assertEqual(classify_elements(ops)['structural'], [tag])
+                ops.region(1, '-ele', tag, '-rayleigh', 0., 0., .003, 0.)
+                rec = EnergyBalanceRecorder(ops, structural_tags=[tag], ground_accel={},
+                                            beta_k=.003, stiffness_basis='initial')
+                rec.start()
+                velocity, dt = .01, .02
+                ops.setNodeVel(2, 1, velocity, '-commit')
+                self.assertFalse(ops.eleResponse(tag, 'rayleighForces'))
+                ops.reactions('-rayleigh')
+                half_step_work = .5*dt*velocity*ops.nodeReaction(2, 1)
+                self.assertGreater(half_step_work, 0.)
+                rec.step(dt)
+                self.assertAlmostEqual(rec.rows[-1]['rayleigh_kJ'], half_step_work)
+        ops.wipe()
 
     def test_energy_balance_closes_with_constant_gravity_and_p_delta(self):
         # Slender, heavily loaded columns: constant-gravity work is material.

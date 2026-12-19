@@ -14,13 +14,14 @@ W_G  work of constant gravity = P_g . (u - u_0); P_g is recovered at start()
      from the assembled element resisting forces (static equilibrium), so
      P-Delta and axial-shortening work under gravity is balanced, not lost.
 E_K  relative kinetic energy  = 1/2 sum_i m_i u'_i^2
-E_D  Rayleigh damping energy  = integral(aM sum m u'^2 dt) + integral(f_bK . u' dt)
+E_D  Rayleigh damping energy  = integral((C_R u') . u' dt)
 E_S  structural strain + hysteretic energy = sum_struct integral(F_e . du_e)
 E_V  device energy (FVD, BRB, braces)       = sum_device integral(F_e . du_e)
 Balance error = |E_I + W_G - (E_K+E_D+E_S+E_V)| / max(|E_I| history).
 
 Element forces are ``ops.eleForce`` (static resisting force, global nodal
-components); bK Rayleigh forces are ``ops.eleResponse(tag,'rayleighForces')``.
+components). ``ops.reactions('-rayleigh')`` assembles the Rayleigh-only force
+at each node, including contributions from shells without an element response.
 Integration is trapezoidal over each committed step, so the error contains the
 integrator's O(dt^2) discretisation and Newmark (avg. accel.) is energy
 conserving for the linear part. Recoverable strain energy is NOT separated from
@@ -58,7 +59,8 @@ class EnergyBalanceRecorder:
       device_tags          FVD/BRB/brace/link element tags (E_V).
       ground_accel         {dof(1-based): callable(t)->a_g in model units (m/s2)}.
       alpha_m, beta_k      Rayleigh coefficients in use (0 if none).
-      rayleigh_tags        elements carrying bK (defaults to structural_tags).
+      rayleigh_tags        optional inventory of elements assigned stiffness damping.
+      stiffness_basis      initial or committed stiffness, for receipt metadata.
       append_only_history  enable constant-time peak tracking when rows are
                            only appended by this recorder (default False).
     Limitations:
@@ -70,14 +72,18 @@ class EnergyBalanceRecorder:
 
     def __init__(self, ops, *, structural_tags, device_tags=(), ground_accel,
                  alpha_m=0., beta_k=0., rayleigh_tags=None, mass_nodes=None,
-                 append_only_history=False):
+                 append_only_history=False, stiffness_basis='committed'):
         self.ops = ops
         self.structural = [int(t) for t in structural_tags]
         self.devices = [int(t) for t in device_tags]
         self.ground = {int(k): v for k, v in ground_accel.items()}
         self.alpha_m, self.beta_k = float(alpha_m), float(beta_k)
-        self.rayleigh_tags = self.structural if rayleigh_tags is None else [int(t) for t in rayleigh_tags]
-        nodes = ops.getNodeTags() if mass_nodes is None else mass_nodes
+        if stiffness_basis not in ('initial', 'committed'):
+            raise ValueError('Rayleigh stiffness basis must be initial or committed')
+        self.stiffness_basis = stiffness_basis
+        self.rayleigh_tags = [int(t) for t in rayleigh_tags] if rayleigh_tags is not None else None
+        self._rayleigh_nodes = tuple(ops.getNodeTags()) if self.alpha_m or self.beta_k else ()
+        nodes = (self._rayleigh_nodes or ops.getNodeTags()) if mass_nodes is None else mass_nodes
         self.mass = {}
         for n in nodes:
             ndf = len(ops.nodeDisp(n))
@@ -85,7 +91,7 @@ class EnergyBalanceRecorder:
             if any(abs(x) > 0 for x in m):
                 self.mass[int(n)] = m
         self._ele_nodes = {t: [int(n) for n in ops.eleNodes(t)]
-                           for t in set(self.structural) | set(self.devices) | set(self.rayleigh_tags)}
+                           for t in set(self.structural) | set(self.devices)}
         self._disp_nodes = sorted({node for nodes in self._ele_nodes.values() for node in nodes})
         self.rows = []
         self._append_only_history = append_only_history
@@ -96,19 +102,20 @@ class EnergyBalanceRecorder:
     def _ele_disp(self, tag, displacements):
         return [value for node in self._ele_nodes[tag] for value in displacements[node]]
 
-    def _ele_vel(self, tag):
-        out = []
-        for n in self._ele_nodes[tag]:
-            out.extend(self.ops.nodeVel(n))
-        return out
+    def _rayleigh_power(self, vel):
+        if not self._rayleigh_nodes:
+            return 0.
+        ops = self.ops
+        ops.reactions('-rayleigh')
+        return math.fsum(_dot(ops.nodeReaction(node), vel[node] if node in vel else ops.nodeVel(node))
+                         for node in self._rayleigh_nodes)
 
     def _snapshot(self, t):
         ops = self.ops
         vel = {n: ops.nodeVel(n) for n in self.mass}
         acceleration = {dof: float(get_acceleration(t)) for dof, get_acceleration in self.ground.items()}
-        # input power  -sum m v a_g ; mass-proportional damping power aM m v^2
+        # Ground motion input power uses the relative nodal velocity.
         p_in = 0.
-        p_am = 0.
         kin = 0.
         for n, m in self.mass.items():
             v = vel[n]
@@ -116,18 +123,11 @@ class EnergyBalanceRecorder:
                 if mi == 0:
                     continue
                 kin += .5 * mi * v[d] ** 2
-                p_am += self.alpha_m * mi * v[d] ** 2
                 ag = acceleration.get(d + 1)
                 if ag is not None:
                     p_in -= mi * v[d] * ag
-        p_bk = 0.
-        if self.beta_k:
-            for tag in self.rayleigh_tags:
-                f = ops.eleResponse(tag, 'rayleighForces')
-                if f:
-                    p_bk += _dot(f, self._ele_vel(tag))
         displacements = {node: tuple(ops.nodeDisp(node)) for node in self._disp_nodes}
-        return dict(t=float(t), p_in=p_in, p_d=p_am + p_bk, kin=kin, nodal_u=displacements,
+        return dict(t=float(t), p_in=p_in, p_d=self._rayleigh_power(vel), kin=kin, nodal_u=displacements,
                     f={tag: list(ops.eleForce(tag)) for tag in self.structural + self.devices},
                     u={tag: self._ele_disp(tag, displacements) for tag in self.structural + self.devices})
 
@@ -211,10 +211,14 @@ class EnergyBalanceRecorder:
             w.writeheader()
             w.writerows(self.rows)
         out = self.summary(tolerance)
-        out.update(alphaM_per_s=self.alpha_m, betaKcomm_s=self.beta_k,
+        beta_key = 'betaKinit_s' if self.stiffness_basis == 'initial' else 'betaKcomm_s'
+        out.update(alphaM_per_s=self.alpha_m, **{beta_key: self.beta_k},
+                   rayleigh_work_source='ASSEMBLED_NODE_RAYLEIGH_REACTIONS',
                    structural_element_count=len(self.structural),
                    device_element_count=len(self.devices),
                    mass_node_count=len(self.mass))
+        if self.rayleigh_tags is not None:
+            out['assigned_stiffness_damping_element_count'] = len(self.rayleigh_tags)
         (folder / (stem + '.json')).write_text(json.dumps(out, indent=2, allow_nan=False),
                                                encoding='utf-8')
         return out

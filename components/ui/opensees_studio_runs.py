@@ -275,7 +275,10 @@ def publish_live_nltha_progress(case, *, title, observed_local, rows):
 
 
 def read_live_nltha_progress(case):
-    """Read a bounded progress receipt for the exact linked assembly."""
+    """Read a bounded progress receipt for the exact linked assembly.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
     try:
         receipt = require_unlinked_export_path(results_page(case).with_name(LIVE_PROGRESS))
         if receipt.stat().st_size > _PREVIEW_BYTES:
