@@ -39,6 +39,11 @@ def _trial_inputs(source, workbook, component_a, component_b, duration, orientat
             or any(fingerprints.get(name) != digest for name, digest in plan["source_sha256"].items())):
         raise ValueError("Taylor trial source changed during preflight.")
     plan["source_sha256"] = fingerprints
+    pair, values, steps = _trial_motion(component_a, component_b, duration, orientation)
+    return case, plan, pair, values, steps
+
+
+def _trial_motion(component_a, component_b, duration, orientation):
     pair = verify_runner_pair(component_a, component_b)
     dt = pair["runtime_dt_s"]
     if duration is None:
@@ -57,10 +62,10 @@ def _trial_inputs(source, workbook, component_a, component_b, duration, orientat
         values.reverse()
     elif orientation != "XY":
         raise ValueError("Choose XY or YX.")
-    return case, plan, pair, values, steps
+    return pair, values, steps
 
 
-def _attach_devices(ops, plan):
+def _attach_devices(ops, plan, *, expected_count=40):
     result = []
     for link in plan["links"]:
         tag = link["tag"]
@@ -69,8 +74,8 @@ def _attach_devices(ops, plan):
         result.append(dict(tag=tag, kind="FVD", source_frame=link["source_frame"],
                            node_i=link["nodes"][0], node_j=link["nodes"][1],
                            parameters=_parameters(plan, link)))
-    if len(result) != 40 or len({r["tag"] for r in result}) != 40:
-        raise ValueError("The native trial requires all 40 unique Taylor links.")
+    if len(result) != expected_count or len({r["tag"] for r in result}) != expected_count:
+        raise ValueError(f"The native trial requires {expected_count} unique Taylor links.")
     for d in result:
         tag = d["tag"]
         ops.remove("element", tag)
@@ -78,6 +83,32 @@ def _attach_devices(ops, plan):
         add_fvd_link(ops, element_tag=tag, i_node=d["node_i"],
                      j_node=d["node_j"], material_tag=900000 + tag)
     return result
+
+
+def _layout_device_plan(case, reference_case, reference_plan, *, damped, levels):
+    """Bind retained workbook locations to a derived layout by frame identity and end geometry."""
+    frames = {}
+    for tag, frame in enumerate(case.payload["frames"], 100001):
+        if frame.get("hinged_brace"):
+            key = (str(frame["object"]), tuple(frame["nodes"]))
+            if key in frames:
+                raise ValueError(f"More than one native brace represents {key}.")
+            frames[key] = tag
+    links, missing = [], []
+    if damped:
+        for link in reference_plan["links"]:
+            if link["level"] not in levels:
+                continue
+            nodes = tuple(link["nodes"])
+            tag = frames.get((str(link["source_frame"]), nodes))
+            if tag is None:
+                missing.append(link)
+                continue
+            if any(case.payload["nodes"][str(node)] != reference_case.payload["nodes"][str(node)] for node in nodes):
+                raise ValueError(f"Taylor device geometry changed at source frame {link['source_frame']}.")
+            links.append({**link, "tag": tag, "solver_tag": tag})
+    return {**reference_plan, "links": links, "unmatched_layout_links": missing,
+            "source_sha256": source_file_fingerprints(case.root)}
 
 
 def _write_csv(path, rows):
