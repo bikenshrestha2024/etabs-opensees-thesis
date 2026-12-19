@@ -4,6 +4,8 @@ The direct existing-model runner records source-identified component histories i
 
 ## Source identity
 
+Both the direct runner and the Kobe pilot resolve recorded solver tags through the native element map written for that assembly. This preserves the ETABS source object and current node list when a coupling-beam replacement changes the wall tags or a mesh operation splits panels. The coverage field `ASSEMBLED_ELEMENT_MAP` identifies this basis. Older histories require source-tag verification against their own assembled map.
+
 The recorder uses the staged configuration's existing `display_member_roles` keyed by ETABS frame object ID or a source-export category. Conventional outrigger, belt truss and cap truss correspond to `CO`, `BT`, `CT`. A generic BRACE remains generic. The coverage file identifies missing category selections. Frame and area names are in separate namespaces and solver tags remain original. An active FVD or BRB replacement uses its dedicated device recorder and retains the source frame ID.
 
 ## Files per orientation

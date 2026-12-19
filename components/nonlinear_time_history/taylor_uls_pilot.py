@@ -30,6 +30,7 @@ from components.nonlinear_time_history.replay_prefix import (
 from components.nonlinear_time_history.runner_and_gui import (
     _advance_nonlinear_interval, _configure_nonlinear_transient, _rebuild_transient_after_rejection,
 )
+from components.nonlinear_time_history.source_model_handoff import ELEMENT_MAP_FILE
 from components.nonlinear_time_history.taylor_case import demand_rows
 from components.nonlinear_time_history.taylor_native_research import _attach_devices, _build_trial_domain, _trial_inputs
 from components.shared.file_hashing import sha256_file
@@ -208,8 +209,9 @@ def _solve(ops, root, slot, attempt, case, plan, pair, values, steps, status):
                             peak_edge_drift_X=0., peak_edge_drift_Y=0., peak_roof_displacement_m=0.)
     cfg = json.loads(case.config_path.read_text(encoding="utf-8-sig"))
     device_tags = {device["tag"] for device in devices}
+    native_map = attempt / "model" / ELEMENT_MAP_FILE
     targets = pilot_recording.pilot_component_targets(
-        model, plan, cfg.get("display_member_roles") or {}, device_tags)
+        ops, model, plan, cfg.get("display_member_roles") or {}, device_tags, json.loads(native_map.read_bytes()))
     storeys = pilot_recording.prepare_storey_sampler(ops, model["diaphragms"], base_z_m=model["base_z_m"])
     xyz = {node: model["nodes"][str(node)] for node in supports}
     origin = (0., 0., float(model["base_z_m"]))

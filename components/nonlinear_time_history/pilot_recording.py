@@ -8,7 +8,7 @@ import csv
 from itertools import groupby
 import math
 
-from components.nonlinear_time_history.component_response import select_components
+from components.nonlinear_time_history.component_response import select_native_components
 
 
 GROUND_FILE = "Ground_Acceleration.csv"
@@ -256,21 +256,17 @@ def connection_end_actions(ops, device, time_s):
                        strict=True))
 
 
-def pilot_component_targets(model, plan, explicit_roles, active_tags):
+def pilot_component_targets(ops, model, plan, explicit_roles, active_tags, element_map):
     """Select connected neighboring frames and walls and wall panels at the base.
 
     [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
-    Preserve source member roles. This adjacency-based selection gives local
-    histories and does not establish a complete or equivalent section cut.
+    Preserve source member roles and use the assembled element map for solver
+    tags and native connectivity. This selection gives local histories.
     """
     attachments = {node for link in plan["links"] for node in link["nodes"]}
-    targets = select_components(model, explicit_roles, mode="all", device_tags=active_tags)
+    targets = select_native_components(ops, model, explicit_roles, element_map, mode="all", device_tags=active_tags)
     base = float(model["base_z_m"])
-    nodes = model["nodes"]
-    return [
-        target for target in targets
-        if attachments.intersection(target["nodes"]) or (
-            target["source_namespace"] == "AREA" and
-            any(math.isclose(nodes[str(node)][2], base, abs_tol=1e-8) for node in target["nodes"])
-        )
-    ]
+    return [target for target in targets if attachments.intersection(target["nodes"]) or (
+        target["source_namespace"] == "AREA" and any(
+            math.isclose(ops.nodeCoord(node)[2], base, abs_tol=1e-8, rel_tol=0.) for node in target["nodes"])
+    )]

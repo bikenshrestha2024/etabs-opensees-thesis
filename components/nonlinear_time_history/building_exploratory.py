@@ -1136,8 +1136,9 @@ def _run(config):
         component_context=nullcontext()
         if component_mode!='off':
             from components.nonlinear_time_history import component_response
-            component_targets=component_response.select_components(
-                data,staged_config.get('display_member_roles') or {},mode=component_mode,
+            component_targets=component_response.select_native_components(
+                ops,data,staged_config.get('display_member_roles') or {},
+                json.loads(runtime_element_map.read_bytes()),mode=component_mode,
                 device_tags={device['tag'] for device in active_devices})
             component_context=component_response.record_components(case,ops,data,component_targets)
         device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
