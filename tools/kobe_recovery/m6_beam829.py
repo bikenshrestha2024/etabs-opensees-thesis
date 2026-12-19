@@ -15,7 +15,21 @@ METHODS = {
 FIELDS = "time_s displacement_m shear_kN slip_m iterations RY_rad right_Z_kN left_Z_kN free_force_kN free_moment_kNm balance_kN work_kJ".split()
 
 
-def probe(op, asm, lh, m, plan, slab, floor, method, steps, dynamic, attach, smooth):
+def probe(
+    op,
+    asm,
+    lh,
+    m,
+    plan,
+    slab,
+    floor,
+    method,
+    steps,
+    dynamic,
+    attach,
+    smooth,
+    methods=METHODS,
+):
     p = plan
     oid = "829"
     left, mid, right = p["header_stations"]
@@ -60,7 +74,7 @@ def probe(op, asm, lh, m, plan, slab, floor, method, steps, dynamic, attach, smo
     op.system("BandGeneral")
     op.test("NormDispIncr", 1e-8, 48)
     fallback = method == "fallback"
-    op.algorithm(*METHODS["newton" if fallback else method])
+    op.algorithm(*methods["newton" if fallback else method])
     if dynamic:
         op.integrator("Newmark", 0.5, 0.25)
         op.analysis("Transient")
@@ -82,7 +96,7 @@ def probe(op, asm, lh, m, plan, slab, floor, method, steps, dynamic, attach, smo
             for decision in ("initial_current", "search"):
                 if abs(op.getTime() - dt * i) > 1e-8:
                     raise ValueError("Clock rollback")
-                op.algorithm(*METHODS[decision])
+                op.algorithm(*methods[decision])
                 code = op.analyze(1, dt) if dynamic else op.analyze(1)
                 if not code:
                     break
@@ -166,6 +180,12 @@ def run(study, dest, smooth=False, fallback=False):
     from components.model import lintel_beam_hinge as lh
     import openseespy.opensees as op
 
+    if __package__:
+        from .m6_newton_probe import verify_newton
+    else:
+        from m6_newton_probe import verify_newton
+    flag = verify_newton(op)["flag"]
+    methods = {**METHODS, "initial_current": ("Newton", flag)}
     d = study / "Load_Path/SharedPair/XY"
     hashes = {}
 
@@ -239,6 +259,7 @@ def run(study, dest, smooth=False, fallback=False):
                                 dynamic,
                                 attach,
                                 smooth,
+                                methods,
                             )
                         finally:
                             op.wipe()
@@ -263,6 +284,7 @@ def run(study, dest, smooth=False, fallback=False):
                         )
     receipt = dict(
         smooth=smooth,
+        verified_flag=flag,
         hashes=hashes,
         native=op.version(),
         case="829",

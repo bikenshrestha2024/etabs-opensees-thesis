@@ -90,8 +90,21 @@ def reversal_scope(layout, home, shared, peak, *, fallback=False):
     return scope
 
 
-def reversal_advance(ops, dt, *, out, on_accept, diagnostics, fallback=False, **kwargs):
+def reversal_advance(
+    ops,
+    dt,
+    *,
+    out,
+    on_accept,
+    diagnostics,
+    fallback=False,
+    verified_flag=None,
+    **kwargs,
+):
     """Record the actual accepting method, including every accepted subdivision."""
+
+    if verified_flag:
+        diagnostics["m6_verified_newton"] = ("Newton", verified_flag)
 
     def accepted():
         on_accept()
@@ -132,6 +145,7 @@ def build(
     peak=False,
     initial_then_current=False,
     reversal_fallback=False,
+    verified_flag=None,
 ):
     assert layout in COUNTS and target == 40.94 and not wall_flags
     case = edge_case(layout) if edge else checked(layout)
@@ -141,6 +155,12 @@ def build(
     home = layout_demand.parent.parent
     if initial_then_current or reversal_fallback:
         control = reversal_scope(layout, home, shared, peak, fallback=reversal_fallback)
+        if verified_flag:
+            control[
+                "fallback_algorithm_args"
+                if reversal_fallback
+                else "primary_algorithm_args"
+            ] = ["Newton", verified_flag]
     if shared:
         from m6_joint_checks import verify_revision
 
@@ -643,12 +663,15 @@ def main(argv):
         .resolve()
         .is_relative_to(REPO)
     )
+    flag = None
     advance = shared_advance if "--shared" in options else kobe_advance
     if initial or fallback:
         from m6_newton_probe import verify_newton
 
-        verify_newton(ops)
-        advance = partial(reversal_advance, out=out, fallback=fallback)
+        flag = verify_newton(ops)["flag"]
+        advance = partial(
+            reversal_advance, out=out, fallback=fallback, verified_flag=flag
+        )
     driver._advance_nonlinear_interval = advance
     driver.run(
         out,
@@ -663,6 +686,7 @@ def main(argv):
             peak=peak,
             initial_then_current=initial,
             reversal_fallback=fallback,
+            verified_flag=flag,
         ),
         gravity_check=gravity_check,
         recorder_type=GridRecorder,

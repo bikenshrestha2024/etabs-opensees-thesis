@@ -351,7 +351,10 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         try:
             ops.test(test_name, tolerance, base_iters, 0)
             if algorithm == M6_REVERSAL_METHOD:
-                ops.algorithm(*M6_REVERSAL_ARGS)
+                args = diagnostics.get("m6_verified_newton", M6_REVERSAL_ARGS)
+                if args not in (M6_REVERSAL_ARGS, ("Newton", "-intialThenCurrent")):
+                    raise ValueError("Invalid M6 Newton tangent option")
+                ops.algorithm(*args)
             else:
                 ops.algorithm(algorithm)
             rc = int(ops.analyze(1, float(dt)))

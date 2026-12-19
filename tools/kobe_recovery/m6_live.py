@@ -66,7 +66,10 @@ def fallback_binding():
 
 def check_recovery(root, record):
     if root.name == "FallbackPair":
-        if any(record.get(k) != v for k, v in fallback_binding().items()):
+        expected = fallback_binding()
+        if record.get("fallback_algorithm_args") == ["Newton", "-intialThenCurrent"]:
+            expected["fallback_algorithm_args"] = record["fallback_algorithm_args"]
+        if any(record.get(k) != v for k, v in expected.items()):
             raise ValueError("Wrong reversal recovery profile")
     elif (
         "fallback_algorithm" in record

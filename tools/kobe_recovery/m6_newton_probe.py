@@ -35,7 +35,12 @@ def verify_newton(op):
         raise ValueError("Newton probe requires a fresh domain")
     try:
         plain = _history(op)
-        revised = _history(op, "-initialThenCurrent")
+        # OpenSees 3.8 builds can silently ignore unknown arguments.
+        flag = "-initialThenCurrent"
+        revised = _history(op, flag)
+        if revised == plain:
+            flag = "-intialThenCurrent"
+            revised = _history(op, flag)
         for observed, expected in [(plain, [1.0, 0.0]), (revised, [0.2, 0.8, 0.0])]:
             if len(observed) != len(expected) or any(
                 not math.isclose(a, b, rel_tol=0.0, abs_tol=1e-9)
@@ -44,6 +49,7 @@ def verify_newton(op):
                 raise ValueError(f"Unverified Newton tangent sequence: {observed}")
         return {
             "native": op.version(),
+            "flag": flag,
             "ordinary": plain,
             "initial_then_current": revised,
         }

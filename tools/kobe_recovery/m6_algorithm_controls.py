@@ -7,7 +7,7 @@ from hashlib import sha256
 
 
 class Strategy:
-    def __init__(self, api, name):
+    def __init__(self, api, name, flag="-initialThenCurrent"):
         if name not in {
             "baseline",
             "search",
@@ -19,6 +19,7 @@ class Strategy:
             raise ValueError("Unknown algorithm")
         self.api = api
         self.name = name
+        self.flag = flag
         self.calls = []
         self.current = None
 
@@ -29,7 +30,7 @@ class Strategy:
         self.current = method
         if self.name == "initial_current" or method == "NewtonInitialThenCurrent":
             self.current = "NewtonInitialThenCurrent"
-            return self.api.algorithm("Newton", "-initialThenCurrent")
+            return self.api.algorithm("Newton", self.flag)
         if method == "Newton":
             if self.name == "krylov":
                 self.current = "KrylovNewton"
@@ -63,7 +64,16 @@ def trial(h, pier, dyn, study, level, side, node, component, end, split, name):
     data = dyn.inputs(h, pier, study, "YX", level, side, end, committed=True)
     if node not in data.xyz or node in data.top or node in data.base:
         raise ValueError("Unexpected cut")
-    api = Strategy(h.ops, name)
+    if __package__:
+        from .m6_newton_probe import verify_newton
+    else:
+        from m6_newton_probe import verify_newton
+    flag = (
+        verify_newton(h.ops)["flag"]
+        if name in {"initial_current", "fallback"}
+        else None
+    )
+    api = Strategy(h.ops, name, flag)
     env = SimpleNamespace(**vars(h))
     env.ops = api
     tic = time.perf_counter()
@@ -113,6 +123,7 @@ def trial(h, pier, dyn, study, level, side, node, component, end, split, name):
     result = dict(
         name=name,
         node=node,
+        verified_flag=flag,
         dof=component + 1,
         storey=level,
         end=end,

@@ -135,7 +135,7 @@ def read_case(folder, axis):
         )
 
 
-def control(op, points, values, k, method, branch):
+def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
     """Two springs in series. Relative time indexes static steps in this local control."""
     require(k > 0 and math.isfinite(k), "series stiffness")
 
@@ -177,7 +177,7 @@ def control(op, points, values, k, method, branch):
     op.numberer("Plain")
     op.system("BandGeneral")
     op.test("NormDispIncr", 1e-8, 48, 0)
-    op.algorithm("Newton", "-initialThenCurrent")
+    op.algorithm("Newton", flag)
     op.integrator("LoadControl", 0.01)
     op.analysis("Static")
     diffs = []
@@ -228,15 +228,20 @@ def unload(op, dest, folder, points, values, k):
         and hit["adjacent_rank"] == 1,
         "different rejection",
     )
+    if __package__:
+        from .m6_newton_probe import verify_newton
+    else:
+        from m6_newton_probe import verify_newton
+    flag = verify_newton(op)["flag"]
     trials = []
     try:
         for method in [
             ("Newton",),
             ("NewtonLineSearch",),
-            ("Newton", "-initialThenCurrent"),
+            ("Newton", flag),
         ]:
             for branch in ["unsplit", "half"]:
-                trials.append(control(op, points, values, k, method, branch))
+                trials.append(control(op, points, values, k, method, branch, flag))
     finally:
         op.wipe()
     result = {

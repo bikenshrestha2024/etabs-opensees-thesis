@@ -31,11 +31,28 @@ def test_detect_ignored_flag(monkeypatch):
     assert op.cleaned
 
 
-def test_tangent_sequence_in_project_engine():
-    import os
+def test_legacy_spelling_requires_measured_corrections(monkeypatch):
+    class Stub:
+        def getNodeTags(self):
+            return []
 
-    if not os.environ.get("M6_OPENING_ROOT"):
-        pytest.skip("requires the local M6 solver build")
+        def getEleTags(self):
+            return []
+
+        def wipe(self):
+            pass
+
+        def version(self):
+            return "legacy"
+
+    monkeypatch.setattr(
+        "tools.kobe_recovery.m6_newton_probe._history",
+        lambda op, *a: [0.2, 0.8, 0.0] if a == ("-intialThenCurrent",) else [1.0, 0.0],
+    )
+    assert verify_newton(Stub())["flag"] == "-intialThenCurrent"
+
+
+def test_tangent_sequence_in_project_engine():
     op = pytest.importorskip("openseespy.opensees")
     op.wipe()
     result = verify_newton(op)

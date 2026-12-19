@@ -62,6 +62,7 @@ def test_separate_output_and_unchanged_inputs(history, tmp_path, peak, option):
     out = tmp_path / "control" / "YX"
     flags = [*FLAGS, *(["--peak"] if peak else [])]
     fallback = option == FALLBACK
+    sys.modules["m6_newton_probe"].verify_newton.return_value = {"flag": NEWTON[1]}
     history.main(["M6", "YX", out, "96", *flags, option])
     call = history.driver.run.call_args
     assert call.args == (out, "YX")
@@ -71,6 +72,7 @@ def test_separate_output_and_unchanged_inputs(history, tmp_path, peak, option):
         "peak": peak,
         "initial_then_current": not fallback,
         "reversal_fallback": fallback,
+        "verified_flag": NEWTON[1],
     }
     assert history.driver._advance_nonlinear_interval.func is history.reversal_advance
     assert history.driver._advance_nonlinear_interval.keywords["fallback"] == fallback
@@ -350,6 +352,9 @@ def test_native_single_spring_smoke(history, profile, tmp_path, monkeypatch):
                 out=tmp_path,
                 diagnostics=profile,
                 on_accept=lambda: None,
+                verified_flag=history.driver._advance_nonlinear_interval.keywords[
+                    "verified_flag"
+                ],
                 on_reject=lambda: pytest.fail("Unexpected rejection"),
             )
         assert profile["algorithm_" + METHOD] == profile["accepted_steps"] == 3
