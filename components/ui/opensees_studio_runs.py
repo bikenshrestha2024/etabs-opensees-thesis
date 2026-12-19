@@ -53,6 +53,7 @@ SLAB_WEIGHT_AUDIT_RECEIPT = "Slab_Joint_Weight_Audit.json"
 COMBINED_COMPONENT_TRIAL_STATE = "KOBE_COMBINED_COMPONENT_TRIAL"
 COMBINED_COMPONENT_TRIAL_RECEIPT = "Combined_Trial_Receipt.json"
 LIVE_PROGRESS = "Linked_NLTHA_Progress.json"
+BATCH_PROGRESS = "Linked_NLTHA_Batch_Progress.json"
 LIVE_COLUMNS = ("case", "status", "accepted", "target", "estimated_finish_local", "remaining")
 MODEL_CHECK_PREVIEWS = {
     SLAB_WEIGHT_AUDIT_STATE: ("Slab_Joint_Weight_Audit.csv", "Slab self-weight at receiving joints"),
@@ -260,18 +261,20 @@ def _fvd_text(case):
         return "FVD assignment evidence could not be read."
 
 
-def publish_live_nltha_progress(case, *, title, observed_local, rows):
+def publish_live_nltha_progress(case, *, title, observed_local, rows, batch=False):
     """Write model-bound, mutable progress for the two Studio companions.
 
     [REF docs/source/components/ui/opensees_studio_runs.py.md]
     """
-    destination = results_page(case).with_name(LIVE_PROGRESS)
+    page = results_page(case)
+    destination = page.with_name(BATCH_PROGRESS if batch else LIVE_PROGRESS)
     destination.parent.mkdir(parents=True, exist_ok=True)
     atomic_json(require_unlinked_export_path(destination), dict(
         model_sha256=case.model_sha256, config_sha256=case.config_sha256,
         source_edb_sha256=case.source_edb_sha256, title=title, observed_local=observed_local,
         rows=[{column: str(row[column]) for column in LIVE_COLUMNS} for row in rows]), durable=False)
-    return publish_results_page(case)
+    # A suite can publish to many model-bound readers without rebuilding every saved-results index.
+    return page if batch else publish_results_page(case)
 
 
 def read_live_nltha_progress(case):
@@ -279,21 +282,34 @@ def read_live_nltha_progress(case):
 
     [REF docs/source/components/ui/opensees_studio_runs.py.md]
     """
+    page = results_page(case)
+    batch, batch_modified = _read_progress_receipt(case, page.with_name(BATCH_PROGRESS))
+    if batch is None:
+        return _read_progress_receipt(case, page.with_name(LIVE_PROGRESS))[0]
+    single, single_modified = _read_progress_receipt(case, page.with_name(LIVE_PROGRESS))
+    # Allow a regular run to replace a batch receipt once the suite stops updating.
+    if single is not None and single_modified > batch_modified + 120:
+        return single
+    return batch
+
+
+def _read_progress_receipt(case, path):
     try:
-        receipt = require_unlinked_export_path(results_page(case).with_name(LIVE_PROGRESS))
-        if receipt.stat().st_size > _PREVIEW_BYTES:
-            return None
+        receipt = require_unlinked_export_path(path)
+        info = receipt.stat()
+        if info.st_size > _PREVIEW_BYTES:
+            return None, 0
         data = json.loads(receipt.read_bytes())
         keys = ("model_sha256", "config_sha256", "source_edb_sha256")
         if any(data[key] != getattr(case, key, None) for key in keys):
-            return None
+            return None, 0
         if (not isinstance(data["rows"], list) or not isinstance(data["title"], str)
                 or not isinstance(data["observed_local"], str)
                 or any(not all(isinstance(row[key], str) for key in LIVE_COLUMNS) for row in data["rows"])):
-            return None
-        return data
+            return None, 0
+        return data, info.st_mtime
     except (OSError, ValueError, TypeError, KeyError):
-        return None
+        return None, 0
 
 
 def _live_progress_html(case):

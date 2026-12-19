@@ -29,6 +29,8 @@ The converter and both Studio Analysis case lists open the same local W42 couple
 
 `publish_live_nltha_progress` writes a mutable progress receipt and refreshes the linked results page. The monitor supplies accepted time, target time, status and ETA from the solver receipts. `read_live_nltha_progress` checks the assembly, configuration and source EDB hashes and validates the display fields before the HTML renderer or either Studio's **Live nonlinear progress** panel uses them. The HTML renderer escapes the fields. Progress receipts and completed run artifacts have separate lifecycles. A case can display `Measuring` while its pace is uncertain.
 
+A layout supervisor publishes its combined table with `batch=True` to each participating assembly. Both Studios read the same verified rows without rebuilding each model's HTML result index on every progress update. Once a single-run receipt is more than two minutes newer, the display uses that receipt.
+
 ## Preliminary full-domain Kobe startup
 
 A preliminary 0.10-second startup uses the regular nonlinear time-history

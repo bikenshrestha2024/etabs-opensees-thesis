@@ -6,6 +6,36 @@ from components.nonlinear_time_history import taylor_case as tc
 from components.sections import fvd_placement as layout
 
 
+def test_layout_taylor_devices_require_retained_source_chords(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from components.nonlinear_time_history import taylor_native_research as native
+
+    nodes = {str(i): [i, 0, 0] for i in range(1, 7)}
+    reference = SimpleNamespace(payload={"nodes": nodes})
+    beams = [
+        dict(object="beam", nodes=[1, 3]),
+        dict(object="A", nodes=[1, 2], hinged_brace=True),
+        dict(object="C", nodes=[5, 6], hinged_brace=True),
+    ]
+    case = SimpleNamespace(root=tmp_path, payload={"nodes": dict(nodes), "frames": beams})
+    plan = {"links": [
+        dict(tag=201, solver_tag=201, source_frame="A", nodes=[1, 2], level=13, group="D"),
+        dict(tag=202, solver_tag=202, source_frame="B", nodes=[3, 4], level=13, group="C"),
+        dict(tag=203, solver_tag=203, source_frame="C", nodes=[5, 6], level=25, group="E"),
+    ]}
+    monkeypatch.setattr(native, "source_file_fingerprints", lambda path: {"model": str(path)})
+
+    storey_13 = native._layout_device_plan(case, reference, plan, damped=True, levels=(13,))
+    assert storey_13["links"] == [{**plan["links"][0], "tag": 100002, "solver_tag": 100002}]
+    assert storey_13["unmatched_layout_links"] == [plan["links"][1]]
+    both = native._layout_device_plan(case, reference, plan, damped=True, levels=(13, 25))
+    assert [link["tag"] for link in both["links"]] == [100002, 100003]
+    assert native._layout_device_plan(case, reference, plan, damped=False, levels=())["links"] == []
+    case.payload["nodes"]["2"] = [2, 1, 0]
+    with pytest.raises(ValueError, match="geometry changed"):
+        native._layout_device_plan(case, reference, plan, damped=True, levels=(13,))
+
+
 def fixture(tmp_path, monkeypatch):
     from components.nonlinear_time_history.source_model_handoff import REQUIRED_SOURCE_FILES
     for name in REQUIRED_SOURCE_FILES:
