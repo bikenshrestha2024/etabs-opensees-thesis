@@ -207,9 +207,11 @@ def bind_schedule(rows, folder, *, layout_trial=False):
                 or layout["belt"] != belt or layout["cap"] != (not single)
                 or len(layout["storeys"]) != 1 or layout["belt_storeys"] != (layout["storeys"] if belt else [])):
             raise ValueError("Choose a verified damped M2, M4 or M6 layout for Taylor devices.")
-    if single:
-        if not layout_trial:
-            raise ValueError("The single-level layout requires a research trial. Two-level activation is separate.")
+    if single and not layout_trial:
+        raise ValueError("The single-level layout requires a research trial. Two-level activation is separate.")
+    # Re-meshing splits beams and can renumber all later frame tags. Validate
+    # the workbook on its source before matching the new diagonals by chord.
+    if single or (layout and config.get("regular_grid_m") is not None):
         reference = require_unlinked_export_path(Path(layout["source_export"]))
         for name in ("OpenSees_Complete_Model_Config_V118.json", "OpenSees_Complete_Model_Data_V118.json",
                      "OpenSees_Element_Connectivity.json"):

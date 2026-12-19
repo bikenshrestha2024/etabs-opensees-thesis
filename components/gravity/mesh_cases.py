@@ -91,6 +91,21 @@ def case_base(folder, subdivisions):
     return Path(folder) / "02_MODEL" / "SLAB_LOAD_PATH" / f"MESH_{n:02d}"
 
 
+def _panel_config(config, subdivisions):
+    """Independent panel-count trials must not inherit the regular spatial grid."""
+    variant = dict(config, floor_subdivisions=subdivisions)
+    variant.pop("regular_grid_m", None)
+    return variant
+
+
+def mesh_identity(config):
+    """Return the workbook subfolder and actual per-panel count, if applicable."""
+    if config.get("regular_grid_m") is not None:
+        return "MESH_REGULAR", None
+    count = validated_mesh_size(config.get("floor_subdivisions", 4))
+    return f"MESH_{count:02d}", count
+
+
 def prepared_configs(folder):
     """Create three labeled *configurations*, not completed analysis cases.
     [REF docs/source/components/gravity/mesh_cases.py.md]
@@ -110,7 +125,7 @@ def prepared_configs(folder):
     target_dir.mkdir(parents=True, exist_ok=True)
     result = []
     for n, target in zip(MESH_SIZES, targets):
-        prepared = dict(cfg, floor_subdivisions=n)
+        prepared = _panel_config(cfg, n)
         # No output implies an assembled/solved case. Replacements here are
         # config-only and checked again when copied to a unique run directory.
         target.write_text(json.dumps(prepared, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -135,14 +150,14 @@ def stage_case(folder, subdivisions):
         / f"Model_Config_MESH_{n:02d}.json")
     if prepared.is_file():
         chosen = json.loads(prepared.read_text(encoding="utf-8-sig"))
-        expected = dict(root_config, floor_subdivisions=n)
+        expected = _panel_config(root_config, n)
         if chosen != expected:
             raise ValueError(
                 f"MESH_{n:02d} prepared configuration is stale relative to current project "
                 "model settings. Re-run 'Prepare MESH_04/08/16 configurations' before assembling."
             )
     else:
-        chosen = dict(root_config, floor_subdivisions=n)
+        chosen = _panel_config(root_config, n)
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8]
     run_dir = parent / f"RUN_{run_id}"
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -273,7 +288,7 @@ def recover_assembled_mesh_workbook(folder, subdivisions, *, progress=None):
             raise ValueError("Original ETABS source audit changed; do not re-export stale mesh run")
         staged_cfg=json.loads(cfg_file.read_text(encoding="utf-8-sig"))
         root_cfg=json.loads((root/REQUIRED_SOURCE[3]).read_text(encoding="utf-8-sig"))
-        if staged_cfg!=dict(root_cfg,floor_subdivisions=n):
+        if staged_cfg!=_panel_config(root_cfg, n):
             raise ValueError("Staged mesh config no longer matches source settings")
         assembled=json.loads(model.read_text(encoding="utf-8-sig"))
         if assembled.get("config_sha256")!=digest(cfg_file):

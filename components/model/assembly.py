@@ -467,13 +467,52 @@ def _seed_wall_refinement_lines(records, panel_lines, original, plane_points,
     raise RuntimeError('wall_max_cell_size_m refinement did not converge in 100 passes')
 
 
+def _regular_panel_lines(points, category, spacing, levels):
+    """Use one horizontal lattice and preserve opening elevations on both wall directions.
+
+    [REF docs/source/components/model/assembly.py.md]
+    """
+    axes, lines = [], []
+    for end in (points[1], points[3]):
+        vector = _sub(end, points[0])
+        active = [k for k in range(3) if abs(vector[k]) > 1e-8]
+        if len(active) != 1:
+            raise ValueError("Regular floor grid needs axis-aligned rectangular panels")
+        axis = active[0]
+        axes.append(axis)
+        lo, hi = sorted((points[0][axis], end[axis]))
+        if axis == 2:
+            knots = [lo, *(z for z in levels if lo + 1e-7 < z < hi - 1e-7), hi]
+            zvals = {0., 1.}
+            for bottom, top in zip(knots, knots[1:]):
+                count = max(1, math.ceil((top-bottom)/spacing[2] - 1e-9))
+                for j in range(1, count + 1):
+                    z = bottom + j*(top-bottom)/count
+                    if lo + 1e-7 < z < hi - 1e-7:
+                        zvals.add((z-points[0][axis])/vector[axis])
+            lines.append(sorted(zvals))
+        else:
+            pitch = spacing[axis]
+            count = round((hi-lo)/pitch)
+            if count < 1 or abs(count*pitch-(hi-lo)) > 1e-7:
+                raise ValueError("Source edge cannot be divided by regular floor grid spacing")
+            lines.append([j/count for j in range(count+1)])
+    if (category == 'FLOOR' and set(axes) != {0, 1}) or (
+            category == 'SHEAR WALL' and (axes[0] not in (0, 1) or axes[1] != 2)):
+        raise ValueError("Expected horizontal floors and vertical wall panels")
+    return lines
+
+
 def _mesh_areas(source_nodes, records, area_rows, materials, floor_subdivisions=4,
-                wall_max_cell_size_m=None):
+                wall_max_cell_size_m=None, regular_grid_m=None):
     """Conforming rectangular grid over each source parallelogram.
 
-    All coplanar source-node coordinate lines are used, even when a node is
+    By default all coplanar source-node coordinate lines are used, even when a node is
     outside the individual panel. Adjacent panels therefore share subdivisions.
     No source opening is filled; each mesh cell belongs to an existing polygon.
+
+    With regular_grid_m=(dx, dy, max_dz), equally spaced plan lines replace
+    source-panel subdivisions. Both wall families use the same height breaks.
 
     ``wall_max_cell_size_m`` (default ``None`` = historical mesh) optionally
     adds conforming wall refinement lines so no SHEAR WALL cell edge exceeds
@@ -489,6 +528,18 @@ def _mesh_areas(source_nodes, records, area_rows, materials, floor_subdivisions=
         raise ValueError("Cannot mesh ETABS area panels without source nodes")
     next_node=max(nodes)+1000; shells=[]; by_object={}
     original=list(source_nodes.values())
+    if regular_grid_m is not None:
+        if (not isinstance(regular_grid_m, (list, tuple)) or len(regular_grid_m) != 3
+                or any(type(step) not in (int, float) or not math.isfinite(step) or step <= 0
+                       for step in regular_grid_m)):
+            raise ValueError("regular_grid_m requires positive finite X, Y and maximum Z spacings")
+        if wall_max_cell_size_m is not None:
+            raise ValueError("Choose either a regular floor and wall grid or wall_max_cell_size_m")
+        levels = sorted({round(p[2], 8) for p in original})
+        for p in original:
+            if any(round(p[k], 8) != round(round(p[k]/step)*step, 8)
+                   for k,step in enumerate(regular_grid_m[:2])):
+                raise ValueError(f"Off-grid source joint {p} requires a compatible regular grid")
     # Discrete cell counts are exact integers, not truncated floating values.
     # Keep source-model assembly's wider 2..16 valid range, separate from the
     # GUI's explicit comparative mesh family (4/8/16).
@@ -502,7 +553,7 @@ def _mesh_areas(source_nodes, records, area_rows, materials, floor_subdivisions=
     if not 2<=floor_subdivisions<=16:raise ValueError('floor_subdivisions must be 2..16; one corner-only slab cell cannot resolve beam-span load transfer')
     # Seed the complete floor plane before meshing any panel. Adjacent slabs,
     # supporting walls and frame segments share these coordinates.
-    for record in records:
+    for record in (records if regular_grid_m is None else ()):
         if record.get('dimension')!='area_polygon' or record.get('category')!='FLOOR':continue
         points=[source_nodes[int(n)] for n in record['node_tags']]
         if len(points)!=4:continue
@@ -547,6 +598,9 @@ def _mesh_areas(source_nodes, records, area_rows, materials, floor_subdivisions=
             raise ValueError(f'Area {obj}: non-parallelogram needs the ETABS analysis mesh; no guessed triangulation')
         aa,bb,ab=_dot(a,a),_dot(b,b),_dot(a,b); det=aa*bb-ab*ab
         if det<=1e-12: raise ValueError(f'Area {obj}: degenerate geometry')
+        if regular_grid_m is not None:
+            uu,vv=_regular_panel_lines(p,e['category'],regular_grid_m,levels)
+            return obj,p,a,b,area,normal,uu,vv
         uvals={0.,1.}; vvals={0.,1.}
         for q in _coplanar_candidates(p,normal):
             d=_sub(q,p[0])
@@ -697,7 +751,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             validate_wall_max_cell_size, audit_shell_mesh_quality)
         wall_max_cell_size_m=validate_wall_max_cell_size(cfg.get('wall_max_cell_size_m'))
         nodes,shells,area_children=_mesh_areas(source_nodes,topology['elements'],area_rows,materials,cfg.get('floor_subdivisions',4),
-                                               wall_max_cell_size_m=wall_max_cell_size_m)
+                                               wall_max_cell_size_m=wall_max_cell_size_m,regular_grid_m=cfg.get('regular_grid_m'))
+        if cfg.get('regular_grid_m') is not None:
+            report['regular_grid_m']=cfg['regular_grid_m']
         emit(f"[ASSEMBLY PHASE OK] Conforming ShellMITC4 mesh | "
               f"seconds={time.perf_counter()-_phase_clock:.3f} | "
               f"nodes={len(nodes)} | cells={len(shells)}")
@@ -705,7 +761,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         report['wall_max_cell_size_m']=wall_max_cell_size_m
         report['shell_mesh_quality_audit']=audit_shell_mesh_quality(
             nodes,shells,wall_max_cell_size_m=wall_max_cell_size_m,
-            floor_subdivisions=cfg.get('floor_subdivisions',4))
+            floor_subdivisions=None if cfg.get('regular_grid_m') else cfg.get('floor_subdivisions',4))
+        if cfg.get('regular_grid_m'):
+            report['shell_mesh_quality_audit']['regular_grid_m'] = cfg['regular_grid_m']
+            report['warnings'].append(
+                'Regular floor and wall mesh. Recheck element assignments, loads, modal response '
+                'and diaphragm flexibility before using new analysis results.')
         if wall_max_cell_size_m is not None:
             report['warnings'].append(
                 f'Wall mesh refined to wall_max_cell_size_m={wall_max_cell_size_m:g} m '
@@ -1177,6 +1238,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         payload=dict(config_sha256=hashlib.sha256(config_path.read_bytes()).hexdigest(),nodes=nodes,frames=frame_elements,shells=shells,gravity=gravity,unfactored_patterns=patterns,nodal_mass=nodal_mass,supports=supports,
                      diaphragms=groups,total_downward_load_kN=total,gravity_by_pattern_kN=ledger,base_z_m=base_z)
         payload['load_provenance']=load_provenance
+        if cfg.get('regular_grid_m') is not None:
+            payload['regular_grid_m']=cfg['regular_grid_m']
         payload['slab_self_weight_audit']={
             k:v for k,v in slab_weight_audit.items() if k!='records'}
         payload['physical_weight_modifier_audit']={
@@ -1770,6 +1833,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if mode=='nonlinear' and overrides:
         from components.nonlinear_time_history.device_recording import active_device_catalog
         device_catalog=active_device_catalog(folder,data['frames'],scenario=scenario,validate=True)
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
+    rigid_floor_check(data)
     import openseespy.opensees as ops
     ops.wipe(); ops.model('basic','-ndm',3,'-ndf',6)
     for n,p in data['nodes'].items(): ops.node(int(n),*p)
@@ -1777,6 +1842,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     for g in data['diaphragms']:
         ops.node(g['master_tag'],*g['master_xyz']); ops.fix(g['master_tag'],0,0,1,1,1,0)
         if g['slave_node_tags']: ops.rigidDiaphragm(3,g['master_tag'],*g['slave_node_tags'])
+    if data.get('regular_grid_m') and data['diaphragms']:
+        expected = {int(n) for group in data['diaphragms'] for n in group['slave_node_tags']}
+        missing = expected.difference(ops.getConstrainedNodes())
+        if missing:
+            raise ValueError(f'OpenSees omitted {len(missing)} diaphragm nodes, including {min(missing)}')
     if mode=='nonlinear':
         import runpy
         from Define_Section_V109 import define_all_fiber_sections

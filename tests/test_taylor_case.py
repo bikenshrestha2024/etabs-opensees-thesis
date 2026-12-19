@@ -6,8 +6,8 @@ from components.nonlinear_time_history import taylor_case as tc
 from components.sections import fvd_placement as layout
 
 
-@pytest.mark.parametrize("variant", ["M2", "M4", "M6"])
-def test_outrigger_only_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
+@pytest.mark.parametrize("variant,regular", [("M2", False), ("M4", False), ("M6", False), ("M6", True)])
+def test_outrigger_only_taylor_layout_and_studio(tmp_path, monkeypatch, variant, regular):
     from types import SimpleNamespace
     from components.ui.opensees_studio_fvd import (
         _bound_locations, link_taylor_fvd_review, studio_fvd_locations, studio_fvd_scenario,
@@ -57,7 +57,15 @@ def test_outrigger_only_taylor_layout_and_studio(tmp_path, monkeypatch, variant)
             nodes.append(tag)
         frame["nodes"] = item["node_tags"] = nodes
     (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
-    (tmp_path / tc.CONFIG).write_text(json.dumps(dict(outrigger_layout=cfg, display_member_roles=roles)))
+    config = dict(outrigger_layout=cfg, display_member_roles=roles)
+    if regular:
+        config["regular_grid_m"] = [.5, 1., .8]
+        # Subdividing beams can shift all frame tags. Keep the original
+        # workbook binding and resolve the child frame tags independently.
+        model["frames"].reverse()
+        topo["elements"].reverse()
+        (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
+    (tmp_path / tc.CONFIG).write_text(json.dumps(config))
     model["config_sha256"] = layout.sha256_file(tmp_path / tc.CONFIG)
     model_path = tmp_path / tc.ASSEMBLED_MODEL_DATA
     model_path.write_text(json.dumps(model))
@@ -119,7 +127,7 @@ def test_outrigger_only_taylor_layout_and_studio(tmp_path, monkeypatch, variant)
     (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
     with pytest.raises(ValueError, match="Incomplete or extra"):
         tc._resolve(tmp_path, book, "nominal", layout_trial=True)
-    if cfg["cap"]:
+    if cfg["cap"] and not regular:
         return
     (parent / tc.CONNECT).write_text("{}")
     with pytest.raises(ValueError, match="placement source changed"):

@@ -484,7 +484,10 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
     mesh=wb.create_sheet('Mesh identity',0)
     mesh.append(['Parameter','Value','Interpretation'])
     from components.gravity.mesh_cases import validated_mesh_size
-    mesh.append(['Subdivisions per source-panel direction',validated_mesh_size(cfg.get('floor_subdivisions',4)),'Actual case must match model-data config SHA256'])
+    if cfg.get('regular_grid_m') is not None:
+        mesh.append(['Regular grid in m',str(cfg['regular_grid_m']),'X, Y, maximum Z. Wall rows also follow opening heights.'])
+    else:
+        mesh.append(['Subdivisions per source-panel direction',validated_mesh_size(cfg.get('floor_subdivisions',4)),'Actual case must match model-data config SHA256'])
     mesh.append(['Assembled shell cell count',len(data.get('shells',[])),'Includes floors and walls; see Source load detail for floor cells'])
     mesh.append(['Assembly config SHA256',data.get('config_sha256',''),'Hash of config used when assembled model was generated'])
     mesh.append(['Model evidence status','REQUIRES ETABS + SOLVER COMPARISON','Formulas and connectivity alone do not establish gravity load-path equivalence'])
@@ -588,8 +591,10 @@ def export(folder, *, output_root=None, progress=None):
     cfg=json.loads(cfg_path.read_text(encoding='utf-8-sig'))
     model_bytes=model_path.read_bytes()
     data=json.loads(model_bytes.decode('utf-8-sig'))
-    from components.gravity.mesh_cases import validated_mesh_size
-    n=validated_mesh_size(cfg.get('floor_subdivisions',4))
+    from components.gravity.mesh_cases import mesh_identity
+    mesh_label,n=mesh_identity(cfg)
+    if cfg.get('regular_grid_m') != data.get('regular_grid_m'):
+        raise ValueError('Rebuild the assembly to match the saved regular grid.')
     actual=hashlib.sha256(cfg_path.read_bytes()).hexdigest()
     if data.get('config_sha256')!=actual:
         raise ValueError('Model config changed after assembly. Do not label old slab cells with new mesh size; choose "Build selected mesh + export workbook" to assemble a matching model.')
@@ -598,7 +603,7 @@ def export(folder, *, output_root=None, progress=None):
     wb=Workbook();wb.remove(wb.active)
     add_formula_audit(wb,folder,data=data,cfg=cfg,progress=progress)
     if not wb.worksheets:raise ValueError('Complete model does not contain enough source load-path data')
-    root=Path(output_root) if output_root is not None else folder/'02_MODEL'/'SLAB_LOAD_PATH'/f'MESH_{n:02d}'
+    root=Path(output_root) if output_root is not None else folder/'02_MODEL'/'SLAB_LOAD_PATH'/mesh_label
     excel_dir=root/'EXCEL';json_dir=root/'JSON'
     from components.inputs.output_contract import (
         _refuse_linked_output_target,atomic_json)
@@ -607,7 +612,7 @@ def export(folder, *, output_root=None, progress=None):
     excel_dir.mkdir(parents=True,exist_ok=True);json_dir.mkdir(parents=True,exist_ok=True)
     from datetime import datetime
     stamp=datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-    path=excel_dir/f'Slab_Load_Path_MESH_{n:02d}_{stamp}_V141.xlsx'
+    path=excel_dir/f'Slab_Load_Path_{mesh_label}_{stamp}_V141.xlsx'
     if callable(progress):
         progress('Excel: saving large .xlsx workbook to disk')
     from components.gravity.workbook_publishing import publish_workbook
@@ -622,7 +627,9 @@ def export(folder, *, output_root=None, progress=None):
                 total_shell_cells=len(data.get('shells',[])),
                 validity='FORMULA_AUDIT_ONLY_NOT_SOLVER_VERIFICATION',
                 warning='No reactions, beam forces or mesh-convergence results are inferred. Run separate matching gravity solves with ETABS response comparison')
-    atomic_json(json_dir/f'Slab_Load_Path_MESH_{n:02d}_{stamp}_MANIFEST.json',record)
+    if n is None:
+        record['regular_grid_m']=cfg['regular_grid_m']
+    atomic_json(json_dir/f'Slab_Load_Path_{mesh_label}_{stamp}_MANIFEST.json',record)
     return path
 
 
@@ -678,7 +685,13 @@ def launch(parent,folder):
         values=['Current root (hash-checked)','4','8','16'],
         state='readonly',width=8)
     mesh_selector.pack(side='left',padx=9)
-    current=ttk.Label(header,text='Current root config: '+str(cfg.get('floor_subdivisions','unknown')))
+    if cfg.get('regular_grid_m'):
+        choice.set('Current root (hash-checked)')
+        mesh_selector.configure(width=28)
+        summary='Regular grid [X, Y, max Z] in m = '+str(cfg['regular_grid_m'])
+    else:
+        summary='Current root config: '+str(cfg.get('floor_subdivisions','unknown'))
+    current=ttk.Label(header,text=summary)
     current.pack(side='left',padx=10)
 
     status=tk.StringVar(value='READY | Select mesh and build a fresh independent model.')

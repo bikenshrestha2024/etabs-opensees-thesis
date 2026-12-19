@@ -1,11 +1,11 @@
-"""Optional beam-plus-shear-hinge lintel for the assembly (default OFF; the 200 shell panels stay the default).
+"""Optional beam-plus-shear-hinge lintel for the assembly (default OFF, retain the source shells).
 
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6): Table 5 diagonally reinforced hinge, via components/sections/coupling_beam_hinge.py]
 [REF L046 PEER TBI Guidelines v2.03 Table 4-3: coupling-beam stiffness, via components/sections/coupling_beam_hinge.py]
 [REF NBC105-2025 Annex A §5.5, pp.78–80, diagonal bars, via components/sections/lintel_diagonal_design.py]
 [REF docs/source/components/model/lintel_beam_hinge.py.md]
 
-Set OPENSEES_LINTEL_BEAM_HINGE=TBI (or NAISH) to replace each 2-panel lintel wall object listed in
+Set OPENSEES_LINTEL_BEAM_HINGE=TBI (or NAISH) to replace each verified 2×1 or regular 4×2 lintel listed in
 engineering/model_candidates/lintel_wall_objects.json by: two ElasticTimoshenkoBeam halves on the lintel mid-height axis, a mid-span zeroLength
 shear hinge (elastic during modal analysis, Hysteretic with Vn = Vu/0.87 in the nonlinear stage), and stiff elastic rigid links to the pier-edge and mid-span nodes.
 Rigid links are elastic beam elements, not MP constraints, because the floor-level nodes can already be diaphragm slaves.
@@ -250,9 +250,39 @@ def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, de
                 violations=sorted({v for group in checks for v in group["violations"]}))
 
 
+def _header_stations(oid, cells, coord, axis):
+    """Verify a complete 4 by 2 regular header and retain its three nodes per station.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    def key(point):
+        return round(point[axis], 8), round(point[2], 8)
+
+    positions = sorted({key(p)[0] for p in coord.values()})
+    heights = sorted({key(p)[1] for p in coord.values()})
+    locations = {key(p): n for n, p in coord.items()}
+    if (len(positions) != 5 or len(heights) != 3 or len(locations) != len(coord)
+            or len(locations) != 15 or len({round(p[1-axis], 8) for p in coord.values()}) != 1
+            or any(abs(b - a - (series[-1]-series[0])/(len(series)-1)) > 1e-7
+                   for series in (positions, heights) for a, b in zip(series, series[1:]))):
+        raise ValueError(f"lintel {oid} needs a planar 4 by 2 rectangular grid")
+    stations = [tuple(locations[x, z] for z in heights) for x in positions]
+    expected = {frozenset((*a[j:j+2], *b[j:j+2])) for a, b in zip(stations, stations[1:]) for j in (0, 1)}
+    for cell in cells:
+        corners = cell["nodes"]
+        if (len(corners) != 4 or cell["category"] != "SHEAR WALL" or frozenset(corners) not in expected
+                or any(all(u != v for u, v in zip(key(coord[a]), key(coord[b])))
+                       for a, b in zip(corners, corners[1:]+corners[:1]))):
+            raise ValueError(f"lintel {oid} has an invalid regular header cell")
+        expected.remove(frozenset(corners))
+    if expected:
+        raise ValueError(f"lintel {oid} has incomplete header coverage")
+    return stations
+
+
 def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, limit_state=None,
                            support_case=None, mass_policy=None, demand_path=None):
-    """Map each shell pair to one demand. An elastic build never reads hinge demand.
+    """Map each complete header to one demand. An elastic build never reads hinge demand.
 
     [REF components/sections/lintel_diagonal_design.py hinge_for_demand]
     """
@@ -306,8 +336,9 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             shells.setdefault(str(s["object"]), []).append(s)
     plan, cache = {}, {}
     for oid, obj in by_id.items():
-        if oid not in shells or len(shells[oid]) != 2:
-            raise ValueError(f"lintel {oid} needs exactly 2 shell panels, found {len(shells.get(oid, []))}")
+        count = 8 if data.get("regular_grid_m") else 2
+        if oid not in shells or len(shells[oid]) != count:
+            raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {len(shells.get(oid, []))}")
         node_ids = [n for s in shells[oid] for n in s["nodes"]]
         shared = sorted({n for n in node_ids if node_ids.count(n) == 2})
         coord = {n: data["nodes"][str(n)] for n in set(node_ids)}
@@ -316,7 +347,10 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         ax = 0 if xr >= yr else 1
         smin = min(c[ax] for c in coord.values()); smax = max(c[ax] for c in coord.values())
         ends = {"L": [n for n, c in coord.items() if abs(c[ax] - smin) < 1e-6], "R": [n for n, c in coord.items() if abs(c[ax] - smax) < 1e-6]}
-        if len(shared) != 2 or any(len(v) != 2 for v in ends.values()):
+        if count == 8:
+            stations = _header_stations(oid, shells[oid], coord, ax)
+            shared = stations[2]
+        elif len(shared) != 2 or any(len(v) != 2 for v in ends.values()):
             raise ValueError(f"lintel {oid}: unexpected 2x1 panel topology")
         zs = sorted(c[2] for c in coord.values())
         zb, zt = zs[0], zs[-1]
@@ -325,8 +359,8 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         sp = bay_to_spandrel.get(obj["bay"])
         v = values.get(oid)
         prop = shells[oid][0]["properties"]
-        other = shells[oid][1]["properties"]
-        if any(prop.get(k) != other.get(k) for k in ("thickness", "E", "nu", "material")):
+        if any(prop.get(k) != cell["properties"].get(k) for cell in shells[oid][1:]
+               for k in ("thickness", "E", "nu", "material")):
             raise ValueError(f"lintel {oid} has inconsistent shell properties")
         h = review = None
         if with_demand:
@@ -355,6 +389,8 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             nbc105_5_5=review, vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
             k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
             status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
+        if count == 8:
+            plan[oid]["header_stations"] = stations
     return plan
 
 
@@ -401,6 +437,9 @@ def plan_lintel_top_edges(data, plan, fractions):
         stations = []
         for fraction in fractions:
             position = beam["s_left"] + fraction * beam["ln_m"]
+            if any(abs(nodes[str(row[2])][axis]-position) < tolerance
+                   for row in beam.get("header_stations", ())):
+                raise ValueError(f"Lintel {oid} already connects directly to the slab at {fraction:g}")
             hosts = [edge for edge in edges if edge[2] - tolerance <= position <= edge[3] + tolerance]
             if not hosts:
                 raise ValueError(f"Lintel {oid}: no coincident floor shell edge at fraction {fraction:g}")
@@ -445,8 +484,17 @@ def build_lintel_beam_hinges(ops, data, plan):
         def at(s):
             p = [xyz[0], xyz[1], zmid]; p[ax] = s; return p
         smid = 0.5 * (r["s_left"] + r["s_right"])
-        nl, nr, m1, m2 = next_node, next_node + 1, next_node + 2, next_node + 3; next_node += 4
-        ops.node(nl, *at(r["s_left"])); ops.node(nr, *at(r["s_right"])); ops.node(m1, *at(smid)); ops.node(m2, *at(smid))
+        stations = r.get("header_stations")
+        if stations:
+            # Reuse the full centre row. Only the second side of the shear
+            # spring needs a duplicate node. The original nodal loads stay put.
+            nl, m1, nr = (stations[j][1] for j in (0, 2, 4))
+            m2 = next_node
+            next_node += 1
+            ops.node(m2, *data["nodes"][str(m1)])
+        else:
+            nl, nr, m1, m2 = next_node, next_node + 1, next_node + 2, next_node + 3; next_node += 4
+            ops.node(nl, *at(r["s_left"])); ops.node(nr, *at(r["s_right"])); ops.node(m1, *at(smid)); ops.node(m2, *at(smid))
         e, nu, tw, h, ln = r["e_kpa"], r["nu"], r["tw_m"], r["depth_m"], r["ln_m"]
         bf, sf = H.stiffness_factors(ln / h, r["basis"])
         g = e / (2 * (1 + nu)); area = tw * h
@@ -455,7 +503,11 @@ def build_lintel_beam_hinges(ops, data, plan):
         tags = []
         connections = [(nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                        (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))]
-        left, right = [nl], [m2]
+        interior = []
+        if stations:
+            for bottom, center, top in (stations[1], stations[3]):
+                connections.append((center, (bottom, top)))
+                interior.append((data["nodes"][str(center)][ax], center))
         upper_xyz = {}
         for station in r.get("top_edge", ()):
             center, upper = next_node, next_node + 1
@@ -466,7 +518,7 @@ def build_lintel_beam_hinges(ops, data, plan):
             point[2] = r["z_top"]
             ops.node(upper, *point)
             upper_xyz[upper] = point
-            (left if position < smid else right).append(center)
+            interior.append((position, center))
             connections.append((center, (upper,)))
             link += 1
             tags.append(link)
@@ -477,8 +529,8 @@ def build_lintel_beam_hinges(ops, data, plan):
             labels[link] = dict(source_object=oid, category="LINTEL_TOP_EDGE_TRANSFER",
                                 property="ASDEmbeddedNodeElement", nodes=[upper, *station["host_nodes"]],
                                 station=station, lintel_beam_hinge=True)
-        left.append(m1)
-        right.append(nr)
+        left = [nl] + [n for s, n in sorted(interior) if s < smid] + [m1]
+        right = [m2] + [n for s, n in sorted(interior) if s > smid] + [nr]
         for a, b in (*zip(left, left[1:]), *zip(right, right[1:])):
             elem += 1; tags.append(elem)
             ops.element("ElasticTimoshenkoBeam", elem, a, b, e, g, area, 1.0e-3 * area, iy, iz, 5.0 / 6.0 * area, av, hz(ax))
@@ -563,8 +615,8 @@ def preview_text(choice, model_script="", demand_choice="", *, expected_outrigge
     missing_vu = sum(r["factored_vu_kN"] is None for r in reviews)
     failed = sum(bool(r["violations"]) for r in reviews)
     return (f"Outrigger {identity['outrigger_storeys']}, cap {identity['cap_truss_storeys']} of {identity['n_storeys']}.\n"
-            f"{2 * len(plan)} shell panels replaced by {len(plan)} coupling beams "
-            "(two halves, one mid-span shear hinge and six rigid links each).\n"
+            f"{sum(8 if 'header_stations' in r else 2 for r in plan.values())} shell panels replaced by {len(plan)} coupling beams "
+            "(two halves and one mid-span shear hinge each).\n"
             f"{basis} stiffness. Vu spans {min(vu):.1f} to {max(vu):.1f} kN "
             f"from {first['demand_source']}.\nVn = Vu/0.87, fy {first['fy_mpa']:.0f} MPa. "
             f"\nNBC 105 Annex A §5.5 screen with assumed fck {reviews[0]['assumed_fck_mpa']:g} MPa. "

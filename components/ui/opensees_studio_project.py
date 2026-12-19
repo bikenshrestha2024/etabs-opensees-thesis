@@ -42,7 +42,9 @@ def _number(value, label, *, positive=False):
 
 
 def _review_model(case, peer, brb):
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
     payload = case.payload
+    floor_plan = rigid_floor_check(payload)
     source_supports = payload["supports"]
     # This is the established project signature. Keep other saved exports on their own support basis.
     if len(source_supports) == 76 and all(str(tag) in source_supports for tag in PROJECT_PRIMARY_32):
@@ -119,6 +121,7 @@ def _review_model(case, peer, brb):
                    elem_loads=[],
                    settings={"mass_from_density": False})
     evidence = dict(model_sha256=case.model_sha256, studio_units="kN, mm, tonne, s",
+                    rigid_floor_plan=floor_plan, regular_grid_m=payload.get("regular_grid_m"),
                     scope="MATERIAL_AND_GEOMETRY_REVIEW_COPY",
                     material_basis=SINGLE_SOURCE_BASIS,
                     studio_material_sources=[

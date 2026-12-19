@@ -62,3 +62,7 @@ traceback on failure in `MESH_FAILURE_TRACEBACK.txt`. The paths identify the sel
 attest the already loaded Python bytecode. Updating source on disk does not
 reload modules in an already running GUI; restart Python after an update. The CLI also forwards
 spreadsheet generation/save progress to the terminal.
+
+## Spatial spacing and source-panel trials
+
+`mesh_identity` uses `MESH_REGULAR` for a regular root export with X, Y and maximum Z spacing in metres. The workbook manifest stores those pitches and no panel count. Explicit 4, 8 and 16 trials remove the spatial-grid setting in their isolated configurations. Recovery compares against the corresponding derived configuration. The original root is preserved.
