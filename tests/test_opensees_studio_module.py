@@ -278,7 +278,9 @@ def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_pa
 
 
 def test_both_studio_companions_can_show_model_bound_live_nltha_progress(tmp_path):
-    from components.ui.opensees_studio_runs import publish_live_nltha_progress, publish_results_page
+    from components.ui.opensees_studio_runs import (
+        publish_live_nltha_progress, publish_results_page, read_live_nltha_progress,
+    )
 
     case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
                            source_edb_sha256="c" * 64)
@@ -286,7 +288,9 @@ def test_both_studio_companions_can_show_model_bound_live_nltha_progress(tmp_pat
                estimated_finish_local="23:45 (+0545)", remaining="42 min")
     page = publish_live_nltha_progress(case, title="Kobe opening refinement", observed_local="23:03", rows=[row])
     assert "23:45 (+0545)" in page.read_text(encoding="utf-8")
+    assert read_live_nltha_progress(case)["rows"] == [row]
     case.config_sha256 = "d" * 64
+    assert read_live_nltha_progress(case) is None
     assert "23:45 (+0545)" not in publish_results_page(case).read_text(encoding="utf-8")
 
 

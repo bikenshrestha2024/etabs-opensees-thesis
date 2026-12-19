@@ -7,6 +7,12 @@ The adapter adds saved GUI runs to ogunc's Analysis Cases and Results case
 selectors, and to sumonrh's Run Analysis and Analysis Results dialogs. The
 tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
 
+Choose **Live nonlinear progress** in either linked analysis case selector
+to see accepted time, target, current status and estimated finish in Studio.
+The panel refreshes from the same assembly-bound receipt as the converter's
+linked results page. It follows the selected source assembly and closes with
+its Studio window.
+
 Open a **GUI controls** row to launch the original analysis form on the linked
 assembly. A previously saved run opens its output through the same case picker.
 Choose **Outrigger layouts M0–M6** from the linked cases in either edition to
