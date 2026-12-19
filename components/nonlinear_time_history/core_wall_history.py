@@ -1,4 +1,4 @@
-"""Nonlinear Kobe diagnostic for the full Export 5 wall core.
+"""Nonlinear Kobe and registered five-second diagnostics for the full Export 5 wall core.
 
 [REF R01 PEER 2015/12 Appendix B.3]
 [REF L007 Kolozvari, Lopez & Massone (2023)]
@@ -272,8 +272,102 @@ def _apply_inherent_damping(ops):
                 source_doi="10.6028/NIST.GCR.17-917-46v3", source_locator="§B.4.7, printed p. B-18")
 
 
+def _validate_screen(event, duration_s, publish):
+    if event is not None and (duration_s != 5. or publish):
+        raise ValueError("The registered screen is an unpublished five-second diagnostic only.")
+
+
+def _screen_motion(case, event, orientation):
+    """Read registered A/B files unchanged for the common 0–5 s diagnostic window.
+
+    [REF docs/validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md]
+    This bounded comparison cannot authorize a full record or reconcile its tail.
+    """
+    from components.nonlinear_time_history.soil_c_nltha_suite import EVENT_ORDER, register_rows
+    from components.ui.opensees_studio_inputs import linked_gui_pairs
+    from tools.verify_matched_waveforms import read_checked_matched
+
+    if event not in EVENT_ORDER or orientation not in ("XY", "YX"):
+        raise ValueError("Expected a registered Soil C event and an XY or YX orientation.")
+    matches = [m for m in linked_gui_pairs(case) if m["pair_id"] == event.replace(" ", "-")]
+    if len(matches) != 1:
+        raise ValueError("Expected one source-linked pair for the requested event.")
+    link, = matches
+    register = register_rows()
+    records, checks = [], []
+    for axis, component in zip("xy", "AB", strict=True):
+        entry = register[event, component]
+        if link[axis + "_sha256"] != entry["matched_sha256"]:
+            raise ValueError("Source link identity differs from the registered A/B pair.")
+        check, values = read_checked_matched(Path(link[axis + "_path"]), entry)
+        if check["status"] != "SOURCE_REGISTER_MATCH" or check["sha256"] != entry["matched_sha256"]:
+            raise ValueError("Source identity or matched waveform metadata changed.")
+        dt = check["dt_s"]
+        # Retain the real sample beyond 5 s for Path interpolation at floating-point endpoints.
+        count = math.ceil(5. / dt) + 2
+        if len(values) < count or len(values) != check["samples"]:
+            raise ValueError("Both raw sources must cover the window and the next interpolation point.")
+        records.append(values[:count])
+        checks.append(check)
+    if checks[0]["dt_s"] != checks[1]["dt_s"]:
+        raise ValueError("The two registered components have different time steps.")
+    note = {"Gorkha": "322.940 s matched source. Original matching session remains unverified.",
+            "Loma Prieta": "39.975/39.980 s endpoints outside the window. No tail correction applied."}
+    info = dict(event=event, target_soil="C", source_sha256_A=checks[0]["sha256"],
+                source_sha256_B=checks[1]["sha256"], source_sample_counts=[c["samples"] for c in checks],
+                source_end_times_s=[c["end_time_s"] for c in checks], runtime_dt_s=checks[0]["dt_s"],
+                runtime_duration_s=5., additional_spectral_scale=1., acceleration_source_units="g",
+                opensees_path_unit_factor=GRAVITY_M_S2, full_record_approved=False,
+                source_review=note.get(event, "Registered short diagnostic only."),
+                seismomatch_source_scaling_logs_verified=False, path_sample_count=len(records[0]),
+                applied_components="AB" if orientation == "XY" else "BA")
+    return info, tuple(records if orientation == "XY" else reversed(records))
+
+
+def _wall_gauges(ops, panels, coords):
+    """Global bottom-edge nodal resisting forces in kN and vertical chord strains.
+
+    [REF docs/source/components/nonlinear_time_history/core_wall_history.py.md]
+    Use only the bottom row of shell forces, including both incident panels at shared nodes.
+    """
+    groups = {}
+    for wall in ("405", "476", "479"):
+        cells = [(tag, p["nodes"]) for tag, p in enumerate(panels, 1) if str(p["object"]) == wall]
+        if not cells:
+            raise ValueError(f"Missing wall {wall} in the diagnostic geometry.")
+        low = min(coords[n][2] for _, nodes in cells for n in nodes)
+        tags, edges = [], set()
+        for tag, (a, b, c, d) in cells:
+            if not math.isclose(coords[a][2], coords[b][2], abs_tol=1.e-8):
+                raise ValueError("Expected horizontal shell bottom edges.")
+            if math.isclose(coords[a][2], low, abs_tol=1.e-8):
+                tags.append(tag)
+            for i, j in ((a, d), (b, c)):
+                dz = coords[j][2] - coords[i][2]
+                if dz <= 0 or math.dist(coords[i][:2], coords[j][:2]) > 1.e-8:
+                    raise ValueError("Expected upward vertical shell edges.")
+                edges.add((i, j, dz))
+        groups["wall_" + wall] = tags, edges
+
+    def read():
+        values = {}
+        for key, (tags, edges) in groups.items():
+            forces = [ops.eleForce(t) for t in tags]
+            if any(len(f) != 24 or not all(map(math.isfinite, f)) for f in forces):
+                raise ValueError("Invalid shell force vector.")
+            for k, axis in enumerate("XYZ"):
+                values[f"{key}_bottom_F{axis}_kN"] = math.fsum(f[k] + f[k+6] for f in forces)
+            strain = [(ops.nodeDisp(j, 3) - ops.nodeDisp(i, 3)) / dz for i, j, dz in edges]
+            if not all(map(math.isfinite, strain)):
+                raise ValueError("Nonfinite vertical edge strain.")
+            values[key + "_min_vertical_strain"] = min(strain)
+            values[key + "_max_vertical_strain"] = max(strain)
+        return values
+    return read
+
+
 def run(export, output, *, representation, orientation, dt=.01, publish=False, conforming=True,
-        duration_s=DURATION_S, formulation="ESFI", damping_sensitivity=False):
+        duration_s=DURATION_S, formulation="ESFI", damping_sensitivity=False, screen_event=None):
     """[REF docs/source/components/nonlinear_time_history/core_wall_history.py.md] Solve and archive one core case."""
     import openseespy.opensees as ops
     from components.nonlinear_time_history.runner_and_gui import (
@@ -281,6 +375,10 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         _rebuild_transient_after_rejection,
     )
 
+    _validate_screen(screen_event, duration_s, publish)
+    if screen_event is not None and (representation != "BEAM" or formulation != "LAYERED_DAMAGE"
+                                     or not conforming or not damping_sensitivity):
+        raise ValueError("Use the conforming layered beam core with damping sensitivity for the screen.")
     if representation not in OPTIONS or orientation not in ("XY", "YX") or dt not in (.01, .005, .0025):
         raise ValueError("Select a supported lintel case, Kobe orientation and analysis step.")
     if formulation not in FORMULATIONS:
@@ -300,7 +398,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         geometry, mesh_repairs = _conform_vertical_seams(geometry)
     panels, coords, plan, supports = geometry
     weights = _nodal_weights(panels)
-    pair, records = _motion(case, orientation)
+    pair, records = (_motion(case, orientation) if screen_event is None else
+                     _screen_motion(case, screen_event, orientation))
     if full_record:
         duration_s = pair["runtime_duration_s"]
     if dt > pair["runtime_dt_s"] or duration_s > pair["runtime_duration_s"]:
@@ -331,6 +430,7 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
     diagnostics = dict(convergence_tolerance=tolerance, newmark_reference_dt_s=dt,
                        report_recovery=True)
     max_newmark_error = None
+    energy = None
     phase = "ASSEMBLY"
     ops.wipe()
     try:
@@ -343,11 +443,26 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
         if damping_sensitivity:
             phase = "DAMPING"
             report["inherent_damping_sensitivity"] = _apply_inherent_damping(ops)
-        for dof, samples in enumerate(records, 1):
-            tag = dof + 1
-            ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
-                           "-factor", pair["opensees_path_unit_factor"], "-useLast")
-            ops.pattern("UniformExcitation", tag, dof, "-accel", tag)
+        if screen_event is not None:
+            from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+            from components.nonlinear_time_history.pilot_recording import checked_path_pair
+            check_input = checked_path_pair(ops, (2, 3), records, dt=pair["runtime_dt_s"],
+                                            factor=pair["opensees_path_unit_factor"])
+            gauges = _wall_gauges(ops, panels, coords)
+            damping = report["inherent_damping_sensitivity"]
+            energy = EnergyBalanceRecorder(
+                ops, structural_tags=ops.getEleTags(), append_only_history=True,
+                ground_accel={1: lambda t: ops.getLoadFactor(2), 2: lambda t: ops.getLoadFactor(3)},
+                alpha_m=damping["alpha_mass_per_s"], beta_k=damping["beta_initial_stiffness_s"],
+                stiffness_basis="initial")
+            report.update(phase="TRANSIENT", scope="ISOLATED_CORE_FIVE_SECOND_SCREEN")
+            atomic_json(out / RECEIPT, report)
+        else:
+            for dof, samples in enumerate(records, 1):
+                tag = dof + 1
+                ops.timeSeries("Path", tag, "-dt", pair["runtime_dt_s"], "-values", *samples,
+                               "-factor", pair["opensees_path_unit_factor"], "-useLast")
+                ops.pattern("UniformExcitation", tag, dof, "-accel", tag)
         _configure_nonlinear_transient(ops, tolerance=tolerance, linear_solver="UmfPack")
         phase = "TRANSIENT"
 
@@ -366,7 +481,24 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                     raise
                 error = check["max_displacement_mismatch_m"]
                 max_newmark_error = max(max_newmark_error or 0., error)
+            if screen_event is not None:
+                if rows:
+                    check_input(row["time_s"])
+                row.update(gauges())
+                for i, tag in enumerate(springs["474"], 1):
+                    row[f"lintel_474_spring_{i}_FZ_kN"] = ops.eleForce(tag, 9)
+                if not all(math.isfinite(v) for v in row.values() if v is not None):
+                    raise ValueError("Nonfinite committed core measurement.")
+                if rows:
+                    energy.step(row["time_s"])
+                else:
+                    energy.start()
+                if not all(map(math.isfinite, energy.rows[-1].values())):
+                    raise ValueError("Nonfinite core energy.")
             rows.append(row)
+            if screen_event is not None and (len(rows) == 2 or len(rows) % 10 == 0):
+                atomic_json(out / "Core_Latest.json", dict(sample=row, energy=energy.rows[-1],
+                            elapsed_s=monotonic()-started, retries=diagnostics.get("failed_attempts", 0)))
 
         def rebuild_transient():
             _rebuild_transient_after_rejection(ops, diagnostics, tolerance=tolerance, linear_solver="UmfPack")
@@ -393,6 +525,8 @@ def run(export, output, *, representation, orientation, dt=.01, publish=False, c
                       reached_time_s=rows[-1]["time_s"] if rows else 0.,
                       wall_time_s=monotonic() - started, solver_diagnostics=diagnostics,
                       max_checked_newmark_roof_displacement_mismatch_m=max_newmark_error)
+        if energy is not None and energy.rows:
+            report["energy_check"] = energy.write(out)
         measured = [row for row in rows if row["committed_equation_residual_norm"] is not None]
         peak = max(measured, key=lambda row: row["committed_equation_residual_norm"], default=None)
         if peak is not None:
@@ -456,13 +590,14 @@ def main():
     duration.add_argument("--full-record", action="store_true", help="Use the duration of the registered Kobe pair.")
     parser.add_argument("--wall-formulation", choices=tuple(FORMULATIONS), default="ESFI")
     parser.add_argument("--damping-sensitivity", action="store_true", help=DAMPING_SENSITIVITY)
+    parser.add_argument("--screen-event", help="Registered Soil C event for the independent 5 s layered core screen.")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--source-mesh", action="store_true", help="Replay the original nonconforming wall mesh.")
     args = parser.parse_args()
     report = run(args.export, args.output, representation=args.representation,
                  orientation=args.orientation, dt=args.dt, publish=args.publish, conforming=not args.source_mesh,
                  duration_s=None if args.full_record else args.seconds, formulation=args.wall_formulation,
-                 damping_sensitivity=args.damping_sensitivity)
+                 damping_sensitivity=args.damping_sensitivity, screen_event=args.screen_event)
     print(report["status"], report["reached_time_s"], report.get("error", ""), flush=True)
     return 0 if report["status"] == "COMPLETE_CORE_DIAGNOSTIC" else 1
 
