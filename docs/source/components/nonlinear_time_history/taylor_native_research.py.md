@@ -23,3 +23,24 @@ M2 uses all 20 outrigger diagonals without a belt or cap. It maps the eight X po
 [OpenSees ASDShellQ4](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ASDShellQ4.html) · [OpenSees Newton line search](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) · [OpenSees UniformExcitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html)
 
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html) · [Taylor case workflow](taylor_case.py.md) · [Device recorder](device_recording.py.md)
+
+### Matched excitation and numerical checks
+
+The native trial now reads back the applied X and Y acceleration factors after each
+successful step. The [Path series](https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html)
+uses its last value to avoid end-sample loss through floating-point rounding.
+The registered duration remains the limit. The
+[layout recorder and time grid](pilot_recording.py.md) describe the separate
+full-building research workflow. Preserve the gravity-loaded configuration,
+motion hashes and scale, actual device substitutions and support tags for each
+attempt. Use checkpoints at 3.31 s, 5 s and the registered endpoint. Compare
+force and moment residuals separately, track equations whose units cannot be
+identified, and archive the maximum energy imbalance normalized by peak
+absolute earthquake input. A failed convergence replay is incomplete even
+when its rounded percentage displays 100%.
+
+The example in [NIST GCR 17-917-46v3, Appendix B.4.7](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v3.pdf#page=100)
+uses 2.5% at 1.5 and 0.25 times the first period. This supplies a research
+sensitivity case. Keep inherent damping, explicit damper work and the damping
+basis of the spectrum used to estimate coupling-beam shear separate.
+Reconcile the adopted assumptions with NBC 105:2025 before using them for design.

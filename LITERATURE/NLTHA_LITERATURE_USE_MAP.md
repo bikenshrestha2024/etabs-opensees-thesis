@@ -94,7 +94,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `outrigger_rom` | 162 | 6 | yes | L116, L158, Newmark 1959 | 3 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `pilot_recording` | 273 | 7 | yes | OpenSees documentation, R05 | 5 |
+| `pilot_recording` | 423 | 13 | yes | OpenSees documentation, R05 | 10 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `research_building_materials` | 677 | 15 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
@@ -118,4 +118,4 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 ## Unresolved tags
 
-None.
+- `pilot_recording` line 49: https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html

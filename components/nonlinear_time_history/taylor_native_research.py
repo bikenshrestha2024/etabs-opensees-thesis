@@ -18,6 +18,7 @@ from components.model.assembly import build_complete_model
 from components.model.load_case_purpose import require_seismic_build_report
 from components.model.support_case_contract import require_runtime_support_case
 from components.nonlinear_time_history.device_recording import prepare_device_sampler
+from components.nonlinear_time_history.pilot_recording import checked_path_pair
 from components.nonlinear_time_history.soil_c_nltha_suite import register_rows, verify_runner_pair
 from components.nonlinear_time_history.source_model_handoff import (
     source_file_fingerprints, stage_existing_model_sources,
@@ -164,10 +165,8 @@ def _native_trial(ops, case, plan, pair, values, steps, out, summary):
     print("Gravity frozen. Starting accepted-step native device recording.", flush=True)
     ops.wipeAnalysis()
     dt = pair["runtime_dt_s"]
-    for axis, record in enumerate(values, 1):
-        tag = 31000 + axis
-        ops.timeSeries("Path", tag, "-dt", dt, "-values", *record, "-factor", pair["opensees_path_unit_factor"])
-        ops.pattern("UniformExcitation", tag, axis, "-accel", tag)
+    check_acceleration = checked_path_pair(ops, (31001, 31002), values, dt=dt,
+                                           factor=pair["opensees_path_unit_factor"])
     ops.constraints("Transformation")
     ops.numberer("RCM")
     ops.system("UmfPack")
@@ -184,6 +183,7 @@ def _native_trial(ops, case, plan, pair, values, steps, out, summary):
         if rc or not math.isclose(ops.getTime(), (n + 1) * dt, abs_tol=1e-8):
             _write_csv(out / "Native_Device_History.csv", observed)
             raise RuntimeError(f"Native trial stopped at {n * dt:g} s. OpenSees returned {rc}.")
+        summary["last_applied_acceleration_m_s2"] = check_acceleration(ops.getTime())
         observed.extend(read() for read in sample)
         summary.update(accepted_steps=n + 1, reached_time_s=ops.getTime())
         if n % 10 == 0 or n + 1 == steps:

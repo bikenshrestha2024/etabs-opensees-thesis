@@ -4,6 +4,75 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_checked_motion_preserves_final_component_and_substeps():
+    from components.nonlinear_time_history.pilot_recording import checked_path_pair
+
+    series = []
+    factors = {81: 0.5, 82: -0.25}
+    ops = SimpleNamespace(timeSeries=lambda *args: series.append(args),
+                          pattern=lambda *args: None, getLoadFactor=factors.get)
+    sample = checked_path_pair(ops, (81, 82), ([0., 0.1], [0., -0.05]), dt=.01, factor=10.)
+    assert all(row[-1] == "-useLast" for row in series)
+    assert sample(.005) == (.5, -.25)
+    with pytest.raises(ValueError, match="acceleration"):
+        sample(.01)
+    factors.update({81: 1., 82: -.5})
+    assert sample(.01) == (1., -.5)
+    with pytest.raises(ValueError, match="outside"):
+        sample(.01001)
+    with pytest.raises(ValueError, match="samples"):
+        checked_path_pair(ops, (81, 82), ([0.], [0., -.05]), dt=.01, factor=10.)
+
+
+def test_full_kobe_clock_includes_windows_and_refinement():
+    from components.nonlinear_time_history.pilot_recording import kobe_step_targets
+
+    clock = [0.]
+    for i in range(1, 4095):
+        targets = kobe_step_targets(i)
+        assert targets[-1] == i / 100
+        finer = kobe_step_targets(i, refine_at_s=3.3005)
+        assert set(targets) <= set(finer)
+        clock.extend(finer)
+    assert 3.300125 in clock and 3.3025 in clock and clock[-1] == 40.94
+    assert all(a < b for a, b in zip(clock, clock[1:]))
+    with pytest.raises(ValueError):
+        kobe_step_targets(4095)
+
+
+@pytest.mark.parametrize("count", [0, 20, 40])
+def test_kobe_layout_counts_and_streaming(tmp_path, count):
+    from components.nonlinear_time_history import pilot_recording as recording
+
+    tags = list(range(100, 100 + count))
+    inventory = dict(supports=list(range(1, 33)), devices=tags, dt_s=.01,
+                     prescribed_steps=1, accepted_samples=2, floor_tags=[51], layout={0: "M1", 20: "M2", 40: "M6"}[count])
+    with recording.LayoutHistory(tmp_path) as history:
+        for t in [0., .01]:
+            floor = dict.fromkeys(recording.STOREY_FIELDS, 0.)
+            floor.update(time_s=t, master_tag=51, UX_m=t, drift_Y=-t)
+            devices = [dict(time_s=t, element_tag=n,
+                            **dict.fromkeys(recording.DEVICE_RESPONSE_FIELDS, 0.)) for n in tags]
+            row = history.record(SimpleNamespace(reactions=lambda *args: None), t, ground=(0., 1.),
+                                 floors=[floor], supports=inventory["supports"], devices=devices,
+                                 reaction=lambda tag: [0., 0., 1., 0., 0., 0.])
+            assert row["base_Fz_kN"] == 32 and row["max_drift_Y"] == row["roof_X_m"] == t
+        with pytest.raises(ValueError, match="floor response"):
+            history.record(None, 0., ground=(0., 1.), floors=[floor], supports=inventory["supports"],
+                           devices=[], reaction=None)
+    assert recording.verify_kobe_histories(tmp_path, **inventory) == 2
+    with pytest.raises(ValueError, match="inventories"):
+        recording.verify_kobe_histories(tmp_path, **dict(inventory, layout="M4" if count != 20 else "M6"))
+    with pytest.raises(ValueError, match="tag inventory"):
+        recording.verify_kobe_histories(tmp_path, **dict(inventory, floor_tags=[52]))
+    with (tmp_path / recording.GROUND_FILE).open("a") as stream:
+        stream.write("0.02,0.0,0.0\n")
+    with pytest.raises(ValueError, match="extra"):
+        recording.verify_kobe_histories(tmp_path, **inventory)
+    with pytest.raises(FileExistsError), recording.LayoutHistory(tmp_path) as history:
+        history.append("Building_History.csv", [{"time_s": 0.}])
+
+
 @pytest.mark.parametrize("fault, message", [
     (None, None), ("skip_step", "prescribed sample"), ("clock", "clock"),
     ("duplicate_tag", "tag inventory"), ("nonfinite", "finite"), ("extra_sample", "extra sample"),

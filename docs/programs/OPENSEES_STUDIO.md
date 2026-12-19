@@ -206,3 +206,14 @@ pass fresh-process domain recovery in the recorded test.
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../source/components/nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
+
+### Reading a full Kobe batch
+
+Both native companions use the same model-bound batch progress as the converter.
+Read the **target** column before comparing attempts. A short diagnostic can
+finish while the full 40.94 s orientation remains queued. Times reflect committed
+response. Estimates use recent increments and may disappear during a retry.
+The 14 full rows cover XY and YX separately for M0 through M6. A memory queue
+has no convergence outcome. New attempts retain the previous terminal files.
+Check the [accepted histories](../source/components/nonlinear_time_history/pilot_recording.py.md)
+and energy evidence in the owning model before comparing cases.
