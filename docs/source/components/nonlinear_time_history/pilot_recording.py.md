@@ -20,6 +20,8 @@ The model basis is kN, m and s.
 | `Pilot_Recorder_Coverage.json` | Selected channel basis, counts, scope limits and optional closure summary |
 | `Kobe_History_Synchronization.json` | Accepted endpoint and sample count, prescribed grid count, and the native identities of the 32 foundations and 40 links in a completed Kobe coupling run |
 
+The component recorder resolves solver tags through the attempt's assembled element map and uses native node connectivity. This remains valid after coupling-beam replacements and wall mesh subdivision change the generated tag sequence. The coverage file labels this mapping basis `ASSEMBLED_ELEMENT_MAP`. The wall channel excludes native spandrel replacement elements. Check older component histories against the saved native map before using their member-level source labels.
+
 The Kobe completion check reads the three primary CSV files together. It
 requires the gravity baseline, every prescribed endpoint and any accepted
 substeps in increasing time order. At each sample the two inventory files
