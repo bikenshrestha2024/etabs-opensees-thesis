@@ -5,19 +5,22 @@ import pytest
 from components.model.lintel_beam_hinge import build_lintel_beam_hinges, plan_lintel_top_edges
 
 
-def test_regular_opening_retains_every_node_and_a_single_shear_hinge(monkeypatch):
+@pytest.mark.parametrize("columns", [2, 4])
+def test_regular_opening_retains_every_node_and_a_single_shear_hinge(monkeypatch, columns):
     from components.model import lintel_beam_hinge as lintel
 
     ops = pytest.importorskip("openseespy.opensees")
     prop = dict(thickness=.6, E=30e6, nu=.2, material="test")
-    nodes = {str(n): [((n-1) % 5)*.5, 0., ((n-1)//5)*.75] for n in range(1, 16)}
-    shells = [dict(object="a", category="SHEAR WALL", nodes=[n, n+1, n+6, n+5], properties=prop)
-              for n in (1, 2, 3, 4, 6, 7, 8, 9)]
-    data = dict(nodes=nodes, shells=shells, diaphragms=[], regular_grid_m=[.5, 1., .8])
+    width = columns + 1
+    pitch = 2. / columns
+    nodes = {str(n): [((n-1) % width)*pitch, 0., ((n-1)//width)*.75] for n in range(1, 3*width+1)}
+    shells = [dict(object="a", category="SHEAR WALL", nodes=[n, n+1, n+1+width, n+width], properties=prop)
+              for n in range(1, 2*width) if n % width]
+    data = dict(nodes=nodes, shells=shells, diaphragms=[], regular_grid_m=[pitch, 1., .8])
     monkeypatch.setattr(lintel, "lintel_objects", lambda: {"a": dict(story="1", bay="test")})
     monkeypatch.setattr(lintel, "spandrel_bay_map", lambda: {"span": "test"})
     plan = lintel.lintel_beam_hinge_plan(data, "TBI", with_demand=False)
-    with pytest.raises(ValueError, match="already connects"):
+    with pytest.raises(ValueError, match="already connects" if columns == 4 else "no coincident floor"):
         plan_lintel_top_edges(data, plan, [.25, .75])
     ops.wipe()
     try:
@@ -25,18 +28,18 @@ def test_regular_opening_retains_every_node_and_a_single_shear_hinge(monkeypatch
         for n, xyz in nodes.items():
             ops.node(int(n), *xyz)
         _, labels = build_lintel_beam_hinges(ops, data, plan)
-        assert len(ops.getNodeTags()) == 16
+        assert len(ops.getNodeTags()) == len(nodes) + 1
         assert {n for e in ops.getEleTags() for n in ops.eleNodes(e)} == set(ops.getNodeTags())
-        assert sum(v["category"] == "LINTEL_BEAM" for v in labels.values()) == 4
+        assert sum(v["category"] == "LINTEL_BEAM" for v in labels.values()) == columns
         assert sum(v["category"] == "LINTEL_SHEAR_HINGE" for v in labels.values()) == 1
         for e in ops.getEleTags():
             a, b = ops.eleNodes(e)
             assert (ops.nodeCoord(a) == ops.nodeCoord(b)) == (labels[e]["category"] == "LINTEL_SHEAR_HINGE")
-        for n in (1, 6, 11, 5, 10, 15):
+        for n in (1, 1+width, 1+2*width, width, 2*width, 3*width):
             ops.fix(n, 1, 1, 1, 1, 1, 1)
         ops.timeSeries("Linear", 1)
         ops.pattern("Plain", 1, 1)
-        ops.load(12, 0., 0., -10., 0., 0., 0.)
+        ops.load(2*width+2, 0., 0., -10., 0., 0., 0.)
         ops.constraints("Transformation")
         ops.numberer("RCM")
         ops.system("BandGeneral")
@@ -49,7 +52,7 @@ def test_regular_opening_retains_every_node_and_a_single_shear_hinge(monkeypatch
     finally:
         ops.wipe()
     shells[-2] = shells[0]
-    with pytest.raises(ValueError, match="invalid regular"):
+    with pytest.raises(ValueError, match="invalid regular|planar 2 by 2"):
         lintel.lintel_beam_hinge_plan(data, "TBI", with_demand=False)
 
 

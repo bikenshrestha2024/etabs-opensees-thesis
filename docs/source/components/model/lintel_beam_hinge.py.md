@@ -60,3 +60,7 @@ Compare the 3D distances from both diagonal anchorage groups to the longitudinal
 The optional regular mesh replaces the entire eight-cell header with a single beam assembly only when coupling mode is selected. A planar, uniform, complete 4 × 2 grid with consistent properties is required. The two-cell path remains available on the original mesh. The five vertical stations reuse all 15 source joints including the loaded outer rows and the central beam line. Only one duplicate is needed on the second side of the zero-length shear spring. The quarter points connect directly via stiff arms. Reject an added embedded station at the same point. Additional interior stations, when requested, are sorted along each half-span before beam segmentation. Never leave the original shell cells in parallel.
 
 This is a numerical connectivity choice. It requires fresh model-bound demand, local force checks and sensitivity studies for the stiff arms and embedded stations. The cited backbone references do not prescribe this mesh or validate its local stiffness.
+
+## Kobe study
+
+The one-metre study accepts a two-column lintel mesh with the verified central transfer station. The two beam arms share one shear hinge. Existing four-column meshes retain their transfer stations. Assembly still rejects duplicate shell and replacement actions. See the [study workflow](../../../../tools/kobe_recovery/README.md).
