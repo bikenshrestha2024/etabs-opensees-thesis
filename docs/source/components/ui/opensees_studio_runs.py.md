@@ -27,7 +27,7 @@ The converter and both Studio Analysis case lists open the same local W42 couple
 
 ## Live nonlinear time history
 
-`publish_live_nltha_progress` writes the current progress and local finish estimate into the Studio companion. The same page serves both Studio editions. The monitor supplies approved steps, target time and ETA from the live solver receipts. The renderer checks the assembly, configuration and source EDB hashes and escapes the displayed fields. The mutable status remains separate from immutable completed runs, and a case can display `Measuring` while its pace is uncertain.
+`publish_live_nltha_progress` writes a mutable progress receipt and refreshes the linked results page. The monitor supplies accepted time, target time, status and ETA from the solver receipts. `read_live_nltha_progress` checks the assembly, configuration and source EDB hashes and validates the display fields before the HTML renderer or either Studio's **Live nonlinear progress** panel uses them. The HTML renderer escapes the fields. Progress receipts and completed run artifacts have separate lifecycles. A case can display `Measuring` while its pace is uncertain.
 
 ## Preliminary full-domain Kobe startup
 

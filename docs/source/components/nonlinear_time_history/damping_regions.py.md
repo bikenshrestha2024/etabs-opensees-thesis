@@ -5,7 +5,7 @@
 
 ## What it does
 
-The [lintel model](../model/lintel_beam_hinge.py.md) defines the rigid-link tag interval. This module excludes that interval from stiffness-proportional damping even though the links use elastic beam elements.
+The [lintel model](../model/lintel_beam_hinge.py.md) defines the rigid-link tag interval. Elastic beams and embedded connectors in that interval are excluded from stiffness-proportional damping. Structural shells retain their damping assignment when a remesh places their tags inside that interval. [OpenSeesPy region command](https://openseespydoc.readthedocs.io/en/latest/src/region.html)
 
 Assigns Rayleigh damping with two OpenSees `region` commands: structural elements (frame, core wall, slab) get `-rayleigh aM 0 0 bK`; lumped-mass nodes that belong to no structural element (diaphragm masters) get `aM` only. Elements whose `ops.eleType` is a link, truss or zero-length class (FVD `TwoNodeLink`, BRB/brace `CorotTruss`) are excluded, plus any tag in `rayleigh_excluded_element_tags`.
 

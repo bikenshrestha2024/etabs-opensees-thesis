@@ -274,25 +274,38 @@ def publish_live_nltha_progress(case, *, title, observed_local, rows):
     return publish_results_page(case)
 
 
-def _live_progress_html(case, page):
+def read_live_nltha_progress(case):
+    """Read a bounded progress receipt for the exact linked assembly.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
     try:
-        receipt = require_unlinked_export_path(page.with_name(LIVE_PROGRESS))
+        receipt = require_unlinked_export_path(results_page(case).with_name(LIVE_PROGRESS))
         if receipt.stat().st_size > _PREVIEW_BYTES:
-            return ""
+            return None
         data = json.loads(receipt.read_bytes())
         keys = ("model_sha256", "config_sha256", "source_edb_sha256")
         if any(data[key] != getattr(case, key, None) for key in keys):
-            return ""
-        rows = "".join("<tr>" + "".join(f"<td>{escape(row[key])}</td>" for key in LIVE_COLUMNS) + "</tr>"
-                       for row in data["rows"])
-        if not rows:
-            return ""
-        return (f"<section><h2>{escape(data['title'])}</h2><p>Observed {escape(data['observed_local'])}</p>"
-                "<table><thead><tr><th>Case</th><th>Status</th><th>Accepted (s)</th><th>Target (s)</th>"
-                "<th>Est. finish (local)</th><th>Time left</th></tr></thead>"
-                f"<tbody>{rows}</tbody></table></section>")
+            return None
+        if (not isinstance(data["rows"], list) or not isinstance(data["title"], str)
+                or not isinstance(data["observed_local"], str)
+                or any(not all(isinstance(row[key], str) for key in LIVE_COLUMNS) for row in data["rows"])):
+            return None
+        return data
     except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
+def _live_progress_html(case):
+    data = read_live_nltha_progress(case)
+    if not data or not data["rows"]:
         return ""
+    rows = "".join("<tr>" + "".join(f"<td>{escape(row[key])}</td>" for key in LIVE_COLUMNS) + "</tr>"
+                   for row in data["rows"])
+    return (f"<section><h2>{escape(data['title'])}</h2><p>Observed {escape(data['observed_local'])}</p>"
+            "<table><thead><tr><th>Case</th><th>Status</th><th>Accepted (s)</th><th>Target (s)</th>"
+            "<th>Est. finish (local)</th><th>Time left</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table></section>")
 
 
 def publish_results_page(case, *, stale=False):
@@ -302,7 +315,7 @@ def publish_results_page(case, *, stale=False):
     """
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
-    sections = [] if stale else [_live_progress_html(case, destination)]
+    sections = [] if stale else [_live_progress_html(case)]
     for stage, label in RESULT_STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
