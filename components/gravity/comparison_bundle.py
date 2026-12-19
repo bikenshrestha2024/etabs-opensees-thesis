@@ -180,15 +180,15 @@ def _selected_slab_workbook(export_dir):
     model = export_dir / 'OpenSees_Complete_Model_Data_V118.json'
     if not config.is_file() or not model.is_file():
         return None
-    from components.gravity.mesh_cases import validated_mesh_size
+    from components.gravity.mesh_cases import mesh_identity
 
     try:
         config_sha = digest(config)
         config_data = json.loads(config.read_text(encoding='utf-8-sig'))
-        mesh_size = validated_mesh_size(config_data.get('floor_subdivisions', 4))
+        mesh_label, mesh_size = mesh_identity(config_data)
     except (OSError, ValueError, AttributeError):
         return None
-    directory = export_dir / '02_MODEL' / 'SLAB_LOAD_PATH' / f'MESH_{mesh_size:02d}'
+    directory = export_dir / '02_MODEL' / 'SLAB_LOAD_PATH' / mesh_label
     candidates = sorted((directory/'JSON').glob('Slab_Load_Path_*_MANIFEST.json'), reverse=True)
     if not candidates:
         return None
@@ -207,6 +207,7 @@ def _selected_slab_workbook(export_dir):
             if (not any(path.is_symlink() for path in (manifest, workbook, *workbook.parents))
                     and proof.get('config_sha256') == config_sha
                     and proof.get('mesh_subdivisions') == mesh_size
+                    and proof.get('regular_grid_m') == config_data.get('regular_grid_m')
                     and Path(proof['assembled_model']).resolve() == model
                     and Path(proof['workbook']).resolve() == workbook
                     and digest(workbook) == proof.get('workbook_sha256')):

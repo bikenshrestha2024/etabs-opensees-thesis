@@ -827,7 +827,8 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 elif combinations:
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
                 elif slab:
-                    self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
+                    self._message.show_message("Inspect floor grids, rigid diaphragm assignments and vertical loads. "
+                                               "Check the 10% flexibility limit separately (NBC 105 §2.2.4 D).")
                 elif layout:
                     self._message.show_message("Move the Storey 13 outrigger and configure belt and cap trusses.")
                 elif coverage_stage:

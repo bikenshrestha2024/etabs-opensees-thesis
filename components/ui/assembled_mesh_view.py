@@ -145,8 +145,11 @@ def render(export_root, *, output=None):
             x=x, y=y, z=z, mode="lines", name=category,
             line=dict(color=colors[category], width=widths[category]),
             hoverinfo="skip"))
+    grid = payload.get("regular_grid_m")
+    label = (f"X {grid[0]:g} m × Y {grid[1]:g} m, Z ≤ {grid[2]:g} m" if grid
+             else f"{n}×{n} source-panel subdivisions")
     fig.update_layout(
-        title=f"Actual assembled OpenSees mesh | {n}×{n} source-panel subdivisions "
+        title=f"Actual assembled OpenSees mesh | {label} "
               f"| {len(payload['shells']):,} shell cells, {len(payload['frames']):,} frame segments",
         scene=dict(aspectmode="data",
                    xaxis_title="X (m)", yaxis_title="Y (m)", zaxis_title="Z (m)"),
