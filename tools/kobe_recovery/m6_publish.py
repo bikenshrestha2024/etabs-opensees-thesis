@@ -10,11 +10,11 @@ import time
 import zipfile
 
 if __package__:
-    from .m6_live import read, read_pair, sha, write
+    from .m6_live import read, read_pair, sha, write, REVISED
     from .m6_results import snapshot
     from .m6_checks import verified_milestone
 else:
-    from m6_live import read, read_pair, sha, write
+    from m6_live import read, read_pair, sha, write, REVISED
     from m6_results import snapshot
     from m6_checks import verified_milestone
 
@@ -41,7 +41,7 @@ def render(root, args, clocks):
     if read(folder / "Results.json") != json.loads(json.dumps(state)):
         raise ValueError("Concurrent snapshot changed")
     headers = dict(HEADERS)
-    shared = root.name in ("SharedPair", "PeakPair")
+    shared = root.name in REVISED
     if shared:
         headers["Joint forces"] = "K"
         if __package__:
@@ -53,7 +53,7 @@ def render(root, args, clocks):
         for case in state["runs"]:
             name = case["folder"]
             summary = (
-                (root if root.name == "PeakPair" else root.parent)
+                (root if root.name in {"PeakPair", "FallbackPair"} else root.parent)
                 / "End_Transfer"
                 / f"{name}_{case['steps']:06d}"
                 / "Summary.json"
@@ -186,7 +186,11 @@ def triggers(root):
 
 def main(args):
     root = Path(__file__).resolve().parent / "M6_Edge_Kobe"
-    if args.shared or args.peak:
+    if getattr(args, "fallback", False):
+        if root.parent.name == "FallbackDriver":
+            root = root.parent.parent / "M6_Edge_Kobe"
+        root = root / "Load_Path/FallbackPair"
+    elif args.shared or args.peak:
         root = root / "Load_Path" / ("PeakPair" if args.peak else "SharedPair")
     if not args.watch:
         render(root, args, triggers(root))
@@ -199,6 +203,17 @@ def main(args):
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         while True:
             try:
+                if root.name == "FallbackPair" and (root / "Dispatch.json").exists():
+                    jobs = read(root / "Dispatch.json")["cases"]
+                    if any(
+                        job["status"] in {"Skipped", "Blocked", "Startup failed"}
+                        for job in jobs.values()
+                    ):
+                        print(
+                            "No matched reversal pair. Use the individual run folder and its live evidence.",
+                            flush=True,
+                        )
+                        return
                 if any(
                     not (root / name / "Progress.json").is_file()
                     for name in read_pair(root).values()
@@ -232,5 +247,6 @@ if __name__ == "__main__":
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--shared", action="store_true")
     group.add_argument("--peak", action="store_true")
+    group.add_argument("--fallback", action="store_true")
     cli.add_argument("--watch", action="store_true")
     main(cli.parse_args())

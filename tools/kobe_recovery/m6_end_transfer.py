@@ -416,7 +416,11 @@ def audit(folder, through=None):
             }
         )
     dest = (
-        (folder.parent if folder.parent.name == "PeakPair" else folder.parent.parent)
+        (
+            folder.parent
+            if folder.parent.name in {"PeakPair", "FallbackPair"}
+            else folder.parent.parent
+        )
         / "End_Transfer"
         / f"{folder.name}_{len(steps):06d}"
     )

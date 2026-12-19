@@ -8,7 +8,14 @@ from hashlib import sha256
 
 class Strategy:
     def __init__(self, api, name):
-        if name not in {"baseline", "search", "krylov", "bisection"}:
+        if name not in {
+            "baseline",
+            "search",
+            "krylov",
+            "bisection",
+            "initial_current",
+            "fallback",
+        }:
             raise ValueError("Unknown algorithm")
         self.api = api
         self.name = name
@@ -20,6 +27,9 @@ class Strategy:
 
     def algorithm(self, method):
         self.current = method
+        if self.name == "initial_current" or method == "NewtonInitialThenCurrent":
+            self.current = "NewtonInitialThenCurrent"
+            return self.api.algorithm("Newton", "-initialThenCurrent")
         if method == "Newton":
             if self.name == "krylov":
                 self.current = "KrylovNewton"
@@ -59,7 +69,15 @@ def trial(h, pier, dyn, study, level, side, node, component, end, split, name):
     tic = time.perf_counter()
     try:
         rows, failed = dyn.replay(
-            env, pier, data, None, True, node, split=split, component=component
+            env,
+            pier,
+            data,
+            None,
+            True,
+            node,
+            split=split,
+            component=component,
+            fallback=name == "fallback",
         )
     finally:
         api.wipe()
@@ -138,6 +156,13 @@ if __name__ == "__main__":
     import m6_pier as pier
     import m6_pier_dynamic as dyn
 
+    import argparse
+
+    cli = argparse.ArgumentParser(description=__doc__)
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--initial", action="store_true")
+    group.add_argument("--fallback", action="store_true")
+    opt = cli.parse_args()
     study = Path.cwd() / "M6_Edge_Kobe"
     for args in [
         (15, True, 19579, 0, 2.90),
@@ -147,7 +172,11 @@ if __name__ == "__main__":
     ]:
         for split in (1, 2):
             for name in (
-                ("krylov", "search", "bisection")
+                ("initial_current",)
+                if opt.initial
+                else ("fallback",)
+                if opt.fallback
+                else ("krylov", "search", "bisection")
                 if args[2] == 19579
                 else ("baseline", "krylov")
             ):

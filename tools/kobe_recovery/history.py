@@ -1,6 +1,9 @@
 """One fresh 40.94 s M0–M6 Kobe orientation. Keep all native checks and input histories."""
 
-import sys, math
+import csv
+import math
+import sys
+from functools import partial
 from pathlib import Path
 from modal import (
     COUNTS,
@@ -50,6 +53,73 @@ def kobe_advance(ops, dt, **kwargs):
 native_advance = driver._advance_nonlinear_interval
 
 
+def reversal_scope(layout, home, shared, peak, *, fallback=False):
+    """Identify this control and its unchanged input tree before assembly."""
+    from components.nonlinear_time_history.runner_and_gui import (
+        M6_REVERSAL_ARGS,
+        M6_REVERSAL_METHOD,
+    )
+
+    source = "PeakPair" if peak else "SharedPair"
+    if (
+        layout != "M6"
+        or not shared
+        or home != OUT.parent / "M6_Edge_Kobe" / "Load_Path" / source
+    ):
+        raise ValueError("M6 reversal control requires its shared-node input tree")
+    scope = {
+        "diagnostic_only": True,
+        "input_study": source,
+        "primary_algorithm": M6_REVERSAL_METHOD,
+        "primary_algorithm_args": list(M6_REVERSAL_ARGS),
+        "recovery_policy": (
+            f"{M6_REVERSAL_METHOD} then line search at all depths, "
+            "depth 7 for 10 ms, depth 5 otherwise, Maxwell cutback retained"
+        ),
+    }
+    if fallback:
+        scope.update(
+            primary_algorithm="Newton",
+            primary_algorithm_args=["Newton"],
+            fallback_algorithm=M6_REVERSAL_METHOD,
+            fallback_algorithm_args=list(M6_REVERSAL_ARGS),
+            recovery_policy="Newton then NewtonInitialThenCurrent then line search on full steps. Maxwell cutback first. "
+            "Line search on subdivisions except the first retry for slab-opening RY peaks after Maxwell rollback. "
+            "Depth 7 for 10 ms, depth 5 otherwise.",
+        )
+    return scope
+
+
+def reversal_advance(ops, dt, *, out, on_accept, diagnostics, fallback=False, **kwargs):
+    """Record the actual accepting method, including every accepted subdivision."""
+
+    def accepted():
+        on_accept()
+        with (out / "Accepted_Algorithms.csv").open(
+            "a", encoding="utf-8", newline=""
+        ) as stream:
+            writer = csv.writer(stream)
+            if not stream.tell():
+                writer.writerow(("time_s", "algorithm", "tolerance"))
+            writer.writerow(
+                (
+                    ops.getTime(),
+                    diagnostics["accepted_algorithm"],
+                    diagnostics["accepted_test_tolerance"],
+                )
+            )
+
+    return shared_advance(
+        ops,
+        dt,
+        diagnostics=diagnostics,
+        on_accept=accepted,
+        m6_initial_then_current=not fallback,
+        m6_reversal_fallback=fallback,
+        **kwargs,
+    )
+
+
 def build(
     out,
     orientation,
@@ -60,12 +130,17 @@ def build(
     wall_flags,
     edge=False,
     peak=False,
+    initial_then_current=False,
+    reversal_fallback=False,
 ):
     assert layout in COUNTS and target == 40.94 and not wall_flags
     case = edge_case(layout) if edge else checked(layout)
     demand_path = out / f"{layout}_Coupling_Research_Demand.json"
     demand = read(layout_demand)
     shared = edge and demand.get("header_attachment") == "SHARED_NODES"
+    home = layout_demand.parent.parent
+    if initial_then_current or reversal_fallback:
+        control = reversal_scope(layout, home, shared, peak, fallback=reversal_fallback)
     if shared:
         from m6_joint_checks import verify_revision
 
@@ -148,8 +223,7 @@ def build(
         from m6_peak_basis import basis
         from m6_peak_control import prepare
 
-        study = out.parents[2]
-        home = out.parent
+        study = home.parents[1]
         fit = basis(study)
         if (
             not shared
@@ -293,6 +367,8 @@ def build(
         + " 1 m elastic first-order CQC, steel reference, ShellMITC4 floor with 0.25 bending factor",
         slab_audit=report["thin_floor_trial"],
     )
+    if initial_then_current or reversal_fallback:
+        scope.update(control)
     if peak:
         if (
             len(changed) != 3001
@@ -352,6 +428,13 @@ class GridRecorder(ReferenceRecorder):
         self.supports = status["physical_supports"]
         mapping = read(attempt / "model" / MAP_FILE)
         self.joint_actions = None
+        self.opening_history = None
+        receipt = read(attempt / "Native_Assembly_And_Gravity.json")
+        if receipt["scope"].get("fallback_algorithm") == "NewtonInitialThenCurrent":
+            from m6_opening_history import OpeningHistory
+
+            self.opening_history = OpeningHistory(ops, attempt, mapping)
+            self.preload = abs(receipt["gravity"]["applied_vertical_load_kN"])
         if (
             read(attempt / "Native_Assembly_And_Gravity.json")["scope"].get(
                 "header_attachment"
@@ -441,15 +524,20 @@ class GridRecorder(ReferenceRecorder):
         from m6_joint_checks import locate_rhs
 
         metrics.update(locate_rhs(self.ops.printB("-ret"), self._owners, metrics))
+        if self.opening_history:
+            from m6_opening_history import screen_equilibrium
+
+            screen_equilibrium(self.attempt, self.ops.getTime(), metrics, self.preload)
         return metrics
 
     def record(self, time_s):
         super().record(time_s)
+        if self.opening_history:
+            self.opening_history.record(time_s)
         if self.joint_actions:
             self.joint_actions.record(time_s)
         op = self.ops
         if self.layer_file:
-            import csv
             from m6_peak_control import record
 
             records = [dict(time_s=time_s, **s) for s in record(op)]
@@ -491,18 +579,22 @@ class GridRecorder(ReferenceRecorder):
             )
 
 
-if __name__ == "__main__":
-    from functools import partial
-
-    _, layout, axis, folder, modes, *options = sys.argv
+def main(argv):
+    layout, axis, folder, modes, *options = argv
     if options not in (
         [],
         ["--edge"],
         ["--edge", "--shared"],
         ["--edge", "--shared", "--peak"],
+        ["--edge", "--shared", "--initial-then-current"],
+        ["--edge", "--shared", "--peak", "--initial-then-current"],
+        ["--edge", "--shared", "--reversal-fallback"],
+        ["--edge", "--shared", "--peak", "--reversal-fallback"],
     ):
         raise ValueError("Unknown M6 configuration")
     peak = "--peak" in options
+    initial = "--initial-then-current" in options
+    fallback = "--reversal-fallback" in options
     edge = bool(options)
     home = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
     if "--shared" in options:
@@ -515,10 +607,32 @@ if __name__ == "__main__":
         ):
             raise ValueError("Shared-node M6 requires its own 96-mode demand")
     demand = home / f"Modal_{int(modes)}/Demand.json"
-    assert axis in ("XY", "YX") and Path(folder).parent == home
-    assert read(demand.parent / "Verified.json") == dict(
-        layout=layout, demand=digest(demand)
-    )
+    out = Path(folder)
+    if axis not in ("XY", "YX"):
+        raise ValueError("Expected XY or YX")
+    if initial or fallback:
+        from inspect import signature
+
+        if not {"m6_initial_then_current", "m6_reversal_fallback"} <= set(
+            signature(native_advance).parameters
+        ):
+            raise ValueError("KOBE_WORKER_REPO lacks the M6 reversal control")
+        if (
+            out.exists()
+            or out.is_symlink()
+            or any(
+                out.resolve().is_relative_to((home.parent / source).resolve())
+                for source in ("SharedPair", "PeakPair")
+            )
+        ):
+            raise ValueError("Use a fresh diagnostic folder outside both input trees")
+    elif out.parent != home:
+        raise ValueError("Output belongs under the selected study")
+    if read(demand.parent / "Verified.json") != {
+        "layout": layout,
+        "demand": digest(demand),
+    }:
+        raise ValueError("Unverified modal demand")
     assert (
         Path(sys.modules[native_advance.__module__].__file__)
         .resolve()
@@ -529,17 +643,31 @@ if __name__ == "__main__":
         .resolve()
         .is_relative_to(REPO)
     )
-    driver._advance_nonlinear_interval = (
-        shared_advance if "--shared" in options else kobe_advance
-    )
+    advance = shared_advance if "--shared" in options else kobe_advance
+    if initial or fallback:
+        from m6_newton_probe import verify_newton
+
+        verify_newton(ops)
+        advance = partial(reversal_advance, out=out, fallback=fallback)
+    driver._advance_nonlinear_interval = advance
     driver.run(
-        Path(folder),
+        out,
         axis,
         target=40.94,
         gauge_start_s=0.0,
         layout=layout,
         layout_demand=demand,
-        builder=partial(build, edge=edge, peak=peak),
+        builder=partial(
+            build,
+            edge=edge,
+            peak=peak,
+            initial_then_current=initial,
+            reversal_fallback=fallback,
+        ),
         gravity_check=gravity_check,
         recorder_type=GridRecorder,
     )
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

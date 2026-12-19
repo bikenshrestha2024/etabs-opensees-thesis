@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
-    from .m6_live import read, write, sha, read_pair
+    from .m6_live import read, write, sha, read_pair, check_recovery, REVISED
     from .m6_checks import (
         selected,
         terminal,
@@ -14,7 +14,7 @@ if __package__:
         verified_milestone,
     )
 else:
-    from m6_live import read, write, sha, read_pair
+    from m6_live import read, write, sha, read_pair, check_recovery, REVISED
     from m6_checks import (
         selected,
         terminal,
@@ -93,12 +93,36 @@ def joint_extrema(path, times, watch):
     return [actions[k] for k in sorted(actions)]
 
 
+def checked_algorithms(path, times):
+    counts = Counter()
+    events = list(values(path, times[-1]))
+    require(len(events) == len(times) - 1, "Missing or duplicate algorithm receipt")
+    for (t, row), expected in zip(events, times[1:]):
+        name = row["algorithm"]
+        require(
+            name
+            in {
+                "Newton",
+                "NewtonInitialThenCurrent",
+                "NewtonLineSearch",
+                "KrylovNewton",
+                "ModifiedNewton",
+            }
+            and abs(t - expected) < 1e-9
+            and float(row["tolerance"]) == 1e-8,
+            "Unexpected M6 algorithm, tolerance or time",
+        )
+        counts[name] += 1
+    return dict(counts)
+
+
 def analyse(root, axis, folder, screen, plan):
     d = root / folder
     p = read(d / "Progress.json")
     g = read(d / "Native_Assembly_And_Gravity.json")
     a = read(d / "Native_Device_Assignment.json")
     s = g["scope"]
+    check_recovery(root, s)
     if root.name == "PeakPair":
         require(
             s.get("wall_control") == "COMPRESSION_PEAK_FIT"
@@ -241,8 +265,10 @@ def analyse(root, axis, folder, screen, plan):
                 for k in ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm"):
                     scalar(r, k)
         require(i + 1 == len(times) and seen == ids, file)
+    if root.name == "FallbackPair":
+        checked_algorithms(d / "Accepted_Algorithms.csv", times)
     joint_forces = []
-    if root.name in ("SharedPair", "PeakPair"):
+    if root.name in REVISED:
         if __package__:
             from .m6_joint_checks import WATCH_NODES
         else:
@@ -287,7 +313,7 @@ def analyse(root, axis, folder, screen, plan):
         0 <= stats["SOLVER_TEST/0/displacement_increment_norm"][0] <= 1e-8,
         "displacement test",
     )
-    if root.name in ("SharedPair", "PeakPair") or "force_kN_owner" in history[times[1]]:
+    if root.name in REVISED or "force_kN_owner" in history[times[1]]:
         peak_owners(history, stats)
     checks = d / "Kobe_Checkpoints.json"
     done = checks.exists() and terminal(p, list(read(checks).values()))
@@ -310,7 +336,7 @@ def analyse(root, axis, folder, screen, plan):
         axis=axis,
         folder=folder,
         stage=p["status"],
-        full=done,
+        full=done and not (d / "Residual_Review.json").exists(),
         accepted_s=lim,
         elapsed=p["elapsed_dynamic_s"],
         peaks=peaks,
@@ -482,7 +508,7 @@ def snapshot(root):
         "Motion samples",
     )
     demand = read(root / "Modal_96/Demand.json")
-    if root.name in ("SharedPair", "PeakPair"):
+    if root.name in REVISED:
         if __package__:
             from .m6_joint_checks import verify_revision
         else:
@@ -513,8 +539,10 @@ def snapshot(root):
         steel_mass=demand["effective_modal_mass_ratio"],
         attachment="Shared, peak fit (diagnostic)"
         if root.name == "PeakPair"
+        else "Shared, reversal retry (diagnostic)"
+        if root.name == "FallbackPair"
         else "Shared joints"
-        if root.name in ("SharedPair", "PeakPair")
+        if root.name in REVISED
         else "Four interpolated attachments",
         sensitivity=check_extender(folder, plan, screen),
         benchmark=benchmark,
