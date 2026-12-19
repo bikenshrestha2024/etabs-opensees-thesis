@@ -68,7 +68,11 @@ def open_layout(parent, case):
         key = layout.layout_name(levels, use_belt, use_cap, use_fvd)
         preset.set(next((label for label, model in presets.items() if model == key), key))
         where = f"outrigger moved to Storey {levels[0]}" if levels else "no outrigger"
-        qualifier = " · FVD assignment review required" if use_fvd else ""
+        qualifier = {
+            "M2": " · 20 FVDs on outrigger diagonals (8 X, 12 Y)",
+            "M4": " · 20 FVDs (8 X, 12 Y on outrigger only, steel belt)",
+            "M6": " · 40 FVDs (20 outrigger, 20 aligned cap, steel belt)",
+        }.get(key, " · FVD assignment review required" if use_fvd else " · 0 FVDs")
         status.set(f"Proposed layout · {key} · {where}{qualifier}")
 
     def pick_preset(_event):

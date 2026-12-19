@@ -19,11 +19,11 @@ from components.inputs.project_workbooks import _source_edb_path, source_limit_s
 from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
-from components.ui import opensees_studio, studio_workflow
+from components.ui import etabs_grid_display, opensees_studio, studio_workflow
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
-from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
+from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review, link_taylor_fvd_review
 from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
 )
@@ -33,7 +33,7 @@ from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
 from components.ui.opensees_studio_runs import (
-    PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
+    MODEL_CHECK_PREVIEWS, PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
     PILOT_MODAL_STATE, RC_COUPLING_PILOT_STATE, RC_STARTUP_REACTIONS, RC_STARTUP_STATE, STAGES as _STAGES,
     matching_saved_runs as _matching_saved_runs,
     native_run_artifacts, publish_results_page, read_result_preview,
@@ -53,6 +53,24 @@ def _selected_case(folder, expected_model_sha256=None) -> StudioCase:
     if expected_model_sha256 and case.model_sha256 != expected_model_sha256:
         raise ValueError("The saved model changed after the Studio viewport opened. Select the current export to continue.")
     return case
+
+
+def link_signed_etabs_audit_dialog(parent, case):
+    """Link one ETABS definition audit to the converter and both Studio result lists.
+
+    [REF docs/source/components/ui/opensees_studio_module.py.md]
+    """
+    from tkinter import filedialog
+    from tools.publish_export_model_checks import link_signed_etabs_audit
+
+    path = filedialog.askopenfilename(parent=parent, title="Select a read-only ETABS EQ and P-Delta audit",
+                                      filetypes=[("ETABS audit JSON", "*.json")])
+    if not path:
+        return None
+    current = _same_case(case)
+    saved = link_signed_etabs_audit(current, path)
+    publish_results_page(current)
+    return saved
 
 
 def _same_case(case: StudioCase) -> StudioCase:
@@ -110,6 +128,10 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
             return
         scope = "Saved linear time history"
+    elif state in MODEL_CHECK_PREVIEWS:
+        default, scope = MODEL_CHECK_PREVIEWS[state]
+        if default not in files:
+            raise ValueError("The saved model-check table could not be verified.")
     elif state == PHYSICAL_FOUNDATION_AUDIT_STATE:
         default = PHYSICAL_FOUNDATION_AUDIT_TABLE
         if default not in files:
@@ -247,8 +269,10 @@ def _show_slab_transfer(parent, case):
     from tkinter import Toplevel, ttk
 
     from components.model.load_audit_review import review_slab_transfer
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
 
     try:
+        plan = rigid_floor_check(case.payload)
         report = review_slab_transfer(case.payload)
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"The saved assembly has incomplete slab-transfer data ({error}).") from error
@@ -257,8 +281,16 @@ def _show_slab_transfer(parent, case):
     window.geometry("1130x670")
     panel = ttk.Frame(window, padding=12)
     panel.pack(fill="both", expand=True)
-    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · Ux, Uy and Rz are tied by each rigid diaphragm. "
-                         "Slab Uz remains a bending DOF.").pack(anchor="w")
+    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · {plan['masters']} rigid diaphragm groups · "
+                         f"{plan['members']:,} assigned nodes").pack(anchor="w")
+    if plan["masters"]:
+        ttk.Label(panel, text="Transformation · Tie UX, UY and RZ. Keep slab UZ, RX and RY available. "
+                             "Check the 10% flexibility limit separately (NBC 105 §2.2.4 D).").pack(anchor="w")
+    grid = case.payload.get("regular_grid_m")
+    if grid:
+        dx, dy, dz = grid
+        ttk.Label(panel, text=f"Slab grid {dx:g} × {dy:g} m · X walls {dx:g} m · Y walls {dy:g} m · "
+                             f"Vertical spacing ≤ {dz:g} m with opening elevations retained").pack(anchor="w")
     mismatches = report["ledger_mismatch_nodes"]
     ledger_status = ("Vertical force provenance is unavailable in this saved assembly."
                      if mismatches is None else
@@ -387,6 +419,8 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
 
 
 def _launch_analysis(parent, case: StudioCase, stage):
+    if stage == etabs_grid_display.ACTION:
+        return etabs_grid_display.open_grid_plan(parent, case)
     if stage == SLAB_TRANSFER_ACTION:
         return _show_slab_transfer(parent, case)
     if stage == nbc_coverage_ui.ACTION:
@@ -545,16 +579,22 @@ class StudioModule:
         self._button(studio_actions, "Open converted model in Studio",
                      lambda: self._guard(self._view_linked_case), case_button=True)
         self._button(studio_actions, "Open saved Studio project…", self._choose_project)
+        self._button(studio_actions, etabs_grid_display.LABEL,
+                     lambda: self._use_case(lambda case: etabs_grid_display.open_grid_plan(self.window, case)),
+                     case_button=True)
         self._button(studio_actions, "Open this case in main GUI",
                      lambda: self._open_operation("main_gui"), case_button=True)
         evidence = ttk.Frame(view)
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
         self._button(evidence, "Load conversion audit", self._open_assignments, case_button=True)
+        self._button(evidence, "Link signed ETABS audit…", self._choose_signed_etabs_audit, case_button=True)
         self._button(evidence, "Export folder", self._open_export, case_button=True)
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
+        self._button(evidence, "Link Taylor FVD assignments…", self._choose_taylor_fvd, case_button=True)
         self._button(evidence, "Link registered ground motions…", self._choose_motions, case_button=True)
+        self._button(evidence, "Link ETABS grid capture…", self._choose_etabs_grid, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
         runs.pack(fill="x", pady=4)
@@ -608,6 +648,17 @@ class StudioModule:
         button.pack(side="left", padx=(0, 5))
         if case_button:
             self._case_buttons.append(button)
+
+    def _choose_etabs_grid(self):
+        from tkinter import filedialog
+
+        path = filedialog.askopenfilename(parent=self.window, title="Select native ETABS grid capture",
+                                          filetypes=[("ETABS grid capture", "*.json")])
+        if path:
+            def link(case):
+                etabs_grid_display.link_native_grid(case, path)
+                self._status.set("ETABS grid linked. New Studio projects include the grid overlay.")
+            self._use_case(link)
 
     def _update_buttons(self):
         idle = self._pending is None
@@ -798,10 +849,36 @@ class StudioModule:
             parent=self.window, title="Select the Taylor workbook containing the Storey 13 locations",
             filetypes=[("Excel workbook", "*.xlsx")])
         if workbook:
-            self._background("Checking Storey 13 and cap FVD locations…",
+            self._background("Checking FVD locations against the selected trusses…",
                              lambda: link_fvd_placement(_same_case(case), workbook),
                              lambda _: self._status.set(
-                                 "FVD locations linked. Reopen the case in either Studio to select the four groups."))
+                                 "FVD locations linked. Reopen the case in either Studio to select the groups."))
+
+    def _choose_taylor_fvd(self):
+        from tkinter import filedialog
+
+        case = self.case
+        if case is None:
+            return
+        workbook = filedialog.askopenfilename(
+            parent=self.window, title="Select the sized Taylor FVD workbook",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not workbook:
+            return
+
+        def prepare():
+            from components.ui.opensees_studio_fvd import studio_fvd_locations
+
+            selected = _same_case(case)
+            link_taylor_fvd_review(selected, workbook)
+            publish_results_page(selected)
+            locations = studio_fvd_locations(selected)
+            return tuple(sum(item["axis"] == axis for item in locations) for axis in ("X", "Y"))
+
+        self._background("Verifying Taylor Maxwell assignments against the assembly…", prepare,
+                         lambda counts: self._status.set(
+                             f"Linked {sum(counts)} Maxwell FVDs ({counts[0]} X, {counts[1]} Y) "
+                             "for research review in the converter and both Studios."))
 
     def _choose_motions(self):
         from tkinter import filedialog
@@ -935,6 +1012,13 @@ class StudioModule:
 
     def _open_assignments(self):
         self._use_case(lambda case: self._open_file(case.root / "OpenSees_Load_Conversion_Audit.json"))
+
+    def _choose_signed_etabs_audit(self):
+        def link(case):
+            if link_signed_etabs_audit_dialog(self.window, case):
+                self._status.set("Linked the signed ETABS audit to this model and both Studio results lists.")
+
+        self._use_case(link)
 
     def _open_file(self, path):
         if path is None:
@@ -1179,7 +1263,7 @@ class StudioModule:
             if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
                     FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
                     PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
-                    coupled_wall_history.STATE,
+                    coupled_wall_history.STATE, *MODEL_CHECK_PREVIEWS,
                     *core_wall_history.STATES)):
                 _show_saved_reaction_or_pilot_results(dialog, case, run)
                 return
@@ -1277,7 +1361,8 @@ def main(argv=None):
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
                                              outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION,
-                                             nbc_coverage_ui.ACTION, studio_workflow.CONTINUE_ACTION), required=True)
+                                             nbc_coverage_ui.ACTION, etabs_grid_display.ACTION,
+                                             studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
     root = tk.Tk()
     root.withdraw()
@@ -1289,7 +1374,8 @@ def main(argv=None):
         else:
             _launch_analysis(root, case, args.stage)
             try:
-                studio_workflow.remember_operation(case, entry=args.stage, stage=True)
+                if args.stage != etabs_grid_display.ACTION:
+                    studio_workflow.remember_operation(case, entry=args.stage, stage=True)
             except (OSError, ValueError) as error:
                 messagebox.showwarning("Saved continuation", str(error), parent=root)
     except (OSError, ValueError, RuntimeError) as error:

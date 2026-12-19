@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
-from components.inputs.output_contract import inspect_case_manifest, iter_stage_case_runs
+from components.inputs.output_contract import atomic_json, inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
 from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATE
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
@@ -37,6 +37,9 @@ STAGES = {
     "LTHA": "Linear time history",
     "NLTHA": "Nonlinear time history",
 }
+RESULT_STAGES = {**STAGES, "ETABS_COMPARISONS": "ETABS comparisons"}
+SIGNED_ETABS_AUDIT_STATE = "ETABS_SIGNED_EQ_PDELTA_AUDIT"
+SIGNED_ETABS_AUDIT_RECEIPT = "ETABS_Signed_EQ_PDelta_Audit.json"
 _PREVIEW_BYTES = 196_608
 PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 RC_STARTUP_STATE = "RESEARCH_RC_STARTUP_0P10S"
@@ -45,8 +48,23 @@ RC_STARTUP_REACTIONS = "Support_Reactions.csv"
 PHYSICAL_FOUNDATION_AUDIT_STATE = "PHYSICAL_FOUNDATION_MAPPING_AUDIT"
 PHYSICAL_FOUNDATION_AUDIT_TABLE = "Physical_32_ETABS_vs_OpenSees.csv"
 PHYSICAL_FOUNDATION_AUDIT_RECEIPT = "Physical_32_ETABS_vs_OpenSees.json"
+SLAB_WEIGHT_AUDIT_STATE = "SLAB_JOINT_WEIGHT_AUDIT"
+SLAB_WEIGHT_AUDIT_RECEIPT = "Slab_Joint_Weight_Audit.json"
+COMBINED_COMPONENT_TRIAL_STATE = "KOBE_COMBINED_COMPONENT_TRIAL"
+COMBINED_COMPONENT_TRIAL_RECEIPT = "Combined_Trial_Receipt.json"
+LIVE_PROGRESS = "Linked_NLTHA_Progress.json"
+BATCH_PROGRESS = "Linked_NLTHA_Batch_Progress.json"
+LIVE_COLUMNS = ("case", "status", "accepted", "target", "estimated_finish_local", "remaining")
+MODEL_CHECK_PREVIEWS = {
+    SLAB_WEIGHT_AUDIT_STATE: ("Slab_Joint_Weight_Audit.csv", "Slab self-weight at receiving joints"),
+    COMBINED_COMPONENT_TRIAL_STATE: ("Combined_Trial_Envelopes.csv", "Kobe XY isolated component envelopes"),
+    SIGNED_ETABS_AUDIT_STATE: ("ETABS_EQ_Combination_Signs.csv", "ETABS signed EQ combination check"),
+}
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
                    PHYSICAL_FOUNDATION_AUDIT_STATE: PHYSICAL_FOUNDATION_AUDIT_RECEIPT,
+                   SLAB_WEIGHT_AUDIT_STATE: SLAB_WEIGHT_AUDIT_RECEIPT,
+                   COMBINED_COMPONENT_TRIAL_STATE: COMBINED_COMPONENT_TRIAL_RECEIPT,
+                   SIGNED_ETABS_AUDIT_STATE: SIGNED_ETABS_AUDIT_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT, FIVE_SECOND_STATE: PILOT_RESULT,
                    RC_STARTUP_STATE: RC_STARTUP_RECEIPT, RC_COUPLING_PILOT_STATE: RC_COUPLING_PILOT_RECEIPT,
                    coupled_wall_history.STATE: coupled_wall_history.RECEIPT,
@@ -60,7 +78,7 @@ def matching_saved_runs(case):
     """
     owner = export_root_for(case.root)
     matches = []
-    for stage in STAGES:
+    for stage in RESULT_STAGES:
         folder = owner / canonical_stage_folder(stage)
         for run, linked_level in iter_stage_case_runs(folder):
             if linked_level is not None:
@@ -230,14 +248,83 @@ def _fvd_text(case):
         scenario = studio_fvd_scenario(case)
         devices = sum(isinstance(item, dict) and item.get("target") == "FVD_MAXWELL"
                       for item in scenario.get("assignments", {}).values())
+        if scenario.get("studio_review_only") and scenario.get("taylor_workbook_sha256"):
+            locations = scenario.get("taylor_locations", [])
+            axes = [sum(row["axis"] == axis for row in locations) for axis in ("X", "Y")]
+            split = f" ({axes[0]} X, {axes[1]} Y)" if sum(axes) == devices else ""
+            return (f"{devices} Maxwell FVDs{split} linked for nonlinear research review from the nominal Taylor workbook. "
+                    "The source assembly is the brace baseline. See each nonlinear run for applied devices.")
         if scenario.get("studio_review_only"):
             return f"{devices} FVD links in the Studio review. The thesis solver uses the saved case's assignments."
         if devices:
             state = "enabled in the saved override" if scenario.get("active") else "staged for review"
             return f"{devices} FVD assignments {state}. Check each run's evidence for applied devices."
-        return "The saved assembly has no linked FVD assignments."
+        return "No FVD assignment profile is linked to this assembly. Check individual runs for applied devices."
     except (OSError, ValueError, TypeError):
         return "FVD assignment evidence could not be read."
+
+
+def publish_live_nltha_progress(case, *, title, observed_local, rows, batch=False):
+    """Write model-bound, mutable progress for the two Studio companions.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
+    page = results_page(case)
+    destination = page.with_name(BATCH_PROGRESS if batch else LIVE_PROGRESS)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(require_unlinked_export_path(destination), dict(
+        model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+        source_edb_sha256=case.source_edb_sha256, title=title, observed_local=observed_local,
+        rows=[{column: str(row[column]) for column in LIVE_COLUMNS} for row in rows]), durable=False)
+    # A suite can publish to many model-bound readers without rebuilding every saved-results index.
+    return page if batch else publish_results_page(case)
+
+
+def read_live_nltha_progress(case):
+    """Read a bounded progress receipt for the exact linked assembly.
+
+    [REF docs/source/components/ui/opensees_studio_runs.py.md]
+    """
+    page = results_page(case)
+    batch, batch_modified = _read_progress_receipt(case, page.with_name(BATCH_PROGRESS))
+    if batch is None:
+        return _read_progress_receipt(case, page.with_name(LIVE_PROGRESS))[0]
+    single, single_modified = _read_progress_receipt(case, page.with_name(LIVE_PROGRESS))
+    # Allow a regular run to replace a batch receipt once the suite stops updating.
+    if single is not None and single_modified > batch_modified + 120:
+        return single
+    return batch
+
+
+def _read_progress_receipt(case, path):
+    try:
+        receipt = require_unlinked_export_path(path)
+        info = receipt.stat()
+        if info.st_size > _PREVIEW_BYTES:
+            return None, 0
+        data = json.loads(receipt.read_bytes())
+        keys = ("model_sha256", "config_sha256", "source_edb_sha256")
+        if any(data[key] != getattr(case, key, None) for key in keys):
+            return None, 0
+        if (not isinstance(data["rows"], list) or not isinstance(data["title"], str)
+                or not isinstance(data["observed_local"], str)
+                or any(not all(isinstance(row[key], str) for key in LIVE_COLUMNS) for row in data["rows"])):
+            return None, 0
+        return data, info.st_mtime
+    except (OSError, ValueError, TypeError, KeyError):
+        return None, 0
+
+
+def _live_progress_html(case):
+    data = read_live_nltha_progress(case)
+    if not data or not data["rows"]:
+        return ""
+    rows = "".join("<tr>" + "".join(f"<td>{escape(row[key])}</td>" for key in LIVE_COLUMNS) + "</tr>"
+                   for row in data["rows"])
+    return (f"<section><h2>{escape(data['title'])}</h2><p>Observed {escape(data['observed_local'])}</p>"
+            "<table><thead><tr><th>Case</th><th>Status</th><th>Accepted (s)</th><th>Target (s)</th>"
+            "<th>Est. finish (local)</th><th>Time left</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table></section>")
 
 
 def publish_results_page(case, *, stale=False):
@@ -247,8 +334,8 @@ def publish_results_page(case, *, stale=False):
     """
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
-    sections = []
-    for stage, label in STAGES.items():
+    sections = [] if stale else [_live_progress_html(case)]
+    for stage, label in RESULT_STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
         sections.append(f"<section><h2>{escape(label)}</h2><table><thead><tr><th>State</th>"

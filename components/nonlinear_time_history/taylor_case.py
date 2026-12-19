@@ -18,7 +18,7 @@ from components.inputs.project_output_layout import (
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.source_model_handoff import (
     REQUIRED_SOURCE_FILES, source_file_fingerprints, stage_existing_model_sources)
-from components.sections.fvd_placement import LEGACY_TAYLOR_BAYS, bind_pairs
+from components.sections.fvd_placement import LEGACY_TAYLOR_BAYS, bind_pairs, bind_schedule
 from components.sections.mapping_audit import ASSEMBLED_MODEL_DATA, OVERRIDES
 from components.shared.file_hashing import sha256_file
 
@@ -159,7 +159,7 @@ def import_placement_workbook(source, sizing, placement, destination):
     return verified
 
 
-def _resolve(folder, path, bound):
+def _resolve(folder, path, bound, *, layout_trial=False):
     if bound not in BOUNDS:
         raise ValueError("Unknown Taylor property bound")
     design = _read(path)
@@ -169,36 +169,43 @@ def _resolve(folder, path, bound):
     if [row["level"] for row in source] != [13]*20 + [25]*20:
         raise ValueError("Expected 20 Storey 13 and 20 cap rows in schedule order")
     hashes = {name: sha256_file(folder/name) for name in REQUIRED_SOURCE_FILES}
-    binding = bind_pairs(source[:20], folder)
-    links = []
+    members = bind_schedule(source, folder, layout_trial=layout_trial)
     for i, row in enumerate(source):
-        pair = binding["placement"][i % 20]
-        member = pair["storey13" if i < 20 else "cap25"]
-        if (row["bay"] != pair["bay"] or row["axis"] != pair["axis"]
-                or row["group"] != (("C" if row["axis"] == "X" else "D") if i < 20
-                                    else ("E" if row["axis"] == "X" else "F"))
-                or any(row[key] not in (None, member[key]) for key in ("export_tag", "solver_tag"))):
+        expected = ("C" if row["axis"] == "X" else "D") if i < 20 else ("E" if row["axis"] == "X" else "F")
+        if row["group"] != expected:
             raise ValueError(f"Taylor placement mismatch at {row['cell']}")
+    links = []
+    for row, member in zip(source[:len(members)], members, strict=True):
         pin = design["groups"][row["group"]]["pin_length_mm"]
         if pin > member["length_mm"] + 1.e-6:
             raise ValueError(f"Pin length exceeds the brace chord at {row['cell']}")
-        links.append(dict(**row, chord_mm=member["length_mm"], residual_mm=member["length_mm"]-pin, tag=member["solver_tag"], source_frame=member["object"],
-                          nodes=member["nodes"], plan_chord=member["chord"]))
-        links[-1].update(export_tag=member["export_tag"], solver_tag=member["solver_tag"])
+        link = dict(row, chord_mm=member["length_mm"], residual_mm=member["length_mm"]-pin,
+                    tag=member["solver_tag"], source_frame=member["object"],
+                    nodes=member["nodes"], plan_chord=member["chord"])
+        link.update({key: member[key] for key in ("level", "bay", "export_tag", "solver_tag",
+                                                 "workbook_bay", "workbook_source_frame") if key in member})
+        links.append(link)
+    if any(sha256_file(folder / k) != value for k, value in hashes.items()):
+        raise ValueError("Taylor trial source changed during preflight.")
     return dict(workbook_sha256=design["workbook_sha256"], groups=design["groups"], bound=bound,
-                links=links, source_sha256=hashes, model_sha256=binding["files"][ASSEMBLED_MODEL_DATA],
-                connectivity_sha256=binding["files"][CONNECT], engineering_acceptance=False)
+                links=links, source_sha256=hashes, model_sha256=hashes[ASSEMBLED_MODEL_DATA],
+                connectivity_sha256=hashes[CONNECT], engineering_acceptance=False)
 
 
 def _review_template(plan):
-    return dict(**{k: plan[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound")},
-                reviewer="", evidence="", checks=dict.fromkeys(CHECKS, False))
+    fields = {k: plan[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound")}
+    if any("workbook_bay" in link for link in plan["links"]):
+        # Identical workbook and assembly hashes can still describe a retired belt assignment.
+        fields["resolved_positions"] = [[row["level"], row["bay"], row["tag"], row["nodes"]]
+                                        for row in plan["links"]]
+    return dict(**fields, reviewer="", evidence="", checks=dict.fromkeys(CHECKS, False))
 
 
 def _require_review(plan, review):
     template = _review_template(plan)
     if (not isinstance(review, dict)
             or any(review.get(k) != template[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound"))
+            or review.get("resolved_positions") != template.get("resolved_positions")
             or any(not isinstance(review.get(k),str) or not review[k].strip() for k in ("reviewer","evidence"))
             or not isinstance(review.get("checks"),dict)
             or any(review["checks"].get(k) is not True for k in CHECKS)):

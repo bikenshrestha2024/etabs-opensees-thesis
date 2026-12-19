@@ -73,6 +73,39 @@ def select_components(data, explicit_roles, *, mode, device_tags=()):
     return targets
 
 
+def select_native_components(ops, data, explicit_roles, element_map, *, mode, device_tags=()):
+    """Resolve source roles against the assembled solver tags and connectivity.
+
+    [REF docs/source/components/nonlinear_time_history/component_response.py.md]
+    """
+    if mode not in ("representative", "all"):
+        raise ValueError(f"Unknown component history mode: {mode}")
+    source = select_components(data, explicit_roles, mode="all")
+    identities = {(row["source_namespace"], row["source_object"]): row["category"] for row in source}
+    present, devices = set(ops.getEleTags()), set(device_tags)
+    wall_types = ("shell", "asdshell", "mvlem", "sfi_mvlem", "e_sfi_mvlem")
+    targets, seen = [], set()
+    for (namespace, obj), category in identities.items():
+        key = f"{namespace}:{obj}"
+        if key not in element_map:
+            raise ValueError(f"The assembled component map is missing {key}.")
+        for tag in element_map[key]:
+            if tag in seen or tag not in present:
+                raise ValueError(f"Invalid or duplicate native component {tag} for {key}.")
+            seen.add(tag)
+            if tag in devices or (namespace == "AREA" and not ops.eleType(tag).lower().startswith(wall_types)):
+                continue
+            targets.append(dict(element_tag=tag, source_namespace=namespace, source_object=obj, category=category,
+                                nodes=list(ops.eleNodes(tag)), identity_basis="ASSEMBLED_ELEMENT_MAP"))
+    targets.sort(key=lambda row: row["element_tag"])
+    if mode == "all":
+        return targets
+    representatives = {}
+    for target in targets:
+        representatives.setdefault(target["category"], target)
+    return list(representatives.values())
+
+
 def _native_vector(ops, tag, *args):
     response = ops.eleResponse(tag, *args)
     if response is None:
@@ -166,6 +199,10 @@ def record_components(output, ops, data, targets):
     complete_channels = {tag: set() for tag in coverage}
     accepted_samples = 0
     extrema = {}
+    native_nodes = {str(node): ops.nodeCoord(node) for target in targets
+                    if target.get("identity_basis") == "ASSEMBLED_ELEMENT_MAP" for node in target["nodes"]}
+    if native_nodes:
+        data = dict(data, nodes={**data["nodes"], **native_nodes})
     samplers = [(target, (_wall_sampler if target["category"] == "SHEAR WALL" else _frame_sampler)(
         ops, data, target)) for target in targets]
     completed = False

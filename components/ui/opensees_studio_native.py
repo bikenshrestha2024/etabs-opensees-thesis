@@ -27,21 +27,26 @@ from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
+from components.ui import etabs_grid_display
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
-from components.ui.opensees_studio_runs import PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview
+from components.ui.opensees_studio_runs import (
+    LIVE_COLUMNS, MODEL_CHECK_PREVIEWS, PILOT_MODAL_STATE, RESULT_STAGES, STAGES,
+    matching_saved_runs, native_run_artifacts, read_live_nltha_progress, read_result_preview,
+)
 from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
 
-_STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
+_STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in RESULT_STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_LIVE_NLTHA = "LIVE_NLTHA_PROGRESS"
 _NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_references()}
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
-_ANALYSIS_ACTIONS = {**STAGES, _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
+_ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
                      SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                      core_wall_history.ACTION: core_wall_history.LABEL,
@@ -63,6 +68,8 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _open_direct_history(window, case, runs, edition)
     if stage == _NBC_COMBINATIONS and runs.current():
         return _show_linear_combinations(window, case)
+    if stage == _LIVE_NLTHA and runs.current():
+        return _show_live_nltha(window, case, runs)
     if not runs.current() or not (case.can_launch_analyses or stage == nbc_coverage_ui.ACTION) or stage not in (
             *STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
             core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, nbc_coverage_ui.ACTION, CONTINUE_ACTION):
@@ -98,6 +105,8 @@ def _stage_title(stage, label):
 
 
 def _stage_action(key):
+    if key == f"stage:{_LIVE_NLTHA}":
+        return "View progress"
     if key == f"stage:{_NBC_COMBINATIONS}":
         return "View combinations"
     if key == f"stage:{DIRECT_HISTORY}":
@@ -119,6 +128,50 @@ def _stage_action(key):
     if key and key.startswith("stage:") and key.removeprefix("stage:") in _REFERENCE_ACTIONS:
         return "Open NBC reference"
     return "Open GUI controls" if key and key.startswith("stage:") else "View results"
+
+
+def _show_live_nltha(window, case, runs):
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtWidgets import QDialog, QLabel, QTableWidget, QTableWidgetItem, QVBoxLayout
+
+    dialog = QDialog(window)
+    dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    dialog.setWindowTitle("Live nonlinear progress")
+    dialog.resize(800, 330)
+    layout = QVBoxLayout(dialog)
+    title = QLabel(dialog)
+    title.setTextFormat(Qt.TextFormat.PlainText)
+    layout.addWidget(title)
+    table = QTableWidget(0, len(LIVE_COLUMNS), dialog)
+    table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+    table.setHorizontalHeaderLabels(("Case", "Status", "Accepted (s)", "Target (s)", "Est. finish", "Time left"))
+    table.verticalHeader().hide()
+    layout.addWidget(table)
+    observed = QLabel(dialog)
+    observed.setTextFormat(Qt.TextFormat.PlainText)
+    layout.addWidget(observed)
+    latest = None
+
+    def refresh():
+        nonlocal latest
+        data = read_live_nltha_progress(case) if runs.current() else None
+        if data == latest and title.text():
+            return
+        latest = data
+        title.setText(data["title"] if data else "Awaiting progress for this assembly")
+        observed.setText(f"As of {data['observed_local']}" if data else "")
+        table.setRowCount(len(data["rows"]) if data else 0)
+        for index, row in enumerate(data["rows"] if data else ()):
+            for column, key in enumerate(LIVE_COLUMNS):
+                table.setItem(index, column, QTableWidgetItem(row[key]))
+        table.resizeColumnsToContents()
+
+    timer = QTimer(dialog)
+    timer.timeout.connect(refresh)
+    timer.start(3000)
+    refresh()
+    dialog.show()
+    return dialog
 
 
 def _show_linear_combinations(window, case):
@@ -572,7 +625,10 @@ def _result_controls(tabs, case, runs):
                 for path in paths:
                     files.addItem(path.name, str(path))
                 if paths:
-                    if row["state"] == FOUNDATION_STATE:
+                    if row["state"] in MODEL_CHECK_PREVIEWS:
+                        filename, _ = MODEL_CHECK_PREVIEWS[row["state"]]
+                        index = next((i for i, path in enumerate(paths) if path.name == filename), 0)
+                    elif row["state"] == FOUNDATION_STATE:
                         index = next((i for i, path in enumerate(paths)
                                       if path.name == row["case_id"] + ".csv"), 0)
                     elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):
@@ -767,11 +823,12 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
                 elif direct:
-                    self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
+                    self._message.show_message("Taylor trial · 20 Maxwell links for M2 or M4, 40 for M6.")
                 elif combinations:
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
                 elif slab:
-                    self._message.show_message("Inspect slab connections and the saved vertical load ledger.")
+                    self._message.show_message("Inspect floor grids, rigid diaphragm assignments and vertical loads. "
+                                               "Check the 10% flexibility limit separately (NBC 105 §2.2.4 D).")
                 elif layout:
                     self._message.show_message("Move the Storey 13 outrigger and configure belt and cap trusses.")
                 elif coverage_stage:
@@ -878,7 +935,8 @@ def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, s
             box.setCurrentIndex(index)
 
 
-def _ogunc(case, project):
+def _ogunc(case, project, *, live_progress=False):
+    from PySide6.QtCore import QTimer
     from opensees_studio import __version__, app
     from opensees_studio.views.controllers import analysis, results_view
 
@@ -889,6 +947,7 @@ def _ogunc(case, project):
 
     def build(qapp, splash, stages):
         window = original(qapp, splash, stages)
+        etabs_grid_display.install_portable_origin(window._canvas._renderer, case)
         if not window.files.open_project(project):
             raise ValueError("Ogunc Studio did not load the linked project.")
 
@@ -940,6 +999,8 @@ def _ogunc(case, project):
 
         window._runner.run_cases = run
         window.results_view._record = recorded
+        if live_progress:
+            QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
         return window
 
     app._build_window = build
@@ -997,7 +1058,7 @@ def _tcl_input_tree(tree, project):
                 QTreeWidgetItem(patterns, [entry["name"]])
 
 
-def _sumonrh(case, project):
+def _sumonrh(case, project, *, live_progress=False):
     from app import icons, runcontrol, theme
     from app.mainwindow import MainWindow
     from app.results import ResultsDialog
@@ -1151,6 +1212,7 @@ def _sumonrh(case, project):
     theme.apply_theme(qt)
     qt.setWindowIcon(icons.app_icon())
     window = LinkedWindow()
+    etabs_grid_display.install_tcl_grid(window.viewport)
     # Open the load-heavy review with an uncluttered viewport. The native
     # Show Loads action and the load-case display controls still show vectors.
     window.a_loads_visible.setChecked(False)
@@ -1170,6 +1232,8 @@ def _sumonrh(case, project):
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)
     window._update_linked_results_actions()
+    if live_progress:
+        _show_live_nltha(window, case, window._gui_runs)
     return qt.exec()
 
 
@@ -1184,11 +1248,12 @@ def main(argv=None):
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
+    parser.add_argument("--live-progress", action="store_true", help="Open the live nonlinear progress panel")
     args = parser.parse_args(argv)
     case, project = _load_link(args)
     _add_source_paths(args.source, args.edition)
     run = _ogunc if args.edition == "openseespy" else _sumonrh
-    return run(case, project)
+    return run(case, project, live_progress=args.live_progress)
 
 
 if __name__ == "__main__":

@@ -69,6 +69,18 @@ class MeshCasesTests(unittest.TestCase):
         self.assertEqual([json.loads(p.read_text())["floor_subdivisions"] for p in files],[4,8,16])
         self.assertFalse((self.root/"OpenSees_Complete_Model_Data_V118.json").exists())
 
+    def test_regular_grid_keeps_its_own_workbook_and_separate_panel_cases(self):
+        config = self.root / mesh.REQUIRED_SOURCE[3]
+        root = dict(self.original, regular_grid_m=[.5, 1., .8])
+        config.write_text(json.dumps(root), encoding="utf-8")
+        self.assertEqual(mesh.mesh_identity(root), ("MESH_REGULAR", None))
+        mesh.prepared_configs(self.root)
+        child = mesh.stage_case(self.root, 8)
+        trial = json.loads((child / mesh.REQUIRED_SOURCE[3]).read_bytes())
+        self.assertNotIn("regular_grid_m", trial)
+        self.assertEqual(mesh.mesh_identity(trial), ("MESH_08", 8))
+        self.assertEqual(json.loads(config.read_bytes()), root)
+
     def test_stage_uses_three_distinct_runs_without_changing_root(self):
         before={p:mesh.digest(self.root/p) for p in mesh.REQUIRED_SOURCE}
         mesh.prepared_configs(self.root)

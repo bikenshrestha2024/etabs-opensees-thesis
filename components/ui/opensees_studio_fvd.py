@@ -35,22 +35,11 @@ def _placement_identity(case):
 
 
 def _bound_locations(case, rows):
-    from components.sections.fvd_placement import bind_pairs
+    from components.sections.fvd_placement import bind_schedule
 
-    if len(rows) != 40 or [row["level"] for row in rows] != [13] * 20 + [25] * 20:
-        raise ValueError("Expected 20 Storey 13 and 20 Storey 25 locations in the Taylor workbook.")
-    binding = bind_pairs(rows[:20], case.root)
-    if binding["files"].get(case.model_path.name) != case.model_sha256:
+    if sha256_file(case.model_path) != case.model_sha256:
         raise ValueError("The FVD locations refer to a different assembled model.")
-    locations = []
-    for i, row in enumerate(rows):
-        pair = binding["placement"][i % 20]
-        member = pair["storey13" if i < 20 else "cap25"]
-        if (any(row[key] != pair[key] for key in ("axis", "bay", "pair"))
-                or any(row[key] not in (None, member[key]) for key in ("export_tag", "solver_tag"))):
-            raise ValueError(f"FVD location {row['cell']} does not match the selected model.")
-        locations.append({**member, "level": row["level"], "axis": row["axis"], "bay": row["bay"]})
-    return locations
+    return bind_schedule(rows, case.root, layout_trial=True)
 
 
 def link_fvd_placement(case, workbook):
@@ -80,6 +69,9 @@ def studio_fvd_locations(case):
 
     [REF docs/source/components/ui/opensees_studio_fvd.py.md]
     """
+    profile = studio_fvd_scenario(case)
+    if profile.get("studio_review_only") and "taylor_locations" in profile:
+        return profile["taylor_locations"]
     path = require_unlinked_export_path(_placement_path(case))
     if not path.is_file():
         return []
@@ -112,7 +104,56 @@ def studio_fvd_scenario(case):
     review = _scenario(_preview_path(case))
     if review and (review.get("studio_review_only") is not True or review.get("active") is not False):
         raise ValueError("Studio-only FVD review must be inactive")
+    if "taylor_workbook_sha256" in review and review.get("display_case") != _placement_identity(case):
+        raise ValueError("The Taylor FVD review refers to a different version of the export.")
+    if "taylor_workbook_sha256" in review:
+        from components.nonlinear_time_history.taylor_case import CONFIG
+
+        path = require_unlinked_export_path(case.root / CONFIG)
+        layout = json.loads(path.read_bytes()).get("outrigger_layout", {}) if path.is_file() else {}
+        if layout and layout.get("variant") in ("M4", "M6"):
+            levels = [*layout["storeys"], *([25] if layout["cap"] else [])]
+            expected = {(level, f"{grid}-{span}") for level in levels
+                        for grid in ("3", "4") for span in ("BC", "FG")}
+            actual = [(r["level"], r["bay"]) for r in review.get("taylor_locations", []) if r["axis"] == "X"]
+            if set(actual) != expected or any(actual.count(pos) != 2 for pos in expected):
+                raise ValueError("Stale Taylor placement. Relink the outrigger and aligned cap diagonals.")
     return review
+
+
+def link_taylor_fvd_review(case, workbook):
+    """Bind nominal Taylor Maxwell parameters and placements to a Studio review.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    The solver override at the assembly root belongs to the activation workflow.
+    """
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+    from components.nonlinear_time_history.taylor_case import _assignments, _resolve
+
+    native = _scenario(case.root / OVERRIDES_FILE)
+    if any(isinstance(item, dict) and item.get("target") == FVD_TARGET
+           for item in native.get("assignments", {}).values()):
+        raise ValueError("The selected case already provides its own FVD assignments")
+    workbook = require_unlinked_export_path(Path(workbook).absolute())
+    plan = _resolve(case.root, workbook, "nominal", layout_trial=True)
+    if plan["model_sha256"] != case.model_sha256:
+        raise ValueError("The Taylor workbook was bound to a different assembled model.")
+    assignments = _assignments(plan, case.payload, review=None)
+    locations = [{key: row[key] for key in ("level", "axis", "bay", "nodes", "solver_tag")}
+                 for row in plan["links"]]
+    profile = dict(schema_version=125, active=False, studio_review_only=True,
+                   source_model_sha256=case.model_sha256, source_edb_sha256=case.source_edb_sha256,
+                   display_edb_sha256=case.source_edb_sha256, display_case=_placement_identity(case),
+                   taylor_workbook_sha256=plan["workbook_sha256"], taylor_bound=plan["bound"],
+                   taylor_locations=locations, assignments=assignments)
+    devices = active_device_catalog(case.root, case.payload["frames"],
+                                    scenario=profile, include_inactive=True)
+    if len(devices) != len(locations) or len(assignments) != len(locations):
+        raise ValueError("The Taylor review requires distinct verified assignments for every selected diagonal.")
+    target = _preview_path(case)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(target, profile)
+    return target
 
 
 def _comparable_assembly(data):

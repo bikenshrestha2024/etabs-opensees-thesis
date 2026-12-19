@@ -4,6 +4,75 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_checked_motion_preserves_final_component_and_substeps():
+    from components.nonlinear_time_history.pilot_recording import checked_path_pair
+
+    series = []
+    factors = {81: 0.5, 82: -0.25}
+    ops = SimpleNamespace(timeSeries=lambda *args: series.append(args),
+                          pattern=lambda *args: None, getLoadFactor=factors.get)
+    sample = checked_path_pair(ops, (81, 82), ([0., 0.1], [0., -0.05]), dt=.01, factor=10.)
+    assert all(row[-1] == "-useLast" for row in series)
+    assert sample(.005) == (.5, -.25)
+    with pytest.raises(ValueError, match="acceleration"):
+        sample(.01)
+    factors.update({81: 1., 82: -.5})
+    assert sample(.01) == (1., -.5)
+    with pytest.raises(ValueError, match="outside"):
+        sample(.01001)
+    with pytest.raises(ValueError, match="samples"):
+        checked_path_pair(ops, (81, 82), ([0.], [0., -.05]), dt=.01, factor=10.)
+
+
+def test_full_kobe_clock_includes_windows_and_refinement():
+    from components.nonlinear_time_history.pilot_recording import kobe_step_targets
+
+    clock = [0.]
+    for i in range(1, 4095):
+        targets = kobe_step_targets(i)
+        assert targets[-1] == i / 100
+        finer = kobe_step_targets(i, refine_at_s=3.3005)
+        assert set(targets) <= set(finer)
+        clock.extend(finer)
+    assert 3.300125 in clock and 3.3025 in clock and clock[-1] == 40.94
+    assert all(a < b for a, b in zip(clock, clock[1:]))
+    with pytest.raises(ValueError):
+        kobe_step_targets(4095)
+
+
+@pytest.mark.parametrize("count", [0, 20, 40])
+def test_kobe_layout_counts_and_streaming(tmp_path, count):
+    from components.nonlinear_time_history import pilot_recording as recording
+
+    tags = list(range(100, 100 + count))
+    inventory = dict(supports=list(range(1, 33)), devices=tags, dt_s=.01,
+                     prescribed_steps=1, accepted_samples=2, floor_tags=[51], layout={0: "M1", 20: "M2", 40: "M6"}[count])
+    with recording.LayoutHistory(tmp_path) as history:
+        for t in [0., .01]:
+            floor = dict.fromkeys(recording.STOREY_FIELDS, 0.)
+            floor.update(time_s=t, master_tag=51, UX_m=t, drift_Y=-t)
+            devices = [dict(time_s=t, element_tag=n,
+                            **dict.fromkeys(recording.DEVICE_RESPONSE_FIELDS, 0.)) for n in tags]
+            row = history.record(SimpleNamespace(reactions=lambda *args: None), t, ground=(0., 1.),
+                                 floors=[floor], supports=inventory["supports"], devices=devices,
+                                 reaction=lambda tag: [0., 0., 1., 0., 0., 0.])
+            assert row["base_Fz_kN"] == 32 and row["max_drift_Y"] == row["roof_X_m"] == t
+        with pytest.raises(ValueError, match="floor response"):
+            history.record(None, 0., ground=(0., 1.), floors=[floor], supports=inventory["supports"],
+                           devices=[], reaction=None)
+    assert recording.verify_kobe_histories(tmp_path, **inventory) == 2
+    with pytest.raises(ValueError, match="inventories"):
+        recording.verify_kobe_histories(tmp_path, **dict(inventory, layout="M4" if count != 20 else "M6"))
+    with pytest.raises(ValueError, match="tag inventory"):
+        recording.verify_kobe_histories(tmp_path, **dict(inventory, floor_tags=[52]))
+    with (tmp_path / recording.GROUND_FILE).open("a") as stream:
+        stream.write("0.02,0.0,0.0\n")
+    with pytest.raises(ValueError, match="extra"):
+        recording.verify_kobe_histories(tmp_path, **inventory)
+    with pytest.raises(FileExistsError), recording.LayoutHistory(tmp_path) as history:
+        history.append("Building_History.csv", [{"time_s": 0.}])
+
+
 @pytest.mark.parametrize("fault, message", [
     (None, None), ("skip_step", "prescribed sample"), ("clock", "clock"),
     ("duplicate_tag", "tag inventory"), ("nonfinite", "finite"), ("extra_sample", "extra sample"),
@@ -586,3 +655,122 @@ def test_coupling_retry_rebuilds_transformation_objects_before_retrying_committe
     assert rebuilds == [("analysis", 0.0), ("Transformation", 0.0), (("Newmark", .5, .25), 0.0)]
     assert recovery["retry_analysis_rebuilds"] == 1
     assert recovery["accepted_test_tolerance"] == 1e-8
+
+
+def test_opening_formulation_preserves_cells_and_records_operator_choice():
+    from components.nonlinear_time_history.taylor_native_research import replace_opening_cells
+
+    active = {101: ("ShellMITC4", (1, 2, 3, 4)), 102: ("ShellMITC4", (4, 3, 5, 6))}
+    calls = []
+    def add(kind, tag, *args):
+        calls.append((kind, tag, args))
+        active[tag] = kind, args[:4]
+
+    ops = SimpleNamespace(eleNodes=lambda tag: active[tag][1], eleType=lambda tag: active[tag][0],
+                          remove=lambda kind, tag: active.pop(tag), element=add)
+    rows = [dict(child_tags=[101, 102], child_nodes=[[1, 2, 3, 4], [4, 3, 5, 6]], section_tag=300)]
+    with pytest.raises(ValueError, match="inventory"):
+        replace_opening_cells(ops, rows + rows, enhanced_strains=False)
+    with pytest.raises(ValueError, match="connectivity"):
+        replace_opening_cells(ops, [dict(rows[0], child_nodes=[[1, 2, 3, 4], [4, 3, 6, 5]])],
+                              enhanced_strains=False)
+    assert not calls and len(active) == 2
+    receipt = replace_opening_cells(ops, rows, enhanced_strains=False)
+    assert calls == [("ASDShellQ4", 101, (1, 2, 3, 4, 300, "-noeas")),
+                     ("ASDShellQ4", 102, (4, 3, 5, 6, 300, "-noeas"))]
+    assert receipt == {"formulation": "ASDShellQ4 -noeas", "elements": 2}
+
+
+def test_thin_floor_trial_requires_explicit_nonlinear_route(tmp_path):
+    from components.model.assembly import build_complete_model
+
+    with pytest.raises(ValueError, match="nonlinear research"):
+        build_complete_model(tmp_path, thin_floor_audit=b"no source")
+
+
+def test_thin_floor_trial_requires_complete_matching_source():
+    import csv
+    import hashlib
+    import io
+    import json
+    from components.model.assembly import _thin_floor_trial
+
+    props = dict(property="Test", material="RC", thickness=.15, E=30.e6, nu=.2)
+    floor = dict(category="FLOOR", object="21", properties=props)
+    panels = [floor, dict(floor), dict(category="SHEAR WALL", object="22")]
+    def source(shell=1, h=.15, mat="RC", code=0, copies=1):
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["etabs_area_object", "geometry_category", "property_type", "assigned_property", "raw_property_api"])
+        for _ in range(copies):
+            writer.writerow(["21", "FLOOR", "slab", "Test",
+                             json.dumps({"GetSlab": str([0, shell, mat, h, 0, "", "", code])})])
+        return buf.getvalue().encode()
+
+    cfg = dict(slab_bending_factor=.25, slab_bending_factor_sls=.35)
+    for state, factor in (("ULS", .25), ("SLS", .35)):
+        check = _thin_floor_trial(panels, source(), cfg, state)
+        assert check["source_sha256"] == hashlib.sha256(source()).hexdigest()
+        assert (check["objects"], check["panels"], check["element"]) == (1, 2, "ShellDKGQ")
+        assert check["bending_factor"] == factor
+    for bad in (source(shell=2), source(shell=3), source(h=.18), source(mat="Other"),
+                source(code=1), source(copies=2), source(copies=0)):
+        with pytest.raises(ValueError, match="floor"):
+            _thin_floor_trial(panels, bad, cfg, "ULS")
+    with pytest.raises(ValueError, match="floor"):
+        _thin_floor_trial(panels, source(), dict(cfg, slab_bending_factor=.35), "ULS")
+    with pytest.raises(ValueError, match="floor"):
+        _thin_floor_trial([floor, dict(floor, properties=dict(props, E=28.e6))], source(), cfg, "ULS")
+
+
+def test_thin_floor_native_panel_preserves_section_depth_mass_and_nodes():
+    from components.model.assembly import _add_thin_floor_panel
+
+    elements, sections = [], []
+    ops = SimpleNamespace(element=lambda *args: elements.append(args),
+                          section=lambda *args: sections.append(args),
+                          eleType=lambda tag: "ShellDKGQ", eleNodes=lambda tag: [1, 2, 3, 4])
+    trial = dict(element="ShellDKGQ", section="ElasticMembranePlateSection", bending_factor=.25)
+    props = dict(property="Panel", material="RC", thickness=.15, E=30.e6, nu=.2)
+    panel = dict(category="FLOOR", nodes=[1, 2, 3, 4], properties=props)
+    used = {"Panel": 500000}
+    _add_thin_floor_panel(ops, 11, panel, used, trial)
+    assert sections == [("ElasticMembranePlateSection", 500001, 30.e6, .2, .15, 0., .25)]
+    assert elements == [("ShellDKGQ", 11, 1, 2, 3, 4, 500001)]
+    with pytest.raises(ValueError, match="connectivity"):
+        _add_thin_floor_panel(ops, 12, dict(panel, nodes=[1, 3, 4, 6]), used, trial)
+    assert len(sections) == 1
+
+
+def test_thin_floor_trial_is_explicit_and_recorded(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from components.nonlinear_time_history import taylor_native_research as trial
+
+    model = tmp_path / "model"
+    model.mkdir()
+    demand = tmp_path / "demand.json"
+    demand.write_bytes(b"{}")
+    rc = dict(input_file=str(demand), sha256=hashlib.sha256(b"{}").hexdigest(),
+              material_overrides={}, hinges=1)
+    calls = []
+    def build(_folder, **kwargs):
+        calls.append(kwargs)
+        report = dict(lintel_hinge_tags={"1": 91})
+        if "thin_floor_audit" in kwargs:
+            report["thin_floor_trial"] = dict(element="ShellDKGQ", panels=2)
+        return report
+
+    monkeypatch.setattr(trial, "build_complete_model", build)
+    monkeypatch.setattr(trial, "require_unlinked_export_path", lambda x: x)
+    monkeypatch.setattr(trial, "source_file_fingerprints", lambda x: {})
+    monkeypatch.setattr(trial, "require_seismic_build_report", lambda x: None)
+    monkeypatch.setattr(trial, "require_runtime_support_case", lambda *args: None)
+    args = (None, dict(source_sha256={}), model)
+    trial._build_trial_domain(*args, rc_coupling=rc)
+    assert "thin_floor_audit" not in calls[0]
+    with pytest.raises(ValueError, match="nonlinear"):
+        trial._build_trial_domain(*args, thin_floor_audit=b"source")
+    trial._build_trial_domain(*args, rc_coupling=rc, thin_floor_audit=b"source")
+    assert calls[1]["thin_floor_audit"] == b"source"
+    assert json.loads((tmp_path / "Thin_Floor_Trial.json").read_bytes()) == dict(element="ShellDKGQ", panels=2)

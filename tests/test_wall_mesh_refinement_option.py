@@ -64,6 +64,53 @@ def _by_cat(shells, cat):
     return [s for s in shells if s['category'] == cat]
 
 
+class RegularGridTests(unittest.TestCase):
+    def test_uniform_slab_two_wall_directions_and_shared_return(self):
+        nodes, cells, _ = _mesh(regular_grid_m=[.5, 1., .8])
+        families = {}
+        for cell in cells:
+            x, y, z = zip(*(nodes[n] for n in cell["nodes"]))
+            dx, dy = max(x)-min(x), max(y)-min(y)
+            name = "floor" if cell["category"] == "FLOOR" else "X" if dx else "Y"
+            self.assertEqual((dx, dy), {"floor": (.5, 1.), "X": (.5, 0.), "Y": (0., 1.)}[name])
+            self.assertLessEqual(max(z)-min(z), .8)
+            families.setdefault(name, set()).update(cell["nodes"])
+        self.assertEqual(len(families["floor"]), 13*5)
+        self.assertEqual(len(families["X"] & families["Y"]), 6)
+        self.assertEqual(len(families["floor"] & families["X"]), 13)
+        self.assertEqual(len(families["floor"] & families["Y"]), 5)
+        self.assertEqual(families["floor"] & families["X"] & families["Y"], {6})
+        self.assertEqual(len(nodes), len({tuple(round(c, 8) for c in xyz) for xyz in nodes.values()}))
+
+    def test_invalid_lattices_and_off_grid_joints_stop_assembly(self):
+        for grid in ([0, 1., .8], [float("nan"), 1., .8], [.5, 1.], [.5, True, 1.], [.4, 1., 1.]):
+            with self.subTest(grid=grid), self.assertRaises(ValueError):
+                _mesh(regular_grid_m=grid)
+        with self.assertRaisesRegex(ValueError, "either"):
+            _mesh(regular_grid_m=[.5, 1., .8], wall_max_cell_size_m=.6)
+        with self.assertRaisesRegex(ValueError, "Off-grid"):
+            _mesh_areas({**NODES, 55: [1.00000006, 1., 3.8]}, _records(), _rows(), {},
+                        regular_grid_m=[.5, 1., .8])
+
+    def test_rigid_floor_requires_one_in_plane_owner(self):
+        from components.model.load_and_diaphragm_audit import rigid_floor_check
+        group = dict(master_tag=20, master_xyz=[3., 2., 3.8], slave_node_tags=[4, 5])
+        data = dict(nodes=NODES, diaphragms=[group], supports={4: [0, 0, 1, 0, 0, 0]})
+        self.assertEqual(rigid_floor_check(data)["constrained_dofs"], [1, 2, 6])
+        for change in (dict(master_tag=4), dict(slave_node_tags=[4, 4]),
+                       dict(slave_node_tags=[1]), dict(slave_node_tags=[77]),
+                       dict(master_xyz=[math.nan, 0., 3.8])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rigid_floor_check(dict(data, diaphragms=[dict(group, **change)]))
+        with self.assertRaisesRegex(ValueError, "restraint"):
+            rigid_floor_check(dict(data, supports={4: [0, 0, 0, 0, 0, 1]}))
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            rigid_floor_check(dict(data, diaphragms=[group, dict(group, master_tag=21)]))
+        with self.assertRaisesRegex(ValueError, "no diaphragm assignment"):
+            rigid_floor_check(dict(data, regular_grid_m=[.5, 1., .8],
+                                   shells=[dict(category="FLOOR", nodes=[4, 5, 6, 9])]))
+
+
 class ValidationTests(unittest.TestCase):
     def test_accepts_positive_numbers_and_none(self):
         self.assertIsNone(validate_wall_max_cell_size(None))
@@ -393,3 +440,35 @@ class SyntheticExportTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+def test_opening_rows_follow_shared_vertical_edges_only():
+    import numpy as np
+
+    from tools.export5_edge_repair import _wall_row_cuts
+
+    xyz = {
+        tag: np.array(point)
+        for tag, point in enumerate(((0, 0, 0), (.1, 0, 0), (.1, 0, 2.3), (0, 0, 2.3),
+                                     (1, 0, 0), (1, 0, 2.3), (2, 0, 0), (3, 0, 0),
+                                     (3, 0, 2.3), (2, 0, 2.3)), 1)
+    }
+    quads = {11: (1, 2, 3, 4), 12: (2, 5, 6, 3), 13: (7, 8, 9, 10)}
+    cuts = _wall_row_cuts(quads, xyz, {11}, .6, 8.)
+    assert set(cuts) == {11, 12}
+    assert sorted(cuts[11]) == sorted(cuts[12])
+    assert np.allclose(sorted(cuts[11]), [.575, 1.15, 1.725])
+
+
+def test_opening_rows_cross_verified_nonmatching_return_edges():
+    import numpy as np
+
+    from tools.export5_edge_repair import _wall_row_cuts
+
+    xyz = {tag: np.array(point) for tag, point in enumerate(
+        ((0, 0, 0), (.1, 0, 0), (.1, 0, 2.3), (0, 0, 2.3),
+         (.1, 1, 0), (.1, 1, 3.8), (.1, 0, 3.8)), 1)}
+    quads = {11: (1, 2, 3, 4), 12: (2, 5, 6, 7)}
+    sources = {11: "pier", 12: "return"}
+    assert set(_wall_row_cuts(quads, xyz, {11}, .6, 8., source=sources)) == {11}
+    cuts = _wall_row_cuts(quads, xyz, {11}, .6, 8., source=sources,
+                          seams={frozenset(sources.values())})
+    assert cuts[11] == cuts[12]

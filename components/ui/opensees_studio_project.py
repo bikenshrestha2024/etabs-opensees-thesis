@@ -9,6 +9,8 @@ import math
 from hashlib import sha256
 from uuid import uuid4
 
+from components.ui import etabs_grid_display
+
 from components.inputs.output_contract import atomic_json, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
@@ -40,7 +42,9 @@ def _number(value, label, *, positive=False):
 
 
 def _review_model(case, peer, brb):
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
     payload = case.payload
+    floor_plan = rigid_floor_check(payload)
     source_supports = payload["supports"]
     # This is the established project signature. Keep other saved exports on their own support basis.
     if len(source_supports) == 76 and all(str(tag) in source_supports for tag in PROJECT_PRIMARY_32):
@@ -117,6 +121,7 @@ def _review_model(case, peer, brb):
                    elem_loads=[],
                    settings={"mass_from_density": False})
     evidence = dict(model_sha256=case.model_sha256, studio_units="kN, mm, tonne, s",
+                    rigid_floor_plan=floor_plan, regular_grid_m=payload.get("regular_grid_m"),
                     scope="MATERIAL_AND_GEOMETRY_REVIEW_COPY",
                     material_basis=SINGLE_SOURCE_BASIS,
                     studio_material_sources=[
@@ -233,6 +238,9 @@ def _apply_fvd_preview(project, lines, evidence, case):
     if evidence["fvd_review_only"]:
         evidence["fvd_review_source_edb"] = scenario.get("source_edb_sha256")
         evidence["fvd_review_display_edb"] = scenario.get("display_edb_sha256")
+        if "taylor_workbook_sha256" in scenario:
+            evidence["taylor_workbook_sha256"] = scenario["taylor_workbook_sha256"]
+            evidence["taylor_bound"] = scenario["taylor_bound"]
 
 
 def _apply_fvd_locations(project, evidence, case):
@@ -382,13 +390,20 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     fields, inputs = studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
+    grid_overlay = etabs_grid_display.load_grid(case)
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+        if grid_overlay:
+            project["coord_systems"] = etabs_grid_display.portable_grid_systems(grid_overlay)
     else:
+        if grid_overlay:
+            project["settings"][etabs_grid_display.TCL_SETTINGS_KEY] = grid_overlay
         project["settings"]["thesis_load_inputs"] = bool(inputs["load_patterns"] or inputs["motion_series"])
         if inputs["uniform_excitation"]:
             project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
     project.update(fields)
+    if grid_overlay:
+        evidence["etabs_grid_display"] = grid_overlay
     if linked_results is not None:
         uri = linked_results.as_uri()
         evidence["linked_analysis_results"] = uri

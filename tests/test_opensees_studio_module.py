@@ -277,6 +277,33 @@ def test_linked_results_updates_across_stages_and_rejects_changed_outputs(tmp_pa
     assert "SAVED_MODAL" not in page.read_text(encoding="utf-8")
 
 
+def test_both_studio_companions_can_show_model_bound_live_nltha_progress(tmp_path):
+    import os
+
+    from components.ui.opensees_studio_runs import (
+        BATCH_PROGRESS, LIVE_PROGRESS, publish_live_nltha_progress, publish_results_page, read_live_nltha_progress,
+    )
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    row = dict(case="Kobe XY", status="RUNNING", accepted="3.1", target="5",
+               estimated_finish_local="23:45 (+0545)", remaining="42 min")
+    page = publish_live_nltha_progress(case, title="Kobe opening refinement", observed_local="23:03", rows=[row])
+    assert "23:45 (+0545)" in page.read_text(encoding="utf-8")
+    assert read_live_nltha_progress(case)["rows"] == [row]
+    queued = {**row, "case": "Kobe M2 YX", "status": "QUEUED"}
+    assert publish_live_nltha_progress(case, title="Kobe layouts", observed_local="23:03",
+                                      rows=[row, queued], batch=True) == page
+    assert read_live_nltha_progress(case)["rows"] == [row, queued]
+    single_file = page.with_name(LIVE_PROGRESS)
+    batch_time = page.with_name(BATCH_PROGRESS).stat().st_mtime
+    os.utime(single_file, (batch_time + 121, batch_time + 121))
+    assert read_live_nltha_progress(case)["rows"] == [row]
+    case.config_sha256 = "d" * 64
+    assert read_live_nltha_progress(case) is None
+    assert "23:45 (+0545)" not in publish_results_page(case).read_text(encoding="utf-8")
+
+
 def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
     import json
     from components.inputs.output_contract import record_gui_analysis_outputs
@@ -300,6 +327,36 @@ def test_physical_foundation_audit_is_bound_to_model_and_etabs_source(tmp_path):
     assert run / "02_RESULTS" / table.name in native_run_artifacts(case, entry)
     assert not matching_saved_runs(SimpleNamespace(root=case.root, model_sha256=case.model_sha256,
                                                    source_edb_sha256="c" * 64))
+    (run / "02_RESULTS" / receipt.name).write_text("{}", encoding="utf-8")
+    assert not matching_saved_runs(case)
+
+
+def test_combined_kobe_trial_requires_full_clock_for_completed_results(tmp_path, monkeypatch):
+    import json
+    from tools import publish_export_model_checks as publisher
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts
+
+    export = tmp_path / "export"
+    export.mkdir()
+    case = SimpleNamespace(root=export, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    pair = {"runtime_dt_s": .01, "runtime_duration_s": .02}
+    monkeypatch.setattr(publisher, "_motion", lambda *_: (pair, (range(3), range(3))))
+    trial = tmp_path / "trial"
+    trial.mkdir()
+    receipt = trial / "Combined_Trial_Receipt.json"
+    receipt.write_text(json.dumps(dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+        source_edb_sha256=case.source_edb_sha256, full_building=False, brace_count=1, FVD_count=1,
+        structural_acceptance="NOT_VERIFIED", status="COMPLETE_COMPONENT_TRIAL", reached_time_s=.02,
+        source_motion_pair=pair)), encoding="utf-8")
+    for name in ("Combined_Kobe_History.csv", "Combined_Trial_Envelopes.csv", "Combined_Trial_Gravity.csv"):
+        (trial / name).write_text("time_s,measurement\n0,1\n.01,2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="every registered sample"):
+        publisher.link_combined_trial(case, trial)
+    (trial / "Combined_Kobe_History.csv").write_text("time_s,measurement\n0,1\n.01,2\n.02,3\n", encoding="utf-8")
+    run = publisher.link_combined_trial(case, trial)
+    entry, = matching_saved_runs(case)
+    assert run / "02_RESULTS" / "Combined_Kobe_History.csv" in native_run_artifacts(case, entry)
     (run / "02_RESULTS" / receipt.name).write_text("{}", encoding="utf-8")
     assert not matching_saved_runs(case)
 
@@ -347,6 +404,45 @@ def test_native_results_use_verified_artifacts_of_the_selected_case(tmp_path):
     other = SimpleNamespace(root=tmp_path, model_sha256="b" * 64)
     with pytest.raises(ValueError, match="no longer matches"):
         native_run_artifacts(other, entry)
+
+
+def test_signed_etabs_audit_shows_in_linked_results_only_for_its_source(tmp_path):
+    import csv
+    import json
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts, publish_results_page
+    from tools.publish_export_model_checks import link_signed_etabs_audit
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    eq = "EQX- P Delta"
+    name = "10. DL + 0.3 LL + EQX- P Delta"
+    payload = dict(source_sha256=case.source_edb_sha256, mode="audit", status="BLOCKED",
+                   static={eq: {"factors": {"EQX": -1}}},
+                   combos={name: {eq: -1, "Dead": 1, "Live": .3}},
+                   selectors={"run_flags": {eq: False}, "case_status": {eq: 1}, "exact_case_tests": {eq: {
+                       "results_selection": {"cases": [eq], "combos": []}}}})
+    audit = tmp_path / "audit.json"
+    audit.write_text(json.dumps(payload), encoding="utf-8")
+    saved = link_signed_etabs_audit(case, audit)
+    run, = matching_saved_runs(case)
+    assert run["stage"] == "08_ETABS_COMPARISONS"
+    assert run["solver_status"] == "PREFLIGHT_ONLY_NO_SOLVER_RUN"
+    table = saved / "02_RESULTS" / "ETABS_EQ_Combination_Signs.csv"
+    assert table in native_run_artifacts(case, run)
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        row, = csv.DictReader(stream)
+    assert row["expected_factor"] == "1"
+    assert row["definition_check"] == "REVIEW"
+    with (saved / "02_RESULTS" / "ETABS_EQ_Case_Selections.csv").open(encoding="utf-8-sig", newline="") as stream:
+        row, = csv.DictReader(stream)
+    assert row["run_enabled"] == "False"
+    assert row["native_status"] == "Not run"
+    assert row["exact_results_selection"] == "True"
+    assert table.name in publish_results_page(case).read_text(encoding="utf-8")
+    case.source_edb_sha256 = "d" * 64
+    assert not matching_saved_runs(case)
+    with pytest.raises(ValueError, match="same source EDB"):
+        link_signed_etabs_audit(case, audit)
 
 
 def test_parent_owns_shared_event_loop_and_standalone_runs_its_own(monkeypatch):
@@ -547,6 +643,34 @@ def test_pilot_finish_estimate_waits_for_a_transient_sampling_interval():
     assert _finish_estimate(history, dict(record, accepted_steps=25), now, "case") != "Measuring"
 
 
+def test_pilot_eta_retains_enough_samples_with_per_step_progress_receipts():
+    from collections import deque
+    from time import time
+
+    from components.ui.opensees_studio_pilot import _finish_timestamp
+
+    history = deque(maxlen=5)
+    now = time()
+    record = dict(status="RUNNING", phase="DYNAMIC", attempt="Trial", prescribed_steps=500,
+                  motion=dict(runtime_dt_s=.01))
+    for step in range(27):
+        estimate = _finish_timestamp(history, dict(record, accepted_steps=step), now - 26 + step, "case")
+    assert isinstance(estimate, float)
+    substep = dict(record, accepted_steps=26, reached_time_s=.265, retry_analysis_rebuilds=1)
+    assert _finish_timestamp(history, substep, now, "case") == "Recovering · ETA pending"
+
+
+def test_pilot_monitor_labels_distinguish_same_model_and_orientation(tmp_path):
+    from components.ui.opensees_studio_pilot import _pilot_run_title
+
+    record = {"building_edge_native_repair_sha256": "a" * 64, "orientation": "YX"}
+    control, refined = tmp_path / "control", tmp_path / "refined"
+    labels = ((control, "Edge-repaired control"), (refined, "Opening refinement"))
+    assert _pilot_run_title(record, control / "compatible" / "5s", labels) == "Edge-repaired control"
+    assert _pilot_run_title(record, refined / "compatible" / "5s", labels) == "Opening refinement"
+    assert _pilot_run_title(record, tmp_path / "refined_unrelated", labels) == "Export 5 · repaired wall and slab edges"
+
+
 def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     from collections import deque
     from datetime import datetime
@@ -582,6 +706,85 @@ def test_watch_parent_finds_both_run_groups_and_filters_other_exports(tmp_path):
     assert {(root.name, name) for root, name, _, _ in results} == {
         (folder, name) for folder in ("replay", "confined") for name in ("FVD40_XY", "FVD40_YX")
     }
+
+
+def test_watch_export5_pair_finds_both_durations_below_the_profile(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui.opensees_studio_pilot import _watched_progress
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    profile = tmp_path / "compatible_confined"
+    for duration in ("5s", "40p94s"):
+        worker = profile / duration / "FVD40_XY"
+        worker.mkdir(parents=True)
+        (worker / "Progress.json").write_text(json.dumps(vars(case)), encoding="utf-8")
+    assert {row[0] for row in _watched_progress(tmp_path, case)} == {
+        profile / "5s", profile / "40p94s",
+    }
+
+
+def test_pause_and_play_only_change_the_selected_pilot_worker(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    case = SimpleNamespace(model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    monkeypatch.setattr(pilot, "_worker_is_alive", lambda pid: pid == 1)
+    active = dict(vars(case), status="RUNNING", pid=1)
+    xy, yx = [tmp_path / name for name in ("FVD40_XY", "FVD40_YX")]
+    for worker in (xy, yx):
+        worker.mkdir()
+        (worker / "Progress.json").write_text(json.dumps(active), encoding="utf-8")
+    pilot._set_worker_pause(case, tmp_path, xy.name, True)
+    pilot._set_worker_pause(case, tmp_path, yx.name, True)
+    assert (xy / "PAUSE").is_file()
+    assert (yx / "PAUSE").is_file()
+    assert not (tmp_path / "PAUSE").exists()
+    pilot._set_worker_pause(case, tmp_path, xy.name, False)
+    assert not (xy / "PAUSE").exists()
+    assert (yx / "PAUSE").is_file()
+    (xy / "Progress.json").write_text(json.dumps(dict(active, status="FAILED")), encoding="utf-8")
+    with pytest.raises(ValueError, match="live worker"):
+        pilot._set_worker_pause(case, tmp_path, xy.name, True)
+
+
+def test_saving_watch_folders_preserves_model_bound_nltha_settings(tmp_path):
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_pilot as pilot
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="model", config_sha256="config", source_edb_sha256="edb")
+    pilot._save_settings(case, mode=pilot.RC_FULL_LABEL, workers=1, energy_balance=True,
+                         rc_replay_line_search=True)
+    pilot._save_settings(case, watched=[str(tmp_path / "run")])
+    saved = pilot._settings(case)
+    assert (saved["mode"], saved["workers"], saved["energy_balance"], saved["rc_replay_line_search"]) == (
+        pilot.RC_FULL_LABEL, 1, True, True,
+    )
+    assert saved["watched"] == [str(tmp_path / "run")]
+    assert pilot._settings(SimpleNamespace(**(vars(case) | {"config_sha256": "other"}))) == {}
+
+
+def test_repaired_pilot_uses_the_executed_layered_wall_assignment(tmp_path):
+    import json
+
+    from components.ui.opensees_studio_pilot import _pilot_model_setup, _pilot_run_title
+
+    record = dict(attempt="Attempt_1", model_sha256="model", source_edb_sha256="edb",
+                  building_edge_native_repair_sha256="repair")
+    attempt = tmp_path / "FVD40_XY" / record["attempt"]
+    attempt.mkdir(parents=True)
+    (attempt / "Layered_Core_Transfer.json").write_text(
+        json.dumps(dict(model_sha256="model", source_edb_sha256="edb", wall_panel_count=3400,
+                        confined_boundary_panel_count=1200)), encoding="utf-8")
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", record)["Shear walls"] == (
+        "3,400 layered shell panels, 1,200 with confined boundaries")
+    assert "repaired wall and slab edges" in _pilot_run_title(record, tmp_path)
+    assert _pilot_model_setup(tmp_path, "FVD40_XY", dict(record, source_edb_sha256="other"))["Shear walls"] == (
+        "Awaiting material assignment")
 
 
 def test_selected_pilot_shows_active_model_materials(tmp_path):

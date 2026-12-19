@@ -1,9 +1,11 @@
 """Accepted component histories preserve source roles and native response bases."""
 import csv
+from types import SimpleNamespace
 
 import pytest
 
 from components.nonlinear_time_history import component_response as response
+from components.nonlinear_time_history.pilot_recording import pilot_component_targets
 
 
 def test_force_displacement_reversal_checks_overlap_away_from_zero_stroke():
@@ -41,6 +43,33 @@ def test_selects_explicit_brace_roles_without_guessing_from_storey():
     with pytest.raises(ValueError, match="absent"):
         response.select_components({"frames": frames, "shells": shells}, {"missing": "CO"},
                                    mode="representative")
+
+
+def test_pilot_tracks_native_wall_children_and_excludes_coupling_replacement_and_fvd():
+    frames = [{"object": "B", "category": "BEAM", "nodes": [1, 2]},
+              {"object": "FVD", "category": "BRACE", "nodes": [1, 2]}]
+    shells = [{"object": obj, "category": "SHEAR WALL", "nodes": [1, 2, 3, 4]}
+              for obj in ("474", "405", "419")]
+    model = {"frames": frames, "shells": shells, "base_z_m": 0.}
+    connectivity = {81: [1, 2], 82: [1, 2], 90: [3, 4], 91: [5, 6],
+                    111925: [10, 11, 12, 13], 9501771: [12, 13, 14, 1],
+                    112125: [15, 16, 17, 18]}
+    types = {90: "ZeroLength", 91: "ElasticTimoshenkoBeam3d"}
+    ops = SimpleNamespace(getEleTags=lambda: list(connectivity), eleNodes=connectivity.__getitem__,
+                          nodeCoord=lambda n: (0., 0., float(n not in (10, 11))),
+                          eleType=lambda e: types.get(e, "ShellMITC4"))
+    trace = {"FRAME:B": [81], "FRAME:FVD": [82], "AREA:474": [90, 91],
+             "AREA:405": [111925, 9501771], "AREA:419": [112125]}
+    plan = {"links": [{"nodes": [1, 2]}]}
+    targets = pilot_component_targets(ops, model, plan, {}, {82}, trace)
+    assert [(row["element_tag"], row["source_object"], row["nodes"], row["identity_basis"])
+            for row in targets] == [
+        (81, "B", [1, 2], "ASSEMBLED_ELEMENT_MAP"),
+        (111925, "405", [10, 11, 12, 13], "ASSEMBLED_ELEMENT_MAP"),
+        (9501771, "405", [12, 13, 14, 1], "ASSEMBLED_ELEMENT_MAP"),
+    ]
+    with pytest.raises(ValueError, match="duplicate native component"):
+        pilot_component_targets(ops, model, plan, {}, {82}, dict(trace, **{"AREA:419": [111925]}))
 
 
 class Domain:

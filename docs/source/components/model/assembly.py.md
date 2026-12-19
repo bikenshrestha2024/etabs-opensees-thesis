@@ -4,7 +4,9 @@
 
 `build_complete_model` writes the generated solver element map to `element_map_output` when the caller supplies one. Stage 38 directs it to the orientation result folder. Other callers still receive `OpenSees_Complete_Element_Map_V118.json` in the existing model folder.
 
-For verified wall-edge gravity, the assembler uses thin floor elements only in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
+Each registered opening member uses one analysis representation. Shell mode assembles the spandrel panels. Coupling-beam mode skips those source panels, assembles the beam segments, shear hinge and connection elements, and checks for a pre-existing area entry before writing the hinge mapping. The source spandrel ID remains available for geometry and demand traceability. [Coupling-beam source guide](lintel_beam_hinge.py.md)
+
+The verified wall-edge gravity route continues to use thin floor elements in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
 
 The [linear foundation solver](../nbc105/linear_foundation_combinations.py.md)
 requests `first_order=True` with unloaded elastic assembly to support linear
@@ -193,3 +195,27 @@ Portable exports include the hash-matched empty Taylor template. Nonlinear build
 Only the exploratory full-wall profile accepts `diagnostic_w42=true`. Leave both global lintel options and the wall boundary transfer off. The builder checks the source geometry, adjacent piers and slab edges, original supports and diaphragm membership. It skips the two AREA:831 E-SFI panels while reserving their tags. Other source elements retain their tags. The runtime element map and `W42_Elements.json` describe the replacement. The source inventory remains unchanged for traceability.
 
 [Beam transfer assumptions and validation](../nonlinear_time_history/coupling_beam_probe.py.md)
+
+## Research comparison of thin slabs with nonlinear walls
+
+Use `thin_floor_audit` only for a separate unloaded nonlinear research build with `LITERATURE_BUILDING_NL_V161`. Pass the bytes of the reviewed area assignment CSV for the same parent export. The calling workflow must check the parent model identity. A matching property inventory alone cannot prove provenance. The default assembly and the gravity comparison retain their prior choices.
+
+The trial requires complete, unique successful GetSlab assignments for conventional [slabs](https://docs.csiamerica.com/help-files/etabs-api-2016/html/a07e63d9-332c-32d7-bc53-5c2220fba3b0.htm) of [ShellThin type](https://docs.csiamerica.com/help-files/etabs-api-2016/html/c8540b72-d6e2-dfbe-d2cf-19033517cd4f.htm). Each child must match its parent property name, thickness and material. The builder verifies native element type and ordered connectivity. Discard the whole trial on failure.
+
+For floors only, [ShellDKGQ](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ShellDKGQ.html) supplies small-deformation thin-plate bending and membrane action. The [elastic membrane plate section](https://openseespydoc.readthedocs.io/en/latest/src/elasticMembranePlateSection.html) takes the physical depth in m, E in kN/m², Poisson ratio and zero section density because mass is already assigned. The optional plate stiffness ratio preserves gross membrane stiffness. Use the project-adopted conventional slab flexural factors of 0.25 for ULS and 0.35 for SLS from IS 16700:2023 Table 5, supplementary to the [project code matrix](../../../../KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md). Nonlinear wall layers receive neither factor. NBC 105:2025 governs seismic analysis. The full gravity reference uses 1D + 1L. Seismic weight remains a separate NBC §5.2 Table 5-1 calculation.
+
+The section does not represent slab yielding, transverse shear deformation, punching or large-displacement plate behavior. Check deflection and vertical modes on a simply supported square, then refine the actual slab panels and compare reactions at columns, wall lines and beam ends. Check contact, opening and support inventories and element forces before using transient outputs. In-plane diaphragm constraints are independent of this switch. A rigid diaphragm can suppress the deformations needed to estimate collector demand. Review a compatible semi-rigid case at transfer levels where relevant, following [NIST GCR 17-917-46v1 §3.6.4](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=58).
+
+## Regular floor and wall mesh
+
+The opt-in setting `regular_grid_m` contains the X pitch, Y pitch and maximum vertical spacing in metres. For instance, `[0.5, 1.0, 0.8]` gives a single rectangular slab lattice, 0.5 m along X walls and 1 m along Y walls. Source elevation breaks split the vertical spans before subdivision. This keeps opening heads aligned with return walls. These are model choices and require convergence checks.
+
+Use an independent export with compatible axis-aligned panels and source joints on the global lattice. Generation rejects conflicting `wall_max_cell_size_m` settings, skew panels and incompatible coordinates. It never moves joints, deletes legacy points or changes restraints. Review obsolete construction points and null lines separately before deriving a new source. Preserve physical anchors and the load ledger. Compare the floor joint tags with beam endpoints, wall tops and the vertical rows at each corner. Recompute mass, gravity, modal response, hinge demand, wall confinement and response histories for the regenerated assembly.
+
+The [diaphragm audit](load_and_diaphragm_audit.py.md) precedes the native build. A regular rigid model also checks the list of constrained nodes returned by OpenSees. The [coupling-beam switch](lintel_beam_hinge.py.md) supports a complete 4 × 2 header. The [Taylor binding](../sections/fvd_placement.py.md) resolves the new solver tags from the source geometry. The [GUI review](../ui/opensees_studio_module.py.md) reports the grid from the saved assembly. Leave the option absent for historical source-panel subdivision.
+
+### Verification findings
+
+The regular mesh trial produced matching slab, beam and wall stations across the layout family. A single-storey load test recovered the vertical load at the supports. Replacing the complete 4 × 2 header preserved the interior attachment points and produced one shear hinge per opening. Verify each new grid independently. Redistributing nodal mass changes the free mass and torsional inertia even when the gross mass is conserved.
+
+The separate five-second isolated-core trials reached their solver targets. They used a different domain and cannot establish full-building convergence or validate a rigid floor assumption. Keep their records separate from full-duration histories and use the assembly fingerprint when linking results.

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 36 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 37 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -18,6 +18,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [assembled_mesh_view.py](assembled_mesh_view.py)
 - [building_exploratory_gui.py](building_exploratory_gui.py)
 - [case_selection.py](case_selection.py)
+- [etabs_grid_display.py](etabs_grid_display.py)
 - [exploratory_options.py](exploratory_options.py)
 - [history_inspection.py](history_inspection.py)
 - [history_results.py](history_results.py)

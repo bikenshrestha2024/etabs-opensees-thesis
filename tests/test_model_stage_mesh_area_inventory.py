@@ -163,10 +163,14 @@ class AreaInventoryTests(unittest.TestCase):
         self.assertIn('MESH_SIZES = (4, 8, 16)',mesh)
         self.assertIn('PREPARED_CONFIGS',mesh)
         self.assertIn('for n in MESH_SIZES',mesh)
-        for token in ('MESH_{n:02d}','config_sha256'):
-            self.assertIn(token,mesh)
-            self.assertIn(token,formula)
-        self.assertIn('Slab_Load_Path_MESH_',formula)
+        from components.gravity.mesh_cases import mesh_identity
+        for n in (4, 8, 16):
+            self.assertEqual(mesh_identity({'floor_subdivisions': n}), (f'MESH_{n:02d}', n))
+        self.assertEqual(mesh_identity({'regular_grid_m': [.5, 1., .8]}), ('MESH_REGULAR', None))
+        self.assertIn('config_sha256', mesh)
+        self.assertIn('config_sha256', formula)
+        self.assertIn('mesh_identity(cfg)', formula)
+        self.assertIn('Slab_Load_Path_{mesh_label}_', formula)
 
 
 if __name__=='__main__':

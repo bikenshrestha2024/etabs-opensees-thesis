@@ -4,25 +4,30 @@
 
 Open **ULS FVD pilot and solver check** in the thesis workbench or from the linked
 Studio analysis cases. The Tcl edition also offers it under **Dynamic → Time
-History**. Each view uses the same model-bound working-folder preference and
-reads the same four progress files. Closing the controls leaves the
-background workers available.
+History**. Each view uses the same model-bound working-folder preferences and
+worker receipts. Watch accepts the Export 5 queue folder above the profile
+and duration folders. Closing the controls leaves background workers available.
 
-**Pause** waits for an accepted record boundary. **Play / Recover** resumes
-a live worker from that boundary. **Start / Reuse** checks completed case
+**Pause** requests a stop for the selected worker at its next accepted record
+boundary. The other direction continues. **Play / Recover** resumes the selected
+live worker from that boundary. For a prior version's folder-wide pause, Play clears
+the shared pause as well. **Start / Reuse** checks completed case
 snapshots and starts any unfinished cases in the working folder. The
 existing Results controls open published comparisons and case evidence.
 
 [Solver and continuation guide](../nonlinear_time_history/taylor_uls_pilot.py.md)
 
-All three controls offer **Record full-domain energy balance** for a new
-attempt. The option and working folder are saved with the model-bound
-preferences. The expanded recorder files open from the existing Results
+**Save settings** persists the analysis mode, worker count, file selections
+and optional recording and replay controls for this export without starting an
+analysis. The watch-folder selection is saved independently. Settings for a
+new attempt are applied at launch. The expanded energy-balance files open from the existing Results
 viewers. Use a fresh working folder when collecting new channels for an
 already completed pilot.
 
 The progress table estimates local finish time from recent accepted-step
-intervals for each live worker. It needs two observations from one attempt.
+intervals for each live worker. It retains observations spaced at least 25
+accepted record increments apart, even when the worker publishes every step.
+A recovery inside a record increment displays `Recovering · ETA pending`.
 A pause or a different attempt resets that estimate. Pause and Play / Recover
 use the same model, assembly configuration and EDB checks as the table.
 The **Time left** column converts the same estimate to a remaining duration
@@ -55,6 +60,11 @@ sets up a new launch independently of the watched workers. The shared
 table shows accepted time, progress bars, process status and estimated
 finish in local time. The estimate uses the initial elapsed time and
 recent accepted-step progress. Convergence changes can move it.
+
+A comparison launcher can supply labels for its watched folders. Nested
+duration folders use the closest labeled ancestor, and other workers keep
+their model-based labels. This distinguishes a failed control from its
+refinement or recovery when all share a model hash and case name.
 
 For a coupling-beam pilot, **Selected run model** displays the beam and
 column confinement, shear-wall formulation and material, coupling hinges,

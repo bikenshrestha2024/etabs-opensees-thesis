@@ -24,6 +24,11 @@ Use **Set executable…** in each edition's row to select its own
 account. Use the individual rows to choose an edition or **Start blank** for
 an independent project. **Open saved Studio project…** routes by file extension.
 
+Open **ETABS grid plan** from the main GUI or Module 37 to compare the source
+grid with the OpenSees base in global metres. Once an ETABS grid capture is
+linked, newly generated projects show the same grid in both linked Studio
+editions. [Capture and display guide](../source/components/ui/etabs_grid_display.py.md)
+
 For ogunc, **Options → Solver** selects the OpenSeesPy engine. On Windows,
 ogunc 0.0.93 uses 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
 installation, you can select the compatible environment's Python executable.
@@ -67,10 +72,38 @@ solver assignment file and its activation state under the thesis workflow.
 [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
 
+For the Storey 13 layout comparison, open the selected export in the
+converter and choose **Link Taylor FVD assignments…** with the sized workbook.
+The [placement check](../source/components/sections/fvd_placement.py.md) finds the following diagonals in the selected model.
+
+| Layout | Outrigger | Belt | Cap | Maxwell links |
+| --- | --- | --- | --- | --- |
+| M0 | No | No | No | 0 |
+| M1 | Yes | No | No | 0 |
+| M2 | Yes | No | No | 8 X and 12 Y on outrigger diagonals |
+| M3 | Yes | Yes | No | 0 |
+| M4 | Yes | Yes | No | 8 X and 12 Y on outrigger diagonals, steel belt |
+| M5 | Yes | Yes | Yes | 0 |
+| M6 | Yes | Yes | Yes | M4 plus 8 X and 12 Y on aligned cap diagonals |
+
+The Storey 13 X positions use B–C and F–G on grids 3 and 4 in M2, M4 and M6.
+The Y positions use grids C, D and F across 2–3 and 4–5. Each bay carries
+both slopes. M6 repeats those positions at Storey 25. All 36 belt diagonals
+remain steel. Refresh the Taylor link and regenerate both project formats
+before using an older M4 or M6 preview. Superseded belt runs are a different
+model configuration and cannot serve as corrected histories.
+
+The converter checks 20 placements at each damped level and publishes the nominal
+Maxwell parameters and placement groups to the results page and both native
+project formats. Each review carries the exact export and workbook fingerprints.
+Nonlinear research runs record their actual device activation in their own
+run evidence. The base assembly continues to represent conventional braces in
+the static and linear analysis workflow.
+
 To inspect proposed locations before sizing is complete, use **Link FVD
 locations…** with the Taylor workbook after importing the placement sheet.
-Open the linked case in either Studio and select the four **FVD locations**
-groups for Storey 13 and the cap. These groups identify the original braces
+Open the linked case in either Studio and select the **FVD locations**
+groups for the damped levels. These groups identify the original braces
 by their verified solver tags. [Taylor staging workflow](../source/components/nonlinear_time_history/taylor_case.py.md)
 
 The neighboring `.materials.py` defines the complete OpenSeesPy RC fiber
@@ -180,3 +213,14 @@ pass fresh-process domain recovery in the recorded test.
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../source/components/nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
+
+### Reading a full Kobe batch
+
+Both native companions use the same model-bound batch progress as the converter.
+Read the **target** column before comparing attempts. A short diagnostic can
+finish while the full 40.94 s orientation remains queued. Times reflect committed
+response. Estimates use recent increments and may disappear during a retry.
+The 14 full rows cover XY and YX separately for M0 through M6. A memory queue
+has no convergence outcome. New attempts retain the previous terminal files.
+Check the [accepted histories](../source/components/nonlinear_time_history/pilot_recording.py.md)
+and energy evidence in the owning model before comparing cases.

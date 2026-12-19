@@ -1,0 +1,25 @@
+{
+  "task": "Display the source ETABS grid and global origin in the converter and both linked Studio editions",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-18",
+  "branch": "feat/source-etabs-grid-overlay",
+  "base_sha": "0c178013912d1da35ffd05122b807d8771b24db5",
+  "edited_paths": [
+    "components/ui/application.py",
+    "components/ui/etabs_grid_display.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_project.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/etabs_grid_display.py.md",
+    "docs/source/tools/link_etabs_display_grid.py.md",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_etabs_grid_display.py",
+    "tools/link_etabs_display_grid.py"
+  ],
+  "existing_code_search": "Reviewed the shared project writers, both linked native adapters and each edition's grid and projection controls. No overlapping grid pull request was open.",
+  "tests": "Ran the Windows grid and Studio tests. The native Export 5 COM capture returned all 13 lines. Both native project writers reproduced identical model data with and without the respective grid metadata. The original OpenSees model file retained the same SHA-256. The converter and both linked Studio projects opened in the interactive desktop session.",
+  "scope": "Display-only base grid; existing coordinates, restraints, memory-resident NLTHA runs, load purposes and solver settings are preserved."
+}

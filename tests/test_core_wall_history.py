@@ -109,6 +109,60 @@ def test_layered_core_panel_retains_geometry_mass_and_gravity():
         ops.wipe()
 
 
+def test_core_screen_keeps_both_raw_sources_and_swaps_only_axes(monkeypatch):
+    import components.nonlinear_time_history.soil_c_nltha_suite as suite
+    import components.ui.opensees_studio_inputs as inputs
+    from tools import verify_matched_waveforms as files
+
+    components = {"A": [0.] * 1002, "B": [1.] * 1003}
+    monkeypatch.setattr(inputs, "linked_gui_pairs", lambda case: [
+        dict(pair_id="Loma-Prieta", x_path="first", y_path="second", x_sha256="a", y_sha256="b")])
+    monkeypatch.setattr(suite, "register_rows", lambda: {
+        ("Loma Prieta", key): {"matched_sha256": key.lower()} for key in "AB"})
+
+    def read(path, entry):
+        key = {"first": "A", "second": "B"}[str(path)]
+        values = components[key]
+        return dict(status="SOURCE_REGISTER_MATCH", sha256=key.lower(), dt_s=.005,
+                    end_time_s=(len(values)-1)*.005, samples=len(values)), values
+
+    monkeypatch.setattr(files, "read_checked_matched", read)
+    for axis, first in (("XY", 0.), ("YX", 1.)):
+        info, series = core._screen_motion(None, "Loma Prieta", axis)
+        assert series[0][0] == first and series[1][0] == 1. - first
+        assert info["source_sample_counts"] == [1002, 1003]
+        assert info["runtime_dt_s"] == .005 and info["opensees_path_unit_factor"] == 9.81
+        assert info["additional_spectral_scale"] == 1. and info["full_record_approved"] is False
+        assert list(map(len, series)) == [1002, 1002]
+    components["A"].pop()
+    components["A"].pop()
+    with pytest.raises(ValueError, match="cover"):
+        core._screen_motion(None, "Loma Prieta", "XY")
+
+
+def test_core_screen_rejects_unverified_identity_and_full_record(monkeypatch):
+    import components.ui.opensees_studio_inputs as inputs
+    monkeypatch.setattr(inputs, "linked_gui_pairs", lambda case: [
+        dict(pair_id="Kobe", x_path="a", y_path="b", x_sha256="wrong", y_sha256="wrong")])
+    with pytest.raises(ValueError, match="identity"):
+        core._screen_motion(None, "Kobe", "XY")
+    with pytest.raises(ValueError, match="five"):
+        core._validate_screen("Kobe", None, False)
+    with pytest.raises(ValueError, match="five"):
+        core._validate_screen("Kobe", 5., True)
+
+
+def test_wall_gauge_sums_bottom_force_and_signed_vertical_strain():
+    coords = {1: (3., 0., 0.), 2: (1., 0., 0.), 3: (1., 0., 2.), 4: (3., 0., 2.)}
+    panels = [dict(object=str(i), nodes=[1, 2, 3, 4]) for i in (405, 476, 479)]
+    ops = SimpleNamespace(eleForce=lambda tag: [1., 2., 3., 0., 0., 0.] * 4,
+                          nodeDisp=lambda tag, axis: {1: 0., 2: 0., 3: -.006, 4: .004}[tag])
+    sample = core._wall_gauges(ops, panels, coords)()
+    assert sample["wall_405_bottom_FZ_kN"] == 6.
+    assert sample["wall_476_min_vertical_strain"] == pytest.approx(-.003)
+    assert sample["wall_479_max_vertical_strain"] == pytest.approx(.002)
+
+
 def test_rebuilding_transformed_dofs_after_failure_matches_clean_native_step():
     ops = pytest.importorskip("openseespy.opensees")
     from components.nonlinear_time_history.runner_and_gui import (

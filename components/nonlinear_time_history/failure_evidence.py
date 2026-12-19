@@ -290,9 +290,11 @@ def is_maxwell_rollback_response(report, device_tags):
     [REF OpenSees Domain::revertToLastCommit and ViscousDamper::setTrialStrain]
     With zero domain time increment, the latter evaluates a nonzero strain
     rate divided by zero, although the committed material history is still intact.
+    The twoNodeLink can expose the same failed trial in both force coordinates.
     """
     bad = report["nonfinite_elements"]
     correction = report.get("last_iterate_correction", {})
+    global_force_tags = {row["tag"] for row in bad if row["response"] == "globalForce"}
     return (
         report["scan_scope"] == "FULL_DOMAIN"
         and report["return_code"] == -3
@@ -301,7 +303,8 @@ def is_maxwell_rollback_response(report, device_tags):
         and correction.get("status") == "RETAINED_SOLVER_CORRECTION"
         and correction.get("nonfinite_equations") == 0
         and 0 < len(bad) == report["nonfinite_element_response_count"]
-        and all(row["tag"] in device_tags and row["response"] == "globalForce"
+        and all(row["tag"] in device_tags and row["tag"] in global_force_tags
+                and row["response"] in {"globalForce", "localForce"}
                 and row["values"] and all(value == "nan" for value in row["values"])
                 for row in bad)
     )

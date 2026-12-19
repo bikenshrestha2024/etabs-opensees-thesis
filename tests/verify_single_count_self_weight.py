@@ -1,7 +1,40 @@
 """Test no duplicate self-weight sources and native rounded SHS area mapping."""
 import unittest
 
-from components.model.single_count_self_weight import audit_self_weight_patterns
+import pytest
+
+from components.model.single_count_self_weight import audit_self_weight_patterns, audit_slab_weight_delivery
+
+
+def test_slab_weight_is_delivered_once_at_the_source_joints():
+    data = {
+        "nodes": {"1": [0, 0, 3], "2": [2, 0, 3], "3": [2, 4, 3], "4": [0, 4, 3]},
+        "shells": [{"category": "FLOOR", "object": "A", "nodes": [1, 2, 3, 4],
+                    "properties": {"property": "Slab 150", "thickness": .15, "weight": 25}}],
+        "single_count_self_weight_audit": {
+            "joint_volume_policy": "AUDIT_ONLY",
+            "etabs_pattern_rows": [{"pattern": "SW", "etabs_self_weight_multiplier": 1.,
+                                    "configured_gravity_factor": 1.2}],
+        },
+        "load_provenance": [
+            {"component": "self_weight_floor", "source": "AREA:A", "pattern": "SW",
+             "node": tag, "downward_kN": 7.5} for tag in range(1, 5)
+        ],
+        "unfactored_patterns": {"SW": {
+            str(tag): [0, 0, -7.5, 0, 0, 0] for tag in range(1, 5)
+        }},
+        "gravity": {"SW": {str(tag): [0, 0, -9, 0, 0, 0] for tag in range(1, 5)}},
+    }
+    result, joints = audit_slab_weight_delivery(data)
+    assert result["slab_weight_kN"] == 30.
+    assert result["slab_weight_moments_kNm"] == [-60., 30.]
+    assert len(joints) == 4
+
+    # Swapping the same total between slab joints preserves base FZ.
+    data["load_provenance"][0]["downward_kN"] += 1.
+    data["load_provenance"][1]["downward_kN"] -= 1.
+    with pytest.raises(ValueError, match="Slab self-weight"):
+        audit_slab_weight_delivery(data)
 from components.model.assembly import _frame_property
 
 class CountWeightTests(unittest.TestCase):

@@ -190,6 +190,8 @@ def _validate_model(data, report):
         _references(group["slave_node_tags"], nodes, f"diaphragm {tag}")
         masters.add(tag)
 
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
+    rigid_floor_check(data)
     all_nodes = nodes | masters
     for field in ("unfactored_patterns", "gravity"):
         patterns = data.get(field, {})

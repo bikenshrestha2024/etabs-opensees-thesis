@@ -2525,6 +2525,7 @@ class App:
                 stage_tabs.select(stage_1)
         action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
         action(group_0_1,text='Open converted model in Studio',command=self._open_converted_model_in_studio)
+        action(group_0_1,text='Link signed ETABS audit…',command=self._link_signed_etabs_audit)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
@@ -2550,6 +2551,7 @@ class App:
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
+        action(group_1_1,text="ETABS grid plan",command=lambda:self._open_linked_studio_stage("ETABS_GRID_PLAN"))
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
         action(group_1_1,text="Taylor Excel — size and stage Storey 13 + cap FVDs",command=self._open_taylor_design)
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
@@ -2791,7 +2793,7 @@ class App:
             from components.ui.opensees_studio_case import load_case
 
             case = load_case(folder)
-            if not case.can_launch_analyses and stage != "NBC105_COVERAGE_REGISTER":
+            if not case.can_launch_analyses and stage not in ("NBC105_COVERAGE_REGISTER", "ETABS_GRID_PLAN"):
                 raise ValueError("This export is not ready for linked analyses. Complete its assembly first.")
             root = runtime_repo_root(__file__, globals().get('_component_source'))
             return subprocess.Popen(
@@ -2805,6 +2807,21 @@ class App:
     def _open_converted_model_in_studio(self):
         """Open the linked Studio review. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module", open_case_in_studio=True)
+
+    def _link_signed_etabs_audit(self):
+        """Attach the EDB-bound definition check to the selected export."""
+        from components.ui.opensees_studio_case import load_case
+        from components.ui.opensees_studio_module import link_signed_etabs_audit_dialog
+
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        try:
+            if link_signed_etabs_audit_dialog(self.root, load_case(folder)):
+                messagebox.showinfo("Signed ETABS audit", "Linked under ETABS comparisons in both Studio editions.",
+                                    parent=self.root)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            messagebox.showerror("Could not link the signed ETABS audit", str(exc), parent=self.root)
 
     def _open_opensees_studio(self, *, select_project=False, edition=None):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""
@@ -3976,11 +3993,16 @@ class App:
                 try:
                     cfg = json.loads(config_path.read_text(encoding="utf-8-sig"))
                     n = cfg.get("floor_subdivisions", 4)
-                    self.log(
-                        f"[MESH PREFLIGHT] floor_subdivisions={n!r}: "
-                        "this is the actual finite-element mesh per source "
-                        "panel direction, not the 3D viewer resolution. "
-                        "No mesh setting has been changed.")
+                    grid = cfg.get("regular_grid_m")
+                    if grid is not None:
+                        self.log(f"[MESH PREFLIGHT] Regular grid [X, Y, maximum Z] in m = {grid!r}. "
+                                 "Shared floor and wall edges, with separate rows at opening heads.")
+                    else:
+                        self.log(
+                            f"[MESH PREFLIGHT] floor_subdivisions={n!r}: "
+                            "this is the actual finite-element mesh per source "
+                            "panel direction, not the 3D viewer resolution. "
+                            "No mesh setting has been changed.")
                 except (OSError, ValueError, TypeError) as exc:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:
