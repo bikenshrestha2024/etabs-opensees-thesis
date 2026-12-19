@@ -256,7 +256,90 @@ def collect(root):
         d / "PeakPair/Wall_Fit.json"
     ).is_file():
         wall_review(root, results)
+    report = "Law/Wall405_revised_24000000.json"
+    if (d / report).is_file():
+        r = read(d / report)
+        if (
+            r["case"] != "revised"
+            or r["files"]["model/OpenSees_Complete_Model_Data_V118.json"] != model
+            or r["steps"] != 241
+        ):
+            raise ValueError("Wrong wall 405 model or clock")
+        if [c["ramp"] for c in r["controls"]] != [0, 5, 10]:
+            raise ValueError("Incomplete wall 405 controls")
+        rows = r["controls"][0]["comparisons"]
+        if [(q["time"], q["node"]) for q in rows] != [
+            (2.13, 18663),
+            (2.28, 18660),
+            (2.32, 18663),
+        ] or any(c["comparisons"] != rows for c in r["controls"]):
+            raise ValueError("Changed 405 comparison or initialization sensitivity")
+        for q in rows:
+            if (
+                q["panels"] != [118473]
+                or abs(q["resisting_Z_kN"] + q["RHS_Z_kN"]) > 1e-6
+            ):
+                raise ValueError("Unmatched signed vertical action")
+        results["wall405"] = [
+            [
+                q[k]
+                for k in ("time", "node", "resisting_Z_kN", "RHS_Z_kN", "difference_kN")
+            ]
+            for q in rows
+        ]
+        results["fingerprints"][report] = digest(d / report)
+    if all(
+        (d / p).exists()
+        for p in (
+            "Slab/Checks.json",
+            "Law/Jump/compare_1.json",
+            "TRBDF2/19352_original_2_29000000.json",
+        )
+    ):
+        if __package__:
+            from .m6_recovery_report import experiments
+        else:
+            from m6_recovery_report import experiments
+        results["controls"] = experiments(d, model, results["fingerprints"])
+    results["jambs"] = jamb_rows(d, model, results["fingerprints"])
     return results
+
+
+def jamb_rows(d, model, fingerprints):
+    cases = {}
+    motions = {}
+    for path in sorted((d / "Jambs").glob("*.json")):
+        q = read(path)
+        sample = path.with_suffix(".csv")
+        if q["model"] != model or digest(sample) != q["csv_sha256"]:
+            raise ValueError("Opening cut model or data differs")
+        node = q["node"]
+        key = node, q["fit"], q["split"]
+        case = q.get("case", "YX")
+        watch = q.get("watch", "watch_X_kN")
+        motion = case, q["level"], q["motion"], q["end"], watch
+        if key in cases or motions.setdefault(node, motion) != motion:
+            raise ValueError("Duplicate or unmatched opening cut")
+        for f in (path, sample):
+            fingerprints[f.relative_to(d).as_posix()] = digest(f)
+        cases[key] = [
+            case.split("/")[-1],
+            q["level"],
+            node,
+            watch.split("_")[1],
+            q["fit"],
+            q["split"],
+            q["end"],
+            q["accepted"],
+            q["retries"],
+            q["peak"]["free_kN"],
+            "Excluded" if q["unreliable"] else "Recorded",
+        ]
+    if set(cases) != {
+        (n, f, s) for n in motions for f in ("both", "original") for s in (1, 2)
+    }:
+        raise ValueError("Missing wall law or split control")
+    return [cases[k] for k in sorted(cases, key=lambda k: (k[0], k[1] == "both", k[2]))]
 
 
 def wall_review(root, results):
@@ -463,6 +546,7 @@ def render(root, j):
         f'<a href="{url}">{label}</a>'
         for url, label in [
             ("Corner_2434.html", "Joint 2434 forces"),
+            ("Residuals.html", "Accepted residuals"),
             ("PeakPair/Progress.html", "Peak fit diagnostic"),
         ]
         if (p / url).is_file()
@@ -516,6 +600,87 @@ def render(root, j):
             for r in j["leads"]
         ],
     )
+    jambs = (
+        table(
+            [
+                "Motion",
+                "Storey",
+                "Node",
+                "Axis",
+                "Law",
+                "Split",
+                "Target s",
+                "Reached s",
+                "Retries",
+                "Max free kN",
+                "Use",
+            ],
+            j["jambs"],
+        )
+        if j.get("jambs")
+        else ""
+    )
+    repro = ""
+    if "wall405" in j:
+        repro = (
+            "<section><h2>Wall 405 in the revised building · XY</h2><p>At unchanged strain, the FSAM boundary in panel 118473 changes resisting force as cracks form. The opposite sign appears in the assembled residual. Three starting paths give the same results. The forces below are measured at accepted steps. The cause of the original XY rejection remains open.</p>"
+            + table(
+                [
+                    "Time (s)",
+                    "Node",
+                    "Resisting ΔZ (kN)",
+                    "Residual Z (kN)",
+                    "Sum (kN)",
+                ],
+                j["wall405"],
+            )
+            + '<a href="Law/Wall405_revised_24000000.json">Crack angles and forces</a></section>'
+        )
+    if "controls" in j:
+        cases = j["controls"]
+        repro += (
+            "<section><h2>Slab transfer at opening edges</h2><p>For a 1 mm lift at the support, the original three-panel patch at 24706 rotates more than the four regular panels. The trials preserve equilibrium. Both meshes remain compatible with the partial record of the rejected steps.</p>"
+            + table(
+                [
+                    "Patch",
+                    "Restraint",
+                    "Lift (mm)",
+                    "Rotation (mrad)",
+                    "Seat (kN)",
+                    "Balance error",
+                ],
+                cases["unit"],
+            )
+            + '<a href="Slab/Comparisons.csv">Rejected corrections</a> <a href="Slab/Joints.csv">Signed joint actions</a></section>'
+        )
+        repro += (
+            "<section><h2>Recovery tests</h2><p>Direct acceleration adjustment at 2.59 s reduced the six selected residuals but produced oscillations. These two roof tests share 274 samples before the change. The last three columns cover the next seven increments.</p>"
+            + table(
+                [
+                    "Run",
+                    "Target (kN)",
+                    "All (kN)",
+                    "Peak |aY| (m/s²)",
+                    "Max residual (kN)",
+                    "At (s)",
+                ],
+                cases["acceleration"],
+            )
+            + "<p>The original YX wall cuts retained the same material and floor motion. Both time integrators stopped before 2.9 s on the storey 15 cut. A partial peak covers only the reached interval.</p>"
+            + table(
+                [
+                    "Node",
+                    "Method",
+                    "Split",
+                    "Time (s)",
+                    "Retries",
+                    "Free force (kN)",
+                    "2.9 s",
+                ],
+                cases["scheme"],
+            )
+            + "</section>"
+        )
     detail = table(
         [
             "Model",
@@ -624,7 +789,7 @@ def render(root, j):
 {extra}<h1>M6 joint and load transfer review</h1>
 <p>This snapshot describes the original four interpolated attachments at each opening. The shared-node alternative has separate checks. These are research results.</p>
 <section><h2>Revised building at the monitored joints</h2><p>The projection compares the two dampers at joint 2434 with the recorded member end forces. Work covers all 40 links. Snapshots overlap. These checks cover recorded quantities only.</p>{end_checks}</section>
-{wall_html(j)}<section><h2>Where convergence slowed</h2>{trace}
+{repro}{wall_html(j)}<section><h2>Where convergence slowed</h2>{trace}
 <p>Each row below locates the largest final correction on a rejected attempt. Several attempts can aim for the same time. A later smaller step can recover the interval. A large correction alone does not identify a failed component.</p>{leading}</section>
 <section><h2>Opening 474 under a 5 mm guided jamb movement</h2>
 <p>Right reaction in kN. Teal shows the spring force. Orange shows the signed remainder.</p>{bars}
@@ -634,7 +799,7 @@ def render(root, j):
 <section><h2>East corner at the roof</h2><p>These isolated controls follow the recorded XY floor motion through 2.8015625 s with 12 slab panels at floor 24. Force uses a mixed residual test. Tight and reference use displacement increments. Compare the force after commitment independently. A blank sample means the solver stopped earlier.</p>{corner}<p>Single controls change only panel 106138. The allDamage control uses a different nonlinear law in 80 boundary cores and retains all steel. Its lower residual does not establish equivalent cyclic response. Split 2 halves each recorded increment. The original and alternate peak absolute Y actions of wall 16 at node 4080 were 442.36 and 500.68 kN in the tight tests.</p>{cm}</section>
 <section><h2>Single-storey U-shaped wall probes</h2>
 <p>Recorded relative floor motion drives a fixed-base wall cut under an approximate axial load. The clock labels identify samples, with inertia excluded. Regular and half use the original layered materials. Residual tests use a mixed force and moment norm. Polish repeats equilibrium at held displacement. Elastic and damage substitutions are diagnostic controls only. Compare the reached time and the residual independently.</p>{detail}<h2>Transient controls</h2><p>Same original layered sections. Inertia of the wall and prescribed drift and twist. Ground acceleration is omitted. The storey 16 run at 10 ms produced an extreme, nonrepeatable force and is excluded from interpretation. A completed step can still have substantial residual forces.</p>{dynamic}</section>
-<section><h2>Beam 776 and adjoining columns</h2><p>Fixed remote cuts under the same local loads. Rigid end offsets affect displacement without creating a missing joint.</p>{offsets}</section>
+<section><h2>Opening edges under recorded floor motion</h2><p>XY uses the shared attachment model. YX uses the original. Each cut follows every accepted floor increment or two equal subdivisions. The node locates the cut. The force column shows the largest free translation imbalance anywhere on it. Both means a compression fit for the boundary and web. Excluded runs reached the retry limit. These tests omit surrounding slab loads and do not establish cyclic equivalence.</p>{jambs}</section>\n<section><h2>Beam 776 and adjoining columns</h2><p>Fixed remote cuts under the same local loads. Rigid end offsets affect displacement without creating a missing joint.</p>{offsets}</section>
 <section><h2>Evidence</h2><p>{links}</p><code>{j["model"]}</code></section></html>"""
     (p / "Joint_Review.html").write_text(html, encoding="utf8")
     (p / "Joint_Review.json").write_text(
