@@ -405,7 +405,7 @@ def test_signed_etabs_audit_shows_in_linked_results_only_for_its_source(tmp_path
     payload = dict(source_sha256=case.source_edb_sha256, mode="audit", status="BLOCKED",
                    static={eq: {"factors": {"EQX": -1}}},
                    combos={name: {eq: -1, "Dead": 1, "Live": .3}},
-                   selectors={"run_flags": {eq: False}, "exact_case_tests": {eq: {
+                   selectors={"run_flags": {eq: False}, "case_status": {eq: 1}, "exact_case_tests": {eq: {
                        "results_selection": {"cases": [eq], "combos": []}}}})
     audit = tmp_path / "audit.json"
     audit.write_text(json.dumps(payload), encoding="utf-8")
@@ -419,6 +419,11 @@ def test_signed_etabs_audit_shows_in_linked_results_only_for_its_source(tmp_path
         row, = csv.DictReader(stream)
     assert row["expected_factor"] == "1"
     assert row["definition_check"] == "REVIEW"
+    with (saved / "02_RESULTS" / "ETABS_EQ_Case_Selections.csv").open(encoding="utf-8-sig", newline="") as stream:
+        row, = csv.DictReader(stream)
+    assert row["run_enabled"] == "False"
+    assert row["native_status"] == "Not run"
+    assert row["exact_results_selection"] == "True"
     assert table.name in publish_results_page(case).read_text(encoding="utf-8")
     case.source_edb_sha256 = "d" * 64
     assert not matching_saved_runs(case)

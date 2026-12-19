@@ -23,6 +23,8 @@ from components.ui.opensees_studio_runs import (
 )
 from components.validation.etabs_wall_combinations import SIGNED_PD, _terms
 
+ETABS_CASE_STATUS = {1: "Not run", 2: "Could not start", 3: "Not finished", 4: "Finished"}
+
 
 def save_slab_audit(case, output):
     """Write and register the slab-to-joint evidence. [REF docs/source/tools/publish_export_model_checks.py.md]"""
@@ -107,10 +109,12 @@ def link_signed_etabs_audit(case, path):
     for name, definition in audit["static"].items():
         row = selectors.get("exact_case_tests", {}).get(name, {})
         selection = row.get("results_selection")
+        native_status = selectors.get("case_status", {}).get(name)
         cases.append(dict(case=name, load_pattern_factors=json.dumps(definition.get("factors")),
                           stiffness_source=definition.get("initial_case"),
                           run_enabled=selectors.get("run_flags", {}).get(name),
-                          native_status=selectors.get("case_status", {}).get(name),
+                          native_status_code=native_status,
+                          native_status=ETABS_CASE_STATUS.get(native_status, "Unavailable"),
                           exact_results_selection=(selection == {"cases": [name], "combos": []}) if selection else None,
                           saved_base_reactions=len(row.get("base_reactions", ())) if "base_reactions" in row else None))
     receipt = dict(audit, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
