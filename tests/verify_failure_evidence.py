@@ -223,7 +223,14 @@ class FailureEvidenceTests(unittest.TestCase):
                 self.assertTrue(is_maxwell_rollback_response(first, {2}))
                 self.assertFalse(is_maxwell_rollback_response(first, {3}))
                 self.assertFalse(is_maxwell_rollback_response(
-                    {**first, "nonfinite_element_response_count": 2}, {2}))
+                    {**first, "nonfinite_element_response_count": first["nonfinite_element_response_count"] + 1}, {2}))
+                global_response, = (row for row in first["nonfinite_elements"] if row["response"] == "globalForce")
+                local_response = {**global_response, "response": "localForce"}
+                both = {**first, "nonfinite_element_response_count": 2,
+                        "nonfinite_elements": [local_response, global_response]}
+                self.assertTrue(is_maxwell_rollback_response(both, {2}))
+                self.assertFalse(is_maxwell_rollback_response(
+                    {**both, "nonfinite_elements": [{**local_response, "tag": 3}, global_response]}, {2, 3}))
         finally:
             ops.wipe()
 

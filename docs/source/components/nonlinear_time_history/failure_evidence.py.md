@@ -49,8 +49,9 @@ zero-time force query describe different events. [OpenSees Domain rollback at
 The Taylor RC pilot can rebuild the analysis and retry at a smaller positive
 increment after this exact signature. The guard requires the native -3
 return, a finite retained correction, the unchanged committed clock, and a
-complete scan whose only nonfinite responses are all-NaN global force queries
-of the assembled Maxwell link tags. A successful retry must pass a fresh
+complete scan whose only nonfinite responses are all-NaN force queries of
+the assembled Maxwell link tags. An all-NaN local force is eligible only
+when the same link also reports all-NaN global force. A successful retry must pass a fresh
 full-domain response scan before the normal accepted response recorders run.
 The receipt records the completed recovery count. The 1D native regression
 compares 24 subsequent states to a clean cutback at the same step size,
