@@ -241,6 +241,10 @@ def link(page, layout, home=HOME):
         f'<iframe title="Kobe ETA" src="{uri}" style="display:block;width:100%;height:184px;border:0"></iframe>'
     )
     links = []
+    if layout == "M6":
+        trial = home / "M6_Edge_Kobe" / "Progress.html"
+        if trial.is_file() and trial.resolve()==trial and trial.as_uri() not in body:
+            links.append(f'<a target="_blank" href="{html.escape(trial.as_uri())}">M6 edge-beam trial and ETA (separate model)</a>')
     for name, label in (
         ("Mode_Audit.html", "Modal mass"),
         ("Y_Mode_Review.html", "Y mode shapes"),

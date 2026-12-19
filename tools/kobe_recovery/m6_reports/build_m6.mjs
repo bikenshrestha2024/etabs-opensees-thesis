@@ -1,0 +1,131 @@
+import fs from "node:fs/promises";
+import {Workbook,SpreadsheetFile} from "@oai/artifact-tool";
+const d=JSON.parse(await fs.readFile("Results.json","utf8"));
+const wb=Workbook.create(),font="Helvetica Neue",fmt="#,##0.000",pct="0.0000%",sci="0.000E+00";
+const names=["Summary","Sizing","Trials","Devices","Storeys","Gauges","Gravity","History","Inputs"];
+const [out,s,tr,dev,fl,ga,gr,h,inp]=names.map(x=>wb.worksheets.add(x));
+const letter=i=>String.fromCharCode(66+i);
+function set(sheet,ref,v){sheet.getRange(ref).values=[[v]]}
+function fx(sheet,ref,v){sheet.getRange(ref).formulas=[[v]]}
+const ranges={};
+function line(sh,row,words,head=false){
+  let cells=sh.getRange('B'+row+':'+ranges[sh.name]+row);cells.merge();set(sh,'B'+row,words);
+  if(head){cells.format.fill="#F2F2F2";cells.format.font={name:font,size:10,bold:true}}
+}
+function header(sh,n,cols){
+  let a=sh.getRangeByIndexes(n-1,1,1,cols.length);a.values=[cols];a.format={fill:"#F2F2F2",font:{name:font,bold:true,size:10,color:'#111111'},rowHeight:14};
+}
+function table(sh,n,rows,formats=[]){
+  let a=sh.getRangeByIndexes(n-1,1,rows.length,rows[0].length);a.values=rows;a.format.rowHeight=14;
+  formats.forEach((f,i)=>{if(f)sh.getRangeByIndexes(n-1,i+1,rows.length,1).setNumberFormat(f)})
+}
+function init(sh,title,widths,last,note){
+  sh.showGridLines=false;
+  let end=letter(widths.length-1);ranges[sh.name]=end;
+  sh.getRange('A:A').format.columnWidth=2.83203125;
+  const all=sh.getRange("B2:"+end+last);all.format.font={name:font,size:10,color:"#111111"};all.format.verticalAlignment="center";
+  widths.forEach((w,i)=>sh.getRange(letter(i)+'2').format.columnWidth=w);
+  let t=sh.getRange('B2:'+end+2);t.merge();t.format={font:{name:font,size:14,bold:true},rowHeight:23,borders:{bottom:{style:"thin",color:"#343434"}}}
+  set(sh,'B2',title);set(sh,'B3',sh.name);line(sh,5,note);sh.freezePanes.freezeRows(6)
+}
+const groups=[["C","13 X"],["D","13 Y"],["E","25 X"],["F","25 Y"]];
+const one=d.selected.groups.C;
+init(inp,'Model, device and record assumptions',[29,24,76],25,'Nominal properties apply to all 40 links for this research run. Changing a limit only recalculates the screen.');
+header(inp,6,['Quantity','Value','Evidence or units']);
+table(inp,7,[
+['Force limit (kN)',one.force_limit_kN,'Taylor sizing workbook, candidate 20870. Connection design remains open.'],
+['One-sided stroke (mm)',one.travel_limit_mm,'Project limit for the same model.'],
+['Travel allowance (mm)',10,'Taylor workbook, Sizing row 10.'],
+['Upper coefficient factor',1.15,'Sizing row 11. The lower trial uses 0.85.'],
+['Velocity exponent',one.alpha,'Maxwell dashpot exponent.'],
+['Spring K (kN/m)',one.K,'Device and HSS extender in series.'],
+['Coefficient Cd',one.Cd,'kN/(m/s)^α per link. The initial 13 X group used 6,283.'],
+['Target duration (s)',40.94,'4,095 samples including the first and last.'],
+['Input step (s)',.01,'XY uses A and B. YX uses B and A.'],
+['Conversion (m/s² per g)',9.81,'Additional spectral factor is 1.0. Scaling logs remain unverified.'],
+['Damping ratio',d.damping.target_damping_ratio,'Structural Rayleigh damping excludes the 40 devices.'],
+['Mass term (1/s)',d.damping.alpha_mass_per_s,'Gravity-loaded calibration.'],
+['Initial stiffness term (s)',d.damping.beta_initial_stiffness_s,'Applied to structural regions.'],
+['First period (s)',d.damping.fundamental_period_s,'From the nonlinear assembly after gravity.'],
+['Mass captured X (%)',d.selected.modal_mass_pct[0],'96-mode linear replacement model.'],
+['Mass captured Y (%)',d.selected.modal_mass_pct[1],'The steel CQC reference is a separate model.'],
+['Supports',32,'23 intermediate stations transfer to the physical foundation.'],
+['Steel diagonals retained',72,'36 belt members and 36 cap members remain steel.'],
+['Core edge beams',50,'Two 600 × 800 mm beams per storey. Gross weight included once.']
+]);
+inp.getRange('C7:C13').setNumberFormat('#,##0.00');inp.getRange('C17').setNumberFormat('0.0%');inp.getRange('C18:C22').setNumberFormat('0.000000');
+init(tr,"Full-duration reduced-model trials for all 40 devices",[11,11,12,11,14,16,15,15,16,14,14],246,'One row per run and device. Peak piston speed and travel come from 1.25 ms integration. The comparison uses 2.5 ms.');
+header(tr,6,['Case','Cd scale','Group','Tag','Cd','Force kN','Speed m/s','Travel mm','Work kJ','Step s','Δ force %']);
+const trials=d.trials.slice().sort((a,b)=>a.group.localeCompare(b.group)||a.tag-b.tag);
+table(tr,7,trials.map(t=>[t.direction,+t.coefficient_scale,t.group,+t.tag,+t.Cd,+t.force_kN,+t.speed_mps,+t.stroke_mm,+t.energy_kNm,+t.dt_s,+t.max_step_force_diff_ratio]),[null,'0%',null,'0',fmt,fmt,'0.000000',fmt,fmt,'0.00000',pct]);
+init(s,"Damper forces and travel under the Kobe pair",[14,10,15,15,16,16,15,14,15],28,"The force screen uses the larger of computed force and the upper coefficient times peak piston speed raised to α.");
+header(s,6,['Level / axis','Units','Old kN','Peak kN','Speed m/s','Screen kN','Force use','Travel mm','Stroke use']);
+let first=7;
+for (let i=0;i<4;i++){
+ let n=7+i,[g,tag]=groups[i],end=first+d.selected.groups[g].count*6-1;
+ set(s,'B'+n,tag);set(s,'C'+n,d.selected.groups[g].count);set(s,'D'+n,d.baseline.groups[g].screen_force_kN);
+ s.getRange('E'+n+':J'+n).formulas=[['=MAX(Trials!G'+first+':G'+end+')','=MAX(Trials!H'+first+':H'+end+')','=MAX(E'+n+',Inputs!$C$13*Inputs!$C$10*F'+n+'^Inputs!$C$11)','=IFERROR(G'+n+'/Inputs!$C$7,"n.a.")','=MAX(Trials!I'+first+':I'+end+')+Inputs!$C$9','=IFERROR(I'+n+'/Inputs!$C$8,"n.a.")']];
+ first=end+1;
+}
+s.getRange("D7:J10").setNumberFormat(fmt);s.getRange("H7:H10").setNumberFormat(pct);s.getRange("J7:J10").setNumberFormat(pct);s.getRange("B7:J10").format.rowHeight=14;
+line(s,12,'Old kN uses the initial schedule. Travel includes the workbook allowance. Force use and stroke use are demand divided by limit.');
+header(s,14,['Case','Cd scale','Roof X m','Roof Y m','Drift X','Drift Y','Δ force %']);
+table(s,15,d.selected.histories.map(t=>[t.direction,t.scale,...t.roof_m,...t.drift,t.max_step_force_diff_ratio]),[null,'0%',fmt,fmt,pct,pct,pct]);
+line(s,22,"Δ force is the largest relative change in a link peak for the stated orientation and coefficient scale.");
+line(s,23,"The initial 13 X group exceeded the workbook limit. The catalog omitted the minimum pin length for candidate 20880.");
+line(s,24,"The candidate schedule retains 20870 for all groups. Confirm installation geometry, force, travel, temperature and connection capacity.");
+init(out,"M6 nonlinear building response to the Kobe earthquake",[15,17,16,16,16,15,14,15],35,d.complete?"Both runs reached the endpoint. Review demand and capacity separately.":"Interim results only. Later response may govern. See the live view for status and forecasts.");
+header(out,6,["Orientation","Accepted s","Complete %","Steps","Rejections","Max iter.","Min dt s","Energy err."]);
+table(out,7,d.runs.map(r=>[r.axis,r.accepted_s,null,r.steps,r.retries,r.max_iter,r.min_dt,r.closure]),[null,'0.000000',pct,null,null,null,'0.000000',pct]);
+for(let n of [7,8])fx(out,'D'+n,'=IFERROR(C'+n+'/Inputs!$C$14,"n.a.")');
+header(out,10,['Peak |value|','Roof X m','Roof Y m','Drift X','Drift Y','Base X kN','Base Y kN','FVD kN']);
+table(out,11,d.runs.map(({axis,peaks:p,max_force:f})=>[axis,p.roof_X_m,p.roof_Y_m,p.max_drift_X,p.max_drift_Y,p.base_Fx_kN,p.base_Fy_kN,f]),[null,'0.000000','0.000000',pct,pct,fmt,fmt,fmt]);
+line(out,13,d.runs.some(r=>Math.max(r.force_ratio,r.travel_ratio)>1)?"A device exceeded a project limit. See Devices before using these demands.":"Device force and travel checks cover only the accepted interval. See Devices rows 51 to 90.");
+line(out,14,"Reduced-model force screen for 40 dampers",true);
+header(out,15,["Level / axis","Initial kN","Revised kN","Force use","Travel mm","Stroke use"]);
+out.getRange('B16:G19').formulas=groups.map((_,i)=>['B','D','G','H','I','J'].map(col=>'=Sizing!'+col+(i+7)));
+out.getRange('B16:G19').format.rowHeight=14;out.getRange('C16:D19').setNumberFormat(fmt);out.getRange('E16:E19').setNumberFormat('0.0%');out.getRange('F16:F19').setNumberFormat(fmt);out.getRange('G16:G19').setNumberFormat('0.0%');
+let chart=out.charts.add("bar",out.getRange("B15:D19"));chart.setPosition("B21","I35");chart.title="Peak force screen by storey and axis (kN)";chart.titleTextStyle.fontSize=12;chart.titleTextStyle.typeface=font;chart.legend={position:"top",textStyle:{typeface:font}};chart.series.items[0].fill="#8B9AA9";chart.series.items[1].fill="#117363";chart.xAxis={axisType:"textAxis",textStyle:{typeface:font}};chart.yAxis={numberFormatCode:'#,##0',numberFormatSourceLinked:false,textStyle:{typeface:font}};
+init(dev,"Modelled links and peak absolute response",[10,11,10,12,11,11,11,15,15,16,16,15,15],91,"Link movement includes the spring. Rows 51 to 90 separate piston travel and compare demands with the project limits.");
+header(dev,6,['Level','Axis','Bay','Tag','Node i','Node j','Group','XY kN','YX kN','XY mm','YX mm','XY m/s','YX m/s']);
+table(dev,7,d.links.map(l=>[l.level,l.axis,l.bay,l.tag,...l.nodes,l.group,...['signed_force_kN','relative_displacement_m','relative_velocity_m_s'].flatMap(k=>d.runs.map(r=>Math.abs(r.devices[l.tag][k][0])*(k==='relative_displacement_m'?1000:1)))]),[null,null,null,null,null,null,null,fmt,fmt,'0.000000','0.000000',sci,sci]);
+line(dev,48,"Estimated piston travel after removing spring extension from each simultaneous link sample",true);
+line(dev,49,"Use is the peak absolute force or estimated travel divided by its limit. Travel includes the allowance only in the use columns.");
+header(dev,50,['Level','Axis','Bay','Tag','XY mm','YX mm','XY at s','YX at s','XY force use','YX force use','XY travel use','YX travel use','Review']);
+table(dev,51,d.links.map(l=>[l.level,l.axis,l.bay,l.tag,...d.runs.map(r=>Math.abs(r.devices[l.tag].piston_mm[0])),...d.runs.map(r=>r.devices[l.tag].piston_mm[1])]),[null,null,null,null,fmt,fmt,'0.000000','0.000000']);
+dev.getRange("J51:N90").formulas=d.links.map((_,i)=>[["=I"+(7+i)+"/Inputs!$C$7","=J"+(7+i)+"/Inputs!$C$7","=(F"+(51+i)+"+Inputs!$C$9)/Inputs!$C$8","=(G"+(51+i)+"+Inputs!$C$9)/Inputs!$C$8"].map(v=>'=IFERROR('+v.slice(1)+',"n.a.")'),'=IF(COUNT(J'+(51+i)+':M'+(51+i)+')<>4,"Check input",IF(MAX(J'+(51+i)+':M'+(51+i)+')>1,"Over limit","Within"))'].flat());
+dev.getRange('J51:M90').setNumberFormat("0.0%");
+dev.getRange('B51:N90').format.rowHeight=14;
+init(fl,"Storey drift and absolute acceleration envelopes",[11,12,15,15,19,19,16,16],56,"Peaks apply to the accepted interval in Summary. Drift is relative to the level below at the floor reference point.");
+header(fl,6,['Case','Storey','Drift X','Drift Y','Accel. X m/s²','Accel. Y m/s²','X drift at s','Y drift at s']);
+table(fl,7,d.runs.flatMap(r=>Object.entries(r.floors).map(([i,g])=>[r.axis,+i,...Object.values(g).map(t=>Math.abs(t[0])),g.drift_X[1],g.drift_Y[1]])),[null,null,pct,pct,fmt,fmt,'0.000000','0.000000']);
+init(ga,"Signed extrema at monitored locations and solver checks",[12,36,18,35,18,15],80,"The signed value is retained at maximum magnitude. Jamb strain is a gauge average. Hinge 474 represents the opening header.");
+header(ga,6,['Case','Recorder','Tag or gauge','Quantity','Value','At s']);
+table(ga,7,d.runs.flatMap(r=>Object.entries(r.gauges).map(([k,[v,t]])=>[r.axis,...k.split('/'),v,t])),[null,null,null,null,sci,'0.000000']);
+init(gr,"Independent static load paths at 32 supports",[18,18,18,16,17,17,17,17],22,"Each line is a separate static load case. Including slab or edge checks again in the full case would double count those loads.");
+header(gr,6,['State','Applied kN','Reaction kN','Error kN','Columns kN','Y walls kN','X walls kN','Direct kN']);
+table(gr,7,Object.entries(d.gravity).map(([k,v])=>[k,v.applied_kN,v.reaction_kN,null,...['columns','wall_Y','wall_X','base_direct'].map(g=>v.cut_kN[g])]),[null,fmt,fmt,sci,fmt,fmt,fmt,fmt]);
+gr.getRange("E7:E11").formulas=Object.keys(d.gravity).map((_,i)=>['=D'+(7+i)+'-C'+(7+i)]);
+header(gr,14,["NLTHA preload","Applied kN","Reaction kN","Error kN","Steps","Shared nodes","Base gap m"]);
+table(gr,15,d.runs.map(r=>[r.axis,r.gravity.applied_vertical_load_kN,r.gravity.support_vertical_reaction_kN,null,r.gravity.steps,r.wall_slab.shared_wall_joints,r.wall_slab.max_base_gap]),[null,fmt,fmt,sci,null,null,sci]);
+gr.getRange("E15:E16").formulas=[['=D15-C15'],['=D16-C16']];
+line(gr,18,'Full includes dead and live load. The nonlinear preload includes dead load, 30% of occupied live load and no roof live load.');
+line(gr,19,'Source diagonal weight is retained as a proxy. Verified replacement-device and connection masses are unavailable.');
+const hist=d.runs.flatMap(r=>r.records.map(v=>[r.axis,...v]));
+init(h,"Accepted states from the nonlinear model",[10,13,15,15,14,14,16,16,16,16,16,15,15],6+hist.length,"Roof values are relative displacements. Base shears are signed. Energy terms are cumulative. Acceleration columns show the applied pair.");
+header(h,6,["Case","Time s","Roof X m","Roof Y m","Drift X","Drift Y","Base X kN","Base Y kN","Input kJ","FVD kJ","Error kJ","ag X m/s²","ag Y m/s²"]);
+table(h,7,hist,[null,'0.000000',sci,sci,pct,pct,fmt,fmt,fmt,sci,sci,fmt,fmt]);
+tr.getRange("D7:D246").format.horizontalAlignment='center';dev.getRange("C7:C46").format.horizontalAlignment='center';
+inp.getRange('C7:C25').format.horizontalAlignment='center';
+for (const sh of [tr,dev,ga,gr,h,fl])sh.getRange("B7:B8").format.rowHeight=14;
+wb.recalculate();
+const target=out.getRange("D16:D19").values.flat();
+if(target.some((x,i)=>typeof x!=='number'||Math.abs(x-d.selected.groups[groups[i][0]].screen_force_kN)>1e-6))throw Error(JSON.stringify(target));
+console.log((await wb.inspect({kind:"table",range:"Summary!B15:G19",include:"values,formulas",tableMaxRows:5,tableMaxCols:6})).ndjson);
+console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#NAME\\?|#N/A|#NUM!|#NULL!|#SPILL!|#CALC!",options:{useRegex:true,maxResults:10}})).ndjson);
+if(process.argv.includes('--render')){
+await fs.mkdir('Proof',{recursive:true});
+for(const name of names){
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?26:name==='Sizing'?25:name==='Gravity'?20:11),scale:1,format:"png"});
+await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
+const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");

@@ -1,5 +1,7 @@
 # Kobe analysis and free-edge slab checks
 
+For the separate M6 edge-beam pair with 40 dampers, follow [the dedicated XY and YX workflow](M6.md). Use its own launch and progress commands to keep the prior queue idle.
+
 Use OpenSeesPy in `D:\condaenvs\etabs_env312` for the solver. The GUI and both Studio editions read one set of results. An open Studio project does not start a second analysis. The Windows binaries live under `%LOCALAPPDATA%\Programs\OpenSees Studio` and `D:\IDM Downloads\Compressed\OpenSeesStudio-0.0.93-windows\OpenSeesStudio`.
 
 ## Operating the prepared Windows study

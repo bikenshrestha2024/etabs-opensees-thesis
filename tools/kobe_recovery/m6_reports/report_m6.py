@@ -1,0 +1,297 @@
+"""Build the M6 study note from the same validated snapshot used for Excel."""
+
+import json, sys, subprocess
+from pathlib import Path
+from docx import Document
+from docx.shared import Pt, Inches, RGBColor
+from docx.oxml import OxmlElement as elem
+from docx.oxml.ns import qn
+
+d = json.loads(Path("Results.json").read_bytes())
+runs = d["runs"]
+xy, yx = runs
+doc = Document()
+section = doc.sections[0]
+section.page_width = Inches(8.5)
+section.page_height = Inches(11)
+section.left_margin = section.right_margin = section.top_margin = (
+    section.bottom_margin
+) = Inches(1)
+for n, size in [
+    ("Normal", 12),
+    ("Title", 18),
+    ("Heading 1", 15),
+    ("Heading 2", 13),
+    ("Footer", 10),
+]:
+    s = doc.styles[n]
+    s.font.name = "Times New Roman"
+    s.font.size = Pt(size)
+    s.font.color.rgb = RGBColor(0, 0, 0)
+    s.font.bold = n in ("Heading 1", "Heading 2", "Title")
+    s.paragraph_format.space_before = Pt(10 if n.startswith("Heading") else 0)
+    s.paragraph_format.space_after = Pt(6)
+    s.paragraph_format.line_spacing = 1.1
+    for el in s.element.xpath("./w:rPr/w:rFonts"):
+        for key in list(el.attrib):
+            if "theme" in key.lower():
+                del el.attrib[key]
+    for b in s.element.xpath("./w:pPr/w:pBdr"):
+        b.getparent().remove(b)
+foot = section.footer.paragraphs[0]
+foot.alignment = 1
+field = elem("w:fldSimple")
+field.set(qn("w:instr"), "PAGE")
+foot._p.append(field)
+notes = []
+
+
+def note(p, msg, link=None, url=None):
+    marker = "[[S" + str(len(notes) + 1) + "]]"
+    p.add_run(marker)
+    notes.append((marker, msg, link, url))
+
+
+def para(text):
+    return doc.add_paragraph(text)
+
+
+def h(txt, br=False):
+    p = doc.add_heading(txt, 1)
+    if br:
+        p.paragraph_format.page_break_before = True
+        p.paragraph_format.space_before = Pt(0)
+
+
+def table(headers, rows, ws):
+    t = doc.add_table(rows=0, cols=len(ws))
+    t.autofit = False
+    for c, w in zip(t.columns, ws):
+        c.width = Inches(w)
+    for i, values in enumerate([headers] + rows):
+        row = t.add_row()
+        if not i:
+            row._tr.get_or_add_trPr().append(elem("w:tblHeader"))
+        row._tr.get_or_add_trPr().append(elem("w:cantSplit"))
+        for j, (cell, w, v) in enumerate(zip(row.cells, ws, values)):
+            cell.width = Inches(w)
+            a = cell.paragraphs[0]
+            a.alignment = 2 if j else 0
+            a.paragraph_format.space_before = Pt(3)
+            a.paragraph_format.space_after = Pt(3)
+            a.paragraph_format.keep_with_next = not i
+            u = a.add_run(str(v))
+            u.bold = not i
+            u.font.size = Pt(10.5)
+            if not i:
+                sh = elem("w:shd")
+                sh.set(qn("w:fill"), "E7EDF2")
+                cell._tc.get_or_add_tcPr().append(sh)
+    borders = elem("w:tblBorders")
+    for k in ["top", "bottom", "left", "right", "insideH", "insideV"]:
+        v = elem("w:" + k)
+        for key, val in [("val", "single"), ("sz", "4"), ("color", "D9D9D9")]:
+            v.set(qn("w:" + key), val)
+        borders.append(v)
+    t._tbl.tblPr.append(borders)
+
+
+def intro(text):
+    p = para(text)
+    p.paragraph_format.space_before = Pt(6)
+    return p
+
+
+doc.add_heading("M6 damped outrigger response to the Kobe record", 0)
+if d["complete"]:
+    first = "Both orientations reached 40.94 s. The solver passed the three history and energy checks in each orientation. The results describe the model under one pair of recorded motions."
+else:
+    first = f"Interim results cover {xy['accepted_s']:.6f} s in XY and {yx['accepted_s']:.6f} s in YX of the 40.94 s record. Peak building demand and device adequacy remain open. The full-duration results on page 2 come from a separate sizing model."
+note(
+    para(first),
+    "M6 study, Progress, Committed Iterations and Accepted Energy, XY and YX. The Excel Summary identifies the length of each accepted interval.",
+)
+h("Building and load path")
+para(
+    "The 25-storey model has a reinforced concrete core, moment frames and rigid floors. At storeys 13 and 25, eight X and twelve Y fluid viscous dampers replace diagonals at each level. X devices occupy bays B–C and F–G. All 36 belt members and 36 other cap diagonals remain steel."
+)
+para(
+    "The proposed edge treatment adds two 600 × 800 mm beams per floor at X = 8 and 16 m between Y = 6 and 12 m. The 1 m slab grid has local refinement. The walls and slabs share 925 joints. The base transfers forces from 23 intermediate stations to 32 physical supports. Both nonlinear gravity checks found zero gap at the base."
+)
+table(
+    ["Load state", "Applied (kN)", "Recovered (kN)", "Difference (kN)"],
+    [
+        [
+            label,
+            f"{v['applied_kN']:,.3f}",
+            f"{v['reaction_kN']:,.3f}",
+            f"{v['reaction_kN'] - v['applied_kN']:.2e}",
+        ]
+        for k, label in [
+            ("Full", "Dead plus live"),
+            ("Self", "Self-weight alone"),
+            ("Edge", "Edge beams alone"),
+            ("Seismic", "Seismic preload"),
+        ]
+        for v in [d["gravity"][k]]
+    ],
+    [2.05, 1.4, 1.5, 1.55],
+)
+note(
+    intro(
+        "The four static tests overlap. The full load already includes the new edge beams. The seismic preload uses dead load plus 30% of occupied live load and excludes roof live load. Both nonlinear runs equilibrated this preload in five increments. The source diagonal weights remain a proxy for the dampers and their connections."
+    ),
+    "M6 edge-beam gravity audit, Verified and Support tables. Project mass basis follows NBC 105:2025, §5.2, table 5-1, p. 30.",
+    "NBC 105:2025",
+    "https://dudbc.gov.np/content/2399/2399-nbc-105-seismic-design-of-bu/",
+)
+h("Nonlinear components")
+note(
+    para(
+        "Beam and column fibres use confined concrete cores. The beam trial uses 100 mm hoop spacing. Of 4,250 layered ShellMITC4 wall panels, 3,000 include confined boundary material. The 14,800 ShellDKGQ slab panels retain elastic bending at 25% of gross stiffness. One shear hinge replaces each of 100 opening headers. The remaining steel diagonals use axial Steel01 corotational trusses with 345 MPa yield stress and 1% hardening."
+    ),
+    "M6 native material and panel assignments. J. B. Mander, M. J. N. Priestley, and R. Park, “Theoretical Stress-Strain Model for Confined Concrete,” Journal of Structural Engineering 114 (1988), 1804–26, eqs. 22–29.",
+    "Theoretical Stress-Strain Model for Confined Concrete",
+    "https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)",
+)
+h("Selection of the 40 Maxwell dampers", True)
+note(
+    para(
+        "The original storey 13 X coefficient of 6,283 gave a screening demand of 3,123 kN against the project limit of 3,000 kN. Lowering only that group to 5,471 reduced its demand to 2,731 kN. The catalog lacked a minimum pin length for the larger 20880 candidate. The revised trial retains one 20870 unit per diagonal."
+    ),
+    "Taylor Devices, Fluid Viscous Damper Design Manual, project edition 3-24, table 7.1.1 and eq. 7.1.6. Project Taylor workbook, Sizing columns C–F and Locations.",
+    "Fluid Viscous Damper Design Manual",
+    "https://www.taylordevices.com/damper-manual/",
+)
+note(
+    para(
+        "Each damper has a spring and nonlinear dashpot in series. The trial uses a combined spring stiffness of 362,478 kN/m, including the HSS extender, and a velocity exponent of 0.40. The nominal coefficient is 5,471 kN/(m/s)⁰·⁴. The force screen takes the larger of peak simulated force and 115% of the nominal coefficient times peak piston speed raised to 0.40. Travel includes a 10 mm allowance."
+    ),
+    "OpenSeesPy, “ViscousDamper Material,” §4.14.5.4, spring and dashpot definition. The parameter choices and allowance come from the M6 study.",
+    "ViscousDamper Material",
+    "https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html",
+)
+groups = d["selected"]["groups"]
+table(
+    ["Storey / axis", "Units", "Original kN", "Revised kN", "Force use", "Travel mm"],
+    [
+        [
+            name,
+            g["count"],
+            f"{d['baseline']['groups'][k]['screen_force_kN']:,.1f}",
+            f"{g['screen_force_kN']:,.1f}",
+            f"{g['screen_force_kN'] / g['force_limit_kN']:.1%}",
+            f"{g['screen_travel_mm']:.1f}",
+        ]
+        for k, name in zip("CDEF", ["13 X", "13 Y", "25 X", "25 Y"])
+        for g in [groups[k]]
+    ],
+    [1.1, 0.61, 1.22, 1.18, 1.05, 1.34],
+)
+intro(
+    "The roof X group governs force at 95.9% of the limit. Storey 13 Y governs one-sided travel at 40.4 mm against 125 mm. These maxima occur in different groups. For the building run, estimated piston travel equals link movement less simultaneous spring extension F/K. An 800-step independent cyclic calculation checked the sign and spring correction."
+)
+h("Sensitivity to time step and orientation")
+note(
+    para(
+        "The reduced model uses 96 gravity-loaded modes after removing the 40 host diagonals. It captures 94.37% of X mass and 93.15% of Y mass. Nonlinear dampers act on that linear modal basis. Both schedules ran for 40.94 s in XY and YX at 85%, 100% and 115% of nominal damping. Halving the internal step from 2.5 to 1.25 ms changed the largest individual peak-force comparison by less than 0.006%."
+    ),
+    "M6 modal basis, Plan, Baseline and Selected link trials. For the influence of building stiffness and outrigger location, see “Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads.” The M6 dimensions and coefficients are project inputs.",
+    "Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads",
+    "https://doi.org/10.1002/tal.2003",
+)
+para(
+    "The 96-mode steel reference supplies the coupling demand separately. Its X and Y mass fractions are 94.43% and 93.34%. The isolated 474 hinge completed 250 cyclic samples, reaching 2,569.7 kN at a maximum absolute slip of 90.0 mm. Those are test-envelope values."
+)
+h("Nonlinear response and numerical checks", True)
+note(
+    para(
+        "OpenSeesPy applies the two registered components in both orders at 0.01 s intervals. Each component contains 4,095 samples. Acceleration in g is multiplied by 9.81 with no further scaling. The matched-file scaling logs remain unverified. The two orientations use the same earthquake."
+    ),
+    "M6 native motion records, Ground Acceleration and Progress. The supplied pair targets Soil C. See PEER, Guidelines for Performance-Based Seismic Design of Tall Buildings, version 2.03, 2017, for the broader assessment framework.",
+    "Guidelines for Performance-Based Seismic Design of Tall Buildings",
+    "https://peer.berkeley.edu/publications/2017-06",
+)
+note(
+    para(
+        "The gravity-loaded period is 2.143 s. Rayleigh damping targets 2.5% at 3.214 and 0.536 s and excludes the devices from the structural region. Newton iterations use a displacement-increment norm of 10⁻⁸ with a 48-iteration limit. After rejection, the workflow checks rollback, tries line search and subdivides the interval as needed."
+    ),
+    "OpenSeesPy, “Newton with Line Search.” The step limits, 5% energy check and convergence tolerance are project settings.",
+    "Newton with Line Search",
+    "https://openseespydoc.readthedocs.io/en/stable/src/newtonLineSearch.html",
+)
+
+
+def gauge(r, suffix):
+    return max(abs(v[0]) for k, v in r["gauges"].items() if suffix in k)
+
+
+lines = [
+    ("Accepted time (s)", lambda r: f"{r['accepted_s']:.6f}"),
+    (
+        "Accepted increments / rejected attempts",
+        lambda r: f"{r['steps']} / {r['retries']}",
+    ),
+    (
+        "Peak roof X / Y (mm)",
+        lambda r: (
+            f"{r['peaks']['roof_X_m'] * 1000:.2f} / {r['peaks']['roof_Y_m'] * 1000:.2f}"
+        ),
+    ),
+    (
+        "Maximum drift X / Y",
+        lambda r: f"{r['peaks']['max_drift_X']:.4%} / {r['peaks']['max_drift_Y']:.4%}",
+    ),
+    ("Peak FVD force (kN)", lambda r: f"{r['max_force']:,.2f}"),
+    ("Peak piston movement (mm)", lambda r: f"{r['max_piston_mm']:,.3f}"),
+    (
+        "Wall 405, peak absolute vertical strain",
+        lambda r: f"{gauge(r, 'WALL_405_STRAIN_GAUGE'):.3e}",
+    ),
+    ("Hinge 474, peak absolute shear (kN)", lambda r: f"{gauge(r, 'shear_kN'):,.2f}"),
+    ("Peak force residual norm (kN)", lambda r: f"{gauge(r, 'l2_force_kN'):.3e}"),
+    ("Device work (kJ)", lambda r: f"{r['device_work']:,.4f}"),
+    ("Peak energy error / peak input work", lambda r: f"{r['closure']:.4%}"),
+]
+table(
+    ["Measure", "XY", "YX"],
+    [[label, fn(xy), fn(yx)] for label, fn in lines],
+    [3.3, 1.6, 1.6],
+)
+limit_msg = (
+    "At least one device exceeds the project limits. Review the schedule."
+    if any(max(r["force_ratio"], r["travel_ratio"]) > 1 for r in runs)
+    else "Device demands remain within the project limits over the intervals shown."
+)
+intro(
+    limit_msg
+    + " Piston movement excludes the 10 mm allowance. Wall strain is a gauge average. At 3.31, 5 and 40.94 s, the solver checks recorder coverage and a 5% limit on peak absolute energy imbalance divided by peak absolute input work."
+)
+h("Limits on interpretation")
+para(
+    "Connection strength, prototype testing, installed weight, wall ultimate strain, brace buckling and reinforcement detailing still require independent checks. This single pair cannot establish code performance or qualify hardware for construction."
+)
+Path("Proof").mkdir(exist_ok=True)
+path = Path("Proof/note0.docx")
+doc.save(path)
+for i, (marker, msg, title, url) in enumerate(notes, 1):
+    next_file = Path(f"Proof/note{i}.docx")
+    subprocess.run(
+        [
+            sys.executable,
+            str(Path(sys.argv[1]) / "scripts" / "insert_note.py"),
+            str(path),
+            "--kind",
+            "footnote",
+            "--marker",
+            marker,
+            "--text",
+            msg,
+            "--out",
+            str(next_file),
+        ]
+        + (["--link-text", title, "--link-url", url] if title else []),
+        check=True,
+    )
+    path = next_file
+path.replace("M6_Kobe.docx")
