@@ -99,7 +99,10 @@ def _panel_config(config, subdivisions):
 
 
 def mesh_identity(config):
-    """Return the workbook subfolder and actual per-panel count, if applicable."""
+    """Return the workbook subfolder and actual per-panel count, if applicable.
+
+    [REF docs/source/components/gravity/mesh_cases.py.md]
+    """
     if config.get("regular_grid_m") is not None:
         return "MESH_REGULAR", None
     count = validated_mesh_size(config.get("floor_subdivisions", 4))
