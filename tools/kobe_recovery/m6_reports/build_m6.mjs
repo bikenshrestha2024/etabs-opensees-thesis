@@ -8,6 +8,7 @@ const ends=d.runs.flatMap(r=>(r.joint_forces||[]).flatMap(([n,e,source,...vals])
 if(ends.length)names.splice(names.length-1,0,"Joint forces");
 if(review)names.splice(names.length-1,0,"Joints","Openings","Wall tests");
 if(review?.law)names.splice(names.length-1,0,"Crack check");
+if(review?.controls)names.splice(names.length-1,0,"Recovery");
 const [out,s,tr,dev,fl,ga,gr,h]=names.map(x=>wb.worksheets.add(x));
 const inp=wb.worksheets.getItem("Inputs");
 const letter=i=>String.fromCharCode(66+i);
@@ -194,7 +195,7 @@ if(review){
   review.demands.forEach((r,i)=>{const n=i+7; fx(cb,"G"+n,'=IFERROR(F'+n+'/E'+n+'-1,"n.a.")');fx(cb,"H"+n,"=F"+n+"/0.87")});
   cb.getRange("G7:G106").setNumberFormat(pct);cb.getRange("H7:H106").setNumberFormat(fmt);
   line(cb,108,"Vn uses the research factor 0.87. It is a trial spring strength. Reinforcement capacity has not been established.");
-  init(pi,"M6  /  Wall cut sensitivity",[16,10,9,21,14,14,11,20,16],review.piers.length+20+(review.dynamic?.length||0),"Static U-wall probes use imposed floor motion and an axial load proxy. Times refer to the input samples.");
+  init(pi,"M6  /  Wall cut sensitivity",[16,10,9,21,14,14,11,20,16],review.piers.length+20+(review.jambs?.length||0)+(review.dynamic?.length||0),"Static U-wall probes use imposed floor motion and an axial load proxy. Times refer to the input samples.");
   header(pi,6,["Case","Level","Side","Trial","Target (s)","Reached (s)","Retries","Free force (kN)","Peak node"]);
   table(pi,7,review.piers,[null,null,null,null,fmt,"0.0000000",null,sci]);
   line(pi,review.piers.length+8,"Elastic and damage variants isolate constitutive effects. They are excluded from the building model.");
@@ -205,11 +206,20 @@ if(review){
     header(pi,row+1,["Case","Level","Side","Damping","Step (ms)","Reached (s)","Retries","Free force (kN)","Target (s)"]);
     table(pi,row+2,review.dynamic,[null,null,null,null,fmt,"0.0000000",null,sci,fmt]);
   }
+  if(review.jambs?.length){
+    const r=review.piers.length+16+(review.dynamic?.length||0);
+    line(pi,r,"Opening cuts   /   XY shared and YX original   /   Split 2 halves every accepted increment",true);
+    header(pi,r+1,["Case","Level","Node","Wall law","Split","Reached (s)","Retries","Free force (kN)","Use"]);
+    table(pi,r+2,review.jambs.map(([axis,floor,node,dof,law,split,end,time,retries,force,use])=>
+      [axis+" · U"+dof,floor,node,law==="both"?"Peak fit":"Original",split,time,retries,force,use]),
+      [null,null,null,null,null,"0.0000000",null,sci,null]);
+    line(pi,r+2+review.jambs.length,"Free force is the maximum on the cut. Excluded runs exhausted retries. Peak fit changes the cyclic response.");
+  }
   line(pi,review.piers.length+10,"Exclude the original YX 16th floor 10 ms cut. Its extreme force did not repeat. Compare alternate cores separately.");
 }
 if(review?.law){
   const sh=wb.worksheets.getItem("Crack check"), a=review.law, v=a.jump;
-  init(sh,"Panel 106138   /   East core force transfer at 2.59 s",[18,14,15,15,15,16,16,16],55,"Roof wall cut only. The middle concrete layer formed a second crack at integration point 4. Values in kN.");
+  init(sh,"Panel 106138   /   East core force transfer at 2.59 s",[18,14,15,15,15,16,16,16],65,"Roof wall cut only. The middle concrete layer formed a second crack at integration point 4. Values in kN.");
   header(sh,6,["Node","DOF","Predicted","Recorded","Difference","Fitted jump","Source","Time (s)"]);
   table(sh,7,[[4080,"Y",v.predicted_4080_y_kN,v.observed_4080_y_kN,null,v.fitted_4080_y_kN,"Current",2.59],[4074,"Z",v.predicted_4074_z_kN,v.previous_slab_4074_z_kN,null,v.fitted_4074_z_kN,"Prior trace",2.59]], [null,null,"0.000000","0.000000",sci,sci,null,"0.00"]);
   for (const n of [7,8])fx(sh,"F"+n,"=E"+n+"-D"+n);
@@ -233,6 +243,33 @@ if(review?.law){
   line(sh,n+1,"Both applies both changes. Split 2 halves the original increment. The local XY history ends at 2.8015625 s.");
   line(sh,n+2,"Use the separate PeakPair outputs for building sensitivity. The local cut cannot determine whole-building performance.");
   line(sh,n+4,"Sources   /   Load_Path/Law/Cyclic/Replay.json, Cuts, Calibrated.json and WebFit.json. See the Word note for references.");
+  if(review.wall405){
+    line(sh,n+6,"Revised XY building   /   Wall 405, panel 118473, global Z   /   Accepted steps",true);
+    header(sh,n+7,["Time (s)","Node","Δ resisting kN","Residual kN","Sum (kN)"]);
+    table(sh,n+8,review.wall405.map(r=>[...r.slice(0,4),null]),["0.00",null,"0.000000","0.000000",sci]);
+    review.wall405.forEach((_,i)=>fx(sh,"F"+(i+n+8),"=D"+(i+n+8)+"+E"+(i+n+8)));
+    line(sh,n+12,"The second crack activated at points 4 and 3 at 2.28 and 2.32 s. Three different initialization paths agreed.");
+    line(sh,n+13,"Source   /   Load_Path/Law/Wall405_revised_24000000.json. Residual equals external minus resisting force.");
+  }
+}
+if(review?.controls){
+  const sh=wb.worksheets.getItem("Recovery"),v=review.controls;
+  init(sh,"Recovery tests   /   Load transfer and integration",[16,16,14,15,16,16,15,15],48,"Local tests only. The building histories use their original time integrator. The acceleration change was rejected.");
+  header(sh,6,["Node 24706","Restraint","Lift (mm)","RY (mrad)","Seat (kN)","Error"]);
+  table(sh,7,v.unit,[null,null,fmt,fmt,fmt,sci]);
+  line(sh,12,"Three actual slab panels vs four regular panels   /   Y rotation in microradians",true);
+  header(sh,13,["Node","Patch","Step (s)","Known DOFs","Observed","Predicted","Low bound","High bound"]);
+  table(sh,14,v.rotations,[null,null,fmt,null,fmt,fmt,fmt,fmt]);
+  line(sh,20,"The bounds include omitted perimeter corrections. Both patches admit the observed values. The test is static.");
+  line(sh,22,"Acceleration change in the isolated roof cut at 2.59 s   /   Subsequent peaks through 2.65 s",true);
+  header(sh,23,["Trial","Six (kN)","All (kN)","Peak a (m/s²)","Peak R (kN)","Time (s)"]);
+  table(sh,24,v.acceleration,[null,sci,fmt,fmt,fmt,fmt]);
+  line(sh,26,"Six and All show peak imbalance immediately after the trial. The jump caused alternating acceleration at 4080 Y.");
+  line(sh,28,"Original YX cuts   /   Recorded and half intervals   /   Target 2.90 s",true);
+  header(sh,29,["Node","Method","Split","Reached (s)","Retries","Max R (kN)","Target"]);
+  table(sh,30,v.scheme,[null,null,null,"0.0000000",null,fmt]);
+  line(sh,39,"Do not compare partial peaks as full results. Node 19579 is on storey 15. Node 19352 is on storey 3.");
+  line(sh,41,"Sources   /   Load_Path/Slab, Law/Jump, TRBDF2 and Jambs. The joint review lists source hashes.");
 }
 wb.recalculate();
 const target=out.getRange("D16:D19").values.flat();
@@ -242,6 +279,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?44:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");

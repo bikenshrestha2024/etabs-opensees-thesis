@@ -62,7 +62,7 @@ def wall_masses(panels, ledger):
     return {n: w / 9.81 for n, w in weights.items()}
 
 
-def inputs(h, pier, study, folder, level, east, end):
+def inputs(h, pier, study, folder, level, east, end, *, committed=False):
     case = study / folder
     assembly = h.read(case / "Native_Assembly_And_Gravity.json")
     scope = assembly["scope"]
@@ -70,7 +70,7 @@ def inputs(h, pier, study, folder, level, east, end):
     check(
         scope["layout"] == "M6"
         and scope["model_sha256"] == h.digest(model)
-        and scope["orientation"] == folder[:2]
+        and scope["orientation"] == case.name[:2]
         and scope["builder_sha256"] == h.digest(Path(h.__file__)),
         "Case or builder changed",
     )
@@ -86,7 +86,7 @@ def inputs(h, pier, study, folder, level, east, end):
     check(set(xyz) == {n for p in panels for n in p["nodes"]}, "Mass node coverage")
     base = [n for n in xyz if abs(xyz[n][2] - low) < 1e-7]
     top = [n for n in xyz if abs(xyz[n][2] - high) < 1e-7]
-    check(len(base) == len(top) == 11, "Cut geometry")
+    check(len(base) == len(top) == (15 if east == "centre" else 11), "Cut geometry")
     check(
         all(g["master_xyz"][:2] == [12.0, 9.0] for g in m["diaphragms"]),
         "Master coordinates",
@@ -105,9 +105,10 @@ def inputs(h, pier, study, folder, level, east, end):
         force = next(r for r in csv.DictReader(f) if int(r["storey"]) == level)
     loads = pier.section_load(panels, xyz, high, force)
     raw = pier.kinematics(case / "Storey_Centre_History.csv", level, end)
-    motion = grid(raw, end)
+    motion = raw if committed else grid(raw, end)
     return SimpleNamespace(
         xyz=xyz,
+        committed=committed,
         base=base,
         top=top,
         motion=motion,
@@ -171,16 +172,29 @@ def assemble(h, pier, d, damped):
         series.append(values)
         for dof, vec in zip((1, 2, 6), values, strict=True):
             tag = 100 + 10 * i + dof
-            api.timeSeries(
-                "Path",
-                tag,
-                "-dt",
-                0.01,
-                "-values",
-                *([0.0] * 100),
-                *vec.tolist(),
-                "-useLast",
-            )
+            if getattr(d, "committed", False):
+                api.timeSeries(
+                    "Path",
+                    tag,
+                    "-time",
+                    0.0,
+                    *(1 + d.motion[:, 0]).tolist(),
+                    "-values",
+                    0.0,
+                    *vec.tolist(),
+                    "-useLast",
+                )
+            else:
+                api.timeSeries(
+                    "Path",
+                    tag,
+                    "-dt",
+                    0.01,
+                    "-values",
+                    *([0.0] * 100),
+                    *vec.tolist(),
+                    "-useLast",
+                )
             api.pattern("Plain", tag, tag)
             api.sp(n, dof, 1.0)
     pier.setup(api, "NormDispIncr", 1e-8, "Newton")
@@ -203,11 +217,28 @@ def assemble(h, pier, d, damped):
     return np.asarray(series)
 
 
-def replay(h, pier, d, dt, damped, corner=None):
+def targets_at_commits(times, split):
+    if (
+        split not in (1, 2)
+        or len(times) < 2
+        or times[0] != 0
+        or any(not a < b or b - a > 0.01000001 for a, b in zip(times, times[1:]))
+    ):
+        raise ValueError("Missing, unordered or coarse committed motion")
+    return [
+        b if i == split else a + (b - a) * i / split
+        for a, b in zip(times, times[1:])
+        for i in range(1, split + 1)
+    ]
+
+
+def replay(h, pier, d, dt, damped, corner=None, *, split=1, component=1, trbdf2=False):
     import numpy as np
 
     api = h.ops
     path = assemble(h, pier, d, damped)
+    if trbdf2:
+        api.integrator("TRBDF2")
     free = np.array(
         [
             [
@@ -218,8 +249,13 @@ def replay(h, pier, d, dt, damped, corner=None):
         ]
     )
     rows, rejected = [], []
-    for step in range(1, round(d.motion[-1, 0] / dt) + 1):
-        stop = 1 + step * dt
+    committed = getattr(d, "committed", False)
+    if committed:
+        targets = targets_at_commits(d.motion[:, 0], split)
+    else:
+        targets = [step * dt for step in range(1, round(d.motion[-1, 0] / dt) + 1)]
+    for target in targets:
+        stop = 1 + float(target)
         while stop - api.getTime() > 1e-10:
             start = api.getTime()
             interval = stop - start
@@ -238,10 +274,18 @@ def replay(h, pier, d, dt, damped, corner=None):
                 return rows, rejected
             t = api.getTime() - 1
             check(abs(api.getTime() - start - interval) < 1e-9, "Committed clock")
-            k = min(int(t * 100), path.shape[-1] - 2)
-            expected = path[:, :, k] + (t * 100 - k) * (
-                path[:, :, k + 1] - path[:, :, k]
+            k = min(
+                int(np.searchsorted(d.motion[:, 0], t, side="right")) - 1
+                if committed
+                else int(t * 100),
+                path.shape[-1] - 2,
             )
+            frac = (
+                (t - d.motion[k, 0]) / (d.motion[k + 1, 0] - d.motion[k, 0])
+                if committed
+                else (t * 100 - k)
+            )
+            expected = path[:, :, k] + frac * (path[:, :, k + 1] - path[:, :, k])
             measured = np.asarray([api.nodeDisp(n) for n in d.top])[:, [0, 1, 5]]
             err = float(np.max(abs(measured - expected)))
             check(err < 1e-9, "Displacement prescription")
@@ -265,8 +309,8 @@ def replay(h, pier, d, dt, damped, corner=None):
                         []
                         if corner is None
                         else [
-                            float(residual[list(d.xyz).index(corner), 1]),
-                            float(api.nodeDisp(corner, 2)),
+                            float(residual[list(d.xyz).index(corner), component]),
+                            float(api.nodeDisp(corner, component + 1)),
                         ]
                     ),
                     *r[[list(d.xyz).index(n) for n in d.base], :3].sum(axis=0).tolist(),

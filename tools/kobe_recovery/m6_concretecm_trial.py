@@ -15,10 +15,10 @@ from components.validation.parameter_studies import CM
 PATH = (-500, 100, -200, 200, -300, 300, 280, 290, 285, 288)
 
 
-def parameters(panel):
+def parameters(panel, *, wall="16"):
     """Match the confined section factory, including PEER 2015/12 B.3 transition terms."""
-    if panel["source_wall"] != "16":
-        raise ValueError("Expected wall 16 at element 106116")
+    if wall not in ("16", "405") or panel["source_wall"] != wall:
+        raise ValueError("Unexpected confined wall for replay")
     card = dict(
         peer_b3_wall_cards()["web_concrete"],
         fpcc=-panel["confined_peak_mpa"],

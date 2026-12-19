@@ -46,7 +46,7 @@ def displacement(values, x, y, height):
 
 
 def cross_section(model, level, east):
-    """All panels continuous through one outer U. Excludes header and slab panels."""
+    """An outer U or the continuous central H. Excludes header and slab panels."""
     zs = [0.0] + sorted(p["master_xyz"][2] for p in model["diaphragms"])
     low, high = zs[level - 1 : level + 1]
     panels = []
@@ -56,9 +56,17 @@ def cross_section(model, level, east):
         pts = [model["nodes"][str(n)] for n in row["nodes"]]
         if min(p[2] for p in pts) < low - 1e-7 or max(p[2] for p in pts) > high + 1e-7:
             continue
-        if all((p[0] >= 16 - 1e-7 if east else p[0] <= 8 + 1e-7) for p in pts):
+        if east == "centre":
+            selected = all(10 - 1e-7 <= p[0] <= 14 + 1e-7 for p in pts)
+        else:
+            selected = all(
+                (p[0] >= 16 - 1e-7 if east else p[0] <= 8 + 1e-7) for p in pts
+            )
+        if selected:
             panels.append(row)
-    if len(panels) != 50 or len({r["object"] for r in panels}) != 3:
+    if (len(panels), len({r["object"] for r in panels})) != (
+        (70, 5) if east == "centre" else (50, 3)
+    ):
         raise ValueError("Check U-wall geometry or mesh")
     return low, high, panels
 
@@ -75,7 +83,7 @@ def section_load(panels, xyz, z, forces):
         w = float(forces["wall_" + axis + "_kN"]) / (16 if axis == "X" else 18)
         for n in (a, b):
             loads[n] += np.linalg.norm(span) * w / 2
-    if len(loads) != 11 or min(loads.values()) <= 0:
+    if len(loads) != (15 if len(panels) == 70 else 11) or min(loads.values()) <= 0:
         raise ValueError("Missing positive axial proxy loads")
     return dict(loads)
 

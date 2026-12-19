@@ -394,9 +394,48 @@ if "joints" in d:
         para(
             f"The fitted law removed the local jump. Mean work over the two shear loops fell from {law['loop'][0]:.4f} to {law['loop'][1]:.4f} kJ/m³ ({law['change']:+.2%}). Halving the step changed the checked peak actions and edge strain by up to {law['step_change']:.3%} in the fitted cuts."
         )
+        if "wall405" in j:
+            first, second = j["wall405"][1:]
+            para(
+                f"In the revised XY building, panel 118473 of wall 405 developed a second crack at points 4 and 3. At 2.28 and 2.32 s the predicted force changes of {first[2]:.3f} and {second[2]:.3f} kN matched the opposing vertical residuals at nodes 18660 and 18663. See the workbook’s Crack check sheet."
+            )
         h("Use of the results")
         para(
             "PeakPair tests sensitivity to a different wall law. It retains the common slab joints, 32 supports, 40 dampers and separate reinforcing layers. Agreement in monotonic compression leaves cyclic behaviour unverified. Keep its results separate from the FSAM histories."
+        )
+    if "controls" in j:
+        checks = j["controls"]
+        h("How movement crosses the slab edge", True)
+        intro(
+            "The largest corrections at 2.20 and 2.42 s in the revised XY run involved rotation beside the coupling beams. Each monitored joint belongs to three slab panels. We checked how much those panels rotate when the header moves."
+        )
+        para(
+            "At node 24706, the test imposed a 1 mm upward movement at the adjacent header seat. The corners trial allowed the other edge midpoints to move. The perimeter trial prescribed compatible edge movement. The same control points drove a four-panel alternative."
+        )
+        table(
+            ["Patch", "Control", "Rotation (mrad)", "Force (kN)"],
+            [[r[0], r[1], f"{r[3]:.4f}", f"{r[4]:.3f}"] for r in checks["unit"]],
+            [1.4, 1.6, 2, 1.5],
+        )
+        para(
+            "The regular patch rotated less. Both meshes balanced the imposed load, and both were consistent with the limited recorded corrections. Changing one patch in isolation would leave unmatched nodes at its edges. The building mesh remains unchanged."
+        )
+        h("Two recovery methods checked")
+        ref, trial = checks["acceleration"]
+        para(
+            f"Correcting six accelerations at 2.59 s in the roof cut reduced the target imbalance to {trial[1]:.2g} kN. Another equation retained {trial[2]:.2f} kN. Over the next seven increments, peak Y acceleration at 4080 increased from {ref[3]:.3f} to {trial[3]:.3f} m/s² and reversed repeatedly. The peak remaining force was about 128 kN with either method. This adjustment was rejected."
+        )
+        note(
+            para(
+                "The storey 15 YX cut stopped before 2 s with both Newmark and TRBDF2 at both resolutions. The storey 3 cut reached 2.90 s with both methods, with substantial force residuals. A successful time step does not establish equilibrium after a state change."
+            ),
+            "Load_Path/Slab, Law/Jump, Jambs and OpenSeesPy TRBDF2. See Excel Recovery for force signs, retry counts and time limits.",
+            "OpenSeesPy TRBDF2",
+            "https://openseespydoc.readthedocs.io/en/latest/src/trbdf2.html",
+        )
+        h("Limits on interpretation")
+        para(
+            "These tests isolate mechanisms at the openings. Full XY and YX interpretation requires complete records, checks on the final damper demands, force and energy balance, and review of the model assumptions."
         )
 Path("Proof").mkdir(exist_ok=True)
 path = Path("Proof/note0.docx")
