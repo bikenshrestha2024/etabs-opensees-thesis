@@ -19,7 +19,7 @@ from components.ui.opensees_studio_inputs import linked_gui_pairs
 
 
 DIRECT_HISTORY = "DIRECT_TAYLOR_HISTORY"
-DIRECT_HISTORY_LABEL = "Direct time history · 40 FVD research trial"
+DIRECT_HISTORY_LABEL = "Direct time history · Taylor FVD research trial"
 DIRECT_HISTORY_STATE = "STUDIO_RESEARCH_ULS"
 DIRECT_INPUTS = "Studio_Trial_Inputs.json"
 _SUMMARY = "Native_Trial_Summary.json"

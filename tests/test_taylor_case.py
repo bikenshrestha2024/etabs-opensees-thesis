@@ -6,34 +6,85 @@ from components.nonlinear_time_history import taylor_case as tc
 from components.sections import fvd_placement as layout
 
 
-def test_layout_taylor_devices_require_retained_source_chords(tmp_path, monkeypatch):
+@pytest.mark.parametrize("variant", ["M2", "M4"])
+def test_single_level_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
     from types import SimpleNamespace
-    from components.nonlinear_time_history import taylor_native_research as native
+    from components.ui.opensees_studio_fvd import (
+        _bound_locations, link_taylor_fvd_review, studio_fvd_locations, studio_fvd_scenario,
+    )
 
-    nodes = {str(i): [i, 0, 0] for i in range(1, 7)}
-    reference = SimpleNamespace(payload={"nodes": nodes})
-    beams = [
-        dict(object="beam", nodes=[1, 3]),
-        dict(object="A", nodes=[1, 2], hinged_brace=True),
-        dict(object="C", nodes=[5, 6], hinged_brace=True),
-    ]
-    case = SimpleNamespace(root=tmp_path, payload={"nodes": dict(nodes), "frames": beams})
-    plan = {"links": [
-        dict(tag=201, solver_tag=201, source_frame="A", nodes=[1, 2], level=13, group="D"),
-        dict(tag=202, solver_tag=202, source_frame="B", nodes=[3, 4], level=13, group="C"),
-        dict(tag=203, solver_tag=203, source_frame="C", nodes=[5, 6], level=25, group="E"),
-    ]}
-    monkeypatch.setattr(native, "source_file_fingerprints", lambda path: {"model": str(path)})
-
-    storey_13 = native._layout_device_plan(case, reference, plan, damped=True, levels=(13,))
-    assert storey_13["links"] == [{**plan["links"][0], "tag": 100002, "solver_tag": 100002}]
-    assert storey_13["unmatched_layout_links"] == [plan["links"][1]]
-    both = native._layout_device_plan(case, reference, plan, damped=True, levels=(13, 25))
-    assert [link["tag"] for link in both["links"]] == [100002, 100003]
-    assert native._layout_device_plan(case, reference, plan, damped=False, levels=())["links"] == []
-    case.payload["nodes"]["2"] = [2, 1, 0]
-    with pytest.raises(ValueError, match="geometry changed"):
-        native._layout_device_plan(case, reference, plan, damped=True, levels=(13,))
+    parent = tmp_path / "source"
+    parent.mkdir()
+    book, design, model = fixture(parent, monkeypatch)
+    bays = "4-GH 3-GH 3-AB 4-AB F-23 D-23 C-23 F-45 D-45 C-45".split()
+    for i, row in enumerate(design["placement"]):
+        row.update(bay=bays[(i % 20)//2], pair="AB"[i % 2])
+    topo = json.loads((parent / tc.CONNECT).read_bytes())
+    for item in parent.glob("*.json"):
+        (tmp_path / item.name).write_bytes(item.read_bytes())
+    cfg = dict(variant=variant, storeys=[13], damped=True, cap=False, belt=variant == "M4",
+               belt_storeys=[13] if variant == "M4" else [], source_export=str(parent),
+               source_sha256={p.name: layout.sha256_file(p) for p in parent.glob("*.json")})
+    topo["elements"] = topo["elements"][::2]
+    model["frames"] = model["frames"][::2]
+    roles = {}
+    for i, (item, frame) in enumerate(zip(topo["elements"], model["frames"], strict=True)):
+        frame["hinged_brace"] = True
+        roles[frame["object"]] = "BT" if i < 8 and cfg["belt"] else "CO"
+        if i < 8 and variant == "M2":
+            frame["object"] = item["etabs_object"] = f"new{i}"
+            item["opensees_element_tag"] += 900
+            roles[frame["object"]] = "CO"
+            for n in frame["nodes"]:
+                xyz = model["nodes"][str(n)]
+                xyz[0] += -6 if i < 4 else 6
+                topo["node_map"][n-2]["coordinates_m"] = xyz
+    (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
+    (tmp_path / tc.CONFIG).write_text(json.dumps(dict(outrigger_layout=cfg, display_member_roles=roles)))
+    model["config_sha256"] = layout.sha256_file(tmp_path / tc.CONFIG)
+    model_path = tmp_path / tc.ASSEMBLED_MODEL_DATA
+    model_path.write_text(json.dumps(model))
+    case = SimpleNamespace(root=tmp_path, model_path=model_path, payload=model,
+                           model_sha256=layout.sha256_file(model_path),
+                           config_sha256=model["config_sha256"], source_edb_sha256="a"*64)
+    plan = tc._resolve(tmp_path, book, "nominal", layout_trial=True)
+    assert plan["model_sha256"] == case.model_sha256
+    assert plan["connectivity_sha256"] == layout.sha256_file(tmp_path / tc.CONNECT)
+    assert [r["axis"] for r in plan["links"]] == ["X"]*8 + ["Y"]*12
+    assert {r["tag"] for r in plan["links"]} == set(range(100001, 100021))
+    expected = {"4-FG", "3-FG", "3-BC", "4-BC"} if variant == "M2" else set(bays[:4])
+    assert {r["bay"] for r in plan["links"][:8]} == expected
+    assert [r["bay"] for r in plan["links"][8:]] == [b for b in bays[4:] for _ in range(2)]
+    for link in plan["links"]:
+        assert link["source_frame"] == model["frames"][link["tag"]-100001]["object"]
+        assert link["export_tag"] == topo["elements"][link["tag"]-100001]["opensees_element_tag"]
+        assert set(link["plan_chord"]) == layout._grid_ends(link["bay"])
+    link_taylor_fvd_review(case, book)
+    assert len(studio_fvd_scenario(case)["assignments"]) == 20
+    for locations in (studio_fvd_locations(case), _bound_locations(case, design["placement"])):
+        assert [(r["solver_tag"], r["bay"]) for r in locations] == [(r["tag"], r["bay"]) for r in plan["links"]]
+    with pytest.raises(ValueError, match="Two-level activation"):
+        tc._resolve(tmp_path, book, "nominal")  # keep the two-level activation gate
+    original = (tmp_path / tc.CONFIG).read_bytes()
+    for key in ("M0", "M1", "M3", "M5"):
+        control = dict(cfg, variant=key, damped=False)
+        (tmp_path / tc.CONFIG).write_text(json.dumps(dict(outrigger_layout=control)))
+        with pytest.raises(ValueError, match="verified damped"):
+            tc._resolve(tmp_path, book, "nominal", layout_trial=True)
+    (tmp_path / tc.CONFIG).write_bytes(original)
+    topology = (tmp_path / tc.CONNECT).read_bytes()
+    topo["node_map"][0]["coordinates_m"][0] += 0.05
+    (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
+    with pytest.raises(ValueError, match="Source node mismatch"):
+        tc._resolve(tmp_path, book, "nominal", layout_trial=True)
+    topo = json.loads(topology)
+    topo["elements"].pop()
+    (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
+    with pytest.raises(ValueError, match="Incomplete or extra"):
+        tc._resolve(tmp_path, book, "nominal", layout_trial=True)
+    (parent / tc.CONNECT).write_text("{}")
+    with pytest.raises(ValueError, match="placement source changed"):
+        tc._resolve(tmp_path, book, "nominal", layout_trial=True)
 
 
 def fixture(tmp_path, monkeypatch):
