@@ -107,7 +107,7 @@ def build_analysis_settings_review(export_dir):
     from components.model.analysis_basis import (
         NBC105_FLEXURAL_MODIFIERS, IS16700_INITIAL_PDELTA_FACTORS,
         IS16700_SLAB_MODIFIERS)
-    from components.equivalent_static import legacy_code_basis as source
+    from components.equivalent_static import code_basis as source
     root=export_root_for(export_dir)
     config_path=root/"OpenSees_Complete_Model_Config_V118.json"
     model_path=root/"OpenSees_Complete_Model_Data_V118.json"

@@ -245,10 +245,15 @@ class SoilClassifierParity(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=(fn.__module__, bad)):
                     fn(bad)
 
-    def test_legacy_module_has_no_classifiers(self):
-        # legacy_code_basis (V108) is a frozen predecessor of code_basis (V109).
-        self.assertFalse(hasattr(legacy_code_basis, "soil_type_from_vs30"))
-        self.assertFalse(hasattr(legacy_code_basis, "soil_type_from_n_spt"))
+    def test_legacy_module_is_an_alias_of_code_basis(self):
+        # Phase 3 (2026-12-19): legacy_code_basis (V108 name) re-exports code_basis.
+        public = [n for n in vars(code_basis) if not n.startswith("_")]
+        self.assertTrue(public)
+        for name in public:
+            self.assertIs(getattr(legacy_code_basis, name), getattr(code_basis, name), name)
+        source = (ROOT / "components/equivalent_static/legacy_code_basis.py").read_text(encoding="utf-8")
+        self.assertNotIn("def ", source)
+        self.assertIs(legacy_code_basis.soil_type_from_vs30, code_basis.soil_type_from_vs30)
 
     def test_calculate_esm_height_over_40m_without_vs30_not_verified(self):
         stories = [{"height_m": 20.0, "dead_load_kN": 1000.0},
@@ -292,7 +297,6 @@ class ConstantScanTests(unittest.TestCase):
                       for p in self._python_files()
                       if pattern.search(p.read_text(encoding="utf-8", errors="replace")))
         self.assertEqual(hits, ["components/equivalent_static/code_basis.py",
-                                "components/equivalent_static/legacy_code_basis.py",
                                 "tools/etabs_period_review/reconcile.py"])
         self.assertAlmostEqual(0.20, 0.2)
         self.assertAlmostEqual(c4.serviceability_spectrum(0.0, "C", 0.35, 1.0, method=ESM),
@@ -322,3 +326,18 @@ class ConstantScanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExportedScriptContractTests(unittest.TestCase):
+    """Exported model scripts import NBC105_Analysis_Settings_V108 (application.py)."""
+
+    def test_v108_shim_provides_every_name_the_generator_imports(self):
+        generator = (ROOT / "components/ui/application.py").read_text(encoding="utf-8")
+        lines = re.findall(r"from NBC105_Analysis_Settings_V108 import ([A-Z0-9_, ]+)", generator)
+        names = {n.strip() for line in lines for n in line.split(",") if n.strip()}
+        self.assertIn("NBC105_LOAD_FACTORS", names)
+        shim = ROOT / "NBC105_Analysis_Settings_V108.py"
+        namespace = {"__file__": str(shim), "__name__": "NBC105_Analysis_Settings_V108"}
+        exec(compile(shim.read_text(encoding="utf-8"), str(shim), "exec"), namespace)
+        for name in sorted(names):
+            self.assertIs(namespace[name], getattr(code_basis, name), name)

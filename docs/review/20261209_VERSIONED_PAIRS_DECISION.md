@@ -22,3 +22,6 @@ Base: `c52716f` (main). SOFTWARE_ONLY. Method: AST scan of all 1,266 tracked `.p
 
 ## Verdicts
 Software: unchanged (no code touched). Numerical: constants compared only; behavior not compared. Native: not run. Engineering acceptance: unchanged.
+
+## Update 2026-12-19: settings pair executed
+Open item 1 is done. The behaviour comparison over 1255 calls on the shared callables found every result identical for T1 > 0. The only difference: V108 accepted T1 ≤ 0; V109 rejects it. `components/equivalent_static/legacy_code_basis.py` is now an alias that re-exports `code_basis.py`. The root shim and the generator are unchanged, so previously exported scripts still import `NBC105_Analysis_Settings_V108`. See [the validation note](../validation/20261219_PHASE3_CODE_BASIS_ALIAS/README.md).

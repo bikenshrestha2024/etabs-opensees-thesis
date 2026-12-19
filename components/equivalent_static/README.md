@@ -20,7 +20,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [code_basis.py](code_basis.py)
 - [etabs_linked_excel.py](etabs_linked_excel.py)
 - [evidence_bundle.py](evidence_bundle.py)
-- [legacy_code_basis.py](legacy_code_basis.py)
+- [legacy_code_basis.py](legacy_code_basis.py) — V108 alias of `code_basis.py` (no own code; kept for exported scripts)
 - [organized_exports.py](organized_exports.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/equivalent_static/` where available.

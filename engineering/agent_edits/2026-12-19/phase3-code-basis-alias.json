@@ -1,0 +1,27 @@
+{
+  "task": "Phase 3 step 1: make legacy_code_basis (V108) an alias of code_basis (V109); record that the thesis model has no roof live pattern",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-19T17:52:22Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "6c21df6",
+  "parent_commit": "6c21df6",
+  "edited_paths": [
+    "components/equivalent_static/legacy_code_basis.py",
+    "components/equivalent_static/README.md",
+    "components/ui/nbc105_settings_panel.py",
+    "tests/test_nbc105_clause04_parity.py",
+    "docs/source/components/equivalent_static/legacy_code_basis.py.md",
+    "docs/review/20261209_VERSIONED_PAIRS_DECISION.md",
+    "docs/validation/20261219_PHASE3_CODE_BASIS_ALIAS/README.md",
+    "docs/validation/20261219_PHASE3_CODE_BASIS_ALIAS/compare_v108_v109.py",
+    "docs/validation/20261219_PHASE3_CODE_BASIS_ALIAS/COMPARISON_V108_VS_V109.json",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "docs/nbc105/PROJECT_DECLARATIONS.md",
+    "engineering/agent_edits/2026-12-19/phase3-code-basis-alias.json"
+  ],
+  "existing_code_search": "Importers of legacy_code_basis: the root shim NBC105_Analysis_Settings_V108.py (exec-loaded; the generator in components/ui/application.py writes 'from NBC105_Analysis_Settings_V108 import ...' into exported scripts), nbc105_settings_panel (now imports code_basis), 2 test files and the parity tool. MODULE_VERSION is read by no caller. Earlier decision docs/review/20261209_VERSIONED_PAIRS_DECISION.md required a behaviour comparison first; done. Copies under Saved_Project_V156 and tests/wall_mesh_fixture_iazu4s8z left untouched (Saved_Project_V156 is frozen by open PR #655).",
+  "tests": "Comparison against the old V108 file from 6c21df6: 1255 calls, identical for T1 > 0; only T1 <= 0 differs (170 calls: V108 accepted, V109 raises). Related tests 52 passed. Parity tool 166 PASS. Firewall audit rc 0. audit_active_repository strict rc 0. audit_module_boundaries 0 forbidden imports. Full suite: 5340 passed; failing IDs equal the earlier baseline once the regenerated literature-code map is committed (the only extra failure was that stale map, which lost legacy_code_basis from R10's citers).",
+  "scope": "Behaviour change only for T1 <= 0 through the V108 name (now ValueError, as in V109). No NBC value, factor, mass, mesh, support, EDB or workbook changed. Roof live: the user states that the thesis model has no roof live pattern, and the exports show only 'Live', so the roof-live rule from 97aa8d6 changes no thesis result."
+}

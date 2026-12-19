@@ -5,6 +5,14 @@
 **Subsystem:** NBC 105 equivalent-static analysis
 **Priority:** P1 — verify with unit/integration tests
 
+## Status (Phase 3, 2026-12-19): alias, no implementation
+This file now re-exports every public name of [code_basis.py](../../../../components/equivalent_static/code_basis.py) (V109), the single ESM code-basis implementation. It holds no function of its own. Make every change in `code_basis.py`.
+
+- **Why the name stays.** `components/ui/application.py` writes `from NBC105_Analysis_Settings_V108 import ...` into exported model scripts and copies the root shim beside them ([versioned-pairs decision](../../../review/20261209_VERSIONED_PAIRS_DECISION.md), decision 3). Test `tests/test_nbc105_clause04_parity.py::ExportedScriptContractTests` checks that the shim still gives every name the generator imports.
+- **Behaviour evidence.** Before the change, the old copy and `code_basis` were compared over 1255 calls on the shared functions (`calculate_esm`, `esm_eligibility`, `esm_period_exponent`, `esm_spectral_shape_factor`, `flexural_stiffness_modifier`, `live_load_factor`, `mass_source_factor`). Inputs covered soil A–E, periods 0–6 s, ULS/SLS, 1–7 storeys and every eligibility branch. Every result for T1 > 0 was identical; `code_basis` only adds report keys. The one difference: the old copy accepted T1 ≤ 0 (k = 1); `code_basis` raises ValueError, because a fundamental period must be positive. Report: [docs/validation/20261219_PHASE3_CODE_BASIS_ALIAS](../../../validation/20261219_PHASE3_CODE_BASIS_ALIAS/README.md).
+- **Old implementation.** The last commit with the separate V108 code is `6c21df6`, kept in git history.
+- **Settings review.** `components/ui/nbc105_settings_panel.py` now imports `code_basis` directly, so its "Source basis implementation" row shows the real file.
+
 ## Responsibilities and contracts
 Part of the equivalent_static implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
 

@@ -1,0 +1,47 @@
+{
+ "old_module": "wt6c/components/equivalent_static/legacy_code_basis.py",
+ "comparisons": 1255,
+ "differences": {
+  "esm_period_exponent": {
+   "count": 2,
+   "examples": [
+    [
+     "(0.0,)",
+     "{}",
+     "('ok', 1.0)",
+     "('err', 'ValueError')"
+    ],
+    [
+     "(-0.1,)",
+     "{}",
+     "('ok', 1.0)",
+     "('err', 'ValueError')"
+    ]
+   ]
+  },
+  "calculate_esm": {
+   "count": 168,
+   "examples": [
+    [
+     "([{'height_m': 3.0, 'dead_load_kN': 1000.0, 'live_load_kN': 200.0}],)",
+     "{'period_s': 0.0, 'soil_type': 'A', 'zoning_factor_z': 0.35, 'importance_factor_i': 1.25, 'limit_state': 'ULS', 'irregul",
+     "('ok', {'standard': 'NBC 105:2025', 'clauses': '\u00a7\u00a73.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4', 'limit_state': 'ULS', 'soil_type': 'A', 'period_s': 0.0, 'zoning_f",
+     "('err', 'ValueError')"
+    ],
+    [
+     "([{'height_m': 3.0, 'dead_load_kN': 1000.0, 'live_load_kN': 200.0}],)",
+     "{'period_s': 0.0, 'soil_type': 'A', 'zoning_factor_z': 0.35, 'importance_factor_i': 1.25, 'limit_state': 'ULS', 'irregul",
+     "('ok', {'standard': 'NBC 105:2025', 'clauses': '\u00a7\u00a73.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4', 'limit_state': 'ULS', 'soil_type': 'A', 'period_s': 0.0, 'zoning_f",
+     "('err', 'ValueError')"
+    ],
+    [
+     "([{'height_m': 3.0, 'dead_load_kN': 1000.0, 'live_load_kN': 200.0}],)",
+     "{'period_s': 0.0, 'soil_type': 'A', 'zoning_factor_z': 0.35, 'importance_factor_i': 1.25, 'limit_state': 'ULS', 'irregul",
+     "('ok', {'standard': 'NBC 105:2025', 'clauses': '\u00a7\u00a73.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4', 'limit_state': 'ULS', 'soil_type': 'A', 'period_s': 0.0, 'zoning_f",
+     "('err', 'ValueError')"
+    ]
+   ]
+  }
+ },
+ "calculate_esm_differences_with_T_not_0": 0
+}
