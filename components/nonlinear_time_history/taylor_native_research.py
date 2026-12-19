@@ -126,7 +126,13 @@ def _write_csv(path, rows):
             writer.writerows(rows)
 
 
-def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
+def _build_trial_domain(case, plan, isolated, *, rc_coupling=None, thin_floor_audit=None):
+    """Build a fresh trial. A reviewed area CSV snapshot opts into thin floors.
+
+    [REF docs/source/components/nonlinear_time_history/taylor_native_research.py.md]
+    """
+    if thin_floor_audit is not None and not rc_coupling:
+        raise ValueError("A thin floor trial needs the nonlinear research model.")
     if not isolated.exists():
         stage_existing_model_sources(case.root, isolated, expected_fingerprints=plan["source_sha256"])
     elif source_file_fingerprints(isolated) != plan["source_sha256"]:
@@ -161,6 +167,7 @@ def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
         report = build_complete_model(
             isolated, mode="nonlinear" if rc_coupling else "elastic", preload=False, limit_state="ULS",
             research_profile="LITERATURE_BUILDING_NL_V161" if rc_coupling else None,
+            **({"thin_floor_audit": thin_floor_audit} if thin_floor_audit is not None else {}),
             **({"lintel_top_edge_fractions": rc_coupling["top_edge_transfer"]["fractions"]}
                if rc_coupling and "top_edge_transfer" in rc_coupling else {}),
             **({"wall_corner_transfer": rc_coupling["wall_corner_transfer"]}
@@ -175,6 +182,8 @@ def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
                 os.environ[key] = value
     require_seismic_build_report(report)
     support = require_runtime_support_case("PHYSICAL_32", report)
+    if thin_floor_audit is not None:
+        atomic_json(isolated.parent / "Thin_Floor_Trial.json", report["thin_floor_trial"])
     return report, support
 
 

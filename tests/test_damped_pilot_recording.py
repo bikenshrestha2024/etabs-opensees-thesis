@@ -679,3 +679,98 @@ def test_opening_formulation_preserves_cells_and_records_operator_choice():
     assert calls == [("ASDShellQ4", 101, (1, 2, 3, 4, 300, "-noeas")),
                      ("ASDShellQ4", 102, (4, 3, 5, 6, 300, "-noeas"))]
     assert receipt == {"formulation": "ASDShellQ4 -noeas", "elements": 2}
+
+
+def test_thin_floor_trial_requires_explicit_nonlinear_route(tmp_path):
+    from components.model.assembly import build_complete_model
+
+    with pytest.raises(ValueError, match="nonlinear research"):
+        build_complete_model(tmp_path, thin_floor_audit=b"no source")
+
+
+def test_thin_floor_trial_requires_complete_matching_source():
+    import csv
+    import hashlib
+    import io
+    import json
+    from components.model.assembly import _thin_floor_trial
+
+    props = dict(property="Test", material="RC", thickness=.15, E=30.e6, nu=.2)
+    floor = dict(category="FLOOR", object="21", properties=props)
+    panels = [floor, dict(floor), dict(category="SHEAR WALL", object="22")]
+    def source(shell=1, h=.15, mat="RC", code=0, copies=1):
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["etabs_area_object", "geometry_category", "property_type", "assigned_property", "raw_property_api"])
+        for _ in range(copies):
+            writer.writerow(["21", "FLOOR", "slab", "Test",
+                             json.dumps({"GetSlab": str([0, shell, mat, h, 0, "", "", code])})])
+        return buf.getvalue().encode()
+
+    cfg = dict(slab_bending_factor=.25, slab_bending_factor_sls=.35)
+    for state, factor in (("ULS", .25), ("SLS", .35)):
+        check = _thin_floor_trial(panels, source(), cfg, state)
+        assert check["source_sha256"] == hashlib.sha256(source()).hexdigest()
+        assert (check["objects"], check["panels"], check["element"]) == (1, 2, "ShellDKGQ")
+        assert check["bending_factor"] == factor
+    for bad in (source(shell=2), source(shell=3), source(h=.18), source(mat="Other"),
+                source(code=1), source(copies=2), source(copies=0)):
+        with pytest.raises(ValueError, match="floor"):
+            _thin_floor_trial(panels, bad, cfg, "ULS")
+    with pytest.raises(ValueError, match="floor"):
+        _thin_floor_trial(panels, source(), dict(cfg, slab_bending_factor=.35), "ULS")
+    with pytest.raises(ValueError, match="floor"):
+        _thin_floor_trial([floor, dict(floor, properties=dict(props, E=28.e6))], source(), cfg, "ULS")
+
+
+def test_thin_floor_native_panel_preserves_section_depth_mass_and_nodes():
+    from components.model.assembly import _add_thin_floor_panel
+
+    elements, sections = [], []
+    ops = SimpleNamespace(element=lambda *args: elements.append(args),
+                          section=lambda *args: sections.append(args),
+                          eleType=lambda tag: "ShellDKGQ", eleNodes=lambda tag: [1, 2, 3, 4])
+    trial = dict(element="ShellDKGQ", section="ElasticMembranePlateSection", bending_factor=.25)
+    props = dict(property="Panel", material="RC", thickness=.15, E=30.e6, nu=.2)
+    panel = dict(category="FLOOR", nodes=[1, 2, 3, 4], properties=props)
+    used = {"Panel": 500000}
+    _add_thin_floor_panel(ops, 11, panel, used, trial)
+    assert sections == [("ElasticMembranePlateSection", 500001, 30.e6, .2, .15, 0., .25)]
+    assert elements == [("ShellDKGQ", 11, 1, 2, 3, 4, 500001)]
+    with pytest.raises(ValueError, match="connectivity"):
+        _add_thin_floor_panel(ops, 12, dict(panel, nodes=[1, 3, 4, 6]), used, trial)
+    assert len(sections) == 1
+
+
+def test_thin_floor_trial_is_explicit_and_recorded(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from components.nonlinear_time_history import taylor_native_research as trial
+
+    model = tmp_path / "model"
+    model.mkdir()
+    demand = tmp_path / "demand.json"
+    demand.write_bytes(b"{}")
+    rc = dict(input_file=str(demand), sha256=hashlib.sha256(b"{}").hexdigest(),
+              material_overrides={}, hinges=1)
+    calls = []
+    def build(_folder, **kwargs):
+        calls.append(kwargs)
+        report = dict(lintel_hinge_tags={"1": 91})
+        if "thin_floor_audit" in kwargs:
+            report["thin_floor_trial"] = dict(element="ShellDKGQ", panels=2)
+        return report
+
+    monkeypatch.setattr(trial, "build_complete_model", build)
+    monkeypatch.setattr(trial, "require_unlinked_export_path", lambda x: x)
+    monkeypatch.setattr(trial, "source_file_fingerprints", lambda x: {})
+    monkeypatch.setattr(trial, "require_seismic_build_report", lambda x: None)
+    monkeypatch.setattr(trial, "require_runtime_support_case", lambda *args: None)
+    args = (None, dict(source_sha256={}), model)
+    trial._build_trial_domain(*args, rc_coupling=rc)
+    assert "thin_floor_audit" not in calls[0]
+    with pytest.raises(ValueError, match="nonlinear"):
+        trial._build_trial_domain(*args, thin_floor_audit=b"source")
+    trial._build_trial_domain(*args, rc_coupling=rc, thin_floor_audit=b"source")
+    assert calls[1]["thin_floor_audit"] == b"source"
+    assert json.loads((tmp_path / "Thin_Floor_Trial.json").read_bytes()) == dict(element="ShellDKGQ", panels=2)

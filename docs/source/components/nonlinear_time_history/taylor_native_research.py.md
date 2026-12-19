@@ -66,3 +66,11 @@ Preserve the unmodified trial as a reference. Disabling enhanced strains is
 a separate sensitivity case whose force and deformation response needs
 validation in the full model. Do not tune the reinforcement or soften the
 convergence tolerance to obtain a completion flag.
+
+## Separate floor and wall choices
+
+For the next matched research comparison, select layered `ShellMITC4` for RC shear walls and `ShellDKGQ` with elastic membrane and plate action for confirmed conventional thin slabs. The two roles can also share a shell formulation if it passes the checks for each role. [Xie et al. (2014), p. 2](https://itc.scix.net/pdfs/w78-2014-paper-148.pdf#page=2) use MITC4 to integrate reinforced concrete layers and study coupled walls. [PEER 2024/11](https://peer.berkeley.edu/publications/2024-11) illustrates the need for calibration of layered wall response, especially when transferring a model to other reinforcement layouts and failure modes.
+
+In a fresh trial, pass `thin_floor_audit=area_csv.read_bytes()` to `_build_trial_domain` with the reviewed RC inputs. [The assembly guide](../model/assembly.py.md) describes the checks. The returned report and `Thin_Floor_Trial.json` record the CSV digest, panel and object counts, formulation, section and bending ratio. Use a new result directory for each combination. Omitting the audit preserves the original floor formulation. This option leaves the wall builder to the caller. Use the layered wall builder to define concrete, steel and verified boundary zones. Retain the MITC4 opening children for that comparison. Calling `replace_opening_cells` selects an alternate opening formulation. Verify the final native wall tags and material inventory in both cases.
+
+Change one variable per run. First compare opening formulations with unchanged slabs. Then compare the floor formulations on exactly the same wall mesh. Keep physical supports, device locations, coupling beams, seismic initialization, motion, damping and solver settings identical for the pair. Compare the gravity force path, periods, wall resultants and strains, coupling rotations, residuals and energy histories. Test mesh refinement and diaphragm flexibility separately. The choice is a research candidate. It carries no assertion of full-record convergence or engineering acceptance.

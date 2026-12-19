@@ -6,7 +6,7 @@
 
 Each registered opening member uses one analysis representation. Shell mode assembles the spandrel panels. Coupling-beam mode skips those source panels, assembles the beam segments, shear hinge and connection elements, and checks for a pre-existing area entry before writing the hinge mapping. The source spandrel ID remains available for geometry and demand traceability. [Coupling-beam source guide](lintel_beam_hinge.py.md)
 
-For verified wall-edge gravity, the assembler uses thin floor elements only in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
+The verified wall-edge gravity route continues to use thin floor elements in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
 
 The [linear foundation solver](../nbc105/linear_foundation_combinations.py.md)
 requests `first_order=True` with unloaded elastic assembly to support linear
@@ -195,3 +195,13 @@ Portable exports include the hash-matched empty Taylor template. Nonlinear build
 Only the exploratory full-wall profile accepts `diagnostic_w42=true`. Leave both global lintel options and the wall boundary transfer off. The builder checks the source geometry, adjacent piers and slab edges, original supports and diaphragm membership. It skips the two AREA:831 E-SFI panels while reserving their tags. Other source elements retain their tags. The runtime element map and `W42_Elements.json` describe the replacement. The source inventory remains unchanged for traceability.
 
 [Beam transfer assumptions and validation](../nonlinear_time_history/coupling_beam_probe.py.md)
+
+## Research comparison of thin slabs with nonlinear walls
+
+Use `thin_floor_audit` only for a separate unloaded nonlinear research build with `LITERATURE_BUILDING_NL_V161`. Pass the bytes of the reviewed area assignment CSV for the same parent export. The calling workflow must check the parent model identity. A matching property inventory alone cannot prove provenance. The default assembly and the gravity comparison retain their prior choices.
+
+The trial requires complete, unique successful GetSlab assignments for conventional [slabs](https://docs.csiamerica.com/help-files/etabs-api-2016/html/a07e63d9-332c-32d7-bc53-5c2220fba3b0.htm) of [ShellThin type](https://docs.csiamerica.com/help-files/etabs-api-2016/html/c8540b72-d6e2-dfbe-d2cf-19033517cd4f.htm). Each child must match its parent property name, thickness and material. The builder verifies native element type and ordered connectivity. Discard the whole trial on failure.
+
+For floors only, [ShellDKGQ](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ShellDKGQ.html) supplies small-deformation thin-plate bending and membrane action. The [elastic membrane plate section](https://openseespydoc.readthedocs.io/en/latest/src/elasticMembranePlateSection.html) takes the physical depth in m, E in kN/m², Poisson ratio and zero section density because mass is already assigned. The optional plate stiffness ratio preserves gross membrane stiffness. Use the project-adopted conventional slab flexural factors of 0.25 for ULS and 0.35 for SLS from IS 16700:2023 Table 5, supplementary to the [project code matrix](../../../../KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md). Nonlinear wall layers receive neither factor. NBC 105:2025 governs seismic analysis. The full gravity reference uses 1D + 1L. Seismic weight remains a separate NBC §5.2 Table 5-1 calculation.
+
+The section does not represent slab yielding, transverse shear deformation, punching or large-displacement plate behavior. Check deflection and vertical modes on a simply supported square, then refine the actual slab panels and compare reactions at columns, wall lines and beam ends. Check contact, opening and support inventories and element forces before using transient outputs. In-plane diaphragm constraints are independent of this switch. A rigid diaphragm can suppress the deformations needed to estimate collector demand. Review a compatible semi-rigid case at transfer levels where relevant, following [NIST GCR 17-917-46v1 §3.6.4](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=58).
