@@ -232,7 +232,19 @@ def targets_at_commits(times, split):
     ]
 
 
-def replay(h, pier, d, dt, damped, corner=None, *, split=1, component=1, trbdf2=False):
+def replay(
+    h,
+    pier,
+    d,
+    dt,
+    damped,
+    corner=None,
+    *,
+    split=1,
+    component=1,
+    trbdf2=False,
+    fallback=False,
+):
     import numpy as np
 
     api = h.ops
@@ -259,8 +271,19 @@ def replay(h, pier, d, dt, damped, corner=None, *, split=1, component=1, trbdf2=
         while stop - api.getTime() > 1e-10:
             start = api.getTime()
             interval = stop - start
-            for b in range(8):
-                method = "NewtonLineSearch" if b else "Newton"
+            # In this local cut, retain the seven original increments. Test
+            # the extra tangent only on rejection, at the same committed state.
+            methods = (
+                ("Newton", "NewtonInitialThenCurrent", "NewtonLineSearch")
+                if fallback
+                else ("Newton", "NewtonLineSearch")
+            )
+            for b in range(21 if fallback else 8):
+                method = (
+                    methods[b % len(methods)]
+                    if fallback
+                    else ("NewtonLineSearch" if b else "Newton")
+                )
                 api.algorithm(method)
                 if api.analyze(1, interval) == 0:
                     break
@@ -268,7 +291,7 @@ def replay(h, pier, d, dt, damped, corner=None, *, split=1, component=1, trbdf2=
                 rejected.append([start - 1, interval, method])
                 if len(rejected) >= RETRY_LIMIT:
                     return rows, rejected
-                if b:
+                if method == "NewtonLineSearch":
                     interval /= 2
             else:
                 return rows, rejected

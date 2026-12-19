@@ -441,6 +441,51 @@ if "joints" in d:
         para(
             "These tests isolate mechanisms at the openings. Full XY and YX interpretation requires complete records, checks on the final damper demands, force and energy balance, and review of the model assumptions."
         )
+        if "beam829" in checks:
+            beam = checks["beam829"]
+            event = beam["event"]
+            triangle, smooth = beam["summary"]
+            h("Beam 829 at a reversal", True)
+            intro(
+                f"At storey 19 in bay W42, the revised XY run rejected a Newton step from {event['committed_s']:.2f} to {event['attempted_s']:.2f} s. The vertical correction across spring {event['element']} was {1000 * event['correction_j_minus_i_m']:+.4f} mm, or {event['correction_over_sy']:+.2f} times its first backbone slip. Rotation at slab node {event['adjacent_node']} ranked first in the recorded corrections. These iterations cannot establish physical slip or yielding."
+            )
+            para(
+                "The local test retains both beam halves, six rigid arms and the shear spring. The right end moves from 0 to +5, −5, +5 and 0 mm. A second path smooths each leg with a half cosine. Each method faces 14 tests per path, including static and transient runs with and without eight slab panels."
+            )
+            table(
+                ["Completed tests", "Newton", "Line search", "Initial then current"],
+                [[r[0], *r[1:4]] for r in beam["summary"]],
+                [1.8, 1.1, 1.45, 2.15],
+            )
+            note(
+                intro(
+                    f"Newton used initial stiffness first and current stiffness thereafter in the last column. All cases reached the {triangle[4]:,.2f} kN shear plateau. The largest free force residual at an accepted step was {max(triangle[6], smooth[6]):.2g} kN. Repeating the triangular test produced an identical history."
+                ),
+                "M6, Load_Path/Reversals/Rejected_XY.csv and Reversal829_1, Reversal829_2 and Reversal829_smooth. See Excel Beam 829 for peak slip and balance. OpenSeesPy Newton algorithm.",
+                "OpenSeesPy Newton algorithm",
+                "https://openseespydoc.readthedocs.io/en/latest/src/newton.html",
+            )
+            h("Sensitivity to the transient step")
+            para(
+                "With the slab and initial-then-current Newton, each leg lasts 0.4 s. Work integrates signed spring shear against slip over the four legs."
+            )
+            work = {(r[0], r[2]): r[7] for r in beam["slab"] if r[1]}
+            table(
+                ["Step (ms)", "Steps per leg", "Triangle (kJ)", "Smooth (kJ)"],
+                [
+                    [
+                        f"{400 / n:.2f}",
+                        n,
+                        f"{work['Triangle', n]:.4f}",
+                        f"{work['Smooth', n]:.4f}",
+                    ]
+                    for n in (40, 80, 160, 320)
+                ],
+                [1.4, 1.55, 1.8, 1.75],
+            )
+            intro(
+                "Triangular work falls and rises again as the step shrinks. Completion alone leaves step convergence open. Prescribed end motion excludes the walls and Kobe excitation. This test cannot establish the cause of the building rejection or validate a change to its solver."
+            )
 Path("Proof").mkdir(exist_ok=True)
 path = Path("Proof/note0.docx")
 doc.save(path)

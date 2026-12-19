@@ -219,7 +219,24 @@ def _reported_test_norm(ops):
     return 'unavailable'
 
 
-def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None, *, on_reject=None):
+M6_REVERSAL_METHOD = "NewtonInitialThenCurrent"
+M6_REVERSAL_ARGS = ("Newton", "-initialThenCurrent")
+
+
+def _m6_opening_rotation(ops, report):
+    """Classify a rejected solver correction only. Never use it as demand."""
+    peaks = report.get("last_iterate_correction", {}).get("largest", [])
+    owners = peaks[0].get("node_dofs", []) if peaks else []
+    if len(owners) != 1 or owners[0].get("dof") != 5:
+        return False
+    # M6 shared-node mesh. Re-entrant slab corners next to the opening headers.
+    x, y, z = ops.nodeCoord(owners[0]["node"])
+    return ((round(x, 6), round(y, 6)) in {(9.5, 6.5), (9.5, 11.5), (15.5, 6.5), (15.5, 11.5)}
+            and 1 <= round(z/3.8) <= 25 and abs(z - 3.8*round(z/3.8)) < 1e-7)
+
+
+def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None, *,
+                                on_reject=None, m6_initial_then_current=False, m6_reversal_fallback=False):
     """Advance with configured Newton fallbacks and bounded time-step bisection."""
     if isinstance(dt, bool):
         raise ValueError("Nonlinear interval dt must be positive finite seconds")
@@ -281,6 +298,31 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         diagnostics['minimum_test_tolerance']=min(base_tol,diagnostics.get('minimum_test_tolerance',base_tol))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
+    cutback_order = fallback_algorithms[:3]
+    m6_control = m6_initial_then_current or m6_reversal_fallback
+    if m6_control:
+        # [REF https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/Newton.html]
+        # Private M6 control. Only the first iteration uses the initial tangent.
+        if (m6_control is not True or (m6_initial_then_current and m6_reversal_fallback)
+                or on_reject is None or on_accept is None
+                or diagnostics.get('recovery_strategy') != 'LINE_SEARCH_ON_SUBDIVISION'
+                or (depth == 0 and algorithms != cutback_order)
+                or test_name != 'NormDispIncr' or base_tol != 1e-8 or base_iters != 48
+                or reference is not None or relaxed_tol is not None):
+            raise ValueError("M6 reversal control requires the original strict shared-node retry profile")
+        if m6_reversal_fallback:
+            cutback_order = ("Newton", M6_REVERSAL_METHOD) + cutback_order[1:]
+            if depth:
+                # The rebuild mandates a reduced positive step. Select the
+                # alternate tangent only at the measured opening hot spots.
+                # Otherwise keep the original line-search cutback schedule.
+                if diagnostics.pop("m6_opening_retry", False) and diagnostics.get("maxwell_rollback_pending"):
+                    algorithms = (M6_REVERSAL_METHOD,) + algorithms
+            else:
+                algorithms = cutback_order
+        else:
+            cutback_order = (M6_REVERSAL_METHOD,) + cutback_order[1:]
+            algorithms = cutback_order if depth == 0 else (M6_REVERSAL_METHOD,) + algorithms
     # Count accepted steps above the strict tolerance, including ordinary intervals.
     attempts=[(a,base_tol,test_name == 'NormDispIncr' and base_tol > STRICT_CONVERGENCE_TOLERANCE)
               for a in algorithms]
@@ -308,7 +350,13 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                          f"test={test_name} tol={tolerance:.6g} relaxed={relaxed}")
         try:
             ops.test(test_name, tolerance, base_iters, 0)
-            ops.algorithm(algorithm)
+            if algorithm == M6_REVERSAL_METHOD:
+                args = diagnostics.get("m6_verified_newton", M6_REVERSAL_ARGS)
+                if args not in (M6_REVERSAL_ARGS, ("Newton", "-intialThenCurrent")):
+                    raise ValueError("Invalid M6 Newton tangent option")
+                ops.algorithm(*args)
+            else:
+                ops.algorithm(algorithm)
             rc = int(ops.analyze(1, float(dt)))
         except Exception as exc:
             rc = -999
@@ -336,6 +384,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                     diagnostics.pop("maxwell_rollback_pending")
                     diagnostics["maxwell_rollback_recoveries"] = diagnostics.get("maxwell_rollback_recoveries", 0) + 1
                 diagnostics['accepted_test_tolerance']=tolerance
+                if m6_control:
+                    diagnostics['accepted_algorithm'] = algorithm
                 # A response recorder may discover NaN/Inf even when OpenSees
                 # reports success. Never increment accepted-step counters,
                 # clear failed evidence or log minimum accepted dt beforehand.
@@ -469,13 +519,15 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 "Inspect saved first-step evidence and rerun a fresh domain.")
         if on_reject is not None:
             on_reject()
-        # Optional Kobe trial. Only skip the third full-step attempt after
-        # both methods exhausted the displacement test on the same interval.
+        # Optional Kobe trial. Only skip Krylov when all methods through
+        # line search exhausted the displacement test on the same interval.
         # Never bypass the finite-state, rollback clock or rebuild checks.
         if (rc == -3 and (diagnostics['last_failed_iterations'] or 0) >= base_iters):
             exhausted.append(algorithm)
         if maxwell_rollback:
             diagnostics["maxwell_rollback_pending"] = True
+            if m6_reversal_fallback and depth < max_depth:
+                diagnostics["m6_opening_retry"] = (algorithm != M6_REVERSAL_METHOD and _m6_opening_rotation(ops, report))
             if diagnostics.get("report_recovery"):
                 recovery_log("[NLTHA RECOVERY] Zero-time Maxwell trial-force artifact. "
                              "Rebuilt analysis at the committed clock. Verifying the next positive step.")
@@ -484,8 +536,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         if (diagnostics.get('bisect_after_line_search') is True
                 and depth == 0 and depth < max_depth and on_reject is not None
                 and diagnostics.get('recovery_strategy') == 'LINE_SEARCH_ON_SUBDIVISION'
-                and test_name == 'NormDispIncr' and algorithms == fallback_algorithms[:3]
-                and exhausted == ['Newton', 'NewtonLineSearch']):
+                and test_name == 'NormDispIncr' and algorithms == cutback_order
+                and exhausted == list(cutback_order[:-1])):
             diagnostics['early_cutbacks'] = diagnostics.get('early_cutbacks', 0) + 1
             break
     if depth >= max_depth:
@@ -495,9 +547,11 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
     diagnostics['last_bisection_time_s']=float(ops.getTime())
     diagnostics['last_bisection_dt_s']=float(dt)
     return (_advance_nonlinear_interval(ops, half, depth + 1, max_depth, on_accept, diagnostics,
-                                        on_reject=on_reject) +
+                                        on_reject=on_reject, m6_initial_then_current=m6_initial_then_current,
+                                        m6_reversal_fallback=m6_reversal_fallback) +
             _advance_nonlinear_interval(ops, half, depth + 1, max_depth, on_accept, diagnostics,
-                                        on_reject=on_reject))
+                                        on_reject=on_reject, m6_initial_then_current=m6_initial_then_current,
+                                        m6_reversal_fallback=m6_reversal_fallback))
 
 
 # SECTION 18.3 — Build one fresh model, freeze gravity, and configure damping

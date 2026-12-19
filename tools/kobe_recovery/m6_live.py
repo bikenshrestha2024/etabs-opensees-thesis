@@ -19,7 +19,7 @@ else:
 NPT = timezone(timedelta(hours=5, minutes=45))
 HOME = Path(__file__).resolve().parent / "M6_Edge_Kobe"
 TARGET = 40.94
-REVISED = {"SharedPair", "PeakPair"}
+REVISED = {"SharedPair", "PeakPair", "FallbackPair"}
 PEAK_LAW = "COMPRESSION_PEAK_FIT"
 
 
@@ -37,9 +37,11 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def report_root(home, shared=False, peak=False):
-    if shared and peak:
+def report_root(home, shared=False, peak=False, fallback=False):
+    if sum(map(bool, (shared, peak, fallback))) > 1:
         raise ValueError("Choose one M6 trial")
+    if fallback:
+        return home / "Load_Path/FallbackPair"
     if shared or peak:
         return home / "Load_Path" / ("PeakPair" if peak else "SharedPair")
     return home
@@ -51,7 +53,33 @@ def wall_binding(root):
     return {"wall_control": PEAK_LAW, "wall_fit_sha256": sha(root / "Wall_Fit.json")}
 
 
+def fallback_binding():
+    return {
+        "diagnostic_only": True,
+        "input_study": "SharedPair",
+        "primary_algorithm": "Newton",
+        "primary_algorithm_args": ["Newton"],
+        "fallback_algorithm": "NewtonInitialThenCurrent",
+        "fallback_algorithm_args": ["Newton", "-initialThenCurrent"],
+    }
+
+
+def check_recovery(root, record):
+    if root.name == "FallbackPair":
+        expected = fallback_binding()
+        if record.get("fallback_algorithm_args") == ["Newton", "-intialThenCurrent"]:
+            expected["fallback_algorithm_args"] = record["fallback_algorithm_args"]
+        if any(record.get(k) != v for k, v in expected.items()):
+            raise ValueError("Wrong reversal recovery profile")
+    elif (
+        "fallback_algorithm" in record
+        or record.get("primary_algorithm") == "NewtonInitialThenCurrent"
+    ):
+        raise ValueError("Reversal diagnostic cannot replace original evidence")
+
+
 def check_wall(root, record):
+    check_recovery(root, record)
     if root.name == "PeakPair":
         if any(record.get(key) != value for key, value in wall_binding(root).items()):
             raise ValueError("Different compression peak fit")
@@ -60,6 +88,12 @@ def check_wall(root, record):
 
 
 def report_metadata(root):
+    if root.name == "FallbackPair":
+        return {
+            **fallback_binding(),
+            "engineering_acceptance": False,
+            "header_attachment": "SHARED_NODES",
+        }
     if root.name == "PeakPair":
         return {
             **wall_binding(root),
@@ -70,6 +104,8 @@ def report_metadata(root):
 
 
 def trial_title(root):
+    if root.name == "FallbackPair":
+        return "FallbackPair · Newton recovery at slab openings"
     if root.name == "PeakPair":
         return "PeakPair · Shared joints with an alternate wall law"
     if root.name == "SharedPair":
@@ -85,6 +121,11 @@ def trial_note(root):
             "Cyclic behaviour is unverified. No engineering acceptance. "
             "In the original and SharedPair trials, " + text
         )
+    if root.name == "FallbackPair":
+        text = (
+            "Conditional retry of a failed shared-joint run. Same materials and tolerance. "
+            + text
+        )
     return text
 
 
@@ -98,6 +139,12 @@ def review_links(root):
     ]
     if shared:
         links.append(("../../Progress.html", "Original trials"))
+    if root.name == "FallbackPair":
+        links.append(("Controls.json", "Local reversal checks"))
+        if (root / "Dispatch.json").exists():
+            links.append(("Dispatch.json", "Admission reasons"))
+    elif (root / base / "FallbackPair/Progress.html").is_file():
+        links.append((base + "FallbackPair/Progress.html", "Reversal retry"))
     if root.name != "SharedPair":
         links.append((base + "SharedPair/Progress.html", "Shared joint run"))
     if root.name != "PeakPair":
@@ -171,6 +218,18 @@ def inspect_run(root, axis, name, identity, samples):
             if waiting
             else "NOT STARTED"
         )
+        if root.name == "FallbackPair":
+            dispatch = root / "Dispatch.json"
+            slot = read(dispatch)["cases"][axis] if dispatch.exists() else {}
+            state = slot.get("status", "Waiting")
+            status = {
+                "Skipped": "SKIPPED · PRIOR SUCCESS",
+                "Blocked": "BLOCKED",
+                "Startup failed": "STARTUP FAILED",
+                "Exited": "NO SOLVER RECEIPT",
+                "Launched": "STARTING",
+                "Waiting": "CONDITIONAL WAIT",
+            }.get(state, status)
         return {
             "axis": axis,
             "folder": name,
@@ -198,7 +257,7 @@ def inspect_run(root, axis, name, identity, samples):
         raise ValueError("Wrong case or clock")
     if (
         not scope
-        and root.name == "PeakPair"
+        and root.name in {"PeakPair", "FallbackPair"}
         and (x > 0 or status in ("DYNAMIC", "FULL SOLVER COMPLETE"))
     ):
         raise ValueError("Missing diagnostic assembly identity")
@@ -221,7 +280,11 @@ def inspect_run(root, axis, name, identity, samples):
         else:
             from m6_checks import terminal
         checks = folder / "Kobe_Checkpoints.json"
-        if not checks.is_file() or not terminal(p, list(read(checks).values())):
+        if (
+            (folder / "Residual_Review.json").exists()
+            or not checks.is_file()
+            or not terminal(p, list(read(checks).values()))
+        ):
             status = "TERMINAL REVIEW"
     elif status != "FAILED":
         live = worker_matches(p["worker_pid"], folder)
@@ -422,6 +485,9 @@ def publish(root, state):
             ("Accepted_Energy.csv", "Energy"),
             ("Committed_Iterations.csv", "Steps"),
             ("Joint_Actions.csv", "Joint forces"),
+            ("Opening_Shears.csv", "100 opening histories"),
+            ("Accepted_Algorithms.csv", "Accepting methods"),
+            ("Residual_Review.json", "Extreme force requiring review"),
             ("Kobe_Checkpoints.json", "Checkpoints"),
         ]:
             if (root / r["folder"] / f).is_file():
@@ -635,8 +701,15 @@ if __name__ == "__main__":
         action="store_true",
         help="Shared joints and compression peak fit, diagnostic only",
     )
+    revision.add_argument(
+        "--fallback",
+        action="store_true",
+        help="Conditional reversal recovery diagnostic",
+    )
     opts = parser.parse_args()
-    HOME = report_root(HOME, opts.shared, opts.peak)
+    if opts.fallback and HOME.parent.name == "FallbackDriver":
+        HOME = HOME.parent.parent / "M6_Edge_Kobe"
+    HOME = report_root(HOME, opts.shared, opts.peak, opts.fallback)
     if opts.gui:
         window(HOME)
     elif opts.watch:

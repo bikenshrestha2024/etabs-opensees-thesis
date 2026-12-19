@@ -7,11 +7,19 @@ from hashlib import sha256
 
 
 class Strategy:
-    def __init__(self, api, name):
-        if name not in {"baseline", "search", "krylov", "bisection"}:
+    def __init__(self, api, name, flag="-initialThenCurrent"):
+        if name not in {
+            "baseline",
+            "search",
+            "krylov",
+            "bisection",
+            "initial_current",
+            "fallback",
+        }:
             raise ValueError("Unknown algorithm")
         self.api = api
         self.name = name
+        self.flag = flag
         self.calls = []
         self.current = None
 
@@ -20,6 +28,9 @@ class Strategy:
 
     def algorithm(self, method):
         self.current = method
+        if self.name == "initial_current" or method == "NewtonInitialThenCurrent":
+            self.current = "NewtonInitialThenCurrent"
+            return self.api.algorithm("Newton", self.flag)
         if method == "Newton":
             if self.name == "krylov":
                 self.current = "KrylovNewton"
@@ -53,13 +64,30 @@ def trial(h, pier, dyn, study, level, side, node, component, end, split, name):
     data = dyn.inputs(h, pier, study, "YX", level, side, end, committed=True)
     if node not in data.xyz or node in data.top or node in data.base:
         raise ValueError("Unexpected cut")
-    api = Strategy(h.ops, name)
+    if __package__:
+        from .m6_newton_probe import verify_newton
+    else:
+        from m6_newton_probe import verify_newton
+    flag = (
+        verify_newton(h.ops)["flag"]
+        if name in {"initial_current", "fallback"}
+        else None
+    )
+    api = Strategy(h.ops, name, flag)
     env = SimpleNamespace(**vars(h))
     env.ops = api
     tic = time.perf_counter()
     try:
         rows, failed = dyn.replay(
-            env, pier, data, None, True, node, split=split, component=component
+            env,
+            pier,
+            data,
+            None,
+            True,
+            node,
+            split=split,
+            component=component,
+            fallback=name == "fallback",
         )
     finally:
         api.wipe()
@@ -95,6 +123,7 @@ def trial(h, pier, dyn, study, level, side, node, component, end, split, name):
     result = dict(
         name=name,
         node=node,
+        verified_flag=flag,
         dof=component + 1,
         storey=level,
         end=end,
@@ -138,6 +167,13 @@ if __name__ == "__main__":
     import m6_pier as pier
     import m6_pier_dynamic as dyn
 
+    import argparse
+
+    cli = argparse.ArgumentParser(description=__doc__)
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--initial", action="store_true")
+    group.add_argument("--fallback", action="store_true")
+    opt = cli.parse_args()
     study = Path.cwd() / "M6_Edge_Kobe"
     for args in [
         (15, True, 19579, 0, 2.90),
@@ -147,7 +183,11 @@ if __name__ == "__main__":
     ]:
         for split in (1, 2):
             for name in (
-                ("krylov", "search", "bisection")
+                ("initial_current",)
+                if opt.initial
+                else ("fallback",)
+                if opt.fallback
+                else ("krylov", "search", "bisection")
                 if args[2] == 19579
                 else ("baseline", "krylov")
             ):

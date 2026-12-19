@@ -35,7 +35,7 @@ def review_header(home):
     )
 
 
-def publish(shared=False, peak=False):
+def publish(shared=False, peak=False, fallback=False):
     import modal as m
 
     from components.nonlinear_time_history.source_model_handoff import (
@@ -46,9 +46,9 @@ def publish(shared=False, peak=False):
     from components.ui.opensees_studio_runs import publish_results_page
 
     case = m.edge_case("M6")
-    home = live.report_root(case.root.parents[1], shared, peak)
+    home = live.report_root(case.root.parents[1], shared, peak, fallback)
     binding = live.report_metadata(home)
-    if shared or peak:
+    if shared or peak or fallback:
         verify_revision(home / "Modal_96" / "Demand.json", case.model_sha256)
         folder = home / "Layouts" / "M6"
         if folder.resolve() != folder:
@@ -171,5 +171,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Shared joints and compression peak fit, diagnostic only",
     )
+    revision.add_argument(
+        "--fallback",
+        action="store_true",
+        help="Conditional reversal recovery diagnostic",
+    )
     opts = parser.parse_args()
-    publish(opts.shared, opts.peak)
+    publish(opts.shared, opts.peak, opts.fallback)

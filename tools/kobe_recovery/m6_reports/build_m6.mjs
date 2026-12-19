@@ -10,6 +10,7 @@ if(review)names.splice(names.length-1,0,"Joints","Openings","Wall tests");
 if(review?.law)names.splice(names.length-1,0,"Crack check");
 if(review?.controls)names.splice(names.length-1,0,"Recovery");
 if(review?.controls?.matrix)names.splice(names.length-1,0,"Wall controls");
+if(review?.controls?.beam829)names.splice(names.length-1,0,"Beam 829");
 const [out,s,tr,dev,fl,ga,gr,h]=names.map(x=>wb.worksheets.add(x));
 const inp=wb.worksheets.getItem("Inputs");
 const letter=i=>String.fromCharCode(66+i);
@@ -296,7 +297,39 @@ if(review?.controls?.matrix){
     line(sh,53,"Evidence   /   Load_Path/Algorithms, Matrix and Jambs. Full-building settings remain unchanged.");
   }
 }
+if(review?.controls?.beam829){
+  const sh=wb.worksheets.getItem("Beam 829"), v=review.controls.beam829, e=v.event;
+  init(sh,"Beam 829 reversal tests at storey 19, bay W42",[16,16,15,16,16,16,16,16],45,
+    "Revised XY, rejected Newton attempt "+e.attempt+". Values below are iteration corrections. They do not measure physical slip or yielding.");
+  header(sh,6,["Start (s)","Target (s)","i Z (mm)","j Z (mm)","j − i (mm)","sy (mm)","(j − i) / sy","RY (mrad)"]);
+  table(sh,7,[[e.committed_s,e.attempted_s,1000*e.i_UZ_m,1000*e.j_UZ_m,null,1000*e.sy_m,null,1000*e.adjacent_RY_rad]],
+    ["0.00","0.00",...Array(4).fill("0.000000"),fmt,"0.000000"]);
+  fx(sh,"F7","=E7-D7");fx(sh,"H7","=F7/G7");
+  line(sh,8,"Spring nodes i and j are "+e.i+" and "+e.j+". The first backbone slip is sy. Rotation at slab node "+e.adjacent_node+" ranked first.");
+  line(sh,10,"Completions out of 14 tests per method and peak magnitudes across all accepted samples",true);
+  header(sh,11,["Motion","Newton","Line search","Initial → current","Shear (kN)","Slip (mm)","Free R (kN)","Balance (kN)"]);
+  table(sh,12,v.summary,[null,null,null,null,fmt,"0.0000",sci,sci]);
+  line(sh,14,"Each set includes static and transient tests with and without eight slab panels. Free R is the largest free force residual.");
+  line(sh,15,"Balance measures the absolute difference between total vertical reactions and inertia. Both triangular histories matched exactly.");
+  line(sh,16,"Initial → current means Newton starts with initial stiffness, then uses current stiffness. All tests retain the same spring law.");
+  line(sh,18,"Completed paths with the slab and initial-then-current Newton",true);
+  header(sh,19,["Motion","Analysis","Steps / leg","Step (ms)","Steps","Shear (kN)","Slip (mm)","Work (kJ)"]);
+  const rows=[true,false].flatMap(isTransient=>v.slab.filter(r=>r[1]===isTransient)
+    .map(([path,transient,...values])=>[path,transient?"Transient":"Static",...values]));
+  table(sh,20,rows,[null,null,null,"0.00",null,fmt,"0.0000","0.0000"]);
+  line(sh,35,"The right end moves from 0 to +5, −5, +5 and 0 mm. Each transient leg takes 0.4 s. Smooth uses a half cosine on each leg.");
+  line(sh,36,"Shear and slip are absolute peaks. Work integrates signed spring shear against slip by trapezoids over the four legs.");
+  line(sh,37,"The triangular work changes nonmonotonically as the step shrinks. Completing the path does not establish step convergence.");
+  line(sh,38,"These prescribed end movements exclude the surrounding walls and the Kobe input. The building analysis remains separate.");
+  line(sh,40,"Evidence   /   Load_Path/Reversals/Rejected_XY.csv and Reversal829_1, Reversal829_2 and Reversal829_smooth under Load_Path.");
+  line(sh,41,"Triangle history SHA-256   /   "+v.triangle_sha256);
+  line(sh,42,"OpenSees "+v.native+"   /   https://openseespydoc.readthedocs.io/en/latest/src/newton.html");
+}
 wb.recalculate();
+if(review?.controls?.beam829){
+  const r=wb.worksheets.getItem("Beam 829").getRange("H7").values[0][0];
+  if(!Number.isFinite(r)||Math.abs(r-review.controls.beam829.event.correction_over_sy)>1e-9)throw Error("Beam 829 correction ratio");
+}
 const target=out.getRange("D16:D19").values.flat();
 if(target.some((x,i)=>typeof x!=='number'||Math.abs(x-d.selected.groups[groups[i][0]].screen_force_kN)>1e-6))throw Error(JSON.stringify(target));
 console.log((await wb.inspect({kind:"table",range:"Summary!B15:G19",include:"values,formulas",tableMaxRows:5,tableMaxCols:6})).ndjson);
@@ -304,6 +337,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:name==='Wall controls'?65:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:name==='Wall controls'?65:name==='Beam 829'?43:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");
