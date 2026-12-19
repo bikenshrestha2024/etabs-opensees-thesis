@@ -68,8 +68,8 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `building_exploratory` | 1682 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
-| `component_response` | 416 | 7 | yes | L007 | 6 |
+| `building_exploratory` | 1683 | 24 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
+| `component_response` | 453 | 8 | yes | L007 | 7 |
 | `core_wall_history` | 472 | 9 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
@@ -94,7 +94,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `outrigger_rom` | 162 | 6 | yes | L116, L158, Newmark 1959 | 3 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `pilot_recording` | 277 | 7 | yes | OpenSees documentation, R05 | 5 |
+| `pilot_recording` | 273 | 7 | yes | OpenSees documentation, R05 | 5 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `research_building_materials` | 677 | 15 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
@@ -108,7 +108,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `taylor_case` | 419 | 6 | yes | Taylor manual | 5 |
 | `taylor_native_research` | 247 | 2 | yes | - | 2 |
-| `taylor_uls_pilot` | 827 | 3 | yes | OpenSees documentation | 2 |
+| `taylor_uls_pilot` | 829 | 3 | yes | OpenSees documentation | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
