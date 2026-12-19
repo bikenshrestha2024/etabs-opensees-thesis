@@ -146,7 +146,7 @@ def assemble(layout, dest):
     return info
 
 
-def domain(layout, dest, info):
+def domain(layout, dest, info, *, shared_header=False):
     model = dest / "model"
     report = m.build_complete_model(
         model,
@@ -154,11 +154,11 @@ def domain(layout, dest, info):
         preload=False,
         first_order=True,
         limit_state="ULS",
-        lintel_top_edge_fractions=m.FRACTIONS,
+        lintel_top_edge_fractions=None if shared_header else m.FRACTIONS,
     )
     require(
         len(report["lintel_hinge_tags"]) == 100
-        and len(report["lintel_top_edge_tags"]) == 400,
+        and len(report["lintel_top_edge_tags"]) == (0 if shared_header else 400),
         "Coupling replacement",
     )
     case = m.load_case(model)
@@ -479,12 +479,15 @@ def inspect_state(d, info, connections, stations, tags, name, loads, dest, cuts)
     return summary
 
 
-def run(layout, dest):
+def run(layout, dest, *, shared_header=False):
     dest.mkdir(exist_ok=False, parents=True)
     try:
         info = assemble(layout, dest)
         gc.collect()
-        d, stations, tags = domain(layout, dest, info)
+        d, stations, tags = domain(layout, dest, info, shared_header=shared_header)
+        info["header_attachment"] = (
+            "SHARED_NODES" if shared_header else "FOUR_INTERPOLATED_STATIONS"
+        )
         connections = element_groups(d, info)
         patterns = d["unfactored_patterns"]
         full = combine(patterns)
@@ -568,7 +571,7 @@ def run(layout, dest):
                     p: sha256_file(Path(__file__).with_name(p))
                     for p in (
                         "edge_model.py",
-                        "edge_gravity.py",
+                        Path(__file__).name,
                         "core_patch.py",
                         "edge_beams.py",
                         "modal.py",
@@ -591,4 +594,6 @@ if __name__ == "__main__":
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     layout = sys.argv[1]
     require(layout in m.COUNTS, "Layout")
-    run(layout, Path(sys.argv[2]).resolve() / layout)
+    shared = sys.argv[3:] == ["--shared-header"]
+    require(shared or len(sys.argv) == 3, "Use --shared-header or omit the flag")
+    run(layout, Path(sys.argv[2]).resolve() / layout, shared_header=shared)

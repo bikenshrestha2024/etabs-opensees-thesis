@@ -190,7 +190,9 @@ def test_final_rejections_logged_after_last_accepted_state(tmp_path):
     log = tmp_path / "Rejected_Iterations.csv"
     log.write_text("failure_index\n1\n2\n3\n")
     assert rejected_count(tmp_path, receipt) == 3
-    assert rejected_count(tmp_path, dict(receipt, status="DYNAMIC")) == 1
+    assert rejected_count(tmp_path, dict(receipt, status="DYNAMIC")) == 3
+    log.write_text("failure_index\n1\n2\n3")
+    assert rejected_count(tmp_path, dict(receipt, status="DYNAMIC")) == 2
     log.write_text("failure_index\n1\n3\n")
     with pytest.raises(ValueError):
         rejected_count(tmp_path, receipt)

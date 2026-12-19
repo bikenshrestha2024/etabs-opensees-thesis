@@ -3,7 +3,12 @@ import {Workbook,SpreadsheetFile} from "@oai/artifact-tool";
 const d=JSON.parse(await fs.readFile("Results.json","utf8"));
 const wb=Workbook.create(),font="Helvetica Neue",fmt="#,##0.000",pct="0.0000%",sci="0.000E+00";
 const names=["Summary","Sizing","Trials","Devices","Storeys","Gauges","Gravity","History","Inputs"];
-const [out,s,tr,dev,fl,ga,gr,h,inp]=names.map(x=>wb.worksheets.add(x));
+const review=d.joints;
+const ends=d.runs.flatMap(r=>(r.joint_forces||[]).flatMap(([n,e,source,...vals])=>vals.map(([v,t],i)=>[r.axis,n,e,source,["Fx","Fy","Fz","Mx","My","Mz"][i],i<3?"kN":"kN m",v,t,Math.abs(v)])));
+if(ends.length)names.splice(names.length-1,0,"Joint forces");
+if(review)names.splice(names.length-1,0,"Joints","Openings","Wall tests");
+const [out,s,tr,dev,fl,ga,gr,h]=names.map(x=>wb.worksheets.add(x));
+const inp=wb.worksheets.getItem("Inputs");
 const letter=i=>String.fromCharCode(66+i);
 function set(sheet,ref,v){sheet.getRange(ref).values=[[v]]}
 function fx(sheet,ref,v){sheet.getRange(ref).formulas=[[v]]}
@@ -52,8 +57,8 @@ table(inp,7,[
 ['Supports',32,'23 intermediate stations transfer to the physical foundation.'],
 ['Steel diagonals retained',72,'36 belt members and 36 cap members remain steel.'],
 ['Core edge beams',50,'Two 600 × 800 mm beams per storey. Gross weight included once.'],
-['Steel CQC X (%)',94.43,'Separate steel model for coupling demand.'],
-['Steel CQC Y (%)',93.34,'96 modes, first-order elastic reference.'],
+['Steel CQC X (%)',100*d.steel_mass.X,'Separate steel model for coupling demand.'],
+['Steel CQC Y (%)',100*d.steel_mass.Y,'96 modes, first-order elastic reference.'],
 ['Hinge 474 samples',250,'Number of samples in the isolated cyclic check.'],
 ['Maxwell reversal steps',d.benchmark.steps,'Independent integration with 16 internal subdivisions.'],
 ['Maxwell difference (kN)',d.benchmark.max_force_difference_kN,'Peak absolute force discrepancy in the sign check.'],
@@ -92,7 +97,7 @@ for(let n=29;n<34;n++){fx(s,'G'+n,'=IFERROR(F'+n+'/Inputs!$C$7,"n.a.")');fx(s,'I
 line(s,35,'The 5 m and 4 m lengths are sensitivity cases. Zero length represents a rigid extender. The installed active length is unknown.');
 line(s,36,'Each row covers both orientations and all three coefficient scales. The largest force and travel can occur on different devices.');
 line(s,37,'The full-chord assumption keeps K = 362,478 kN/m in both nonlinear runs. Confirm HSS dimensions, end fittings and connection flexibility.');
-init(out,"M6 nonlinear building response to the Kobe earthquake",[15,17,16,16,16,15,14,15],35,d.runs.some(r=>r.stage==="FAILED")?"Incomplete. Review the failed orientation in the live view. Values cover accepted increments only.":d.complete?"Both runs reached the endpoint. Review demand and capacity separately.":"Interim results only. Later response may govern. See the live view for status and forecasts.");
+init(out,"M6 Kobe response   /   "+d.attachment,[15,17,16,16,16,15,14,15],35,d.runs.some(r=>r.stage==="FAILED")?"Incomplete. Review the failed orientation in the live view. Values cover accepted increments only.":d.complete?"Both runs reached the endpoint. Review demand and capacity separately.":"Interim results only. Later response may govern. See the live view for status and forecasts.");
 header(out,6,["Orientation","Accepted s","Complete %","Steps","Rejections","Max iter.","Min dt s","Energy err."]);
 table(out,7,d.runs.map(r=>[r.axis,r.accepted_s,null,r.steps,r.retries,r.max_iter,r.min_dt,r.closure]),[null,'0.000000',pct,null,null,null,'0.000000',pct]);
 for(let n of [7,8])fx(out,'D'+n,'=IFERROR(C'+n+'/Inputs!$C$14,"n.a.")');
@@ -117,7 +122,7 @@ dev.getRange('B51:N90').format.rowHeight=14;
 init(fl,"Storey drift and absolute acceleration envelopes",[11,12,15,15,19,19,16,16],56,"Peaks apply to the accepted interval in Summary. Drift is relative to the level below at the floor reference point.");
 header(fl,6,['Case','Storey','Drift X','Drift Y','Accel. X m/s²','Accel. Y m/s²','X drift at s','Y drift at s']);
 table(fl,7,d.runs.flatMap(r=>Object.entries(r.floors).map(([i,g])=>[r.axis,+i,...Object.values(g).map(t=>Math.abs(t[0])),g.drift_X[1],g.drift_Y[1]])),[null,null,pct,pct,fmt,fmt,'0.000000','0.000000']);
-init(ga,"Signed extrema at monitored locations and solver checks",[12,36,18,35,18,15],80,"The signed value is retained at maximum magnitude. Jamb strain is a gauge average. Hinge 474 represents the opening header.");
+init(ga,"Signed extrema at monitored locations and solver checks",[12,36,18,35,18,15],10+d.runs.reduce((n,r)=>n+Object.keys(r.gauges).length,0),"Owners and DOFs refer to the corresponding peak residual. Other values retain sign at maximum magnitude. Jamb strain is a gauge average.");
 header(ga,6,['Case','Recorder','Tag or gauge','Quantity','Value','At s']);
 table(ga,7,d.runs.flatMap(r=>Object.entries(r.gauges).map(([k,[v,t]])=>[r.axis,...k.split('/'),v,t])),[null,null,null,null,sci,'0.000000']);
 init(gr,"Independent static load paths at 32 supports",[18,18,18,16,17,17,17,17],22,"Each line is a separate static load case. Including slab or edge checks again in the full case would double count those loads.");
@@ -136,6 +141,71 @@ table(h,7,hist,[null,'0.000000',sci,sci,pct,pct,fmt,fmt,fmt,sci,sci,fmt,fmt]);
 tr.getRange("D7:D246").format.horizontalAlignment='center';dev.getRange("C7:C46").format.horizontalAlignment='center';
 inp.getRange('C30').setNumberFormat(sci);inp.getRange('C32:C33').setNumberFormat(fmt);inp.getRange('C7:C33').format.horizontalAlignment='center';
 for (const sh of [tr,dev,ga,gr,h,fl])sh.getRange("B7:B8").format.rowHeight=14;
+if(ends.length){
+  const jf=wb.worksheets.getItem("Joint forces");
+  init(jf,"M6   /   Signed global member actions at shared joints",[10,11,13,25,15,12,19,16,18],ends.length+6,"Extrema by component and member end. Peaks occur at different times. Do not add them to check equilibrium.");
+  header(jf,6,["Case","Node","Element","Source","Component","Unit","Signed peak","Time (s)","Magnitude"]);
+  table(jf,7,ends,[null,null,null,null,null,null,sci,"0.0000000",sci]);
+}
+if(review){
+  const j=wb.worksheets.getItem("Joints"),cb=wb.worksheets.getItem("Openings"),pi=wb.worksheets.getItem("Wall tests");
+  init(j,"M6  /  Joint load transfer",[22,17,16,17,16,27,24],81+review.leads.length+review.corner.length+review.projections.length,"Guided jamb tests at opening 474 use the original spring backbone. Forces in kN. Only the attachment changes.");
+  header(j,6,["Attachment","Stroke (mm)","Right force","Hinge","Outside hinge","Excess / total",""]);
+  table(j,7,review.openings,[null,fmt,fmt,fmt,fmt]);
+  review.openings.forEach((r,i)=>{const n=7+i;fx(j,"G"+n,'=IFERROR(F'+n+'/D'+n+',"n.a.")')});
+  j.getRange("G7:G"+(6+review.openings.length)).setNumberFormat(pct);
+  const base=8+review.openings.length;
+  line(j,base,"Shared-node gravity recheck   /   All forces in kN",true);
+  header(j,base+1,["State","Applied","Reaction","Storey error","Joint error","Reaction less load",""]);
+  table(j,base+2,review.static,[null,fmt,fmt,sci,sci]);
+  review.static.forEach((r,i)=>{const n=base+2+i;fx(j,"G"+n,"=D"+n+"-C"+n)});
+  j.getRange("G"+(base+2)+":G"+(base+6)).setNumberFormat(sci);
+  line(j,base+8,"Original attachment   /   Largest correction on each rejected attempt. A rejected step can recover.",true);
+  header(j,base+9,["Orientation","From (s)","Target (s)","Step (ms)","Node","DOF","Reached later"]);
+  if(review.leads.length)table(j,base+10,review.leads.map(r=>[r.axis,+r.start_s,+r.target_s,1000*r.dt_s,+r.node,r.dof,r.reached_target]),[null,"0.0000000","0.0000000","0.00000"]);
+  const first=base+12+review.leads.length;
+  line(j,first,"Shared joints   /   Reduced-model damper check, 40.94 s",true);
+  header(j,first+1,["Storey / axis","Count","Original kN","Revised kN","Travel mm","Limit kN","Limit mm"]);
+  const cases=review.screen.cases;
+  table(j,first+2,[..."CDEF"].map((k,i)=>{
+    const g=cases.Selected.groups[k];
+    return [["13 X","13 Y","25 X","25 Y"][i],g.count,cases.Baseline.groups[k].screen_force_kN,g.screen_force_kN,g.screen_travel_mm,g.force_limit_kN,g.travel_limit_mm];
+  }),[null,null,fmt,fmt,fmt,fmt,fmt]);
+  const cr=first+8;
+  line(j,cr,"East roof wall and slab   /   Recomputed forces at 2.59 s, in kN. Blank if stopped earlier.",true);
+  header(j,cr+1,["Test","Split","Reached s","Retries","Test norm","4080 Y residual","Peak free force"]);
+  if(review.corner.length)table(j,cr+2,review.corner,[null,null,"0.0000000",null,sci,fmt,sci]);
+  const ac=cr+4+review.corner.length;
+  line(j,ac,"Revised building   /   Member ends compared over overlapping windows. Work covers 40 devices.",true);
+  header(j,ac+1,["Case","Through s","Records","FVD vectors","Error kN","Hinge error kN","Work error kJ"]);
+  if(review.projections.length)table(j,ac+2,review.projections,[null,"0.0000000",null,null,sci,sci,sci]);
+  if(review.cm){
+    const z=ac+4+review.projections.length;
+    line(j,z,"Wall 16 ConcreteCM   /   Same committed path. B adds one discarded trial. Stress in kN/m².",true);
+    header(j,z+1,["Microstrain","Stress A","Stress B","A less B","Tangent A","Tangent B",""]);
+    const c=review.cm;
+    table(j,z+2,c.committed_microstrain.map((u,i)=>[u,c.A_stress_tangent_kN_m2[i][0],c.B_stress_tangent_kN_m2[i][0],null,c.A_stress_tangent_kN_m2[i][1],c.B_stress_tangent_kN_m2[i][1]]),[null,fmt,fmt,fmt,sci,sci]);
+    c.committed_microstrain.forEach((u,i)=>{let n=z+2+i;fx(j,"E"+n,"=C"+n+"-D"+n)});
+  }
+  init(cb,"M6  /  Coupling shear demand",[17,16,15,24,22,17,22],110,"Steel reference CQC. The shared case removes the four extra attachment stations per opening. Demands in kN.");
+  header(cb,6,["Level","Line","Header","Interpolated","Shared joints","Change","Shared Vn (kN)"]);
+  table(cb,7,review.demands,[null,null,null,fmt,fmt]);
+  review.demands.forEach((r,i)=>{const n=i+7; fx(cb,"G"+n,'=IFERROR(F'+n+'/E'+n+'-1,"n.a.")');fx(cb,"H"+n,"=F"+n+"/0.87")});
+  cb.getRange("G7:G106").setNumberFormat(pct);cb.getRange("H7:H106").setNumberFormat(fmt);
+  line(cb,108,"Vn uses the research factor 0.87. It is a trial spring strength. Reinforcement capacity has not been established.");
+  init(pi,"M6  /  Wall cut sensitivity",[16,10,9,21,14,14,11,20,16],review.piers.length+20+(review.dynamic?.length||0),"Static U-wall probes use imposed floor motion and an axial load proxy. Times refer to the input samples.");
+  header(pi,6,["Case","Level","Side","Trial","Target (s)","Reached (s)","Retries","Free force (kN)","Peak node"]);
+  table(pi,7,review.piers,[null,null,null,null,fmt,"0.0000000",null,sci]);
+  line(pi,review.piers.length+8,"Elastic and damage variants isolate constitutive effects. They are excluded from the building model.");
+  line(pi,review.piers.length+9,"Polish holds prescribed displacements to repeat equilibrium. It stops at the first unresolved correction.");
+  if(review.dynamic?.length){
+    let row=review.piers.length+12;
+    line(pi,row,"Transient wall cuts with recorded relative motion   /   No ground acceleration imposed on the cut",true);
+    header(pi,row+1,["Case","Level","Side","Damping","Step (ms)","Reached (s)","Retries","Free force (kN)","Target (s)"]);
+    table(pi,row+2,review.dynamic,[null,null,null,null,fmt,"0.0000000",null,sci,fmt]);
+  }
+  line(pi,review.piers.length+10,"Exclude the original YX 16th floor 10 ms cut. Its extreme force did not repeat. Compare alternate cores separately.");
+}
 wb.recalculate();
 const target=out.getRange("D16:D19").values.flat();
 if(target.some((x,i)=>typeof x!=='number'||Math.abs(x-d.selected.groups[groups[i][0]].screen_force_kN)>1e-6))throw Error(JSON.stringify(target));
@@ -144,6 +214,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");
