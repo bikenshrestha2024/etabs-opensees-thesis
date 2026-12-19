@@ -345,6 +345,59 @@ if "joints" in d:
         para(
             f"Original XY last rejection at {lead['start_s']:.7f} s. The largest correction was at node {lead['node']} in {lead['dof']}. This locates a joint for review. It does not prove component failure."
         )
+    if "law" in j:
+        law = j["law"]
+        v = law["jump"]
+        h("Local force change at the east core", True)
+        intro(
+            "At 2.59 s a second crack formed at integration point 4 in the central concrete layer of panel 106138. The wall response changed as OpenSees committed the step. This finding applies to the isolated roof test."
+        )
+        note(
+            para(
+                f"The replay used all four recorded strain paths and reproduced 1,212 stress states. With the strain held fixed, shear stress changed by {v['gp4_delta_tau_kPa']:,.1f} kPa at point 4. Integrating the change through the 0.3573 m core gives the following joint forces."
+            ),
+            "M6, Load_Path/Law/Cyclic/Replay.json and Stress.csv. See the OpenSees FSAM implementation for the crack update.",
+            "OpenSees FSAM implementation",
+            "https://github.com/OpenSees/OpenSees/blob/v3.8.0/SRC/material/nD/FSAM.cpp#L887-L1108",
+        )
+        table(
+            ["Node and axis", "Predicted (kN)", "Recorded (kN)", "Source"],
+            [
+                [
+                    "4080 Y",
+                    f"{v['predicted_4080_y_kN']:+.5f}",
+                    f"{v['observed_4080_y_kN']:+.5f}",
+                    "Same test",
+                ],
+                [
+                    "4074 Z",
+                    f"{v['predicted_4074_z_kN']:+.5f}",
+                    f"{v['previous_slab_4074_z_kN']:+.5f}",
+                    "Earlier trace",
+                ],
+            ],
+            [1.6, 1.65, 1.65, 1.6],
+        )
+        para(
+            f"The new test recorded a peak absolute imbalance of {v['observed_max_abs_kN']:.5f} kN at this step. The full building did not record these layer stresses at the original XY stop. The precise failure mechanism there remains open."
+        )
+        h("What the material tests change")
+        w = law["curves"][0]
+        note(
+            para(
+                f"The original web and cover concrete reached {w[3]:.3f} MPa in free compression against a {w[1]:.3f} MPa target. A separate fit recovered {w[5]:.3f} MPa. The tensile stress still peaked about 22% early in strain. The original boundary uses FSAM. A second fit tests a different matrix at seven confinement levels."
+            ),
+            "Load_Path/Law, Web.json, WebFit.json, Trial.json and Calibrated.json. The OpenSees plastic damage concrete parameters require a separate check.",
+            "OpenSees plastic damage concrete",
+            "https://opensees.github.io/OpenSeesDocumentation/user/manual/material/ndMaterials/PlasticDamageConcretePlaneStress.html",
+        )
+        para(
+            f"The fitted law removed the local jump. Mean work over the two shear loops fell from {law['loop'][0]:.4f} to {law['loop'][1]:.4f} kJ/m³ ({law['change']:+.2%}). Halving the step changed the checked peak actions and edge strain by up to {law['step_change']:.3%} in the fitted cuts."
+        )
+        h("Use of the results")
+        para(
+            "PeakPair tests sensitivity to a different wall law. It retains the common slab joints, 32 supports, 40 dampers and separate reinforcing layers. Agreement in monotonic compression leaves cyclic behaviour unverified. Keep its results separate from the FSAM histories."
+        )
 Path("Proof").mkdir(exist_ok=True)
 path = Path("Proof/note0.docx")
 doc.save(path)

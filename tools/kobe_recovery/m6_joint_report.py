@@ -252,7 +252,184 @@ def collect(root):
         )
         for f in (path, path.with_suffix(".csv")):
             results["fingerprints"][f.relative_to(d).as_posix()] = digest(f)
+    if (d / "Law/Cyclic/Replay.json").is_file() and (
+        d / "PeakPair/Wall_Fit.json"
+    ).is_file():
+        wall_review(root, results)
     return results
+
+
+def wall_review(root, results):
+    """Bind each local comparison to a measured curve, stress trace and cut."""
+    if __package__:
+        from .m6_peak_basis import basis
+    else:
+        from m6_peak_basis import basis
+    d = root / "Load_Path"
+    path = d / "Law"
+    study = basis(root)
+    if study["model"] != results["model"]:
+        raise ValueError("Wall control belongs to another study")
+    files = results["fingerprints"]
+    for f, v in study["inputs"].items():
+        files["Law/" + f] = v
+    cy = read(path / "Cyclic/Replay.json")
+    files["Law/Cyclic/Replay.json"] = digest(path / "Cyclic/Replay.json")
+    files["Law/Cyclic/Stress.csv"] = digest(path / "Cyclic/Stress.csv")
+    if (
+        files["Law/Cyclic/Stress.csv"] != cy["stress_sha256"]
+        or not cy["two_processes_equal"]
+        or cy["max_recorded_stress_error_kPa"] > 1e-6
+    ):
+        raise ValueError("Invalid same-strain replay")
+    for name, value in cy["inputs_sha256"].items():
+        candidates = [
+            path / "Cuts" / name,
+            path / name,
+            d / "Corner" / name,
+            root / "XY_02" / name,
+            root / "XY_02/model" / name,
+        ]
+        if not any(q.is_file() and digest(q) == value for q in candidates):
+            raise ValueError("Unmatched stress path " + name)
+    jump = cy["at_259"]
+    if (
+        abs(jump["predicted_4080_y_kN"] - jump["observed_4080_y_kN"]) > 1e-6
+        or abs(abs(jump["predicted_4074_z_kN"]) - jump["observed_max_abs_kN"]) > 1e-6
+    ):
+        raise ValueError("Integrated nodal increment mismatch")
+    curves = []
+    for label, source, fit in (
+        ("Web / cover", "Web", "WebFit"),
+        ("Boundary", "Trial", "Calibrated"),
+    ):
+
+        def fine(name):
+            rows = read(path / (name + ".json"))["runs"]
+            rows = [
+                r
+                for r in rows
+                if r["axis"] == "X" and r.get("mode", "compression") == "compression"
+            ]
+            n = max(r["steps_to_target"] for r in rows)
+            return {
+                (r["target_mpa"], r["target_strain"]): r
+                for r in rows
+                if r["steps_to_target"] == n
+            }
+
+        raw, adjusted = fine(source), fine(fit)
+        if raw.keys() != adjusted.keys():
+            raise ValueError("Peak comparison grid")
+        for k, r in sorted(raw.items()):
+            a = adjusted[k]
+            curves.append(
+                [
+                    label,
+                    *k,
+                    r["peak_mpa"],
+                    r["peak_strain"],
+                    a["peak_mpa"],
+                    a["peak_strain"],
+                ]
+            )
+    cuts = []
+    for f in sorted((path / "Cuts").glob("*.json")):
+        q = read(f)
+        if "peak" not in q:
+            continue
+        if q["model"] != results["model"] or any(
+            digest(f.parent / name) != v for name, v in q["files"].items()
+        ):
+            raise ValueError("Changed roof cut")
+        files[f.relative_to(d).as_posix()] = digest(f)
+        cuts.append(
+            [
+                q["variant"],
+                q["split"],
+                q["attempt"],
+                q["accepted"],
+                len(q["rejected"]),
+                q["peak"]["max_free_kN"],
+                q["peak"]["wall16_y_kN"],
+                q["peak"]["wall557_y_kN"],
+            ]
+        )
+    loop = [cy["summary"][k]["mean_shear_loop_kJ_m3"] for k in ("original", "fitted")]
+    results["law"] = dict(
+        curves=curves,
+        jump=jump,
+        cuts=cuts,
+        loop=loop,
+        change=loop[1] / loop[0] - 1,
+        target_xy=2.8015625,
+        target_yx=2.74,
+        step_change=study["max_cut_step_change"],
+    )
+
+
+def wall_html(j):
+    if "law" not in j:
+        return ""
+    s = j["law"]
+    v = s["jump"]
+    forces = table(
+        [
+            "Joint",
+            "Direction",
+            "Integrated jump (kN)",
+            "Recorded (kN)",
+            "Fitted jump (kN)",
+        ],
+        [
+            [
+                4080,
+                "Y",
+                v["predicted_4080_y_kN"],
+                v["observed_4080_y_kN"],
+                v["fitted_4080_y_kN"],
+            ],
+            [
+                4074,
+                "Z",
+                v["predicted_4074_z_kN"],
+                v["previous_slab_4074_z_kN"],
+                v["fitted_4074_z_kN"],
+            ],
+        ],
+    )
+    peaks = table(
+        [
+            "Concrete",
+            "Target MPa",
+            "Target strain",
+            "Default MPa",
+            "Default strain",
+            "Fit MPa",
+            "Fit strain",
+        ],
+        s["curves"],
+    )
+    cuts = table(
+        [
+            "Fit",
+            "Split",
+            "Repeat",
+            "Through (s)",
+            "Retries",
+            "Peak imbalance (kN)",
+            "Wall 16 Y (kN)",
+            "Wall 557 Y (kN)",
+        ],
+        s["cuts"],
+    )
+    return f"""<section><h2>Why the local force changed at 2.59 s</h2>
+    <p>At integration point 4 in the confined middle layer of panel 106138 the second crack direction activated. At unchanged strain the shear stress changed by {v["gp4_delta_tau_kPa"]:,.3f} kPa. Integration over the panel recovers the measured force change at the corner.</p>
+    {forces}<p>4080 uses the same replay. The signed value for 4074 comes from the earlier slab trace. The new trace records a maximum absolute imbalance of {v["observed_max_abs_kN"]:.6f} kN. These are local roof tests. The original building did not record this layer at the failed step.</p>
+    <h2>Compression and cyclic checks</h2>{peaks}
+    <p>The web and cover use the default damage parameters in the current model. The default boundary test is a separate sensitivity case. The original boundary uses FSAM. The fit matches monotonic compression only. On the recorded path the mean shear loop work changed from {s["loop"][0]:.5f} to {s["loop"][1]:.5f} kJ/m³ ({s["change"]:+.1%}).</p>
+    {cuts}<p>Core changes only the confined matrix. Web changes web and covers. Both changes all concrete matrices and leaves the steel in place. Halving the step changed the checked peak responses by up to {s["step_change"]:.3%} for the combined fit. Tests used the XY roof cut to 2.8015625 s and YX storeys 16 and 18 to 2.74 s.</p>
+    <a href="Law/Cyclic/Stress.csv">Four integration points</a><a href="Law/Cyclic/Replay.json">Crack and force check</a><a href="Law/Calibrated_Curves.csv">Compression curves</a></section>"""
 
 
 def fmt(x):
@@ -282,6 +459,14 @@ def table(headers, rows):
 
 def render(root, j):
     p = root / "Load_Path"
+    extra = "".join(
+        f'<a href="{url}">{label}</a>'
+        for url, label in [
+            ("Corner_2434.html", "Joint 2434 forces"),
+            ("PeakPair/Progress.html", "Peak fit diagnostic"),
+        ]
+        if (p / url).is_file()
+    )
     cases = [r for r in j["openings"] if r[1] == 5]
     bars = "".join(
         f'<div class="bar"><span>{escape(name)}</span><div><i style="width:{100 * force / 15000:.3f}%"><b style="width:{100 * v / force:.3f}%"></b></i></div><strong>{force:,.1f}</strong></div>'
@@ -436,10 +621,10 @@ def render(root, j):
     html = f"""<!doctype html><html lang="en"><meta charset="UTF-8"><title>M6 | Joint review</title>
 <style>body{{background:#f2f5f7;color:#162f48;font:16px/1.52 "Segoe UI",sans-serif;margin:24px auto;max-width:1100px;padding:0 14px}}h1,h2{{line-height:1.2}}section{{background:white;border:1px solid #dee6ec;border-radius:12px;margin:16px 0;padding:20px}}h2{{font-size:20px;margin:0 0 12px}}a{{color:#12647a;margin-right:16px}}.wrap{{overflow:auto;max-height:460px}}table{{font-size:14px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}th,td{{padding:7px 10px;text-align:right;vertical-align:top}}td:first-child,th:first-child{{text-align:left}}th{{background:#203c57;color:white;position:sticky;top:0}}tr:nth-child(even){{background:#f0f5f5}}.bar{{display:grid;grid-template-columns:105px 1fr 92px;align-items:center;padding:5px 0}}.bar i,.bar b{{display:block;height:17px;background:#cc8140}}.bar b{{background:#157671}}strong{{text-align:right}}code{{overflow-wrap:anywhere}}</style>
 <a href="SharedPair/Progress.html">Revised XY and YX</a><a href="../Progress.html">Original XY and YX</a><a href="Corrections.csv">Latest correction log</a><a href="Rejections.csv">Latest retry log</a>
-<h1>M6 joint and load transfer review</h1>
+{extra}<h1>M6 joint and load transfer review</h1>
 <p>This snapshot describes the original four interpolated attachments at each opening. The shared-node alternative has separate checks. These are research results.</p>
 <section><h2>Revised building at the monitored joints</h2><p>The projection compares the two dampers at joint 2434 with the recorded member end forces. Work covers all 40 links. Snapshots overlap. These checks cover recorded quantities only.</p>{end_checks}</section>
-<section><h2>Where convergence slowed</h2>{trace}
+{wall_html(j)}<section><h2>Where convergence slowed</h2>{trace}
 <p>Each row below locates the largest final correction on a rejected attempt. Several attempts can aim for the same time. A later smaller step can recover the interval. A large correction alone does not identify a failed component.</p>{leading}</section>
 <section><h2>Opening 474 under a 5 mm guided jamb movement</h2>
 <p>Right reaction in kN. Teal shows the spring force. Orange shows the signed remainder.</p>{bars}

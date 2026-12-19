@@ -164,9 +164,12 @@ def baseline(study, d, level, corner, dt, api):
     return rows, checks, path
 
 
-def run(study, h, pier, level, guard):
+def run(study, h, pier, level, guard, *, control=None):
     corner, end = CASES[level]
     folder = study / "Load_Path/EastControls"
+    if control:
+        variant, changed, files = control
+        folder = study / "Load_Path/Law/Cuts"
     folder.mkdir(exist_ok=True)
     d = dyn.inputs(h, pier, study, "YX", level, True, END)
     expected = (18.0, 12.0, (level - 1) * 3.8 + 2.3 / 3)
@@ -180,20 +183,30 @@ def run(study, h, pier, level, guard):
         guard()
         base, checks, path = baseline(study, d, level, corner, dt, h.ops)
         out = folder / f"E{level}_{round(dt * 1000)}ms"
+        if control:
+            out = out.with_name(variant + "_YX_" + out.name)
         dyn.check(
             not any(out.with_suffix(ext).exists() for ext in (".json", ".csv")),
             "Output exists",
         )
-        changed = {}
+        if control:
+            changed.clear()
+            env = h
+        else:
+            changed = {}
+            env = replacement(h, changed)
         try:
-            data, rejected = dyn.replay(
-                replacement(h, changed), pier, d, dt, True, corner
-            )
+            data, rejected = dyn.replay(env, pier, d, dt, True, corner)
         finally:
             h.ops.wipe()
         guard()
         dyn.check(
-            set(changed) == expected_tags and len(changed) == 40,
+            set(changed)
+            == (
+                (expected_tags if not control or variant in ("core", "both") else set())
+                | ({11} if control and variant in ("both", "web") else set())
+            )
+            and len(expected_tags) == 40,
             "Wrong replacement count",
         )
         rows = [dict(zip(COLUMNS, r, strict=True)) for r in data]
@@ -229,6 +242,15 @@ def run(study, h, pier, level, guard):
             else None,
             "scope": "Prescribed interstorey motion. Fixed lower cut. Estimated axial loading. No calibrated damage law or building response prediction.",
         }
+        if control:
+            summary.pop("E_nu_ft_fc_kPa_by_tag")
+            summary.update(
+                variant=variant,
+                materials=files,
+                changes=changed,
+                material="M6 sensitivity control",
+                scope="Prescribed motion under proxy axial load. Monotonic compression controls only.",
+            )
         receipt = json.dumps(summary, indent=2, allow_nan=False)
         with out.with_suffix(".csv").open("x", newline="") as f:
             w = csv.DictWriter(f, COLUMNS)
