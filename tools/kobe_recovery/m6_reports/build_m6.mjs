@@ -9,6 +9,7 @@ if(ends.length)names.splice(names.length-1,0,"Joint forces");
 if(review)names.splice(names.length-1,0,"Joints","Openings","Wall tests");
 if(review?.law)names.splice(names.length-1,0,"Crack check");
 if(review?.controls)names.splice(names.length-1,0,"Recovery");
+if(review?.controls?.matrix)names.splice(names.length-1,0,"Wall controls");
 const [out,s,tr,dev,fl,ga,gr,h]=names.map(x=>wb.worksheets.add(x));
 const inp=wb.worksheets.getItem("Inputs");
 const letter=i=>String.fromCharCode(66+i);
@@ -271,6 +272,30 @@ if(review?.controls){
   line(sh,39,"Do not compare partial peaks as full results. Node 19579 is on storey 15. Node 19352 is on storey 3.");
   line(sh,41,"Sources   /   Load_Path/Slab, Law/Jump, TRBDF2 and Jambs. The joint review lists source hashes.");
 }
+if(review?.controls?.matrix){
+  const sh=wb.worksheets.getItem("Wall controls"), v=review.controls;
+  init(sh,"Recorded YX floor motion   /   Wall controls",[16,16,12,16,12,18,15,16],69,"Original keeps FSAM. Web changes the web and covers. Core changes only the confined matrix. Both changes all three.");
+  header(sh,6,["Node","Change","Split","Reached (s)","Retries","Max R (kN)","2.90 s","Cards"]);
+  table(sh,7,v.matrix,[null,null,null,"0.0000000",null,sci]);
+  line(sh,24,"Only the boundary change recovered storey 15 at both resolutions. Peak fitting changes the hysteresis.");
+  line(sh,25,"The number of changes counts section cards. The web and covers share one material card.");
+  if(v.strategies){
+    line(sh,27,"Same original sections   /   Nonlinear algorithms   /   Split 2 halves each recorded interval",true);
+    header(sh,28,["Node","Method","Split","Reached (s)","Retries","Max R (kN)","Elapsed (s)","Target (s)"]);
+    table(sh,29,v.strategies,[null,null,null,"0.0000000",null,sci,"0.00","0.000"]);
+    line(sh,48,"Baseline uses Newton then line search. Krylov uses current-tangent KrylovNewton then line search.");
+    line(sh,49,"Search starts with NewtonLineSearch. Bisection allows 20 internal line-search iterations.");
+    line(sh,50,"Wall-clock times include setup and reflect concurrent loads. Max R is peak absolute free translational imbalance.");
+    line(sh,51,"A stopped case covers only part of the target interval. Compare results at matched durations.");
+    if(v.paired){
+      line(sh,55,"Largest absolute paired difference divided by peak absolute Newton response at common accepted times",true);
+      header(sh,56,["Node","Split","Matches","Movement","Base X","Base Y","Base Z"]);
+      table(sh,57,v.paired,[null,null,null,...Array(4).fill("0.00000%")]);
+      line(sh,64,"No interpolation. Each percentage uses the peak at matching times of the corresponding node or base force.");
+    }
+    line(sh,53,"Evidence   /   Load_Path/Algorithms, Matrix and Jambs. Full-building settings remain unchanged.");
+  }
+}
 wb.recalculate();
 const target=out.getRange("D16:D19").values.flat();
 if(target.some((x,i)=>typeof x!=='number'||Math.abs(x-d.selected.groups[groups[i][0]].screen_force_kN)>1e-6))throw Error(JSON.stringify(target));
@@ -279,6 +304,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:name==='Wall controls'?65:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");
