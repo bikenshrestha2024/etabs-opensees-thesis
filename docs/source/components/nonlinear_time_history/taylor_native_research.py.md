@@ -44,3 +44,25 @@ uses 2.5% at 1.5 and 0.25 times the first period. This supplies a research
 sensitivity case. Keep inherent damping, explicit damper work and the damping
 basis of the spectrum used to estimate coupling-beam shear separate.
 Reconcile the adopted assumptions with NBC 105:2025 before using them for design.
+
+### Graded opening sensitivity
+
+`replace_opening_cells` accepts a reviewed list of parent sections and ordered
+child nodes in a fresh, unloaded research domain. It checks the entire
+ShellMITC4 inventory before removing any element. It creates each ASDShellQ4
+under the same tag with the same node order and assigned layered section.
+The caller explicitly selects enhanced assumed strains or `-noeas`. The
+[OpenSees element reference](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ASDShellQ4.html)
+describes this membrane option separately from drilling stabilization.
+Discard any partially rebuilt domain if a native command fails.
+
+For a failure investigation, map rejected rotational corrections to the
+incident wall cells. Compare the initial and current tangents in independent
+small tests, then apply positive loads and constrained cyclic reversals to
+both individual cells and connected walls. A zero-time matrix query and a
+positive-time dynamic increment can give different results. Compare shear,
+axial reaction, drift and residuals over the same accepted input interval.
+Preserve the unmodified trial as a reference. Disabling enhanced strains is
+a separate sensitivity case whose force and deformation response needs
+validation in the full model. Do not tune the reinforcement or soften the
+convergence tolerance to obtain a completion flag.

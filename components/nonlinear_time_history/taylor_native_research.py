@@ -29,6 +29,38 @@ from components.ui.opensees_studio_case import load_case
 from tools.verify_matched_waveforms import read_checked_matched
 
 
+def replace_opening_cells(ops, split_panels, *, enhanced_strains):
+    """Install a reviewed graded opening patch in a fresh research domain.
+
+    [REF OpenSees documentation: ASDShellQ4, enhanced assumed strains]
+    [REF docs/source/components/nonlinear_time_history/taylor_native_research.py.md]
+
+    The caller owns each parent section and the final ordered child nodes.
+    Verify all original ShellMITC4 tags before the first removal. On any native
+    construction failure discard this domain. No loading is allowed yet.
+    """
+    if type(enhanced_strains) is not bool:
+        raise ValueError("Choose the enhanced assumed strain setting explicitly.")
+    flags = () if enhanced_strains else ("-noeas",)
+    cells = {}
+    for panel in split_panels:
+        section = panel["section_tag"]
+        for tag, nodes in zip(panel["child_tags"], panel["child_nodes"], strict=True):
+            if tag in cells or len(nodes) != 4 or len(set(nodes)) != 4:
+                raise ValueError("Invalid opening patch inventory.")
+            if ops.eleType(tag) != "ShellMITC4" or tuple(ops.eleNodes(tag)) != tuple(nodes):
+                raise ValueError(f"Check opening shell connectivity before replacing element {tag}.")
+            cells[tag] = (tuple(nodes), section)
+    if not cells:
+        raise ValueError("Empty opening patch inventory.")
+    for tag, (nodes, section) in cells.items():
+        ops.remove("element", tag)
+        ops.element("ASDShellQ4", tag, *nodes, section, *flags)
+        if ops.eleType(tag) != "ASDShellQ4" or tuple(ops.eleNodes(tag)) != nodes:
+            raise ValueError(f"Rebuilt opening shell {tag} failed connectivity verification.")
+    return dict(formulation=" ".join(("ASDShellQ4", *flags)), elements=len(cells))
+
+
 def _trial_inputs(source, workbook, component_a, component_b, duration, orientation, *, layout_trial=False):
     case = load_case(source)
     plan = _resolve(case.root, workbook, "nominal", layout_trial=layout_trial)
