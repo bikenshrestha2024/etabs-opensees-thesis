@@ -59,3 +59,40 @@ is selectable for runs that need that diagnostic.
 [OpenSees twoNodeLink](https://openseespydoc.readthedocs.io/en/latest/src/twoNodeLink.html) ·
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html) ·
 [Signed force law, Eq. 5](https://doi.org/10.3390/buildings16040711)
+
+## Direct Kobe runs for the seven outrigger layouts
+
+The native runner uses `checked_path_pair` to install the two registered horizontal
+records. Each series contains the initial zero and every acceleration through
+the requested time. Ground acceleration in g is converted once by the recorded
+factor in m/s² per g. A shortened series can return zero at its last sample
+because of time rounding. The
+[OpenSeesPy Path documentation](https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html)
+describes this behavior and the `-useLast` setting. The checker also enforces
+the requested end time. It compares native UniformExcitation factors with
+linear interpolation of each source component at every accepted step, with
+absolute tolerance 1e-8 m/s² and relative tolerance 1e-9. The native body
+response is relative to the ground. Each absolute floor acceleration adds
+the corresponding ground component once.
+
+`kobe_step_targets` schedules the 4,094 intervals of this 40.94 s research
+record. It preserves every 0.01 s original sample. The intervals ending at
+2.46 and 3.30 s have four equal substeps. The following interval includes
+ten 250 µs steps to 3.3025 s and three steps to 3.31 s. The optional retry
+refines the local interval around a solver rejection, including 125 µs steps
+inside the 250 µs window where those intervals overlap. Each new run starts
+from its own frozen gravity solution. These are diagnostic choices. Check
+time-step sensitivity at common accepted times before interpreting demands.
+
+`LayoutHistory` writes new files per attempt. Each accepted batch contains
+the applied pair, floor-centre responses, 32 recovered foundation actions,
+roof displacements and maximum absolute centre drift in each direction.
+Device rows contain the end displacement, velocity and signed force. No
+device rows are needed in M0, M1, M3 or M5. M2 and M4 each require 20
+devices and M6 requires 40. The caller supplies the verified solver tags.
+Pass the actual floor master tags to `verify_kobe_histories` to check the
+additional ground and storey files. It checks the zero-time state, prescribed
+samples, adaptive steps, tag inventories and finite fields. A terminal
+completion check must also reconcile the energy history with the full record.
+A convergence flag alone does not establish acceptable force balance, mesh
+independence, equipment qualification or compliance with NBC 105:2025 §9.3.

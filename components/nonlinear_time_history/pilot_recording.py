@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import csv
+from contextlib import ExitStack
 from itertools import groupby
 import math
 
 from components.nonlinear_time_history.component_response import select_native_components
+from components.shared.runtime_utilities import uniform_acceleration
 
 
 GROUND_FILE = "Ground_Acceleration.csv"
@@ -41,16 +43,147 @@ BASE_CUT_FIELDS = ("time_s", "origin_X_m", "origin_Y_m", "origin_Z_m", *REACTION
 EDGE_FIELDS = ("time_s", "storey", "master_tag", "x_m", "y_m", "lower_tag", "upper_tag", "drift_X", "drift_Y")
 
 
-def verify_kobe_histories(attempt, *, supports, devices, dt_s, prescribed_steps, accepted_samples):
+def checked_path_pair(ops, tags, records, *, dt, factor):
+    """Install two Path series and check the actual acceleration at accepted times.
+
+    [REF OpenSees documentation: Path TimeSeries, interpolation and -useLast]
+    https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html
+    [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
+    """
+    if (len(tags) != 2 or len(set(tags)) != 2 or len(records) != 2 or len(records[0]) < 2
+            or len(records[0]) != len(records[1]) or not all(map(math.isfinite, (*records[0], *records[1])))
+            or not math.isfinite(dt) or dt <= 0 or not math.isfinite(factor) or factor <= 0):
+        raise ValueError("Expected two finite horizontal series with matching samples, step and factor.")
+    last = len(records[0]) - 1
+    for axis, (tag, series) in enumerate(zip(tags, records, strict=True), 1):
+        ops.timeSeries("Path", tag, "-dt", dt, "-values", *series, "-factor", factor, "-useLast")
+        ops.pattern("UniformExcitation", tag, axis, "-accel", tag)
+
+    def sample(time_s):
+        if not math.isfinite(time_s) or time_s < 0 or time_s > last*dt + 1.e-10:
+            raise ValueError("Excitation time outside the registered record.")
+        position = min(time_s/dt, last)
+        i = min(int(position), last-1)
+        fraction = position - i
+        applied = uniform_acceleration(ops, tags)
+        for axis, (actual, series) in enumerate(zip(applied, records, strict=True), 1):
+            expected = factor * (series[i] + fraction * (series[i+1] - series[i]))
+            if not math.isclose(actual, expected, rel_tol=1.e-9, abs_tol=1.e-8):
+                raise ValueError(f"Applied acceleration differs on axis {axis} at {time_s:g} s. "
+                                 f"Observed {actual:g}, expected {expected:g} m/s².")
+        return applied
+
+    return sample
+
+
+def kobe_step_targets(step, *, refine_at_s=None):
+    """Schedule absolute end times on the registered 10 ms Kobe grid.
+
+    [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
+    The local windows are research choices. A retry bisects every existing
+    increment near the rejection and preserves all original stop times.
+    """
+    if type(step) is not int or not 1 <= step <= 4094:
+        raise ValueError("Kobe steps must be between 1 and 4094.")
+    start = (step - 1) * 10000
+    if step == 331:
+        offsets = [*range(250, 2501, 250), 5000, 7500, 10000]
+    elif step in (246, 330):
+        offsets = [2500, 5000, 7500, 10000]
+    else:
+        offsets = [10000]
+    if refine_at_s is not None:
+        if not 0 <= refine_at_s <= 40.94:
+            raise ValueError("Refinement must be inside the Kobe record.")
+        if refine_at_s - .05 <= step / 100 <= refine_at_s + .10:
+            finer = []
+            previous = 0
+            for end in offsets:
+                n = max(2, (end - previous) // 1250)
+                finer.extend(previous + (end - previous) * i // n for i in range(1, n + 1))
+                previous = end
+            offsets = finer
+    return [(start + offset) / 1_000_000 for offset in offsets]
+
+
+class LayoutHistory:
+    """Stream batches to new attempt files, retaining only the current state.
+
+    [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
+    """
+    def __init__(self, directory):
+        self.directory = directory
+        self.files = ExitStack()
+        self.writers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.files.close()
+
+    def append(self, filename, rows):
+        """Flush each accepted batch. [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]"""
+        if not rows:
+            return
+        path = self.directory / filename
+        if path.parent != self.directory or path.suffix != ".csv":
+            raise ValueError("Expected one local history CSV filename.")
+        if filename not in self.writers:
+            stream = self.files.enter_context(path.open("x", encoding="utf-8", newline=""))
+            writer = csv.DictWriter(stream, tuple(rows[0]))
+            writer.writeheader()
+            self.writers[filename] = stream, writer
+        stream, writer = self.writers[filename]
+        writer.writerows(rows)
+        stream.flush()
+
+    def record(self, ops, time_s, *, ground, floors, supports, reaction, devices):
+        """Save one committed state. [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]"""
+        if not floors or len(set(supports)) != 32 or len(supports) != 32:
+            raise ValueError("Check floor and physical support inventories before recording.")
+        if not math.isfinite(time_s) or len(ground) != 2 or not all(map(math.isfinite, ground)):
+            raise ValueError("Expected finite time and two ground components.")
+        if any(f["time_s"] != time_s or not all(math.isfinite(f[k]) for k in STOREY_FIELDS) for f in floors):
+            raise ValueError("Invalid floor response or clock at the accepted state.")
+        ops.reactions("-dynamic")
+        reactions = []
+        for tag in supports:
+            values = reaction(tag)
+            if len(values) != 6 or not all(map(math.isfinite, values)):
+                raise ValueError(f"Invalid recovered support actions at {tag}.")
+            reactions.append(dict(time_s=time_s, support_tag=tag, **dict(zip(REACTION_FIELDS, values))))
+        base = [math.fsum(r[k] for r in reactions) for k in REACTION_FIELDS[:3]]
+        drifts = [max(abs(row[f"drift_{d}"]) for row in floors) for d in "XY"]
+        row = dict(zip(BUILDING_FIELDS, (time_s, floors[-1]["UX_m"], floors[-1]["UY_m"],
+                                         *drifts, *base), strict=True))
+        for device in devices:
+            if not math.isclose(device["time_s"], time_s, abs_tol=1.e-9, rel_tol=0.) or not all(
+                    math.isfinite(device[key]) for key in DEVICE_RESPONSE_FIELDS):
+                raise ValueError("Device clock or response differs from the accepted state.")
+        self.append(GROUND_FILE, [dict(zip(GROUND_FIELDS, (time_s, *ground), strict=True))])
+        self.append(STOREY_FILE, floors)
+        self.append("Physical_32_Reactions.csv", reactions)
+        self.append("Native_Device_History.csv", [dict(d, time_s=time_s) for d in devices])
+        self.append("Building_History.csv", [row])
+        return row
+
+
+def verify_kobe_histories(attempt, *, supports, devices, dt_s, prescribed_steps, accepted_samples,
+                          layout="M6", floor_tags=None):
     """Verify the committed Kobe clock and finite actions for the native tag inventories.
 
     [REF docs/source/components/nonlinear_time_history/pilot_recording.py.md]
     Adaptive substeps are permitted. Each prescribed time and the gravity
     baseline are required. The building, reaction and FVD clocks must agree.
     """
+    if floor_tags is not None and (not floor_tags or len(set(floor_tags)) != len(floor_tags)):
+        raise ValueError("Expected a distinct diaphragm master for each floor.")
     support_tags, device_tags = set(supports), set(devices)
-    if len(support_tags) != 32 or len(device_tags) != 40:
-        raise ValueError("Kobe requires the exact inventories of 32 physical supports and 40 FVDs.")
+    required = {"M0": 0, "M1": 0, "M2": 20, "M3": 0, "M4": 20, "M5": 0, "M6": 40}
+    if (len(support_tags) != 32 or len(device_tags) != required.get(layout)
+            or len(supports) != len(support_tags) or len(devices) != len(device_tags)):
+        raise ValueError(f"Kobe requires the exact support and FVD inventories for {layout}.")
     if not math.isfinite(dt_s) or dt_s <= 0 or prescribed_steps < 1:
         raise ValueError("Kobe requires a positive diagnostic or full-record time grid.")
 
@@ -88,11 +221,21 @@ def verify_kobe_histories(attempt, *, supports, devices, dt_s, prescribed_steps,
     prior = -math.inf
     tolerance = 1e-8
     endpoint = prescribed_steps * dt_s
-    with ((attempt / "Building_History.csv").open(encoding="utf-8-sig", newline="") as building,
-          (attempt / "Physical_32_Reactions.csv").open(encoding="utf-8-sig", newline="") as reactions,
-          (attempt / "Native_Device_History.csv").open(encoding="utf-8-sig", newline="") as fvd_history):
+    with ExitStack() as files:
+        def history(name):
+            return files.enter_context((attempt / name).open(encoding="utf-8-sig", newline=""))
+
+        building = history("Building_History.csv")
+        reactions = history("Physical_32_Reactions.csv")
         support_groups = batches(reactions, "support_tag", REACTION_FIELDS)
-        device_groups = batches(fvd_history, "element_tag", DEVICE_RESPONSE_FIELDS)
+        master_tags = set(floor_tags or ())
+        ground_rows = floor_groups = iter(())
+        if master_tags:
+            ground_rows = reader(history(GROUND_FILE), GROUND_FIELDS)
+            floor_groups = batches(history(STOREY_FILE), "master_tag", STOREY_FIELDS)
+        device_groups = iter(())
+        if device_tags or (attempt / "Native_Device_History.csv").exists():
+            device_groups = batches(history("Native_Device_History.csv"), "element_tag", DEVICE_RESPONSE_FIELDS)
         for row in reader(building, BUILDING_FIELDS):
             time_s = finite(row, BUILDING_FIELDS)[0]
             if not sample_count and time_s != 0.:
@@ -105,9 +248,17 @@ def verify_kobe_histories(attempt, *, supports, devices, dt_s, prescribed_steps,
             if math.isclose(time_s, target, rel_tol=0., abs_tol=tolerance):
                 next_step += 1
             check_group(support_groups, time_s, "support_tag", support_tags, REACTION_FIELDS)
-            check_group(device_groups, time_s, "element_tag", device_tags, DEVICE_RESPONSE_FIELDS)
+            if master_tags:
+                acceleration = next(ground_rows, None)
+                if not acceleration or finite(acceleration, GROUND_FIELDS)[0] != time_s:
+                    raise ValueError("Ground acceleration clock differs from the building history.")
+                check_group(floor_groups, time_s, "master_tag", master_tags, STOREY_FIELDS)
+            if device_tags:
+                check_group(device_groups, time_s, "element_tag", device_tags, DEVICE_RESPONSE_FIELDS)
             sample_count += 1
             prior = time_s
+        if next(ground_rows, None) is not None or next(floor_groups, None) is not None:
+            raise ValueError("Kobe ground or storey recorder contains an extra sample.")
         if next(support_groups, None) is not None or next(device_groups, None) is not None:
             raise ValueError("Kobe reaction or FVD history contains an extra sample.")
     if next_step != prescribed_steps + 1 or sample_count != accepted_samples:
