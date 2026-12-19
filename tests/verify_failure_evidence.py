@@ -54,6 +54,45 @@ class FakeOps:
 
 
 class FailureEvidenceTests(unittest.TestCase):
+    def test_rigid_floor_reduced_order_has_unique_physical_owners(self):
+        from components.nonlinear_time_history.failure_evidence import transformed_equation_owners
+        try:
+            import openseespy.opensees as ops
+        except ImportError:
+            self.skipTest("OpenSeesPy is not installed")
+        ops.wipe()
+        self.addCleanup(ops.wipe)
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        ops.node(10, 0., 0., 1.)
+        ops.fix(10, 0, 0, 1, 1, 1, 0)
+        ops.uniaxialMaterial("Elastic", 1, 1000.)
+        for n, x in enumerate((-1., 1.), 1):
+            ops.node(n, x, 0., 1.)
+            ops.node(n + 2, x, 0., 1.)
+            ops.fix(n + 2, 1, 1, 1, 1, 1, 1)
+            ops.element("zeroLength", n, n + 2, n, "-mat", *([1] * 6), "-dir", *range(1, 7))
+        ops.rigidDiaphragm(3, 10, 1, 2)
+        ops.timeSeries("Constant", 1)
+        ops.pattern("Plain", 1, 1)
+        ops.load(1, 0., 25., 5., 2., 3., 0.)
+        ops.constraints("Transformation")
+        ops.numberer("RCM")
+        ops.system("UmfPack")
+        ops.integrator("LoadControl", 1.)
+        ops.algorithm("Linear")
+        ops.analysis("Static")
+        self.assertEqual(ops.analyze(1), 0)
+        owners = list(transformed_equation_owners(ops))
+        self.assertEqual(sorted(i for i, _, _ in owners), list(range(9)))
+        self.assertEqual({(n, d) for _, n, d in owners},
+                         {(n, d) for n in (1, 2) for d in (3, 4, 5)} | {(10, d) for d in (1, 2, 6)})
+        values = ops.printX("-ret")
+        for i, n, d in owners:
+            self.assertAlmostEqual(values[i], ops.nodeDisp(n, d))
+        wanted = {i for i, _, _ in owners if values[i]}
+        self.assertEqual(list(transformed_equation_owners(ops, wanted)),
+                         [item for item in owners if item[0] in wanted])
+
     def test_accepted_substep_is_readable_before_the_next_attempt(self):
         import csv
         from components.nonlinear_time_history.building_exploratory import _capture_history_writer

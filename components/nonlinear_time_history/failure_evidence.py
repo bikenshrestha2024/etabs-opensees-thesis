@@ -119,12 +119,50 @@ def snapshot_selected_state(ops, output_path, *, suspect_tags,
     return report
 
 
+def transformed_equation_owners(ops, wanted=None):
+    """Yield independent (equation, node, physical DOF) triples under Transformation.
+
+    [REF OpenSees SRC/analysis/dof_grp/TransformationDOF_Group.cpp, doneID]
+    The first block contains the node's own unconstrained DOFs in order.
+    The final block refers to the retained node, whose equations are emitted
+    at that node. Assumes one MP per dependent node and no chained MPs.
+    """
+    dependent = set(ops.getConstrainedNodes())
+    nodes = list(ops.getNodeTags())
+    remaining = None if wanted is None else set(wanted)
+    # Resolve retained equations first. A floor can have many thousands of aliases.
+    for is_dependent in (False, True):
+        for node in nodes:
+            if remaining is not None and not remaining:
+                return
+            if (node in dependent) != is_dependent:
+                continue
+            equations = ops.nodeDOFs(node)
+            if remaining is not None and remaining.isdisjoint(equations):
+                continue
+            if is_dependent:
+                count = len(ops.nodeDisp(node))
+                tied = set(ops.getConstrainedDOFs(node))
+                if not tied or not tied <= set(range(1, count + 1)):
+                    raise ValueError(f"Invalid MP DOFs for node {node}")
+                free = [d for d in range(1, count + 1) if d not in tied]
+                if len(equations) < len(free):
+                    raise ValueError(f"Incomplete transformed equation map at node {node}")
+            else:
+                free = range(1, len(equations) + 1)
+            for dof, equation in zip(free, equations[:len(free)], strict=True):
+                if equation >= 0 and (remaining is None or equation in remaining):
+                    yield int(equation), int(node), dof
+                    if remaining is not None:
+                        remaining.remove(equation)
+
+
 def _last_iterate_correction(ops):
     """Map the retained linear solution vector to node DOFs.
 
     [REF OpenSeesPy nodeDOFs, OpenSees OPS_printX and CTestNormDispIncr]
     The equation correction is diagnostic. Rollback can clear the residual
-    vector and leave the correction, which may contain constrained aliases.
+    vector and leave the correction. Report independent equation owners.
     """
     try:
         iterations = int(ops.testIter())
@@ -136,10 +174,8 @@ def _last_iterate_correction(ops):
         ranked = nlargest(12, ((index, value) for index, value in enumerate(values)
                               if math.isfinite(value) and value != 0.), key=lambda entry: abs(entry[1]))
         mappings = {index: [] for index, _ in ranked}
-        for node in ops.getNodeTags():
-            for dof, equation in enumerate(ops.nodeDOFs(node), 1):
-                if equation in mappings and len(mappings[equation]) < 12:
-                    mappings[equation].append({"node": int(node), "dof": dof})
+        for equation, node, dof in transformed_equation_owners(ops, mappings):
+            mappings[equation].append({"node": node, "dof": dof})
     except Exception as error:
         # Some OpenSees builds raise their own exception class for unavailable equation data.
         return {"status": "UNAVAILABLE", "error": str(error)}
