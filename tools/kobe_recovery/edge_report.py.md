@@ -1,0 +1,5 @@
+# Publishing the static checks
+
+Run `edge_report.py Edge_Beams/Gravity` from the prepared private folder. The reader checks the model and parent SHA-256, evidence files and record counts for M0–M6 before it writes Gravity.csv and Gravity.html. It recomputes vertical reaction closure and checks the recorded residuals. The table lists the base cut and edge end sum separately because internal transfers must not be added to reactions.
+
+Each layout contains the 32 distributed support reactions and the original 55 base readings as alternative views. The 25 storey cuts, 50 beam transfers and 650 joint balances are per load case. Verified.json lists the source/derived identities, script fingerprints and artifact hashes. An incomplete set, failed worker or changed file prevents a fresh report. Reports are snapshots. Regenerate after any new trial. The GUI and both Studio editions share links on their SHA-bound results pages. The link label distinguishes these separate gravity assemblies from the source Kobe runs.

@@ -14,6 +14,33 @@ from components.nonlinear_time_history.runner_and_gui import (
 )
 
 
+def test_stopped_snapshot_requires_matching_worker_and_survives_timeout(tmp_path):
+    from tools.kobe_recovery import recovery
+
+    pytest.importorskip("psutil")
+
+    state = {
+        "layout": "M0",
+        "orientation": "YX",
+        "status": "DYNAMIC",
+        "target_s": 40.94,
+        "worker_pid": 2147483646,
+        "accepted_s": 2.505,
+    }
+    (tmp_path / "Progress.json").write_text(json.dumps(state))
+    receipt = tmp_path / "Interruption.json"
+    receipt.write_text(
+        json.dumps({**state, "status": "INTERRUPTED", "accepted_s": 2.0})
+    )
+    assert recovery.observe("M0 YX", tmp_path, {}, 0)[1] != "INTERRUPTED"
+    receipt.write_text(json.dumps({**state, "status": "INTERRUPTED"}))
+    row = recovery.observe("M0 YX", tmp_path, {}, 0)
+    assert row[1:3] == ["INTERRUPTED", "2.5050000"] and row[-2:] == ["", ""]
+    data = {"observed": 1_700_000_000, "reference": [row], "queue": []}
+    assert "overdue" in recovery.render(data)
+    assert "overdue" not in recovery.render({**data, "finished": True})
+
+
 def test_small_native_replay_matches_two_preselected_half_steps():
     ops = pytest.importorskip("openseespy.opensees")
 
@@ -170,11 +197,13 @@ def test_studio_timing_banner_is_idempotent_and_bound_to_layout(tmp_path):
         observer.link(page, "M2", home)
     page.write_text("<h1>Test</h1>" + sha)
     observer.link(page, "M2", home)
-    (home / "Edge_Beams").mkdir()
+    (home / "Edge_Beams/Gravity").mkdir(parents=True)
+    (home / "Edge_Beams/Gravity/Gravity.html").write_text("<h1>Gravity</h1>")
     (home / "Edge_Beams" / "Edge_Review.html").write_text("<h1>Beam trial</h1>")
     observer.link(page, "M2", home)
     observer.link(page, "M2", home)
     assert page.read_text(encoding="utf8").count("Edge_Review.html") == 1
+    assert page.read_text(encoding="utf8").count("Gravity/Gravity.html") == 1
     assert page.read_text().count(observer.MARKER) == 1
     with pytest.raises(ValueError):
         observer.link(page.with_name("alternate.html"), "M2", home)
