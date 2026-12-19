@@ -839,10 +839,10 @@ class StudioModule:
             parent=self.window, title="Select the Taylor workbook containing the Storey 13 locations",
             filetypes=[("Excel workbook", "*.xlsx")])
         if workbook:
-            self._background("Checking Storey 13 and cap FVD locations…",
+            self._background("Checking FVD locations against the selected trusses…",
                              lambda: link_fvd_placement(_same_case(case), workbook),
                              lambda _: self._status.set(
-                                 "FVD locations linked. Reopen the case in either Studio to select the four groups."))
+                                 "FVD locations linked. Reopen the case in either Studio to select the groups."))
 
     def _choose_taylor_fvd(self):
         from tkinter import filedialog
@@ -857,13 +857,18 @@ class StudioModule:
             return
 
         def prepare():
+            from components.ui.opensees_studio_fvd import studio_fvd_locations
+
             selected = _same_case(case)
             link_taylor_fvd_review(selected, workbook)
             publish_results_page(selected)
+            locations = studio_fvd_locations(selected)
+            return tuple(sum(item["axis"] == axis for item in locations) for axis in ("X", "Y"))
 
-        self._background("Verifying 40 Taylor Maxwell assignments against the assembly…", prepare,
-                         lambda _: self._status.set(
-                             "Linked 40 Maxwell FVDs for research review in the converter and both Studios."))
+        self._background("Verifying Taylor Maxwell assignments against the assembly…", prepare,
+                         lambda counts: self._status.set(
+                             f"Linked {sum(counts)} Maxwell FVDs ({counts[0]} X, {counts[1]} Y) "
+                             "for research review in the converter and both Studios."))
 
     def _choose_motions(self):
         from tkinter import filedialog

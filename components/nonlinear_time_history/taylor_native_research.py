@@ -28,9 +28,9 @@ from components.ui.opensees_studio_case import load_case
 from tools.verify_matched_waveforms import read_checked_matched
 
 
-def _trial_inputs(source, workbook, component_a, component_b, duration, orientation):
+def _trial_inputs(source, workbook, component_a, component_b, duration, orientation, *, layout_trial=False):
     case = load_case(source)
-    plan = _resolve(case.root, workbook, "nominal")
+    plan = _resolve(case.root, workbook, "nominal", layout_trial=layout_trial)
     fingerprints = source_file_fingerprints(case.root)
     if any(name in fingerprints for name in (BOOK, REVIEW, OVERRIDES)):
         raise ValueError("Select the clean conversion as the native trial source.")
@@ -83,32 +83,6 @@ def _attach_devices(ops, plan, *, expected_count=40):
         add_fvd_link(ops, element_tag=tag, i_node=d["node_i"],
                      j_node=d["node_j"], material_tag=900000 + tag)
     return result
-
-
-def _layout_device_plan(case, reference_case, reference_plan, *, damped, levels):
-    """Bind retained workbook locations to a derived layout by frame identity and end geometry."""
-    frames = {}
-    for tag, frame in enumerate(case.payload["frames"], 100001):
-        if frame.get("hinged_brace"):
-            key = (str(frame["object"]), tuple(frame["nodes"]))
-            if key in frames:
-                raise ValueError(f"More than one native brace represents {key}.")
-            frames[key] = tag
-    links, missing = [], []
-    if damped:
-        for link in reference_plan["links"]:
-            if link["level"] not in levels:
-                continue
-            nodes = tuple(link["nodes"])
-            tag = frames.get((str(link["source_frame"]), nodes))
-            if tag is None:
-                missing.append(link)
-                continue
-            if any(case.payload["nodes"][str(node)] != reference_case.payload["nodes"][str(node)] for node in nodes):
-                raise ValueError(f"Taylor device geometry changed at source frame {link['source_frame']}.")
-            links.append({**link, "tag": tag, "solver_tag": tag})
-    return {**reference_plan, "links": links, "unmatched_layout_links": missing,
-            "source_sha256": source_file_fingerprints(case.root)}
 
 
 def _write_csv(path, rows):
@@ -174,13 +148,15 @@ def _build_trial_domain(case, plan, isolated, *, rc_coupling=None):
 def _native_trial(ops, case, plan, pair, values, steps, out, summary):
     report, support = _build_trial_domain(case, plan, out / "model")
     before = set(ops.getEleTags())
-    devices = _attach_devices(ops, plan)
+    layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
+    count = 20 if layout.get("variant") in ("M2", "M4") else 40
+    devices = _attach_devices(ops, plan, expected_count=count)
     if set(ops.getEleTags()) != before:
         raise ValueError("The native device substitution changed the element tag inventory.")
     summary.update(status="RUNNING_NATIVE_RESEARCH_PREFIX", stiffness_basis=report["stiffness_basis"], support=support,
                    device_count=len(devices), opensees_version=ops.version())
     atomic_json(out / "Native_Trial_Summary.json", summary)
-    print("Installed 40 active Maxwell links in the native domain. Solving gravity.", flush=True)
+    print(f"Installed {count} active Maxwell links in the native domain. Solving gravity.", flush=True)
     gravity = run_gravity_stage(ops, report["gravity_base_support_tags"], report["applied_vertical_load_kN"],
                                 model_nodes=ops.getNodeTags(), nsteps=5, system="UmfPack",
                                 diagnostic_path=out / "Gravity_Failure.json")
@@ -220,8 +196,8 @@ def _native_trial(ops, case, plan, pair, values, steps, out, summary):
         row["element_tag"] for row in observed
         if row["signed_force_kN"] != baseline[row["element_tag"]]
     })
-    if responding != 40:
-        raise ValueError(f"Expected 40 nonzero native device forces, observed {responding}.")
+    if responding != count:
+        raise ValueError(f"Expected {count} nonzero native device forces, observed {responding}.")
     summary.update(status="COMPLETED_NATIVE_RESEARCH_PREFIX", devices_with_force=responding,
                    max_force_kN=max(row["peak_group_force_kN"] for row in results))
 
@@ -244,7 +220,7 @@ def main(argv=None):
     if not math.isfinite(args.duration_s) or not 0 < args.duration_s <= 1:
         p.error("--duration-s must be a positive diagnostic prefix of at most 1 s.")
     case, plan, pair, values, steps = _trial_inputs(
-        args.source, args.workbook, args.component_a, args.component_b, args.duration_s, args.orientation)
+        args.source, args.workbook, args.component_a, args.component_b, args.duration_s, args.orientation, layout_trial=True)
     summary = dict(status="NATIVE_PREFIX_PREFLIGHT", orientation=args.orientation,
                    duration_s=args.duration_s, prescribed_steps=steps, accepted_steps=0,
                    research_scope="Elastic 3D structure with active nonlinear Maxwell devices",
@@ -252,7 +228,7 @@ def main(argv=None):
                    signed_initial_earthquake_pdelta="NOT_RUN", source_edb_sha256=case.source_edb_sha256,
                    model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                    workbook_sha256=plan["workbook_sha256"], source_sha256=plan["source_sha256"],
-                   bound="nominal", motion=pair)
+                   bound="nominal", motion=pair, planned_devices=plan["links"])
     if args.check_only:
         print(json.dumps(summary, indent=2))
         return 0

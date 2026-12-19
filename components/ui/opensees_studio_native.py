@@ -823,7 +823,7 @@ def _ogunc_dialog_hooks(analysis, results_view):
                 if record:
                     self._message.show_message(f"{record['solver_status']} · {record['units']}")
                 elif direct:
-                    self._message.show_message("Runs the linked model with 40 active Maxwell dampers.")
+                    self._message.show_message("Taylor trial · 20 Maxwell links for M2 or M4, 40 for M6.")
                 elif combinations:
                     self._message.show_message("Reviews ESM and MRSM factors for this converted model.")
                 elif slab:

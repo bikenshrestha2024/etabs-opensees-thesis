@@ -249,7 +249,10 @@ def _fvd_text(case):
         devices = sum(isinstance(item, dict) and item.get("target") == "FVD_MAXWELL"
                       for item in scenario.get("assignments", {}).values())
         if scenario.get("studio_review_only") and scenario.get("taylor_workbook_sha256"):
-            return (f"{devices} Maxwell FVDs linked for nonlinear research review from the nominal Taylor workbook. "
+            locations = scenario.get("taylor_locations", [])
+            axes = [sum(row["axis"] == axis for row in locations) for axis in ("X", "Y")]
+            split = f" ({axes[0]} X, {axes[1]} Y)" if sum(axes) == devices else ""
+            return (f"{devices} Maxwell FVDs{split} linked for nonlinear research review from the nominal Taylor workbook. "
                     "The source assembly is the brace baseline. See each nonlinear run for applied devices.")
         if scenario.get("studio_review_only"):
             return f"{devices} FVD links in the Studio review. The thesis solver uses the saved case's assignments."
