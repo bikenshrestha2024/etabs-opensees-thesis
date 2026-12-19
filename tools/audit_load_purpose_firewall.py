@@ -148,7 +148,8 @@ def scan_source(rel: str, text: str) -> dict:
             if {"DL", "IL"} <= keys:
                 extra = [abs(_num(v)) for k, v in zip(node.keys, node.values)
                          if not isinstance(k, ast.Constant) and _num(v) is not None]
-                extra += [abs(v) for k, v in const if k not in ("DL", "IL") and re.search(r"EL|WL|EQ", k.upper())]
+                extra += [abs(v) for k, v in const if k not in ("DL", "IL")
+                          and re.search(r"(^|_)(EL|WL|EQ[XY]?)(_|$)", k.upper())]
                 vals = dict(const)
                 out["factors"].append({**base, "kind": "PDELTA_INIT_FACTORS",
                                        "values": {"DL": vals["DL"], "IL": vals["IL"],
@@ -189,10 +190,11 @@ def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -
         t51 = {"STORAGE": truth["NBC-5.2-T5.1-STORAGE"], "OTHER": truth["NBC-5.2-T5.1-OTHER"],
                "ROOF": truth["NBC-5.2-T5.1-ROOF"]}
         if "ROOF" in live:
-            ok = all(_close(live.get(c), t51[c]) for c in live) and len(live) == 3
-            return {"status": "MATCH_NBC_TABLE_5_1" if ok else "MISMATCH_NBC_TABLE_5_1",
-                    "citation": "NBC 105:2025 §5.2 Table 5-1, printed p. 30 (PDF p. 53)",
-                    "note": "" if ok else f"printed values {t51}"}
+            ok = all(_close(live.get(c), t51[c]) for c in live)
+            missing = sorted(set(t51) - set(live))
+            status = "MISMATCH_NBC_TABLE_5_1" if not ok else ("MATCH_NBC_TABLE_5_1_PARTIAL" if missing else "MATCH_NBC_TABLE_5_1")
+            return {"status": status, "citation": "NBC 105:2025 §5.2 Table 5-1, printed p. 30 (PDF p. 53)",
+                    "note": (f"printed values {t51}" if not ok else (f"categories absent: {missing}" if missing else ""))}
         l36 = {"STORAGE": truth["NBC-3.6-LAMBDA-STORAGE"], "OTHER": truth["NBC-3.6-LAMBDA-OTHER"]}
         ok = all(_close(live.get(c), l36[c]) for c in live)
         return {"status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY" if ok else "MISMATCH_NBC_3.6_LAMBDA",
@@ -202,7 +204,8 @@ def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -
         ok = (_close(vals["DL"], truth["IS-7.2d-DL"]) and _close(vals["IL"], truth["IS-7.2d-IL"])
               and (vals["EL"] is None or _close(vals["EL"], truth["IS-7.2d-EL"])))
         return {"status": "MATCH_IS16700_7.2d" if ok else "MISMATCH_IS16700_7.2d",
-                "citation": "IS 16700:2023 §7.2(d), printed p. 7 (PDF p. 9)", "note": ""}
+                "citation": "IS 16700:2023 §7.2(d), printed p. 7 (PDF p. 9)",
+                "note": "EL/WL coefficient not found in this literal" if vals["EL"] is None else ""}
     if kind == "SLAB_MULTIPLIER":
         allowed = {truth["IS-T5-SLAB-I-SERV"], truth["IS-T5-SLAB-I-STR"], truth["NBC-T3.1-FLAT-SLAB-ULT"],
                    truth["NBC-T3.1-FLAT-SLAB-SERV"]}
@@ -343,7 +346,10 @@ def run_audit(root: Path = _REPO) -> dict:
             t["status"] = "EQUAL_TO_CONTRACT_32" if not only_c and not only_f else "DIFFERS_FROM_CONTRACT_32"
             t["missing_from_literal"], t["extra_in_literal"] = only_c, only_f
             tag_sets.append(t)
-    defining = {f["file"] for f in findings if f["scope"] == "ACTIVE" and f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS")
+    def is_authority(f):
+        return (f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS") and f["status"] != "NOT_A_LIVE_LOAD_MAP")
+
+    defining = {f["file"] for f in findings if f["scope"] == "ACTIVE" and is_authority(f)
                 and f["role"].startswith("INDEPENDENT_LITERAL")} | {CANONICAL_OWNER}
     active_findings = [f for f in findings if f["scope"] == "ACTIVE"]
     families = duplicate_families(findings)
@@ -355,7 +361,9 @@ def run_audit(root: Path = _REPO) -> dict:
         "mismatches": sum(1 for f in findings if f["status"].startswith(("MISMATCH", "REVIEW"))),
         "mismatches_active": sum(1 for f in active_findings if f["status"].startswith(("MISMATCH", "REVIEW"))),
         "active_independent_literals": sum(1 for f in active_findings if f["role"].startswith("INDEPENDENT_LITERAL")
-                                           and f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS")),
+                                           and is_authority(f)),
+        "active_independent_literal_files": len({f["file"] for f in active_findings
+                                                  if f["role"].startswith("INDEPENDENT_LITERAL") and is_authority(f)}),
         "duplicate_families": len(families),
         "support_tag_literals": len(tag_sets),
         "support_tag_literals_differing": sum(1 for t in tag_sets if t["status"] != "EQUAL_TO_CONTRACT_32"),

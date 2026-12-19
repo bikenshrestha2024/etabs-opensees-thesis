@@ -14,9 +14,9 @@
 
 **Who:** software maintainer; the thesis author decides each later consolidation.
 
-**Limitations:** a MATCH means the number equals the printed page, not that the model is accepted. Duplicate families are review candidates; they are not delete orders. Launcher reach is static import reachability including conditional and deferred imports, with the workflow registry not expanded and the launcher docstring `Owner:` module followed; it is not proof of runtime use. Detection is by key names containing storage, other, roof, dead, DL, IL; a factor stored under other names is not found. Nothing here proves ETABS/OpenSees equivalence.
+**Limitations:** a MATCH means the number equals the printed page, not that the model is accepted. Duplicate families are review candidates; they are not delete orders. Launcher reach is static import reachability including conditional and deferred imports, with the workflow registry not expanded and the launcher docstring `Owner:` module followed; it is not proof of runtime use. Detection is by key names containing storage, other, roof, dead, DL, IL; a factor stored under other names is not found, and when one dictionary holds two numbers for the same category the first is used. Nothing here proves ETABS/OpenSees equivalence.
 
 **Run:** `python tools/audit_load_purpose_firewall.py --fail-on-mismatch` or with `--json PATH --report-dir DIR [--nbc-pdf PDF --is-pdf PDF]`.
 
 ## 2026-12-19 — first version
-Added with the code-value locator registry. First run: 1882 files, 76 factor literals (19 active), 0 active values differing from the printed codes, 17 active independent literals in 9 files, 2 duplicate families, 1 near-clone pair, 5 support-tag literals all equal to the 32-tag contract.
+Added with the code-value locator registry. First run: 1882 files, 76 factor literals (19 active), 0 active values differing from the printed codes, 16 active independent literals in 7 files besides the canonical owner (first published as 17 in 9 files, which wrongly counted the clause 10 component-importance table; corrected the same day), 2 duplicate families, 1 near-clone pair, 5 support-tag literals all equal to the 32-tag contract.

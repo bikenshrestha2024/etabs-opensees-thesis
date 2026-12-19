@@ -26,7 +26,7 @@ Printed page ≠ PDF page, and the offset is not constant (NBC PDF p. 40 = print
 ## Result
 
 - Every factor literal in **active** source equals the printed code value (0 differing of 19). Table 5-1: storage 0.60, other 0.30, roof Nil (NBC printed p. 30). IS 16700 §7.2(d): 1.2 DL + 0.5 IL ± 1.5 EL/WL, Table 5 slab 0.35 Ig serviceability / 0.25 Ig strength (printed p. 7).
-- The same numbers are retyped in **9 active files** (17 independent literals, 2 duplicate families). Canonical owner: `components/model/load_case_purpose.py`. Detect-only; consolidation is Phase 2.
+- The same numbers are retyped as **16 independent literals in 7 active files** besides the canonical owner `components/model/load_case_purpose.py` (2 duplicate families). Correction, same day: the first version said 17 in 9 files because it counted the clause 10 component-importance table (1.5 / 1.0), which is not a load factor.
 - `components/equivalent_static/code_basis.py` and `legacy_code_basis.py` are a near-clone pair (line similarity 0.771, not byte-identical). The report writer in `calculation_and_gui.py:227` hard-codes factor literals inline.
 - All 5 literal lists of the support tags (1 active, 3 tests, 1 mirror) equal the 32-tag contract set. IDs 1–76 minus 32 = 44 (arithmetic complement; the 44 = shear-wall mesh points is the user-confirmed contract, not derived here).
 - Launchers (static import reachability; registry not expanded; `Owner:` line followed): 12 reach more than one factor-defining module, 6 reach one, 19 have no static path found. "No static path" is not proof of independence.
@@ -48,7 +48,7 @@ Issues #5, #140, #141, #142 (duplicate families, 32/44 transfer, canonical owner
 
 | Check | Result |
 |---|---|
-| `tests/test_audit_load_purpose_firewall.py` | 10 passed |
+| `tests/test_audit_load_purpose_firewall.py` | 13 passed (3 added by the same-day re-check) |
 | `tests/test_agent_coordination.py`, `tests/test_documentation_coverage.py` | passed after regenerating `engineering/agent_edits/INDEX.*` |
 | `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` | no missing canonical modules, no missing source guides, no syntax errors |
 | Full suite, base commit `9819428` (clean checkout) | 38 failed, 5304 passed, 7 collection errors |

@@ -58,8 +58,8 @@ def test_canonical_owner_equals_registry(locators):
 
 def test_scanner_flags_wrong_and_duplicated_literals(locators):
     truth = {k: float(v["encoded_value"]) for k, v in locators.items() if re.fullmatch(r"-?\d+(\.\d+)?", v["encoded_value"])}
-    bad = scan = fw.scan_source("components/x.py", "F = {'storage_live': 0.5, 'other_live': 0.3, 'roof_live': 0.0}\n")
-    item = scan["factors"][0] | {"scope": "ACTIVE"}
+    bad = fw.scan_source("components/x.py", "F = {'storage_live': 0.5, 'other_live': 0.3, 'roof_live': 0.0}\n")
+    item = bad["factors"][0] | {"scope": "ACTIVE"}
     assert fw.evaluate_factor(item, truth, False)["status"] == "MISMATCH_NBC_TABLE_5_1"
     ok = fw.scan_source("components/y.py", "F = {'storage': 0.6, 'other': 0.3}\n")["factors"][0] | {"scope": "ACTIVE"}
     assert fw.evaluate_factor(ok, truth, False)["status"] == "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY"
@@ -104,3 +104,27 @@ def test_launcher_reach_follows_owner_line_and_does_not_expand_the_registry(tmp_
     assert reach["01_OWNER.py"]["factor_defining_modules_reached"] == ["components/a.py"]
     assert reach["02_HUB.py"]["factor_defining_modules_reached"] == []
     assert reach["02_HUB.py"]["note"].startswith("NO_STATIC_PATH_FOUND")
+
+
+def _truth(locators):
+    return {k: float(v["encoded_value"]) for k, v in locators.items() if re.fullmatch(r"-?\d+(\.\d+)?", v["encoded_value"])}
+
+
+def test_correct_but_incomplete_table_5_1_map_is_partial_not_mismatch(locators):
+    item = fw.scan_source("components/p.py", "F = {'storage': 0.6, 'roof': 0.0}\n")["factors"][0] | {"scope": "ACTIVE"}
+    res = fw.evaluate_factor(item, _truth(locators), False)
+    assert res["status"] == "MATCH_NBC_TABLE_5_1_PARTIAL" and "OTHER" in res["note"]
+
+
+def test_pdelta_el_key_is_not_matched_inside_other_words(locators):
+    good = fw.scan_source("components/q.py", "F = {'DL': 1.2, 'IL': 0.5, 'EL_or_WL': 1.5}\n")["factors"][0]
+    assert good["values"]["EL"] == 1.5
+    other = fw.scan_source("components/r.py", "F = {'DL': 1.2, 'IL': 0.5, 'LEVEL': 7, 'MODEL': 3}\n")["factors"][0]
+    assert other["values"]["EL"] is None
+    assert fw.evaluate_factor(other | {"scope": "ACTIVE"}, _truth(locators), False)["note"].startswith("EL/WL")
+
+
+def test_unrelated_importance_table_is_not_counted_as_a_factor_authority(audit):
+    files = {f["file"] for f in audit["findings"] if f["status"] == "NOT_A_LIVE_LOAD_MAP" and f["scope"] == "ACTIVE"}
+    for r in audit["launcher_reach"]:
+        assert not files & set(r["factor_defining_modules_reached"]), r["launcher"]

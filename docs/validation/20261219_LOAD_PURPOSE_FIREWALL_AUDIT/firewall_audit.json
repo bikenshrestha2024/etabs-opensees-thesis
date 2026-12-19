@@ -1587,7 +1587,8 @@
   "NBC 105:2025": "9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e"
  },
  "summary": {
-  "active_independent_literals": 17,
+  "active_independent_literal_files": 7,
+  "active_independent_literals": 16,
   "contract_support_count": 32,
   "duplicate_families": 2,
   "factor_findings": 76,
@@ -1597,7 +1598,7 @@
    "OTHER_EVIDENCE": 0,
    "TEST": 24
   },
-  "files_scanned": 1882,
+  "files_scanned": 1885,
   "mapped_ids_1_to_76_minus_supports": 44,
   "mismatches": 0,
   "mismatches_active": 0,
