@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-18",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "task": "Distinguish the Export 5 Kobe control, opening refinement and verified-history recovery in live controls",
+  "base_sha": "7bb79dce303901d8c5f1cefb54ff988814cf0c50",
+  "branch": "fix/kobe-comparison-run-labels",
+  "head": "Recorded by the companion pull request",
+  "existing_code_search": "Used the existing pilot watcher, progress reader and folder selection. The optional label applies only to the matching watched folder and its descendants.",
+  "edited_paths": ["components/ui/opensees_studio_pilot.py", "tests/test_opensees_studio_module.py", "docs/source/components/ui/opensees_studio_pilot.py.md"],
+  "executed_checks": ["Focused Studio label, ETA and live companion regressions", "Live converter receipt with distinct control, refinement and recovery rows", "Verified native recovery prefix clock, support and device registrations"],
+  "scientific_gates": {
+    "source_checked": "Recovery matches original Export 5 inputs and 32 support and 40 FVD inventories",
+    "numerically_converged": "Recovery gravity completed and accepted-history replay started. Continuation through 3.3003125 s remains pending",
+    "etabs_opensees_matched": "Not claimed",
+    "code_accepted": "Not claimed"
+  }
+}

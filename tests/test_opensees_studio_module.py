@@ -607,6 +607,17 @@ def test_pilot_eta_retains_enough_samples_with_per_step_progress_receipts():
     assert _finish_timestamp(history, substep, now, "case") == "Recovering · ETA pending"
 
 
+def test_pilot_monitor_labels_distinguish_same_model_and_orientation(tmp_path):
+    from components.ui.opensees_studio_pilot import _pilot_run_title
+
+    record = {"building_edge_native_repair_sha256": "a" * 64, "orientation": "YX"}
+    control, refined = tmp_path / "control", tmp_path / "refined"
+    labels = ((control, "Edge-repaired control"), (refined, "Opening refinement"))
+    assert _pilot_run_title(record, control / "compatible" / "5s", labels) == "Edge-repaired control"
+    assert _pilot_run_title(record, refined / "compatible" / "5s", labels) == "Opening refinement"
+    assert _pilot_run_title(record, tmp_path / "refined_unrelated", labels) == "Export 5 · repaired wall and slab edges"
+
+
 def test_pilot_finish_estimate_resets_on_pause_and_new_attempt():
     from collections import deque
     from datetime import datetime
