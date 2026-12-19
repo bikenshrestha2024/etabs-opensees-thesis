@@ -79,7 +79,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 254 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `equilibrated_sparse` | 120 | 4 | yes | - | 4 |
-| `failure_evidence` | 308 | 5 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
+| `failure_evidence` | 311 | 5 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
