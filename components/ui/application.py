@@ -3993,11 +3993,16 @@ class App:
                 try:
                     cfg = json.loads(config_path.read_text(encoding="utf-8-sig"))
                     n = cfg.get("floor_subdivisions", 4)
-                    self.log(
-                        f"[MESH PREFLIGHT] floor_subdivisions={n!r}: "
-                        "this is the actual finite-element mesh per source "
-                        "panel direction, not the 3D viewer resolution. "
-                        "No mesh setting has been changed.")
+                    grid = cfg.get("regular_grid_m")
+                    if grid is not None:
+                        self.log(f"[MESH PREFLIGHT] Regular grid [X, Y, maximum Z] in m = {grid!r}. "
+                                 "Shared floor and wall edges, with separate rows at opening heads.")
+                    else:
+                        self.log(
+                            f"[MESH PREFLIGHT] floor_subdivisions={n!r}: "
+                            "this is the actual finite-element mesh per source "
+                            "panel direction, not the 3D viewer resolution. "
+                            "No mesh setting has been changed.")
                 except (OSError, ValueError, TypeError) as exc:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:

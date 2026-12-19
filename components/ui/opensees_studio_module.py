@@ -269,8 +269,10 @@ def _show_slab_transfer(parent, case):
     from tkinter import Toplevel, ttk
 
     from components.model.load_audit_review import review_slab_transfer
+    from components.model.load_and_diaphragm_audit import rigid_floor_check
 
     try:
+        plan = rigid_floor_check(case.payload)
         report = review_slab_transfer(case.payload)
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"The saved assembly has incomplete slab-transfer data ({error}).") from error
@@ -279,8 +281,16 @@ def _show_slab_transfer(parent, case):
     window.geometry("1130x670")
     panel = ttk.Frame(window, padding=12)
     panel.pack(fill="both", expand=True)
-    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · Ux, Uy and Rz are tied by each rigid diaphragm. "
-                         "Slab Uz remains a bending DOF.").pack(anchor="w")
+    ttk.Label(panel, text=f"Assembly {case.model_sha256[:12]} · {plan['masters']} rigid diaphragm groups · "
+                         f"{plan['members']:,} assigned nodes").pack(anchor="w")
+    if plan["masters"]:
+        ttk.Label(panel, text="Transformation · Tie UX, UY and RZ. Keep slab UZ, RX and RY available. "
+                             "Check the 10% flexibility limit separately (NBC 105 §2.2.4 D).").pack(anchor="w")
+    grid = case.payload.get("regular_grid_m")
+    if grid:
+        dx, dy, dz = grid
+        ttk.Label(panel, text=f"Slab grid {dx:g} × {dy:g} m · X walls {dx:g} m · Y walls {dy:g} m · "
+                             f"Vertical spacing ≤ {dz:g} m with opening elevations retained").pack(anchor="w")
     mismatches = report["ledger_mismatch_nodes"]
     ledger_status = ("Vertical force provenance is unavailable in this saved assembly."
                      if mismatches is None else

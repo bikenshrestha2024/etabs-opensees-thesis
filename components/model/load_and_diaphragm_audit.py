@@ -5,6 +5,46 @@ import json,math,collections
 from pathlib import Path
 from OpenSees_Timing_V130 import timed_outputs
 
+def rigid_floor_check(data):
+    """Validate the shared 3D floor constraint plan before constructing a domain.
+
+    [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+    Master tags belong to generated reference nodes, never physical joints.
+    """
+    groups = data.get('diaphragms', ())
+    masters, members = set(), set()
+    points = {int(n): xyz for n, xyz in data['nodes'].items()}
+    supports = {int(n): flags for n, flags in data.get('supports', {}).items()}
+    for group in groups:
+        master = int(group['master_tag'])
+        if master in masters or master in points or master in supports:
+            raise ValueError(f'Invalid or repeated diaphragm master {master}')
+        masters.add(master)
+        if len(group['master_xyz']) != 3 or not all(math.isfinite(float(c)) for c in group['master_xyz']):
+            raise ValueError(f'Invalid diaphragm master coordinates at {master}')
+        z = float(group['master_xyz'][2])
+        if not group['slave_node_tags']:
+            raise ValueError(f'Empty diaphragm at master {master}')
+        for raw in group['slave_node_tags']:
+            node = int(raw)
+            if node in members or node not in points:
+                raise ValueError(f'Duplicate or missing diaphragm member {node} at master {master}')
+            if (len(points[node]) != 3 or not all(math.isfinite(float(c)) for c in points[node])
+                    or abs(float(points[node][2]) - z) > 1e-7):
+                raise ValueError(f'Non-coplanar diaphragm member {node} at master {master}')
+            if node in supports and len(supports[node]) != 6:
+                raise ValueError(f'Expected six restraint flags at diaphragm node {node}')
+            if node in supports and any(supports[node][i] for i in (0, 1, 5)):
+                raise ValueError(f'In-plane restraint conflicts with diaphragm at node {node}')
+            members.add(node)
+    if groups and data.get('regular_grid_m'):
+        floor = {int(n) for e in data.get('shells', ()) if e['category'] == 'FLOOR' for n in e['nodes']}
+        if floor - members:
+            raise ValueError(f'Regular slab node {min(floor - members)} has no diaphragm assignment')
+    return dict(masters=len(masters), members=len(members), normal=3, handler='Transformation',
+                constrained_dofs=[1,2,6], reference_fixities=[3,4,5],
+                status='KINEMATICS_ONLY' if masters else 'NO_RIGID_DIAPHRAGMS')
+
 @timed_outputs('Load path and diaphragm assembly audit','folder')
 def audit(folder,data,topology,source_loads):
     """Audit shell-load resultants and diaphragm membership without editing the model.
