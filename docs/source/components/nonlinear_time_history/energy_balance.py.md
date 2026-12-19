@@ -29,3 +29,7 @@ At each accepted state the recorder reads the applied ground acceleration
 once per active axis and the displacement vector once per participating
 node. Repeated element ends reuse that state's vector. Energy and gravity
 work use the same committed nodal and element states.
+
+## Kobe study
+
+The recorder stores committed displacement and force vectors as packed doubles and reuses a node increment across connected elements. Preserve element ordering and double precision when summing work. The memory figures in the study describe only the recorder. See the [study workflow](../../../../tools/kobe_recovery/README.md).

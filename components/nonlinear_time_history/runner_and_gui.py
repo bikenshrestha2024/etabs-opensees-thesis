@@ -293,6 +293,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             # A broken GUI pipe is not a failed integration step.
             diagnostics['recovery_log_errors']=diagnostics.get('recovery_log_errors',0)+1
 
+    exhausted = []
     for algorithm, tolerance, relaxed in attempts:
         # [REF components/nonlinear_time_history/full_record_gate.py]
         # The solver's return code is NOT an accepted physical time step.
@@ -468,6 +469,11 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 "Inspect saved first-step evidence and rerun a fresh domain.")
         if on_reject is not None:
             on_reject()
+        # Optional Kobe trial. Only skip the third full-step attempt after
+        # both methods exhausted the displacement test on the same interval.
+        # Never bypass the finite-state, rollback clock or rebuild checks.
+        if (rc == -3 and (diagnostics['last_failed_iterations'] or 0) >= base_iters):
+            exhausted.append(algorithm)
         if maxwell_rollback:
             diagnostics["maxwell_rollback_pending"] = True
             if diagnostics.get("report_recovery"):
@@ -475,6 +481,13 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                              "Rebuilt analysis at the committed clock. Verifying the next positive step.")
             if depth < max_depth:
                 break
+        if (diagnostics.get('bisect_after_line_search') is True
+                and depth == 0 and depth < max_depth and on_reject is not None
+                and diagnostics.get('recovery_strategy') == 'LINE_SEARCH_ON_SUBDIVISION'
+                and test_name == 'NormDispIncr' and algorithms == fallback_algorithms[:3]
+                and exhausted == ['Newton', 'NewtonLineSearch']):
+            diagnostics['early_cutbacks'] = diagnostics.get('early_cutbacks', 0) + 1
+            break
     if depth >= max_depth:
         raise RuntimeError(f"Nonlinear step failed at t={ops.getTime():.6g}s, dt={dt:.6g}s after {depth} subdivision levels: " + "; ".join(failures))
     diagnostics['bisections']=diagnostics.get('bisections',0)+1

@@ -124,3 +124,7 @@ acceleration and both relative and absolute horizontal acceleration for
 each recorded floor. The absolute result adds the signed ground acceleration
 from the native pattern at that committed time. The unexcited axis has zero
 ground contribution. Accelerations are written in m/s².
+
+## Kobe study
+
+The optional bisect_after_line_search setting shortens recovery only after Newton and NewtonLineSearch exhaust the displacement test on a top-level step. The original sequence is still the default. Rollback checks, the displacement tolerance and the subdivision limit remain in force. See the [study workflow](../../../../tools/kobe_recovery/README.md).
