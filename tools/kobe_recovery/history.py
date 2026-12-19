@@ -33,6 +33,13 @@ from Run_M6_Graded_Kobe_Diagnostic import (
 )
 
 
+def shared_advance(ops, dt, **kwargs):
+    """Allow two additional bisections of full 10 ms increments after rejection."""
+    if abs(dt - 0.01) < 1e-10:
+        kwargs["max_depth"] = 7
+    return kobe_advance(ops, dt, **kwargs)
+
+
 def kobe_advance(ops, dt, **kwargs):
     """Use the tested opt-in only in this process, at a full recorded interval."""
     state = kwargs["diagnostics"]
@@ -48,6 +55,11 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
     case = edge_case(layout) if edge else checked(layout)
     demand_path = out / f"{layout}_Coupling_Research_Demand.json"
     demand = read(layout_demand)
+    shared = edge and demand.get("header_attachment") == "SHARED_NODES"
+    if shared:
+        from m6_joint_checks import verify_revision
+
+        verify_revision(layout_demand, case.model_sha256)
     atomic_json(demand_path, demand)
     (motion,) = [
         row for row in driver.linked_gui_pairs(case) if row["pair_id"] == "Kobe"
@@ -169,7 +181,9 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
         raise ValueError("M6 installed device parameters differ")
     devices = sorted(row["tag"] for row in inventory)
     supports = sorted(PROJECT_PRIMARY_32)
-    assert len(walls) == 4250 and len(report["lintel_top_edge_tags"]) == 400
+    assert len(walls) == 4250 and len(report["lintel_top_edge_tags"]) == (
+        0 if shared else 400
+    )
     assert len(set(walls)) == 4250 and all(
         ops.eleType(t) == "ShellMITC4" for t in walls
     )
@@ -182,14 +196,16 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
         sorted(t for t in ops.getEleTags() if ops.eleType(t) == "TwoNodeLink")
         == devices
     )
-    assert len(ops.getEleTags()) == (26700 if edge else 23300) + sum(
-        proof["truss_diagonals"].values()
-    )
+    assert len(ops.getEleTags()) == (
+        25500 if shared else 26700 if edge else 23300
+    ) + sum(proof["truss_diagonals"].values())
     assert all(set(ops.eleNodes(t)) for t in ops.getEleTags())
     base_edges = base(case, out)
     reactions = defaultdict(list)
     for node, station in base_edges.items():
-        for anchor, matrix in zip(station["supports"], station["operators"], strict=True):
+        for anchor, matrix in zip(
+            station["supports"], station["operators"], strict=True
+        ):
             reactions[anchor].append((node, np.asarray(matrix).T))
 
     def recovered(tag, dof=None):
@@ -227,8 +243,13 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
         slab_panels=14800 if edge else 12000,
         edge_members=50 if edge else 0,
         shear_hinges=100,
+        header_attachment="SHARED_NODES" if shared else "FOUR_INTERPOLATED_STATIONS",
         wall_405_panel_tags=read(out / "model" / MAP_FILE)["AREA:405"],
-        recovery_policy="Newton then line search, bisect on two exhausted 10 ms attempts",
+        recovery_policy=(
+            "Newton then line search, depth 7 for 10 ms, depth 5 otherwise"
+            if shared
+            else "Newton then line search, bisect on two exhausted 10 ms attempts"
+        ),
         recovery_sha256=digest(Path(sys.modules[native_advance.__module__].__file__)),
         energy_sha256=digest(
             Path(sys.modules[driver.EnergyBalanceRecorder.__module__].__file__)
@@ -282,6 +303,16 @@ class GridRecorder(ReferenceRecorder):
         self._numbering = None
         self.supports = status["physical_supports"]
         mapping = read(attempt / "model" / MAP_FILE)
+        self.joint_actions = None
+        if (
+            read(attempt / "Native_Assembly_And_Gravity.json")["scope"].get(
+                "header_attachment"
+            )
+            == "SHARED_NODES"
+        ):
+            from m6_joint_checks import JointActions
+
+            self.joint_actions = JointActions(ops, attempt, mapping)
         self.walls = {
             t: [(n, ops.nodeCoord(n)) for n in ops.eleNodes(t)]
             for t in mapping["AREA:405"]
@@ -337,8 +368,27 @@ class GridRecorder(ReferenceRecorder):
             ),
         )
 
+    def equilibrium(self):
+        """Retain actual free-equation owners for peaks separately from the rejected iterates."""
+        previous = self._numbering
+        metrics = super().equilibrium()
+        if previous is not self._numbering:
+            from components.nonlinear_time_history.failure_evidence import (
+                transformed_equation_owners,
+            )
+
+            self._owners = {
+                i: (n, k) for i, n, k in transformed_equation_owners(self.ops)
+            }
+        from m6_joint_checks import locate_rhs
+
+        metrics.update(locate_rhs(self.ops.printB("-ret"), self._owners, metrics))
+        return metrics
+
     def record(self, time_s):
         super().record(time_s)
+        if self.joint_actions:
+            self.joint_actions.record(time_s)
         op = self.ops
         f = [
             (op.eleForce(t)[i * 6 : i * 6 + 6], op.nodeCoord(n))
@@ -377,9 +427,18 @@ if __name__ == "__main__":
     from functools import partial
 
     _, layout, axis, folder, modes, *options = sys.argv
-    assert options in ([], ["--edge"])
+    assert options in ([], ["--edge"], ["--edge", "--shared"])
     edge = bool(options)
     home = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
+    if "--shared" in options:
+        home = home / "Load_Path" / "SharedPair"
+        if (
+            layout != "M6"
+            or modes != "96"
+            or read(home / "Modal_96" / "Demand.json").get("header_attachment")
+            != "SHARED_NODES"
+        ):
+            raise ValueError("Shared-node M6 requires its own 96-mode demand")
     demand = home / f"Modal_{int(modes)}/Demand.json"
     assert axis in ("XY", "YX") and Path(folder).parent == home
     assert read(demand.parent / "Verified.json") == dict(
@@ -395,7 +454,9 @@ if __name__ == "__main__":
         .resolve()
         .is_relative_to(REPO)
     )
-    driver._advance_nonlinear_interval = kobe_advance
+    driver._advance_nonlinear_interval = (
+        shared_advance if "--shared" in options else kobe_advance
+    )
     driver.run(
         Path(folder),
         axis,

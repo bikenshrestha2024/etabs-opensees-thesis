@@ -45,6 +45,54 @@ def scalar(r, k):
     return v
 
 
+def peak_owners(history, stats):
+    """Keep the owner and signed value from the same step as each absolute residual peak."""
+    for kind, allowed in (("force_kN", range(1, 4)), ("moment_kNm", range(4, 7))):
+        prefix = "ASSEMBLED_EQUILIBRIUM/0/"
+        value, t = stats[prefix + "max_" + kind]
+        item = history[t]
+        owner, dof, signed = (item[kind + "_" + s] for s in ("owner", "dof", "signed"))
+        require(
+            owner > 0
+            and int(owner) == owner
+            and dof in allowed
+            and math.isclose(abs(signed), value, abs_tol=1e-12),
+            "Inconsistent residual location",
+        )
+        for key, x in [("owner", owner), ("dof", dof), ("signed", signed)]:
+            stats[prefix + kind + "_" + key] = [x, t]
+
+
+def joint_extrema(path, times, watch):
+    """Verify complete per-end records at each accepted time, preserving signed extrema."""
+    from itertools import groupby, zip_longest
+
+    actions = {}
+    ends = None
+    columns = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+    groups = groupby(values(path, times[-1]), key=lambda x: x[0])
+    for t, sample in zip_longest(times[1:], groups):
+        require(sample is not None and t is not None and t == sample[0], "Joint clock")
+        seen = set()
+        for _, r in sample[1]:
+            pair = int(r["node"]), int(r["element"])
+            require(
+                pair not in seen and r["source"], "Duplicate or unassigned joint end"
+            )
+            seen.add(pair)
+            item = actions.setdefault(pair, [*pair, r["source"], *([None] * 6)])
+            require(item[2] == r["source"], "Changed source")
+            for i, k in enumerate(columns, 3):
+                value = scalar(r, k)
+                if item[i] is None or abs(value) > abs(item[i][0]):
+                    item[i] = [value, t]
+        if ends is None:
+            require({n for n, e in seen} == watch, "Monitored nodes")
+            ends = seen
+        require(ends == seen, "Incomplete monitored joint")
+    return [actions[k] for k in sorted(actions)]
+
+
 def analyse(root, axis, folder, screen, plan):
     d = root / folder
     p = read(d / "Progress.json")
@@ -184,6 +232,16 @@ def analyse(root, axis, folder, screen, plan):
                 for k in ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm"):
                     scalar(r, k)
         require(i + 1 == len(times) and seen == ids, file)
+    joint_forces = []
+    if root.name == "SharedPair":
+        if __package__:
+            from .m6_joint_checks import WATCH_NODES
+        else:
+            from m6_joint_checks import WATCH_NODES
+        require(s.get("header_attachment") == "SHARED_NODES", "Wrong attachment")
+        joint_forces = joint_extrema(d / "Joint_Actions.csv", times, WATCH_NODES)
+    else:
+        require(s.get("header_attachment") != "SHARED_NODES", "Wrong attachment")
     gauges = [
         "ASSEMBLED_EQUILIBRIUM",
         "WALL_405_BOTTOM_CUT",
@@ -191,6 +249,7 @@ def analyse(root, axis, folder, screen, plan):
         "SPANDREL_474_HINGE",
         "SOLVER_TEST",
     ]
+    history = {}
     for t, r in values(d / "Failure_Window_405_474.csv", lim):
         if r["group"] not in gauges:
             continue
@@ -200,7 +259,10 @@ def analyse(root, axis, folder, screen, plan):
             "Unmatched gauge " + key,
         )
         counts[key] += 1
-        observe(stats, key, t, scalar(r, "value"))
+        value = scalar(r, "value")
+        if r["group"] == "ASSEMBLED_EQUILIBRIUM":
+            history.setdefault(t, {})[r["response"]] = value
+        observe(stats, key, t, value)
     require(
         set(k.split("/")[0] for k in counts) == set(gauges)
         and set(counts.values()) == {len(events)},
@@ -216,6 +278,8 @@ def analyse(root, axis, folder, screen, plan):
         0 <= stats["SOLVER_TEST/0/displacement_increment_norm"][0] <= 1e-8,
         "displacement test",
     )
+    if root.name == "SharedPair" or "force_kN_owner" in history[times[1]]:
+        peak_owners(history, stats)
     checks = d / "Kobe_Checkpoints.json"
     done = checks.exists() and terminal(p, list(read(checks).values()))
     if p["status"] == "FULL SOLVER COMPLETE":
@@ -254,6 +318,7 @@ def analyse(root, axis, folder, screen, plan):
         gravity=g["gravity"],
         wall_slab=g["wall_slab"],
         gauges=stats,
+        joint_forces=joint_forces,
         devices=stations,
         floors=drifts,
         records=[
@@ -407,7 +472,20 @@ def snapshot(root):
         common >= math.floor(min(r["accepted_s"] for r in runs) * 100 + 1e-7) + 1,
         "Motion samples",
     )
-    grav = read(root.parent / "Edge_Beams/Gravity/M6/Verified.json")
+    demand = read(root / "Modal_96/Demand.json")
+    if root.name == "SharedPair":
+        if __package__:
+            from .m6_joint_checks import verify_revision
+        else:
+            from m6_joint_checks import verify_revision
+        verify_revision(root / "Modal_96/Demand.json", screen["model"])
+        grav = read(root.parent / "SharedGravity/M6/Verified.json")
+        require(
+            [r[:3] for r in xy["joint_forces"]] == [r[:3] for r in yx["joint_forces"]],
+            "Joint manifests differ",
+        )
+    else:
+        grav = read(root.parent / "Edge_Beams/Gravity/M6/Verified.json")
     require(grav["model_sha256"] == screen["model"], "Gravity model")
     with (folder / "Selected/Link_Screen.csv").open(encoding="utf8", newline="") as f:
         trials = list(csv.DictReader(f))
@@ -423,6 +501,10 @@ def snapshot(root):
         "Different seismic load",
     )
     state = dict(
+        steel_mass=demand["effective_modal_mass_ratio"],
+        attachment="Shared joints"
+        if root.name == "SharedPair"
+        else "Four interpolated attachments",
         sensitivity=check_extender(folder, plan, screen),
         benchmark=benchmark,
         complete=all(r["full"] for r in runs),

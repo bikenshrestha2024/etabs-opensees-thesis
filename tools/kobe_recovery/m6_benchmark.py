@@ -15,7 +15,10 @@ def verify(root):
         prepare_device_sampler,
     )
 
-    if paths.OUT.parent != root.parent:
+    if (
+        paths.OUT.parent != root.parent
+        and root != paths.OUT.parent / "M6_Edge_Kobe" / "Load_Path" / "SharedPair"
+    ):
         raise ValueError("Wrong runtime")
     sizing = root / "Sizing"
     schedule = selected(sizing, read(sizing / "Plan.json"), sha)

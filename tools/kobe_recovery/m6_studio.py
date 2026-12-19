@@ -11,9 +11,29 @@ from components.nonlinear_time_history.source_model_handoff import (
 )
 
 
-def publish():
+def publish(shared=False):
     case = m.edge_case("M6")
     home = case.root.parents[1]
+    if shared:
+        from m6_joint_checks import verify_revision
+
+        home = home / "Load_Path" / "SharedPair"
+        verify_revision(home / "Modal_96" / "Demand.json", case.model_sha256)
+        folder = home / "Layouts" / "M6"
+        if not folder.exists():
+            m.stage_existing_model_sources(
+                case.root,
+                folder,
+                expected_fingerprints=source_file_fingerprints(case.root),
+            )
+        import shutil
+
+        layout = "Outrigger_Layout.json"
+        if not (folder / layout).exists():
+            shutil.copy2(case.root / layout, folder / layout)
+        if m.digest(case.root / layout) != m.digest(folder / layout):
+            raise ValueError("M6 review layout mismatch")
+        case = m.load_case(folder)
     sizing = home / "Sizing" / "Selected" / "Sizing.json"
     plan = m.read(home / "Sizing" / "Plan.json")
     selected = check_selection(home / "Sizing", plan, m.digest)
@@ -55,11 +75,12 @@ def publish():
     html = page.read_text(encoding="utf8")
     assert case.model_sha256 in html and "</h1>" in html
     uri = (home / "Progress.html").as_uri()
+    title = "Shared node trial" if shared else "Interpolated attachment trial"
     if uri not in html:
         page.write_text(
             html.replace(
                 "</h1>",
-                f'</h1><p><a href="{uri}">M6 Kobe XY and YX, live timing and reports</a></p><iframe title="M6 progress" style="width:100%;height:355px;border:0" src="{uri}"></iframe>',
+                f'</h1><p><a href="{uri}">{title} | M6 Kobe XY and YX, live timing and reports</a></p><iframe title="M6 progress" style="width:100%;height:355px;border:0" src="{uri}"></iframe>',
                 1,
             ),
             encoding="utf8",
@@ -104,4 +125,8 @@ def publish():
 
 
 if __name__ == "__main__":
-    publish()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shared", action="store_true")
+    publish(parser.parse_args().shared)

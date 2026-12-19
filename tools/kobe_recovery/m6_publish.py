@@ -40,6 +40,57 @@ def render(root, args, clocks):
     shutil.copyfile(root / "Results.json", folder / "Results.json")
     if read(folder / "Results.json") != json.loads(json.dumps(state)):
         raise ValueError("Concurrent snapshot changed")
+    headers = dict(HEADERS)
+    shared = root.name == "SharedPair"
+    if shared:
+        headers["Joint forces"] = "K"
+        if __package__:
+            from .m6_end_transfer import audit
+            from .m6_joint_report import collect
+        else:
+            from m6_end_transfer import audit
+            from m6_joint_report import collect
+        for case in state["runs"]:
+            name = case["folder"]
+            summary = (
+                root.parent
+                / "End_Transfer"
+                / f"{name}_{case['steps']:06d}"
+                / "Summary.json"
+            )
+            if not summary.exists():
+                audit(root / name, case["accepted_s"])
+            evidence = read(summary)
+            if (
+                evidence["orientation"] != case["axis"]
+                or abs(evidence["through_s"] - case["accepted_s"]) > 1e-8
+            ):
+                raise ValueError("Joint action evidence is out of date")
+    joint = (root.parent if shared else root / "Load_Path") / "Joint_Review.json"
+    if not shared and joint.is_file():
+        if __package__:
+            from .m6_joint_report import collect, render as publish_review
+        else:
+            from m6_joint_report import collect, render as publish_review
+        publish_review(root, collect(root))
+    if joint.is_file():
+        j = collect(root.parents[1]) if shared else read(joint)
+        if (
+            j["model"] != state["model"]
+            or not j.get("screen")
+            or not j.get("cyclic")
+            or len(j.get("demands", [])) != 100
+            or not any(r[:4] == ["YX", 4, "W", "residual"] for r in j["piers"])
+        ):
+            raise ValueError("Incomplete joint study")
+        if any(
+            sha(joint.parent / name) != digest
+            for name, digest in j["fingerprints"].items()
+        ):
+            raise ValueError("Joint evidence changed")
+        state["joints"] = j
+        write(folder / "Results.json", json.dumps(state, allow_nan=False))
+        headers.update({"Joints": "H", "Openings": "H", "Wall tests": "J"})
 
     def run(*command, cwd=folder):
         subprocess.run(command, cwd=cwd, check=True, timeout=600)
@@ -54,7 +105,7 @@ def render(root, args, clocks):
     wd = args.sheets / "container_tools"
     printing = ["--middle"]
     styles = []
-    for name, col in HEADERS.items():
+    for name, col in headers.items():
         role = (
             "output"
             if name in ("Summary", "Sizing")
@@ -133,6 +184,8 @@ def triggers(root):
 
 def main(args):
     root = Path(__file__).resolve().parent / "M6_Edge_Kobe"
+    if args.shared:
+        root = root / "Load_Path" / "SharedPair"
     if not args.watch:
         render(root, args, triggers(root))
         return
@@ -144,6 +197,12 @@ def main(args):
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         while True:
             try:
+                if any(
+                    not (root / name / "Progress.json").is_file()
+                    for name in read_pair(root).values()
+                ):
+                    time.sleep(30)
+                    continue
                 clocks = triggers(root)
                 receipt = root / "Publication.json"
                 if not receipt.is_file() or clocks != read(receipt)["trigger"]:
@@ -168,5 +227,6 @@ if __name__ == "__main__":
     )
     cli.add_argument("--docs", type=Path, required=True)
     cli.add_argument("--sheets", type=Path, required=True)
+    cli.add_argument("--shared", action="store_true")
     cli.add_argument("--watch", action="store_true")
     main(cli.parse_args())

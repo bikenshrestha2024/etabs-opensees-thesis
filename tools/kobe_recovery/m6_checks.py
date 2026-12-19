@@ -145,13 +145,20 @@ def selected(folder, plan, digest):
 def rejected_count(folder, receipt):
     """The progress counter stops advancing if the last attempted interval fails."""
     count = receipt.get("failed_attempts", 0)
-    if receipt["status"] != "FAILED":
+    if receipt["status"] not in ("FAILED", "DYNAMIC"):
         return count
     log = folder / "Rejected_Iterations.csv"
     if not log.is_file():
         return count
     with log.open(encoding="utf-8-sig", newline="") as f:
-        indices = [int(r["failure_index"]) for r in csv.DictReader(f)]
+        indices = [
+            int(r["failure_index"])
+            for r in csv.DictReader(
+                line
+                for line in f
+                if line.endswith("\n") or receipt["status"] == "FAILED"
+            )
+        ]
     if indices != list(range(1, len(indices) + 1)) or len(indices) < count:
         raise ValueError("Check rejected iteration log against solver receipt")
     return len(indices)

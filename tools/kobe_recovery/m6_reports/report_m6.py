@@ -110,7 +110,7 @@ elif d["complete"]:
 else:
     first = f"Interim results cover {xy['accepted_s']:.6f} s in XY and {yx['accepted_s']:.6f} s in YX of the 40.94 s record. Peak building demand and device adequacy remain open. The full-duration results on page 2 come from a separate sizing model."
 note(
-    para(first),
+    para(d["attachment"] + ". " + first),
     "M6 study, Progress, Committed Iterations and Accepted Energy, XY and YX. The Excel Summary identifies the length of each accepted interval.",
 )
 h("Building and load path")
@@ -159,7 +159,7 @@ note(
 h("Selection of the 40 Maxwell dampers", True)
 note(
     para(
-        "The original storey 13 X coefficient of 6,283 gave a screening demand of 3,123 kN against the project limit of 3,000 kN. Lowering only that group to 5,471 reduced its demand to 2,731 kN. The catalog omits the 20880 clevis-to-base length. Each diagonal uses one 20870 unit."
+        f"At storey 13 X, the original coefficient of 6,283 gave {d['baseline']['groups']['C']['screen_force_kN']:,.0f} kN against a 3,000 kN limit. Reducing it to 5,471 gave {d['selected']['groups']['C']['screen_force_kN']:,.0f} kN. The catalog omits the 20880 clevis-to-base length. Each diagonal uses one 20870 unit."
     ),
     "Taylor Devices, Fluid Viscous Damper Design Manual, project edition 3-24, table 7.1.1 and eq. 7.1.6. Taylor workbook, Catalog I13–J14 and Sizing C48–H51.",
     "Fluid Viscous Damper Design Manual",
@@ -174,6 +174,15 @@ note(
     "https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html",
 )
 groups = d["selected"]["groups"]
+names_by_group = dict(zip("CDEF", ["13 X", "13 Y", "25 X", "25 Y"]))
+force_key = max(groups, key=lambda k: groups[k]["screen_force_kN"])
+stroke_key = max(groups, key=lambda k: groups[k]["screen_travel_mm"])
+alternative = max(
+    g["screen_force_kN"]
+    for c in d["sensitivity"]["cases"]
+    for g in c["groups"].values()
+)
+mass_pct = d["selected"]["modal_mass_pct"]
 table(
     ["Storey / axis", "Units", "Original kN", "Revised kN", "Force use", "Travel mm"],
     [
@@ -191,19 +200,19 @@ table(
     [1.1, 0.61, 1.22, 1.18, 1.05, 1.34],
 )
 intro(
-    "Roof X governs the force screen. The highest simulated force was 2,815 kN. The 2,878 kN screen uses peak speed across all trials with the upper coefficient. Storey 13 Y governs travel. Building piston movement subtracts F/K from link movement at each step."
+    f"Storey {names_by_group[force_key]} governs at {groups[force_key]['screen_force_kN']:,.1f} kN. The largest simulated force was {max(g['peak_force_kN'] for g in groups.values()):,.1f} kN. Storey {names_by_group[stroke_key]} governs travel. Building piston movement subtracts F/K from link movement at each step."
 )
 h("Sensitivity to time step and orientation")
 note(
     para(
-        "The reduced model uses 96 gravity-loaded modes after removing the 40 host diagonals. It captures 94.37% of X mass and 93.15% of Y mass. Nonlinear dampers act on that linear modal basis. Both schedules ran for 40.94 s in XY and YX at 85%, 100% and 115% of nominal damping. Halving the internal step from 2.5 to 1.25 ms changed the largest individual peak-force comparison by less than 0.006%."
+        f"The reduced model uses 96 gravity-loaded modes after removing the 40 host diagonals. It captures {mass_pct[0]:.2f}% of X mass and {mass_pct[1]:.2f}% of Y mass. Nonlinear dampers act on that linear modal basis. Both schedules ran for 40.94 s in XY and YX at 85%, 100% and 115% of nominal damping. Halving the internal step from 2.5 to 1.25 ms changed the largest individual peak-force comparison by less than 0.006%."
     ),
     "M6 modal basis, Plan, Baseline and Selected link trials. For the influence of building stiffness and outrigger location, see “Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads.” The M6 dimensions and coefficients are project inputs.",
     "Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads",
     "https://doi.org/10.1002/tal.2003",
 )
 para(
-    "The trial uses the 7,102 mm chord for flexible length. The 1,575 mm body leaves at most 5,527 mm for the extender and fittings. Four alternative stiffness cases gave screens below 2,877 kN. Confirm actual length and joint flexibility. See Excel Sizing."
+    f"The trial uses the 7,102 mm chord for flexible length. The 1,575 mm body leaves at most 5,527 mm for the extender and fittings. Four other stiffness cases peaked at {alternative:,.1f} kN. Confirm actual length and joint flexibility. See Excel Sizing."
 )
 h("Nonlinear response and numerical checks", True)
 note(
@@ -273,6 +282,69 @@ h("Limits on interpretation")
 para(
     "Connection strength, prototype testing, installed weight, wall ultimate strain, brace buckling and reinforcement detailing still require independent checks. This single pair cannot establish code performance or qualify hardware for construction."
 )
+if "joints" in d:
+    j = d["joints"]
+    h("Load transfer at the core openings", True)
+    intro(
+        f"The original model used four extra attachments per header. The revision uses shared slab joints. Both retain 100 shear springs, 32 supports and 40 dampers. Page 3 uses {d['attachment'].lower()}."
+    )
+    h("Guided displacement at opening 474")
+    names = {
+        "bare": "Beam only",
+        "distributed": "Four attachments",
+        "shared": "Shared joints",
+        "links_only": "Links without panels",
+        "flexible": "Released in-plane test",
+    }
+    table(
+        ["Local test", "Reaction (kN)", "Hinge (kN)", "Other (kN)"],
+        [
+            [names[k], f"{r:,.1f}", f"{v:,.1f}", f"{u:,.1f}"]
+            for k, mm, r, v, u in j["openings"]
+            if mm == 5
+        ],
+        [2.4, 1.5, 1.3, 1.3],
+    )
+    note(
+        para(
+            "A 5 mm imposed jamb displacement produces a large additional transfer through the links even with the slab panels removed. The shared-joint case reduces this bypass. These forces apply to the clamped test only."
+        ),
+        "M6 Load_Path, Opening_474.csv. Both displacement signs were checked with independent reactions at the right cut.",
+    )
+    h("Full-building checks on the alternative")
+    mass = j["modal"]["modal_mass_ratio"]
+    para(
+        f"All five gravity cases balance. The revised 96-mode steel reference captures {mass['X']:.2%} in X and {mass['Y']:.2%} in Y. All 100 isolated shear springs reached their target plateaus during reversals. These checks exclude post-peak response."
+    )
+    h("Wall equilibrium and uncertainty")
+    v = next(r for r in j["piers"] if r[:4] == ["YX", 4, "W", "residual"])
+    note(
+        para(
+            f"The west storey 4 wall cut showed a {v[7]:.2f} kN free-joint imbalance after the force test passed. Halving the step did not consistently resolve it. The cut uses an approximate axial load and imposed floor motions. It cannot establish the cause of a whole-building rejection."
+        ),
+        "The OpenSees FSAM source updates cracking state during commitment. Compare the recorded test norm with the force after that update.",
+        "OpenSees FSAM source",
+        "https://github.com/OpenSees/OpenSees/blob/master/SRC/material/nD/FSAM.cpp",
+    )
+    test_rows = [
+        row
+        for row in j.get("corner", [])
+        if row[0] == "force" and row[1] == 1 and row[5] is not None
+    ]
+    if test_rows:
+        row = test_rows[0]
+        para(
+            f"In the east roof cut at 2.59 s the force test reached {row[4]:.2g}. After commitment the Y imbalance at node 4080 was {row[5]:.2f} kN. See Excel Joints for the step comparison."
+        )
+    if j.get("cm"):
+        para(
+            f"One discarded trial changed the isolated ConcreteCM stress by {j['cm']['difference_kN_m2']:.2f} kN/m². A different wall law reduced the local imbalance but changed peak forces. Its cyclic response needs calibration."
+        )
+    lead = j["traces"][0]["last"]
+    if lead:
+        para(
+            f"Original XY last rejection at {lead['start_s']:.7f} s. The largest correction was at node {lead['node']} in {lead['dof']}. This locates a joint for review. It does not prove component failure."
+        )
 Path("Proof").mkdir(exist_ok=True)
 path = Path("Proof/note0.docx")
 doc.save(path)

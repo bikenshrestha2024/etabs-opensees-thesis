@@ -1,0 +1,5 @@
+# Reserve one worker slot for a matched orientation
+
+Stage in the private One_Metre directory. Place the frozen driver and matching dependencies in RevisionDriver. The companion orientation needs a gravity receipt. Set Pair.json in SharedPair to the two direct folder names and Queued.json to the waiting orientation, for example `{"YX":"YX"}`. Run `python m6_dispatch.py YX --check` to validate readiness. Omit `--check` for the waiting process. Optional `--cpus` takes logical processor indices for the new child only.
+
+The dispatcher starts a single worker only after the original orientation has a terminal receipt and has exited, at least 10 GiB RAM is available, the previous study has matching inputs and the new folder is unused. It checks the demand, device schedule, driver identity and Studio project files. A Windows lock prevents competing dispatchers. Dispatch.json reports scheduling status. Solver success requires the separate history and checkpoint receipts. Never recycle a failed folder.

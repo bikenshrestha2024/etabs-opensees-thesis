@@ -80,6 +80,28 @@ def read_pair(root):
 def inspect_run(root, axis, name, identity, samples):
     folder = root / name
     path = folder / "Progress.json"
+    if root.name == "SharedPair" and not path.exists():
+        queued = root / "Queued.json"
+        waiting = queued.is_file() and read(queued).get(axis) == name
+        status = (
+            "STARTING"
+            if folder.exists()
+            else "WAITING FOR SLOT"
+            if waiting
+            else "NOT STARTED"
+        )
+        return dict(
+            axis=axis,
+            folder=name,
+            accepted=0.0,
+            stage=status,
+            pid=0,
+            finish="—",
+            remaining="—",
+            retries=0,
+            age_s=0,
+            data={},
+        )
     p = read(path)
     current = time.time()
     age = max(0, current - path.stat().st_mtime)
@@ -95,7 +117,11 @@ def inspect_run(root, axis, name, identity, samples):
         raise ValueError("Wrong case or clock")
     if scope:
         if (
-            scope["model_sha256"] != identity["model"]
+            (
+                root.name == "SharedPair"
+                and scope.get("header_attachment") != "SHARED_NODES"
+            )
+            or scope["model_sha256"] != identity["model"]
             or len(set(scope["physical_supports"])) != 32
             or len(set(scope["active_fvd_tags"])) != 40
             or sha(folder / "FVD_Sizing.json") != identity["screen"]
@@ -229,6 +255,34 @@ def plot(root, run):
     )
 
 
+def load_path_info(root, case):
+    """Only show trace metadata for the current case, never as a terminal conclusion."""
+    f = root / "Load_Path" / "Locations.json"
+    if not f.is_file():
+        return ""
+    try:
+        rows = read(f)
+        matches = [
+            r
+            for r in rows
+            if r["folder"] == case["folder"]
+            and r["axis"] == case["axis"]
+            and r["model"] == case["data"]["scope"]["model_sha256"]
+            and r["through_s"] <= case["accepted"] + 1e-8
+        ]
+        if len(matches) != 1 or not matches[0]["last"]:
+            return ""
+        r = matches[0]
+        t = r["last"]
+        return (
+            f"<p>Trace through {r['through_s']:.7g} s. Reached {r['targets_recovered']} of {r['scans']} rejected target times. "
+            f"Last large correction at node {int(t['node'])} ({html.escape(t['dof'])}) from {t['start_s']:.7g} s toward {t['target_s']:.7g} s. "
+            f"{html.escape(t['attached'])}. This identifies a location to investigate.</p>"
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return "<p>Trace unavailable for this case.</p>"
+
+
 def publish(root, state):
     esc = html.escape
     head = """<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="30">
@@ -238,15 +292,27 @@ def publish(root, state):
     table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:8px;white-space:nowrap;border-bottom:1px solid #e0e8ee}th{color:#465d6d;font-weight:600}
     td:first-child,th:first-child{text-align:left}a{color:#145c81;margin-right:17px}progress{accent-color:#087565;max-width:110px}strong{color:#833920}</style>
     <h1>M6 damped outrigger building under Kobe</h1>"""
+    revision = (
+        "Shared joints"
+        if root.name == "SharedPair"
+        else "Four interpolated attachments per opening"
+    )
+    head += f"<p>{revision}</p>"
     head += f"<p>{state['updated']} NPT. Free RAM {state['available_gib']} GiB. Check this timestamp if progress stops.</p>"
     head += "<section><table><tr><th>Run</th><th>Stage</th><th>Accepted / 40.94 s</th><th>Progress</th><th>Retries</th><th>Remaining</th><th>Finish NPT</th></tr>"
     detail = ""
     for r in state["runs"]:
         x = r["accepted"]
         p = r["data"]
-        head += f"""<tr><td><a href="{r["folder"]}/">{r["axis"]}</a></td><td>{esc(r["stage"])}</td><td>{x:.6f}</td>
+        row_label = (
+            f'<a href="{r["folder"]}/">{r["axis"]}</a>'
+            if (root / r["folder"]).is_dir()
+            else r["axis"]
+        )
+        head += f"""<tr><td>{row_label}</td><td>{esc(r["stage"])}</td><td>{x:.6f}</td>
         <td><progress value="{x}" max="{TARGET}"></progress> {x / TARGET:.2%}</td><td>{r["retries"]}</td><td>{r["remaining"]}</td><td>{r["finish"]}</td></tr>"""
         detail += f"<section><h2>{r['axis']} at {x:.6f} s</h2>"
+        detail += load_path_info(root, r)
         if p.get("failure"):
             detail += f"<strong>{esc(p['failure'])}</strong>"
         if "building" in p:
@@ -265,13 +331,28 @@ def publish(root, state):
             ("Native_Device_History.csv", "Dampers"),
             ("Accepted_Energy.csv", "Energy"),
             ("Committed_Iterations.csv", "Steps"),
+            ("Joint_Actions.csv", "Joint forces"),
             ("Kobe_Checkpoints.json", "Checkpoints"),
         ]:
             if (root / r["folder"] / f).is_file():
                 detail += f"""<a href="{r["folder"]}/{f}">{label}</a>"""
         detail += "</section>"
     links = ""
-    for f, t in [
+    extra = (
+        [
+            ("../Joint_Review.html", "Load paths"),
+            ("../../Progress.html", "Original trials"),
+            ("../SharedSizing/Comparison.json", "Revised sizing"),
+            ("../SharedModal/All_Cyclic_Checks.csv", "Cyclic tests"),
+        ]
+        if root.name == "SharedPair"
+        else []
+    )
+    for f, t in extra + [
+        ("Load_Path/Joint_Review.html", "Load paths"),
+        ("Load_Path/Rejections.csv", "Rejected targets"),
+        ("Load_Path/Corrections.csv", "All recorded corrections"),
+        ("Load_Path/SharedPair/Progress.html", "Shared joint run"),
         ("M6_Kobe.xlsx", "Excel"),
         ("M6_Kobe.docx", "Word"),
         ("Sizing/Selected/Link_Screen.csv", "Sizing trials"),
@@ -295,9 +376,32 @@ def publish(root, state):
 
 def follow(root):
     series = {}
+    trace_at = None
     while True:
         try:
             s = sample(root, series)
+            key = tuple(
+                (r["folder"], r["retries"], r["stage"], int(r["accepted"] * 10))
+                for r in s["runs"]
+            )
+            if key != trace_at and all(r["accepted"] > 0 for r in s["runs"]):
+                try:
+                    if __package__:
+                        from .m6_locations import run
+                    else:
+                        from m6_locations import run
+                    receipts = run(root)
+                    if all(r["journal_rows"] == r["scans"] for r in receipts):
+                        trace_at = key
+                except (
+                    OSError,
+                    KeyError,
+                    ValueError,
+                    TypeError,
+                    ImportError,
+                    EOFError,
+                ) as exc:
+                    print("Load path review pending", exc, flush=True)
             publish(root, s)
             if all(
                 r["stage"]
@@ -320,7 +424,8 @@ def window(root):
     main.pack(fill="both", expand=True)
     ttk.Label(
         main,
-        text="M6 damped outrigger building under Kobe",
+        text="M6 Kobe · "
+        + ("Shared joints" if root.name == "SharedPair" else "Interpolated joints"),
         font=("Segoe UI", 15, "bold"),
     ).pack(anchor="w")
     ttk.Label(
@@ -353,6 +458,10 @@ def window(root):
 
     button("Live details", root / "Progress.html")
     button("Files", root)
+    if root.name == "SharedPair" and (root.parent / "Joint_Review.html").is_file():
+        button("Joints", root.parent / "Joint_Review.html")
+    if (root / "Load_Path" / "Joint_Review.html").is_file():
+        button("Joints", root / "Load_Path" / "Joint_Review.html")
     studio = read(root / "Studio.json")
     hint = ttk.Label(main)
     hint.pack(anchor="w", pady=3)
@@ -434,7 +543,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--gui", action="store_true")
     parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--shared", action="store_true")
     opts = parser.parse_args()
+    if opts.shared:
+        HOME = HOME / "Load_Path" / "SharedPair"
     if opts.gui:
         window(HOME)
     elif opts.watch:
