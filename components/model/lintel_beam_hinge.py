@@ -250,8 +250,8 @@ def nbc_lintel_review(design, *, modal, evidence, prop, fck, fy, alpha, span, de
                 violations=sorted({v for group in checks for v in group["violations"]}))
 
 
-def _header_stations(oid, cells, coord, axis):
-    """Verify a complete 4 by 2 regular header and retain its three nodes per station.
+def _header_stations(oid, cells, coord, axis, *, columns=4):
+    """Verify a two-row header with an explicit centre station.
 
     [REF docs/source/components/model/lintel_beam_hinge.py.md]
     """
@@ -261,11 +261,11 @@ def _header_stations(oid, cells, coord, axis):
     positions = sorted({key(p)[0] for p in coord.values()})
     heights = sorted({key(p)[1] for p in coord.values()})
     locations = {key(p): n for n, p in coord.items()}
-    if (len(positions) != 5 or len(heights) != 3 or len(locations) != len(coord)
-            or len(locations) != 15 or len({round(p[1-axis], 8) for p in coord.values()}) != 1
+    if (columns not in (2, 4) or len(positions) != columns+1 or len(heights) != 3 or len(locations) != len(coord)
+            or len(locations) != 3*(columns+1) or len({round(p[1-axis], 8) for p in coord.values()}) != 1
             or any(abs(b - a - (series[-1]-series[0])/(len(series)-1)) > 1e-7
                    for series in (positions, heights) for a, b in zip(series, series[1:]))):
-        raise ValueError(f"lintel {oid} needs a planar 4 by 2 rectangular grid")
+        raise ValueError(f"lintel {oid} needs a planar {columns} by 2 rectangular grid")
     stations = [tuple(locations[x, z] for z in heights) for x in positions]
     expected = {frozenset((*a[j:j+2], *b[j:j+2])) for a, b in zip(stations, stations[1:]) for j in (0, 1)}
     for cell in cells:
@@ -336,7 +336,8 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             shells.setdefault(str(s["object"]), []).append(s)
     plan, cache = {}, {}
     for oid, obj in by_id.items():
-        count = 8 if data.get("regular_grid_m") else 2
+        grid = data.get("regular_grid_m")
+        count = (4 if tuple(grid[:2]) == (1., 1.) else 8) if grid else 2
         if oid not in shells or len(shells[oid]) != count:
             raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {len(shells.get(oid, []))}")
         node_ids = [n for s in shells[oid] for n in s["nodes"]]
@@ -347,9 +348,11 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         ax = 0 if xr >= yr else 1
         smin = min(c[ax] for c in coord.values()); smax = max(c[ax] for c in coord.values())
         ends = {"L": [n for n, c in coord.items() if abs(c[ax] - smin) < 1e-6], "R": [n for n, c in coord.items() if abs(c[ax] - smax) < 1e-6]}
-        if count == 8:
-            stations = _header_stations(oid, shells[oid], coord, ax)
-            shared = stations[2]
+        if grid:
+            stations = _header_stations(oid, shells[oid], coord, ax, columns=count//2)
+            if count == 4 and abs(max(xr, yr) - 2.) > 1.e-7:
+                raise ValueError(f"lintel {oid} requires a two-metre opening on the one-metre grid")
+            shared = stations[len(stations)//2]
         elif len(shared) != 2 or any(len(v) != 2 for v in ends.values()):
             raise ValueError(f"lintel {oid}: unexpected 2x1 panel topology")
         zs = sorted(c[2] for c in coord.values())
@@ -389,7 +392,7 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             nbc105_5_5=review, vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
             k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
             status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
-        if count == 8:
+        if grid:
             plan[oid]["header_stations"] = stations
     return plan
 
@@ -488,7 +491,7 @@ def build_lintel_beam_hinges(ops, data, plan):
         if stations:
             # Reuse the full centre row. Only the second side of the shear
             # spring needs a duplicate node. The original nodal loads stay put.
-            nl, m1, nr = (stations[j][1] for j in (0, 2, 4))
+            nl, m1, nr = (stations[j][1] for j in (0, len(stations)//2, -1))
             m2 = next_node
             next_node += 1
             ops.node(m2, *data["nodes"][str(m1)])
@@ -504,7 +507,7 @@ def build_lintel_beam_hinges(ops, data, plan):
         connections = [(nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                        (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))]
         interior = []
-        if stations:
+        if stations and len(stations) == 5:
             for bottom, center, top in (stations[1], stations[3]):
                 connections.append((center, (bottom, top)))
                 interior.append((data["nodes"][str(center)][ax], center))
@@ -615,7 +618,7 @@ def preview_text(choice, model_script="", demand_choice="", *, expected_outrigge
     missing_vu = sum(r["factored_vu_kN"] is None for r in reviews)
     failed = sum(bool(r["violations"]) for r in reviews)
     return (f"Outrigger {identity['outrigger_storeys']}, cap {identity['cap_truss_storeys']} of {identity['n_storeys']}.\n"
-            f"{sum(8 if 'header_stations' in r else 2 for r in plan.values())} shell panels replaced by {len(plan)} coupling beams "
+            f"{sum(2*(len(r['header_stations'])-1) if 'header_stations' in r else 2 for r in plan.values())} shell panels replaced by {len(plan)} coupling beams "
             "(two halves and one mid-span shear hinge each).\n"
             f"{basis} stiffness. Vu spans {min(vu):.1f} to {max(vu):.1f} kN "
             f"from {first['demand_source']}.\nVn = Vu/0.87, fy {first['fy_mpa']:.0f} MPa. "

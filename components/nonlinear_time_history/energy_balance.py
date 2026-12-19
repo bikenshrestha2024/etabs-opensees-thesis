@@ -31,6 +31,8 @@ Units: energy in kN·m (= kJ). Outputs: CSV history and JSON summary.
 """
 from __future__ import annotations
 
+from array import array
+from operator import mul, sub
 import csv
 import json
 import math
@@ -99,9 +101,6 @@ class EnergyBalanceRecorder:
         self.energy = dict(input=0., rayleigh=0., strain=0., device=0.)
 
     # -- state snapshots -------------------------------------------------
-    def _ele_disp(self, tag, displacements):
-        return [value for node in self._ele_nodes[tag] for value in displacements[node]]
-
     def _rayleigh_power(self, vel):
         if not self._rayleigh_nodes:
             return 0.
@@ -128,8 +127,9 @@ class EnergyBalanceRecorder:
                     p_in -= mi * v[d] * ag
         displacements = {node: tuple(ops.nodeDisp(node)) for node in self._disp_nodes}
         return dict(t=float(t), p_in=p_in, p_d=self._rayleigh_power(vel), kin=kin, nodal_u=displacements,
-                    f={tag: list(ops.eleForce(tag)) for tag in self.structural + self.devices},
-                    u={tag: self._ele_disp(tag, displacements) for tag in self.structural + self.devices})
+                    # Copy native forces once into packed C doubles. Nodal displacements
+                    # are already available in connectivity order through _ele_nodes.
+                    f={tag: array('d', ops.eleForce(tag)) for tag in self.structural + self.devices})
 
     def start(self, t0=0.):
         """Record the reference state (energies zero at t0).
@@ -166,11 +166,14 @@ class EnergyBalanceRecorder:
         dt = cur['t'] - prev['t']
         self.energy['input'] += .5 * (prev['p_in'] + cur['p_in']) * dt
         self.energy['rayleigh'] += .5 * (prev['p_d'] + cur['p_d']) * dt
+        # Each shared node has one increment, even across a wall/slab junction.
+        # Preserve the two endpoint sums and the original element summation order.
+        increments = {n: tuple(map(sub, u, prev['nodal_u'][n])) for n, u in cur['nodal_u'].items()}
         for group, tags in (('strain', self.structural), ('device', self.devices)):
             inc = 0.
             for tag in tags:
-                du = [b - a for a, b in zip(prev['u'][tag], cur['u'][tag])]
-                inc += .5 * (_dot(prev['f'][tag], du) + _dot(cur['f'][tag], du))
+                du = [v for n in self._ele_nodes[tag] for v in increments[n]]
+                inc += .5 * (sum(map(mul, prev['f'][tag], du)) + sum(map(mul, cur['f'][tag], du)))
             self.energy[group] += inc
         self._prev = cur
         self._append(t)
