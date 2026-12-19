@@ -81,3 +81,7 @@ elements and their accepted response histories.
 
 [OpenSeesPy nodeDOFs](https://openseespydoc.readthedocs.io/en/latest/src/nodeDOFs.html) ·
 [OpenSees NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html)
+
+## Transformation equation ownership
+
+The transient runner uses the Transformation handler. At an MP-constrained node the equation array contains local free entries followed by entries from the retained node. See [TransformationDOF_Group.cpp](https://github.com/OpenSees/OpenSees/blob/master/SRC/analysis/dof_grp/TransformationDOF_Group.cpp). For an XY diaphragm with six DOFs, the independent local coordinates are UZ, RX and RY. Read UX, UY and RZ once at the floor reference. Position in the reduced array alone cannot identify the original physical DOF. The native regression checks all nine equations of a two-joint floor against actual displacements, including a vertical force and rotations. The helper assumes one MP per dependent node, independent retained nodes and the Transformation handler. Recreate the map after each analysis rebuild. Earlier files with ambiguous equation labels require a separate review.
