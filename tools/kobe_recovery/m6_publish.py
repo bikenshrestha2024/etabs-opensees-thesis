@@ -12,9 +12,11 @@ import zipfile
 if __package__:
     from .m6_live import read, read_pair, sha, write
     from .m6_results import snapshot
+    from .m6_checks import verified_milestone
 else:
     from m6_live import read, read_pair, sha, write
     from m6_results import snapshot
+    from m6_checks import verified_milestone
 
 FILES = ["M6_Kobe.xlsx", "M6_Kobe.docx"]
 HEADERS = dict(
@@ -124,7 +126,7 @@ def triggers(root):
         values[axis] = [
             folder,
             stage,
-            max(x for x in [0, 1, 3.31, 5, *range(10, 41, 5), 40.94] if x <= t + 1e-8),
+            verified_milestone(root / folder, p),
         ]
     return values
 

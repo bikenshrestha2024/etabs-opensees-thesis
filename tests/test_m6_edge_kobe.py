@@ -167,8 +167,30 @@ def test_attempt_identity_and_publication_trigger(tmp_path):
             json.dumps(dict(status="DYNAMIC", accepted_s=t))
         )
     actual = triggers(root)
-    assert actual["XY"][-1] == 3.31 and actual["YX"][-1] == 1
+    assert actual["XY"][-1] == 1 and actual["YX"][-1] == 1
+    checks = root / "XY_02/Kobe_Checkpoints.json"
+    gate = dict(
+        time_s=3.31, samples=350, motion_checked=True, energy={"status": "PASS"}
+    )
+    checks.write_text(json.dumps({"3.31": gate}))
+    assert triggers(root)["XY"][-1] == 3.31
+    gate["energy"]["status"] = "FAIL"
+    checks.write_text(json.dumps({"3.31": gate}))
+    assert triggers(root)["XY"][-1] == 1
     for name in ["XY_02", "../YX", "YX/../YX", "M6"]:
         p.write_text(json.dumps(dict(XY="XY_02", YX=name)))
         with pytest.raises(ValueError):
             triggers(root)
+
+
+def test_final_rejections_logged_after_last_accepted_state(tmp_path):
+    from tools.kobe_recovery.m6_checks import rejected_count
+
+    receipt = dict(failed_attempts=1, status="FAILED")
+    log = tmp_path / "Rejected_Iterations.csv"
+    log.write_text("failure_index\n1\n2\n3\n")
+    assert rejected_count(tmp_path, receipt) == 3
+    assert rejected_count(tmp_path, dict(receipt, status="DYNAMIC")) == 1
+    log.write_text("failure_index\n1\n3\n")
+    with pytest.raises(ValueError):
+        rejected_count(tmp_path, receipt)
