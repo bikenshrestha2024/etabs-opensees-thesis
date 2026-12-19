@@ -30,7 +30,7 @@ function init(sh,title,widths,last,note){
 }
 const groups=[["C","13 X"],["D","13 Y"],["E","25 X"],["F","25 Y"]];
 const one=d.selected.groups.C;
-init(inp,'Model, device and record assumptions',[29,24,76],25,'Nominal properties apply to all 40 links for this research run. Changing a limit only recalculates the screen.');
+init(inp,'Model, device and record assumptions',[29,24,76],35,'Nominal properties apply to all 40 links for this research run. Changing a limit only recalculates the screen.');
 header(inp,6,['Quantity','Value','Evidence or units']);
 table(inp,7,[
 ['Force limit (kN)',one.force_limit_kN,'Taylor sizing workbook, candidate 20870. Connection design remains open.'],
@@ -51,14 +51,22 @@ table(inp,7,[
 ['Mass captured Y (%)',d.selected.modal_mass_pct[1],'The steel CQC reference is a separate model.'],
 ['Supports',32,'23 intermediate stations transfer to the physical foundation.'],
 ['Steel diagonals retained',72,'36 belt members and 36 cap members remain steel.'],
-['Core edge beams',50,'Two 600 × 800 mm beams per storey. Gross weight included once.']
+['Core edge beams',50,'Two 600 × 800 mm beams per storey. Gross weight included once.'],
+['Steel CQC X (%)',94.43,'Separate steel model for coupling demand.'],
+['Steel CQC Y (%)',93.34,'96 modes, first-order elastic reference.'],
+['Hinge 474 samples',250,'Number of samples in the isolated cyclic check.'],
+['Maxwell reversal steps',d.benchmark.steps,'Independent integration with 16 internal subdivisions.'],
+['Maxwell difference (kN)',d.benchmark.max_force_difference_kN,'Peak absolute force discrepancy in the sign check.'],
+['Clevis to base (mm)',d.sensitivity.cb_mm,'Catalog I13, model 20870, at midstroke.'],
+['Device spring (kN/m)',d.sensitivity.k_device,'Before including extender flexibility.'],
+['Assumed HSS length (mm)',d.sensitivity.trial_mm,'Full chord used as a trial. Installed length remains unverified.']
 ]);
 inp.getRange('C7:C13').setNumberFormat('#,##0.00');inp.getRange('C17').setNumberFormat('0.0%');inp.getRange('C18:C22').setNumberFormat('0.000000');
 init(tr,"Full-duration reduced-model trials for all 40 devices",[11,11,12,11,14,16,15,15,16,14,14],246,'One row per run and device. Peak piston speed and travel come from 1.25 ms integration. The comparison uses 2.5 ms.');
 header(tr,6,['Case','Cd scale','Group','Tag','Cd','Force kN','Speed m/s','Travel mm','Work kJ','Step s','Δ force %']);
 const trials=d.trials.slice().sort((a,b)=>a.group.localeCompare(b.group)||a.tag-b.tag);
 table(tr,7,trials.map(t=>[t.direction,+t.coefficient_scale,t.group,+t.tag,+t.Cd,+t.force_kN,+t.speed_mps,+t.stroke_mm,+t.energy_kNm,+t.dt_s,+t.max_step_force_diff_ratio]),[null,'0%',null,'0',fmt,fmt,'0.000000',fmt,fmt,'0.00000',pct]);
-init(s,"Damper forces and travel under the Kobe pair",[14,10,15,15,16,16,15,14,15],28,"The force screen uses the larger of computed force and the upper coefficient times peak piston speed raised to α.");
+init(s,"Damper forces and travel under the Kobe pair",[14,10,15,15,16,16,15,14,15],39,"The force screen uses the larger of computed force and the upper coefficient times peak piston speed raised to α.");
 header(s,6,['Level / axis','Units','Old kN','Peak kN','Speed m/s','Screen kN','Force use','Travel mm','Stroke use']);
 let first=7;
 for (let i=0;i<4;i++){
@@ -72,9 +80,19 @@ line(s,12,'Old kN uses the initial schedule. Travel includes the workbook allowa
 header(s,14,['Case','Cd scale','Roof X m','Roof Y m','Drift X','Drift Y','Δ force %']);
 table(s,15,d.selected.histories.map(t=>[t.direction,t.scale,...t.roof_m,...t.drift,t.max_step_force_diff_ratio]),[null,'0%',fmt,fmt,pct,pct,pct]);
 line(s,22,"Δ force is the largest relative change in a link peak for the stated orientation and coefficient scale.");
-line(s,23,"The initial 13 X group exceeded the workbook limit. The catalog omitted the minimum pin length for candidate 20880.");
+line(s,23,"The 13 X group exceeded the limit. Catalog I14 lacks the clevis-to-base dimension for 20880. A clevis-to-clevis length is listed.");
 line(s,24,"The candidate schedule retains 20870 for all groups. Confirm installation geometry, force, travel, temperature and connection capacity.");
-init(out,"M6 nonlinear building response to the Kobe earthquake",[15,17,16,16,16,15,14,15],35,d.complete?"Both runs reached the endpoint. Review demand and capacity separately.":"Interim results only. Later response may govern. See the live view for status and forecasts.");
+line(s,26,'Series stiffness sensitivity in the reduced model',true);
+line(s,27,'The full 7,102 mm chord is a flexible trial. Subtracting the 1,575 mm body leaves clearance for the extender and fittings.');
+header(s,28,['Extender','L mm','K kN/m','Peak kN','Screen kN','Force use','Travel mm','Stroke use','Δ force %']);
+const sc=d.sensitivity;
+const cases=[{label:'Full chord',length_mm:sc.trial_mm,K:one.K,groups:d.selected.groups,step_diff:d.selected.max_step_force_diff_ratio},...sc.cases];
+table(s,29,cases.map(c=>[({'Clearance only':'Clearance','Illustrative 5 m':'5 m trial','Illustrative 4 m':'4 m trial','Rigid extender':'Rigid limit'})[c.label]||c.label,c.length_mm,c.K,...['peak_force_kN','screen_force_kN'].map(k=>Math.max(...Object.values(c.groups).map(g=>g[k]))),null,Math.max(...Object.values(c.groups).map(g=>g.screen_travel_mm)),null,c.step_diff]),[null,'#,##0.0',fmt,fmt,fmt,pct,fmt,pct,pct]);
+for(let n=29;n<34;n++){fx(s,'G'+n,'=IFERROR(F'+n+'/Inputs!$C$7,"n.a.")');fx(s,'I'+n,'=IFERROR(H'+n+'/Inputs!$C$8,"n.a.")')}
+line(s,35,'The 5 m and 4 m lengths are sensitivity cases. Zero length represents a rigid extender. The installed active length is unknown.');
+line(s,36,'Each row covers both orientations and all three coefficient scales. The largest force and travel can occur on different devices.');
+line(s,37,'The full-chord assumption keeps K = 362,478 kN/m in both nonlinear runs. Confirm HSS dimensions, end fittings and connection flexibility.');
+init(out,"M6 nonlinear building response to the Kobe earthquake",[15,17,16,16,16,15,14,15],35,d.runs.some(r=>r.stage==="FAILED")?"Incomplete. Review the failed orientation in the live view. Values cover accepted increments only.":d.complete?"Both runs reached the endpoint. Review demand and capacity separately.":"Interim results only. Later response may govern. See the live view for status and forecasts.");
 header(out,6,["Orientation","Accepted s","Complete %","Steps","Rejections","Max iter.","Min dt s","Energy err."]);
 table(out,7,d.runs.map(r=>[r.axis,r.accepted_s,null,r.steps,r.retries,r.max_iter,r.min_dt,r.closure]),[null,'0.000000',pct,null,null,null,'0.000000',pct]);
 for(let n of [7,8])fx(out,'D'+n,'=IFERROR(C'+n+'/Inputs!$C$14,"n.a.")');
@@ -116,7 +134,7 @@ init(h,"Accepted states from the nonlinear model",[10,13,15,15,14,14,16,16,16,16
 header(h,6,["Case","Time s","Roof X m","Roof Y m","Drift X","Drift Y","Base X kN","Base Y kN","Input kJ","FVD kJ","Error kJ","ag X m/s²","ag Y m/s²"]);
 table(h,7,hist,[null,'0.000000',sci,sci,pct,pct,fmt,fmt,fmt,sci,sci,fmt,fmt]);
 tr.getRange("D7:D246").format.horizontalAlignment='center';dev.getRange("C7:C46").format.horizontalAlignment='center';
-inp.getRange('C7:C25').format.horizontalAlignment='center';
+inp.getRange('C30').setNumberFormat(sci);inp.getRange('C32:C33').setNumberFormat(fmt);inp.getRange('C7:C33').format.horizontalAlignment='center';
 for (const sh of [tr,dev,ga,gr,h,fl])sh.getRange("B7:B8").format.rowHeight=14;
 wb.recalculate();
 const target=out.getRange("D16:D19").values.flat();
@@ -126,6 +144,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?26:name==='Sizing'?25:name==='Gravity'?20:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");

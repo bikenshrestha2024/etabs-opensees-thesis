@@ -6,10 +6,22 @@ from pathlib import Path
 
 if __package__:
     from .m6_live import read, write, sha, read_pair
-    from .m6_checks import selected, terminal, piston_mm
+    from .m6_checks import (
+        selected,
+        terminal,
+        piston_mm,
+        rejected_count,
+        verified_milestone,
+    )
 else:
     from m6_live import read, write, sha, read_pair
-    from m6_checks import selected, terminal, piston_mm
+    from m6_checks import (
+        selected,
+        terminal,
+        piston_mm,
+        rejected_count,
+        verified_milestone,
+    )
 
 
 def require(test, reason):
@@ -234,7 +246,8 @@ def analyse(root, axis, folder, screen, plan):
         closure=err / pin if pin else None,
         device_work=scalar(energy[-1][1], "device_kJ"),
         steps=len(events),
-        retries=p["failed_attempts"],
+        retries=rejected_count(d, p),
+        checked_through=verified_milestone(d, p),
         min_dt=min(scalar(r, "dt_s") for t, r in events),
         max_iter=max(int(r["iterations"]) for t, r in events),
         max_force=demand,
@@ -261,6 +274,79 @@ def analyse(root, axis, folder, screen, plan):
             for (t, r), (_, e), (_, y) in zip(building, energy, motion)
         ],
     )
+
+
+def check_extender(folder, plan, screen):
+    from math import isclose
+
+    if __package__:
+        from .m6_checks import screen_group
+    else:
+        from m6_checks import screen_group
+    trial = folder / "Sensitivity"
+    data = read(trial / "Extender.json")
+    records = trial / "Extender_Trials.csv"
+    require(
+        data["screen"] == sha(folder / "Selected/Sizing.json")
+        and data["data"] == sha(records),
+        "Changed extender inputs",
+    )
+    with records.open(encoding="utf8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    require(
+        len(rows) == 960
+        and [s["length_mm"] for s in data["cases"]]
+        == [data["trial_mm"] - data["cb_mm"], 5000.0, 4000.0, 0.0],
+        "Extender scenarios",
+    )
+    require(
+        isclose(
+            screen["groups"]["C"]["K"],
+            1 / (1 / data["k_device"] + data["trial_mm"] / data["ea"]),
+        ),
+        "Original K",
+    )
+    for scenario in data["cases"]:
+        K = 1 / (1 / data["k_device"] + scenario["length_mm"] / data["ea"])
+        require(isclose(K, scenario["K"]), "Series stiffness")
+        sample = [r for r in rows if r["scenario"] == scenario["label"]]
+        require(
+            Counter(
+                (r["axis"], float(r["scale"]), int(r["tag"]), r["group"])
+                for r in sample
+            )
+            == Counter(
+                (axis, scale, l["tag"], l["group"])
+                for axis in ["XY", "YX"]
+                for scale in [0.85, 1.0, 1.15]
+                for l in plan["links"]
+            ),
+            "Incomplete extender trial",
+        )
+        require(
+            all(
+                isclose(scalar(r, "K"), K)
+                and 0 <= scalar(r, "step_diff") <= 0.005
+                and all(
+                    scalar(r, k) >= 0 for k in ("speed_mps", "force_kN", "stroke_mm")
+                )
+                for r in sample
+            ),
+            "Extender responses",
+        )
+        require(
+            max(float(r["step_diff"]) for r in sample) == scenario["step_diff"],
+            "Refinement comparison",
+        )
+        for name, p in plan["groups"].items():
+            require(
+                screen_group(
+                    dict(p, K=K), [r for r in sample if r["group"] == name], 5471
+                )
+                == scenario["groups"][name],
+                "Extender envelope",
+            )
+    return data
 
 
 def snapshot(root):
@@ -337,6 +423,7 @@ def snapshot(root):
         "Different seismic load",
     )
     state = dict(
+        sensitivity=check_extender(folder, plan, screen),
         benchmark=benchmark,
         complete=all(r["full"] for r in runs),
         runs=runs,

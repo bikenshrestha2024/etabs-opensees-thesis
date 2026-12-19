@@ -140,3 +140,44 @@ def selected(folder, plan, digest):
     if groups != screen["groups"]:
         raise ValueError("M6 screen cannot be reproduced from device histories")
     return screen
+
+
+def rejected_count(folder, receipt):
+    """The progress counter stops advancing if the last attempted interval fails."""
+    count = receipt.get("failed_attempts", 0)
+    if receipt["status"] != "FAILED":
+        return count
+    log = folder / "Rejected_Iterations.csv"
+    if not log.is_file():
+        return count
+    with log.open(encoding="utf-8-sig", newline="") as f:
+        indices = [int(r["failure_index"]) for r in csv.DictReader(f)]
+    if indices != list(range(1, len(indices) + 1)) or len(indices) < count:
+        raise ValueError("Check rejected iteration log against solver receipt")
+    return len(indices)
+
+
+def verified_milestone(folder, receipt):
+    """Progress is written before native checkpoint verification. Wait for both."""
+    accepted = receipt["accepted_s"]
+    candidate = max(
+        x for x in [0, 1, 3.31, 5, *range(10, 41, 5), 40.94] if x <= accepted + 1e-8
+    )
+    if candidate < 3.31:
+        return candidate
+    path = folder / "Kobe_Checkpoints.json"
+    checkpoints = json.loads(path.read_bytes()) if path.exists() else {}
+    for t, prior in [(3.31, 1), (5.0, 3.31), (40.94, 40)]:
+        if candidate < t:
+            break
+        r = checkpoints.get(str(t), {})
+        if not (
+            abs(r.get("time_s", 0) - t) < 1e-8
+            and r.get("samples", 0) >= round(t * 100) + 1
+            and r.get("motion_checked") is True
+            and r.get("energy", {}).get("status") == "PASS"
+        ):
+            return prior
+    if candidate == 40.94 and not terminal(receipt, list(checkpoints.values())):
+        return 40
+    return candidate

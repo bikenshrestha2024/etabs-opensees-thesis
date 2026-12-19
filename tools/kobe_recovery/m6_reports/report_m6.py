@@ -103,7 +103,9 @@ def intro(text):
 
 
 doc.add_heading("M6 damped outrigger response to the Kobe record", 0)
-if d["complete"]:
+if any(r["stage"] == "FAILED" for r in runs):
+    first = f"Analysis incomplete. XY reached {xy['accepted_s']:.6f} s and YX reached {yx['accepted_s']:.6f} s. Check the failed run log before interpreting the accepted response. Page 2 uses a separate sizing model."
+elif d["complete"]:
     first = "Both orientations reached 40.94 s. The solver passed the three history and energy checks in each orientation. The results describe the model under one pair of recorded motions."
 else:
     first = f"Interim results cover {xy['accepted_s']:.6f} s in XY and {yx['accepted_s']:.6f} s in YX of the 40.94 s record. Peak building demand and device adequacy remain open. The full-duration results on page 2 come from a separate sizing model."
@@ -157,9 +159,9 @@ note(
 h("Selection of the 40 Maxwell dampers", True)
 note(
     para(
-        "The original storey 13 X coefficient of 6,283 gave a screening demand of 3,123 kN against the project limit of 3,000 kN. Lowering only that group to 5,471 reduced its demand to 2,731 kN. The catalog lacked a minimum pin length for the larger 20880 candidate. The revised trial retains one 20870 unit per diagonal."
+        "The original storey 13 X coefficient of 6,283 gave a screening demand of 3,123 kN against the project limit of 3,000 kN. Lowering only that group to 5,471 reduced its demand to 2,731 kN. The catalog omits the 20880 clevis-to-base length. Each diagonal uses one 20870 unit."
     ),
-    "Taylor Devices, Fluid Viscous Damper Design Manual, project edition 3-24, table 7.1.1 and eq. 7.1.6. Project Taylor workbook, Sizing columns C–F and Locations.",
+    "Taylor Devices, Fluid Viscous Damper Design Manual, project edition 3-24, table 7.1.1 and eq. 7.1.6. Taylor workbook, Catalog I13–J14 and Sizing C48–H51.",
     "Fluid Viscous Damper Design Manual",
     "https://www.taylordevices.com/damper-manual/",
 )
@@ -189,7 +191,7 @@ table(
     [1.1, 0.61, 1.22, 1.18, 1.05, 1.34],
 )
 intro(
-    "The roof X group governs force at 95.9% of the limit. Storey 13 Y governs one-sided travel at 40.4 mm against 125 mm. These maxima occur in different groups. For the building run, estimated piston travel equals link movement less simultaneous spring extension F/K. An 800-step independent cyclic calculation checked the sign and spring correction."
+    "Roof X governs the force screen. The highest simulated force was 2,815 kN. The 2,878 kN screen uses peak speed across all trials with the upper coefficient. Storey 13 Y governs travel. Building piston movement subtracts F/K from link movement at each step."
 )
 h("Sensitivity to time step and orientation")
 note(
@@ -201,7 +203,7 @@ note(
     "https://doi.org/10.1002/tal.2003",
 )
 para(
-    "The 96-mode steel reference supplies the coupling demand separately. Its X and Y mass fractions are 94.43% and 93.34%. The isolated 474 hinge completed 250 cyclic samples, reaching 2,569.7 kN at a maximum absolute slip of 90.0 mm. Those are test-envelope values."
+    "The trial uses the 7,102 mm chord for flexible length. The 1,575 mm body leaves at most 5,527 mm for the extender and fittings. Four alternative stiffness cases gave screens below 2,877 kN. Confirm actual length and joint flexibility. See Excel Sizing."
 )
 h("Nonlinear response and numerical checks", True)
 note(

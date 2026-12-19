@@ -4,6 +4,11 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import argparse, json, html, os, time, hashlib, csv, subprocess
 
+if __package__:
+    from .m6_checks import rejected_count
+else:
+    from m6_checks import rejected_count
+
 NPT = timezone(timedelta(hours=5, minutes=45))
 HOME = Path(__file__).resolve().parent / "M6_Edge_Kobe"
 TARGET = 40.94
@@ -133,7 +138,7 @@ def inspect_run(root, axis, name, identity, samples):
         pid=p["worker_pid"],
         finish=finish,
         remaining=left,
-        retries=p.get("failed_attempts", 0),
+        retries=rejected_count(folder, p),
         age_s=int(age),
         data=p,
     )
