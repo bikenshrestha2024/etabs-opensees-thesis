@@ -56,7 +56,10 @@ def _selected_case(folder, expected_model_sha256=None) -> StudioCase:
 
 
 def link_signed_etabs_audit_dialog(parent, case):
-    """Link one ETABS definition audit to the converter and both Studio result lists."""
+    """Link one ETABS definition audit to the converter and both Studio result lists.
+
+    [REF docs/source/components/ui/opensees_studio_module.py.md]
+    """
     from tkinter import filedialog
     from tools.publish_export_model_checks import link_signed_etabs_audit
 

@@ -81,7 +81,10 @@ def link_combined_trial(case, directory):
 
 
 def link_signed_etabs_audit(case, path):
-    """Expose the same source-bound ETABS definitions and selector audit in all readers."""
+    """Expose the same source-bound ETABS definitions and selector audit in all readers.
+
+    [REF docs/source/tools/publish_export_model_checks.py.md]
+    """
     audit = json.loads(require_unlinked_export_path(Path(path)).read_bytes())
     if (audit["source_sha256"] != case.source_edb_sha256 or audit["mode"] != "audit"
             or audit["status"] not in {"AUDIT_ONLY", "BLOCKED"} or not audit.get("static")):
