@@ -1,8 +1,15 @@
 """Monitor two M6 OpenSeesPy histories. No solver launches or modifications to accepted steps."""
 
-from pathlib import Path
+import argparse
+import csv
+import hashlib
+import html
+import json
+import os
+import subprocess
+import time
 from datetime import datetime, timedelta, timezone
-import argparse, json, html, os, time, hashlib, csv, subprocess
+from pathlib import Path
 
 if __package__:
     from .m6_checks import rejected_count
@@ -12,6 +19,8 @@ else:
 NPT = timezone(timedelta(hours=5, minutes=45))
 HOME = Path(__file__).resolve().parent / "M6_Edge_Kobe"
 TARGET = 40.94
+REVISED = {"SharedPair", "PeakPair"}
+PEAK_LAW = "COMPRESSION_PEAK_FIT"
 
 
 def read(path):
@@ -26,6 +35,78 @@ def write(path, text):
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def report_root(home, shared=False, peak=False):
+    if shared and peak:
+        raise ValueError("Choose one M6 trial")
+    if shared or peak:
+        return home / "Load_Path" / ("PeakPair" if peak else "SharedPair")
+    return home
+
+
+def wall_binding(root):
+    if root.name != "PeakPair":
+        return {}
+    return {"wall_control": PEAK_LAW, "wall_fit_sha256": sha(root / "Wall_Fit.json")}
+
+
+def check_wall(root, record):
+    if root.name == "PeakPair":
+        if any(record.get(key) != value for key, value in wall_binding(root).items()):
+            raise ValueError("Different compression peak fit")
+    elif record.get("wall_control") == PEAK_LAW or record.get("wall_fit_sha256"):
+        raise ValueError("Compression peak fit belongs only in PeakPair")
+
+
+def report_metadata(root):
+    if root.name == "PeakPair":
+        return {
+            **wall_binding(root),
+            "header_attachment": "SHARED_NODES",
+            "engineering_acceptance": False,
+        }
+    return {}
+
+
+def trial_title(root):
+    if root.name == "PeakPair":
+        return "PeakPair · Shared joints with an alternate wall law"
+    if root.name == "SharedPair":
+        return "SharedPair · Shared joints"
+    return "Original trial · Four interpolated attachments per opening"
+
+
+def trial_note(root):
+    text = "FSAM force residuals can jump during cracking. Review force balance after each accepted step."
+    if root.name == "PeakPair":
+        text = (
+            "Diagnostic only. The alternate wall law fits monotonic compression peaks. "
+            "Cyclic behaviour is unverified. No engineering acceptance. "
+            "In the original and SharedPair trials, " + text
+        )
+    return text
+
+
+def review_links(root):
+    """Use the original load-path reviews only as labelled references for the diagnostic."""
+    shared = root.name in REVISED
+    base = "../" if shared else "Load_Path/"
+    links = [
+        (base + "Joint_Review.html", "Load paths"),
+        (base + "Corner_2434.html", "Joint 2434 (SharedPair only)"),
+    ]
+    if shared:
+        links.append(("../../Progress.html", "Original trials"))
+    if root.name != "SharedPair":
+        links.append((base + "SharedPair/Progress.html", "Shared joint run"))
+    if root.name != "PeakPair":
+        links.append((base + "PeakPair/Progress.html", "PeakPair diagnostic"))
+    else:
+        links.append(("Wall_Fit.json", "Wall inputs"))
+        if (root / "End_Transfer").is_dir():
+            links.append(("End_Transfer/", "PeakPair member end forces"))
+    return [(path, label) for path, label in links if (root / path).exists()]
 
 
 def estimate(samples, now, accepted, age, status, elapsed):
@@ -80,7 +161,7 @@ def read_pair(root):
 def inspect_run(root, axis, name, identity, samples):
     folder = root / name
     path = folder / "Progress.json"
-    if root.name == "SharedPair" and not path.exists():
+    if root.name in REVISED and not path.exists():
         queued = root / "Queued.json"
         waiting = queued.is_file() and read(queued).get(axis) == name
         status = (
@@ -90,18 +171,18 @@ def inspect_run(root, axis, name, identity, samples):
             if waiting
             else "NOT STARTED"
         )
-        return dict(
-            axis=axis,
-            folder=name,
-            accepted=0.0,
-            stage=status,
-            pid=0,
-            finish="—",
-            remaining="—",
-            retries=0,
-            age_s=0,
-            data={},
-        )
+        return {
+            "axis": axis,
+            "folder": name,
+            "accepted": 0.0,
+            "stage": status,
+            "pid": 0,
+            "finish": "—",
+            "remaining": "—",
+            "retries": 0,
+            "age_s": 0,
+            "data": {},
+        }
     p = read(path)
     current = time.time()
     age = max(0, current - path.stat().st_mtime)
@@ -115,14 +196,20 @@ def inspect_run(root, axis, name, identity, samples):
         or not 0 <= x <= TARGET + 1e-8
     ):
         raise ValueError("Wrong case or clock")
+    if (
+        not scope
+        and root.name == "PeakPair"
+        and (x > 0 or status in ("DYNAMIC", "FULL SOLVER COMPLETE"))
+    ):
+        raise ValueError("Missing diagnostic assembly identity")
     if scope:
+        check_wall(root, scope)
         if (
-            (
-                root.name == "SharedPair"
-                and scope.get("header_attachment") != "SHARED_NODES"
-            )
+            (root.name in REVISED) != (scope.get("header_attachment") == "SHARED_NODES")
             or scope["model_sha256"] != identity["model"]
+            or len(scope["physical_supports"]) != 32
             or len(set(scope["physical_supports"])) != 32
+            or len(scope["active_fvd_tags"]) != 40
             or len(set(scope["active_fvd_tags"])) != 40
             or sha(folder / "FVD_Sizing.json") != identity["screen"]
             or scope.get("edge_members") != 50
@@ -156,27 +243,29 @@ def inspect_run(root, axis, name, identity, samples):
         else ("Measuring" if status == "DYNAMIC" else "—")
     )
     left = f"{int(eta // 3600)} h {int(eta % 3600 // 60):02} min" if eta else "—"
-    return dict(
-        axis=axis,
-        folder=name,
-        accepted=x,
-        stage=status,
-        pid=p["worker_pid"],
-        finish=finish,
-        remaining=left,
-        retries=rejected_count(folder, p),
-        age_s=int(age),
-        data=p,
-    )
+    return {
+        "axis": axis,
+        "folder": name,
+        "accepted": x,
+        "stage": status,
+        "pid": p["worker_pid"],
+        "finish": finish,
+        "remaining": left,
+        "retries": rejected_count(folder, p),
+        "age_s": int(age),
+        "data": p,
+    }
 
 
 def sample(root, series):
     import psutil
 
     studio = read(root / "Studio.json")
+    check_wall(root, studio)
     now = datetime.now(NPT).strftime("%d %b %Y %H:%M:%S")
     return dict(
         updated=now,
+        **report_metadata(root),
         runs=[
             inspect_run(root, a, n, studio, series.setdefault(n, []))
             for a, n in read_pair(root).items()
@@ -237,12 +326,13 @@ def plot(root, run):
         return ""
     height = max(0.001, max(max(abs(x), abs(y)) for t, x, y in data))
     lines = [
-        '<svg viewBox="0 0 900 176" style="width:100%%;max-height:198px" role="img" aria-label="Roof displacement, X in teal and Y in orange"><path d="M85,78H881" stroke="#a3b6c0"/><text x="8" y="20">%.2f</text><text x="8" y="145">%.2f</text><text x="85" y="169">0 s</text><text x="815" y="169">%.4f s</text>'
-        % (height, -height, data[-1][0])
+        f'<svg viewBox="0 0 900 176" style="width:100%;max-height:198px" role="img" aria-label="Roof displacement, X in teal and Y in orange"><path d="M85,78H881" stroke="#a3b6c0"/><text x="8" y="20">{height:.2f}</text><text x="8" y="145">{-height:.2f}</text><text x="85" y="169">0 s</text><text x="815" y="169">{data[-1][0]:.4f} s</text>'
     ]
     for i, c in ((1, "#0b7668"), (2, "#b84f21")):
         coords = " ".join(
-            "%.2f,%.2f" % (85 + 795 * r[0] / run["accepted"], 78 - 65 * r[i] / height)
+            "{:.2f},{:.2f}".format(
+                85 + 795 * r[0] / run["accepted"], 78 - 65 * r[i] / height
+            )
             for r in data
         )
         lines.append(
@@ -292,12 +382,12 @@ def publish(root, state):
     table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:8px;white-space:nowrap;border-bottom:1px solid #e0e8ee}th{color:#465d6d;font-weight:600}
     td:first-child,th:first-child{text-align:left}a{color:#145c81;margin-right:17px}progress{accent-color:#087565;max-width:110px}strong{color:#833920}</style>
     <h1>M6 damped outrigger building under Kobe</h1>"""
-    revision = (
-        "Shared joints"
-        if root.name == "SharedPair"
-        else "Four interpolated attachments per opening"
+    check_wall(root, state)
+    head = head.replace(
+        "M6 Kobe nonlinear time history</title>",
+        f"M6 Kobe · {trial_title(root)}</title>",
     )
-    head += f"<p>{revision}</p>"
+    head += f"<p>{trial_title(root)}</p><p><strong>{trial_note(root)}</strong></p>"
     head += f"<p>{state['updated']} NPT. Free RAM {state['available_gib']} GiB. Check this timestamp if progress stops.</p>"
     head += "<section><table><tr><th>Run</th><th>Stage</th><th>Accepted / 40.94 s</th><th>Progress</th><th>Retries</th><th>Remaining</th><th>Finish NPT</th></tr>"
     detail = ""
@@ -337,22 +427,15 @@ def publish(root, state):
             if (root / r["folder"] / f).is_file():
                 detail += f"""<a href="{r["folder"]}/{f}">{label}</a>"""
         detail += "</section>"
-    links = ""
-    extra = (
-        [
-            ("../Joint_Review.html", "Load paths"),
-            ("../../Progress.html", "Original trials"),
+    extra = review_links(root)
+    if root.name in REVISED:
+        extra += [
             ("../SharedSizing/Comparison.json", "Revised sizing"),
             ("../SharedModal/All_Cyclic_Checks.csv", "Cyclic tests"),
         ]
-        if root.name == "SharedPair"
-        else []
-    )
-    for f, t in extra + [
-        ("Load_Path/Joint_Review.html", "Load paths"),
+    for f, t in [
         ("Load_Path/Rejections.csv", "Rejected targets"),
         ("Load_Path/Corrections.csv", "All recorded corrections"),
-        ("Load_Path/SharedPair/Progress.html", "Shared joint run"),
         ("M6_Kobe.xlsx", "Excel"),
         ("M6_Kobe.docx", "Word"),
         ("Sizing/Selected/Link_Screen.csv", "Sizing trials"),
@@ -360,14 +443,15 @@ def publish(root, state):
         ("../Edge_Beams/Gravity/Gravity.html", "Gravity study"),
     ]:
         if (root / f).is_file():
-            links += f'<a href="{f}">{t}</a>'
+            extra.append((f, t))
+    links = "".join(f'<a href="{f}">{t}</a>' for f, t in extra if (root / f).exists())
     write(root / "Live.json", json.dumps(state, allow_nan=False))
     write(
         root / "Progress.html",
         head
         + "</table><p>Estimates use accepted steps. Retries and stronger shaking can change the finish time.</p>"
         + links
-        + "</section><p>25 storeys, 32 supports, 40 Maxwell devices. The 96-mode sizing and isolated cyclic checks are complete. Full nonlinear results require both terminal checks.</p>"
+        + "</section><p>25 storeys, 32 supports, 40 Maxwell devices. Both orientations require terminal checks. A completed solver run does not establish engineering acceptance.</p>"
         + detail
         + floor_plan(root)
         + "<p>Research model. Device qualification and connection design remain open.</p></html>",
@@ -410,7 +494,7 @@ def follow(root):
             ):
                 return
         except (OSError, ValueError, KeyError, TypeError) as e:
-            print(datetime.now(), e, flush=True)
+            print(datetime.now(NPT), e, flush=True)
         time.sleep(15)
 
 
@@ -424,14 +508,14 @@ def window(root):
     main.pack(fill="both", expand=True)
     ttk.Label(
         main,
-        text="M6 Kobe · "
-        + ("Shared joints" if root.name == "SharedPair" else "Interpolated joints"),
+        text="M6 Kobe · " + trial_title(root),
         font=("Segoe UI", 15, "bold"),
     ).pack(anchor="w")
     ttk.Label(
         main,
         text="25 storeys    32 supports    40 FVDs    50 edge beams    40.94 s per orientation",
     ).pack(anchor="w", pady=6)
+    ttk.Label(main, text=trial_note(root), wraplength=900).pack(anchor="w", pady=4)
     names = [
         "Case",
         "Stage",
@@ -458,11 +542,11 @@ def window(root):
 
     button("Live details", root / "Progress.html")
     button("Files", root)
-    if root.name == "SharedPair" and (root.parent / "Joint_Review.html").is_file():
-        button("Joints", root.parent / "Joint_Review.html")
-    if (root / "Load_Path" / "Joint_Review.html").is_file():
-        button("Joints", root / "Load_Path" / "Joint_Review.html")
+    for f, label in review_links(root):
+        if f.endswith("Joint_Review.html"):
+            button("Joints", root / f)
     studio = read(root / "Studio.json")
+    check_wall(root, studio)
     hint = ttk.Label(main)
     hint.pack(anchor="w", pady=3)
 
@@ -510,6 +594,7 @@ def window(root):
     def tick():
         try:
             s = read(root / "Live.json")
+            check_wall(root, s)
             old = time.time() - (root / "Live.json").stat().st_mtime > 60 and any(
                 r["stage"] in ("DYNAMIC", "GRAVITY", "ASSEMBLY", "AWAITING STEP")
                 for r in s["runs"]
@@ -543,10 +628,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--gui", action="store_true")
     parser.add_argument("--watch", action="store_true")
-    parser.add_argument("--shared", action="store_true")
+    revision = parser.add_mutually_exclusive_group()
+    revision.add_argument("--shared", action="store_true")
+    revision.add_argument(
+        "--peak",
+        action="store_true",
+        help="Shared joints and compression peak fit, diagnostic only",
+    )
     opts = parser.parse_args()
-    if opts.shared:
-        HOME = HOME / "Load_Path" / "SharedPair"
+    HOME = report_root(HOME, opts.shared, opts.peak)
     if opts.gui:
         window(HOME)
     elif opts.watch:

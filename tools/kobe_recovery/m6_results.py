@@ -99,6 +99,15 @@ def analyse(root, axis, folder, screen, plan):
     g = read(d / "Native_Assembly_And_Gravity.json")
     a = read(d / "Native_Device_Assignment.json")
     s = g["scope"]
+    if root.name == "PeakPair":
+        require(
+            s.get("wall_control") == "COMPRESSION_PEAK_FIT"
+            and s["wall_fit_sha256"] == sha(root / "Wall_Fit.json")
+            and s["wall_cards_sha256"] == sha(d / "Wall_Cards_Used.json"),
+            "Peak study identity",
+        )
+    else:
+        require("wall_control" not in s, "Wrong wall variant")
     links = {l["tag"]: l for l in plan["links"]}
     require(
         (
@@ -233,7 +242,7 @@ def analyse(root, axis, folder, screen, plan):
                     scalar(r, k)
         require(i + 1 == len(times) and seen == ids, file)
     joint_forces = []
-    if root.name == "SharedPair":
+    if root.name in ("SharedPair", "PeakPair"):
         if __package__:
             from .m6_joint_checks import WATCH_NODES
         else:
@@ -278,7 +287,7 @@ def analyse(root, axis, folder, screen, plan):
         0 <= stats["SOLVER_TEST/0/displacement_increment_norm"][0] <= 1e-8,
         "displacement test",
     )
-    if root.name == "SharedPair" or "force_kN_owner" in history[times[1]]:
+    if root.name in ("SharedPair", "PeakPair") or "force_kN_owner" in history[times[1]]:
         peak_owners(history, stats)
     checks = d / "Kobe_Checkpoints.json"
     done = checks.exists() and terminal(p, list(read(checks).values()))
@@ -473,7 +482,7 @@ def snapshot(root):
         "Motion samples",
     )
     demand = read(root / "Modal_96/Demand.json")
-    if root.name == "SharedPair":
+    if root.name in ("SharedPair", "PeakPair"):
         if __package__:
             from .m6_joint_checks import verify_revision
         else:
@@ -502,8 +511,10 @@ def snapshot(root):
     )
     state = dict(
         steel_mass=demand["effective_modal_mass_ratio"],
-        attachment="Shared joints"
-        if root.name == "SharedPair"
+        attachment="Shared, peak fit (diagnostic)"
+        if root.name == "PeakPair"
+        else "Shared joints"
+        if root.name in ("SharedPair", "PeakPair")
         else "Four interpolated attachments",
         sensitivity=check_extender(folder, plan, screen),
         benchmark=benchmark,

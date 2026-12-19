@@ -415,7 +415,11 @@ def audit(folder, through=None):
                 **{"max_abs_" + k: max(abs(r[k]) for r in history) for k in FIELDS},
             }
         )
-    dest = folder.parent.parent / "End_Transfer" / f"{folder.name}_{len(steps):06d}"
+    dest = (
+        (folder.parent if folder.parent.name == "PeakPair" else folder.parent.parent)
+        / "End_Transfer"
+        / f"{folder.name}_{len(steps):06d}"
+    )
     dest.mkdir(parents=True, exist_ok=False)
     write(dest / "Joint_Sums.csv", result)
     write(dest / "Joint_Summary.csv", summary)

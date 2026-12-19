@@ -41,7 +41,7 @@ def render(root, args, clocks):
     if read(folder / "Results.json") != json.loads(json.dumps(state)):
         raise ValueError("Concurrent snapshot changed")
     headers = dict(HEADERS)
-    shared = root.name == "SharedPair"
+    shared = root.name in ("SharedPair", "PeakPair")
     if shared:
         headers["Joint forces"] = "K"
         if __package__:
@@ -53,7 +53,7 @@ def render(root, args, clocks):
         for case in state["runs"]:
             name = case["folder"]
             summary = (
-                root.parent
+                (root if root.name == "PeakPair" else root.parent)
                 / "End_Transfer"
                 / f"{name}_{case['steps']:06d}"
                 / "Summary.json"
@@ -91,6 +91,8 @@ def render(root, args, clocks):
         state["joints"] = j
         write(folder / "Results.json", json.dumps(state, allow_nan=False))
         headers.update({"Joints": "H", "Openings": "H", "Wall tests": "J"})
+        if "law" in j:
+            headers["Crack check"] = "I"
 
     def run(*command, cwd=folder):
         subprocess.run(command, cwd=cwd, check=True, timeout=600)
@@ -184,8 +186,8 @@ def triggers(root):
 
 def main(args):
     root = Path(__file__).resolve().parent / "M6_Edge_Kobe"
-    if args.shared:
-        root = root / "Load_Path" / "SharedPair"
+    if args.shared or args.peak:
+        root = root / "Load_Path" / ("PeakPair" if args.peak else "SharedPair")
     if not args.watch:
         render(root, args, triggers(root))
         return
@@ -227,6 +229,8 @@ if __name__ == "__main__":
     )
     cli.add_argument("--docs", type=Path, required=True)
     cli.add_argument("--sheets", type=Path, required=True)
-    cli.add_argument("--shared", action="store_true")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--shared", action="store_true")
+    group.add_argument("--peak", action="store_true")
     cli.add_argument("--watch", action="store_true")
     main(cli.parse_args())

@@ -1,25 +1,58 @@
 """Publish M6 review projects only. The nonlinear solution remains in OpenSeesPy."""
 
+import argparse
+import html
 import json
-import modal as m
-from m6_checks import selected as check_selection
-from components.ui.opensees_studio_project import write_case_project
-from components.ui.opensees_studio_runs import publish_results_page
-from components.ui.opensees_studio_fvd import link_taylor_fvd_review
-from components.nonlinear_time_history.source_model_handoff import (
-    source_file_fingerprints,
-)
+
+if __package__:
+    from . import m6_live as live
+    from .m6_checks import selected as check_selection
+else:
+    import m6_live as live
+    from m6_checks import selected as check_selection
 
 
-def publish(shared=False):
+def verify_revision(path, model):
+    # Let the prepared modal adapter configure the numerical libraries before importing NumPy.
+    if __package__:
+        from . import m6_joint_checks
+    else:
+        import m6_joint_checks
+    m6_joint_checks.verify_revision(path, model)
+
+
+def review_header(home):
+    uri = html.escape((home / "Progress.html").as_uri(), quote=True)
+    links = " · ".join(
+        f'<a href="{html.escape((home / path).resolve().as_uri(), quote=True)}">{label}</a>'
+        for path, label in live.review_links(home)
+    )
+    return (
+        f'<p><a href="{uri}">{live.trial_title(home)} | M6 Kobe XY and YX, live timing and reports</a></p>'
+        f"<p><strong>{live.trial_note(home)}</strong></p>"
+        "<p>Studio shows the geometry and damper layout. The linked OpenSeesPy trial defines the wall materials.</p>"
+        f'<nav>{links}</nav><iframe title="M6 progress" style="width:100%;height:355px;border:0" src="{uri}"></iframe>'
+    )
+
+
+def publish(shared=False, peak=False):
+    import modal as m
+
+    from components.nonlinear_time_history.source_model_handoff import (
+        source_file_fingerprints,
+    )
+    from components.ui.opensees_studio_fvd import link_taylor_fvd_review
+    from components.ui.opensees_studio_project import write_case_project
+    from components.ui.opensees_studio_runs import publish_results_page
+
     case = m.edge_case("M6")
-    home = case.root.parents[1]
-    if shared:
-        from m6_joint_checks import verify_revision
-
-        home = home / "Load_Path" / "SharedPair"
+    home = live.report_root(case.root.parents[1], shared, peak)
+    binding = live.report_metadata(home)
+    if shared or peak:
         verify_revision(home / "Modal_96" / "Demand.json", case.model_sha256)
         folder = home / "Layouts" / "M6"
+        if folder.resolve() != folder:
+            raise ValueError("Require a separate local review folder")
         if not folder.exists():
             m.stage_existing_model_sources(
                 case.root,
@@ -34,6 +67,8 @@ def publish(shared=False):
         if m.digest(case.root / layout) != m.digest(folder / layout):
             raise ValueError("M6 review layout mismatch")
         case = m.load_case(folder)
+        if case.root != folder or len(case.payload["supports"]) != 32:
+            raise ValueError("Wrong M6 review folder or support count")
     sizing = home / "Sizing" / "Selected" / "Sizing.json"
     plan = m.read(home / "Sizing" / "Plan.json")
     selected = check_selection(home / "Sizing", plan, m.digest)
@@ -72,22 +107,23 @@ def publish(shared=False):
     profile["taylor_bound"] = "M6 screened nominal"
     m.atomic_json(review, profile)
     page = publish_results_page(case)
-    html = page.read_text(encoding="utf8")
-    assert case.model_sha256 in html and "</h1>" in html
-    uri = (home / "Progress.html").as_uri()
-    title = "Shared node trial" if shared else "Interpolated attachment trial"
-    if uri not in html:
+    if not page.resolve().is_relative_to(home):
+        raise ValueError("Studio results page outside selected trial")
+    content = page.read_text(encoding="utf8")
+    assert case.model_sha256 in content and "</h1>" in content
+    header = review_header(home)
+    if header not in content:
         page.write_text(
-            html.replace(
-                "</h1>",
-                f'</h1><p><a href="{uri}">{title} | M6 Kobe XY and YX, live timing and reports</a></p><iframe title="M6 progress" style="width:100%;height:355px;border:0" src="{uri}"></iframe>',
-                1,
-            ),
+            content.replace("</h1>", "</h1>" + header, 1),
             encoding="utf8",
         )
     saved = {}
     for suffix in (".ospj", ".osmodel"):
-        path = write_case_project(case, suffix, linked_results=page)
+        path = write_case_project(
+            case, suffix, output_dir=page.parent.parent, linked_results=page
+        )
+        if not path.resolve().is_relative_to(home):
+            raise ValueError("Studio project outside selected trial")
         data = m.read(path)
         info = m.read(path.with_suffix(".materials.json"))
         assert page.as_uri() in json.dumps(data)
@@ -110,9 +146,10 @@ def publish(shared=False):
         }
         assert actual == tags
         assert len(data["diaphragms" if portable else "constraints"]) == 25
-        saved[suffix] = dict(file=str(path), sha256=m.digest(path))
+        saved[suffix] = {"file": str(path), "sha256": m.digest(path)}
         print(path, flush=True)
     assert source_file_fingerprints(case.root) == source
+    live.check_wall(home, binding)
     m.atomic_json(
         home / "Studio.json",
         dict(
@@ -120,13 +157,19 @@ def publish(shared=False):
             model=case.model_sha256,
             shared_page=str(page),
             screen=m.digest(sizing),
+            **binding,
         ),
     )
 
 
 if __name__ == "__main__":
-    import argparse
-
     parser = argparse.ArgumentParser()
-    parser.add_argument("--shared", action="store_true")
-    publish(parser.parse_args().shared)
+    revision = parser.add_mutually_exclusive_group()
+    revision.add_argument("--shared", action="store_true")
+    revision.add_argument(
+        "--peak",
+        action="store_true",
+        help="Shared joints and compression peak fit, diagnostic only",
+    )
+    opts = parser.parse_args()
+    publish(opts.shared, opts.peak)

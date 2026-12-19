@@ -7,6 +7,7 @@ const review=d.joints;
 const ends=d.runs.flatMap(r=>(r.joint_forces||[]).flatMap(([n,e,source,...vals])=>vals.map(([v,t],i)=>[r.axis,n,e,source,["Fx","Fy","Fz","Mx","My","Mz"][i],i<3?"kN":"kN m",v,t,Math.abs(v)])));
 if(ends.length)names.splice(names.length-1,0,"Joint forces");
 if(review)names.splice(names.length-1,0,"Joints","Openings","Wall tests");
+if(review?.law)names.splice(names.length-1,0,"Crack check");
 const [out,s,tr,dev,fl,ga,gr,h]=names.map(x=>wb.worksheets.add(x));
 const inp=wb.worksheets.getItem("Inputs");
 const letter=i=>String.fromCharCode(66+i);
@@ -206,6 +207,33 @@ if(review){
   }
   line(pi,review.piers.length+10,"Exclude the original YX 16th floor 10 ms cut. Its extreme force did not repeat. Compare alternate cores separately.");
 }
+if(review?.law){
+  const sh=wb.worksheets.getItem("Crack check"), a=review.law, v=a.jump;
+  init(sh,"Panel 106138   /   East core force transfer at 2.59 s",[18,14,15,15,15,16,16,16],55,"Roof wall cut only. The middle concrete layer formed a second crack at integration point 4. Values in kN.");
+  header(sh,6,["Node","DOF","Predicted","Recorded","Difference","Fitted jump","Source","Time (s)"]);
+  table(sh,7,[[4080,"Y",v.predicted_4080_y_kN,v.observed_4080_y_kN,null,v.fitted_4080_y_kN,"Current",2.59],[4074,"Z",v.predicted_4074_z_kN,v.previous_slab_4074_z_kN,null,v.fitted_4074_z_kN,"Prior trace",2.59]], [null,null,"0.000000","0.000000",sci,sci,null,"0.00"]);
+  for (const n of [7,8])fx(sh,"F"+n,"=E"+n+"-D"+n);
+  line(sh,10,"The signed Z reading is from the prior slab test. The latest control reports the largest absolute free force separately.");
+  line(sh,12,"Compression check   /   Positive magnitudes. Stress in MPa. Strain in m/m.",true);
+  header(sh,13,["Concrete","Target MPa","Target strain","Default MPa","Peak strain","Fitted MPa","Fit strain","Default error"]);
+  table(sh,14,a.curves,[null,fmt,"0.000000",fmt,"0.000000",fmt,"0.000000"]);
+  a.curves.forEach((r,i)=>fx(sh,"I"+(14+i),'=IFERROR(E'+(14+i)+'/C'+(14+i)+'-1,"n.a.")'));
+  sh.getRange("I14:I21").setNumberFormat(pct);
+  line(sh,23,"The current model uses default damage parameters for web and cover. The default boundary test is a sensitivity case.");
+  line(sh,24,"The original boundary uses FSAM. Fitting peak compression does not reproduce cyclic shear or the tensile peak strain.");
+  line(sh,26,"Mean shear loop work per unit volume   /   Two complete loops per integration point",true);
+  header(sh,27,["Unit","Original","Fit","Change"]);
+  table(sh,28,[["kJ/m³",a.loop[0],a.loop[1],null]],[null,"0.000000","0.000000",pct]);
+  fx(sh,"E28",'=IFERROR(D28/C28-1,"n.a.")');
+  line(sh,30,"Two-storey XY roof cuts   /   Peaks are signed, except the maximum imbalance. All forces in kN.",true);
+  header(sh,31,["Matrix fit","Split","Run","Through (s)","Retries","Imbalance","Wall 16 Y","Wall 557 Y"]);
+  table(sh,32,a.cuts,[null,null,null,"0.0000000",null,sci,fmt,fmt]);
+  const n=33+a.cuts.length;
+  line(sh,n,"Web changes the web and both cover layers. Core changes only the middle layer in the confined panels.");
+  line(sh,n+1,"Both applies both changes. Split 2 halves the original increment. The local XY history ends at 2.8015625 s.");
+  line(sh,n+2,"Use the separate PeakPair outputs for building sensitivity. The local cut cannot determine whole-building performance.");
+  line(sh,n+4,"Sources   /   Load_Path/Law/Cyclic/Replay.json, Cuts, Calibrated.json and WebFit.json. See the Word note for references.");
+}
 wb.recalculate();
 const target=out.getRange("D16:D19").values.flat();
 if(target.some((x,i)=>typeof x!=='number'||Math.abs(x-d.selected.groups[groups[i][0]].screen_force_kN)>1e-6))throw Error(JSON.stringify(target));
@@ -214,6 +242,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?44:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");

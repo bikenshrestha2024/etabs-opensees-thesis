@@ -50,7 +50,17 @@ def kobe_advance(ops, dt, **kwargs):
 native_advance = driver._advance_nonlinear_interval
 
 
-def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=False):
+def build(
+    out,
+    orientation,
+    *,
+    target,
+    layout,
+    layout_demand,
+    wall_flags,
+    edge=False,
+    peak=False,
+):
     assert layout in COUNTS and target == 40.94 and not wall_flags
     case = edge_case(layout) if edge else checked(layout)
     demand_path = out / f"{layout}_Coupling_Research_Demand.json"
@@ -132,18 +142,38 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
     sections, walls = {}, []
     add = ops.element
 
+    wall_api = layered
+    core_api = confined
+    if peak:
+        from m6_peak_basis import basis
+        from m6_peak_control import prepare
+
+        study = out.parents[2]
+        home = out.parent
+        fit = basis(study)
+        if (
+            not shared
+            or home.name != "PeakPair"
+            or fit != read(home / "Wall_Fit.json")
+            or ops.version() != fit["version"]
+            or case.model_sha256 != fit["model"]
+        ):
+            raise ValueError("Invalid peak-matched wall control")
+        env, changed, _ = prepare(sys.modules[__name__], study, "both")
+        wall_api, core_api = env.layered, env.confined
+
     def wall_element(kind, tag, *args):
         if kind != "E_SFI_MVLEM_3D":
             return add(kind, tag, *args)
         nodes = tuple(args[:4])
         if not walls:
             layered.core._define_layered_wall(
-                layered.LayeredSectionTags(), props[nodes], peer
+                wall_api.LayeredSectionTags(), props[nodes], peer
             )
         section = layered.WALL_SECTION
         if node_zone := zones.get(nodes):
             section = confined.OFFSET + 2 * len(sections)
-            sections[str(tag)] = confined.section(
+            sections[str(tag)] = core_api.section(
                 ops,
                 section,
                 props[nodes],
@@ -263,6 +293,24 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=F
         + " 1 m elastic first-order CQC, steel reference, ShellMITC4 floor with 0.25 bending factor",
         slab_audit=report["thin_floor_trial"],
     )
+    if peak:
+        if (
+            len(changed) != 3001
+            or sections
+            != read(study / "XY_02/Confined_Wall_Panels.json")["panel_assignments"]
+            or set(changed) != {11, *(s["section_tag"] for s in sections.values())}
+        ):
+            raise ValueError("Incomplete matrix substitution")
+        atomic_json(
+            out / "Wall_Cards_Used.json",
+            {str(tag): list(args) for tag, args in changed.items()},
+        )
+        scope.update(
+            wall_control="COMPRESSION_PEAK_FIT",
+            wall_fit_sha256=digest(home / "Wall_Fit.json"),
+            wall_cards_sha256=digest(out / "Wall_Cards_Used.json"),
+            formulation="Diagnostic. Peak-matched nonlinear plastic-damage matrices in all layered ShellMITC4 walls. Separate steel. Shared nodes, rigid floors, confined RC frames.",
+        )
     tags = set(ops.getConstrainedNodes())
     sl = {int(n) for d in case.payload["diaphragms"] for n in d["slave_node_tags"]}
     assert sl <= tags and len(sl) == 25 * (667 if edge else 549)
@@ -313,6 +361,16 @@ class GridRecorder(ReferenceRecorder):
             from m6_joint_checks import JointActions
 
             self.joint_actions = JointActions(ops, attempt, mapping)
+        self.layer_file = None
+        if (
+            read(attempt / "Native_Assembly_And_Gravity.json")["scope"].get(
+                "wall_control"
+            )
+            == "COMPRESSION_PEAK_FIT"
+        ):
+            if tuple(ops.eleNodes(106138)) != (4074, 2434, 4080, 4075):
+                raise ValueError("East wall corner changed")
+            self.layer_file = attempt / "Corner_Layers.csv"
         self.walls = {
             t: [(n, ops.nodeCoord(n)) for n in ops.eleNodes(t)]
             for t in mapping["AREA:405"]
@@ -390,6 +448,16 @@ class GridRecorder(ReferenceRecorder):
         if self.joint_actions:
             self.joint_actions.record(time_s)
         op = self.ops
+        if self.layer_file:
+            import csv
+            from m6_peak_control import record
+
+            records = [dict(time_s=time_s, **s) for s in record(op)]
+            with self.layer_file.open("a", newline="") as f:
+                writer = csv.DictWriter(f, list(records[0]))
+                if not f.tell():
+                    writer.writeheader()
+                writer.writerows(records)
         f = [
             (op.eleForce(t)[i * 6 : i * 6 + 6], op.nodeCoord(n))
             for t, i, n in self.cut483
@@ -427,11 +495,18 @@ if __name__ == "__main__":
     from functools import partial
 
     _, layout, axis, folder, modes, *options = sys.argv
-    assert options in ([], ["--edge"], ["--edge", "--shared"])
+    if options not in (
+        [],
+        ["--edge"],
+        ["--edge", "--shared"],
+        ["--edge", "--shared", "--peak"],
+    ):
+        raise ValueError("Unknown M6 configuration")
+    peak = "--peak" in options
     edge = bool(options)
     home = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
     if "--shared" in options:
-        home = home / "Load_Path" / "SharedPair"
+        home = home / "Load_Path" / ("PeakPair" if peak else "SharedPair")
         if (
             layout != "M6"
             or modes != "96"
@@ -464,7 +539,7 @@ if __name__ == "__main__":
         gauge_start_s=0.0,
         layout=layout,
         layout_demand=demand,
-        builder=partial(build, edge=edge),
+        builder=partial(build, edge=edge, peak=peak),
         gravity_check=gravity_check,
         recorder_type=GridRecorder,
     )

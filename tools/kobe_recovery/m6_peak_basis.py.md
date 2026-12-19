@@ -1,0 +1,7 @@
+# Admission evidence for the M6 material sensitivity study
+
+Run `python m6_peak_basis.py M6_Edge_Kobe` from the private One_Metre folder after [the controls](m6_peak_control.py.md). The script creates a new Load_Path/PeakPair directory only once. It checks original and revised section assignments against the calibration, the 3,000 fitted layer cards and their X and Y free-compression tests, the repeated roof force histories, the four YX cuts and their accepted times. It binds the study to the same shared-node demand, source model, FVD screen and five gravity checks.
+
+Numerical gates for the separate fit are study checks. Relative compression peak and peak strain errors must stay below 10⁻⁵ and 0.001 respectively. Each prescribed XY and YX cut must reach its observed window without rejection. Maximum free force in the controls must remain below 10⁻⁶ and 10⁻⁴ kN respectively. The local XY comparison checks peak wall 16 and 557 actions and one edge strain. YX checks the three base reaction components. The largest change from halving the time increment was 0.27781%, below the selected 1% screening limit. These checks do not validate the constitutive model or set design tolerances for a building.
+
+The fitted law changes mean shear work on the four recorded paths by −20.61%. Treat the full pair as a diagnostic of sensitivity to the matrix modelling choice. The PEER transfer, project confinement, device test limits and required record suite still require review.
