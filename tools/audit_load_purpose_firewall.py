@@ -286,7 +286,7 @@ def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -
         ok = all(_close(live.get(c), l36[c]) for c in live)
         return {"status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY" if ok else "MISMATCH_NBC_3.6_LAMBDA",
                 "citation": "NBC 105:2025 §3.6 lambda, printed p. 20 (PDF p. 41)",
-                "note": "§3.6 prints no roof category (OPEN_N1)." if ok else f"printed values {l36}"}
+                "note": "§3.6 prints no roof category; roof live is not taken with E (project decision, OPEN_N1 closed)." if ok else f"printed values {l36}"}
     if kind == "COMBINATION_COEFFICIENT":
         (key, v), = vals.items()
         if key.startswith("S_"):

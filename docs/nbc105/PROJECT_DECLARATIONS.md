@@ -75,3 +75,21 @@ USER_DECLARED 2026-11-26. Supersedes the earlier register reading that Annex B w
 - Roadmap: (1) make the nonlinear time-history analysis work; (2) then the Annex A and Annex B design parts. Only Annex C (seismic zoning factor, Table C-1 and Figure 4-3) is required now. Annex A rows keep their existing dispositions (mostly `MANUAL_PROJECT_CHECK`); they are design-phase items on the same roadmap.
 - Pushover (nonlinear static) analysis is not in the current scope: nonlinear time history only. The 13 pushover rows of 9.2 stay `PROJECT_NOT_APPLICABLE` and their note records this declaration.
 - `DEFERRED_DESIGN_PHASE` is part of the register vocabulary and of the gate (`components/nbc105/normative_register.py`, `tools/nbc105_normative_extract.py`). A deferred row is open work: it never counts as accepted, the gate stays `REGISTER_REVIEWED_EXTERNAL_GATES_OPEN` at best and `certified` is always false.
+
+## 7. Roof live load is not taken in seismic combinations
+
+USER_DECLARED 2026-12-19 ("for seismic consideration roof live is not taken"). Closes OPEN_N1. Supersedes the interim reading that roof live is other usage with λ = 0.3.
+
+- **Printed basis.** NBC 105:2025 §3.6 (printed p. 20, PDF p. 41) defines λ for only two categories: storage facilities 0.6 and other usage 0.3. It gives no roof category. §5.2 Table 5-1 (printed p. 30) gives roof live "Nil" in the seismic weight. Applying the same exclusion to every combination that carries E is the project's reading of these two clauses; the print does not state it for the combinations in so many words. Locators: `NBC-3.6-LAMBDA-STORAGE/OTHER`, `NBC-5.2-T5.1-ROOF`.
+- **In code.** In `components/nbc105/linear_combination_schedule.py`, `ROOF_LIVE_IN_SEISMIC_COMBINATIONS = False`. A pattern classified `ROOF_LIVE` gets no term in any row that contains the earthquake action:
+  - §3.6.1 DL + λLL ± E
+  - §3.6.2 DL + λLL ± (Ex ± 0.3 Ey)
+  - §3.6.3 vertical seismic
+
+  The 0.9 DL ± E rows have no live term anyway.
+- **What does not change.**
+  - The gravity strength rows 1.2 DL + 1.5 LL and 1.2 DL + 0.5 LL + S keep roof live.
+  - The full-gravity benchmark 1.0D + 1.0L keeps roof live at 1.0.
+  - The seismic weight and mass already give roof live 0, as Table 5-1 requires.
+- **Before this declaration** the schedule applied λ_other = 0.3 to a Roof Live pattern in the seismic rows. Saved combination schedules (`NBC105_2025_Linear_Load_Combinations.csv`) written before 2026-12-19 carry that 0.3 and must be regenerated.
+- Status: `USER_DECLARED` / `PROFESSIONAL_INTERPRETATION`. It is not `CODE_ACCEPTED`. Test: `tests/test_nbc105_clause3_load_combinations.py::test_schedule_binds_raw_patterns_by_purpose_and_keeps_code_branches_distinct`.

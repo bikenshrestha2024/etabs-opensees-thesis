@@ -1,0 +1,22 @@
+{
+  "task": "NBC 105:2025 §3.6: roof live load is not taken in any combination that carries E (user decision 2026-12-19, closes OPEN_N1)",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-19T17:41:24Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "86e5072ed8313a1a163710ab29455bf9bab507fa",
+  "parent_commit": "86e5072ed8313a1a163710ab29455bf9bab507fa",
+  "edited_paths": [
+    "components/nbc105/linear_combination_schedule.py",
+    "tests/test_nbc105_clause3_load_combinations.py",
+    "docs/nbc105/PROJECT_DECLARATIONS.md",
+    "docs/source/components/nbc105/linear_combination_schedule.py.md",
+    "engineering/registry/CODE_VALUE_LOCATORS.csv",
+    "tools/audit_load_purpose_firewall.py",
+    "tools/load_purpose_firewall_report.py",
+    "engineering/agent_edits/2026-12-19/roof-live-excluded-from-seismic-combinations.json"
+  ],
+  "existing_code_search": "Patterns enter combinations only through linear_combination_schedule._terms. Its users inherit the change: build_schedule users linear_foundation_combinations, response_spectrum/model_analysis, ui/opensees_studio_*, calculation_and_gui. design_checks.combine_actions works on LL response actions, not on patterns, so roof live is not separated there. Seismic weight and mass already give roof live 0 (assembly, code_basis.mass_source_factor, clause_05, load_case_purpose). Gravity rows and the 1.0D+1.0L benchmark keep roof live.",
+  "tests": "The new assertions in test_nbc105_clause3_load_combinations fail on the old code (Roof Live had 0.3 in the seismic rows) and pass on the new code. The 2 remaining failures in that file need scipy and also fail before the change. Parity tool: 166 PASS. Firewall audit rc 0. audit_active_repository strict: rc 0. audit_module_boundaries: 0 forbidden imports. Full suite: 5333 passed, 38 failed, 7 errors; failing IDs identical to the earlier baseline (scipy, openseespy, _tkinter absent).",
+  "scope": "BEHAVIOUR CHANGE: in the §3.6.1 DL+λLL±E, §3.6.2 and §3.6.3 vertical rows, a pattern classified ROOF_LIVE goes from factor 0.3 (λ other) to excluded. Gravity strength rows (1.5 and 0.5), the 1.0D+1.0L benchmark, seismic weight and mass, supports (32 physical + 44 shear-wall mesh points), mesh, stiffness, the EDB and the workbook are unchanged. Status USER_DECLARED / PROFESSIONAL_INTERPRETATION, not CODE_ACCEPTED. Saved combination CSVs written before 2026-12-19 must be regenerated."
+}

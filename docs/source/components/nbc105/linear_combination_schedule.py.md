@@ -12,8 +12,13 @@ to the SLS earthquake action. Stability and factored gravity cases are ULS.
 Working-stress design is a separate method under §3.7.
 
 Ordinary and storage live patterns use their own §3.6 occupancy coefficients.
-Roof live is part of the design live action when assigned. Table 5-1 separately
-sets roof live participation in seismic weight. The 1D+1L gravity benchmark
+Roof live is part of the gravity strength rows (1.2 DL + 1.5 LL and
+1.2 DL + 0.5 LL + S). By project decision (2026-12-19, closes OPEN_N1;
+`docs/nbc105/PROJECT_DECLARATIONS.md` section 7), roof live is not taken in
+any row that carries E: §3.6.1 DL + λLL ± E, §3.6.2 and §3.6.3
+(`ROOF_LIVE_IN_SEISMIC_COMBINATIONS = False`). §3.6 (printed p. 20) prints λ
+only for storage 0.6 and other usage 0.3. Table 5-1 (printed p. 30) gives
+roof Nil in the seismic weight. The 1D+1L gravity benchmark
 and IS 16700 initial P-Delta checks have their own purposes.
 
 When project review establishes applicability, the model configuration can

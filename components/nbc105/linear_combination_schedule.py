@@ -35,12 +35,21 @@ def _patterns(source, config, additional):
             for name, loads in sorted(source.items()) if any(any(vector) for vector in loads.values())}
 
 
-def _terms(patterns, coefficient, storage_coefficient, additional_kind=None):
+# Project decision (user, 2026-12-19; closes OPEN_N1): roof live load is not taken
+# in any combination that carries the earthquake action. NBC 105:2025 §3.6 prints
+# lambda only for storage (0.6) and other usage (0.3), and Table 5-1 (printed p. 30)
+# gives roof live "Nil" in the seismic weight. Gravity combinations keep roof live.
+ROOF_LIVE_IN_SEISMIC_COMBINATIONS = False
+
+
+def _terms(patterns, coefficient, storage_coefficient, additional_kind=None, *, seismic=False):
     live = {"STORAGE_LIVE", "OTHER_LIVE", "ROOF_LIVE"}
     terms = {}
     for name, category in patterns.items():
         if category == "DEAD":
             factor = coefficient["DL"]
+        elif category == "ROOF_LIVE" and seismic and not ROOF_LIVE_IN_SEISMIC_COMBINATIONS:
+            continue
         elif category in live:
             factor = storage_coefficient if category == "STORAGE_LIVE" else coefficient["LL"]
         elif additional_kind and category == additional_kind:
@@ -168,7 +177,7 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
                     # overturning rows stay in the ULS design schedule.
                     if limit == "SLS" and "STABILITY" in coef["name"]:
                         continue
-                    terms = _terms(patterns, coef, storage["LL"])
+                    terms = _terms(patterns, coef, storage["LL"], seismic=True)
                     status = "REVIEW_LATERAL_SYSTEM" if system is None else "REQUIRES_RESPONSE_BASIS"
                     note = ("Confirm principal lateral-system orientation. " if system is None else "")
                     note += ("Use the signed case with the magnitude of the axis factor."
@@ -188,7 +197,7 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
                         coefficient = vertical_seismic_combination(
                             z=zoning, occupancy="other", earthquake_sign=sign)
                         storage = vertical_seismic_combination(z=zoning, occupancy="storage", earthquake_sign=sign)
-                        factors = _terms(patterns, coefficient, storage["LL"])
+                        factors = _terms(patterns, coefficient, storage["LL"], seismic=True)
                     status = ("NOT_APPLICABLE" if vertical is False else
                               "REVIEW_VERTICAL_APPLICABILITY" if vertical is None else
                               "REQUIRES_ZONING" if zoning is None else "REQUIRES_VERTICAL_RESPONSE")

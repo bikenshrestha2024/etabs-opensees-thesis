@@ -17,7 +17,7 @@ STATUS_COLOURS = {"MATCH": "#2a9d8f", "GRAVITY": "#457b9d", "TEST": "#adb5bd", "
 OPEN_ITEMS = [
     ("OPEN_N1", "NBC 105:2025 §3.6 (printed p. 20) defines lambda only for storage (0.6) and other usage (0.3); no roof category. "
                 "Table 5-1 (printed p. 30) gives roof Nil for seismic weight.",
-     "Project interpretation: roof live = other usage 0.3 in design combinations; flag PROFESSIONAL_INTERPRETATION_REQUIRED."),
+     "CLOSED 2026-12-19 (user decision): roof live is not taken in any combination with E; gravity combinations keep it. See docs/nbc105/PROJECT_DECLARATIONS.md section 7."),
     ("OPEN_N2", "IS 16700:2023 §7.2(a) (printed p. 7) asks for rigid end offsets when centerline modelling is used.",
      "Not adopted. Cited as SUPPLEMENTARY_NOT_NBC pointer for the 1200 native rigid-end-zone check only."),
     ("OPEN_IS_TABLE6", "IS 16700:2023 §7.2(c) says 'Table 6' but the printed table is Table 5 (its heading cites clause 7.2).",

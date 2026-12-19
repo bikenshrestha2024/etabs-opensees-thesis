@@ -46,6 +46,7 @@ def test_schedule_binds_raw_patterns_by_purpose_and_keeps_code_branches_distinct
     snow = next(row for row in rows if row["case"] == "ULS_GRAVITY_SNOW")
     assert snow["load_pattern_factors"]["Snow 1"] == 1.2
     assert snow["load_pattern_factors"]["Storage Live"] == .5
+    assert snow["load_pattern_factors"]["Roof Live"] == .5  # gravity rows keep roof live
     assert snow["status"] == "STATIC_LOADS_BOUND"
     assert next(row for row in rows if row["case"] == "ULS_GRAVITY_EARTH")["status"] == "CONDITIONAL_SOURCE_LOAD"
 
@@ -57,6 +58,9 @@ def test_schedule_binds_raw_patterns_by_purpose_and_keeps_code_branches_distinct
             (sx * x, sy * y) for x, y in ((1, .3), (.3, 1)) for sx in (-1, 1) for sy in (-1, 1)}
         assert all(r["load_pattern_factors"]["Storage Live"] == .6 for r in signed)
         assert all(r["load_pattern_factors"]["Live"] == .3 for r in signed)
+        # Project decision 2026-12-19 (OPEN_N1 closed): roof live is not taken with E.
+        assert all("Roof Live" not in r["load_pattern_factors"] for r in strength if r["case"] not in (
+            "ULS_GRAVITY", "ULS_GRAVITY_SNOW", "ULS_GRAVITY_LIQUID", "ULS_GRAVITY_EARTH"))
         assert all(r["status"] == "REQUIRES_RESPONSE_BASIS" for r in signed)
         selected = next(r for r in signed if r["Ex_factor"] == -1 and r["Ey_factor"] == .3
                         and r["X_eccentricity"] == r["Y_eccentricity"] == "Eplus")
@@ -66,6 +70,8 @@ def test_schedule_binds_raw_patterns_by_purpose_and_keeps_code_branches_distinct
         vertical = next(r for r in strength if r["case"].endswith("VERTICAL_POS"))
         assert vertical["status"] == "REQUIRES_VERTICAL_RESPONSE"
         assert vertical["load_pattern_factors"]["Self Weight"] == 1.1 + 2 * .35 / 3
+        assert "Roof Live" not in vertical["load_pattern_factors"]
+        assert vertical["load_pattern_factors"]["Live"] == .3
 
     output = write_schedule(tmp_path, rows)
     with output.open(encoding="utf-8-sig", newline="") as stream:
