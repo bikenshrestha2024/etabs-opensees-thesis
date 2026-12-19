@@ -1,0 +1,1829 @@
+{
+ "clone_pairs": [
+  {
+   "a": "components/equivalent_static/code_basis.py",
+   "b": "components/equivalent_static/legacy_code_basis.py",
+   "line_similarity": 0.771,
+   "sha256_equal": false
+  }
+ ],
+ "contract_support_tags": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  13,
+  14,
+  23,
+  24,
+  25,
+  26,
+  35,
+  36,
+  41,
+  42,
+  51,
+  52,
+  53,
+  54,
+  63,
+  64,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76
+ ],
+ "duplicate_families": [
+  {
+   "action": "detect only; a later task imports from the canonical owner with a parity test",
+   "canonical_owner_present": true,
+   "classification_label": "REPLACE_WITH_MIGRATION_CANDIDATE",
+   "file_count": 4,
+   "files": [
+    "components/equivalent_static/code_basis.py",
+    "components/equivalent_static/legacy_code_basis.py",
+    "components/model/load_accounting.py",
+    "components/model/load_case_purpose.py"
+   ],
+   "kind": "LIVE_FACTOR_MAP",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "action": "detect only; a later task imports from the canonical owner with a parity test",
+   "canonical_owner_present": false,
+   "classification_label": "REPLACE_WITH_MIGRATION_CANDIDATE",
+   "file_count": 5,
+   "files": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/equivalent_static/code_basis.py",
+    "components/equivalent_static/legacy_code_basis.py",
+    "components/model/load_accounting.py",
+    "components/nbc105/clause_03_scope_of_analysis.py"
+   ],
+   "kind": "LIVE_FACTOR_MAP",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  }
+ ],
+ "findings": [
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/calculation_and_gui.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 87,
+   "name": "(expression)",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 127,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 144,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 127,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 144,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 36,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 77,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 78,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 40,
+   "name": "LIVE_LOAD_COMBINATION_FACTOR",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 41,
+   "name": "SEISMIC_MASS_FACTOR",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/equivalent_static/calculation_and_gui.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "(expression)",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 130,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 147,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 229,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 130,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 147,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 233,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 41,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 84,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "ACTIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 85,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "ACTIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 40,
+   "name": "LIVE_LOAD_COMBINATION_FACTOR",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 41,
+   "name": "SEISMIC_MASS_FACTOR",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 16,
+   "name": "SEISMIC_FACTORS",
+   "note": "",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "READ-FIRST contract B1 (full gravity 1.0D+1.0L)",
+   "file": "components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 22,
+   "name": "GRAVITY_ONLY_FACTORS",
+   "note": "Full gravity benchmark; must never be used as seismic weight.",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "GRAVITY_1D_1L_FULL_FACTORS",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 1.0,
+    "ROOF": 1.0,
+    "STORAGE": 1.0
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 59,
+   "name": "LIVE_COMBINATION_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/nbc105/clause_05_dynamic_characteristics.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 46,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "components/nbc105/clause_10_parts_and_components.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 15,
+   "name": "_TABLE_IMPORTANCE",
+   "note": "component importance factors",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "NOT_A_LIVE_LOAD_MAP",
+   "values": {
+    "OTHER": 1.0,
+    "STORAGE": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_coupling_beam_probe_20261213.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 168,
+   "name": "result",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_initial_pdelta_profile_cache_20261123.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 44,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.2,
+    "ROOF": 1.2,
+    "STORAGE": 0.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_load_audit_review.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 13,
+   "name": "config",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_load_audit_review.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 14,
+   "name": "config",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_model_mesh_case_workflow.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 18,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause3_load_combinations.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 44,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 1.5,
+    "STORAGE": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause5.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 83,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause6_production_parity.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 27,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1000.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause6_production_parity.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 28,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 2000.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 68,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.0,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc_settings_panel_v12.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 23,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc_settings_panel_v12.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 138,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nltha_direct_available_values_20261123.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 21,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_mass_audit.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 26,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 100.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_mass_audit.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 28,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 100.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_saved_g_note.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 55,
+   "name": "source_rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_settings_audit_source_truth_v14.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 31,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_storey_mass_convention.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 55,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_storey_mass_convention.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 57,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_comparison_profile.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 63,
+   "name": "names",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.0,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_joint_weight_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 52,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 30.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 54,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 114,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 15.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 143,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 15.0
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/calculation_and_gui.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 228,
+   "name": "(expression)",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 128,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 145,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 128,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 145,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 231,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 41,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 84,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 85,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 40,
+   "name": "LIVE_LOAD_COMBINATION_FACTOR",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 41,
+   "name": "SEISMIC_MASS_FACTOR",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 19,
+   "name": "SEISMIC_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "READ-FIRST contract B1 (full gravity 1.0D+1.0L)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 25,
+   "name": "GRAVITY_ONLY_FACTORS",
+   "note": "Full gravity benchmark; must never be used as seismic weight.",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "GRAVITY_1D_1L_FULL_FACTORS",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 1.0,
+    "ROOF": 1.0,
+    "STORAGE": 1.0
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 16,
+   "name": "LIVE_COMBINATION_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_05_dynamic_characteristics.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 45,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_10_parts_and_components.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 15,
+   "name": "_TABLE_IMPORTANCE",
+   "note": "component importance factors",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "NOT_A_LIVE_LOAD_MAP",
+   "values": {
+    "OTHER": 1.0,
+    "STORAGE": 1.5
+   }
+  }
+ ],
+ "launcher_reach": [
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "01_MAIN_GUI.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "02_INPUT_READINESS.py",
+   "note": "",
+   "reachable_modules": 233
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "03_ORGANIZE_ETABS_EXPORT.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "04_AUDIT_EXPORT_FOLDERS.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "05_NBC105_INPUT_SYNC.py",
+   "note": "",
+   "reachable_modules": 28
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "06_MATERIAL_PARAMETER_SETUP.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "07_LITERATURE_MATERIAL_PROFILES.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "08_STEEL02_CALIBRATION.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 34
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "09_CALIBRATE_FVD_FROM_TEST.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 14
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "10_MATERIAL_DEVICE_VALIDATION.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "11_NATIVE_DEVICE_BENCHMARK.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 21
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "12_WALL_VALIDATION.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 11
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "13_EXPORT_MATERIAL_SECTION_LIBRARY.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 10
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "14_COMPONENT_RESULTS.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "15_LITERATURE_COMPONENT_DEMO.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "16_AUDIT_LOAD_CONNECTIONS.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "17_GRAVITY.py",
+   "note": "",
+   "reachable_modules": 162
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "18_MODAL_ULS_SLS.py",
+   "note": "",
+   "reachable_modules": 39
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "19_NBC105_RC_DUAL_C_D_TARGETS.py",
+   "note": "",
+   "reachable_modules": 6
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "20_NBC105_PAIR_SPECTRUM_AUDIT.py",
+   "note": "",
+   "reachable_modules": 23
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 11
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/equivalent_static/code_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "22_EQUIVALENT_STATIC.py",
+   "note": "",
+   "reachable_modules": 156
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "23_RESPONSE_SPECTRUM.py",
+   "note": "",
+   "reachable_modules": 69
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "24_LINEAR_TIME_HISTORY.py",
+   "note": "",
+   "reachable_modules": 87
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "25_TRACE_FAILED_ELEMENT.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "26_NLTHA_TRIAGE.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 3
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "27_BUILDING_NONLINEAR_TRIAL.py",
+   "note": "",
+   "reachable_modules": 173
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "28_NONLINEAR_REVIEWED_MODEL.py",
+   "note": "",
+   "reachable_modules": 163
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "29_SOIL_C_NLTHA_PREFLIGHT.py",
+   "note": "",
+   "reachable_modules": 15
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "30_SOIL_C_NLTHA_RUN_MATRIX.py",
+   "note": "",
+   "reachable_modules": 17
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "31_DIRECT_EXISTING_NLTHA.py",
+   "note": "",
+   "reachable_modules": 180
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "32_NONLINEAR_PERFORMANCE.py",
+   "note": "",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "33_COMPARE_OUTRIGGERS.py",
+   "note": "",
+   "reachable_modules": 180
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "34_THESIS_EVIDENCE_DASHBOARD.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "35_VERIFICATION_STUDIO.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "36_GROUND_MOTION_PROVENANCE.py",
+   "note": "",
+   "reachable_modules": 16
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/equivalent_static/code_basis.py",
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/clause_03_scope_of_analysis.py",
+    "components/nbc105/clause_05_dynamic_characteristics.py"
+   ],
+   "launcher": "37_OPENSEES_STUDIO.py",
+   "note": "",
+   "reachable_modules": 230
+  }
+ ],
+ "locator_registry": "engineering/registry/CODE_VALUE_LOCATORS.csv",
+ "locator_rows": 41,
+ "scope": "STATIC_AUDIT_ONLY_NOT_ENGINEERING_ACCEPTANCE",
+ "source_sha256": {
+  "IS 16700:2023": "caf8f0d6b1b415cce9c1fef013cae94ddbba7a879cb120df9dbb6fddcdd4d67c",
+  "NBC 105:2025": "9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e"
+ },
+ "summary": {
+  "active_independent_literals": 17,
+  "contract_support_count": 32,
+  "duplicate_families": 2,
+  "factor_findings": 76,
+  "factor_findings_by_scope": {
+   "ACTIVE": 19,
+   "MIRROR_OR_ARCHIVE": 33,
+   "OTHER_EVIDENCE": 0,
+   "TEST": 24
+  },
+  "files_scanned": 1882,
+  "mapped_ids_1_to_76_minus_supports": 44,
+  "mismatches": 0,
+  "mismatches_active": 0,
+  "support_tag_literals": 5,
+  "support_tag_literals_differing": 0
+ },
+ "support_tag_literals": [
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "components/model/support_case_contract.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "PROJECT_PRIMARY_32",
+   "scope": "ACTIVE",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/test_esm_support_case_and_export_recovery.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "PHYSICAL",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/test_read_first_engineering_contract.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "EXPECTED_TAGS",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/verify_primary_32_support_reactions.py",
+   "line": 19,
+   "missing_from_literal": [],
+   "name": "(expression)",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/gravity/etabs_reaction_support_filter.py",
+   "line": 18,
+   "missing_from_literal": [],
+   "name": "PROJECT_PRIMARY_32",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  }
+ ]
+}

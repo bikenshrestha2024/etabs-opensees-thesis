@@ -1,0 +1,27 @@
+{
+ "task": "Phase 1 read-only audit of the load-purpose firewall: value-level NBC 105:2025 / IS 16700:2023 locator registry, static duplicate and support-tag audit, Excel/Word/chart deliverables",
+ "editor": "Claude Code",
+ "model": "claude-sonnet-5-5",
+ "utc": "2026-12-19",
+ "branch": "claude/sweet-johnson-1k4z6x",
+ "base_sha": "9819428b83543627e3ad92fe12c91890a0ce88b7",
+ "edited_paths": [
+  "docs/source/tools/audit_load_purpose_firewall.py.md",
+  "docs/source/tools/load_purpose_firewall_report.py.md",
+  "docs/validation/20261219_LOAD_PURPOSE_FIREWALL_AUDIT/FIREWALL_AUDIT.xlsx",
+  "docs/validation/20261219_LOAD_PURPOSE_FIREWALL_AUDIT/FIREWALL_AUDIT_REPORT.docx",
+  "docs/validation/20261219_LOAD_PURPOSE_FIREWALL_AUDIT/README.md",
+  "docs/validation/20261219_LOAD_PURPOSE_FIREWALL_AUDIT/charts/",
+  "docs/validation/20261219_LOAD_PURPOSE_FIREWALL_AUDIT/firewall_audit.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "engineering/registry/CANONICAL_MODULES.csv",
+  "engineering/registry/CODE_VALUE_LOCATORS.csv",
+  "tests/test_audit_load_purpose_firewall.py",
+  "tools/audit_load_purpose_firewall.py",
+  "tools/load_purpose_firewall_report.py"
+ ],
+ "existing_code_search": "Read AGENTS.md, the READ-FIRST contract, the skill, CORE_RULES, HANDOFF, the NBC/IS code matrix and acceptance gates. Checked origin/main (equal to HEAD) and all 20 open PRs and the open issues for overlap; none touches the firewall module (PR 655 freezes Saved_Project_V156; issues 5, 140, 141, 142 relate). Reused tools/module_import_edges.py, components/model/load_case_purpose.py and the READ-FIRST contract tag list; extended the clause-level docs/nbc105 registers with a value-level registry instead of duplicating them. tools/audit_cross_module_consistency.py finds clone groups but compares no values with the code.",
+ "tests": "New tests/test_audit_load_purpose_firewall.py: 10 passed. Existing firewall tests (test_nbc105_load_case_purpose, test_read_first_engineering_contract): passed; 2 failures in test_nbc105_clause3_load_combinations exist on the base commit (scipy not installed in this container). tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical: no missing canonical modules or source guides. Full suite in this Linux container: 5312 passed, 39 failed, 7 collection errors; failures are missing scipy/openseespy/_tkinter and are compared with a clean base-commit run in the validation README. Not run: any native ETABS or OpenSees analysis (NOT_VERIFIED).",
+ "scope": "Read-only. No physics source, load factor, mass, mesh, stiffness, EDB or workbook changed; the 32 physical supports and 44 shear-wall mesh points, full 1.0D+1.0L gravity and NBC Table 5-1 seismic weight are PRESERVED. Static values were compared with the printed codes (text extraction and page images): SOURCE_CHECKED only. Code PDFs and page excerpts are not committed. Phases 2 and 3 (consolidation, archiving), literature gap audit and OpenSees-native mesh conversion remain open."
+}
