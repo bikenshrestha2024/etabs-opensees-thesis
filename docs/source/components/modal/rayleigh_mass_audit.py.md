@@ -23,3 +23,6 @@
 ## 2026-12-01 — exact elevation lookup
 
 Use the canonical [operation-local lookup](storey_mass_convention.py.md) while retaining each node's validation, weighting, first-moment shift, accumulation order and reconciliation. No source mass or solver state is cached. Native equivalence remains unverified.
+
+**Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+

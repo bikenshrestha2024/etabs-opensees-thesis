@@ -12,15 +12,13 @@ __release__ = '134'
 
 import math
 
+from components.nbc105.constants import NBC105_TABLE_3_1_FLEXURAL
+
 # NBC 105:2025 Table 3-1 flexural EI multipliers in absence of rational cracked
 # section analysis. Area remains gross (1.0 Ag); steel stays gross.
+# Printed p. 19; single source: components.nbc105.constants.
 NBC105_FLEXURAL_MODIFIERS = {
-    "beam": {"ULS": 0.35, "SLS": 0.70},
-    "column": {"ULS": 0.70, "SLS": 0.90},
-    "wall_cracked": {"ULS": 0.50, "SLS": 0.70},
-    "wall_uncracked": {"ULS": 0.80, "SLS": 0.90},
-    "masonry_wall": {"ULS": 0.45, "SLS": 0.60},
-    "flat_slab": {"ULS": 0.25, "SLS": 0.50},
+    **{key: {"ULS": uls, "SLS": sls} for key, (uls, sls) in NBC105_TABLE_3_1_FLEXURAL.items()},
     "steel": {"ULS": 1.00, "SLS": 1.00},
 }
 
@@ -81,8 +79,9 @@ def initial_pdelta_combinations(lateral_action="EL", directions=("X", "Y")):
         direction = str(direction).strip().upper()
         if direction not in ("X", "Y"):
             raise ValueError("directions must contain only X or Y")
-        result[f"PD_INIT_{action}_{direction}_PLUS"] = {"DL": 1.20, "IL": 0.50, action: 1.50, "direction": direction}
-        result[f"PD_INIT_{action}_{direction}_MINUS"] = {"DL": 1.20, "IL": 0.50, action: -1.50, "direction": direction}
+        f = IS16700_INITIAL_PDELTA_FACTORS  # single definition above
+        result[f"PD_INIT_{action}_{direction}_PLUS"] = {"DL": f["DL"], "IL": f["IL"], action: f["EL_or_WL"], "direction": direction}
+        result[f"PD_INIT_{action}_{direction}_MINUS"] = {"DL": f["DL"], "IL": f["IL"], action: -f["EL_or_WL"], "direction": direction}
     return result
 
 

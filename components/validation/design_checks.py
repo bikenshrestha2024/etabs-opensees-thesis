@@ -4,6 +4,7 @@ No capacity is inferred from elastic stiffness or analysis convergence.
 from pathlib import Path
 import csv,json,math,time,datetime,hashlib,itertools
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105.constants import NBC105_3_6_2_ORTHOGONAL_FRACTION, NBC105_3_6_LAMBDA
 SOURCE='https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf'
 COMPONENTS=('N_kN','Vy_kN','Vz_kN','T_kNm','My_kNm','Mz_kNm')
 REQUIRED=('axial_biaxial_interaction','shear','torsion','stability','detailing_capacity_design')
@@ -140,7 +141,7 @@ def combinations(storage=False,nonparallel=False):
         Preserves the implemented factors only; applicability and complete code
         compliance require independent review.
     """
-    lam=.6 if storage else .3;out=[]
+    lam=NBC105_3_6_LAMBDA['storage' if storage else 'other'];out=[]  # §3.6 lambda, printed p. 20
     for state in ('ULS','SLS'):
         def add(name,factors,clause='3.6.1',note=''):
             """Append one combination definition (state, factors, clause, note) to the result list.
@@ -156,7 +157,7 @@ def combinations(storage=False,nonparallel=False):
         for action,factor in [('SNOW',1.2),('LIQUID',1.2),('EARTH',1.5)]:
             add(action,{'DL':1.2,'LL':.5,action:factor},note='Conditional action; confirm applicability, not silently omitted.')
         directions=[(1.,0.),(0.,1.)]
-        if nonparallel:directions=[(1.,.3),(.3,1.)]
+        if nonparallel:directions=[(1.,NBC105_3_6_2_ORTHOGONAL_FRACTION),(NBC105_3_6_2_ORTHOGONAL_FRACTION,1.)]  # §3.6.2, printed p. 20
         for dx,dy in directions:
             for sx,sy in itertools.product((-1,1),repeat=2):
                 if (not dx and sx<0) or (not dy and sy<0):continue

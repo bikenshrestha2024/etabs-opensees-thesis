@@ -31,3 +31,6 @@ Explicit SEISMIC_SOURCE checks source gravity and mass factors, serialized six-c
 
 ## Independent ESM category binding (2026-11-30)
 Storage/warehouse/stock labels no longer override explicit permanent-load words; mixed dead/live or unrelated action names require source review. `seismic_story_load_column` checks a source category against its Table 5-1 coefficient before the ESM ledger is written. Explicit reviewed categories remain supported. This is a software classification check, not proof of actual occupancy or native mass equivalence.
+
+**Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+

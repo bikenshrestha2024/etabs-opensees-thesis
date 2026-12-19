@@ -2,6 +2,10 @@ import math
 from components.nbc105.clause_05_dynamic_characteristics import (
     RC_DUAL_SHEAR_WALL_LABEL, RC_DUAL_SHEAR_WALL_ROW, drift_limit_ratio,
     table_5_2_system_factors)
+from components.nbc105.constants import (
+    NBC105_3_6_2_ORTHOGONAL_FRACTION as _ORTHO, NBC105_3_6_LAMBDA as _LAMBDA,
+    NBC105_TABLE_3_1_FLEXURAL as _T3_1,
+    NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1)
 """NBC 105:2025 analysis settings V108 used by the ETABS/OpenSeesPy workflow.
 
 Values below are transcribed from NBC 105:2025 §§3.4, 3.6.1 and 3.6.2
@@ -103,9 +107,9 @@ NBC105_LOAD_FACTORS = {
     "strength_with_S": {"DL": 1.2, "LL": 0.5},
     "seismic": {"DL": 1.0, "LL": "lambda", "E": 1.0},
     "seismic_overturning": {"DL": 0.9, "E": 1.0},
-    "nonparallel_orthogonal_factor": 0.3,
-    "lambda_storage": 0.6,
-    "lambda_other": 0.3,
+    "nonparallel_orthogonal_factor": _ORTHO,  # §3.6.2, printed p. 20
+    "lambda_storage": _LAMBDA["storage"],  # §3.6 lambda, printed p. 20
+    "lambda_other": _LAMBDA["other"],
     "S_snow_or_static_liquid": 1.2,
     "S_earth_pressure": 1.5,
 }
@@ -127,17 +131,14 @@ LOAD_ACCOUNTING_COVERAGE = {
     "earthquake_mass": "Mass factors are defined here; the forceBeamColumn exporter does not assign complete nodal masses.",
 }
 
-LIVE_LOAD_FACTORS = {"storage_facilities": 0.60, "other_occupancy": 0.30}
+# §3.6 lambda, printed p. 20 (single source: components.nbc105.constants).
+LIVE_LOAD_FACTORS = {"storage_facilities": _LAMBDA["storage"], "other_occupancy": _LAMBDA["other"]}
 
 # Factors are for flexural stiffness EI. All other section components remain
 # gross unless a separate documented analysis says otherwise. Steel stays gross.
+# Table 3-1, printed p. 19 (single source: components.nbc105.constants).
 CRACKED_STIFFNESS_MODIFIERS = {
-    "beam": {"ultimate": 0.35, "serviceability": 0.70},
-    "column": {"ultimate": 0.70, "serviceability": 0.90},
-    "wall_cracked": {"ultimate": 0.50, "serviceability": 0.70},
-    "wall_uncracked": {"ultimate": 0.80, "serviceability": 0.90},
-    "masonry_wall": {"ultimate": 0.45, "serviceability": 0.60},
-    "flat_slab": {"ultimate": 0.25, "serviceability": 0.50},
+    **{_k: {"ultimate": _u, "serviceability": _s} for _k, (_u, _s) in _T3_1.items()},
     "steel": {"ultimate": 1.00, "serviceability": 1.00},
     "beam_compatibility_torsion": 0.10,
 }
@@ -145,10 +146,11 @@ CRACKED_STIFFNESS_MODIFIERS = {
 # User-specified earthquake mass source. Pattern names are configurable because
 # ETABS load-pattern labels vary by model. Roof live has factor zero by design.
 EARTHQUAKE_MASS_SOURCE = {
-    "dead_load_factor": 1.00,
-    "storage_live_factor": 0.60,
-    "other_live_factor": 0.30,
-    "roof_live_factor": 0.00,
+    # Table 5-1, printed p. 30 (single source: components.nbc105.constants).
+    "dead_load_factor": _T5_1["dead"],
+    "storage_live_factor": _T5_1["storage_live"],
+    "other_live_factor": _T5_1["other_live"],
+    "roof_live_factor": _T5_1["roof_live"],
     "include_roof_live": False,
     "dead_pattern_names": ["DL", "Dead", "Floor Finish", "Partition"],
     "storage_pattern_names": ["Storage", "Storage Facility", "Storage Live"],
@@ -226,12 +228,8 @@ NBC105_ESM_SOIL_PARAMETERS = {
     "C": {"Ta_s": 0.0, "Tc_s": 1.0, "Td_s": 4.0, "alpha": 2.50},
     "D": {"Ta_s": 0.0, "Tc_s": 2.0, "Td_s": 5.0, "alpha": 2.25},
 }
-NBC105_ESM_TABLE5_1_FACTORS = {
-    "dead": 1.00,
-    "storage_live": 0.60,
-    "other_live": 0.30,
-    "roof_live": 0.00,
-}
+# Table 5-1, printed p. 30 (single source: components.nbc105.constants).
+NBC105_ESM_TABLE5_1_FACTORS = dict(_T5_1)
 _DUAL_WALL_FACTORS = table_5_2_system_factors(RC_DUAL_SHEAR_WALL_ROW)
 NBC105_ESM_SYSTEM_FACTORS = {
     # NBC 105:2025 Table 5-2: (R_mu, Omega_u, Omega_s)
@@ -376,11 +374,11 @@ def calculate_esm(stories, *, period_s, soil_type, zoning_factor_z,
         other=float(row.get("other_live_load_kN",0.0) or 0.0)
         if not all(math.isfinite(v) for v in (dl,storage,other)) or min(dl,storage,other) < 0:
             raise ValueError("Story load inputs must be nonnegative magnitudes in kN.")
-        wi=dl + 0.60*storage + 0.30*other
+        wi=dl + _T5_1["storage_live"]*storage + _T5_1["other_live"]*other
         if wi <= 0: raise ValueError(f"Story seismic weight must be positive: {row}")
         normalized.append({**row,"height_m":h,"dead_load_kN":dl,
             "storage_live_load_kN":storage,"other_live_load_kN":other,
-            "roof_live_factor":0.0,"seismic_weight_kN":wi})
+            "roof_live_factor":_T5_1["roof_live"],"seismic_weight_kN":wi})
     normalized.sort(key=lambda r: float(r["height_m"]))
     heights=[r["height_m"] for r in normalized]
     if any(b<=a for a,b in zip(heights,heights[1:])):

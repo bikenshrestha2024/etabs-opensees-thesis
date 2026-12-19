@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 from components.modal.storey_mass_convention import BASE, CONFIG_KEY, storey_share_lookup, validate_convention
 
 
@@ -110,8 +111,8 @@ def audit_rayleigh_mass_elevations(model, story_rows, *, g_mass=GRAVITY_M_S2,
     for row, group in zip(story_rows, groups):
         if int(row["master_node_tag"]) != int(group["master_tag"]):
             raise ValueError("Mass audit master tags differ from story ledger")
-        w = (float(row["dead_load_kN"]) + .6*float(row["storage_live_load_kN"])
-             + .3*float(row["other_live_load_kN"]))
+        w = (float(row["dead_load_kN"]) + _T5_1["storage_live"]*float(row["storage_live_load_kN"])
+             + _T5_1["other_live"]*float(row["other_live_load_kN"]))
         if not math.isfinite(w) or w < 0:
             raise ValueError("Invalid seismic story weight")
         expected_by_floor.append(w)

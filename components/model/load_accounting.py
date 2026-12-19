@@ -18,6 +18,9 @@ __release__ = '134'
 # See CODE_GUIDE_V108.md for interpretation and limits of these expressions.
 import math
 
+from components.nbc105.constants import (
+    NBC105_3_6_LAMBDA, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS)
+
 MODULE_VERSION = "V108"
 SOURCES = {
     "seismic_design": "NBC 105:2025 §§3.4, 3.6, 5.2; Tables 3-1 and 5-1",
@@ -37,9 +40,10 @@ NBC105_COMBINATIONS = {
     "seismic_overturning_minus": {"expression": "0.9 DL - E", "DL": 0.9, "E": -1.0},
     "nonparallel": "DL + lambda LL ± (Ex ± 0.3 Ey), and DL + lambda LL ± (Ey ± 0.3 Ex)",
 }
-LIVE_LOAD_COMBINATION_FACTOR = {"storage": 0.60, "other": 0.30}
-SEISMIC_MASS_FACTOR = {"dead": 1.00, "storage_live": 0.60,
-                       "other_live": 0.30, "roof_live": 0.00}
+# §3.6 lambda (printed p. 20) and §5.2 Table 5-1 (printed p. 30); single
+# source: components.nbc105.constants.
+LIVE_LOAD_COMBINATION_FACTOR = dict(NBC105_3_6_LAMBDA)
+SEISMIC_MASS_FACTOR = dict(NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS)
 
 
 def perimeter_equivalent_line_load_kN_m(pressure_kN_m2, area_m2, perimeter_m):

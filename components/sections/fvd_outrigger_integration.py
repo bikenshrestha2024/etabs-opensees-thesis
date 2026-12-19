@@ -18,7 +18,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import GRAVITY_M_S2, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1
 
 PAPER = "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003"
 KD_OVER_KC = 10.0  # [REF L017 Sec. 2.2] Kd = 10 Kc
@@ -132,7 +132,7 @@ def build(export_folder, levels, alpha, chi1, thickness_m=None, damper_velocity_
     I_mean, I_min, I_max, A_core, cents = core_inertia_from_mesh(elements, nodes, thickness_m, heights)
     xc_core = sum(cents) / len(cents)
 
-    weight_kN = sum(float(r["dead_load_kN"]) + 0.6 * float(r["storage_live_load_kN"]) + 0.3 * float(r["other_live_load_kN"]) for r in weights)
+    weight_kN = sum(_T5_1["dead"] * float(r["dead_load_kN"]) + _T5_1["storage_live"] * float(r["storage_live_load_kN"]) + _T5_1["other_live"] * float(r["other_live_load_kN"]) for r in weights)  # Table 5-1, printed p. 30
     rho = weight_kN / GRAVITY_M_S2 / H  # t/m = kN s^2/m^2: total NBC 105 Table 5-1 mass spread over H (see limitation 3)
 
     columns = [e for e in elements if e["category"] == "COLUMN"]

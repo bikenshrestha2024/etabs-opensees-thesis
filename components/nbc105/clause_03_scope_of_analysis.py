@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import math
 
+from components.nbc105.constants import (NBC105_3_6_2_ORTHOGONAL_FRACTION, NBC105_3_6_LAMBDA,
+                                         NBC105_TABLE_3_1_FLEXURAL)
+
 __all__=["esm_applicability","analysis_method_eligibility","cracked_flexural_factor","bearing_pressure_limit",
          "CRACKED_FLEXURAL_FACTORS","LIVE_COMBINATION_FACTORS"]
 
@@ -52,11 +55,12 @@ SCOPE_TOPICS = (
      "by up to 50%. Establish the applicable geotechnical basis for the project.", 21),
 )
 
-CRACKED_FLEXURAL_FACTORS={
- "beam":(.35,.70),"column":(.70,.90),"cracked wall":(.50,.70),
- "uncracked wall":(.80,.90),"masonry wall":(.45,.60),
- "flat slab":(.25,.50)}
-LIVE_COMBINATION_FACTORS={"storage":.6,"other":.3}
+# Table 3-1 (printed p. 19) and §3.6 lambda (printed p. 20); single source:
+# components.nbc105.constants. Display keys keep this module's spelling.
+_T3_1_DISPLAY_KEYS={"beam":"beam","column":"column","wall_cracked":"cracked wall",
+ "wall_uncracked":"uncracked wall","masonry_wall":"masonry wall","flat_slab":"flat slab"}
+CRACKED_FLEXURAL_FACTORS={_T3_1_DISPLAY_KEYS[k]:v for k,v in NBC105_TABLE_3_1_FLEXURAL.items()}
+LIVE_COMBINATION_FACTORS=dict(NBC105_3_6_LAMBDA)
 
 def _positive(v,name):
     if isinstance(v,bool):
@@ -191,7 +195,7 @@ def load_combination_coefficients(*,system,method,occupancy,additional_kind=None
         raise ValueError("system must be parallel or nonparallel")
     if stage not in ("LSM","WSM"):raise ValueError("method must be LSM/WSM")
     if occ not in ("storage","other"):raise ValueError("occupancy must be storage/other")
-    lam=.6 if occ=="storage" else .3
+    lam=NBC105_3_6_LAMBDA[occ]  # §3.6 lambda, printed p. 20
     rows=[]
     factor=_additional_load_factor(additional_kind,stage)
     if stage=="LSM":
@@ -211,7 +215,7 @@ def load_combination_coefficients(*,system,method,occupancy,additional_kind=None
                         signed=("POS" if sign>0 else "NEG")
                         secondary=("POS" if sign_other>0 else "NEG")
                         values={("Ex" if lead=="X" else "Ey"):sign,
-                                ("Ey" if lead=="X" else "Ex"):.3*sign_other}
+                                ("Ey" if lead=="X" else "Ex"):NBC105_3_6_2_ORTHOGONAL_FRACTION*sign_other}
                         rows.append(_load_combination_row(f"ULS_E_{lead}{signed}_{other}{secondary}",
                                        DL=1.,LL=lam,**values))
                         rows.append(_load_combination_row(f"ULS_STABILITY_{lead}{signed}_{other}{secondary}",
@@ -239,7 +243,7 @@ def vertical_seismic_combination(*,z,occupancy,earthquake_sign):
     if occ not in ("storage","other"):raise ValueError("unknown occupancy")
     if earthquake_sign not in (-1,1) or isinstance(earthquake_sign,bool):
         raise ValueError("earthquake_sign must be ±1")
-    return {"DL":1.1+(2./3.)*zone,"LL":.6 if occ=="storage" else .3,
+    return {"DL":1.1+(2./3.)*zone,"LL":NBC105_3_6_LAMBDA[occ],
             "E":float(earthquake_sign),"scope":"VERTICAL_SEISMIC_COMBINATION_ONLY"}
 
 __all__ += ["load_combination_coefficients","vertical_seismic_combination"]

@@ -37,6 +37,7 @@ import shutil
 import hashlib
 import time
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 
 MANIFEST = 'OpenSees_Export_Manifest_V118.json'
 
@@ -1379,10 +1380,10 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                     continue
                 index=floor_index_at(z)
                 story_rows[index][key]-=float(vec[2])
-        represented=sum(r['dead_load_kN']+.6*r['storage_live_load_kN']+.3*r['other_live_load_kN'] for r in story_rows)
+        represented=sum(r['dead_load_kN']+_T5_1["storage_live"]*r['storage_live_load_kN']+_T5_1["other_live"]*r['other_live_load_kN'] for r in story_rows)
         report['story_ledger_active_weight_kN']=represented
         if mass_convention!=_DEFAULT_MASS_CONVENTION:
-            excluded=base_excluded['dead_load_kN']+.6*base_excluded['storage_live_load_kN']+.3*base_excluded['other_live_load_kN']
+            excluded=base_excluded['dead_load_kN']+_T5_1["storage_live"]*base_excluded['storage_live_load_kN']+_T5_1["other_live"]*base_excluded['other_live_load_kN']
             report['storey_mass_allocation_convention']=mass_convention
             report['story_ledger_base_row_excluded_weight_kN']=excluded
             represented+=excluded  # single mass ledger: floors + base row = active nodal weight
@@ -2133,8 +2134,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                     source_height,expected_height,rel_tol=0,abs_tol=1e-6):
                 raise ValueError('NBC §5.2 source floor-mass elevation differs from assembled diaphragm')
             seismic_weight=(float(source_row['dead_load_kN'])+
-                            .6*float(source_row['storage_live_load_kN'])+
-                            .3*float(source_row['other_live_load_kN']))
+                            _T5_1["storage_live"]*float(source_row['storage_live_load_kN'])+
+                            _T5_1["other_live"]*float(source_row['other_live_load_kN']))
             if not math.isclose(seismic_weight,record['mass']*GRAVITY_M_S2,
                                 rel_tol=0,abs_tol=.01):
                 raise ValueError('NBC §5.2 story Wi != actual selected model mass; regenerate source ledger')

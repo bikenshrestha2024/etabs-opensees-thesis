@@ -21,6 +21,7 @@ from components.nbc105.clause_05_dynamic_characteristics import (
     rayleigh_period_s, seismic_weight_kN
 )
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 
 
 RAYLEIGH_METHOD_VERSION = 127
@@ -74,8 +75,8 @@ def verify_empirical_esm_reference(result, axis, *, source_rows=None):
                 result["height_m"], float(rows[-1]["height_m"]), abs_tol=1e-7):
             raise ValueError(f"{axis}: empirical ESM seed has different source story coverage.")
         for source, row in zip(rows, record["rows"]):
-            weight = (float(source["dead_load_kN"]) + .6*float(source["storage_live_load_kN"])
-                      + .3*float(source["other_live_load_kN"]))
+            weight = (float(source["dead_load_kN"]) + _T5_1["storage_live"]*float(source["storage_live_load_kN"])
+                      + _T5_1["other_live"]*float(source["other_live_load_kN"]))
             if (int(source["master_node_tag"]) != row["master_node"]
                     or not math.isclose(float(source["height_m"]), row["height_m"], abs_tol=1e-7)
                     or not math.isclose(weight, row["weight_kN"], rel_tol=1e-9)):

@@ -27,6 +27,7 @@ from components.nbc105.clause_05_dynamic_characteristics import (
 from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
 from components.nbc105.clause_07_missing_mass import MISSING_MASS_CUTOFF_HZ, zpa_period_s
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 from components.nbc105.linear_combination_schedule import (
     FOUNDATION_RECEIPT, FOUNDATION_STATE, build_schedule, write_schedule,
 )
@@ -188,8 +189,8 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
     if not np.allclose(effective[informative], factors[informative] ** 2, rtol=5e-5, atol=1e-7):
         raise ValueError("The modal basis failed the unit generalized mass check.")
     master_tags = [int(r["master_node_tag"]) for r in stories]
-    floor_mass = np.asarray([float(r["dead_load_kN"]) + .6 * float(r["storage_live_load_kN"])
-                             + .3 * float(r["other_live_load_kN"]) for r in stories]) / GRAVITY_M_S2
+    floor_mass = np.asarray([float(r["dead_load_kN"]) + _T5_1["storage_live"] * float(r["storage_live_load_kN"])
+                             + _T5_1["other_live"] * float(r["other_live_load_kN"]) for r in stories]) / GRAVITY_M_S2
     cfg = dict(site, limit_state=state)
     cases = {(axis, ecc): [] for axis in AXES for ecc in ECCENTRICITY}
     member_modes = {key: [] for key in cases} if member_sample else {}

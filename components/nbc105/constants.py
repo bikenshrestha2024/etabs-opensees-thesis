@@ -23,5 +23,42 @@ SUPERSEDED_GRAVITY_M_S2: float = 9.80665  # superseded 2026-11-21; never used in
 # foot number of every page read. The constant is the offset for p. <= 26 only.
 PRINTED_PAGE_OFFSET: int = 21
 
+# ---------------------------------------------------------------------------
+# Printed NBC 105:2025 factors: the single definition each module derives from.
+# Every value is located line by line in engineering/registry/CODE_VALUE_LOCATORS.csv
+# (value_id in the comment); tests/test_nbc105_factor_single_source.py checks the
+# two agree. Keys are lower-case; modules re-key them, never re-type the numbers.
+# ---------------------------------------------------------------------------
+
+# §5.2 Table 5-1, printed p. 30 (PDF p. 53): seismic-weight factors.
+# NBC-5.2-DEAD, NBC-5.2-T5.1-STORAGE, NBC-5.2-T5.1-OTHER, NBC-5.2-T5.1-ROOF ("Nil").
+# SEISMIC WEIGHT ONLY: never apply these to the full-gravity 1.0D + 1.0L case.
+NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS: dict = {
+    "dead": 1.0,
+    "storage_live": 0.6,
+    "other_live": 0.3,
+    "roof_live": 0.0,
+}
+
+# §3.6 lambda (definition after §3.6.1), printed p. 20 (PDF p. 41).
+# NBC-3.6-LAMBDA-STORAGE, NBC-3.6-LAMBDA-OTHER. The code gives no roof category.
+NBC105_3_6_LAMBDA: dict = {"storage": 0.6, "other": 0.3}
+
+# §3.6.2, printed p. 20 (PDF p. 41): ±(Ex ± 0.3 Ey). NBC-3.6.2-ORTHO-FRACTION.
+NBC105_3_6_2_ORTHOGONAL_FRACTION: float = 0.3
+
+# §3.4 Table 3-1, printed p. 19 (PDF p. 40): flexural EI multipliers as
+# (ultimate, serviceability). NBC-T3.1-<COMPONENT>-ULT / -SERV.
+NBC105_TABLE_3_1_FLEXURAL: dict = {
+    "beam": (0.35, 0.70),
+    "column": (0.70, 0.90),
+    "wall_cracked": (0.50, 0.70),
+    "wall_uncracked": (0.80, 0.90),
+    "masonry_wall": (0.45, 0.60),
+    "flat_slab": (0.25, 0.50),
+}
+
 __all__ = ["GRAVITY_M_S2", "NBC_NOTATION_GRAVITY_M_S2", "SUPERSEDED_GRAVITY_M_S2",
-           "PRINTED_PAGE_OFFSET", "NBC105_2025_SOURCE"]
+           "PRINTED_PAGE_OFFSET", "NBC105_2025_SOURCE",
+           "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS", "NBC105_3_6_LAMBDA",
+           "NBC105_3_6_2_ORTHOGONAL_FRACTION", "NBC105_TABLE_3_1_FLEXURAL"]

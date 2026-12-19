@@ -15,3 +15,6 @@ The ULS comparisons are inclusive at 15 m and strict at 0.5 s and 40 m. The esta
 ## Verified 2025 source load-combination addition
 
 Clause 3 now also provides `load_combination_coefficients` for **printed §3.6.1 parallel LSM, §3.6.2 non-parallel LSM, and §3.7 WSM**, plus `vertical_seismic_combination` for printed §3.6.3: `(1.1 + 2Z/3)DL + λLL ± E`. The canonical record keys are `DL, LL, Ex, Ey, S`; the source additional-load multipliers are 1.2 snow, 1.2 static-liquid, 1.5 earth (LSM) and 1.0 each (WSM). The 30% orthogonal component is included for §3.6.2. Tests: `tests/test_nbc105_clause3_load_combinations.py`. These are coefficient records—not ETABS OAPI load-case creation or proof that actual load cases follow them. The project's supplementary IS 16700 P-Delta initial loading cases are separate and must never be relabeled NBC §3.6.
+
+**Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+

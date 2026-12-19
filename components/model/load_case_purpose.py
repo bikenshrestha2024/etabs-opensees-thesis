@@ -11,14 +11,13 @@ from __future__ import annotations
 import math
 import re
 
-from components.nbc105.constants import NBC105_2025_SOURCE
+from components.nbc105.constants import (
+    NBC105_2025_SOURCE, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS)
 NBC105_2025_CLAUSE = "5.2 / Table 5-1, printed p. 30"
-SEISMIC_FACTORS = {
-    "DEAD": 1.0,
-    "STORAGE_LIVE": 0.6,
-    "OTHER_LIVE": 0.3,
-    "ROOF_LIVE": 0.0,
-}
+# Seismic-weight purpose only; values from the single source in
+# components.nbc105.constants (CODE_VALUE_LOCATORS NBC-5.2-*).
+SEISMIC_FACTORS = {key.upper(): value
+                   for key, value in NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS.items()}
 GRAVITY_ONLY_FACTORS = {
     "DEAD": 1.0,
     "STORAGE_LIVE": 1.0,

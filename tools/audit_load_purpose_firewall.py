@@ -34,11 +34,19 @@ from tools.module_import_edges import import_targets  # noqa: E402
 
 LOCATORS = "engineering/registry/CODE_VALUE_LOCATORS.csv"
 CONTRACT = "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md"
-CANONICAL_OWNER = "components/model/load_case_purpose.py"
+CANONICAL_OWNER = "components/model/load_case_purpose.py"  # owner of the load-PURPOSE logic
+VALUE_OWNER = "components/nbc105/constants.py"  # single definition of each printed NBC factor
+# The only places a factor literal may be typed (file, assigned name). Every other module derives its copy.
+CANONICAL_DEFINITIONS = frozenset({
+    (VALUE_OWNER, "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS"),
+    (VALUE_OWNER, "NBC105_3_6_LAMBDA"),
+    (CANONICAL_OWNER, "GRAVITY_ONLY_FACTORS"),  # contract B1 full gravity, not a code-table value
+    ("components/model/analysis_basis.py", "IS16700_INITIAL_PDELTA_FACTORS"),
+})
 HUB_MODULES = frozenset({"components/shared/workflow_registry.py"})  # lists every workflow; not expanded
 MIRROR_PREFIXES = ("Saved_Project_V156/", "archive/", "TO_BE_REVIEWED/", "Research_Components/")
 ACTIVE_PREFIXES = ("components/", "src/", "tools/")
-_PREFILTER = re.compile(r"storage|roof|[\"']IL[\"']|slab|\b\d+\s*,\s*\d+\s*,\s*\d+", re.I)
+_PREFILTER = re.compile(r"storage|roof|live|[\"']IL[\"']|slab|\b\d+\s*,\s*\d+\s*,\s*\d+", re.I)
 TOL = 1e-9
 
 
@@ -157,6 +165,29 @@ def scan_source(rel: str, text: str) -> dict:
             slab = {k: v for k, v in const if "slab" in k.lower()}
             if slab:
                 out["factors"].append({**base, "kind": "SLAB_MULTIPLIER", "values": slab})
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            # inline copies such as ``0.60*storage + 0.30*other`` (hidden from the dict scan)
+            for num_side, other_side in ((node.left, node.right), (node.right, node.left)):
+                val = _num(num_side)
+                if val is None or not any(_close(val, c) for c in _INLINE_FACTORS):
+                    continue
+                expr = ast.unparse(other_side).lower()
+                if not re.search(r"storage|live|(^|[^a-z])(ll|other)([^a-z]|$)", expr):
+                    continue
+                parents = parents or _parents(tree)
+                cat = "STORAGE" if "storage" in expr else ("ROOF" if "roof" in expr else "OTHER")
+                out["factors"].append({"file": rel, "line": node.lineno, "name": _assigned_name(node, parents),
+                                       "kind": "INLINE_ARITHMETIC_FACTOR", "values": {cat: val},
+                                       "expression": ast.unparse(node)[:120]})
+                break
+        elif isinstance(node, ast.IfExp) and {_num(node.body), _num(node.orelse)} == {0.6, 0.3}:
+            # lambda chosen inline, e.g. ``.6 if occ == "storage" else .3``
+            parents = parents or _parents(tree)
+            out["factors"].append({"file": rel, "line": node.lineno, "name": _assigned_name(node, parents),
+                                   "kind": "INLINE_CONDITIONAL_LAMBDA",
+                                   "values": dict(zip(("STORAGE", "OTHER"),
+                                                      sorted((_num(node.body), _num(node.orelse)), reverse=True))),
+                                   "expression": ast.unparse(node)[:120]})
         elif isinstance(node, (ast.List, ast.Tuple, ast.Set)) and len(node.elts) >= 20:
             ints = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, int)
                     and not isinstance(e.value, bool)]
@@ -169,6 +200,9 @@ def scan_source(rel: str, text: str) -> dict:
 
 def _close(a, b) -> bool:
     return a is not None and abs(a - b) <= TOL
+
+
+_INLINE_FACTORS = (0.6, 0.3)  # Table 5-1 / §3.6 live fractions searched for in arithmetic
 
 
 def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -> dict:
@@ -200,6 +234,17 @@ def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -
         return {"status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY" if ok else "MISMATCH_NBC_3.6_LAMBDA",
                 "citation": "NBC 105:2025 §3.6 lambda, printed p. 20 (PDF p. 41)",
                 "note": "§3.6 prints no roof category (OPEN_N1)." if ok else f"printed values {l36}"}
+    if kind == "INLINE_CONDITIONAL_LAMBDA":
+        return {"status": "INLINE_VALUE_EQUALS_PRINTED",
+                "citation": "NBC 105:2025 §3.6 lambda, printed p. 20 (PDF p. 41)",
+                "note": f"typed inline: {item.get('expression', '')}; derive from {VALUE_OWNER}"}
+    if kind == "INLINE_ARITHMETIC_FACTOR":
+        (cat, v), = vals.items()
+        printed = {"STORAGE": truth["NBC-5.2-T5.1-STORAGE"], "OTHER": truth["NBC-5.2-T5.1-OTHER"],
+                   "ROOF": truth["NBC-5.2-T5.1-ROOF"]}[cat]
+        return {"status": "INLINE_VALUE_EQUALS_PRINTED" if _close(v, printed) else "REVIEW_INLINE_VALUE",
+                "citation": "NBC 105:2025 §5.2 Table 5-1, printed p. 30 / §3.6 lambda, printed p. 20",
+                "note": f"typed inline: {item.get('expression', '')}; derive from {VALUE_OWNER}"}
     if kind == "PDELTA_INIT_FACTORS":
         ok = (_close(vals["DL"], truth["IS-7.2d-DL"]) and _close(vals["IL"], truth["IS-7.2d-IL"])
               and (vals["EL"] is None or _close(vals["EL"], truth["IS-7.2d-EL"])))
@@ -231,7 +276,7 @@ def duplicate_families(findings: list[dict]) -> list[dict]:
             continue
         families.append({
             "kind": kind, "values": json.loads(values), "file_count": len(files), "files": files,
-            "canonical_owner_present": CANONICAL_OWNER in files,
+            "canonical_owner_present": bool({file for file, _ in CANONICAL_DEFINITIONS} & set(files)),
             "classification_label": "REPLACE_WITH_MIGRATION_CANDIDATE",
             "action": "detect only; a later task imports from the canonical owner with a parity test",
         })
@@ -334,8 +379,7 @@ def run_audit(root: Path = _REPO) -> dict:
         scope = classify_path(rel)
         for f in res["factors"]:
             f["scope"] = scope
-            f["role"] = ("CANONICAL_OWNER" if (rel == CANONICAL_OWNER and f["name"] in ("SEISMIC_FACTORS", "GRAVITY_ONLY_FACTORS"))
-                         else "INDEPENDENT_LITERAL")
+            f["role"] = "CANONICAL_OWNER" if (rel, f["name"]) in CANONICAL_DEFINITIONS else "INDEPENDENT_LITERAL"
             if f["role"] == "INDEPENDENT_LITERAL" and f["name"] == "(expression)":
                 f["role"] = "INDEPENDENT_LITERAL_INLINE"
             f.update(evaluate_factor(f, truth, f["role"] == "CANONICAL_OWNER"))
@@ -347,10 +391,12 @@ def run_audit(root: Path = _REPO) -> dict:
             t["missing_from_literal"], t["extra_in_literal"] = only_c, only_f
             tag_sets.append(t)
     def is_authority(f):
-        return (f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS") and f["status"] != "NOT_A_LIVE_LOAD_MAP")
+        return (f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS", "INLINE_ARITHMETIC_FACTOR",
+                              "INLINE_CONDITIONAL_LAMBDA")
+                and f["status"] != "NOT_A_LIVE_LOAD_MAP")
 
     defining = {f["file"] for f in findings if f["scope"] == "ACTIVE" and is_authority(f)
-                and f["role"].startswith("INDEPENDENT_LITERAL")} | {CANONICAL_OWNER}
+                and f["role"].startswith("INDEPENDENT_LITERAL")} | {file for file, _ in CANONICAL_DEFINITIONS}
     active_findings = [f for f in findings if f["scope"] == "ACTIVE"]
     families = duplicate_families(findings)
     summary = {

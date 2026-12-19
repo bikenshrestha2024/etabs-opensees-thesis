@@ -21,6 +21,8 @@ NBC 105:2025 clause 5. See [period and material provenance](../../../NBC105_PERI
 ## Regression acceptance
 `python -m pytest tests/test_nbc105_clause5.py -q` (hand-computed expected values) and `python tests/verify_ref_tags.py`. Unit tests only; no native ETABS/OpenSees run. See [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
+**Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
 ## 2026-11-21 extension — Clause 5 beyond §5.2

@@ -24,6 +24,7 @@ import math
 from typing import Iterable, Sequence
 
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1
 
 __all__ = [
     "AMPLIFICATION_FACTOR", "LWI_OVER_H_MAX", "KT_BY_SYSTEM",
@@ -43,7 +44,8 @@ KT_BY_SYSTEM = {
     "other structural system": 0.05,
 }
 SHEAR_WALL_KT_NUMERATOR = 0.075
-LIVE_LOAD_FACTORS = {"storage": 0.60, "other": 0.30, "roof": 0.0}
+# §5.2 Table 5-1, printed p. 30 (single source: components.nbc105.constants).
+LIVE_LOAD_FACTORS = {"storage": _T5_1["storage_live"], "other": _T5_1["other_live"], "roof": _T5_1["roof_live"]}
 
 
 def _positive(value, name):

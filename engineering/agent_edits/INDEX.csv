@@ -796,4 +796,5 @@ Date,Editor,Model,Title,Path
 2026-12-18,Codex,UNKNOWN,export5-slab-joint-weight-and-kobe-component-evidence,engineering/agent_edits/2026-12-18/export5-slab-joint-weight-and-kobe-component-evidence.json
 2026-12-18,OpenAI Codex desktop,GPT-6,"Distinguish the Export 5 Kobe control, opening refinement and verified-history recovery in live controls",engineering/agent_edits/2026-12-18/kobe-comparison-run-labels.json
 2026-12-18,Codex,GPT-6,Display the source ETABS grid and global origin in the converter and both linked Studio editions,engineering/agent_edits/2026-12-18/source-etabs-grid-overlay.json
+2026-12-19,Claude Code,claude-opus-5-5,"Phase 2 value-preserving consolidation: each printed NBC 105:2025 factor (Table 5-1 seismic weight, 3.6 lambda, 3.6.2 orthogonal 0.3, Table ",engineering/agent_edits/2026-12-19/factor-single-source-phase2.json
 2026-12-19,Claude Code,claude-sonnet-5-5,"Phase 1 read-only audit of the load-purpose firewall: value-level NBC 105:2025 / IS 16700:2023 locator registry, static duplicate and suppor",engineering/agent_edits/2026-12-19/load-purpose-firewall-audit.json

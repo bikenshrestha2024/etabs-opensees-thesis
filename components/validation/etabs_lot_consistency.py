@@ -19,7 +19,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from components.nbc105.constants import GRAVITY_M_S2, SUPERSEDED_GRAVITY_M_S2
+from components.nbc105.constants import GRAVITY_M_S2, SUPERSEDED_GRAVITY_M_S2, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS
 
 SCHEMA = "ETABS_LOT_CONSISTENCY_V1"
 STATUS = "REFERENCE_ONLY_NOT_ENGINEERING_ACCEPTANCE"
@@ -121,7 +121,7 @@ def seismic_mass_source_identity(masses, joints, *, dead_fz_kN, live_fz_kN,
         weight = total_uz * g / 1000.0
         implied = (weight - dead_fz_kN) / live_total if live_total else float("nan")
         rows.append({"g_m_s2": g, "vertical_mass_weight_kN": weight,
-                     "residual_to_dead_plus_0p3_live_kN": weight - (dead_fz_kN + 0.3 * live_fz_kN),
+                     "residual_to_dead_plus_0p3_live_kN": weight - (dead_fz_kN + NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS["other_live"] * live_fz_kN),
                      "implied_live_fraction": implied,
                      "seismic_weight_nonbase_horizontal_kN": total_ux_dyn * g / 1000.0})
     best = min(rows, key=lambda r: abs(r["residual_to_dead_plus_0p3_live_kN"]))

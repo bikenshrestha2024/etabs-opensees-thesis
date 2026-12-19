@@ -219,3 +219,6 @@ The [diaphragm audit](load_and_diaphragm_audit.py.md) precedes the native build.
 The regular mesh trial produced matching slab, beam and wall stations across the layout family. A single-storey load test recovered the vertical load at the supports. Replacing the complete 4 × 2 header preserved the interior attachment points and produced one shear hinge per opening. Verify each new grid independently. Redistributing nodal mass changes the free mass and torsional inertia even when the gross mass is conserved.
 
 The separate five-second isolated-core trials reached their solver targets. They used a different domain and cannot establish full-building convergence or validate a rigid floor assumption. Keep their records separate from full-duration histories and use the assembly fingerprint when linking results.
+
+**Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+
