@@ -6,8 +6,8 @@ from components.nonlinear_time_history import taylor_case as tc
 from components.sections import fvd_placement as layout
 
 
-@pytest.mark.parametrize("variant", ["M2", "M4"])
-def test_single_level_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
+@pytest.mark.parametrize("variant", ["M2", "M4", "M6"])
+def test_outrigger_only_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
     from types import SimpleNamespace
     from components.ui.opensees_studio_fvd import (
         _bound_locations, link_taylor_fvd_review, studio_fvd_locations, studio_fvd_scenario,
@@ -22,23 +22,40 @@ def test_single_level_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
     topo = json.loads((parent / tc.CONNECT).read_bytes())
     for item in parent.glob("*.json"):
         (tmp_path / item.name).write_bytes(item.read_bytes())
-    cfg = dict(variant=variant, storeys=[13], damped=True, cap=False, belt=variant == "M4",
-               belt_storeys=[13] if variant == "M4" else [], source_export=str(parent),
+    cfg = dict(variant=variant, storeys=[13], damped=True, cap=variant == "M6", belt=variant != "M2",
+               belt_storeys=[13] if variant != "M2" else [], source_export=str(parent),
                source_sha256={p.name: layout.sha256_file(p) for p in parent.glob("*.json")})
-    topo["elements"] = topo["elements"][::2]
-    model["frames"] = model["frames"][::2]
+    if not cfg["cap"]:
+        topo["elements"] = topo["elements"][::2]
+        model["frames"] = model["frames"][::2]
     roles = {}
-    for i, (item, frame) in enumerate(zip(topo["elements"], model["frames"], strict=True)):
+    for i, (item, frame) in enumerate(list(zip(topo["elements"], model["frames"], strict=True))):
         frame["hinged_brace"] = True
-        roles[frame["object"]] = "BT" if i < 8 and cfg["belt"] else "CO"
-        if i < 8 and variant == "M2":
-            frame["object"] = item["etabs_object"] = f"new{i}"
-            item["opensees_element_tag"] += 900
-            roles[frame["object"]] = "CO"
-            for n in frame["nodes"]:
-                xyz = model["nodes"][str(n)]
-                xyz[0] += -6 if i < 4 else 6
+        cap = item["storey_number"] == 25
+        x_bay = (i // 2 if cfg["cap"] else i) < 8
+        roles[frame["object"]] = "CT" if cap else "BT" if x_bay and cfg["belt"] else "CO"
+        if not x_bay:
+            continue
+        if cfg["belt"]:
+            # Keep the original exterior braces. The solver must leave their tags as steel.
+            frame, item = dict(frame), dict(item)
+            model["frames"].append(frame)
+            topo["elements"].append(item)
+        frame["object"] = item["etabs_object"] = f"new{i}"
+        item["opensees_element_tag"] += 900
+        roles[frame["object"]] = "CT" if cap else "CO"
+        nodes = []
+        for n in frame["nodes"]:
+            xyz = list(model["nodes"][str(n)])
+            xyz[0] += -6 if xyz[0] >= 24 else 6
+            tag = n+2000 if cfg["belt"] else n
+            model["nodes"][str(tag)] = xyz
+            if cfg["belt"]:
+                topo["node_map"].append(dict(opensees_node_tag=tag, coordinates_m=xyz))
+            else:
                 topo["node_map"][n-2]["coordinates_m"] = xyz
+            nodes.append(tag)
+        frame["nodes"] = item["node_tags"] = nodes
     (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
     (tmp_path / tc.CONFIG).write_text(json.dumps(dict(outrigger_layout=cfg, display_member_roles=roles)))
     model["config_sha256"] = layout.sha256_file(tmp_path / tc.CONFIG)
@@ -50,21 +67,41 @@ def test_single_level_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
     plan = tc._resolve(tmp_path, book, "nominal", layout_trial=True)
     assert plan["model_sha256"] == case.model_sha256
     assert plan["connectivity_sha256"] == layout.sha256_file(tmp_path / tc.CONNECT)
-    assert [r["axis"] for r in plan["links"]] == ["X"]*8 + ["Y"]*12
-    assert {r["tag"] for r in plan["links"]} == set(range(100001, 100021))
-    expected = {"4-FG", "3-FG", "3-BC", "4-BC"} if variant == "M2" else set(bays[:4])
-    assert {r["bay"] for r in plan["links"][:8]} == expected
-    assert [r["bay"] for r in plan["links"][8:]] == [b for b in bays[4:] for _ in range(2)]
+    expected = {"4-FG", "3-FG", "3-BC", "4-BC"}
+    assert len(plan["links"]) == (40 if cfg["cap"] else 20)
+    for level in ([13, 25] if cfg["cap"] else [13]):
+        group = [r for r in plan["links"] if r["level"] == level]
+        assert [r["axis"] for r in group] == ["X"]*8 + ["Y"]*12
+        assert {r["bay"] for r in group[:8]} == expected
+        assert [r["bay"] for r in group[8:]] == [b for b in bays[4:] for _ in range(2)]
+        assert all(roles[r["source_frame"]] == ("CT" if level == 25 else "CO") for r in group)
+        assert all(r["workbook_bay"] != r["bay"] for r in group[:8])
+    if cfg["cap"]:
+        assert [r["plan_chord"] for r in plan["links"][:20]] == [r["plan_chord"] for r in plan["links"][20:]]
     for link in plan["links"]:
         assert link["source_frame"] == model["frames"][link["tag"]-100001]["object"]
         assert link["export_tag"] == topo["elements"][link["tag"]-100001]["opensees_element_tag"]
         assert set(link["plan_chord"]) == layout._grid_ends(link["bay"])
     link_taylor_fvd_review(case, book)
-    assert len(studio_fvd_scenario(case)["assignments"]) == 20
+    assert len(studio_fvd_scenario(case)["assignments"]) == len(plan["links"])
     for locations in (studio_fvd_locations(case), _bound_locations(case, design["placement"])):
         assert [(r["solver_tag"], r["bay"]) for r in locations] == [(r["tag"], r["bay"]) for r in plan["links"]]
-    with pytest.raises(ValueError, match="Two-level activation"):
-        tc._resolve(tmp_path, book, "nominal")  # keep the two-level activation gate
+    if not cfg["cap"]:
+        with pytest.raises(ValueError, match="Two-level activation"):
+            tc._resolve(tmp_path, book, "nominal")
+    if cfg["belt"]:
+        from components.ui.opensees_studio_fvd import _preview_path
+        saved = studio_fvd_scenario(case)
+        saved["taylor_locations"][0]["bay"] = "4-GH"
+        _preview_path(case).write_text(json.dumps(saved))
+        with pytest.raises(ValueError, match="Stale Taylor placement"):
+            studio_fvd_locations(case)
+        checked = tc._review_template(plan)
+        checked.update(reviewer="fixture", evidence="test", checks=dict.fromkeys(tc.CHECKS, True))
+        tc._require_review(plan, checked)
+        checked.pop("resolved_positions")
+        with pytest.raises(ValueError, match="review"):
+            tc._require_review(plan, checked)
     original = (tmp_path / tc.CONFIG).read_bytes()
     for key in ("M0", "M1", "M3", "M5"):
         control = dict(cfg, variant=key, damped=False)
@@ -82,6 +119,8 @@ def test_single_level_taylor_layout_and_studio(tmp_path, monkeypatch, variant):
     (tmp_path / tc.CONNECT).write_text(json.dumps(topo))
     with pytest.raises(ValueError, match="Incomplete or extra"):
         tc._resolve(tmp_path, book, "nominal", layout_trial=True)
+    if cfg["cap"]:
+        return
     (parent / tc.CONNECT).write_text("{}")
     with pytest.raises(ValueError, match="placement source changed"):
         tc._resolve(tmp_path, book, "nominal", layout_trial=True)

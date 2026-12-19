@@ -82,9 +82,16 @@ The [placement check](../source/components/sections/fvd_placement.py.md) finds t
 | M1 | Yes | No | No | 0 |
 | M2 | Yes | No | No | 8 X and 12 Y on outrigger diagonals |
 | M3 | Yes | Yes | No | 0 |
-| M4 | Yes | Yes | No | 8 belt X and 12 outrigger Y |
+| M4 | Yes | Yes | No | 8 X and 12 Y on outrigger diagonals, steel belt |
 | M5 | Yes | Yes | Yes | 0 |
-| M6 | Yes | Yes | Yes | M4 plus 8 X and 12 Y on the cap |
+| M6 | Yes | Yes | Yes | M4 plus 8 X and 12 Y on aligned cap diagonals |
+
+The Storey 13 X positions use B–C and F–G on grids 3 and 4 in M2, M4 and M6.
+The Y positions use grids C, D and F across 2–3 and 4–5. Each bay carries
+both slopes. M6 repeats those positions at Storey 25. All 36 belt diagonals
+remain steel. Refresh the Taylor link and regenerate both project formats
+before using an older M4 or M6 preview. Superseded belt runs are a different
+model configuration and cannot serve as corrected histories.
 
 The converter checks 20 placements at each damped level and publishes the nominal
 Maxwell parameters and placement groups to the results page and both native

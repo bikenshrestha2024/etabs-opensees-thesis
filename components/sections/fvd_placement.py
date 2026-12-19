@@ -138,15 +138,19 @@ def bind_pairs(rows, folder):
     return dict(status="GEOMETRY_ONLY_INACTIVE", input_identity=case, files=hashes, placement=result)
 
 
-def _single_level_members(folder, config, layout, template):
+def _layout_members(folder, config, layout, template):
     # Resolve against the actual assembled segments, even when template tags look valid.
     level, = layout["storeys"]
     model = json.loads((folder / "OpenSees_Complete_Model_Data_V118.json").read_bytes())
     source = json.loads((folder / "OpenSees_Element_Connectivity.json").read_bytes())
     if model["config_sha256"] != sha256_file(folder / "OpenSees_Complete_Model_Config_V118.json"):
         raise ValueError("Stale model/config pair")
-    direct = layout["variant"] == "M2"
-    allowed = {"CO"} if direct else {"CO", "BT"}
+    levels = (level, 25) if layout["cap"] else (level,)
+    allowed = {"CO"}
+    if layout["belt"]:
+        allowed.add("BT")
+    if layout["cap"]:
+        allowed.add("CT")
     roles = config["display_member_roles"]
     braces = [f for f in model["frames"] if f["category"] == "BRACE"]
     if (any(not f.get("hinged_brace") for f in braces)
@@ -155,30 +159,32 @@ def _single_level_members(folder, config, layout, template):
     if {r["bay"] for r in template[:20]} != set(LEGACY_TAYLOR_BAYS.values()):
         raise ValueError("Expected the ten named Taylor grid bays.")
     by_chord = defaultdict(list)
-    for _, member in _brace_records(model, source, (level,)):
-        by_chord[member["chord"]].append(member)
-    if sum(map(len, by_chord.values())) != len(braces) or (direct and len(braces) != 20):
+    for storey, member in _brace_records(model, source, levels):
+        by_chord[storey, member["chord"]].append(member)
+    if sum(map(len, by_chord.values())) != len(braces) or sum(
+            roles[str(f["object"])] == "CO" for f in braces) != 20:
         raise ValueError("Incomplete or extra outrigger diagonals in the assembled layout.")
     result = []
-    for row in template[:20]:
+    for index, row in enumerate(template[:20*len(levels)]):
+        storey = levels[index // 20]
         bay, chord = row["bay"], row["chord"]
         if set(chord) != _grid_ends(bay):
             raise ValueError("The Taylor template does not match the source grid.")
-        if direct and row["axis"] == "X":
+        if row["axis"] == "X":
             grid, span = bay.split("-")
             # Translate both ends equally so each diagonal keeps its lower-to-upper slope.
             dest = {"AB": "BC", "GH": "FG"}[span]
             dx = _GRID_X[dest[0]] - _GRID_X[span[0]]
             bay = f"{grid}-{dest}"
             chord = tuple((x + dx, y) for x, y in chord)
-        matches = by_chord[chord]
-        role = "CO" if direct or row["axis"] == "Y" else "BT"
+        matches = by_chord[storey, chord]
+        role = "CT" if storey == 25 else "CO"
         if len(matches) != 1 or roles.get(matches[0]["object"]) != role:
             raise ValueError(f"Missing, ambiguous or wrong-role diagonal in {bay}.")
         member = matches[0]
-        if level == 13 and bay == row["bay"] and (member["object"], member["nodes"]) != (row["object"], row["nodes"]):
+        if storey == row["level"] and bay == row["bay"] and (member["object"], member["nodes"]) != (row["object"], row["nodes"]):
             raise ValueError(f"Retained source brace identity changed in {bay}.")
-        result.append(dict(**member, level=level, axis=row["axis"], bay=bay,
+        result.append(dict(**member, level=storey, axis=row["axis"], bay=bay,
                            workbook_bay=row["bay"], workbook_source_frame=row["object"]))
     return result
 
@@ -218,15 +224,11 @@ def bind_schedule(rows, folder, *, layout_trial=False):
                 or any(row[key] not in (None, member[key]) for key in ("export_tag", "solver_tag"))):
             raise ValueError(f"Taylor placement mismatch at {row['cell']}")
         locations.append(dict(**member, level=row["level"], axis=row["axis"], bay=row["bay"]))
-    if single:
-        locations = _single_level_members(folder, config, layout, locations)
     if layout:
-        roles = config["display_member_roles"]
-        for member in locations:
-            expected = ("CT" if member["level"] == 25 else
-                        "BT" if layout["belt"] and member["axis"] == "X" else "CO")
-            if roles.get(member["object"]) != expected:
-                raise ValueError("Taylor placement conflicts with the saved brace role.")
+        locations = _layout_members(folder, config, layout, locations)
+        if layout["cap"] and any(a["chord"] != b["chord"] for a, b in zip(
+                locations[:20], locations[20:], strict=True)):
+            raise ValueError("Cap links must align with their outrigger diagonals.")
         for start in range(0, len(locations), 20):
             group = locations[start:start+20]
             if (sum(m["axis"] == "X" for m in group) != 8 or sum(m["axis"] == "Y" for m in group) != 12

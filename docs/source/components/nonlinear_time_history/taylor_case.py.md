@@ -28,3 +28,7 @@ For each accepted step after gravity, reconstruct piston travel as the increment
 Taylor_FVD_Demands.csv reports link peaks and per-column maxima for Sizing rows 8, 9 and 16. Review the envelope across records, orientations and coefficient bounds before updating a new workbook copy. Row 9 is incremental piston change in mm before the separate allowance. Row 16 is the total force in kN at one diagonal. Never sum the forces from separate locations. REVIEW and EXCEEDS are screening results. A truncated history only covers the accepted interval.
 
 Taylor Devices Inc., *Fluid Viscous Dampers, General Guidelines for Engineers Including a Brief History*, 3-24 digital edition, printed pp. 43–44, Eqs. 7.1.4–7.1.6 and Table 7.1.1. No DOI stated. See the workbook Sources tab and T3 digest. The incremental reconstruction and review workflow are project calculations.
+
+## Assignment identity for preset layouts
+
+A layout review records resolved storeys, bays, solver tags and endpoints. The same input spreadsheet and structural assembly can support different placement maps. A previous review for X devices on the belt cannot activate the revised M6 outrigger and cap mapping. The original workbook cells retain their sizing role. Single-level M2 and M4 remain research trials.
