@@ -106,7 +106,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `source_model_handoff` | 203 | 7 | yes | - | 7 |
 | `source_purity` | 153 | 9 | yes | EN 1992-1-1:2023, L006, L031, L068, L074, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
-| `taylor_case` | 421 | 6 | yes | Taylor manual | 5 |
+| `taylor_case` | 426 | 6 | yes | Taylor manual | 5 |
 | `taylor_native_research` | 286 | 4 | yes | OpenSees documentation | 3 |
 | `taylor_uls_pilot` | 829 | 3 | yes | OpenSees documentation | 2 |
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |

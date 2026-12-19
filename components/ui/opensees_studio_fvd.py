@@ -106,6 +106,18 @@ def studio_fvd_scenario(case):
         raise ValueError("Studio-only FVD review must be inactive")
     if "taylor_workbook_sha256" in review and review.get("display_case") != _placement_identity(case):
         raise ValueError("The Taylor FVD review refers to a different version of the export.")
+    if "taylor_workbook_sha256" in review:
+        from components.nonlinear_time_history.taylor_case import CONFIG
+
+        path = require_unlinked_export_path(case.root / CONFIG)
+        layout = json.loads(path.read_bytes()).get("outrigger_layout", {}) if path.is_file() else {}
+        if layout and layout.get("variant") in ("M4", "M6"):
+            levels = [*layout["storeys"], *([25] if layout["cap"] else [])]
+            expected = {(level, f"{grid}-{span}") for level in levels
+                        for grid in ("3", "4") for span in ("BC", "FG")}
+            actual = [(r["level"], r["bay"]) for r in review.get("taylor_locations", []) if r["axis"] == "X"]
+            if set(actual) != expected or any(actual.count(pos) != 2 for pos in expected):
+                raise ValueError("Stale Taylor placement. Relink the outrigger and aligned cap diagonals.")
     return review
 
 

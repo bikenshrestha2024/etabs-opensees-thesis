@@ -193,14 +193,19 @@ def _resolve(folder, path, bound, *, layout_trial=False):
 
 
 def _review_template(plan):
-    return dict(**{k: plan[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound")},
-                reviewer="", evidence="", checks=dict.fromkeys(CHECKS, False))
+    fields = {k: plan[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound")}
+    if any("workbook_bay" in link for link in plan["links"]):
+        # Identical workbook and assembly hashes can still describe a retired belt assignment.
+        fields["resolved_positions"] = [[row["level"], row["bay"], row["tag"], row["nodes"]]
+                                        for row in plan["links"]]
+    return dict(**fields, reviewer="", evidence="", checks=dict.fromkeys(CHECKS, False))
 
 
 def _require_review(plan, review):
     template = _review_template(plan)
     if (not isinstance(review, dict)
             or any(review.get(k) != template[k] for k in ("workbook_sha256","model_sha256","connectivity_sha256","source_sha256","bound"))
+            or review.get("resolved_positions") != template.get("resolved_positions")
             or any(not isinstance(review.get(k),str) or not review[k].strip() for k in ("reviewer","evidence"))
             or not isinstance(review.get("checks"),dict)
             or any(review["checks"].get(k) is not True for k in CHECKS)):

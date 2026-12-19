@@ -70,8 +70,8 @@ def open_layout(parent, case):
         where = f"outrigger moved to Storey {levels[0]}" if levels else "no outrigger"
         qualifier = {
             "M2": " · 20 FVDs on outrigger diagonals (8 X, 12 Y)",
-            "M4": " · 20 FVDs (8 belt X, 12 outrigger Y)",
-            "M6": " · 40 FVDs (20 at outrigger level, 20 on cap)",
+            "M4": " · 20 FVDs (8 X, 12 Y on outrigger only, steel belt)",
+            "M6": " · 40 FVDs (20 outrigger, 20 aligned cap, steel belt)",
         }.get(key, " · FVD assignment review required" if use_fvd else " · 0 FVDs")
         status.set(f"Proposed layout · {key} · {where}{qualifier}")
 
