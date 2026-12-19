@@ -29,6 +29,7 @@ def _runtime_repo_root():
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
 import ast
 import csv
+import io
 import json
 import math
 import os
@@ -1500,17 +1501,88 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
     return path
 
 
+def _thin_floor_trial(shells, audit, cfg, limit_state):
+    """Validate the reviewed conventional thin floor inventory before assembly.
+
+    The CSV snapshot is supplied as bytes. The physical thickness (m) and
+    material must match each mesh cell. No wall properties are changed.
+    [REF docs/source/components/model/assembly.py.md]
+    """
+    factor = {"ULS": .25, "SLS": .35}.get(limit_state)
+    key = "slab_bending_factor_sls" if limit_state == "SLS" else "slab_bending_factor"
+    if factor is None or cfg.get(key) != factor:
+        raise ValueError("Check the reviewed floor bending factor and limit state.")
+    if not isinstance(audit, bytes):
+        raise ValueError("Supply the original floor assignment CSV as bytes.")
+    assignments = {}
+    for row in csv.DictReader(io.StringIO(audit.decode("utf-8-sig"))):
+        if row.get("geometry_category") != "FLOOR" and row.get("property_type") != "slab":
+            continue
+        oid = row.get("etabs_area_object")
+        if (not oid or oid in assignments or row.get("geometry_category") != "FLOOR"
+                or row.get("property_type") != "slab"):
+            raise ValueError("Duplicate or inconsistent floor assignment.")
+        try:
+            raw = json.loads(row["raw_property_api"])["GetSlab"]
+            record = ast.literal_eval(raw) if isinstance(raw, str) else raw
+            if (not isinstance(record, (tuple, list)) or len(record) != 8
+                    or tuple(record[:2]) != (0, 1) or record[-1] != 0):
+                raise ValueError("Expected a successful conventional ShellThin record.")
+            assignments[oid] = (row["assigned_property"], record[2], _positive(record[3], "thickness"))
+        except (KeyError, SyntaxError, ValueError, TypeError) as exc:
+            raise ValueError(f"Invalid thin floor source for area {oid}.") from exc
+    seen, properties, count = set(), {}, 0
+    for panel in shells:
+        if panel["category"] != "FLOOR":
+            continue
+        oid, p = str(panel["object"]), panel["properties"]
+        name = p["property"]
+        if (assignments.get(oid) != (name, p["material"], p["thickness"])
+                or properties.setdefault(name, p) != p):
+            raise ValueError(f"Mismatch between floor panel and source for area {oid}.")
+        seen.add(oid)
+        count += 1
+    if not seen or seen != set(assignments):
+        raise ValueError("Incomplete floor panel coverage.")
+    return dict(element="ShellDKGQ", section="ElasticMembranePlateSection",
+                bending_factor=factor, objects=len(seen), panels=count,
+                source_sha256=hashlib.sha256(audit).hexdigest())
+
+
+def _add_thin_floor_panel(ops, tag, panel, used_sections, trial):
+    """Create an audited elastic floor. Physical depth is in m and E in kN/m².
+
+    [REF docs/source/components/model/assembly.py.md]
+    """
+    if panel["category"] != "FLOOR":
+        raise ValueError("Thin floor trial cannot replace a wall.")
+    p = panel["properties"]
+    section_key = (p["property"], "THIN_FLOOR_TRIAL")
+    if section_key not in used_sections:
+        sec = 500000 + len(used_sections)
+        # Gross membrane and physical depth. Existing nodal mass is retained.
+        ops.section(trial["section"], sec, p["E"], p["nu"], p["thickness"], 0., trial["bending_factor"])
+        used_sections[section_key] = sec
+    ops.element(trial["element"], tag, *panel["nodes"], used_sections[section_key])
+    if ops.eleType(tag) != trial["element"] or tuple(ops.eleNodes(tag)) != tuple(panel["nodes"]):
+        raise ValueError(f"Native floor connectivity mismatch at element {tag}.")
+
+
 @timed_outputs('Model construction and optional gravity preload','folder')
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
                         native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
-                        first_order=False, lintel_top_edge_fractions=None, wall_corner_transfer=None):
+                        first_order=False, lintel_top_edge_fractions=None, wall_corner_transfer=None,
+                        thin_floor_audit=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
     [REF components/model/section_tags.py (fibre section tags validated against ETABS section names)]
     """
+    if thin_floor_audit is not None and (mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'
+                                         or native_edge_gravity or preload or first_order):
+        raise ValueError("The thin floor comparison requires an unloaded nonlinear research assembly.")
     if first_order and (mode != 'elastic' or preload or native_edge_gravity):
         raise ValueError('First-order load combinations require an unloaded elastic assembly')
     if wall_corner_transfer is not None and (mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'):
@@ -1533,6 +1605,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
     from components.model.input_identity import verify_assembly_identity
     identity = verify_assembly_identity(data, report)
+    floor_trial = (_thin_floor_trial(data["shells"], thin_floor_audit, cfg, limit_state)
+                   if thin_floor_audit is not None else None)
     print('[INPUT IDENTITY] ' + identity['label'] + ' | cap ' + str(identity['cap_truss_storeys']), flush=True)
     boundary_plan=None
     if wall_boundary_manifest:
@@ -1668,6 +1742,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         stiffness_basis=('ETABS_ELASTIC_LAYERED_SHELL_AND_RIGID_ZONE_CANDIDATE'
                          if stiffness_basis=='ETABS_ELASTIC_LAYERED_SHELL_CANDIDATE'
                          else 'ETABS_ELASTIC_FORCE_BASED_RIGID_ZONE_CANDIDATE')
+    if floor_trial is not None:
+        stiffness_basis = 'RESEARCH_THIN_FLOOR_SHELLDKGQ'
+        print('[THIN FLOOR TRIAL]', json.dumps(floor_trial), flush=True)
     print('[ELASTIC STIFFNESS BASIS]',limit_state,stiffness_basis,flush=True)
     if comparison is not None:
         coverage=comparison.get('native_end_offset_coverage',{})
@@ -1857,6 +1934,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[p['thickness']]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.)
             else:
                 ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
+        elif floor_trial is not None and e['category'] == 'FLOOR':
+            _add_thin_floor_panel(ops, tag, e, used_sections, floor_trial)
+            element_labels[tag]['formulation'] = floor_trial['element']
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
@@ -2055,6 +2135,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             material_overrides=material_overrides if research else {})
         attach_native_corner_evidence(ops, wall_review, element_labels)
     return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
+                **({"thin_floor_trial": floor_trial} if floor_trial is not None else {}),
                 geometric_transformation='Linear' if first_order else 'PDelta',
                 nbc_wall_review=wall_review,
                 wall_corner_transfer=corner_transfer,
