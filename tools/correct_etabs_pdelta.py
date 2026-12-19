@@ -24,6 +24,10 @@ from components.validation.etabs_wall_combinations import _check_label, _terms
 from components.validation.gravity_etabs_direct import (
     _get_case_status, _gravity_run_flags, _new_etabs_instance, _release_owned_instance,
 )
+from components.validation.etabs_eq_pdelta_native_extract import (
+    _db_display_snapshot, _db_restore, _db_select_case,
+)
+from components.validation.gravity_etabs_direct import _base, _restore, _select, _snapshot
 
 TARGETS = (6, 10, 12, 18, 20)
 INITIAL = {v["initial_"+s] for v in CASE_LABELS.values() for s in ("positive", "negative")}
@@ -230,6 +234,63 @@ def _inspect(sap, spectra):
                 errors=errors, analysis_holds=hold, combination_names=sorted(names), other_combos=unrelated)
 
 
+def _selected_for_output(snapshot):
+    return {key: [name for name, flag in snapshot[key] if flag] for key in ("cases", "combos")}
+
+
+def _inspect_selectors(sap, static, combos):
+    """Read run flags, then check each output selector on the private ETABS copy."""
+    report = dict(run_flags=_gravity_run_flags(sap), case_status=_get_case_status(sap),
+                  exact_case_tests={}, combination_tests={})
+    try:
+        before = _snapshot(sap)
+    except Exception as exc:
+        report["results_selector_error"] = str(exc)
+        return report
+    report["results_setup_before"] = _selected_for_output(before)
+    try:
+        table_before = _db_display_snapshot(sap)
+        report["table_display_before"] = table_before
+    except Exception as exc:
+        table_before = None
+        report["table_selector_error"] = str(exc)
+    try:
+        for name, spec in static.items():
+            if name in {"Dead", "Live"} or not spec:
+                continue
+            row = report["exact_case_tests"].setdefault(name, {})
+            try:
+                _select(sap, name)
+                row["results_selection"] = _selected_for_output(_snapshot(sap))
+                if table_before is not None:
+                    _db_select_case(sap, name)
+                    row["table_selection"] = _db_display_snapshot(sap)
+                try:
+                    row["base_reactions"] = _base(sap, name)
+                except Exception as exc:
+                    row["base_results_error"] = str(exc)
+            except Exception as exc:
+                row["selection_error"] = str(exc)
+        for name in combos:
+            if int(name.split(".", 1)[0]) not in TARGETS:
+                continue
+            try:
+                _select(sap, name, combo=True)
+                report["combination_tests"][name] = _selected_for_output(_snapshot(sap))
+            except Exception as exc:
+                report["combination_tests"][name] = {"selection_error": str(exc)}
+    finally:
+        try:
+            if table_before is not None:
+                _db_restore(sap, table_before)
+        finally:
+            _restore(sap, before)
+    report["results_setup_restored"] = _selected_for_output(_snapshot(sap)) == report["results_setup_before"]
+    if table_before is not None:
+        report["table_display_restored"] = _db_display_snapshot(sap) == table_before
+    return report
+
+
 def _repair(sap, changes):
     if sap.GetModelIsLocked():
         _ok(sap.SetModelIsLocked(False), "Unlock private copy")
@@ -302,6 +363,8 @@ def execute(source, *, apply=False, run=False, spectra=None, output=None, exe=No
         app = _new_etabs_instance(path, exe_path=exe)
         sap = app.SapModel
         report.update(_inspect(sap, spectra))
+        if not apply:
+            report["selectors"] = _inspect_selectors(sap, report["static"], report["combos"])
         if report["errors"]:
             return report
         if not apply:

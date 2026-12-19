@@ -17,6 +17,10 @@ python tools/correct_etabs_pdelta.py $model --apply
 
 The first command reports proposed edits with no combination writes. The second writes the copy, checks the terms, saves and reopens the EDB, then checks it again. Read `audit.json` in the printed folder. It records source and copy hashes, native pattern factors, initial conditions, before and after terms, verification errors and holds. Use only the path marked `verified_copy` for a reviewed correction. Discard any partial working EDB after a failed write.
 
+The read-only audit records ETABS analysis run flags and native case status separately from the Results Setup and DatabaseTables selectors. It checks each signed earthquake case and the five affected combinations individually, then restores the private copy's output selections. Missing saved results and a failed DatabaseTables readback are reported with their own status. An output selection does not enable a case for analysis.
+
+Review the load-case type of any separately named time-history preload. A nonlinear modal history (FNA) excludes evolving geometric nonlinearity during the history. Its modes may reflect a fixed stiffness from a separate nonlinear case. [CSI FNA load case form](https://docs.csiamerica.com/help-files/etabs/Menus/Define/Load_Cases/Time_History_Cases/Nonlinear_Modal_History_Form.htm) · [CSI Analysis Reference Manual](https://docs.csiamerica.com/manuals/etabs/Analysis%20Reference.pdf#page=434)
+
 To repair and run in a single invocation, supply the independently approved global X and Y spectrum function names and acceleration scales in m/s². The example reads them interactively. Do not copy unverified factors from the audit into these prompts.
 
 ```powershell

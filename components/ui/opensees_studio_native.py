@@ -33,13 +33,13 @@ from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
 from components.ui.opensees_studio_runs import (
-    MODEL_CHECK_PREVIEWS, PILOT_MODAL_STATE, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview,
+    MODEL_CHECK_PREVIEWS, PILOT_MODAL_STATE, RESULT_STAGES, STAGES, matching_saved_runs, native_run_artifacts, read_result_preview,
 )
 from components.ui.studio_workflow import CONTINUE_ACTION, CONTINUE_LABEL
 from components.inputs.output_layout import canonical_stage_folder
 
 
-_STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in STAGES.items()}
+_STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in RESULT_STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
 _NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
 _NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_references()}
