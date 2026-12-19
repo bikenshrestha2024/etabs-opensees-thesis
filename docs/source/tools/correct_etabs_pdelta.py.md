@@ -17,6 +17,8 @@ python tools/correct_etabs_pdelta.py $model --apply
 
 The first command reports proposed edits with no combination writes. The second writes the copy, checks the terms, saves and reopens the EDB, then checks it again. Read `audit.json` in the printed folder. It records source and copy hashes, native pattern factors, initial conditions, before and after terms, verification errors and holds. Use only the path marked `verified_copy` for a reviewed correction. Discard any partial working EDB after a failed write.
 
+The read-only audit records ETABS analysis run flags and native case status separately from the Results Setup and DatabaseTables selectors. It checks each signed earthquake case and the five affected combinations individually, then restores the private copy's output selections. Missing saved results and a failed DatabaseTables readback are reported with their own status. An output selection does not enable a case for analysis.
+
 To repair and run in a single invocation, supply the independently approved global X and Y spectrum function names and acceleration scales in m/s². The example reads them interactively. Do not copy unverified factors from the audit into these prompts.
 
 ```powershell

@@ -392,6 +392,40 @@ def test_native_results_use_verified_artifacts_of_the_selected_case(tmp_path):
         native_run_artifacts(other, entry)
 
 
+def test_signed_etabs_audit_shows_in_linked_results_only_for_its_source(tmp_path):
+    import csv
+    import json
+    from components.ui.opensees_studio_runs import matching_saved_runs, native_run_artifacts, publish_results_page
+    from tools.publish_export_model_checks import link_signed_etabs_audit
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    eq = "EQX- P Delta"
+    name = "10. DL + 0.3 LL + EQX- P Delta"
+    payload = dict(source_sha256=case.source_edb_sha256, mode="audit", status="BLOCKED",
+                   static={eq: {"factors": {"EQX": -1}}},
+                   combos={name: {eq: -1, "Dead": 1, "Live": .3}},
+                   selectors={"run_flags": {eq: False}, "exact_case_tests": {eq: {
+                       "results_selection": {"cases": [eq], "combos": []}}}})
+    audit = tmp_path / "audit.json"
+    audit.write_text(json.dumps(payload), encoding="utf-8")
+    saved = link_signed_etabs_audit(case, audit)
+    run, = matching_saved_runs(case)
+    assert run["stage"] == "08_ETABS_COMPARISONS"
+    assert run["solver_status"] == "PREFLIGHT_ONLY_NO_SOLVER_RUN"
+    table = saved / "02_RESULTS" / "ETABS_EQ_Combination_Signs.csv"
+    assert table in native_run_artifacts(case, run)
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        row, = csv.DictReader(stream)
+    assert row["expected_factor"] == "1"
+    assert row["definition_check"] == "REVIEW"
+    assert table.name in publish_results_page(case).read_text(encoding="utf-8")
+    case.source_edb_sha256 = "d" * 64
+    assert not matching_saved_runs(case)
+    with pytest.raises(ValueError, match="same source EDB"):
+        link_signed_etabs_audit(case, audit)
+
+
 def test_parent_owns_shared_event_loop_and_standalone_runs_its_own(monkeypatch):
     constructor = Mock()
     monkeypatch.setattr(studio, "StudioModule", constructor)

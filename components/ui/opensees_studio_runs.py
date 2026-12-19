@@ -37,6 +37,9 @@ STAGES = {
     "LTHA": "Linear time history",
     "NLTHA": "Nonlinear time history",
 }
+RESULT_STAGES = {**STAGES, "ETABS_COMPARISONS": "ETABS comparisons"}
+SIGNED_ETABS_AUDIT_STATE = "ETABS_SIGNED_EQ_PDELTA_AUDIT"
+SIGNED_ETABS_AUDIT_RECEIPT = "ETABS_Signed_EQ_PDelta_Audit.json"
 _PREVIEW_BYTES = 196_608
 PILOT_MODAL_STATE = "TAYLOR_MODAL_PILOT_ULS"
 RC_STARTUP_STATE = "RESEARCH_RC_STARTUP_0P10S"
@@ -54,11 +57,13 @@ LIVE_COLUMNS = ("case", "status", "accepted", "target", "estimated_finish_local"
 MODEL_CHECK_PREVIEWS = {
     SLAB_WEIGHT_AUDIT_STATE: ("Slab_Joint_Weight_Audit.csv", "Slab self-weight at receiving joints"),
     COMBINED_COMPONENT_TRIAL_STATE: ("Combined_Trial_Envelopes.csv", "Kobe XY isolated component envelopes"),
+    SIGNED_ETABS_AUDIT_STATE: ("ETABS_EQ_Combination_Signs.csv", "ETABS signed EQ combination check"),
 }
 _BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
                    PHYSICAL_FOUNDATION_AUDIT_STATE: PHYSICAL_FOUNDATION_AUDIT_RECEIPT,
                    SLAB_WEIGHT_AUDIT_STATE: SLAB_WEIGHT_AUDIT_RECEIPT,
                    COMBINED_COMPONENT_TRIAL_STATE: COMBINED_COMPONENT_TRIAL_RECEIPT,
+                   SIGNED_ETABS_AUDIT_STATE: SIGNED_ETABS_AUDIT_RECEIPT,
                    PILOT_STATE: PILOT_RESULT, PILOT_MODAL_STATE: PILOT_RESULT, FIVE_SECOND_STATE: PILOT_RESULT,
                    RC_STARTUP_STATE: RC_STARTUP_RECEIPT, RC_COUPLING_PILOT_STATE: RC_COUPLING_PILOT_RECEIPT,
                    coupled_wall_history.STATE: coupled_wall_history.RECEIPT,
@@ -72,7 +77,7 @@ def matching_saved_runs(case):
     """
     owner = export_root_for(case.root)
     matches = []
-    for stage in STAGES:
+    for stage in RESULT_STAGES:
         folder = owner / canonical_stage_folder(stage)
         for run, linked_level in iter_stage_case_runs(folder):
             if linked_level is not None:
@@ -295,7 +300,7 @@ def publish_results_page(case, *, stale=False):
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
     sections = [] if stale else [_live_progress_html(case, destination)]
-    for stage, label in STAGES.items():
+    for stage, label in RESULT_STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
         sections.append(f"<section><h2>{escape(label)}</h2><table><thead><tr><th>State</th>"

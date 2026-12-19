@@ -19,6 +19,8 @@ The converter and both Studio Results viewers reuse the bounded preview reader t
 
 Use the [model-check publisher](../../tools/publish_export_model_checks.py.md) to register the read-only slab weight audit under Gravity and the isolated combined Kobe trial under Nonlinear time history. Both entries verify the source EDB, configuration and assembly fingerprints. The converter and both Studio editions select the joint-weight or component-envelope table automatically. The full building and isolated trial appear under separate result identities.
 
+The signed ETABS audit appears under **ETABS comparisons** when the source EDB, converted configuration and assembly hashes match. It previews the combination-sign table and also links the exact ETABS case selections, analysis run flags and native availability. It uses an input-review status and does not appear as a solver action. [Signed ETABS audit publisher](../../tools/publish_export_model_checks.py.md)
+
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.

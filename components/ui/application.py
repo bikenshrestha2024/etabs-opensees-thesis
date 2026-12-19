@@ -2525,6 +2525,7 @@ class App:
                 stage_tabs.select(stage_1)
         action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
         action(group_0_1,text='Open converted model in Studio',command=self._open_converted_model_in_studio)
+        action(group_0_1,text='Link signed ETABS audit…',command=self._link_signed_etabs_audit)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
@@ -2806,6 +2807,21 @@ class App:
     def _open_converted_model_in_studio(self):
         """Open the linked Studio review. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module", open_case_in_studio=True)
+
+    def _link_signed_etabs_audit(self):
+        """Attach the EDB-bound definition check to the selected export."""
+        from components.ui.opensees_studio_case import load_case
+        from components.ui.opensees_studio_module import link_signed_etabs_audit_dialog
+
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        try:
+            if link_signed_etabs_audit_dialog(self.root, load_case(folder)):
+                messagebox.showinfo("Signed ETABS audit", "Linked under ETABS comparisons in both Studio editions.",
+                                    parent=self.root)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            messagebox.showerror("Could not link the signed ETABS audit", str(exc), parent=self.root)
 
     def _open_opensees_studio(self, *, select_project=False, edition=None):
         """Launch the independent Studio window. [REF docs/source/components/ui/application.py.md]"""

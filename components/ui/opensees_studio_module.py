@@ -55,6 +55,21 @@ def _selected_case(folder, expected_model_sha256=None) -> StudioCase:
     return case
 
 
+def link_signed_etabs_audit_dialog(parent, case):
+    """Link one ETABS definition audit to the converter and both Studio result lists."""
+    from tkinter import filedialog
+    from tools.publish_export_model_checks import link_signed_etabs_audit
+
+    path = filedialog.askopenfilename(parent=parent, title="Select a read-only ETABS EQ and P-Delta audit",
+                                      filetypes=[("ETABS audit JSON", "*.json")])
+    if not path:
+        return None
+    current = _same_case(case)
+    saved = link_signed_etabs_audit(current, path)
+    publish_results_page(current)
+    return saved
+
+
 def _same_case(case: StudioCase) -> StudioCase:
     current = load_case(case.root)
     identity_fields = ("root", "model_sha256", "config_sha256", "source_edb_sha256")
@@ -560,6 +575,7 @@ class StudioModule:
         evidence.pack(fill="x", pady=(4, 0))
         self._button(evidence, "Assembly report", self._open_report, case_button=True)
         self._button(evidence, "Load conversion audit", self._open_assignments, case_button=True)
+        self._button(evidence, "Link signed ETABS audit…", self._choose_signed_etabs_audit, case_button=True)
         self._button(evidence, "Export folder", self._open_export, case_button=True)
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
@@ -956,6 +972,13 @@ class StudioModule:
 
     def _open_assignments(self):
         self._use_case(lambda case: self._open_file(case.root / "OpenSees_Load_Conversion_Audit.json"))
+
+    def _choose_signed_etabs_audit(self):
+        def link(case):
+            if link_signed_etabs_audit_dialog(self.window, case):
+                self._status.set("Linked the signed ETABS audit to this model and both Studio results lists.")
+
+        self._use_case(link)
 
     def _open_file(self, path):
         if path is None:
