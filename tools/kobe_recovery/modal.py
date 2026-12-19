@@ -119,8 +119,29 @@ def base(case, out):
     return edges
 
 
-def derive(dest, layout, nmodes, *, audit_only=False):
-    case = checked(layout)
+def edge_case(layout):
+    """Load the separate derived case only after its complete five-state gravity audit."""
+    from edge_report import checked as verify
+
+    if layout != "M6":
+        raise ValueError("This workflow is specific to the requested M6 pair")
+    home = OUT.parent
+    evidence = verify(home / "Edge_Beams" / "Gravity", layout, COUNTS[layout])
+    case = load_case(home / "M6_Edge_Kobe" / "Layouts" / layout)
+    if (
+        case.model_sha256 != evidence["model_sha256"]
+        or case.config_sha256 != evidence["config_sha256"]
+        or sorted(map(int, case.payload["supports"])) != sorted(PROJECT_PRIMARY_32)
+        or len(case.payload["diaphragms"]) != 25
+        or any(len(g["slave_node_tags"]) != 667 for g in case.payload["diaphragms"])
+        or sum(bool(e.get("edge_beam")) for e in case.payload["frames"]) != 600
+    ):
+        raise ValueError("M6 geometry or gravity identity mismatch")
+    return case
+
+
+def derive(dest, layout, nmodes, *, audit_only=False, edge=False):
+    case = edge_case(layout) if edge else checked(layout)
     source = read(OUT / layout / "OpenSees_Complete_Model_Config_V118.json")[
         "outrigger_layout"
     ]
@@ -163,7 +184,9 @@ def derive(dest, layout, nmodes, *, audit_only=False):
         and len(objects) == 100
         and len(report["lintel_top_edge_tags"]) == 400
     )
-    assert sum(ops.eleType(t) == "ShellMITC4" for t in ops.getEleTags()) == 16250
+    assert sum(ops.eleType(t) == "ShellMITC4" for t in ops.getEleTags()) == (
+        19050 if edge else 16250
+    )
     assert all(
         e["properties"]["material"] == "M45"
         for e in case.payload["shells"]
@@ -229,12 +252,14 @@ if __name__ == "__main__":
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     layout = sys.argv[1]
     nmodes = int(sys.argv[2]) if len(sys.argv) > 2 else 96
-    dest = directory(layout) / f"Modal_{nmodes}"
+    edge = "--edge" in sys.argv
+    target = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
+    dest = target / f"Modal_{nmodes}"
     dest.mkdir(exist_ok=False, parents=True)
-    derive(dest, layout, nmodes)
+    derive(dest, layout, nmodes, edge=edge)
     import Watch_Kobe_Layout_Comparison as watch
 
-    watch.M6 = OUT / "M6"
+    watch.M6 = target / "Layouts/M6" if edge else OUT / "M6"
     watch.qualify_layout_hinge(layout, dest / "Demand.json")
     atomic_json(
         dest / "Verified.json", dict(demand=digest(dest / "Demand.json"), layout=layout)

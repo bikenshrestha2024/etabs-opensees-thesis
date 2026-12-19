@@ -7,6 +7,7 @@ from modal import (
     BOOK,
     base,
     checked,
+    edge_case,
     directory,
     driver,
     ops,
@@ -42,9 +43,9 @@ def kobe_advance(ops, dt, **kwargs):
 native_advance = driver._advance_nonlinear_interval
 
 
-def build(out, orientation, *, target, layout, layout_demand, wall_flags):
+def build(out, orientation, *, target, layout, layout_demand, wall_flags, edge=False):
     assert layout in COUNTS and target == 40.94 and not wall_flags
-    case = checked(layout)
+    case = edge_case(layout) if edge else checked(layout)
     demand_path = out / f"{layout}_Coupling_Research_Demand.json"
     demand = read(layout_demand)
     atomic_json(demand_path, demand)
@@ -89,11 +90,20 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
             assert row["nodes"] == [r["node_i"], r["node_j"]] and row["bay"] == r["bay"]
             assert row["axis"] == r["axis"] and row["source_frame"] == r["source_frame"]
         assert sum(row["axis"] == "X" for row in plan["links"]) == device_count * 2 // 5
+    if edge:
+        from m6_checks import selected
+
+        sizing = selected(layout_demand.parent.parent / "Sizing", plan, digest)
+        atomic_json(out / "FVD_Sizing.json", sizing)
+        for name, g in plan["groups"].items():
+            cd = sizing["groups"][name]["Cd"]
+            g.update(Cd=cd, Cd_lower=0.85 * cd, Cd_upper=1.15 * cd)
     atomic_json(
         out / "Native_Device_Assignment.json",
         dict(
             layout=layout,
             active=device_count,
+            selected=sizing["groups"] if edge else None,
             links=plan["links"],
             model_sha256=case.model_sha256,
             workbook_sha256=digest(BOOK),
@@ -152,6 +162,11 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
             "The one-metre trial changed the confined wall or coupling-beam inventory."
         )
     inventory = _attach_devices(ops, plan, expected_count=device_count)
+    if edge and any(
+        row["parameters"] != dict(K=sizing["groups"]["C"]["K"], Cd=5471, alpha=0.4)
+        for row in inventory
+    ):
+        raise ValueError("M6 installed device parameters differ")
     devices = sorted(row["tag"] for row in inventory)
     supports = sorted(PROJECT_PRIMARY_32)
     assert len(walls) == 4250 and len(report["lintel_top_edge_tags"]) == 400
@@ -159,18 +174,22 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
         ops.eleType(t) == "ShellMITC4" for t in walls
     )
     assert sum(ops.eleType(t) == "ShellMITC4" for t in ops.getEleTags()) == 4250
-    assert sum(ops.eleType(t) == "ShellDKGQ" for t in ops.getEleTags()) == 12000
+    assert sum(ops.eleType(t) == "ShellDKGQ" for t in ops.getEleTags()) == (
+        14800 if edge else 12000
+    )
     assert devices == proof["tags"] and len(sections) == 3000
     assert (
         sorted(t for t in ops.getEleTags() if ops.eleType(t) == "TwoNodeLink")
         == devices
     )
-    assert len(ops.getEleTags()) == 23300 + sum(proof["truss_diagonals"].values())
+    assert len(ops.getEleTags()) == (26700 if edge else 23300) + sum(
+        proof["truss_diagonals"].values()
+    )
     assert all(set(ops.eleNodes(t)) for t in ops.getEleTags())
     base_edges = base(case, out)
     reactions = defaultdict(list)
-    for node, edge in base_edges.items():
-        for anchor, matrix in zip(edge["supports"], edge["operators"], strict=True):
+    for node, station in base_edges.items():
+        for anchor, matrix in zip(station["supports"], station["operators"], strict=True):
             reactions[anchor].append((node, np.asarray(matrix).T))
 
     def recovered(tag, dof=None):
@@ -205,7 +224,8 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
         grid_m=case.payload["regular_grid_m"],
         wall_panels=len(walls),
         boundary_panels=len(sections),
-        slab_panels=12000,
+        slab_panels=14800 if edge else 12000,
+        edge_members=50 if edge else 0,
         shear_hinges=100,
         wall_405_panel_tags=read(out / "model" / MAP_FILE)["AREA:405"],
         recovery_policy="Newton then line search, bisect on two exhausted 10 ms attempts",
@@ -224,7 +244,7 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
     )
     tags = set(ops.getConstrainedNodes())
     sl = {int(n) for d in case.payload["diaphragms"] for n in d["slave_node_tags"]}
-    assert sl <= tags and len(sl) == 25 * 549
+    assert sl <= tags and len(sl) == 25 * (667 if edge else 549)
     wall_floor = set(n for t in walls for n in ops.eleNodes(t)) & sl
     slabs = {
         int(n)
@@ -354,9 +374,14 @@ class GridRecorder(ReferenceRecorder):
 
 
 if __name__ == "__main__":
-    _, layout, axis, folder, modes = sys.argv
-    demand = directory(layout) / f"Modal_{int(modes)}/Demand.json"
-    assert axis in ("XY", "YX") and Path(folder).parent == directory(layout)
+    from functools import partial
+
+    _, layout, axis, folder, modes, *options = sys.argv
+    assert options in ([], ["--edge"])
+    edge = bool(options)
+    home = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
+    demand = home / f"Modal_{int(modes)}/Demand.json"
+    assert axis in ("XY", "YX") and Path(folder).parent == home
     assert read(demand.parent / "Verified.json") == dict(
         layout=layout, demand=digest(demand)
     )
@@ -378,7 +403,7 @@ if __name__ == "__main__":
         gauge_start_s=0.0,
         layout=layout,
         layout_demand=demand,
-        builder=build,
+        builder=partial(build, edge=edge),
         gravity_check=gravity_check,
         recorder_type=GridRecorder,
     )

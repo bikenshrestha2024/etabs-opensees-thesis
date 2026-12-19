@@ -206,6 +206,9 @@ def site(s):
             ]
         )
     text += table(["Layout", "Installed", "Portable", "Participation"], rows)
+    trial = H / "M6_Edge_Kobe" / "Progress.html"
+    if trial.is_file():
+        text += "<p>" + link(trial, "M6 edge-beam trial and ETA (separate model)") + "</p>"
     text += "<p>Updated " + escape(s["observed"]) + "</p></html>"
     tmp = H / "Kobe.tmp"
     tmp.write_text(text, encoding="utf8")
@@ -302,6 +305,9 @@ def gui():
     mass = grid(MHEAD, [70, 150, 125, 92, 135, 130, 149, 90, 75], 7)
     bar = ttk.Frame(wrap)
     bar.pack(fill="x", pady=4)
+    trial = H / "M6_Edge_Kobe" / "Progress.html"
+    if trial.is_file():
+        ttk.Button(wrap, text="M6 edge-beam trial and ETA (separate model)", command=lambda: open_file(trial)).pack(anchor="w")
 
     def key():
         return (runs.selection() or ["M0 XY"])[0]
