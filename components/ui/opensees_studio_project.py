@@ -235,6 +235,9 @@ def _apply_fvd_preview(project, lines, evidence, case):
     if evidence["fvd_review_only"]:
         evidence["fvd_review_source_edb"] = scenario.get("source_edb_sha256")
         evidence["fvd_review_display_edb"] = scenario.get("display_edb_sha256")
+        if "taylor_workbook_sha256" in scenario:
+            evidence["taylor_workbook_sha256"] = scenario["taylor_workbook_sha256"]
+            evidence["taylor_bound"] = scenario["taylor_bound"]
 
 
 def _apply_fvd_locations(project, evidence, case):
