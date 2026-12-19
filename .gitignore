@@ -95,3 +95,6 @@ REVIEW_MAIN/00_MODEL/20261116_MESH04_AND_ETABS23_VERIFICATION/MESH_04_Floor_and_
 # Isolated local wall diagnostic attempts; keep historical tracked results intact.
 /Wall_Validation_Results/RUNS/
 
+
+# Temporary export folders created by tests/test_wall_mesh_refinement_option.py
+tests/wall_mesh_fixture_*/

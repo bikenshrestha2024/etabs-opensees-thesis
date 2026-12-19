@@ -1,0 +1,22 @@
+{
+  "task": "Phase 3 step 2: archive the committed test-run export tests/wall_mesh_fixture_iazu4s8z (user decision: move to archive)",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-19T18:00:09Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "a7b275cb48b1c5a538877121356284822a39ec79",
+  "parent_commit": "a7b275cb48b1c5a538877121356284822a39ec79",
+  "edited_paths": [
+    "tests/wall_mesh_fixture_iazu4s8z/** -> archive/test_run_leftovers/20261216_wall_mesh_fixture_iazu4s8z/** (1236 git mv renames)",
+    "archive/test_run_leftovers/20261216_wall_mesh_fixture_iazu4s8z_MOVE_MANIFEST.csv",
+    "archive/test_run_leftovers/README.md",
+    "archive/README.md",
+    ".gitignore",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "engineering/agent_edits/2026-12-19/phase3-archive-wall-mesh-fixture.json"
+  ],
+  "existing_code_search": "git grep: no code, test or launcher reads the folder. It was created by tests/test_wall_mesh_refinement_option.py (TemporaryDirectory under tests/, prefix wall_mesh_fixture_) and committed in 1300e3d. Only generated reports (firewall audits, literature-code map) and the firewall classifier ('wall_mesh_fixture' substring, still matches under archive/) mention it.",
+  "tests": "All 1236 manifest blob SHAs re-hashed with git hash-object --no-filters: 0 mismatches. git diff -M: 1236 pure renames. Full suite: 5342 passed; failing IDs equal the baseline. audit_active_repository strict rc 0, firewall audit rc 0, module boundaries 0 forbidden imports. Literature-code map regenerated: only citing_test_files changed (430 leftover paths removed, no status column changed); 38 references had only leftover entries.",
+  "scope": "File moves and documentation only. No NBC value, mass, mesh, support, EDB or workbook changed. The archived export is provenance only, not evidence."
+}

@@ -8,6 +8,7 @@ Use this index to find preserved launchers and release records. For current exec
 | 54 archived launcher snapshots and the 56-row filename map | [Numbering migration baseline](launchers/20261204_numbering_baseline/README.md) |
 | 83 superseded release records, including manifests, review tables and logs | [Historical version move register](previous_versions/README.md#move-register) |
 | 13 release and research notes grouped by subject | [Historical research notes](previous_versions/HISTORICAL_NOTES/README.md) |
+| One committed test-run export (1236 files) and its blob manifest | [Test-run leftovers](test_run_leftovers/README.md) |
 
 ## Review and output locations
 
