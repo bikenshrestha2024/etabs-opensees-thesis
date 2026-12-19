@@ -247,12 +247,15 @@ def _fvd_text(case):
         scenario = studio_fvd_scenario(case)
         devices = sum(isinstance(item, dict) and item.get("target") == "FVD_MAXWELL"
                       for item in scenario.get("assignments", {}).values())
+        if scenario.get("studio_review_only") and scenario.get("taylor_workbook_sha256"):
+            return (f"{devices} Maxwell FVDs linked for nonlinear research review from the nominal Taylor workbook. "
+                    "The source assembly is the brace baseline. See each nonlinear run for applied devices.")
         if scenario.get("studio_review_only"):
             return f"{devices} FVD links in the Studio review. The thesis solver uses the saved case's assignments."
         if devices:
             state = "enabled in the saved override" if scenario.get("active") else "staged for review"
             return f"{devices} FVD assignments {state}. Check each run's evidence for applied devices."
-        return "The saved assembly has no linked FVD assignments."
+        return "No FVD assignment profile is linked to this assembly. Check individual runs for applied devices."
     except (OSError, ValueError, TypeError):
         return "FVD assignment evidence could not be read."
 

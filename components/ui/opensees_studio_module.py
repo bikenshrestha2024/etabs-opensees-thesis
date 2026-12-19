@@ -23,7 +23,7 @@ from components.ui import etabs_grid_display, opensees_studio, studio_workflow
 from components.ui.nbc105_reference import desktop_references
 from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
-from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review
+from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review, link_taylor_fvd_review
 from components.ui.opensees_studio_inputs import (
     SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
 )
@@ -582,6 +582,7 @@ class StudioModule:
         self._button(evidence, "Export folder", self._open_export, case_button=True)
         self._button(evidence, "Link FVD review…", self._choose_fvd_review, case_button=True)
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
+        self._button(evidence, "Link Taylor FVD assignments…", self._choose_taylor_fvd, case_button=True)
         self._button(evidence, "Link registered ground motions…", self._choose_motions, case_button=True)
         self._button(evidence, "Link ETABS grid capture…", self._choose_etabs_grid, case_button=True)
 
@@ -842,6 +843,27 @@ class StudioModule:
                              lambda: link_fvd_placement(_same_case(case), workbook),
                              lambda _: self._status.set(
                                  "FVD locations linked. Reopen the case in either Studio to select the four groups."))
+
+    def _choose_taylor_fvd(self):
+        from tkinter import filedialog
+
+        case = self.case
+        if case is None:
+            return
+        workbook = filedialog.askopenfilename(
+            parent=self.window, title="Select the sized Taylor FVD workbook",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not workbook:
+            return
+
+        def prepare():
+            selected = _same_case(case)
+            link_taylor_fvd_review(selected, workbook)
+            publish_results_page(selected)
+
+        self._background("Verifying 40 Taylor Maxwell assignments against the assembly…", prepare,
+                         lambda _: self._status.set(
+                             "Linked 40 Maxwell FVDs for research review in the converter and both Studios."))
 
     def _choose_motions(self):
         from tkinter import filedialog

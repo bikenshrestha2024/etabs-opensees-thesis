@@ -51,6 +51,43 @@ def fixture(tmp_path, monkeypatch):
     return path,design,model
 
 
+def test_link_taylor_workbook_for_both_studios(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from components.ui.opensees_studio_fvd import (
+        link_taylor_fvd_review, studio_fvd_locations, studio_fvd_scenario,
+    )
+    from components.ui.opensees_studio_runs import _fvd_text
+
+    workbook, design, model = fixture(tmp_path, monkeypatch)
+    model_path = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    case = SimpleNamespace(root=tmp_path, payload=model, model_sha256=layout.sha256_file(model_path),
+                           config_sha256=model["config_sha256"], source_edb_sha256="a" * 64)
+    review = link_taylor_fvd_review(case, workbook)
+    profile = studio_fvd_scenario(case)
+    assert profile["active"] is False and profile["studio_review_only"] is True
+    assert profile["taylor_workbook_sha256"] == design["workbook_sha256"]
+    assert len(profile["assignments"]) == 40
+    locations = studio_fvd_locations(case)
+    assert [row["level"] for row in locations] == [13] * 20 + [25] * 20
+    for row in locations:
+        item = profile["assignments"][f"SOLVER:{row['solver_tag']}"]
+        assert item["source_nodes"] == row["nodes"]
+        assert item["parameters"]["weight_reviewed"] is False
+    assert "40 Maxwell FVDs" in _fvd_text(case)
+    assert not (tmp_path / tc.OVERRIDES).exists()
+    assert layout.sha256_file(model_path) == case.model_sha256
+
+    evidence = review.read_bytes()
+    design["placement"][-1]["solver_tag"] = -1
+    with pytest.raises(ValueError, match="placement mismatch"):
+        link_taylor_fvd_review(case, workbook)
+    assert review.read_bytes() == evidence
+    case.config_sha256 = "b" * 64
+    with pytest.raises(ValueError, match="different version"):
+        studio_fvd_scenario(case)
+
+
 def test_stage_and_verify(tmp_path,monkeypatch):
     src=tmp_path/"source"
     src.mkdir()

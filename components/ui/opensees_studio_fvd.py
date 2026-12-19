@@ -80,6 +80,9 @@ def studio_fvd_locations(case):
 
     [REF docs/source/components/ui/opensees_studio_fvd.py.md]
     """
+    profile = studio_fvd_scenario(case)
+    if profile.get("studio_review_only") and "taylor_locations" in profile:
+        return profile["taylor_locations"]
     path = require_unlinked_export_path(_placement_path(case))
     if not path.is_file():
         return []
@@ -112,7 +115,44 @@ def studio_fvd_scenario(case):
     review = _scenario(_preview_path(case))
     if review and (review.get("studio_review_only") is not True or review.get("active") is not False):
         raise ValueError("Studio-only FVD review must be inactive")
+    if "taylor_workbook_sha256" in review and review.get("display_case") != _placement_identity(case):
+        raise ValueError("The Taylor FVD review refers to a different version of the export.")
     return review
+
+
+def link_taylor_fvd_review(case, workbook):
+    """Bind nominal Taylor Maxwell parameters and placements to a Studio review.
+
+    [REF docs/source/components/ui/opensees_studio_fvd.py.md]
+    The solver override at the assembly root belongs to the activation workflow.
+    """
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+    from components.nonlinear_time_history.taylor_case import _assignments, _resolve
+
+    native = _scenario(case.root / OVERRIDES_FILE)
+    if any(isinstance(item, dict) and item.get("target") == FVD_TARGET
+           for item in native.get("assignments", {}).values()):
+        raise ValueError("The selected case already provides its own FVD assignments")
+    workbook = require_unlinked_export_path(Path(workbook).absolute())
+    plan = _resolve(case.root, workbook, "nominal")
+    if plan["model_sha256"] != case.model_sha256:
+        raise ValueError("The Taylor workbook was bound to a different assembled model.")
+    assignments = _assignments(plan, case.payload, review=None)
+    locations = [{key: row[key] for key in ("level", "axis", "bay", "nodes", "solver_tag")}
+                 for row in plan["links"]]
+    profile = dict(schema_version=125, active=False, studio_review_only=True,
+                   source_model_sha256=case.model_sha256, source_edb_sha256=case.source_edb_sha256,
+                   display_edb_sha256=case.source_edb_sha256, display_case=_placement_identity(case),
+                   taylor_workbook_sha256=plan["workbook_sha256"], taylor_bound=plan["bound"],
+                   taylor_locations=locations, assignments=assignments)
+    devices = active_device_catalog(case.root, case.payload["frames"],
+                                    scenario=profile, include_inactive=True)
+    if len(devices) != 40 or len(assignments) != 40:
+        raise ValueError("The Taylor review requires 40 distinct verified brace assignments.")
+    target = _preview_path(case)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(target, profile)
+    return target
 
 
 def _comparable_assembly(data):

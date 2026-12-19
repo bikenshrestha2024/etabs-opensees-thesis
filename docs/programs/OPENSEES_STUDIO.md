@@ -72,6 +72,15 @@ solver assignment file and its activation state under the thesis workflow.
 [Storey 13 configuration](../../engineering/proposals/fvd_storey13_exterior_diagonals/README.md) ·
 [OpenSees Maxwell material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
 
+For the 40-device Storey 13 and cap study, open the base export in the
+converter and choose **Link Taylor FVD assignments…** with the sized workbook.
+The converter checks 20 placements at each level and publishes the nominal
+Maxwell parameters and placement groups to the results page and both native
+project formats. Each review carries the exact export and workbook fingerprints.
+Nonlinear research runs record their actual device activation in their own
+run evidence. The base assembly continues to represent conventional braces in
+the static and linear analysis workflow.
+
 To inspect proposed locations before sizing is complete, use **Link FVD
 locations…** with the Taylor workbook after importing the placement sheet.
 Open the linked case in either Studio and select the four **FVD locations**
