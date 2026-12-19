@@ -1,7 +1,8 @@
 """Line-by-line evidence that every NBC factor copy equals its single source.
 
 [REF engineering/registry/CODE_VALUE_LOCATORS.csv; components/nbc105/constants.py;
- NBC 105:2025 §3.4 Table 3-1 (printed p. 19), §3.6 lambda and §3.6.2 (printed p. 20),
+ NBC 105:2025 §3.4 Table 3-1 and §3.6.1 Eq. 3.6(1) (printed p. 19), §3.6 lambda,
+ S multipliers and §3.6.2 (printed p. 20),
  §5.2 Table 5-1 (printed p. 30); IS 16700:2023 §7.2(d) (printed p. 7)]
 
 For each derived copy (module, attribute, key) the table gives the value read at
@@ -29,6 +30,8 @@ T51 = "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS"
 LAM = "NBC105_3_6_LAMBDA"
 ORTHO = "NBC105_3_6_2_ORTHOGONAL_FRACTION"
 T31 = "NBC105_TABLE_3_1_FLEXURAL"
+COMB = "NBC105_3_6_1_COMBINATIONS"
+SMULT = "NBC105_3_6_1_S_MULTIPLIERS"
 IS = ("components.model.analysis_basis", "IS16700_INITIAL_PDELTA_FACTORS")
 _T51_IDS = {"dead": "NBC-5.2-DEAD", "storage_live": "NBC-5.2-T5.1-STORAGE",
             "other_live": "NBC-5.2-T5.1-OTHER", "roof_live": "NBC-5.2-T5.1-ROOF"}
@@ -74,8 +77,38 @@ def _copies() -> list[tuple]:
                      ("components.nbc105.clause_03_scope_of_analysis", ("CRACKED_FLEXURAL_FACTORS", c3_keys.get(k, k), i),
                       (C, T31, (k, i)), vid)]
             rows += [(mod, ("CRACKED_STIFFNESS_MODIFIERS", k, esm), (C, T31, (k, i)), vid) for mod in _ESM]
+    la = "components.model.load_accounting"
+    combo = {("gravity", "DL"): ("C1-DL", [(la, "gravity_strength")], "strength_gravity"),
+             ("gravity", "LL"): ("C1-LL", [(la, "gravity_strength")], "strength_gravity"),
+             ("gravity_with_S", "DL"): ("C2-DL", [(la, "gravity_plus_snow_liquid_earth")], "strength_with_S"),
+             ("gravity_with_S", "LL"): ("C2-LL", [(la, "gravity_plus_snow_liquid_earth")], "strength_with_S"),
+             ("gravity_with_S", "S"): ("C2-S", [(la, "gravity_plus_snow_liquid_earth")], None),
+             ("seismic", "DL"): ("C3-DL", [(la, "seismic_plus"), (la, "seismic_minus")], "seismic"),
+             ("seismic", "E"): ("C3-E", [(la, "seismic_plus")], "seismic"),
+             ("overturning", "DL"): ("C4-DL", [(la, "seismic_overturning_plus"), (la, "seismic_overturning_minus")],
+                                     "seismic_overturning"),
+             ("overturning", "E"): ("C4-E", [(la, "seismic_overturning_plus")], "seismic_overturning")}
+    for (group, key), (suffix, la_rows, esm_key) in combo.items():
+        src, vid = (C, COMB, (group, key)), f"NBC-3.6.1-{suffix}"
+        rows.append((C, (COMB, group, key), src, vid))
+        rows += [(mod, ("NBC105_COMBINATIONS", name, key), src, vid) for mod, name in la_rows]
+        if esm_key:
+            rows += [(mod, ("NBC105_LOAD_FACTORS", esm_key, key), src, vid) for mod in _ESM]
+    for key, tag in (("snow", "SNOW"), ("static_liquid", "LIQUID"), ("earth_pressure", "EARTH")):
+        rows.append((C, (SMULT, key), (C, SMULT, key), f"NBC-3.6.1-S-{tag}"))
+    for mod in _ESM:
+        rows += [(mod, ("NBC105_LOAD_FACTORS", "S_snow_or_static_liquid"), (C, SMULT, "snow"), "NBC-3.6.1-S-SNOW"),
+                 (mod, ("NBC105_LOAD_FACTORS", "S_earth_pressure"), (C, SMULT, "earth_pressure"), "NBC-3.6.1-S-EARTH")]
     for key, vid in (("DL", "IS-7.2d-DL"), ("IL", "IS-7.2d-IL"), ("EL_or_WL", "IS-7.2d-EL")):
         rows.append((IS[0], (IS[1], key), (IS[0], IS[1], key), vid))
+    ec, et = "components.validation.eq_pdelta_case_contract", "components.model.eq_pdelta_initial_tangent"
+    for pattern in ("Self Weight", "Floor Finish", "Partition", "Wall"):
+        rows += [(ec, ("INITIAL_POSITIVE", pattern), (IS[0], IS[1], "DL"), "IS-7.2d-DL"),
+                 (et, ("IS_INITIAL", pattern), (IS[0], IS[1], "DL"), "IS-7.2d-DL")]
+    rows += [(ec, ("INITIAL_POSITIVE", "Live"), (IS[0], IS[1], "IL"), "IS-7.2d-IL"),
+             (et, ("IS_INITIAL", "Live"), (IS[0], IS[1], "IL"), "IS-7.2d-IL"),
+             (ec, ("POSITIVE_EARTHQUAKE",), (IS[0], IS[1], "EL_or_WL"), "IS-7.2d-EL"),
+             (et, ("_EL",), (IS[0], IS[1], "EL_or_WL"), "IS-7.2d-EL")]
     return rows
 
 

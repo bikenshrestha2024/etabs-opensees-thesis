@@ -10,9 +10,12 @@ The initial checks are COMPULSORY for this adopted thesis workflow, not optional
 from __future__ import annotations
 import math
 
+from components.model.analysis_basis import IS16700_INITIAL_PDELTA_FACTORS as _IS
+
 DEAD=("Self Weight","Floor Finish","Partition","Wall")
-INITIAL_POSITIVE={**{p:1.2 for p in DEAD},"Live":0.5}
-POSITIVE_EARTHQUAKE=1.5
+# IS 16700:2023 §7.2(d), printed p. 7: one definition in components/model/analysis_basis.py.
+INITIAL_POSITIVE={**{p:_IS["DL"] for p in DEAD},"Live":_IS["IL"]}
+POSITIVE_EARTHQUAKE=_IS["EL_or_WL"]
 CASE_LABELS={
  "X":{"initial_positive":"EQX+ P Delta Initial","dependent_positive":"EQX+ P-Delta",
       "initial_negative":"EQX- P Delta Initial","dependent_negative":"EQX- P Delta","plain":"EQX"},

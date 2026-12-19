@@ -13,8 +13,13 @@ import math
 import os
 from pathlib import Path
 
-IS_INITIAL={"Self Weight":1.2,"Floor Finish":1.2,"Partition":1.2,
-            "Wall":1.2,"Live":0.5,"Roof Live":0.0}
+from components.model.analysis_basis import IS16700_INITIAL_PDELTA_FACTORS as _IS
+
+# IS 16700:2023 §7.2(d), printed p. 7: one definition in analysis_basis. Roof Live 0.0
+# is this workflow's choice (not an IS value) and stays typed here.
+_EL=_IS["EL_or_WL"]
+IS_INITIAL={"Self Weight":_IS["DL"],"Floor Finish":_IS["DL"],"Partition":_IS["DL"],
+            "Wall":_IS["DL"],"Live":_IS["IL"],"Roof Live":0.0}
 SOURCE_PATTERNS=set(IS_INITIAL)
 
 def _digest(p):
@@ -152,7 +157,7 @@ def run_source_equivalent_initial_and_tangent(
             ops.load(int(tag),*vals)
             gravity_vertical-=vals[2]
     for row in pre["rows"]:
-        ops.load(row["node"],1.5*row["fx"],1.5*row["fy"],0.,0.,0.,1.5*row["mz"])
+        ops.load(row["node"],_EL*row["fx"],_EL*row["fy"],0.,0.,0.,_EL*row["mz"])
     ops.wipeAnalysis()
     ops.constraints("Transformation");ops.numberer("RCM");ops.system("UmfPack")
     ops.test("NormDispIncr",1e-8,50)
@@ -173,7 +178,7 @@ def run_source_equivalent_initial_and_tangent(
                            for row in pre["rows"]}
     initial_state={
         "initial_gravity_downward_kN":gravity_vertical,
-        "initial_lateral_load_kN":1.5*sum(
+        "initial_lateral_load_kN":_EL*sum(
             row["fx"] if pre["axis"]=="X" else row["fy"] for row in pre["rows"]),
         "initial_support_reaction_kN":sum(initial_reactions.values()),
         "initial_roof_displacement_m":initial_displacements[pre["rows"][-1]["node"]],

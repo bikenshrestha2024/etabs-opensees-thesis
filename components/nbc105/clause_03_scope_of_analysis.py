@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import math
 
-from components.nbc105.constants import (NBC105_3_6_2_ORTHOGONAL_FRACTION, NBC105_3_6_LAMBDA,
+from components.nbc105.constants import (NBC105_3_6_1_COMBINATIONS as _C361,
+                                         NBC105_3_6_1_S_MULTIPLIERS as _S361,
+                                         NBC105_3_6_2_ORTHOGONAL_FRACTION, NBC105_3_6_LAMBDA,
                                          NBC105_TABLE_3_1_FLEXURAL)
 
 __all__=["esm_applicability","analysis_method_eligibility","cracked_flexural_factor","bearing_pressure_limit",
@@ -178,7 +180,7 @@ def _load_combination_row(name,DL=0.,LL=0.,Ex=0.,Ey=0.,S=0.):
 
 def _additional_load_factor(kind,method):
     if kind in (None,"","none"):return 0.
-    source={"snow":1.2,"static liquid":1.2,"earth pressure":1.5}
+    source={"snow":_S361["snow"],"static liquid":_S361["static_liquid"],"earth pressure":_S361["earth_pressure"]}
     if str(kind).lower() not in source:raise ValueError("unknown additional load source")
     return 1. if method=="WSM" else source[str(kind).lower()]
 
@@ -199,16 +201,17 @@ def load_combination_coefficients(*,system,method,occupancy,additional_kind=None
     rows=[]
     factor=_additional_load_factor(additional_kind,stage)
     if stage=="LSM":
-        rows.append(_load_combination_row("ULS_GRAVITY",DL=1.2,LL=1.5))
-        if factor:rows.append(_load_combination_row("ULS_GRAVITY_ADDITIONAL",DL=1.2,LL=.5,S=factor))
+        g,gs,se,ot=(_C361[k] for k in ("gravity","gravity_with_S","seismic","overturning"))  # §3.6.1, p. 19
+        rows.append(_load_combination_row("ULS_GRAVITY",DL=g["DL"],LL=g["LL"]))
+        if factor:rows.append(_load_combination_row("ULS_GRAVITY_ADDITIONAL",DL=gs["DL"],LL=gs["LL"],S=gs["S"]*factor))
         for lead in ("X","Y"):
             for sign in (+1,-1):
                 if orientation=="parallel":
                     values={("Ex" if lead=="X" else "Ey"):sign}
                     rows.append(_load_combination_row(f"ULS_E_{lead}_{'POS' if sign>0 else 'NEG'}",
-                                     DL=1.,LL=lam,**values))
+                                     DL=se["DL"],LL=lam,**values))
                     rows.append(_load_combination_row(f"ULS_STABILITY_{lead}_{'POS' if sign>0 else 'NEG'}",
-                                     DL=.9,**values))
+                                     DL=ot["DL"],**values))
                 else:
                     for sign_other in (+1,-1):
                         other="Y" if lead=="X" else "X"
@@ -217,9 +220,9 @@ def load_combination_coefficients(*,system,method,occupancy,additional_kind=None
                         values={("Ex" if lead=="X" else "Ey"):sign,
                                 ("Ey" if lead=="X" else "Ex"):NBC105_3_6_2_ORTHOGONAL_FRACTION*sign_other}
                         rows.append(_load_combination_row(f"ULS_E_{lead}{signed}_{other}{secondary}",
-                                       DL=1.,LL=lam,**values))
+                                       DL=se["DL"],LL=lam,**values))
                         rows.append(_load_combination_row(f"ULS_STABILITY_{lead}{signed}_{other}{secondary}",
-                                       DL=.9,**values))
+                                       DL=ot["DL"],**values))
     else:
         rows.append(_load_combination_row("WSM_GRAVITY",DL=1.,LL=1.))
         if factor:rows.append(_load_combination_row("WSM_GRAVITY_ADDITIONAL",DL=1.,LL=1.,S=factor))

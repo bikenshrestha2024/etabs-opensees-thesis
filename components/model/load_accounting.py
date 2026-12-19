@@ -19,7 +19,7 @@ __release__ = '134'
 import math
 
 from components.nbc105.constants import (
-    NBC105_3_6_LAMBDA, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS)
+    NBC105_3_6_1_COMBINATIONS as _C361, NBC105_3_6_LAMBDA, NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS)
 
 MODULE_VERSION = "V108"
 SOURCES = {
@@ -32,12 +32,14 @@ SOURCES = {
 
 # NBC 105:2025 §3.6.1/§3.6.2. LL is classified by occupancy.
 NBC105_COMBINATIONS = {
-    "gravity_strength": {"expression": "1.2 DL + 1.5 LL", "DL": 1.2, "LL": 1.5},
-    "gravity_plus_snow_liquid_earth": {"expression": "1.2 DL + 0.5 LL + S", "DL": 1.2, "LL": 0.5, "S": 1.0},
-    "seismic_plus": {"expression": "DL + lambda LL + E", "DL": 1.0, "LL": None, "E": 1.0},
-    "seismic_minus": {"expression": "DL + lambda LL - E", "DL": 1.0, "LL": None, "E": -1.0},
-    "seismic_overturning_plus": {"expression": "0.9 DL + E", "DL": 0.9, "E": 1.0},
-    "seismic_overturning_minus": {"expression": "0.9 DL - E", "DL": 0.9, "E": -1.0},
+    # Coefficients from components.nbc105.constants (printed p. 19); the expression
+    # strings are labels and are checked against the numbers by test.
+    "gravity_strength": {"expression": "1.2 DL + 1.5 LL", **_C361["gravity"]},
+    "gravity_plus_snow_liquid_earth": {"expression": "1.2 DL + 0.5 LL + S", **_C361["gravity_with_S"]},
+    "seismic_plus": {"expression": "DL + lambda LL + E", "DL": _C361["seismic"]["DL"], "LL": None, "E": _C361["seismic"]["E"]},
+    "seismic_minus": {"expression": "DL + lambda LL - E", "DL": _C361["seismic"]["DL"], "LL": None, "E": -_C361["seismic"]["E"]},
+    "seismic_overturning_plus": {"expression": "0.9 DL + E", **_C361["overturning"]},
+    "seismic_overturning_minus": {"expression": "0.9 DL - E", "DL": _C361["overturning"]["DL"], "E": -_C361["overturning"]["E"]},
     "nonparallel": "DL + lambda LL ± (Ex ± 0.3 Ey), and DL + lambda LL ± (Ey ± 0.3 Ex)",
 }
 # §3.6 lambda (printed p. 20) and §5.2 Table 5-1 (printed p. 30); single
@@ -117,11 +119,11 @@ def factored_component_loads(dead, live, *, occupancy="other", earthquake=0.0):
     d, l, e = map(float, (dead, live, earthquake))
     lam = LIVE_LOAD_COMBINATION_FACTOR["storage" if str(occupancy).lower().startswith("stor") else "other"]
     return {
-        "NBC105_strength_gravity": 1.2*d + 1.5*l,
+        "NBC105_strength_gravity": _C361["gravity"]["DL"]*d + _C361["gravity"]["LL"]*l,
         "NBC105_seismic_plus": d + lam*l + e,
         "NBC105_seismic_minus": d + lam*l - e,
-        "NBC105_seismic_overturning_plus": 0.9*d + e,
-        "NBC105_seismic_overturning_minus": 0.9*d - e,
+        "NBC105_seismic_overturning_plus": _C361["overturning"]["DL"]*d + e,
+        "NBC105_seismic_overturning_minus": _C361["overturning"]["DL"]*d - e,
         "live_load_factor_lambda": lam,
         "note": "Report combinations separately; never scale imported reference loads in-place.",
     }

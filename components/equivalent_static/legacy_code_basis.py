@@ -5,7 +5,8 @@ from components.nbc105.clause_05_dynamic_characteristics import (
 from components.nbc105.constants import (
     NBC105_3_6_2_ORTHOGONAL_FRACTION as _ORTHO, NBC105_3_6_LAMBDA as _LAMBDA,
     NBC105_TABLE_3_1_FLEXURAL as _T3_1,
-    NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1)
+    NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1,
+    NBC105_3_6_1_COMBINATIONS as _C361, NBC105_3_6_1_S_MULTIPLIERS as _S361)
 """NBC 105:2025 analysis settings V108 used by the ETABS/OpenSeesPy workflow.
 
 Values below are transcribed from NBC 105:2025 §§3.4, 3.6.1 and 3.6.2
@@ -102,16 +103,17 @@ NONPARALLEL_SYSTEM_COMBINATIONS = [
 ]
 
 NBC105_LOAD_FACTORS = {
-    "strength_gravity": {"DL": 1.2, "LL": 1.5},
+    # §3.6.1, printed pp. 19-20 (single source: components.nbc105.constants).
+    "strength_gravity": dict(_C361["gravity"]),
     "displayed_for_uls_and_sls": True,
-    "strength_with_S": {"DL": 1.2, "LL": 0.5},
-    "seismic": {"DL": 1.0, "LL": "lambda", "E": 1.0},
-    "seismic_overturning": {"DL": 0.9, "E": 1.0},
+    "strength_with_S": {"DL": _C361["gravity_with_S"]["DL"], "LL": _C361["gravity_with_S"]["LL"]},
+    "seismic": {"DL": _C361["seismic"]["DL"], "LL": "lambda", "E": _C361["seismic"]["E"]},
+    "seismic_overturning": dict(_C361["overturning"]),
     "nonparallel_orthogonal_factor": _ORTHO,  # §3.6.2, printed p. 20
     "lambda_storage": _LAMBDA["storage"],  # §3.6 lambda, printed p. 20
     "lambda_other": _LAMBDA["other"],
-    "S_snow_or_static_liquid": 1.2,
-    "S_earth_pressure": 1.5,
+    "S_snow_or_static_liquid": _S361["snow"],  # equals _S361["static_liquid"] (both 1.2)
+    "S_earth_pressure": _S361["earth_pressure"],
 }
 
 UNFACTORED_LOAD_POLICY = {

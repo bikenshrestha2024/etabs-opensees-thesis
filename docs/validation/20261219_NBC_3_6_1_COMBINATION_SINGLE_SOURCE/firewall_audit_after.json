@@ -1,0 +1,3433 @@
+{
+ "clone_pairs": [],
+ "contract_support_tags": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  13,
+  14,
+  23,
+  24,
+  25,
+  26,
+  35,
+  36,
+  41,
+  42,
+  51,
+  52,
+  53,
+  54,
+  63,
+  64,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76
+ ],
+ "duplicate_families": [],
+ "findings": [
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/calculation_and_gui.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 87,
+   "name": "(expression)",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 127,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 144,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * other",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 333,
+   "name": "wi",
+   "note": "typed inline: 0.3 * other; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * storage",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 333,
+   "name": "wi",
+   "note": "typed inline: 0.6 * storage; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_snow_or_static_liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow_or_static_liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_earth_pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth_pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 102,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 127,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 144,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * other",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 330,
+   "name": "wi",
+   "note": "typed inline: 0.3 * other; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * storage",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 330,
+   "name": "wi",
+   "note": "typed inline: 0.6 * storage; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_snow_or_static_liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow_or_static_liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 97,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_earth_pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth_pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 100,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 102,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * float(r['other_live_load_kN'])",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/modal/rayleigh.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 33,
+   "name": "weights",
+   "note": "typed inline: 0.3 * float(r['other_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * float(r['storage_live_load_kN'])",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/modal/rayleigh.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 33,
+   "name": "weights",
+   "note": "typed inline: 0.6 * float(r['storage_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 36,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 77,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 78,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * r['other_live_load_kN']",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 547,
+   "name": "represented",
+   "note": "typed inline: 0.3 * r['other_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * r['storage_live_load_kN']",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 547,
+   "name": "represented",
+   "note": "typed inline: 0.6 * r['storage_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 40,
+   "name": "LIVE_LOAD_COMBINATION_FACTOR",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 41,
+   "name": "SEISMIC_MASS_FACTOR",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 32,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 32,
+   "name": "NBC105_COMBINATIONS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 33,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 33,
+   "name": "NBC105_COMBINATIONS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 36,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 37,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 112,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 112,
+   "name": "(expression)",
+   "note": "LL=1.5 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 115,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 116,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "expression": "0.6 if storage else 0.3",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "INLINE_CONDITIONAL_LAMBDA",
+   "line": 24,
+   "name": "lam",
+   "note": "typed inline: 0.6 if storage else 0.3; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 28,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 28,
+   "name": "(expression)",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 29,
+   "name": "(expression)",
+   "note": "S_SNOW=1.2 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_SNOW": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 29,
+   "name": "(expression)",
+   "note": "S_LIQUID=1.2 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_LIQUID": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 29,
+   "name": "(expression)",
+   "note": "S_EARTH=1.5 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_EARTH": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 30,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 30,
+   "name": "(expression)",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "Saved_Project_V156/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 38,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 39,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "READ-FIRST contract B1 (full gravity 1.0D+1.0L)",
+   "file": "components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 21,
+   "name": "GRAVITY_ONLY_FACTORS",
+   "note": "Full gravity benchmark; must never be used as seismic weight.",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "GRAVITY_1D_1L_FULL_FACTORS",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 1.0,
+    "ROOF": 1.0,
+    "STORAGE": 1.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "components/nbc105/clause_10_parts_and_components.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 15,
+   "name": "_TABLE_IMPORTANCE",
+   "note": "component importance factors",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "ACTIVE",
+   "status": "NOT_A_LIVE_LOAD_MAP",
+   "values": {
+    "OTHER": 1.0,
+    "STORAGE": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "components/nbc105/constants.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 36,
+   "name": "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS",
+   "note": "",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "components/nbc105/constants.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 45,
+   "name": "NBC105_3_6_LAMBDA",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 63,
+   "name": "NBC105_3_6_1_S_MULTIPLIERS",
+   "note": "S_snow=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 63,
+   "name": "NBC105_3_6_1_S_MULTIPLIERS",
+   "note": "S_static_liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_static_liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 63,
+   "name": "NBC105_3_6_1_S_MULTIPLIERS",
+   "note": "S_earth_pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth_pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 54,
+   "name": "NBC105_3_6_1_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 54,
+   "name": "NBC105_3_6_1_COMBINATIONS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 55,
+   "name": "NBC105_3_6_1_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 55,
+   "name": "NBC105_3_6_1_COMBINATIONS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "components/nbc105/constants.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 57,
+   "name": "NBC105_3_6_1_COMBINATIONS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "CANONICAL_OWNER",
+   "scope": "ACTIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_coupling_beam_probe_20261213.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 168,
+   "name": "result",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_design_checks_canonical_v135.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 90,
+   "name": "cases",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "",
+   "expression": "0.3 * live",
+   "file": "tests/test_etabs_lot_consistency.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 77,
+   "name": "weight_kN",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "",
+   "expression": "0.3 * ms['live_kN']",
+   "file": "tests/test_fvd_screening_from_model_20261210.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 34,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_initial_pdelta_profile_cache_20261123.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 44,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.2,
+    "ROOF": 1.2,
+    "STORAGE": 0.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_load_audit_review.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 13,
+   "name": "config",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_load_audit_review.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 14,
+   "name": "config",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_model_mesh_case_workflow.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 18,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause3_load_combinations.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 44,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "ROOF": 1.5,
+    "STORAGE": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause5.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 83,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause6_production_parity.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 27,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1000.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_clause6_production_parity.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 28,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 2000.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 102,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 108,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1000.0,
+    "OTHER": 300.0,
+    "STORAGE": 200.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 109,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 900.0,
+    "OTHER": 250.0,
+    "STORAGE": 100.0
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 205,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 205,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 206,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 206,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "",
+   "expression": "dict",
+   "file": "tests/test_nbc105_factor_single_source.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 206,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "S_EARTH": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc105_load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 68,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.0,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "expression": "pair",
+   "file": "tests/test_nbc105_normative_evidence.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 50,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "S_snow": 1.2
+   }
+  },
+  {
+   "citation": "",
+   "expression": "pair",
+   "file": "tests/test_nbc105_normative_evidence.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 50,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "S_static liquid": 1.2
+   }
+  },
+  {
+   "citation": "",
+   "expression": "pair",
+   "file": "tests/test_nbc105_normative_evidence.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 50,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "S_earth pressure": 1.5
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc_settings_panel_v12.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 23,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nbc_settings_panel_v12.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 138,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_nltha_direct_available_values_20261123.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 21,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_mass_audit.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 26,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 100.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_mass_audit.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 28,
+   "name": "rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 100.0,
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_rayleigh_saved_g_note.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 55,
+   "name": "source_rows",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_settings_audit_source_truth_v14.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 31,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "slab_bending_factor": 0.25,
+    "slab_bending_factor_sls": 0.35
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_storey_mass_convention.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 55,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/test_storey_mass_convention.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 57,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "OTHER": 0.0,
+    "STORAGE": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_comparison_profile.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 63,
+   "name": "names",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "DEAD": 1.0,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_joint_weight_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 52,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 30.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 54,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 0.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 114,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 15.0
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/verify_gravity_source_load_reconciliation.py",
+   "kind": "SLAB_MULTIPLIER",
+   "line": 143,
+   "name": "(expression)",
+   "note": "fixture input, not a factor authority",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "TEST",
+   "status": "TEST_FIXTURE_NOT_EVALUATED",
+   "values": {
+    "gross_slab_self_weight_kN": 15.0
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/calculation_and_gui.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 228,
+   "name": "(expression)",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 128,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 145,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 227,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * other",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 376,
+   "name": "wi",
+   "note": "typed inline: 0.3 * other; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * storage",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 376,
+   "name": "wi",
+   "note": "typed inline: 0.6 * storage; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_snow_or_static_liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow_or_static_liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_earth_pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth_pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 99,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 99,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 101,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 101,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 103,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 128,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 145,
+   "name": "EARTHQUAKE_MASS_SOURCE",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 231,
+   "name": "NBC105_ESM_TABLE5_1_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * other",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 343,
+   "name": "wi",
+   "note": "typed inline: 0.3 * other; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * storage",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 343,
+   "name": "wi",
+   "note": "typed inline: 0.6 * storage; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_snow_or_static_liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow_or_static_liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 98,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "S_earth_pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth_pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 99,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 99,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 101,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 101,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/equivalent_static/legacy_code_basis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 103,
+   "name": "NBC105_LOAD_FACTORS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * float(source['other_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/modal/rayleigh.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 81,
+   "name": "weight",
+   "note": "typed inline: 0.3 * float(source['other_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * float(source['storage_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/modal/rayleigh.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 80,
+   "name": "weight",
+   "note": "typed inline: 0.6 * float(source['storage_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * float(row['other_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/modal/rayleigh_mass_audit.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 114,
+   "name": "w",
+   "note": "typed inline: 0.3 * float(row['other_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * float(row['storage_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/modal/rayleigh_mass_audit.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 113,
+   "name": "w",
+   "note": "typed inline: 0.6 * float(row['storage_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 41,
+   "name": "IS16700_INITIAL_PDELTA_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 84,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "IS 16700:2023 \u00a77.2(d), printed p. 7 (PDF p. 9)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/analysis_basis.py",
+   "kind": "PDELTA_INIT_FACTORS",
+   "line": 85,
+   "name": "(expression)",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_IS16700_7.2d",
+   "values": {
+    "DL": 1.2,
+    "EL": 1.5,
+    "IL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * base_excluded['other_live_load_kN']",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1304,
+   "name": "excluded",
+   "note": "typed inline: 0.3 * base_excluded['other_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * float(source_row['other_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1880,
+   "name": "seismic_weight",
+   "note": "typed inline: 0.3 * float(source_row['other_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * r['other_live_load_kN']",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1301,
+   "name": "represented",
+   "note": "typed inline: 0.3 * r['other_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * base_excluded['storage_live_load_kN']",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1304,
+   "name": "excluded",
+   "note": "typed inline: 0.6 * base_excluded['storage_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * float(source_row['storage_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1879,
+   "name": "seismic_weight",
+   "note": "typed inline: 0.6 * float(source_row['storage_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * r['storage_live_load_kN']",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/assembly.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 1301,
+   "name": "represented",
+   "note": "typed inline: 0.6 * r['storage_live_load_kN']; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 40,
+   "name": "LIVE_LOAD_COMBINATION_FACTOR",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 41,
+   "name": "SEISMIC_MASS_FACTOR",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 32,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 32,
+   "name": "NBC105_COMBINATIONS",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 33,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 33,
+   "name": "NBC105_COMBINATIONS",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 36,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 37,
+   "name": "NBC105_COMBINATIONS",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 116,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 116,
+   "name": "(expression)",
+   "note": "LL=1.5 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 119,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "product",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_accounting.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 120,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as product; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 19,
+   "name": "SEISMIC_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "READ-FIRST contract B1 (full gravity 1.0D+1.0L)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/model/load_case_purpose.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 25,
+   "name": "GRAVITY_ONLY_FACTORS",
+   "note": "Full gravity benchmark; must never be used as seismic weight.",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "GRAVITY_1D_1L_FULL_FACTORS",
+   "values": {
+    "DEAD": 1.0,
+    "OTHER": 1.0,
+    "ROOF": 1.0,
+    "STORAGE": 1.0
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 16,
+   "name": "LIVE_COMBINATION_FACTORS",
+   "note": "\u00a73.6 prints no roof category (OPEN_N1).",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "expression": "0.6 if occ == 'storage' else 0.3",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "INLINE_CONDITIONAL_LAMBDA",
+   "line": 79,
+   "name": "lam",
+   "note": "typed inline: 0.6 if occ == 'storage' else 0.3; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "expression": "0.6 if occ == 'storage' else 0.3",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "INLINE_CONDITIONAL_LAMBDA",
+   "line": 127,
+   "name": "(expression)",
+   "note": "typed inline: 0.6 if occ == 'storage' else 0.3; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * sign_other",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 99,
+   "name": "values",
+   "note": "typed inline: 0.3 * sign_other; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 62,
+   "name": "source",
+   "note": "S_snow=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_snow": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 62,
+   "name": "source",
+   "note": "S_static liquid=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_static liquid": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 62,
+   "name": "source",
+   "note": "S_earth pressure=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_earth pressure": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 83,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 83,
+   "name": "(expression)",
+   "note": "LL=1.5 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 84,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 84,
+   "name": "(expression)",
+   "note": "LL=0.5 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 91,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "keyword",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_03_scope_of_analysis.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 102,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as keyword; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 (PDF p. 53)",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_05_dynamic_characteristics.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 45,
+   "name": "LIVE_LOAD_FACTORS",
+   "note": "",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "MATCH_NBC_TABLE_5_1",
+   "values": {
+    "OTHER": 0.3,
+    "ROOF": 0.0,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/nbc105/clause_10_parts_and_components.py",
+   "kind": "LIVE_FACTOR_MAP",
+   "line": 15,
+   "name": "_TABLE_IMPORTANCE",
+   "note": "component importance factors",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "NOT_A_LIVE_LOAD_MAP",
+   "values": {
+    "OTHER": 1.0,
+    "STORAGE": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * float(r['other_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/sections/fvd_outrigger_integration.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 135,
+   "name": "weight_kN",
+   "note": "typed inline: 0.3 * float(r['other_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.6 * float(r['storage_live_load_kN'])",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/sections/fvd_outrigger_integration.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 135,
+   "name": "weight_kN",
+   "note": "typed inline: 0.6 * float(r['storage_live_load_kN']); derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6 lambda, printed p. 20 (PDF p. 41)",
+   "expression": "0.6 if storage else 0.3",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "INLINE_CONDITIONAL_LAMBDA",
+   "line": 143,
+   "name": "lam",
+   "note": "typed inline: 0.6 if storage else 0.3; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3,
+    "STORAGE": 0.6
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 155,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 155,
+   "name": "(expression)",
+   "note": "LL=1.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 156,
+   "name": "(expression)",
+   "note": "S_SNOW=1.2 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_SNOW": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 156,
+   "name": "(expression)",
+   "note": "S_LIQUID=1.2 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_LIQUID": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "pair",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 156,
+   "name": "(expression)",
+   "note": "S_EARTH=1.5 typed as pair; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "S_EARTH": 1.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 157,
+   "name": "(expression)",
+   "note": "DL=1.2 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 1.2
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 157,
+   "name": "(expression)",
+   "note": "LL=0.5 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "LL": 0.5
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a73.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+   "expression": "dict",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/design_checks.py",
+   "kind": "COMBINATION_COEFFICIENT",
+   "line": 165,
+   "name": "(expression)",
+   "note": "DL=0.9 typed as dict; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "DL": 0.9
+   }
+  },
+  {
+   "citation": "NBC 105:2025 \u00a75.2 Table 5-1, printed p. 30 / \u00a73.6 lambda, printed p. 20",
+   "expression": "0.3 * live_fz_kN",
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/validation/etabs_lot_consistency.py",
+   "kind": "INLINE_ARITHMETIC_FACTOR",
+   "line": 124,
+   "name": "(expression)",
+   "note": "typed inline: 0.3 * live_fz_kN; derive from components/nbc105/constants.py",
+   "role": "INDEPENDENT_LITERAL_INLINE",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "INLINE_VALUE_EQUALS_PRINTED",
+   "values": {
+    "OTHER": 0.3
+   }
+  }
+ ],
+ "launcher_reach": [
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "01_MAIN_GUI.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "02_INPUT_READINESS.py",
+   "note": "",
+   "reachable_modules": 233
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "03_ORGANIZE_ETABS_EXPORT.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "04_AUDIT_EXPORT_FOLDERS.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "05_NBC105_INPUT_SYNC.py",
+   "note": "",
+   "reachable_modules": 28
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "06_MATERIAL_PARAMETER_SETUP.py",
+   "note": "",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "07_LITERATURE_MATERIAL_PROFILES.py",
+   "note": "",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "08_STEEL02_CALIBRATION.py",
+   "note": "",
+   "reachable_modules": 34
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "09_CALIBRATE_FVD_FROM_TEST.py",
+   "note": "",
+   "reachable_modules": 14
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "10_MATERIAL_DEVICE_VALIDATION.py",
+   "note": "",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "11_NATIVE_DEVICE_BENCHMARK.py",
+   "note": "",
+   "reachable_modules": 21
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "12_WALL_VALIDATION.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 11
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "13_EXPORT_MATERIAL_SECTION_LIBRARY.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 10
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "14_COMPONENT_RESULTS.py",
+   "note": "",
+   "reachable_modules": 32
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "15_LITERATURE_COMPONENT_DEMO.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "16_AUDIT_LOAD_CONNECTIONS.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "17_GRAVITY.py",
+   "note": "",
+   "reachable_modules": 162
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "18_MODAL_ULS_SLS.py",
+   "note": "",
+   "reachable_modules": 39
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "19_NBC105_RC_DUAL_C_D_TARGETS.py",
+   "note": "",
+   "reachable_modules": 6
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "20_NBC105_PAIR_SPECTRUM_AUDIT.py",
+   "note": "",
+   "reachable_modules": 23
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py",
+   "note": "",
+   "reachable_modules": 11
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "22_EQUIVALENT_STATIC.py",
+   "note": "",
+   "reachable_modules": 156
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "23_RESPONSE_SPECTRUM.py",
+   "note": "",
+   "reachable_modules": 69
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "24_LINEAR_TIME_HISTORY.py",
+   "note": "",
+   "reachable_modules": 87
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "25_TRACE_FAILED_ELEMENT.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "26_NLTHA_TRIAGE.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 3
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "27_BUILDING_NONLINEAR_TRIAL.py",
+   "note": "",
+   "reachable_modules": 173
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "28_NONLINEAR_REVIEWED_MODEL.py",
+   "note": "",
+   "reachable_modules": 163
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "29_SOIL_C_NLTHA_PREFLIGHT.py",
+   "note": "",
+   "reachable_modules": 15
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "30_SOIL_C_NLTHA_RUN_MATRIX.py",
+   "note": "",
+   "reachable_modules": 17
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "31_DIRECT_EXISTING_NLTHA.py",
+   "note": "",
+   "reachable_modules": 180
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "32_NONLINEAR_PERFORMANCE.py",
+   "note": "",
+   "reachable_modules": 8
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "33_COMPARE_OUTRIGGERS.py",
+   "note": "",
+   "reachable_modules": 180
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "34_THESIS_EVIDENCE_DASHBOARD.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 9
+  },
+  {
+   "factor_defining_modules_reached": [],
+   "launcher": "35_VERIFICATION_STUDIO.py",
+   "note": "NO_STATIC_PATH_FOUND (not proof the launcher is independent of the factors)",
+   "reachable_modules": 2
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "36_GROUND_MOTION_PROVENANCE.py",
+   "note": "",
+   "reachable_modules": 16
+  },
+  {
+   "factor_defining_modules_reached": [
+    "components/model/analysis_basis.py",
+    "components/model/load_case_purpose.py",
+    "components/nbc105/constants.py"
+   ],
+   "launcher": "37_OPENSEES_STUDIO.py",
+   "note": "",
+   "reachable_modules": 230
+  }
+ ],
+ "locator_registry": "engineering/registry/CODE_VALUE_LOCATORS.csv",
+ "locator_rows": 53,
+ "scope": "STATIC_AUDIT_ONLY_NOT_ENGINEERING_ACCEPTANCE",
+ "source_sha256": {
+  "IS 16700:2023": "caf8f0d6b1b415cce9c1fef013cae94ddbba7a879cb120df9dbb6fddcdd4d67c",
+  "NBC 105:2025": "9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e"
+ },
+ "summary": {
+  "active_independent_literal_files": 0,
+  "active_independent_literals": 0,
+  "contract_support_count": 32,
+  "duplicate_families": 0,
+  "factor_findings": 187,
+  "factor_findings_by_scope": {
+   "ACTIVE": 13,
+   "MIRROR_OR_ARCHIVE": 136,
+   "OTHER_EVIDENCE": 0,
+   "TEST": 38
+  },
+  "files_scanned": 1887,
+  "mapped_ids_1_to_76_minus_supports": 44,
+  "mismatches": 0,
+  "mismatches_active": 0,
+  "support_tag_literals": 5,
+  "support_tag_literals_differing": 0
+ },
+ "support_tag_literals": [
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "components/model/support_case_contract.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "PROJECT_PRIMARY_32",
+   "scope": "ACTIVE",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/test_esm_support_case_and_export_recovery.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "PHYSICAL",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/test_read_first_engineering_contract.py",
+   "line": 15,
+   "missing_from_literal": [],
+   "name": "EXPECTED_TAGS",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/verify_primary_32_support_reactions.py",
+   "line": 19,
+   "missing_from_literal": [],
+   "name": "(expression)",
+   "scope": "TEST",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  },
+  {
+   "count": 32,
+   "extra_in_literal": [],
+   "file": "tests/wall_mesh_fixture_iazu4s8z/OpenSees_Runtime_V118/components/gravity/etabs_reaction_support_filter.py",
+   "line": 18,
+   "missing_from_literal": [],
+   "name": "PROJECT_PRIMARY_32",
+   "scope": "MIRROR_OR_ARCHIVE",
+   "status": "EQUAL_TO_CONTRACT_32",
+   "tags": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    13,
+    14,
+    23,
+    24,
+    25,
+    26,
+    35,
+    36,
+    41,
+    42,
+    51,
+    52,
+    53,
+    54,
+    63,
+    64,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76
+   ]
+  }
+ ]
+}

@@ -40,13 +40,15 @@ VALUE_OWNER = "components/nbc105/constants.py"  # single definition of each prin
 CANONICAL_DEFINITIONS = frozenset({
     (VALUE_OWNER, "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS"),
     (VALUE_OWNER, "NBC105_3_6_LAMBDA"),
+    (VALUE_OWNER, "NBC105_3_6_1_COMBINATIONS"),
+    (VALUE_OWNER, "NBC105_3_6_1_S_MULTIPLIERS"),
     (CANONICAL_OWNER, "GRAVITY_ONLY_FACTORS"),  # contract B1 full gravity, not a code-table value
     ("components/model/analysis_basis.py", "IS16700_INITIAL_PDELTA_FACTORS"),
 })
 HUB_MODULES = frozenset({"components/shared/workflow_registry.py"})  # lists every workflow; not expanded
 MIRROR_PREFIXES = ("Saved_Project_V156/", "archive/", "TO_BE_REVIEWED/", "Research_Components/")
 ACTIVE_PREFIXES = ("components/", "src/", "tools/")
-_PREFILTER = re.compile(r"storage|roof|live|[\"']IL[\"']|slab|\b\d+\s*,\s*\d+\s*,\s*\d+", re.I)
+_PREFILTER = re.compile(r"storage|roof|live|\bDL\b|snow|[\"']IL[\"']|slab|\b\d+\s*,\s*\d+\s*,\s*\d+", re.I)
 TOL = 1e-9
 
 
@@ -125,6 +127,52 @@ def _assigned_name(node, parents) -> str:
     return "(expression)"
 
 
+# NBC 105:2025 §3.6.1 non-unity coefficients (printed pp. 19-20), searched for wherever they are typed.
+_COMBO_KEYS = {"DL": (1.2, 0.9), "LL": (1.5, 0.5)}
+_S_KEYS = ("snow", "liquid", "earth")
+_COMBO_NAMES = re.compile(r"^(d|l|dl|ll|dead|live)$", re.I)
+
+
+def _combination_literals(tree, parents) -> list[dict]:
+    """§3.6.1 coefficients typed as a dict value, keyword argument, (name, value) pair or product."""
+    hits = []
+
+    def add(node, key, val, form):
+        hits.append({"line": node.lineno, "name": _assigned_name(node, parents), "key": key, "value": val,
+                     "form": form})
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Dict):
+            if any(isinstance(k, ast.Constant) and k.value == "IL" for k in node.keys):
+                continue  # IS 16700 §7.2(d) P-Delta map (DL 1.2 is IS, not NBC); judged as PDELTA_INIT_FACTORS
+            for k, v in zip(node.keys, node.values):
+                val = _num(v)
+                if val is None or not (isinstance(k, ast.Constant) and isinstance(k.value, str)):
+                    continue
+                if k.value in _COMBO_KEYS and any(_close(val, c) for c in _COMBO_KEYS[k.value]):
+                    add(node, k.value, val, "dict")
+                elif any(t in k.value.lower() for t in _S_KEYS) and any(_close(val, c) for c in (1.2, 1.5)):
+                    add(node, k.value if k.value.startswith("S_") else "S_" + k.value, val, "dict")
+        elif isinstance(node, ast.Call):
+            for kw in node.keywords:
+                val = _num(kw.value)
+                if kw.arg in _COMBO_KEYS and val is not None and any(_close(val, c) for c in _COMBO_KEYS[kw.arg]):
+                    add(node, kw.arg, val, "keyword")
+        elif isinstance(node, ast.Tuple) and len(node.elts) == 2:
+            k, val = node.elts[0], _num(node.elts[1])
+            if (isinstance(k, ast.Constant) and isinstance(k.value, str) and val is not None
+                    and any(t in k.value.lower() for t in _S_KEYS) and any(_close(val, c) for c in (1.2, 1.5))):
+                add(node, "S_" + k.value, val, "pair")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            for a, b in ((node.left, node.right), (node.right, node.left)):
+                val = _num(a)
+                if (val is not None and isinstance(b, ast.Name) and _COMBO_NAMES.match(b.id)
+                        and any(_close(val, c) for c in (1.2, 1.5, 0.9, 0.5))):
+                    add(node, "DL" if b.id.lower().startswith("d") else "LL", val, "product")
+                    break
+    return hits
+
+
 def scan_source(rel: str, text: str) -> dict:
     """Findings for one file: factor maps, P-Delta factor sets, slab multipliers, tag-set literals."""
     out = {"factors": [], "tags": []}
@@ -195,6 +243,11 @@ def scan_source(rel: str, text: str) -> dict:
                 parents = parents or _parents(tree)
                 out["tags"].append({"file": rel, "line": node.lineno, "name": _assigned_name(node, parents),
                                     "tags": sorted(set(ints)), "count": len(ints)})
+    parents = parents or _parents(tree)
+    for hit in _combination_literals(tree, parents):
+        out["factors"].append({"file": rel, "line": hit["line"], "name": hit["name"],
+                               "kind": "COMBINATION_COEFFICIENT", "values": {hit["key"]: hit["value"]},
+                               "expression": hit["form"]})
     return out
 
 
@@ -234,6 +287,17 @@ def evaluate_factor(item: dict, truth: dict[str, float], role_canonical: bool) -
         return {"status": "MATCH_NBC_3.6_LAMBDA_NO_ROOF_CATEGORY" if ok else "MISMATCH_NBC_3.6_LAMBDA",
                 "citation": "NBC 105:2025 §3.6 lambda, printed p. 20 (PDF p. 41)",
                 "note": "§3.6 prints no roof category (OPEN_N1)." if ok else f"printed values {l36}"}
+    if kind == "COMBINATION_COEFFICIENT":
+        (key, v), = vals.items()
+        if key.startswith("S_"):
+            printed = {truth["NBC-3.6.1-S-SNOW"], truth["NBC-3.6.1-S-LIQUID"], truth["NBC-3.6.1-S-EARTH"]}
+        else:
+            printed = {"DL": {truth["NBC-3.6.1-C1-DL"], truth["NBC-3.6.1-C4-DL"]},
+                       "LL": {truth["NBC-3.6.1-C1-LL"], truth["NBC-3.6.1-C2-LL"]}}[key]
+        return {"status": "INLINE_VALUE_EQUALS_PRINTED" if any(_close(v, c) for c in printed)
+                else "REVIEW_COMBINATION_VALUE",
+                "citation": "NBC 105:2025 §3.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); S multipliers pp. 19-20",
+                "note": f"{key}={v} typed as {item.get('expression', '')}; derive from {VALUE_OWNER}"}
     if kind == "INLINE_CONDITIONAL_LAMBDA":
         return {"status": "INLINE_VALUE_EQUALS_PRINTED",
                 "citation": "NBC 105:2025 §3.6 lambda, printed p. 20 (PDF p. 41)",
@@ -392,7 +456,7 @@ def run_audit(root: Path = _REPO) -> dict:
             tag_sets.append(t)
     def is_authority(f):
         return (f["kind"] in ("LIVE_FACTOR_MAP", "PDELTA_INIT_FACTORS", "INLINE_ARITHMETIC_FACTOR",
-                              "INLINE_CONDITIONAL_LAMBDA")
+                              "INLINE_CONDITIONAL_LAMBDA", "COMBINATION_COEFFICIENT")
                 and f["status"] != "NOT_A_LIVE_LOAD_MAP")
 
     defining = {f["file"] for f in findings if f["scope"] == "ACTIVE" and is_authority(f)

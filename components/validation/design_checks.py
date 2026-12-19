@@ -5,6 +5,7 @@ from pathlib import Path
 import csv,json,math,time,datetime,hashlib,itertools
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from components.nbc105.constants import NBC105_3_6_2_ORTHOGONAL_FRACTION, NBC105_3_6_LAMBDA
+from components.nbc105.constants import NBC105_3_6_1_COMBINATIONS as _C361, NBC105_3_6_1_S_MULTIPLIERS as _S361
 SOURCE='https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf'
 COMPONENTS=('N_kN','Vy_kN','Vz_kN','T_kNm','My_kNm','Mz_kNm')
 REQUIRED=('axial_biaxial_interaction','shear','torsion','stability','detailing_capacity_design')
@@ -153,9 +154,9 @@ def combinations(storage=False,nonparallel=False):
                 note: Free-text scope note.
             """
             out.append(dict(case=state+'_'+name,limit_state=state,factors=factors,clause='NBC 105:2025 '+clause,note=note))
-        add('GRAVITY',{'DL':1.2,'LL':1.5})
-        for action,factor in [('SNOW',1.2),('LIQUID',1.2),('EARTH',1.5)]:
-            add(action,{'DL':1.2,'LL':.5,action:factor},note='Conditional action; confirm applicability, not silently omitted.')
+        add('GRAVITY',dict(_C361['gravity']))  # §3.6.1, printed p. 19
+        for action,factor in [('SNOW',_S361['snow']),('LIQUID',_S361['static_liquid']),('EARTH',_S361['earth_pressure'])]:
+            add(action,{'DL':_C361['gravity_with_S']['DL'],'LL':_C361['gravity_with_S']['LL'],action:factor},note='Conditional action; confirm applicability, not silently omitted.')
         directions=[(1.,0.),(0.,1.)]
         if nonparallel:directions=[(1.,NBC105_3_6_2_ORTHOGONAL_FRACTION),(NBC105_3_6_2_ORTHOGONAL_FRACTION,1.)]  # §3.6.2, printed p. 20
         for dx,dy in directions:
@@ -163,7 +164,7 @@ def combinations(storage=False,nonparallel=False):
                 if (not dx and sx<0) or (not dy and sy<0):continue
                 label=f'EX{sx*dx:+g}_EY{sy*dy:+g}'
                 for ecc in ('E0','EPLUS','EMINUS'):
-                    for base,gravity in [('SEISMIC',{'DL':1.,'LL':lam}),('UPLIFT',{'DL':.9})]:
+                    for base,gravity in [('SEISMIC',{'DL':_C361['seismic']['DL'],'LL':lam}),('UPLIFT',{'DL':_C361['overturning']['DL']})]:
                         factors=dict(gravity)
                         if dx:factors[state+'_EX_'+ecc]=sx*dx
                         if dy:factors[state+'_EY_'+ecc]=sy*dy

@@ -47,6 +47,21 @@ NBC105_3_6_LAMBDA: dict = {"storage": 0.6, "other": 0.3}
 # §3.6.2, printed p. 20 (PDF p. 41): ±(Ex ± 0.3 Ey). NBC-3.6.2-ORTHO-FRACTION.
 NBC105_3_6_2_ORTHOGONAL_FRACTION: float = 0.3
 
+# §3.6.1 Eq. 3.6(1), printed p. 19 (PDF p. 40); §3.6.2 Eq. 3.6(2), printed p. 20,
+# repeats the same coefficients. NBC-3.6.1-C1-* .. C4-*. In "seismic" the LL
+# coefficient is lambda (NBC105_3_6_LAMBDA), so it has no number here.
+NBC105_3_6_1_COMBINATIONS: dict = {
+    "gravity": {"DL": 1.2, "LL": 1.5},                 # 1.2 DL + 1.5 LL
+    "gravity_with_S": {"DL": 1.2, "LL": 0.5, "S": 1.0},  # 1.2 DL + 0.5 LL + S
+    "seismic": {"DL": 1.0, "E": 1.0},                  # DL + lambda LL +/- E
+    "overturning": {"DL": 0.9, "E": 1.0},              # 0.9 DL +/- E
+}
+
+# Where-block of Eq. 3.6(1): S = 1.2 S_so for snow load (printed p. 19), 1.2 S_lp
+# for static liquid pressure and 1.5 S_ep for earth pressure (printed p. 20).
+# NBC-3.6.1-S-SNOW, NBC-3.6.1-S-LIQUID, NBC-3.6.1-S-EARTH.
+NBC105_3_6_1_S_MULTIPLIERS: dict = {"snow": 1.2, "static_liquid": 1.2, "earth_pressure": 1.5}
+
 # §3.4 Table 3-1, printed p. 19 (PDF p. 40): flexural EI multipliers as
 # (ultimate, serviceability). NBC-T3.1-<COMPONENT>-ULT / -SERV.
 NBC105_TABLE_3_1_FLEXURAL: dict = {
@@ -61,4 +76,5 @@ NBC105_TABLE_3_1_FLEXURAL: dict = {
 __all__ = ["GRAVITY_M_S2", "NBC_NOTATION_GRAVITY_M_S2", "SUPERSEDED_GRAVITY_M_S2",
            "PRINTED_PAGE_OFFSET", "NBC105_2025_SOURCE",
            "NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS", "NBC105_3_6_LAMBDA",
-           "NBC105_3_6_2_ORTHOGONAL_FRACTION", "NBC105_TABLE_3_1_FLEXURAL"]
+           "NBC105_3_6_2_ORTHOGONAL_FRACTION", "NBC105_TABLE_3_1_FLEXURAL",
+           "NBC105_3_6_1_COMBINATIONS", "NBC105_3_6_1_S_MULTIPLIERS"]

@@ -1,7 +1,8 @@
 """Phase 2: every printed NBC 105:2025 factor has one definition.
 
 [REF engineering/registry/CODE_VALUE_LOCATORS.csv; NBC 105:2025 §3.4 Table 3-1
- (printed p. 19), §3.6 lambda and §3.6.2 (printed p. 20), §5.2 Table 5-1
+ and §3.6.1 Eq. 3.6(1) (printed p. 19), §3.6 lambda, S multipliers and §3.6.2
+ (printed p. 20), §5.2 Table 5-1
  (printed p. 30); IS 16700:2023 §7.2(d) (printed p. 7)]
 
 The values below come from the locator registry (the printed page), never
@@ -138,3 +139,103 @@ def test_parity_tool_passes_every_copy_and_catches_a_wrong_one(monkeypatch):
     monkeypatch.setitem(load_accounting.SEISMIC_MASS_FACTOR, "other_live", 0.25)
     bad = [r for r in tool.parity_rows(ROOT) if r["status"] == "FAIL"]
     assert [(r["attribute"], r["locator_id"]) for r in bad] == [("SEISMIC_MASS_FACTOR.other_live", "NBC-5.2-T5.1-OTHER")]
+
+
+# ---- §3.6.1 combination coefficients and S multipliers (consolidated 2026-12-19) ----
+
+def test_combination_constants_equal_the_printed_registry(printed):
+    from components.nbc105.constants import NBC105_3_6_1_COMBINATIONS as c, NBC105_3_6_1_S_MULTIPLIERS as s
+    assert c == {"gravity": {"DL": printed["NBC-3.6.1-C1-DL"], "LL": printed["NBC-3.6.1-C1-LL"]},
+                 "gravity_with_S": {"DL": printed["NBC-3.6.1-C2-DL"], "LL": printed["NBC-3.6.1-C2-LL"],
+                                    "S": printed["NBC-3.6.1-C2-S"]},
+                 "seismic": {"DL": printed["NBC-3.6.1-C3-DL"], "E": printed["NBC-3.6.1-C3-E"]},
+                 "overturning": {"DL": printed["NBC-3.6.1-C4-DL"], "E": printed["NBC-3.6.1-C4-E"]}}
+    assert s == {"snow": printed["NBC-3.6.1-S-SNOW"], "static_liquid": printed["NBC-3.6.1-S-LIQUID"],
+                 "earth_pressure": printed["NBC-3.6.1-S-EARTH"]}
+
+
+def test_combination_copies_equal_the_single_source():
+    from components.nbc105.constants import NBC105_3_6_1_COMBINATIONS as c, NBC105_3_6_1_S_MULTIPLIERS as s
+    from components.model import load_accounting as la
+    combos = la.NBC105_COMBINATIONS
+    assert {k: combos["gravity_strength"][k] for k in ("DL", "LL")} == c["gravity"]
+    assert {k: combos["gravity_plus_snow_liquid_earth"][k] for k in ("DL", "LL", "S")} == c["gravity_with_S"]
+    assert (combos["seismic_plus"]["DL"], combos["seismic_plus"]["E"], combos["seismic_minus"]["E"]) == (
+        c["seismic"]["DL"], c["seismic"]["E"], -c["seismic"]["E"])
+    assert (combos["seismic_overturning_plus"]["DL"], combos["seismic_overturning_minus"]["E"]) == (
+        c["overturning"]["DL"], -c["overturning"]["E"])
+    r = la.factored_component_loads(100.0, 10.0, occupancy="storage", earthquake=5.0)
+    assert r["NBC105_strength_gravity"] == pytest.approx(1.2 * 100 + 1.5 * 10)  # printed p. 19
+    assert r["NBC105_seismic_overturning_minus"] == pytest.approx(0.9 * 100 - 5)
+    for name in ("code_basis", "legacy_code_basis"):
+        f = importlib.import_module(f"components.equivalent_static.{name}").NBC105_LOAD_FACTORS
+        assert f["strength_gravity"] == c["gravity"] and f["seismic_overturning"] == c["overturning"]
+        assert f["strength_with_S"] == {"DL": c["gravity_with_S"]["DL"], "LL": c["gravity_with_S"]["LL"]}
+        assert f["seismic"] == {"DL": c["seismic"]["DL"], "LL": "lambda", "E": c["seismic"]["E"]}
+        assert (f["S_snow_or_static_liquid"], f["S_earth_pressure"]) == (s["snow"], s["earth_pressure"])
+    assert s["snow"] == s["static_liquid"]  # one ESM key carries both
+
+
+def test_combination_expression_labels_match_their_numbers():
+    """The label strings in load_accounting stay readable text; their numbers must agree."""
+    import re
+    from components.model.load_accounting import NBC105_COMBINATIONS
+    for name, row in NBC105_COMBINATIONS.items():
+        if not isinstance(row, dict):
+            continue
+        for coef, sym in re.findall(r"(\d+\.\d+)\s*(DL|LL)", row["expression"]):
+            assert row[sym] == float(coef), (name, sym)
+        if re.match(r"^DL\b", row["expression"]):
+            assert row["DL"] == 1.0, name
+
+
+def test_clause3_and_design_check_combinations_carry_the_printed_coefficients():
+    from components.nbc105 import clause_03_scope_of_analysis as c3
+    from components.validation import design_checks as dc
+    rows = {r["name"]: r for r in c3.load_combination_coefficients(system="parallel", method="LSM",
+                                                                    occupancy="other", additional_kind="earth pressure")}
+    assert (rows["ULS_GRAVITY"]["DL"], rows["ULS_GRAVITY"]["LL"]) == (1.2, 1.5)
+    assert (rows["ULS_GRAVITY_ADDITIONAL"]["DL"], rows["ULS_GRAVITY_ADDITIONAL"]["LL"],
+            rows["ULS_GRAVITY_ADDITIONAL"]["S"]) == (1.2, 0.5, 1.5)
+    assert (rows["ULS_E_X_POS"]["DL"], rows["ULS_E_X_POS"]["LL"], rows["ULS_STABILITY_Y_NEG"]["DL"]) == (1.0, 0.3, 0.9)
+    wsm = {r["name"]: r for r in c3.load_combination_coefficients(system="parallel", method="WSM",
+                                                                   occupancy="other", additional_kind="snow")}
+    assert wsm["WSM_GRAVITY_ADDITIONAL"]["S"] == 1.0  # §3.7 WSM keeps S at 1.0
+    cases = {c["case"]: c["factors"] for c in dc.combinations(storage=True)}
+    assert cases["ULS_GRAVITY"] == {"DL": 1.2, "LL": 1.5}
+    assert cases["ULS_EARTH"] == {"DL": 1.2, "LL": 0.5, "EARTH": 1.5}
+    assert cases["SLS_SNOW"]["SNOW"] == 1.2
+    uplift = [f for k, f in cases.items() if k.startswith("ULS_UPLIFT")]
+    assert uplift and all(f["DL"] == 0.9 for f in uplift)
+
+
+def test_is16700_pdelta_pattern_maps_use_the_one_definition():
+    from components.model.analysis_basis import IS16700_INITIAL_PDELTA_FACTORS as f
+    from components.validation import eq_pdelta_case_contract as ec
+    assert set(ec.INITIAL_POSITIVE.values()) == {f["DL"], f["IL"]} and ec.INITIAL_POSITIVE["Live"] == f["IL"]
+    assert ec.POSITIVE_EARTHQUAKE == f["EL_or_WL"]
+    assert ec.initial_pattern_factors("Y", -1)["EQY"] == -1.5
+    from components.model import eq_pdelta_initial_tangent as et
+    assert {k: v for k, v in et.IS_INITIAL.items() if k != "Roof Live"} == {
+        **{p: f["DL"] for p in ("Self Weight", "Floor Finish", "Partition", "Wall")}, "Live": f["IL"]}
+    assert et.IS_INITIAL["Roof Live"] == 0.0 and et._EL == f["EL_or_WL"]
+
+
+def test_combination_coefficients_are_detected_in_every_form(printed):
+    from tools.audit_load_purpose_firewall import evaluate_factor, scan_source
+    src = ("a = {'DL': 1.2, 'LL': 1.5}\n"
+           "row(name, DL=0.9, LL=0.5)\n"
+           "pairs = [('SNOW', 1.2), ('EARTH', 1.5)]\n"
+           "v = 1.2*d + 1.5*l\n"
+           "p = {'DL': 1.2, 'IL': 0.5}\n")
+    found = [f for f in scan_source("components/x.py", src)["factors"] if f["kind"] == "COMBINATION_COEFFICIENT"]
+    forms = sorted((f["expression"], next(iter(f["values"]))) for f in found)
+    assert forms == [("dict", "DL"), ("dict", "LL"), ("keyword", "DL"), ("keyword", "LL"),
+                     ("pair", "S_EARTH"), ("pair", "S_SNOW"), ("product", "DL"), ("product", "LL")]
+    # Known limit: the scan looks for the printed numbers, so a value swapped between two printed
+    # entries (earth pressure typed as 1.2, the snow value) is found but still reads as printed.
+    # Wrong numbers are caught at the single definition instead (test_combination_constants_...).
+    lookalike = scan_source("components/x.py", "r = {'DL': 1.2, 'S_earth': 1.2}\n")["factors"]
+    statuses = {next(iter(f["values"])): evaluate_factor({**f, "scope": "ACTIVE"}, printed, False)["status"]
+                for f in lookalike if f["kind"] == "COMBINATION_COEFFICIENT"}
+    assert statuses == {"DL": "INLINE_VALUE_EQUALS_PRINTED", "S_earth": "INLINE_VALUE_EQUALS_PRINTED"}

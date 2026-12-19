@@ -13,3 +13,6 @@ Source-file syntax and synthetic Python unit tests are separate from project-lev
 ## Developer discipline
 
 Read [canonical engineering rules](../../../../engineering/rules/CORE_RULES.md), current entry points and related tests before editing. Do not duplicate existing implementation, silently change physical loads or modify the original EDB. Record detailed run logs, source table names, units and files in one evidence folder. This guide documents current intended responsibility; it does **not** certify every branch or native case has been inspected.
+
+**Single-source IS 16700 factors (2026-12-19).** The IS 16700:2023 §7.2(d) initial P-Delta factors (1.2 DL, 0.5 IL, 1.5 EL/WL; printed p. 7) are read from `IS16700_INITIAL_PDELTA_FACTORS` in [components/model/analysis_basis.py](../../../../components/model/analysis_basis.py) instead of being typed here; names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
+
