@@ -50,6 +50,32 @@ In the original one-metre M0, modes 41–65 concentrate over 99.9% of each mass-
 
 Original M0 workers advanced beyond 1.96 s XY and 2.35 s YX after nonlinear retries. A 10 ms optional recovery branch tries smaller steps after both Newton and NewtonLineSearch exhaust iterations. It keeps the convergence test and checks rollback. Default behavior remains unchanged. A one-storey 0.24 s replay in each direction matched the prior recorder histories. A standalone 23,340-element recorder benchmark measured median times of 0.226 and 0.141 s and traced allocation peaks of 72.3 and 42.7 MiB. These figures exclude element integration and sparse solution. Full-duration convergence and engineering acceptance remain unverified.
 
+## Saved edge-beam gravity option
+
+The seven M0–M6 research assemblies now have matching static results in [the edge gravity workflow](edge_gravity.py.md). The separate Gravity/Gravity.html page and Gravity.csv cover five load cases per layout. Both Studio editions and the GUI share the layout-specific linked results pages. Existing solver processes and Kobe input selections keep their own model hashes.
+
+### Reproduce from One_Metre
+
+Use the staged scripts in this directory's private working copy with the original Layouts and Edge_Beams/M0 through M6 directories present. Set KOBE_WORKER_REPO to the reviewed checkout. Use a new output directory for each run. The worker refuses to overwrite a layout.
+
+```powershell
+$env:KOBE_WORKER_REPO = (Get-Location).Path
+Push-Location $study
+try {
+    foreach ($n in 0..6) {
+        & $py edge_gravity.py "M$n" Edge_Beams/Gravity
+        if ($LASTEXITCODE) { throw "Check M$n/Failure.txt" }
+    }
+    & $py edge_report.py Edge_Beams/Gravity
+    if ($LASTEXITCODE) { throw "Incomplete gravity checks" }
+    & $py compare_edges.py . Refined_Core_04
+} finally {
+    Pop-Location
+}
+```
+
+This run uses the project's 1 m slab, the matching refined core patch and the proposed beams. See [model derivation](edge_model.py.md) and [report checks](edge_report.py.md). The active free-edge queue stays reproducible. A future nonlinear edge run needs new demand, detailing, device and solver evidence bound to each derived model.
+
 ## References
 
 - [NBC 105:2025, §§5.2, 7.3 and 7.4](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=63) covers seismic weight, modal coverage and combination.
