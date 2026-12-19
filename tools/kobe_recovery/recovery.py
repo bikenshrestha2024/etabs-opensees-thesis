@@ -211,8 +211,6 @@ def link(page, layout, home=HOME):
         raise ValueError("Unexpected Studio page")
     stamp = page.stat().st_mtime_ns
     body = page.read_text(encoding="utf8")
-    if MARKER in body:
-        return
     if digest not in body or "</h1>" not in body:
         raise ValueError("Unverified Studio page")
     uri = (home / "Recovery.html").as_uri()
@@ -220,8 +218,22 @@ def link(page, layout, home=HOME):
         f'{MARKER}<a target="_blank" href="{uri}">Open live Kobe timing · separate runs</a>'
         f'<iframe title="Kobe ETA" src="{uri}" style="display:block;width:100%;height:184px;border:0"></iframe>'
     )
-    if page.stat().st_mtime_ns == stamp:
-        write(page, body.replace("</h1>", "</h1>" + panel, 1))
+    links = []
+    for name, label in (
+        ("Mode_Audit.html", "Modal mass"),
+        ("Y_Mode_Review.html", "Y mode shapes"),
+        ("Edge_Beams/Edge_Review.html", "Free edges and main-beam alternative"),
+    ):
+        path = home / name
+        if path.is_file() and path.resolve() == path and path.as_uri() not in body:
+            links.append(
+                f'<a target="_blank" href="{html.escape(path.as_uri())}">{label}</a>'
+            )
+    addition = "" if MARKER in body else panel
+    if links:
+        addition += "<p>" + " · ".join(links) + "</p>"
+    if addition and page.stat().st_mtime_ns == stamp:
+        write(page, body.replace("</h1>", "</h1>" + addition, 1))
 
 
 def main():

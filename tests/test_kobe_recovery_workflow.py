@@ -170,7 +170,11 @@ def test_studio_timing_banner_is_idempotent_and_bound_to_layout(tmp_path):
         observer.link(page, "M2", home)
     page.write_text("<h1>Test</h1>" + sha)
     observer.link(page, "M2", home)
+    (home / "Edge_Beams").mkdir()
+    (home / "Edge_Beams" / "Edge_Review.html").write_text("<h1>Beam trial</h1>")
     observer.link(page, "M2", home)
+    observer.link(page, "M2", home)
+    assert page.read_text(encoding="utf8").count("Edge_Review.html") == 1
     assert page.read_text().count(observer.MARKER) == 1
     with pytest.raises(ValueError):
         observer.link(page.with_name("alternate.html"), "M2", home)
