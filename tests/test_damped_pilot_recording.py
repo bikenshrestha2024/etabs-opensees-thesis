@@ -655,3 +655,27 @@ def test_coupling_retry_rebuilds_transformation_objects_before_retrying_committe
     assert rebuilds == [("analysis", 0.0), ("Transformation", 0.0), (("Newmark", .5, .25), 0.0)]
     assert recovery["retry_analysis_rebuilds"] == 1
     assert recovery["accepted_test_tolerance"] == 1e-8
+
+
+def test_opening_formulation_preserves_cells_and_records_operator_choice():
+    from components.nonlinear_time_history.taylor_native_research import replace_opening_cells
+
+    active = {101: ("ShellMITC4", (1, 2, 3, 4)), 102: ("ShellMITC4", (4, 3, 5, 6))}
+    calls = []
+    def add(kind, tag, *args):
+        calls.append((kind, tag, args))
+        active[tag] = kind, args[:4]
+
+    ops = SimpleNamespace(eleNodes=lambda tag: active[tag][1], eleType=lambda tag: active[tag][0],
+                          remove=lambda kind, tag: active.pop(tag), element=add)
+    rows = [dict(child_tags=[101, 102], child_nodes=[[1, 2, 3, 4], [4, 3, 5, 6]], section_tag=300)]
+    with pytest.raises(ValueError, match="inventory"):
+        replace_opening_cells(ops, rows + rows, enhanced_strains=False)
+    with pytest.raises(ValueError, match="connectivity"):
+        replace_opening_cells(ops, [dict(rows[0], child_nodes=[[1, 2, 3, 4], [4, 3, 6, 5]])],
+                              enhanced_strains=False)
+    assert not calls and len(active) == 2
+    receipt = replace_opening_cells(ops, rows, enhanced_strains=False)
+    assert calls == [("ASDShellQ4", 101, (1, 2, 3, 4, 300, "-noeas")),
+                     ("ASDShellQ4", 102, (4, 3, 5, 6, 300, "-noeas"))]
+    assert receipt == {"formulation": "ASDShellQ4 -noeas", "elements": 2}
