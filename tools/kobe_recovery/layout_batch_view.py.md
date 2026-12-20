@@ -27,3 +27,5 @@ The queue supplies the case state and verifies the solver and physical inputs. T
 A complete row requires the full solver receipt and endpoint. A missing, changed or inconsistent history suppresses its peaks and prompts a check. A row marked partial may still grow. Only a held case with a verified stop notice may show its partial peaks. Failed worker receipts suppress peaks even in a stale batch snapshot. The page does not qualify a mesh, assign a design rating, predict a finish date or change an analysis.
 
 [Tests](../../tests/test_layout_batch_view.py) cover all rows, partial and complete states, subdivisions, writer tails, stale or missing clocks, inconsistent inputs, escaped messages and file availability.
+
+**Stress checks** opens the [same study](m6_direct_view.py.md#stress-checks) as both Studio editions. Each case with scan data also links its individual wall and coupling histories, node inventory and any event details. A missing recorder means the page has no evidence for that channel. The dashboard never infers a pass from an absent events file.

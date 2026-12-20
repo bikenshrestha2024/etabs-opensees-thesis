@@ -9,3 +9,5 @@ Run the tests in the analysis environment with M6_CUBE_REVIEW pointing to Fitted
 When available, the cube review links the [native batch](layout_queue.py.md) and the [joint recovery study](m6_joint_recovery.py.md). Previously started watchers pick up newly registered links on restart.
 
 A per-case `Stopped.json` records the SHA-256 of the untouched `Progress.json` under `progress_sha256`. A matching stop notice keeps the last verified series visible as stopped and ends watching after both cases are terminal. A changed receipt with a stale notice suppresses the series. The [stress reassembly report](m6_joint_reform.py.md) documents the separate isolated test.
+
+**Stress checks** links to the [shared offline report](m6_direct_view.py.md#stress-checks). The viewer, batch and fitted trial pages use one path check, which skips missing, empty and redirected reports. When a trial has corresponding scan files, its recorder list includes both histories, the node inventory, and any wall or coupling events.

@@ -78,3 +78,11 @@ When a complete local summary and comparison are present, the first tab opens th
 The [fitted tab](m6_fitted_tab.py.md) opens first when local fitted runs are available. The browser button prefers [Cube.html](m6_fitted_review.py.md) and both Studio project copies link the new cube review separately from the archived 45 MPa sensitivity. The short routes include both reports and retain the existing safeguards against changed projects. The displayed results remain partial until the accepted analysis clock reaches the full target.
 
 The M0–M6 nonlinear Kobe button opens the [native batch dashboard](layout_batch_view.py.md). Publishing with `--material-links --short-links` also links it to both Studio projects if available. The earlier comparison remains the elastic screening study. Opening a report never starts a worker.
+
+## Stress checks
+
+The **Stress checks** button opens `One_Metre/Joint_Review/Consistency/Review.html`. Check the model scope and time span for each test before comparing local and whole-tower results. The viewer enables this button only for a nonempty report at the expected path. The five-second refresh also handles a report published after startup. A click never starts a new analysis.
+
+After publishing the report, run the same `--material-links --short-links` command from One_Metre. The first addition saves the previously registered page in `Direct/Before_Stress_Link.html`. Open **Linked results** to inspect the current page. Both the installed and portable projects link this same offline report. Reopen older desktop windows and project copies through the updated viewer to pick up new controls and short paths.
+
+On the verified research dataset the first tab shows [live stress checks](stress_tab.py.md), including bounded tower receipts, an isolated core table and search by node ID. It has a direct link to the same [report](stress_review.py.md) as both Studio review files.

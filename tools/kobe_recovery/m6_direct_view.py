@@ -10,23 +10,15 @@ import time
 from pathlib import Path
 
 if __package__:
+    from . import m6_fitted_review as review
     from .m6_direct_queue import DEST, FIELDS, REF, digest, read, write
 else:
+    import m6_fitted_review as review
     from m6_direct_queue import DEST, FIELDS, REF, digest, read, write
 
 
-def _local_report(path):
-    """Offer a published report only at its expected, non-redirected location."""
-    try:
-        if path.is_file() and path.stat().st_size and path.resolve() == path.absolute():
-            return path
-    except (OSError, RuntimeError):
-        return None
-    return None
-
-
 def material_file(dest):
-    return _local_report(dest / "Materials.html")
+    return review.local_report(dest / "Materials.html")
 
 
 def _layout_file(dest, name):
@@ -34,7 +26,7 @@ def _layout_file(dest, name):
     direct = dest.absolute()
     if direct.parts[-4:] != ("M6_Edge_Kobe", "Load_Path", "Step_Trials", "Direct"):
         return None
-    return _local_report(direct.parents[3] / "Layouts_Study" / name)
+    return review.local_report(direct.parents[3] / "Layouts_Study" / name)
 
 
 def fitted_root(dest):
@@ -46,13 +38,13 @@ def fitted_root(dest):
 
 def sensitivity_file(dest):
     location = fitted_root(dest)
-    return _local_report(location / "Review.html") if location else None
+    return review.local_report(location / "Review.html") if location else None
 
 
 def fitted_file(dest):
     location = fitted_root(dest)
     if location:
-        return _local_report(location / "Cube.html") or _local_report(
+        return review.local_report(location / "Cube.html") or review.local_report(
             location / "Review.html"
         )
     return None
@@ -60,7 +52,12 @@ def fitted_file(dest):
 
 def batch_file(dest):
     location = fitted_root(dest)
-    return _local_report(location / "Batch.html") if location else None
+    return review.local_report(location / "Batch.html") if location else None
+
+
+def stress_file(dest):
+    location = fitted_root(dest)
+    return review.stress_file(location) if location else None
 
 
 def comparison_file(dest):
@@ -98,12 +95,13 @@ def link_materials():
     register = material_file(DEST)
     comparison = comparison_file(DEST)
     mesh = mesh_file(DEST)
+    stress = stress_file(DEST)
     batch = batch_file(DEST)
     earlier = sensitivity_file(DEST)
     fitted = fitted_file(DEST)
-    if not any((register, comparison, mesh, fitted, batch)):
+    if not any((register, comparison, mesh, stress, fitted, batch)):
         raise ValueError(
-            "Expected a local Direct/Materials.html, Layouts_Study/Comparison.html or Layouts_Study/Mesh.html"
+            "Expected a local report such as Direct/Materials.html, Layouts_Study/Mesh.html or Joint_Review/Consistency/Review.html"
         )
     evidence = DEST / "Evidence.html"
     if not evidence.is_file() or evidence.resolve() != evidence.absolute():
@@ -137,6 +135,7 @@ def link_materials():
         ("m6-materials", register, "Material register", "Before_Material_Link.html"),
         ("m6-comparison", comparison, "M0–M6 screening", "Before_Comparison_Link.html"),
         ("m6-batch", batch, "M0–M6 nonlinear Kobe", "Before_Batch_Link.html"),
+        ("m6-stress", stress, "Stress checks", "Before_Stress_Link.html"),
         ("m6-mesh", mesh, "Mesh check", "Before_Mesh_Link.html"),
         ("m6-fitted", earlier, "Fitted M6 trials", "Before_Fitted_Link.html"),
         (
@@ -238,6 +237,7 @@ def review_paths(*, short=False):
     studies = {
         comparison_file(DEST),
         mesh_file(DEST),
+        stress_file(DEST),
         fitted_file(DEST),
         sensitivity_file(DEST),
         batch_file(DEST),
@@ -474,6 +474,15 @@ def window():
             else:
                 from m6_fitted_tab import fitted_tab
             root.title("OpenSeesPy   ·   M45 cube trials and M0–M6 study")
+            if (
+                location.parent / "Joint_Review/Consistency/PatchedQuad.json"
+            ).is_file():
+                if __package__:
+                    from .stress_tab import stress_tab
+                else:
+                    from stress_tab import stress_tab
+                root.title("OpenSeesPy   ·   Live stress checks and Kobe verification")
+                stress_tab(tabs, location, lambda: stress_file(DEST))
             fitted_tab(tabs, location)
         latest_tab(tabs, summary)
         main = ttk.Frame(tabs, padding=8)
@@ -624,6 +633,7 @@ def window():
         ("M0–M6 nonlinear Kobe", batch_file),
         ("M0–M6 comparison", comparison_file),
         ("Mesh check", mesh_file),
+        ("Stress checks", stress_file),
         ("Fitted M6 trials", fitted_file),
         ("Material register", material_file),
     ):
@@ -716,7 +726,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--material-links",
         action="store_true",
-        help="Link the published mesh check, material register and M0–M6 screening from the registered Studio evidence page",
+        help="Link the published stress checks, mesh check, material register and M0–M6 screening from the registered Studio evidence page",
     )
     parser.add_argument(
         "--short-links",

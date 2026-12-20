@@ -62,6 +62,42 @@ def sample(root: Path):
     return data
 
 
+def test_stress_links_agree_across_cube_and_batch(tmp_path, monkeypatch):
+    root = tmp_path / "Fitted_Kobe"
+    data = sample(root)
+    url = "../Joint_Review/Consistency/Review.html"
+    report = root / url
+    report.parent.mkdir(parents=True)
+    report.touch()
+    assert url not in view.render(data, root)
+    report.write_text("Wall layers and lintels")
+    for name in ("Wall_Scan.csv", "Coupling_Scan.csv", "Scan_Nodes.csv"):
+        (root / "Cube/XY" / name).write_text("History")
+    page = view.render(data, root)
+    assert page.count(f'href="{url}"') == page.count("Stress checks") == 1
+    assert 'href="Cube/XY/Wall_Scan.csv"' in page
+    assert 'href="Cube/XY/Coupling_Scan.csv"' in page
+    assert 'href="Cube/XY/Scan_Nodes.csv"' in page
+    assert "Coupling_Events.json" not in page
+    view.review.publish(root)
+    cube = (root / "Cube.html").read_text(encoding="utf8")
+    data_json = cube.split("const data=", 1)[1].split(", cases=data.cases", 1)[0]
+    assert json.loads(data_json)["links"].count(url) == 1
+    assert f'"{url}":"Stress checks"' in cube
+    assert view.review.stress_file(root) == report.resolve()
+    assert view.review.stress_file(root.with_name("Other")) is None
+    # Simulate a Windows junction without requiring elevated symlink privileges.
+    original = Path.resolve
+    target = report.resolve()
+    monkeypatch.setattr(
+        Path,
+        "resolve",
+        lambda p: tmp_path / "external.html" if p == target else original(p),
+    )
+    assert view.review.stress_file(root) is None
+    assert url not in view.render(data, root)
+
+
 def test_partial_response_and_links(tmp_path):
     data = sample(tmp_path)
     (tmp_path / "Cube.html").touch()

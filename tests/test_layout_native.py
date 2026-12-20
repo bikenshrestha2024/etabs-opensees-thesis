@@ -341,3 +341,77 @@ def test_wall_balance_matches_every_committed_subdivision(tmp_path):
         log.write_text(head + record)
         with pytest.raises(ValueError):
             n.verify_wall_balance(tmp_path, p)
+
+
+def test_strict_pilot_prefix_and_force_halves():
+    pair = {"runtime_duration_s": 40.94}
+    source = (
+        None,
+        pair,
+        (list(range(4095)), list(reversed(range(4095)))),
+        4094,
+        "model",
+    )
+    _, motion, series, n_steps, model = n.pilot_motion(source, 2)
+    assert (
+        motion is pair
+        and series == ([0, 1, 2], [4094, 4093, 4092])
+        and (n_steps, model) == (2, "model")
+    )
+    assert len(source[2][0]) == 4095
+    for wrong in (0, 4094, 2.5, True):
+        with pytest.raises(ValueError):
+            n.pilot_motion(source, wrong)
+    advance, op, calls, accepted, _rejected, kwargs = control()
+    advance.force_halves = True
+    for _ in range(2):
+        advance(op, 0.01, **kwargs)
+    assert calls == [(1, 0.005)] * 4
+    assert accepted[-1] == pytest.approx(0.02)
+    assert advance.step == 2
+
+
+def test_pilot_isolation():
+    stamp = {"pyd_sha256": "b" * 64}
+    outputs = [
+        n.run_plan("M6", False, steps, half, runtime)[0]
+        for runtime in (None, stamp)
+        for steps, half in ((None, False), (12, False), (12, True))
+    ]
+    assert len(set(outputs)) == 6
+    assert outputs[0] == n.base.ROOT
+    for args in (
+        ("M0", False, 12, False),
+        ("M6", True, 12, False),
+        ("M6", False, None, True),
+    ):
+        with pytest.raises(ValueError):
+            n.run_plan(*args, stamp)
+
+
+def test_m6_trace_rejects_changed_stresses_and_unsynchronized_observations():
+    trace = n.JunctionTrace()
+    ops = SimpleNamespace(
+        getTime=lambda: 0.8325,
+        eleResponse=lambda *args: [1.0] * 3,
+        nodeReaction=lambda tag: [0.0] * 6,
+    )
+    with pytest.raises(ValueError, match="Unverified junction"):
+        trace.verify(ops, [3967])
+    trace.capture(ops)
+    with pytest.raises(ValueError, match="Incomplete prior"):
+        trace.capture(ops)
+    row = dict(zip(n.TRACE_FIELDS, trace.verify(ops, [3967]), strict=True))
+    n.check_trace(row)
+    for key, v in (
+        ("n3967_Fy_kN", -55.63),
+        ("max_stress_change_kPa", 1791.8),
+        ("max_strain_change", 1e-5),
+        ("n3967_Fz_kN", float("nan")),
+    ):
+        with pytest.raises(ValueError, match="M6 junction"):
+            n.check_trace({**row, key: v})
+    trace.capture(ops)
+    ops.getTime = lambda: 0.833
+    with pytest.raises(ValueError, match="clock"):
+        trace.verify(ops, [3967])

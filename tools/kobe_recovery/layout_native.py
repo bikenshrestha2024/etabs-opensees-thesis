@@ -1,4 +1,4 @@
-"""One fresh full Kobe research history on a verified shared-node layout.
+"""One fresh bounded or full Kobe research history on a verified shared-node layout.
 [REF layout_native.py.md] Use a dedicated process in the private One_Metre directory.
 """
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 # Import the reviewed adapters before the pinned runtime changes the Python path.
+from . import assembly_scan
 from . import layout_native_build as builder
 from . import layout_native_record as records
 from . import layout_steps as steps
@@ -166,15 +167,97 @@ def reaction_peaks(ops, nodes):
     return (*maxima[0][1:], *maxima[1][1:])
 
 
-def audit_history(history, folder):
+class JunctionTrace:
+    """Read cached M6 layers before energy recording and after dynamic reassembly."""
+
+    def __init__(self):
+        self.before = None
+
+    def capture(self, ops):
+        from . import m6_joint_reform as reform
+
+        require(self.before is None, "Incomplete prior junction trace")
+        self.before = (ops.getTime(), reform.capture(ops))
+
+    def verify(self, ops, nodes):
+        from . import m6_joint_reform as reform
+
+        require(self.before is not None and reform.NODE in nodes, "Unverified junction")
+        t, old = self.before
+        require(
+            t == ops.getTime() and len(old) == 112,
+            "Unexpected junction clock or sample count",
+        )
+        delta = reform.compare(old, reform.capture(ops))
+        reaction = ops.nodeReaction(reform.NODE)
+        self.before = None
+        return [
+            *reaction,
+            delta["changed_layers"],
+            delta["max_strain_change"],
+            delta["max_stress_change_kPa"],
+            *delta["layer"],
+        ]
+
+
+TRACE_FIELDS = (
+    "n3967_Fx_kN",
+    "n3967_Fy_kN",
+    "n3967_Fz_kN",
+    "n3967_Mx_kNm",
+    "n3967_My_kNm",
+    "n3967_Mz_kNm",
+    "changed_vectors",
+    "max_strain_change",
+    "max_stress_change_kPa",
+    "element",
+    "point",
+    "layer",
+)
+
+
+def check_trace(row):
+    values = [float(row[k]) for k in TRACE_FIELDS]
+    require(
+        all(map(math.isfinite, values))
+        and max(map(abs, values[:6])) <= base.RHS
+        and 0 <= values[6] <= 112
+        and values[7] == 0.0
+        and 0 <= values[8] <= 1e-7,
+        "M6 junction trace changed. See Wall_Balance.csv.",
+    )
+
+
+def audit_history(history, folder, trace=None, scan=None):
     class CheckedHistory(history):
         def record(self, ops, time_s, **kwargs):
+            if scan is not None and time_s == 0.0:
+                scan.bind(ops)
+                scan.capture(ops)
             row = super().record(ops, time_s, **kwargs)
+            if scan is not None:
+                scan.verify(ops)
             if time_s == 0.0:
                 self.wall_nodes = free_wall_nodes(ops)
+                if trace is not None:
+                    from . import m6_joint_reform as reform
+
+                    require(
+                        reform.NODE in self.wall_nodes
+                        and tuple(
+                            sorted(
+                                e
+                                for e in ops.getEleTags()
+                                if reform.NODE in ops.eleNodes(e)
+                            )
+                        )
+                        == reform.ADJACENT,
+                        "Changed M6 wall junction",
+                    )
                 return row
             require(abs(time_s - ops.getTime()) < 1e-9, "Wrong reaction clock")
             peaks = reaction_peaks(ops, self.wall_nodes)
+            extra = trace.verify(ops, self.wall_nodes) if trace is not None else []
             log = folder / "Wall_Balance.csv"
             fresh = not log.exists()
             with log.open("x" if fresh else "a", newline="") as stream:
@@ -190,9 +273,12 @@ def audit_history(history, folder):
                             "node_M",
                             "dof_M",
                             "signed_moment_kNm",
+                            *(TRACE_FIELDS if trace is not None else ()),
                         ]
                     )
-                writer.writerow([time_s, len(self.wall_nodes), *peaks])
+                writer.writerow([time_s, len(self.wall_nodes), *peaks, *extra])
+            if trace is not None:
+                check_trace(dict(zip(TRACE_FIELDS, extra, strict=True)))
             if max(abs(peaks[2]), abs(peaks[5])) > base.RHS:
                 raise ValueError(
                     f"Committed dynamic wall balance needs review at {time_s} s. See Wall_Balance.csv."
@@ -212,12 +298,16 @@ def verify_wall_balance(folder, p):
     )
     count, prior, nodes = 0, 0.0, None
     try:
+        if trial.get("wall_coupling_scan"):
+            assembly_scan.verify_history(folder)
         with (
             (folder / "Wall_Balance.csv").open(newline="") as wall,
             (folder / "Committed_Iterations.csv").open(newline="") as iterations,
         ):
             rows = zip(csv.DictReader(wall), csv.DictReader(iterations), strict=True)
             for row, step in rows:
+                if trial.get("junction_3967"):
+                    check_trace(row)
                 t = float(row["time_s"])
                 size = int(row["free_nodes"])
                 require(
@@ -244,7 +334,42 @@ def verify_wall_balance(folder, p):
     )
 
 
-def worker(layout, axis, *, preflight=False, expected=None):
+def pilot_motion(result, count):
+    """Keep the original scaling and both registered samples bracketing every increment."""
+    case, pair, series, n, *rest = result
+    require(
+        n == 4094
+        and len(series) == 2
+        and all(len(s) == n + 1 for s in series)
+        and type(count) is int
+        and 0 < count < n,
+        "Expected a strict prefix of the full Kobe pair",
+    )
+    return (case, pair, tuple(s[: count + 1] for s in series), count, *rest)
+
+
+def run_plan(layout, preflight, pilot_steps, pilot_half, runtime):
+    root = base.ROOT
+    if pilot_steps is not None:
+        require(
+            layout == "M6"
+            and not preflight
+            and type(pilot_steps) is int
+            and 0 < pilot_steps < 4094,
+            "Invalid M6 pilot",
+        )
+        group = "Half" if pilot_half else "Adaptive"
+        tag = runtime["pyd_sha256"] if runtime else "Original"
+        return root / "Verification" / tag / f"{group}_{pilot_steps}", pilot_steps
+    require(not pilot_half, "Half-step verification needs a bounded pilot")
+    if runtime:
+        root = root / "Research" / runtime["pyd_sha256"]
+    return root, 4094
+
+
+def worker(
+    layout, axis, *, preflight=False, expected=None, pilot_steps=None, pilot_half=False
+):
     import psutil
 
     here = Path.cwd().resolve()
@@ -256,9 +381,13 @@ def worker(layout, axis, *, preflight=False, expected=None):
             list(expected) == [model, direct.digest(demand)],
             "Original batch inputs changed",
         )
-    folder = location(here / base.ROOT, layout, axis)
+    from . import wall_runtime
+
+    runtime = wall_runtime.identity()
+    root, intervals = run_plan(layout, preflight, pilot_steps, pilot_half, runtime)
+    folder = location(here / root, layout, axis)
     if preflight:
-        folder = here / base.ROOT / "NativePreflight" / layout / axis
+        folder = here / root / "NativePreflight" / layout / axis
     require(
         folder.resolve() == folder
         and not folder.exists()
@@ -272,6 +401,11 @@ def worker(layout, axis, *, preflight=False, expected=None):
     )
     trial = {
         "scope": layout,
+        "junction_3967": layout == "M6",
+        "wall_coupling_scan": True,
+        "research_runtime": runtime,
+        "bounded_intervals": pilot_steps,
+        "maximum_step_s": base.DT / 2 if pilot_half else base.DT,
         "trial_type": "FITTED_WALL_RESEARCH",
         "assignment": sections.REFERENCE_CARD,
         "model_sha256": model,
@@ -297,6 +431,9 @@ def worker(layout, axis, *, preflight=False, expected=None):
                     __file__,
                     builder.__file__,
                     records.__file__,
+                    assembly_scan.__file__,
+                    assembly_scan.wall_scan.__file__,
+                    assembly_scan.coupling_scan.__file__,
                     steps.__file__,
                     modal.__file__,
                     substep.__file__,
@@ -306,9 +443,7 @@ def worker(layout, axis, *, preflight=False, expected=None):
         "software": h.ops.version(),
     }
     recorder = (
-        direct.direct_recorder(h, trial)
-        if layout == "M6"
-        else records.recorder(h, trial)
+        records.m6_recorder(h, trial) if layout == "M6" else records.recorder(h, trial)
     )
     d = h.driver
     save = d.atomic_json
@@ -322,6 +457,9 @@ def worker(layout, axis, *, preflight=False, expected=None):
             "Case changed",
         )
         save(out / "Trial.json", trial)
+        if pilot_steps is not None:
+            require(kwargs["target"] == intervals / 100, "Changed pilot target")
+            kwargs["target"] = direct.TARGET
         with sections.fitted(h, props, materials, evidence):
             result = (
                 h.build(out, orientation, edge=True, **kwargs)
@@ -349,23 +487,48 @@ def worker(layout, axis, *, preflight=False, expected=None):
             recovery_policy=trial["policy"],
         )
         state["controller"] = steps.Controller(
-            h, attempts, plan, scope["active_fvd_tags"], rejections
+            h,
+            attempts,
+            plan,
+            scope["active_fvd_tags"],
+            rejections,
+            force_halves=pilot_half,
         )
-        return result
+        return result if pilot_steps is None else pilot_motion(result, intervals)
+
+    scan = assembly_scan.AssemblyScan(folder)
+    trace = JunctionTrace() if layout == "M6" else None
 
     def integrate(ops, dt, **kwargs):
+        callback = kwargs["on_accept"]
+
+        def committed():
+            if trace is not None:
+                trace.capture(ops)
+            scan.capture(ops)
+            callback()
+
+        kwargs["on_accept"] = committed
         return state["controller"](ops, dt, **kwargs)
+
+    finish = (
+        "FULL SOLVER COMPLETE" if pilot_steps is None else "BOUNDED SOLVER COMPLETE"
+    )
 
     def persist(file, data, **kwargs):
         if file.name == "Progress.json":
             if data.get("status") == "DYNAMIC":
                 base.check_equilibrium(data["gauge"], base.RHS)
-            if data.get("status") == "FULL SOLVER COMPLETE":
+            if data.get("status") in (
+                "FULL SOLVER COMPLETE",
+                "BOUNDED SOLVER COMPLETE",
+            ):
                 require(
-                    state["controller"].step == 4094
-                    and data["full_record"]
+                    data["status"] == finish
+                    and state["controller"].step == intervals
+                    and data["full_record"] is (pilot_steps is None)
                     and math.isclose(
-                        data["accepted_s"], direct.TARGET, rel_tol=0, abs_tol=1e-9
+                        data["accepted_s"], intervals / 100, rel_tol=0, abs_tol=1e-9
                     ),
                     "Incomplete native record",
                 )
@@ -384,14 +547,16 @@ def worker(layout, axis, *, preflight=False, expected=None):
         patch.object(d, "_advance_nonlinear_interval", integrate),
         patch.object(d.rec, "kobe_step_targets", direct.targets),
         patch.object(
-            d.rec, "LayoutHistory", audit_history(d.rec.LayoutHistory, folder)
+            d.rec,
+            "LayoutHistory",
+            audit_history(d.rec.LayoutHistory, folder, trace, scan),
         ),
         patch.object(d, "atomic_json", persist),
     ):
         d.run(
             folder,
             axis,
-            target=direct.TARGET,
+            target=intervals / 100,
             preflight=preflight,
             gauge_start_s=0.0,
             layout=layout,
@@ -400,7 +565,7 @@ def worker(layout, axis, *, preflight=False, expected=None):
             gravity_check=h.gravity_check,
             recorder_type=recorder,
         )
-    expected_status = "NATIVE PREFLIGHT PASSED" if preflight else "FULL SOLVER COMPLETE"
+    expected_status = "NATIVE PREFLIGHT PASSED" if preflight else finish
     require(
         direct.read(folder / "Progress.json")["status"] == expected_status,
         "Incomplete solver history",
@@ -414,14 +579,30 @@ if __name__ == "__main__":
     parser.add_argument("--check-all", action="store_true")
     parser.add_argument("--expected", nargs=2, metavar=("MODEL", "DEMAND"))
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--pilot-steps", type=int)
+    parser.add_argument("--pilot-half", action="store_true")
     args = parser.parse_args()
     if args.check_all:
         require(
-            not (args.layout or args.axis or args.preflight or args.expected),
+            not (
+                args.layout
+                or args.axis
+                or args.preflight
+                or args.expected
+                or args.pilot_steps is not None
+                or args.pilot_half
+            ),
             "Only check all inputs",
         )
         print("KOBE_INPUTS=" + json.dumps(check_all()), flush=True)
     elif args.layout and args.axis:
-        worker(args.layout, args.axis, preflight=args.preflight, expected=args.expected)
+        worker(
+            args.layout,
+            args.axis,
+            preflight=args.preflight,
+            expected=args.expected,
+            pilot_steps=args.pilot_steps,
+            pilot_half=args.pilot_half,
+        )
     else:
         parser.error("Specify layout and orientation or --check-all")

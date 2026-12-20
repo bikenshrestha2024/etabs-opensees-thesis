@@ -112,3 +112,19 @@ def test_force_match_does_not_hide_unbalanced_plateau_or_wrong_slip():
     op.elastic += 3
     with pytest.raises(ValueError, match="unbalanced"):
         series_errors(op, -0.00022, -2000)
+
+
+def test_opening_462_stiffness_sweep_preserves_strength_and_plastic_slips():
+    from tools.kobe_recovery.m6_hinge_replay import scaled_points
+
+    points = [(0.05, 10.0), (0.1, 10.0), (0.2, 3.0)]
+    assert scaled_points(points, 1, 200) == points
+    for factor in (50, 100):
+        shifted = scaled_points(points, 1, factor)
+        assert shifted[0][0] == pytest.approx(10 / factor)
+        assert [v for _, v in shifted] == [10.0, 10.0, 3.0]
+        assert [s - shifted[0][0] for s, _ in shifted] == pytest.approx(
+            [0.0, 0.05, 0.15]
+        )
+    with pytest.raises(ValueError, match="reference"):
+        scaled_points(points, 2, 100)
