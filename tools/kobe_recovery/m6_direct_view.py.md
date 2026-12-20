@@ -42,3 +42,17 @@ When the [recorder writer](m6_recorder_view.py.md) has published Recorders.html,
 the desktop view includes **Recorders** beside Live details.
 
 The two timing lines in the desktop display give historical and recent seconds per 10 ms and hours remaining at those rates. The 60/40 finish projection blends both costs. Closing the view has no effect on solver or controller state. Retry history tracks both the fixed review window and later rejections. Thesis review opens the local Solver_Review.html when present. The [timing study](m6_retry_timing.py.md) documents the data and limitations.
+
+## Material register in both Studio editions
+
+The desktop **Material register** button opens the local `Step_Trials/Direct/Materials.html` in the default browser. It becomes available at the next five-second display refresh after the register appears. Its Excel and Word links belong to the register. The separate **Step trials Excel** and **Step trials Word** buttons still open the earlier timestep reports.
+
+After the register and the Direct evidence page are published, run this once from One_Metre with the reviewed checkout on `PYTHONPATH`.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_direct_view --material-links --short-links
+```
+
+This command runs without a GUI or a second watcher. It checks both project digests and the Direct evidence frame, backs up the registered page to `Direct/Before_Material_Link.html` once, and adds a direct shortcut to the shared linked results page. Both the original installed and portable project files keep their existing URLs. The second option prepares new, verified short-path copies and preserves prior versions. A conflicting shortcut or a changed backup stops the update. The register must be a nonempty local file. Checking link availability does not verify its engineering content.
+
+Reopen a previously loaded desktop view to load updated Python code. Select **Linked results**, **Installed Studio**, or **Portable Studio (copy path)** to resolve the current review copy. For Portable Studio use Ctrl+O, Ctrl+V and Enter. Existing tabs and separately saved project copies can retain a previous address. If Windows redirects the configured installed location, the launcher also checks the default per-user installation. An unavailable application leaves **Linked results** usable. No project regeneration or analysis restart is required.

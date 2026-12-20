@@ -30,7 +30,7 @@ if __package__:
         trial_profile,
         write,
     )
-    from .m6_direct_view import verify
+    from .m6_direct_view import link_materials, material_file, verify
     from .m6_substep_plan import PLAN_POLICY, verify_guarded
 else:
     from m6_checks import rejected_count
@@ -51,7 +51,7 @@ else:
         trial_profile,
         write,
     )
-    from m6_direct_view import verify
+    from m6_direct_view import link_materials, material_file, verify
     from m6_substep_plan import PLAN_POLICY, verify_guarded
 
 METRICS = (
@@ -158,7 +158,12 @@ def trial_links(data):
         if (DEST / "Solver_Review.html").is_file()
         else ""
     )
-    return records + review + candidate_link()
+    materials = (
+        '<p><a href="Materials.html" target="_blank" rel="noopener">Material register · tables, Excel and Word</a></p>'
+        if material_file(DEST) is not None
+        else ""
+    )
+    return records + review + materials + candidate_link()
 
 
 def active_elapsed(receipt, intervals):
@@ -1162,6 +1167,12 @@ def publish(cache, monitor=None, *, candidate=None):
 
 
 def link_studios():
+    link_evidence()
+    if material_file(DEST) is not None:
+        link_materials()
+
+
+def link_evidence():
     page, _ = verify()
     text = page.read_text(encoding="utf-8")
     # Fold the temporary window monitor into the full view without changing either project.
