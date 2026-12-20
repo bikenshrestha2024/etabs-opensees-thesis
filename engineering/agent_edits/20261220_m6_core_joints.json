@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-20T10:27:58Z",
+  "task": "Compare five wall material assignments and solver cost, local connections and force balance in the M6 perforated core",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "research/m6-core-joints",
+  "base_sha": "6c2318953b265a79e67674d931b948c2f851261c",
+  "edited_paths": [
+    "engineering/agent_edits/20261220_m6_core_joints.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_m6_joint_audit.py",
+    "tests/test_m6_joint_trial.py",
+    "tests/test_m6_wall_trial.py",
+    "tools/kobe_recovery/M6_CORE_JOINT_EVIDENCE.md",
+    "tools/kobe_recovery/m6_joint_audit.py",
+    "tools/kobe_recovery/m6_joint_audit.py.md",
+    "tools/kobe_recovery/m6_joint_trace.py",
+    "tools/kobe_recovery/m6_joint_trial.py",
+    "tools/kobe_recovery/m6_joint_trial.py.md",
+    "tools/kobe_recovery/m6_wall_trial.py",
+    "tools/kobe_recovery/m6_wall_trial.py.md"
+  ],
+  "existing_code": "Checked the Direct archive and model builders, layered shell, material calibration, opening gravity and connection topology, member deformation and reaction channels. Reused the audited factory and header builder in isolated native runs.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research only. No tower material or solver change. Retain 32 tower supports and 44 transfer joints. Distinguish 1D+1L from D+0.30L and NBC seismic weight. Incomplete higher cycles, axial restraint, confinement, offsets, rebar and force residuals preclude design conclusions.",
+  "tests": [
+    "809 local M6 tests with 31 subtests plus 17 smooth history tests and Ruff",
+    "Reconciled 20730 structural nodes and 100 openings. Checked 12758 wall history rows, 4893 coupled cycle samples and 3120 panel outputs.",
+    "Benchmarked 3 controlled repeats each with two algorithms and two materials on the same completed small cycle. Kept incomplete reversals separate."
+  ],
+  "handoff": "Follow-up to #784. Test the joint details against specimens and resolve higher-amplitude compatibility and equilibrium before any tower change. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...research/m6-core-joints"
+}
