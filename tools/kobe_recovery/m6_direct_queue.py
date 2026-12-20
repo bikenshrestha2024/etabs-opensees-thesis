@@ -1,5 +1,6 @@
 """Run two independent native full-building M6 step trials without displacing active jobs."""
 
+import argparse
 import html
 import json
 import os
@@ -10,10 +11,30 @@ import time
 from datetime import datetime, timedelta, timezone
 
 if __package__:
-    from .m6_direct_trial import HOME, DEST, PROFILE, TARGET, digest, read
+    from .m6_direct_trial import (
+        HOME,
+        DEST,
+        PROFILE,
+        TARGET,
+        digest,
+        read,
+        alongside_ready,
+        commit_gib,
+        storage_gib,
+    )
     from .m6_step_compare import compare
 else:
-    from m6_direct_trial import HOME, DEST, PROFILE, TARGET, digest, read
+    from m6_direct_trial import (
+        HOME,
+        DEST,
+        PROFILE,
+        TARGET,
+        digest,
+        read,
+        alongside_ready,
+        commit_gib,
+        storage_gib,
+    )
     from m6_step_compare import compare
 
 NPT = timezone(timedelta(hours=5, minutes=45))
@@ -208,7 +229,21 @@ def slot(ram, active, quiet_s):
     return "Ready"
 
 
-def queue():
+def concurrent_slot(ram, commit, space, active, starting):
+    if active >= 4:
+        return "Four workers active"
+    if starting:
+        return "First solver starting"
+    if not alongside_ready(ram, commit, space):
+        if space < 24:
+            return "Waiting for storage"
+        if ram < 1.5:
+            return "RAM pressure"
+        return "Commit headroom"
+    return "Ready"
+
+
+def queue(alongside=False):
     import psutil
 
     if any((DEST / a).exists() or (DEST / (a + ".out")).exists() for a in AXES):
@@ -220,7 +255,11 @@ def queue():
         signature = digest(TRIAL)
         json.dump(
             dict(
-                pid=os.getpid(), trial=signature, profile=PROFILE, started=time.time()
+                pid=os.getpid(),
+                trial=signature,
+                profile=PROFILE,
+                started=time.time(),
+                alongside=alongside,
             ),
             f,
         )
@@ -243,6 +282,16 @@ def queue():
         elif quiet is None:
             quiet = now
         reason = slot(ram, len(active), now - (quiet or now))
+        if alongside:
+            # Stagger the two gravity peaks. A failed start never passes as a complete record.
+            first = DEST / "XY/Progress.json"
+            starting = (
+                "XY" in jobs
+                and jobs["XY"].poll() is None
+                and (not first.exists() or not read(first).get("accepted_s", 0) > 0)
+            )
+            commit = commit_gib()
+            reason = concurrent_slot(ram, commit, storage_gib(), len(active), starting)
         if pending and reason == "Ready":
             if digest(TRIAL) != signature:
                 raise ValueError("Changed trial script")
@@ -252,7 +301,8 @@ def queue():
                 (DEST / (a + ".err")).open("xb") as err,
             ):
                 jobs[a] = subprocess.Popen(
-                    [sys.executable, "-B", "-u", str(TRIAL), a],
+                    [sys.executable, "-B", "-u", str(TRIAL), a]
+                    + (["--alongside"] if alongside else []),
                     creationflags=subprocess.CREATE_NO_WINDOW,
                     stdout=out,
                     stderr=err,
@@ -279,7 +329,9 @@ def queue():
                 row = (label, "Reading receipt", "0.000000", "—", "—", "—", "—")
             rows.append(row)
         note = "Original wall materials, gravity, constraints and dampers retained. Research only."
-        for end in (1.24, 2.80, 3.31, 5, 40.94):
+        if alongside:
+            note = f"{len(active)} workers · {commit:.1f} GiB commit headroom. " + note
+        for end in (0.10, 0.50, 1.24, 2.80, 3.31, 5, 40.94):
             output = DEST / f"Compare_{end:.2f}.json"
             if min(float(rows[i][2]) for i in (0, 2)) >= end and not output.exists():
                 try:
@@ -305,4 +357,6 @@ def queue():
 
 
 if __name__ == "__main__":
-    queue()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--alongside", action="store_true")
+    queue(parser.parse_args().alongside)
