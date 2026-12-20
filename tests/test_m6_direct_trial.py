@@ -1,0 +1,243 @@
+"""Exercise isolated direct-integration controls with a fake native driver."""
+
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from tools.kobe_recovery import m6_direct_trial as direct
+from tools.kobe_recovery.m6_pier_dynamic import trial_targets
+
+BASE = {"tolerance": 1e-8, "max_iterations": 48, "linear_solver": "UmfPack"}
+EXPECTED = {"tolerance": 1e-7, "max_iterations": 24, "linear_solver": "UmfPack"}
+
+
+@pytest.fixture
+def runtime():
+    return SimpleNamespace(
+        driver=SimpleNamespace(
+            _configure_nonlinear_transient=Mock(),
+            _rebuild_transient_after_rejection=Mock(),
+            _advance_nonlinear_interval=Mock(),
+            rec=SimpleNamespace(kobe_step_targets=Mock()),
+            atomic_json=Mock(),
+        ),
+        shared_advance=Mock(return_value=2),
+    )
+
+
+def test_all_source_times_including_previous_refinement_windows(runtime):
+    with direct.controls(runtime, direct.PROFILE):
+        targets = runtime.driver.rec.kobe_step_targets
+        times = [t for i in range(1, 4095) for t in targets(i, refine_at_s=None)]
+        assert times == [i / 100 for i in range(1, 4095)]
+        assert times[-1] == direct.TARGET == 40.94
+        assert [times[i - 1] for i in (246, 330, 331, 500)] == [2.46, 3.3, 3.31, 5.0]
+    assert direct.PROFILE["adaptive_halving"] is True
+    assert direct.PROFILE["forced_microsteps"] is False
+
+
+@pytest.mark.parametrize("step", [0, 4095, True, 1.0, "1"])
+def test_invalid_source_target(step):
+    with pytest.raises(ValueError):
+        direct.targets(step)
+    with pytest.raises(ValueError):
+        direct.targets(331, refine_at_s=3.31)
+
+
+def test_settings_initial_retry_advances_and_receipts_restored_after_failure(runtime):
+    d = runtime.driver
+    saved = vars(d).copy()
+    old_targets = d.rec.kobe_step_targets
+    ops, accept, reject = object(), Mock(), Mock()
+    trial = {**direct.PROFILE, "trial_sha256": "trial", "baseline": "SharedPair"}
+    tags = frozenset(range(40))
+    state = {
+        "maxwell_rollback_tags": tags,
+        "convergence_tolerance": 1e-8,
+        "convergence_max_iterations": 48,
+        "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+    }
+    with pytest.raises(RuntimeError, match="stop"), direct.controls(runtime, trial):
+        d._configure_nonlinear_transient(ops, **BASE)
+        d._rebuild_transient_after_rejection(ops, state, **BASE)
+        saved["_configure_nonlinear_transient"].assert_called_once_with(ops, **EXPECTED)
+        saved["_rebuild_transient_after_rejection"].assert_called_once_with(
+            ops, state, **EXPECTED
+        )
+        for dt in (0.01, 40.94 - 40.93):
+            assert (
+                d._advance_nonlinear_interval(
+                    ops,
+                    dt,
+                    diagnostics=state,
+                    on_accept=accept,
+                    on_reject=reject,
+                    max_depth=5,
+                )
+                == 2
+            )
+            runtime.shared_advance.assert_called_with(
+                ops,
+                dt,
+                diagnostics=state,
+                on_accept=accept,
+                on_reject=reject,
+                max_depth=7,
+            )
+        assert runtime.shared_advance.call_args.kwargs["diagnostics"] is state
+        assert state["convergence_tolerance"] == 1e-7
+        assert state["convergence_max_iterations"] == 24
+        assert state["maxwell_rollback_tags"] is tags
+        assert state["recovery_strategy"] == "LINE_SEARCH_ON_SUBDIVISION"
+        saved["_advance_nonlinear_interval"].assert_not_called()
+        original = {"scope": {"header_attachment": "SHARED_NODES"}}
+        for name in (
+            "Progress.json",
+            "Native_Assembly_And_Gravity.json",
+            "Other.json",
+        ):
+            path = Path(name)
+            d.atomic_json(path, original, durable=False)
+            expected = (
+                original
+                if name == "Other.json"
+                else {
+                    **original,
+                    "step_trial": trial,
+                    "engineering_acceptance": "RESEARCH_ONLY",
+                }
+            )
+            saved["atomic_json"].assert_called_with(path, expected, durable=False)
+        assert "step_trial" not in original
+        raise RuntimeError("stop")
+    assert vars(d) == saved
+    assert d.rec.kobe_step_targets is old_targets
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"tolerance": 1e-7},
+        {"max_iterations": 24},
+        {"linear_solver": "SparseGeneral"},
+        {"convergence_test": "EnergyIncr"},
+    ],
+)
+def test_refuses_changed_caller_settings_before_configuration_and_retry(
+    runtime, change
+):
+    d = runtime.driver
+    configure, retry = (
+        d._configure_nonlinear_transient,
+        d._rebuild_transient_after_rejection,
+    )
+    with direct.controls(runtime, direct.PROFILE):
+        with pytest.raises(ValueError):
+            d._configure_nonlinear_transient(None, **(BASE | change))
+        with pytest.raises(ValueError):
+            d._rebuild_transient_after_rejection(None, {}, **(BASE | change))
+    configure.assert_not_called()
+    retry.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("dt", "overrides"),
+    [
+        (0.02, {}),
+        (0.005, {}),
+        (float("nan"), {}),
+        (0.01, {"final_relaxed_tolerance": 1e-5}),
+        (0.01, {"convergence_test": "EnergyIncr"}),
+        (0.01, {"newmark_reference_dt_s": 0.01}),
+        (0.01, {"maxwell_rollback_tags": frozenset(range(39))}),
+    ],
+)
+def test_advance_refuses_incompatible_controls(runtime, dt, overrides):
+    state = {"maxwell_rollback_tags": frozenset(range(40))} | overrides
+    with direct.controls(runtime, direct.PROFILE), pytest.raises(ValueError):
+        runtime.driver._advance_nonlinear_interval(None, dt, diagnostics=state)
+    runtime.shared_advance.assert_not_called()
+
+
+@pytest.fixture
+def scope():
+    return {
+        "layout": "M6",
+        "orientation": "XY",
+        "header_attachment": "SHARED_NODES",
+        "slab_panels": 14800,
+        "edge_members": 50,
+        "shear_hinges": 100,
+        "model_sha256": "model",
+        "source_edb_sha256": None,
+        "builder_sha256": "builder",
+        "driver_sha256": "driver",
+        "recovery_sha256": "recovery",
+        "energy_sha256": "energy",
+        "input_sha256": "input",
+        "physical_supports": list(range(32)),
+        "active_fvd_tags": list(range(40)),
+        "formulation": "layered",
+        "wall_panels": 4250,
+        "boundary_panels": 3000,
+        "wall_405_panel_tags": [405],
+        "grid_m": [1.0, 1.0, 0.8],
+        "motion": {"event": "Kobe", "runtime_duration_s": 40.94},
+    }
+
+
+def test_scope_allows_only_declared_orientation_and_matching_assembly(scope):
+    direct.same_model(scope.copy(), scope, "XY")
+    direct.same_model(scope | {"orientation": "YX"}, scope, "YX")
+    for field in scope:
+        changed = {
+            "physical_supports": list(range(1, 33)),
+            "active_fvd_tags": list(range(1, 41)),
+        }.get(field, "changed")
+        with pytest.raises(ValueError):
+            direct.same_model(scope | {field: changed}, scope, "XY")
+    for change in (
+        {"wall_control": "COMPRESSION_PEAK_FIT"},
+        {"physical_supports": [1] * 32},
+        {"active_fvd_tags": [1] * 40},
+        {"wall_405_panel_tags": []},
+    ):
+        invalid = scope | change
+        with pytest.raises(ValueError):
+            direct.same_model(invalid, invalid, "XY")
+
+
+@pytest.mark.parametrize(
+    ("step", "tol", "limit"),
+    [
+        (0.005, 1e-8, 48),
+        (0.01, 1e-7, 24),
+        (0.02, 1e-6, 12),
+    ],
+)
+def test_local_pier_targets_preserve_endpoint_once(step, tol, limit):
+    for end in (0.002, 0.06, 0.061, 2.8015625):
+        times = trial_targets(end, step, tol, limit)
+        assert times[-1] == end and times.count(end) == 1
+        assert all(
+            0 < b - a <= step + 1e-10
+            for a, b in zip([0, *times[:-1]], times, strict=True)
+        )
+        assert times[:-1] == pytest.approx([i * step for i in range(1, len(times))])
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        (0.0, 0.01, 1e-7, 24),
+        (float("nan"), 0.01, 1e-7, 24),
+        (0.5, 0.025, 1e-7, 24),
+        (0.5, 0.01, 1e-5, 24),
+        (0.5, 0.01, 1e-7, 25),
+    ],
+)
+def test_invalid_local_pier_controls(inputs):
+    with pytest.raises(ValueError):
+        trial_targets(*inputs)

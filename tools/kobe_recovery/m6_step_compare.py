@@ -1,0 +1,333 @@
+"""Compare matched prefixes of two direct M6 Kobe XY integrations. Diagnostic only."""
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+from contextlib import ExitStack
+from pathlib import Path
+
+EPS = 1e-8
+FILES = (
+    "Committed_Iterations",
+    "Ground_Acceleration",
+    "Building_History",
+    "Native_Device_History",
+    "Failure_Window_405_474",
+    "Accepted_Energy",
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def number(row, field):
+    result = float(row[field])
+    require(math.isfinite(result), f"Nonfinite {field}")
+    return result
+
+
+def digest(file):
+    with file.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def identity(folder, end, trial):
+    progress = json.loads((folder / "Progress.json").read_bytes())
+    assembly = json.loads((folder / "Native_Assembly_And_Gravity.json").read_bytes())
+    assignment = json.loads((folder / "Native_Device_Assignment.json").read_bytes())
+    scope = assembly["scope"]
+    require(
+        progress["layout"] == scope["layout"] == assignment["layout"] == "M6"
+        and progress["orientation"] == scope["orientation"] == "XY"
+        and progress["target_s"] == 40.94
+        and end - EPS <= number(progress, "accepted_s") <= 40.94 + EPS
+        and scope["motion"]["event"] == "Kobe"
+        and scope["motion"]["runtime_dt_s"] == 0.01
+        and scope["motion"]["additional_spectral_scale"] == 1
+        and scope["motion"]["opensees_path_unit_factor"] == 9.81
+        and scope["header_attachment"] == "SHARED_NODES"
+        and not scope.get("wall_control")
+        and not scope.get("wall_fit_sha256")
+        and not (folder / "Wall_Cards_Used.json").exists()
+        and scope["model_sha256"] == assignment["model_sha256"]
+        and assembly["gravity"]["gravity_frozen"] is True
+        and scope["input_sha256"]
+        == digest(folder / "M6_Coupling_Research_Demand.json"),
+        f"Expected a committed shared-header original-matrix M6 XY prefix in {folder}",
+    )
+    settings = progress.get("step_trial")
+    require(
+        (settings is not None) == trial, "Unexpected or missing step_trial metadata"
+    )
+    if settings is None:
+        settings = {"dt_s": 0.01, "tolerance": 1e-8, "max_iterations": 48}
+    require(
+        settings["dt_s"] == 0.01
+        and number(settings, "tolerance") > 0
+        and int(settings["max_iterations"]) > 0,
+        "Invalid trial settings",
+    )
+    stiffness = {
+        r["tag"]: number(assignment["selected"][r["group"]], "K")
+        for r in assignment["links"]
+    }
+    require(
+        len(stiffness) == len(assignment["links"]) == 40
+        and sorted(stiffness) == sorted(scope["active_fvd_tags"])
+        and min(stiffness.values()) > 0,
+        "Invalid FVD schedule",
+    )
+    binding = {
+        k: scope[k]
+        for k in (
+            "model_sha256",
+            "motion",
+            "slab_audit",
+            "physical_supports",
+            "formulation",
+            "input_sha256",
+            "wall_405_panel_tags",
+            "boundary_panels",
+            "grid_m",
+        )
+    }
+    for name in (
+        "Native_Device_Assignment",
+        "Confined_Wall_Panels",
+        "Layered_Core_Transfer",
+    ):
+        binding[name] = digest(folder / (name + ".json"))
+    return binding, settings, stiffness
+
+
+def take(reader, t):
+    row = next(reader, None)
+    require(
+        row is not None and abs(number(row, "time_s") - t) < EPS,
+        f"Incomplete or mismatched records at {t:g} s",
+    )
+    return row
+
+
+def gauge(reader, t):
+    """The direct recorder finishes each positive accepted state with SOLVER_TEST."""
+    result = {}
+    for _ in range(200):
+        r = take(reader, t)
+        group, key, tag = r["group"], r["response"], r["tag"]
+        if group == "SOLVER_TEST":
+            break
+        if group == "STORY_CENTRE" and key in ("drift_X", "drift_Y"):
+            label = (key, int(tag))
+        elif group == "WALL_405_BOTTOM_CUT" and tag == "405":
+            label = ("wall_405_" + key, 405)
+        elif group == "WALL_405_STRAIN_GAUGE" and key == "vertical_strain":
+            label = ("wall_405_vertical_strain", tag)
+        elif group == "ASSEMBLED_EQUILIBRIUM" and key in (
+            "max_force_kN",
+            "max_moment_kNm",
+        ):
+            label = ("residual_" + key, 0)
+        else:
+            continue
+        require(label not in result, f"Duplicate gauge {label}")
+        result[label] = number(r, "value")
+    else:
+        raise ValueError("Missing solver test")
+    expected = {(axis, i) for axis in ("drift_X", "drift_Y") for i in range(1, 26)}
+    expected.update(
+        ("wall_405_" + key, 405)
+        for key in ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+    )
+    expected.update(
+        ("wall_405_vertical_strain", key)
+        for key in (
+            "lower_jamb",
+            "upper_jamb",
+            "row_1",
+            "row_2",
+            "row_3",
+            "row_4",
+            "row_5",
+        )
+    )
+    expected.update({("residual_max_force_kN", 0), ("residual_max_moment_kNm", 0)})
+    require(
+        result.keys() == expected,
+        f"Incomplete drift, wall or residual gauges at {t:g} s",
+    )
+    return result
+
+
+def states(streams, n, settings, stiffness, stats):
+    steps, ground, roof, devices, gauges, energy = streams
+    prior = 0.0
+    tick = 0
+    stats.update(
+        accepted_increments=0, total_iterations=0, peak_error_kJ=0.0, peak_input_kJ=0.0
+    )
+    while tick <= n:
+        values = {}
+        t = 0.0
+        if tick:
+            step = next(steps, None)
+            require(step is not None, "Incomplete committed clock")
+            t = number(step, "time_s")
+            dt = number(step, "dt_s")
+            require(
+                prior < t <= tick / 100 + EPS
+                and dt > 0
+                and abs(t - prior - dt) < EPS
+                and number(step, "tolerance") == settings["tolerance"]
+                and 0 < int(step["iterations"]) <= settings["max_iterations"],
+                f"Clock or test mismatch at {t:g} s",
+            )
+            values.update(gauge(gauges, t))
+            stats["accepted_increments"] += 1
+            stats["min_dt_s"] = min(stats.get("min_dt_s", dt), dt)
+            stats["total_iterations"] += int(step["iterations"])
+            stats["failed_attempts"] = int(step["failed_attempts"])
+            for key in ("residual_max_force_kN", "residual_max_moment_kNm"):
+                if key not in stats or abs(values[key, 0]) > stats[key]:
+                    stats[key] = abs(values[key, 0])
+                    stats[key + "_time_s"] = t
+        ag = take(ground, t)
+        motion = tuple(number(ag, f"ag_{a}_m_s2") for a in "XY")
+        top = take(roof, t)
+        for a in "XY":
+            key = f"roof_{a}_m"
+            values[key, 25] = number(top, key)
+            require(t or abs(values[key, 25]) < EPS, "Nonzero roof baseline")
+        e = take(energy, t)
+        for key in ("input_kJ", "device_kJ", "error_kJ", "gravity_work_kJ", "sum_kJ"):
+            values[key, 0] = number(e, key)
+        stats["peak_error_kJ"] = max(stats["peak_error_kJ"], abs(values["error_kJ", 0]))
+        stats["peak_input_kJ"] = max(stats["peak_input_kJ"], abs(values["input_kJ", 0]))
+        for _ in stiffness:
+            r = take(devices, t)
+            tag = int(r["element_tag"])
+            require(
+                tag in stiffness
+                and ("force_kN", tag) not in values
+                and r["device_kind"] == "FVD",
+                f"Invalid or duplicate device {tag} at {t:g} s",
+            )
+            force = number(r, "signed_force_kN")
+            stroke = 1000 * (
+                number(r, "relative_displacement_m") - force / stiffness[tag]
+            )
+            require(t or max(abs(force), abs(stroke)) < EPS, "Nonzero damper baseline")
+            values["force_kN", tag] = force
+            values["piston_mm", tag] = stroke
+        prior = t
+        if abs(t - tick / 100) <= EPS:
+            if tick == n:
+                stats["peak_error_pct_of_peak_input"] = (
+                    100 * stats["peak_error_kJ"] / stats["peak_input_kJ"]
+                    if stats["peak_input_kJ"]
+                    else None
+                )
+                stats["end_energy"] = {
+                    k: v for (k, _), v in values.items() if k.endswith("_kJ")
+                }
+            yield tick / 100, motion, values
+            tick += 1
+
+
+def summarize(a, b):
+    result = {}
+    for (t, ag, left), (u, bg, right) in zip(a, b, strict=True):
+        require(
+            t == u
+            and left.keys() == right.keys()
+            and all(abs(x - y) < EPS for x, y in zip(ag, bg, strict=True)),
+            f"Different clocks, excitation or channels at {t:g} s",
+        )
+        for (key, location), x in left.items():
+            y = right[key, location]
+            item = result.setdefault(key, {})
+            for label, v in (("reference", x), ("trial", y), ("difference", y - x)):
+                if label not in item or abs(v) > item[label]["peak_abs"]:
+                    item[label] = {
+                        "peak_abs": abs(v),
+                        "signed": v,
+                        "time_s": t,
+                        "location": location,
+                    }
+    for item in result.values():
+        r, t = item["reference"], item["trial"]
+        level = r["peak_abs"]
+        item["peak_change_pct"] = (
+            100 * (t["peak_abs"] - level) / level if level else None
+        )
+        item["peak_time_shift_s"] = round(t["time_s"] - r["time_s"], 8)
+        item["max_difference_pct_of_reference_peak"] = (
+            100 * item["difference"]["peak_abs"] / level if level else None
+        )
+    return result
+
+
+def compare(reference, trial, end):
+    require(math.isfinite(end), "Nonfinite endpoint")
+    n = round(end * 100)
+    require(
+        0 < n <= 4094 and abs(end - n / 100) < EPS, "Choose a positive 10 ms endpoint"
+    )
+    self_check = trial is None
+    trial = reference if self_check else trial
+    lhs, settings, stiffness = identity(reference, end, False)
+    rhs, other, _ = identity(trial, end, not self_check)
+    require(lhs == rhs, "Different building, materials, devices or earthquake")
+    report = {
+        "self_check": self_check,
+        "engineering_acceptance": False,
+        "end_s": end,
+        "samples": n + 1,
+    }
+    with ExitStack() as stack:
+
+        def series(label, folder, params):
+            streams = [
+                csv.DictReader(
+                    stack.enter_context(
+                        (folder / (name + ".csv")).open(
+                            newline="", encoding="utf-8-sig"
+                        )
+                    )
+                )
+                for name in FILES
+            ]
+            report[label] = {"settings": params, "folder": str(folder)}
+            return states(streams, n, params, stiffness, report[label])
+
+        report["aligned"] = summarize(
+            series("reference", reference, settings), series("trial", trial, other)
+        )
+    return report
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--reference", type=Path, required=True)
+    source = cli.add_mutually_exclusive_group(required=True)
+    source.add_argument("--trial", type=Path)
+    source.add_argument("--self-check", action="store_true")
+    cli.add_argument("--end", type=float, required=True)
+    cli.add_argument("--out", type=Path)
+    args = cli.parse_args()
+    data = json.dumps(
+        compare(args.reference, args.trial, args.end), indent=2, allow_nan=False
+    )
+    if args.out:
+        with args.out.open("x", encoding="utf-8") as stream:
+            stream.write(data + "\n")
+    else:
+        print(data)
+
+
+if __name__ == "__main__":
+    main()

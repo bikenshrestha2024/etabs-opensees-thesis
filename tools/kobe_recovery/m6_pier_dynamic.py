@@ -235,6 +235,22 @@ def targets_at_commits(times, split):
     ]
 
 
+def trial_targets(end, seconds, tol, limit):
+    """Independent local diagnostic. The prescribed Path still has all source knots."""
+    check(
+        seconds in (0.005, 0.01, 0.02)
+        and tol in (1e-8, 1e-7, 1e-6)
+        and limit in (12, 24, 48),
+        "Unknown local trial",
+    )
+    check(math.isfinite(end) and end > 0, "Invalid endpoint")
+    return [
+        j * seconds
+        for j in range(1, math.ceil(end / seconds))
+        if j * seconds < end - 1e-10
+    ] + [float(end)]
+
+
 def replay(
     h,
     pier,
@@ -249,6 +265,7 @@ def replay(
     fallback=False,
     gross_force_kN=None,
     attachment=None,
+    step_trial=None,
 ):
     import numpy as np
 
@@ -275,6 +292,11 @@ def replay(
         targets = targets_at_commits(d.motion[:, 0], split)
     else:
         targets = [step * dt for step in range(1, round(d.motion[-1, 0] / dt) + 1)]
+    if step_trial is not None:
+        seconds, tol, limit = step_trial
+        check(committed and split == 1, "Clock trial needs committed Path data")
+        targets = trial_targets(d.motion[-1, 0], seconds, tol, limit)
+        api.test("NormDispIncr", tol, limit, 0)
     for target in targets:
         stop = 1 + float(target)
         while stop - api.getTime() > 1e-10:

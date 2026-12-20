@@ -6,7 +6,8 @@ from types import SimpleNamespace
 from hashlib import sha256
 
 
-def run(root, split, subdivide, size):
+def run(root, split, subdivide, size, trial=None):
+    import time
     import numpy as np
     import history as h
 
@@ -24,6 +25,14 @@ def run(root, split, subdivide, size):
         / "Joint215"
         / f"integrated{size}_{'continuous' if subdivide else 'stations'}_{split}"
     )
+    if trial is not None:
+        require(
+            size == split == 1 and subdivide, "Use original mesh and shared attachments"
+        )
+        folder = (
+            home / "Load_Path" / "Step_Trials" / ("Joint_" + "_".join(map(str, trial)))
+        )
+        folder.parent.mkdir(exist_ok=True, parents=True)
     require(not folder.exists(), "Run exists")
     d = joint.join(
         *(
@@ -186,6 +195,7 @@ def run(root, split, subdivide, size):
         ops=cut, layered=h.layered, confined=h.confined, driver=h.driver
     )
     try:
+        started = time.perf_counter()
         rows, reject = dyn.replay(
             env,
             pier,
@@ -197,6 +207,7 @@ def run(root, split, subdivide, size):
             component=2,
             gross_force_kN=1e5,
             attachment=cut,
+            step_trial=trial,
         )
     finally:
         h.ops.wipe()
@@ -236,6 +247,9 @@ def run(root, split, subdivide, size):
         target=target,
         status=status,
         rejections=len(reject),
+        trial=trial,
+        elapsed_s=time.perf_counter() - started,
+        accepted_iterations=sum(r[3] for r in rows),
         peak_free_kN=max(r[5] for r in rows),
         peak215_kN=max((v[3] for v in cut.log), key=abs),
         peak18659_kN=max((v[4] for v in cut.log), key=abs),
@@ -257,6 +271,8 @@ if __name__ == "__main__":
     parser.add_argument("--split", type=int, choices=(1, 2), default=1)
     parser.add_argument("--division", type=int, choices=(1, 2), default=2)
     parser.add_argument("--stations", action="store_true")
+    parser.add_argument("--clock", nargs=3, metavar=("SECONDS", "TOL", "LIMIT"))
+    parser.add_argument("--cpu", type=int)
     args = parser.parse_args()
     import psutil
 
@@ -282,8 +298,15 @@ if __name__ == "__main__":
                 ]
             ]
         )
+        if args.cpu is not None:
+            proc.cpu_affinity([cores[args.cpu]])
     for k in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
         os.environ[k] = "1"
     sys.path.insert(0, str(Path.cwd()))
     sys.path.insert(0, str(Path("RevisionDriver").resolve()))
-    run(Path.cwd(), args.split, not args.stations, args.division)
+    trial = (
+        None
+        if not args.clock
+        else (float(args.clock[0]), float(args.clock[1]), int(args.clock[2]))
+    )
+    run(Path.cwd(), args.split, not args.stations, args.division, trial)

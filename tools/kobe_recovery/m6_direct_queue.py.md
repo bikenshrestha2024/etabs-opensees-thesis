@@ -1,0 +1,19 @@
+# Native M6 trial queue
+
+From the prepared One_Metre directory, place [the trial](m6_direct_trial.py), [the comparison](m6_step_compare.py), [the viewer](m6_direct_view.py) and [this queue](m6_direct_queue.py) together in StepDriver. Use the [verified worker environment](m6_direct_trial.py.md), the same session directory and one computational thread per worker. Keep existing active analyses running. Do not run multiple launch controllers for the same slots. The queue refuses concurrent prior dispatchers. It never terminates other processes.
+
+```powershell
+$env:KOBE_REVIEW_WORKER = "1"
+$env:KOBE_WORKER_REPO = (Resolve-Path "..\..\..\..\m6-clock-reference").Path
+$env:PYTHONPATH = (Get-Location).Path
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:OMP_NUM_THREADS = "1"
+$env:MKL_NUM_THREADS = "1"
+D:\condaenvs\etabs_env312\python.exe -B -u StepDriver/m6_direct_queue.py
+```
+
+The Windows controller starts XY at the first available slot and YX at the next. Each requires fewer than two occupied slots and at least 10 GiB available RAM for 60 seconds. These are local resource choices, independent of solver convergence. A new process always starts at zero. Start.json is exclusive. Preserve an interrupted directory intact for review before staging another pair. Queue exit, stale data or a solver error cannot count as a completed history.
+
+The private folder M6_Edge_Kobe/Load_Path/Step_Trials/Direct holds Live.json, Progress.html and separate, immutable attempt directories. Retry counts come from the last accepted receipt and may trail the rejected-attempt log. ETAs use measured accepted progress with recent-history weighting. They disappear after 180 seconds without an accepted receipt. The controller attempts matched XY comparison through 1.24, 2.80, 3.31, 5 and 40.94 s as both records become available. The original YX has different attachments and is shown for workload only. Review the timestamps and Exit.json if a session closes.
+
+The [viewer](m6_direct_view.py.md) reads the same receipts as the linked Studio results. Keep raw private models, receipts and ground motions outside version control.
