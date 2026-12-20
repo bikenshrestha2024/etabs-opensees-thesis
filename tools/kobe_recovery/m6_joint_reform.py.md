@@ -46,3 +46,7 @@ python -B -m tools.kobe_recovery.m6_joint_reform --direct $direct --worker-repo 
 python -B -m tools.kobe_recovery.m6_joint_reform --direct $direct --worker-repo $env:KOBE_WORKER_REPO --reference $prior --out $env:M6_REFORM --forces-first
 python -B -m pytest -q -p no:cacheprovider tests/test_m6_joint_diagnostics.py
 ```
+
+## Tracing the first inconsistency
+
+The driver records the in-plane strain and stress triple at shell 106048, point 4, layer 1 at each gravity and motion commit before force queries. A stopped schedule records the attempt and last sampled state. Reproduce the original path with a fresh destination named `Joint_Review/Consistency/ReferencePoint`. Use [the independent material update](wall_point.py.md) and [single-quad test](wall_replay.py.md) to distinguish a constitutive change from a change in global motion. The [experimental source change](wall_source.py.md) requires new checks at the junction.

@@ -1,4 +1,4 @@
-"""Native M0–M5 histories at the two outrigger levels and all coupled openings.
+"""Native M0–M6 histories at the two outrigger levels and all coupled openings.
 
 [REF layout_native_record.py.md, layout_native_build.py, m6_direct_trial.py]
 """
@@ -10,9 +10,11 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
+    from . import m6_direct_trial as direct
     from . import m6_member_history as members
     from . import m6_opening_history as openings
 else:
+    import m6_direct_trial as direct
     import m6_member_history as members
     import m6_opening_history as openings
 
@@ -188,6 +190,11 @@ class _BalancedSprings:
     def __init__(self, op, headers):
         self.op = op
         self.ends = {tag: (i, j) for _, _, tag, i, j in headers.values()}
+        _require(
+            len(self.ends) == len(headers) == len(OPENINGS)
+            and {(story, bay) for story, bay, *_ in headers.values()} == OPENINGS,
+            "Incomplete or duplicated spring inventory",
+        )
 
     def eleResponse(self, tag, *query):
         """Check the native channels before OpeningHistory writes the whole time block."""
@@ -228,8 +235,7 @@ class _Openings(openings.OpeningHistory):
             demand["header_attachment"] == "SHARED_NODES"
             and demand["model_data_sha256"] == scope["model_sha256"]
             and _digest(path) == scope["input_sha256"]
-            and len(demand["lintels"]) == len(OPENINGS)
-            and {(r["story"], r["bay"]) for r in demand["lintels"]} == OPENINGS,
+            and len(demand["lintels"]) == len(OPENINGS),
             "Missing or changed coupling demand",
         )
         for r in demand["lintels"]:
@@ -249,14 +255,10 @@ class _Openings(openings.OpeningHistory):
                 f"Invalid spring endpoints at {obj}",
             )
             self.headers[obj] = (r["story"], r["bay"], tag, i, j)
-        _require(
-            len({h[2] for h in self.headers.values()}) == len(OPENINGS),
-            "Shared spring tag",
-        )
+        checked = _BalancedSprings(op, self.headers)
         self._write(0.0)
-        # The shared sampler checks its own gravity baseline. Extend only the
-        # dynamic material query here so M6 and other consumers stay unchanged.
-        self.op = _BalancedSprings(op, self.headers)
+        # The shared sampler checks gravity. Wrap only the dynamic queries.
+        self.op = checked
 
 
 class _Members(members.MemberHistory):
@@ -266,6 +268,64 @@ class _Members(members.MemberHistory):
         with (folder / members.INDEX_FILE).open("x", encoding="utf-8") as f:
             json.dump(index, f, allow_nan=False, indent=2)
         self._write(0.0)
+
+
+def _register_balance(trial):
+    trial.update(
+        layout_recorder_sha256=_digest(Path(__file__)),
+        opening_balance={
+            "springs_per_state": len(OPENINGS),
+            "coverage": "gravity and every accepted subdivision",
+            "sign": "Fz_j = -Fz_i = shear, Uz_j - Uz_i = slip",
+            "force_abs_tol_kN": FORCE_TOL_KN,
+            "slip_abs_tol_m": SLIP_TOL_M,
+            "rel_tol": REL_TOL,
+        },
+    )
+
+
+def _check_start(ops, attempt, trial):
+    for name in (members.INDEX_FILE, members.HISTORY_FILE, openings.HISTORY_FILE):
+        if (attempt / name).exists():
+            raise FileExistsError(attempt / name)
+    _require(
+        _digest(Path(__file__)) == trial["layout_recorder_sha256"],
+        "Changed layout recorder source",
+    )
+    _require(ops.getTime() == 0.0, "Expected gravity clock")
+
+
+def _check_clock(time_s, hinges, frames):
+    _require(
+        math.isfinite(time_s)
+        and time_s == frames.op.getTime()
+        and time_s > hinges.clock == frames.clock,
+        "Native history clock",
+    )
+
+
+def m6_recorder(h, trial):
+    """Keep the M6 direct gauges and extend spring checks past gravity."""
+    _require(
+        trial["scope"] == "M6" and Path(members.MAPPING).name == h.MAP_FILE,
+        "Unexpected M6 recorder scope",
+    )
+    _register_balance(trial)
+    base = direct.direct_recorder(h, trial)
+
+    class M6Recorder(base):
+        def __init__(self, ops, attempt, *args, **kwargs):
+            _check_start(ops, attempt, trial)
+            super().__init__(ops, attempt, *args, **kwargs)
+            hinges = self._direct_openings
+            _require(hinges.with_tangent, "Expected signed M6 material responses")
+            hinges.op = _BalancedSprings(ops, hinges.headers)
+
+        def record(self, time_s):
+            _check_clock(time_s, self._direct_openings, self._direct_members)
+            super().record(time_s)
+
+    return M6Recorder
 
 
 def recorder(h, trial):
@@ -278,7 +338,6 @@ def recorder(h, trial):
     sources = {
         "member_recorder_sha256": Path(members.__file__),
         "opening_recorder_sha256": Path(openings.__file__),
-        "layout_recorder_sha256": Path(__file__),
     }
     _require(
         all(
@@ -287,34 +346,21 @@ def recorder(h, trial):
         ),
         "Wrong recorder source",
     )
+    _register_balance(trial)
     trial.update(
         member_history_file=members.HISTORY_FILE,
         member_index_file=members.INDEX_FILE,
         opening_history_file=openings.HISTORY_FILE,
-        opening_balance={
-            "springs_per_state": len(OPENINGS),
-            "coverage": "gravity and every accepted subdivision",
-            "sign": "Fz_j = -Fz_i = shear, Uz_j - Uz_i = slip",
-            "force_abs_tol_kN": FORCE_TOL_KN,
-            "slip_abs_tol_m": SLIP_TOL_M,
-            "rel_tol": REL_TOL,
-        },
         **{key: _digest(p) for key, p in sources.items()},
     )
 
     class LayoutRecorder(h.GridRecorder):
         def __init__(self, ops, attempt, status, prior, **kwargs):
+            _check_start(ops, attempt, trial)
             _require(
                 all(_digest(p) == trial[key] for key, p in sources.items()),
                 "Changed recorder source",
             )
-            for name in (
-                members.INDEX_FILE,
-                members.HISTORY_FILE,
-                openings.HISTORY_FILE,
-            ):
-                if (attempt / name).exists():
-                    raise FileExistsError(attempt / name)
             assembly = json.loads(
                 (attempt / "Native_Assembly_And_Gravity.json").read_bytes()
             )
@@ -323,7 +369,6 @@ def recorder(h, trial):
                 scope["layout"] == layout
                 and scope["orientation"] in ("XY", "YX")
                 and assembly["gravity"]["gravity_frozen"] is True
-                and ops.getTime() == 0.0
                 and scope["header_attachment"] == "SHARED_NODES"
                 and status["model_sha256"] == scope["model_sha256"]
                 and status["physical_supports"] == scope["physical_supports"]
@@ -348,12 +393,7 @@ def recorder(h, trial):
             self._direct_members = _Members(ops, attempt, index)
 
         def record(self, time_s):
-            _require(
-                math.isfinite(time_s)
-                and time_s == self._direct_members.op.getTime()
-                and time_s > self._direct_openings.clock == self._direct_members.clock,
-                "Native history clock",
-            )
+            _check_clock(time_s, self._direct_openings, self._direct_members)
             super().record(time_s)
             self._direct_openings.record(time_s)
             self._direct_members.record(time_s)

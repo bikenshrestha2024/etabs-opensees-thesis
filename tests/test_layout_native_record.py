@@ -31,14 +31,18 @@ history = SimpleNamespace(
 
 
 def convert(tower, layout):
-    """Derive each smaller test inventory from the M6 geometry fixture."""
+    """Derive each test inventory from the M6 geometry fixture."""
     folder, op, mapping = tower
     model = json.loads((folder / members.MODEL).read_bytes())
     con = json.loads((folder / members.CONNECTIVITY).read_bytes())["elements"]
     plan = json.loads((folder / "Native_Device_Assignment.json").read_bytes())
     assembly = json.loads((folder / "Native_Assembly_And_Gravity.json").read_bytes())
     core = {r["source_frame"] for r in plan["links"]}
-    links = [r for r in plan["links"] if r["level"] == 13 and layout in ("M2", "M4")]
+    links = [
+        r
+        for r in plan["links"]
+        if layout == "M6" or (r["level"] == 13 and layout in ("M2", "M4"))
+    ]
     removed = set()
     for e in con:
         if e["category"] != "BRACE":
@@ -46,7 +50,7 @@ def convert(tower, layout):
         obj = e["etabs_object"]
         if (
             layout == "M0"
-            or (e["storey_number"] == 25 and layout != "M5")
+            or (e["storey_number"] == 25 and layout not in ("M5", "M6"))
             or (obj not in core and layout in ("M1", "M2"))
         ):
             removed.add(obj)
@@ -75,7 +79,7 @@ def convert(tower, layout):
     for s in range(1, 26):
         for bay in ("W21", "W22", "W37", "W42"):
             tag = 9000000 + len(lintels)
-            obj = str(len(lintels) + 500)
+            obj = "829" if tag == 9000084 else str(len(lintels) + 500)
             lintels.append({"object": obj, "bay": bay, "story": f"Story{s}"})
             mapping["AREA:" + obj] = [tag]
             op.nodes[tag] = [tag * 2, tag * 2 + 1]
@@ -111,6 +115,11 @@ def convert(tower, layout):
     }
 
 
+def recorder(trial):
+    factory = rec.m6_recorder if trial["scope"] == "M6" else rec.recorder
+    return factory(history, trial)
+
+
 @pytest.mark.parametrize(
     ("layout", "steel", "fvds"),
     [
@@ -120,14 +129,15 @@ def convert(tower, layout):
         ("M3", 56, 0),
         ("M4", 36, 20),
         ("M5", 112, 0),
+        ("M6", 72, 40),
     ],
 )
 def test_layout(tower, layout, steel, fvds):
     folder, op, _ = tower
     status = convert(tower, layout)
     trial = {"scope": layout}
-    cls = rec.recorder(history, trial)
-    gauge = cls(op, folder, status, status)
+    cls = recorder(trial)
+    gauge = cls(op, folder, status, status, wall_types=(), story_masters=[])
     for t in (0.0025, 0.005, 0.01):
         op.now = t
         gauge.record(t)
@@ -137,7 +147,10 @@ def test_layout(tower, layout, steel, fvds):
         gauge.record(0.02)
     assert gauge.times == [0.0025, 0.005, 0.01]
     index = json.loads((folder / trial["member_index_file"]).read_bytes())
-    assert index["layout"] == layout
+    if layout == "M6":
+        assert index == members.inventory(folder, tower[2], op)
+    else:
+        assert index["layout"] == layout
     assert Counter(m["kind"] for m in index["members"]) == Counter(
         COLUMN=36, BRACE=steel, FVD=fvds
     )
@@ -152,6 +165,26 @@ def test_layout(tower, layout, steel, fvds):
         assert len(rows) == 4 * (36 + steel + fvds)
         assert float(rows[-1]["axial_kN"]) == -7
     with pytest.raises(FileExistsError):
+        cls(op, folder, status, status)
+
+
+@pytest.mark.parametrize("error", ["shared_tag", "repeated_bay", "changed_source"])
+def test_reject_unverified_m6(tower, error):
+    folder, op, mapping = tower
+    status = convert(tower, "M6")
+    trial = {"scope": "M6"}
+    cls = recorder(trial)
+    if error == "shared_tag":
+        mapping["AREA:501"] = mapping["AREA:500"]
+        write(folder / members.MAPPING, mapping)
+    elif error == "repeated_bay":
+        demand = folder / "M6_Coupling_Research_Demand.json"
+        data = json.loads(demand.read_bytes())
+        data["lintels"][0]["bay"] = data["lintels"][1]["bay"]
+        write(demand, data)
+    else:
+        trial["layout_recorder_sha256"] = "0" * 64
+    with pytest.raises(ValueError):
         cls(op, folder, status, status)
 
 
@@ -183,10 +216,11 @@ def test_refuse_unverified(tower, error):
 @pytest.mark.parametrize(
     "error", ["force_i", "force_j", "swap_sign", "slip", "nan", "width"]
 )
-def test_dynamic_spring_balance_blocks_bad_sample(tower, error):
+@pytest.mark.parametrize("layout", ["M0", "M6"])
+def test_dynamic_spring_balance_blocks_bad_sample(tower, error, layout):
     folder, op, _ = tower
-    status = convert(tower, "M0")
-    gauge = rec.recorder(history, {"scope": "M0"})(op, folder, status, status)
+    status = convert(tower, layout)
+    gauge = recorder({"scope": layout})(op, folder, status, status)
     op.now = 0.005
     gauge.record(op.now)
     before = (folder / openings.HISTORY_FILE).read_bytes()
@@ -223,11 +257,12 @@ def test_dynamic_spring_balance_blocks_bad_sample(tower, error):
     assert (folder / members.HISTORY_FILE).read_bytes() == member_before
 
 
-def test_signed_spring_reversal_and_roundoff(tower):
+@pytest.mark.parametrize("layout", ["M4", "M6"])
+def test_signed_spring_reversal_and_roundoff(tower, layout):
     folder, op, _ = tower
-    status = convert(tower, "M4")
-    trial = {"scope": "M4"}
-    gauge = rec.recorder(history, trial)(op, folder, status, status)
+    status = convert(tower, layout)
+    trial = {"scope": layout}
+    gauge = recorder(trial)(op, folder, status, status)
     op.now = 0.0025
     gauge.record(op.now)
     force, response = op.eleForce, op.eleResponse

@@ -6,8 +6,11 @@ import json
 import math
 from pathlib import Path
 from time import perf_counter
+from unittest.mock import patch
 
 from . import m6_joint_recovery as rec
+from . import m6_wall_law_calibration as calibration
+from . import wall_runtime
 from .m6_wall_audit import digest, require
 
 eq = rec.eq
@@ -123,6 +126,11 @@ def tail(start, dt, h):
 def prefix(folder, key, report):
     path = folder / (key + ".csv")
     source = json.loads((folder / "Report.json").read_bytes())
+    require(
+        report.get("research_runtime") == source.get("research_runtime")
+        and not source.get("damage_only"),
+        "Different runtime or experimental material",
+    )
     for field in (
         "version",
         "model_sha256",
@@ -202,6 +210,19 @@ def replay(op, data, dt, plan, trbdf=False):
         op.wipe()
 
 
+def damage_fit(common, fc, eps, *, all_cards, **kwargs):
+    """Isolated negative controls. Preserve each target peak while suppressing plastic flow."""
+    if fc == 36:
+        with patch.object(calibration, "BETA", 0.0):
+            return calibration.fit(common, fc, eps, **kwargs)
+    if not all_cards:
+        return calibration.fit(common, fc, eps, **kwargs)
+    ratio = common[0] * eps / (1000 * fc)
+    bn = 2 - math.log(ratio)
+    require(0 < bn < 2, "Unfit damage-only boundary peak")
+    return [*common, common[0] * eps * (bn / 2) ** 2, 0.0, calibration.AP, 1.0, bn]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("direct", "worker-repo", "out"):
@@ -217,8 +238,29 @@ def main():
         type=float,
         help="Separate fresh TRBDF2 trial with fixed subdivisions",
     )
+    mode.add_argument(
+        "--damage-only",
+        choices=("web", "all"),
+        help="Diagnostic negative controls on the original solver only",
+    )
     parser.add_argument("--tail-ms", type=float, default=0.3125)
     a = parser.parse_args()
+    if a.damage_only:
+        require(
+            wall_runtime.identity() is None,
+            "Keep solver and material experiments separate",
+        )
+
+        def fit(*args, **kwargs):
+            return damage_fit(*args, all_cards=a.damage_only == "all", **kwargs)
+
+        with patch.object(joint.walls, "fit", fit):
+            run(a)
+    else:
+        run(a)
+
+
+def run(a):
     op = joint.walls.native()
     data = eq.cube_inputs(joint.source(a.direct, a.worker_repo))
     require(op.version() == "3.8.0", "Unexpected native build")
@@ -226,6 +268,8 @@ def main():
     op.logFile(str((a.out / "Native.log").resolve()), "-noEcho")
     report = {
         "version": op.version(),
+        "research_runtime": wall_runtime.identity(),
+        "damage_only": a.damage_only,
         "cases": {},
         "driver_sha256": digest(Path(__file__)),
         "model_sha256": digest(a.direct / "XY" / eq.MODEL),

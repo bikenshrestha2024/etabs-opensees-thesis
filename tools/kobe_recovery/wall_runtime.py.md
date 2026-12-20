@@ -1,0 +1,14 @@
+# Isolated native solver experiments
+
+Start in the private `One_Metre` directory with the pinned [worker environment](layout_native.py.md). Verify the ZIP digest against the GitHub artifact receipt. Extract into a new directory. Retain COPYRIGHT and REVISION. Read the two individual hashes from the trusted [build log](wall_source.py.md) separately. The first argument is the directory containing REVISION and bin. Each command uses a new Windows Python 3.12 process. The extension uses the stable Python ABI. The worker loads only the specified module and accompanying OpenMP library after digest checks. It verifies that OpenSeesPy is calling that module. Nothing is installed.
+
+```powershell
+$runtime = @('-B','-u','-m','tools.kobe_recovery.wall_runtime',$root,$pydHash,$ompHash)
+python @runtime wall_replay . --expect restored --out $quad
+python @runtime m6_joint_reform --direct $direct --worker-repo $env:KOBE_WORKER_REPO --reference $prior --out $reaction
+python @runtime m6_joint_reform --direct $direct --worker-repo $env:KOBE_WORKER_REPO --reference $prior --out $force --forces-first
+python @runtime m6_joint_inertia --direct $direct --worker-repo $env:KOBE_WORKER_REPO --out $mass
+python @runtime layout_native --check-all
+```
+
+Use separate empty destinations for every test. The two query orders must reach the same stations. Inspect the final unbalanced components as well as the solver norms. A failed fixed schedule remains a failure even when a separate adaptive search finds a way through. The independent [replay](m6_joint_inertia.py.md) checks every state on a fresh domain. Then use [bounded tower pilots](layout_native.py.md) for response and cost. Retain the original solver and its evidence. A diagnostic binary must stay isolated from the default batch.

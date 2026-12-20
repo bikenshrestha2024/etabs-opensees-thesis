@@ -53,3 +53,9 @@ $env:M6_INERTIA = $trial
 $env:M6_TANGENT = Join-Path $study 'CornerTangent'
 python -B -m pytest -q -p no:cacheprovider tests/test_m6_joint_diagnostics.py
 ```
+
+## Diagnostic negative controls
+
+On the original solver, repeat the fresh two-grid command with a new output and either `--damage-only web` or `--damage-only all`. These isolate the effect of removing the incremental plastic branch, with a monotonic refit. For the 36 MPa unconfined cylinder target the web fit uses β = 0, Aₙ = 2 and the same E, ν and tensile input. For the all-card control, each boundary also sets β = 0 and Aₙ = 1. In that case the normalized strength function is y² exp[Bₙ(1−y)] where y² is normalized strain. Its maximum at y = 2/Bₙ gives Bₙ = 2 − ln(E εpeak / fpeak) and the threshold E εpeak (Bₙ/2)². Use consistent stress units. This changes unloading response and has no experimental calibration here. See the [constitutive reference](wall_source.py.md).
+
+In the 0.30% reversal the web-only version reached 1.60 s at the 10 ms grid after 266 rejected search attempts. On the 2.5 ms grid the replay reached 0.84625 s and the next state at 0.8475 s missed equilibrium by 134.414 kN at node 3952. With all cards changed, the two fresh replays rejected a step after 0.75 and 1.05 s respectively. These experiments failed the paired check. No tower model uses either variant. Search attempts precede a clean replay and do not count as committed states. A complete and balanced history is required on both grids before reporting a sensitivity comparison.
