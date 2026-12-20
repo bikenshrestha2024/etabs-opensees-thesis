@@ -1,9 +1,10 @@
 """Bounded post-failure evidence capture; responses may be contaminated. [REF none: bounded diagnostic capture of solver state; no literature basis]"""
 from __future__ import annotations
 
-from heapq import nlargest
 import json
 import math
+from heapq import nlargest
+from itertools import islice
 from pathlib import Path
 
 from components.inputs.output_contract import atomic_json
@@ -157,6 +158,28 @@ def transformed_equation_owners(ops, wanted=None):
                         remaining.remove(equation)
 
 
+def _retained_test_norms(ops, iterations):
+    """Read a bounded native prefix. The counter may include a padded final slot."""
+    try:
+        raw = ops.testNorm()
+        if isinstance(raw, (int, float)):
+            raw = (raw,)
+        if isinstance(raw, (str, bytes, bytearray, dict, set)):
+            return None
+        norms = []
+        for value in islice(raw, min(iterations, 256)):
+            if isinstance(value, (bool, str, bytes)):
+                return None
+            norm = float(value)
+            if not math.isfinite(norm) or norm < 0:
+                return None
+            norms.append(norm)
+        return norms or None
+    except Exception:  # noqa: BLE001 - optional native bindings raise build-specific errors
+        # Unsupported queries must never change recovery eligibility.
+        return None
+
+
 def _last_iterate_correction(ops):
     """Map the retained linear solution vector to node DOFs.
 
@@ -180,6 +203,7 @@ def _last_iterate_correction(ops):
         # Some OpenSees builds raise their own exception class for unavailable equation data.
         return {"status": "UNAVAILABLE", "error": str(error)}
     return {"status": "RETAINED_SOLVER_CORRECTION", "test_iterations": iterations,
+            "test_norms": _retained_test_norms(ops, iterations),
             "number_of_equations": len(values),
             "nonfinite_equations": sum(not math.isfinite(value) for value in values),
             "largest": [{"equation": index, "correction": value, "node_dofs": mappings[index]}

@@ -1,0 +1,10 @@
+diff --git a/SRC/material/uniaxial/ConcreteCM.cpp b/SRC/material/uniaxial/ConcreteCM.cpp
+index 847d2670d0f160ac279450ee576cba2470c28444..37600728b90a1d9f22afc9b48dad90fff21a621d 100644
+--- a/SRC/material/uniaxial/ConcreteCM.cpp
++++ b/SRC/material/uniaxial/ConcreteCM.cpp
+@@ -821,0 +822,2 @@
++								fca=fc;
++								Eta=Et;
+@@ -3330,0 +3333,2 @@
++								fca=fc;
++								Eta=Et;

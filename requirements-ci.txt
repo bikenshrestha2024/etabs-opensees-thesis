@@ -8,5 +8,9 @@ openpyxl==3.1.5
 matplotlib==3.9.2
 pytest==9.1.1
 openseespy==3.8.0.0
+# Worker identity and available memory in the M6 recovery dispatcher.
+psutil==7.2.2
 shapely
 scipy
+# Compiled time integration for the paired offline study (Python 3.12 / NumPy 2.1).
+numba==0.61.2

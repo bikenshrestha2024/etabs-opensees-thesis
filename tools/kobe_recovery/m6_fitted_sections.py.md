@@ -1,0 +1,13 @@
+# Fitted wall section adapter
+
+[Source](m6_fitted_sections.py) · [Worker](m6_fitted_kobe.py.md) · [Material basis](m6_cube_wall.py.md)
+
+The original specimen-based input produced 99.27768 MPa in a free-transverse compression coupon. The fourth argument of the implemented plane-stress card controls damage onset. The actual peak also depends on the damage parameters. [The earlier 45 MPa fit](m6_wall_paths.py.md) is retained for comparison after confirmation of M45 as the cube grade.
+
+With the project cylinder assumption, the unconfined web peaks at 36.000 MPa at strain magnitude 0.002. The 3,000 assigned boundary panels use seven confinement targets of about 59.60 to 67.77 MPa. A boundary assignment may cover only part of a panel. The other 1,250 panels use the web law throughout the concrete. The adapter replaces the archived boundary FSAM matrix with the fitted plane-stress concrete and retains the staged reinforcement layers. This changes the shear and damage formulation. Matching compression peaks does not reproduce all FSAM shear transfer or establish cyclic calibration.
+
+The adapter checks the original V161 assignment hash, 4,650 raw wall-property entries including the 400 original header panels, the motion pair and the 4,094-step clock. It checks all 16 monotonic coupons before building a domain. The cube trial uses 4,000 steps to each peak and continues to 2.5 times peak strain. An extra turning point fails that check. The web also passed a separate 8,000-step test. At 2,000 steps a 0.00886 MPa local drop occurred near onset. The native mesh and loading path have different strain increments.
+
+The grade conversion is a research assumption used in H. Bilgin and B. Plaku, [Influence of Confined Concrete Models on the Seismic Response of RC Frames](https://www.techscience.com/sdhm/v18n3/56475/html), Structural Durability & Health Monitoring, 18(3), 197–222 (2024), p. 204, Eq. (32), [doi:10.32604/sdhm.2024.048645](https://doi.org/10.32604/sdhm.2024.048645). This RC frame study provides a precedent for the conversion. Project testing and boundary detailing have higher evidentiary value for the wall.
+
+Use Trial.json for the actual eight numerical arguments, target stresses in MPa, measured strain, native version and assignment provenance. The V161 source file kept in the model archive describes the original inputs. Check Confined_Wall_Panels.json for the assigned geometry, fitted matrix and layer tags. The 0.6 m symmetric stack, steel layout, section tags and support geometry stay fixed. The adapter is limited to a fresh native process and restores both section factories on exit.

@@ -196,6 +196,12 @@ p{max-width:940px}header{border-left:5px solid #057b70;padding:1px 18px;backgrou
     for label in sorted({r["layout"] for r in rows}):
         body += f'<p>{label} · <a href="{label}/Edge_Beams.json">Section and node tags</a> · <a href="{label}/Mode_Shapes.csv">Modal results</a> · <a href="{label}/Patch.json">Floor mass audit</a></p>'
     body += "<p>These are first-order unloaded modal sensitivity tests. An added beam changes stiffness and mass. Its gravity transfer, reinforcement, constructability and nonlinear response require separate verification. The original export has free edges.</p></html>"
+    if (out / "Gravity/Gravity.html").is_file():
+        body = body.replace(
+            "</h1>",
+            '</h1><p><a href="Gravity/Gravity.html">Gravity, self-weight and load paths for M0–M6</a></p>',
+            1,
+        )
     (out / "Edge_Review.html").write_text(body, encoding="utf-8")
     for file in (home / "Y_Mode_Review.html", home / "Mode_Audit.html"):
         if file.exists():

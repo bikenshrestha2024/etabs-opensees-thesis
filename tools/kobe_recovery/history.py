@@ -1,12 +1,16 @@
 """One fresh 40.94 s M0–M6 Kobe orientation. Keep all native checks and input histories."""
 
-import sys, math
+import csv
+import math
+import sys
+from functools import partial
 from pathlib import Path
 from modal import (
     COUNTS,
     BOOK,
     base,
     checked,
+    edge_case,
     directory,
     driver,
     ops,
@@ -32,6 +36,13 @@ from Run_M6_Graded_Kobe_Diagnostic import (
 )
 
 
+def shared_advance(ops, dt, **kwargs):
+    """Allow two additional bisections of full 10 ms increments after rejection."""
+    if abs(dt - 0.01) < 1e-10:
+        kwargs["max_depth"] = 7
+    return kobe_advance(ops, dt, **kwargs)
+
+
 def kobe_advance(ops, dt, **kwargs):
     """Use the tested opt-in only in this process, at a full recorded interval."""
     state = kwargs["diagnostics"]
@@ -42,11 +53,118 @@ def kobe_advance(ops, dt, **kwargs):
 native_advance = driver._advance_nonlinear_interval
 
 
-def build(out, orientation, *, target, layout, layout_demand, wall_flags):
+def reversal_scope(layout, home, shared, peak, *, fallback=False):
+    """Identify this control and its unchanged input tree before assembly."""
+    from components.nonlinear_time_history.runner_and_gui import (
+        M6_REVERSAL_ARGS,
+        M6_REVERSAL_METHOD,
+    )
+
+    source = "PeakPair" if peak else "SharedPair"
+    if (
+        layout != "M6"
+        or not shared
+        or home != OUT.parent / "M6_Edge_Kobe" / "Load_Path" / source
+    ):
+        raise ValueError("M6 reversal control requires its shared-node input tree")
+    scope = {
+        "diagnostic_only": True,
+        "input_study": source,
+        "primary_algorithm": M6_REVERSAL_METHOD,
+        "primary_algorithm_args": list(M6_REVERSAL_ARGS),
+        "recovery_policy": (
+            f"{M6_REVERSAL_METHOD} then line search at all depths, "
+            "depth 7 for 10 ms, depth 5 otherwise, Maxwell cutback retained"
+        ),
+    }
+    if fallback:
+        scope.update(
+            primary_algorithm="Newton",
+            primary_algorithm_args=["Newton"],
+            fallback_algorithm=M6_REVERSAL_METHOD,
+            fallback_algorithm_args=list(M6_REVERSAL_ARGS),
+            recovery_policy="Newton then NewtonInitialThenCurrent then line search on full steps. Maxwell cutback first. "
+            "Line search on subdivisions except the first retry for slab-opening RY peaks after Maxwell rollback. "
+            "Depth 7 for 10 ms, depth 5 otherwise.",
+        )
+    return scope
+
+
+def reversal_advance(
+    ops,
+    dt,
+    *,
+    out,
+    on_accept,
+    diagnostics,
+    fallback=False,
+    verified_flag=None,
+    **kwargs,
+):
+    """Record the actual accepting method, including every accepted subdivision."""
+
+    if verified_flag:
+        diagnostics["m6_verified_newton"] = ("Newton", verified_flag)
+
+    def accepted():
+        on_accept()
+        with (out / "Accepted_Algorithms.csv").open(
+            "a", encoding="utf-8", newline=""
+        ) as stream:
+            writer = csv.writer(stream)
+            if not stream.tell():
+                writer.writerow(("time_s", "algorithm", "tolerance"))
+            writer.writerow(
+                (
+                    ops.getTime(),
+                    diagnostics["accepted_algorithm"],
+                    diagnostics["accepted_test_tolerance"],
+                )
+            )
+
+    return shared_advance(
+        ops,
+        dt,
+        diagnostics=diagnostics,
+        on_accept=accepted,
+        m6_initial_then_current=not fallback,
+        m6_reversal_fallback=fallback,
+        **kwargs,
+    )
+
+
+def build(
+    out,
+    orientation,
+    *,
+    target,
+    layout,
+    layout_demand,
+    wall_flags,
+    edge=False,
+    peak=False,
+    initial_then_current=False,
+    reversal_fallback=False,
+    verified_flag=None,
+):
     assert layout in COUNTS and target == 40.94 and not wall_flags
-    case = checked(layout)
+    case = edge_case(layout) if edge else checked(layout)
     demand_path = out / f"{layout}_Coupling_Research_Demand.json"
     demand = read(layout_demand)
+    shared = edge and demand.get("header_attachment") == "SHARED_NODES"
+    home = layout_demand.parent.parent
+    if initial_then_current or reversal_fallback:
+        control = reversal_scope(layout, home, shared, peak, fallback=reversal_fallback)
+        if verified_flag:
+            control[
+                "fallback_algorithm_args"
+                if reversal_fallback
+                else "primary_algorithm_args"
+            ] = ["Newton", verified_flag]
+    if shared:
+        from m6_joint_checks import verify_revision
+
+        verify_revision(layout_demand, case.model_sha256)
     atomic_json(demand_path, demand)
     (motion,) = [
         row for row in driver.linked_gui_pairs(case) if row["pair_id"] == "Kobe"
@@ -89,11 +207,20 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
             assert row["nodes"] == [r["node_i"], r["node_j"]] and row["bay"] == r["bay"]
             assert row["axis"] == r["axis"] and row["source_frame"] == r["source_frame"]
         assert sum(row["axis"] == "X" for row in plan["links"]) == device_count * 2 // 5
+    if edge:
+        from m6_checks import selected
+
+        sizing = selected(layout_demand.parent.parent / "Sizing", plan, digest)
+        atomic_json(out / "FVD_Sizing.json", sizing)
+        for name, g in plan["groups"].items():
+            cd = sizing["groups"][name]["Cd"]
+            g.update(Cd=cd, Cd_lower=0.85 * cd, Cd_upper=1.15 * cd)
     atomic_json(
         out / "Native_Device_Assignment.json",
         dict(
             layout=layout,
             active=device_count,
+            selected=sizing["groups"] if edge else None,
             links=plan["links"],
             model_sha256=case.model_sha256,
             workbook_sha256=digest(BOOK),
@@ -110,18 +237,37 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
     sections, walls = {}, []
     add = ops.element
 
+    wall_api = layered
+    core_api = confined
+    if peak:
+        from m6_peak_basis import basis
+        from m6_peak_control import prepare
+
+        study = home.parents[1]
+        fit = basis(study)
+        if (
+            not shared
+            or home.name != "PeakPair"
+            or fit != read(home / "Wall_Fit.json")
+            or ops.version() != fit["version"]
+            or case.model_sha256 != fit["model"]
+        ):
+            raise ValueError("Invalid peak-matched wall control")
+        env, changed, _ = prepare(sys.modules[__name__], study, "both")
+        wall_api, core_api = env.layered, env.confined
+
     def wall_element(kind, tag, *args):
         if kind != "E_SFI_MVLEM_3D":
             return add(kind, tag, *args)
         nodes = tuple(args[:4])
         if not walls:
             layered.core._define_layered_wall(
-                layered.LayeredSectionTags(), props[nodes], peer
+                wall_api.LayeredSectionTags(), props[nodes], peer
             )
         section = layered.WALL_SECTION
         if node_zone := zones.get(nodes):
             section = confined.OFFSET + 2 * len(sections)
-            sections[str(tag)] = confined.section(
+            sections[str(tag)] = core_api.section(
                 ops,
                 section,
                 props[nodes],
@@ -152,25 +298,38 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
             "The one-metre trial changed the confined wall or coupling-beam inventory."
         )
     inventory = _attach_devices(ops, plan, expected_count=device_count)
+    if edge and any(
+        row["parameters"] != dict(K=sizing["groups"]["C"]["K"], Cd=5471, alpha=0.4)
+        for row in inventory
+    ):
+        raise ValueError("M6 installed device parameters differ")
     devices = sorted(row["tag"] for row in inventory)
     supports = sorted(PROJECT_PRIMARY_32)
-    assert len(walls) == 4250 and len(report["lintel_top_edge_tags"]) == 400
+    assert len(walls) == 4250 and len(report["lintel_top_edge_tags"]) == (
+        0 if shared else 400
+    )
     assert len(set(walls)) == 4250 and all(
         ops.eleType(t) == "ShellMITC4" for t in walls
     )
     assert sum(ops.eleType(t) == "ShellMITC4" for t in ops.getEleTags()) == 4250
-    assert sum(ops.eleType(t) == "ShellDKGQ" for t in ops.getEleTags()) == 12000
+    assert sum(ops.eleType(t) == "ShellDKGQ" for t in ops.getEleTags()) == (
+        14800 if edge else 12000
+    )
     assert devices == proof["tags"] and len(sections) == 3000
     assert (
         sorted(t for t in ops.getEleTags() if ops.eleType(t) == "TwoNodeLink")
         == devices
     )
-    assert len(ops.getEleTags()) == 23300 + sum(proof["truss_diagonals"].values())
+    assert len(ops.getEleTags()) == (
+        25500 if shared else 26700 if edge else 23300
+    ) + sum(proof["truss_diagonals"].values())
     assert all(set(ops.eleNodes(t)) for t in ops.getEleTags())
     base_edges = base(case, out)
     reactions = defaultdict(list)
-    for node, edge in base_edges.items():
-        for anchor, matrix in zip(edge["supports"], edge["operators"], strict=True):
+    for node, station in base_edges.items():
+        for anchor, matrix in zip(
+            station["supports"], station["operators"], strict=True
+        ):
             reactions[anchor].append((node, np.asarray(matrix).T))
 
     def recovered(tag, dof=None):
@@ -205,10 +364,16 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
         grid_m=case.payload["regular_grid_m"],
         wall_panels=len(walls),
         boundary_panels=len(sections),
-        slab_panels=12000,
+        slab_panels=14800 if edge else 12000,
+        edge_members=50 if edge else 0,
         shear_hinges=100,
+        header_attachment="SHARED_NODES" if shared else "FOUR_INTERPOLATED_STATIONS",
         wall_405_panel_tags=read(out / "model" / MAP_FILE)["AREA:405"],
-        recovery_policy="Newton then line search, bisect on two exhausted 10 ms attempts",
+        recovery_policy=(
+            "Newton then line search, depth 7 for 10 ms, depth 5 otherwise"
+            if shared
+            else "Newton then line search, bisect on two exhausted 10 ms attempts"
+        ),
         recovery_sha256=digest(Path(sys.modules[native_advance.__module__].__file__)),
         energy_sha256=digest(
             Path(sys.modules[driver.EnergyBalanceRecorder.__module__].__file__)
@@ -222,9 +387,29 @@ def build(out, orientation, *, target, layout, layout_demand, wall_flags):
         + " 1 m elastic first-order CQC, steel reference, ShellMITC4 floor with 0.25 bending factor",
         slab_audit=report["thin_floor_trial"],
     )
+    if initial_then_current or reversal_fallback:
+        scope.update(control)
+    if peak:
+        if (
+            len(changed) != 3001
+            or sections
+            != read(study / "XY_02/Confined_Wall_Panels.json")["panel_assignments"]
+            or set(changed) != {11, *(s["section_tag"] for s in sections.values())}
+        ):
+            raise ValueError("Incomplete matrix substitution")
+        atomic_json(
+            out / "Wall_Cards_Used.json",
+            {str(tag): list(args) for tag, args in changed.items()},
+        )
+        scope.update(
+            wall_control="COMPRESSION_PEAK_FIT",
+            wall_fit_sha256=digest(home / "Wall_Fit.json"),
+            wall_cards_sha256=digest(out / "Wall_Cards_Used.json"),
+            formulation="Diagnostic. Peak-matched nonlinear plastic-damage matrices in all layered ShellMITC4 walls. Separate steel. Shared nodes, rigid floors, confined RC frames.",
+        )
     tags = set(ops.getConstrainedNodes())
     sl = {int(n) for d in case.payload["diaphragms"] for n in d["slave_node_tags"]}
-    assert sl <= tags and len(sl) == 25 * 549
+    assert sl <= tags and len(sl) == 25 * (667 if edge else 549)
     wall_floor = set(n for t in walls for n in ops.eleNodes(t)) & sl
     slabs = {
         int(n)
@@ -262,6 +447,33 @@ class GridRecorder(ReferenceRecorder):
         self._numbering = None
         self.supports = status["physical_supports"]
         mapping = read(attempt / "model" / MAP_FILE)
+        self.joint_actions = None
+        self.opening_history = None
+        receipt = read(attempt / "Native_Assembly_And_Gravity.json")
+        if receipt["scope"].get("fallback_algorithm") == "NewtonInitialThenCurrent":
+            from m6_opening_history import OpeningHistory
+
+            self.opening_history = OpeningHistory(ops, attempt, mapping)
+            self.preload = abs(receipt["gravity"]["applied_vertical_load_kN"])
+        if (
+            read(attempt / "Native_Assembly_And_Gravity.json")["scope"].get(
+                "header_attachment"
+            )
+            == "SHARED_NODES"
+        ):
+            from m6_joint_checks import JointActions
+
+            self.joint_actions = JointActions(ops, attempt, mapping)
+        self.layer_file = None
+        if (
+            read(attempt / "Native_Assembly_And_Gravity.json")["scope"].get(
+                "wall_control"
+            )
+            == "COMPRESSION_PEAK_FIT"
+        ):
+            if tuple(ops.eleNodes(106138)) != (4074, 2434, 4080, 4075):
+                raise ValueError("East wall corner changed")
+            self.layer_file = attempt / "Corner_Layers.csv"
         self.walls = {
             t: [(n, ops.nodeCoord(n)) for n in ops.eleNodes(t)]
             for t in mapping["AREA:405"]
@@ -317,9 +529,43 @@ class GridRecorder(ReferenceRecorder):
             ),
         )
 
+    def equilibrium(self):
+        """Retain actual free-equation owners for peaks separately from the rejected iterates."""
+        previous = self._numbering
+        metrics = super().equilibrium()
+        if previous is not self._numbering:
+            from components.nonlinear_time_history.failure_evidence import (
+                transformed_equation_owners,
+            )
+
+            self._owners = {
+                i: (n, k) for i, n, k in transformed_equation_owners(self.ops)
+            }
+        from m6_joint_checks import locate_rhs
+
+        metrics.update(locate_rhs(self.ops.printB("-ret"), self._owners, metrics))
+        if self.opening_history:
+            from m6_opening_history import screen_equilibrium
+
+            screen_equilibrium(self.attempt, self.ops.getTime(), metrics, self.preload)
+        return metrics
+
     def record(self, time_s):
         super().record(time_s)
+        if self.opening_history:
+            self.opening_history.record(time_s)
+        if self.joint_actions:
+            self.joint_actions.record(time_s)
         op = self.ops
+        if self.layer_file:
+            from m6_peak_control import record
+
+            records = [dict(time_s=time_s, **s) for s in record(op)]
+            with self.layer_file.open("a", newline="") as f:
+                writer = csv.DictWriter(f, list(records[0]))
+                if not f.tell():
+                    writer.writeheader()
+                writer.writerows(records)
         f = [
             (op.eleForce(t)[i * 6 : i * 6 + 6], op.nodeCoord(n))
             for t, i, n in self.cut483
@@ -353,13 +599,60 @@ class GridRecorder(ReferenceRecorder):
             )
 
 
-if __name__ == "__main__":
-    _, layout, axis, folder, modes = sys.argv
-    demand = directory(layout) / f"Modal_{int(modes)}/Demand.json"
-    assert axis in ("XY", "YX") and Path(folder).parent == directory(layout)
-    assert read(demand.parent / "Verified.json") == dict(
-        layout=layout, demand=digest(demand)
-    )
+def main(argv):
+    layout, axis, folder, modes, *options = argv
+    if options not in (
+        [],
+        ["--edge"],
+        ["--edge", "--shared"],
+        ["--edge", "--shared", "--peak"],
+        ["--edge", "--shared", "--initial-then-current"],
+        ["--edge", "--shared", "--peak", "--initial-then-current"],
+        ["--edge", "--shared", "--reversal-fallback"],
+        ["--edge", "--shared", "--peak", "--reversal-fallback"],
+    ):
+        raise ValueError("Unknown M6 configuration")
+    peak = "--peak" in options
+    initial = "--initial-then-current" in options
+    fallback = "--reversal-fallback" in options
+    edge = bool(options)
+    home = OUT.parent / "M6_Edge_Kobe" if edge else directory(layout)
+    if "--shared" in options:
+        home = home / "Load_Path" / ("PeakPair" if peak else "SharedPair")
+        if (
+            layout != "M6"
+            or modes != "96"
+            or read(home / "Modal_96" / "Demand.json").get("header_attachment")
+            != "SHARED_NODES"
+        ):
+            raise ValueError("Shared-node M6 requires its own 96-mode demand")
+    demand = home / f"Modal_{int(modes)}/Demand.json"
+    out = Path(folder)
+    if axis not in ("XY", "YX"):
+        raise ValueError("Expected XY or YX")
+    if initial or fallback:
+        from inspect import signature
+
+        if not {"m6_initial_then_current", "m6_reversal_fallback"} <= set(
+            signature(native_advance).parameters
+        ):
+            raise ValueError("KOBE_WORKER_REPO lacks the M6 reversal control")
+        if (
+            out.exists()
+            or out.is_symlink()
+            or any(
+                out.resolve().is_relative_to((home.parent / source).resolve())
+                for source in ("SharedPair", "PeakPair")
+            )
+        ):
+            raise ValueError("Use a fresh diagnostic folder outside both input trees")
+    elif out.parent != home:
+        raise ValueError("Output belongs under the selected study")
+    if read(demand.parent / "Verified.json") != {
+        "layout": layout,
+        "demand": digest(demand),
+    }:
+        raise ValueError("Unverified modal demand")
     assert (
         Path(sys.modules[native_advance.__module__].__file__)
         .resolve()
@@ -370,15 +663,35 @@ if __name__ == "__main__":
         .resolve()
         .is_relative_to(REPO)
     )
-    driver._advance_nonlinear_interval = kobe_advance
+    flag = None
+    advance = shared_advance if "--shared" in options else kobe_advance
+    if initial or fallback:
+        from m6_newton_probe import verify_newton
+
+        flag = verify_newton(ops)["flag"]
+        advance = partial(
+            reversal_advance, out=out, fallback=fallback, verified_flag=flag
+        )
+    driver._advance_nonlinear_interval = advance
     driver.run(
-        Path(folder),
+        out,
         axis,
         target=40.94,
         gauge_start_s=0.0,
         layout=layout,
         layout_demand=demand,
-        builder=build,
+        builder=partial(
+            build,
+            edge=edge,
+            peak=peak,
+            initial_then_current=initial,
+            reversal_fallback=fallback,
+            verified_flag=flag,
+        ),
         gravity_check=gravity_check,
         recorder_type=GridRecorder,
     )
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

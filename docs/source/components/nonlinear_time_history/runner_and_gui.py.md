@@ -128,3 +128,12 @@ ground contribution. Accelerations are written in m/s².
 ## Kobe study
 
 The optional bisect_after_line_search setting shortens recovery only after Newton and NewtonLineSearch exhaust the displacement test on a top-level step. The original sequence is still the default. Rollback checks, the displacement tolerance and the subdivision limit remain in force. See the [study workflow](../../../../tools/kobe_recovery/README.md).
+
+The [M6 reversal diagnostic](../../../../tools/kobe_recovery/history.py.md#optional-reversal-diagnostic) can request `ops.algorithm("Newton", "-initialThenCurrent")`. [OpenSees Newton](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/Newton.html) uses the initial tangent for the first iteration only. Receipts identify this choice as `NewtonInitialThenCurrent`. The two private options default to false and are mutually exclusive.
+
+| Option | Sequence through line search at every depth | Remaining choices at depth limit |
+| --- | --- | --- |
+| `m6_reversal_fallback=True` | Newton → NewtonInitialThenCurrent → NewtonLineSearch | KrylovNewton → ModifiedNewton |
+| `m6_initial_then_current=True` | NewtonInitialThenCurrent → NewtonLineSearch | Newton → KrylovNewton → ModifiedNewton |
+
+At the top level, KrylovNewton follows line search unless all attempts through line search exhausted 48 iterations with code −3 on a full 10 ms interval. That case cuts back immediately. In fallback mode, the table describes full increments. Subdivisions keep line search first and the existing final-depth recovery sequence. The first positive substep after Maxwell rollback prepends NewtonInitialThenCurrent only when a different method failed and the largest correction belongs to a unique rotation about Y at a re-entrant slab node. The M6 coordinates in metres are X = 9.5 or 15.5, Y = 6.5 or 11.5 and Z = 3.8 times the storey number. This is a solver selection rule and cannot establish actual hinge yielding. The depth limit remains seven for a 10 ms interval and five for other intervals. A verified Maxwell rollback still takes priority over a same-step retry when subdivision is available. The strict 1e-8 displacement test, committed-clock checks, failure evidence, rebuild callback and post-rollback finite-response checks remain in force. This research control leaves GUI and production settings unchanged.

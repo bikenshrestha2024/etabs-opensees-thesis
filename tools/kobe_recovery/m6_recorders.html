@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M6 · Kobe response recorders</title>
+<style>
+:root{--ink:#132f46;--sub:#4f687a;--x:#00786e;--y:#bd521c;--line:#d7e3e8;--sea:#e1f4ef;--paper:#f3f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}header{background:var(--ink);color:white;border-bottom:4px solid #19ab94}
+.wrap,main{width:min(1480px,96%);margin:auto;padding:18px 8px}.flex,nav{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.split{justify-content:space-between}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.3vw,34px);letter-spacing:-.6px}h2{font-size:21px;margin:14px 0 8px}h3{font-size:16px}a{color:var(--x);text-underline-offset:3px}header a{color:#b6efe6}small,.muted{color:var(--sub);font-size:13px}
+.eyebrow{font-weight:650;letter-spacing:2px;font-size:12px;color:#98e3d6}#status{font-size:14px;color:#d6e8ef;margin:4px 0}button,select,input{font:inherit;accent-color:var(--x);max-width:100%}
+button,select{cursor:pointer;border:1px solid #b7cad3;border-radius:6px;padding:7px 12px;background:white;color:var(--ink);font-weight:600}
+button:hover,button.on{background:var(--sea);color:#005f56;border-color:#59af9e}button:disabled{opacity:.5;pointer-events:none}nav{margin:12px 0;gap:5px}nav button{border:0;background:transparent}
+nav .on,nav .on:hover{color:white;background:var(--ink)}#case{font-size:17px}#bar{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+#bar .wrap{padding-block:10px}#clock{font-size:18px;color:var(--x);font-weight:700;min-width:107px}
+input[type=range]{flex:1 1 160px;min-width:120px}#notice,.note{padding:11px 15px;background:#fff6dd;border-left:4px solid #c38625;margin:12px 0}
+.grid,.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:12px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+article,.table,.box{background:white;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+article{border-top:3px solid #9ab5c1}.tiles article{border-color:var(--line);border-top-color:var(--x)}
+.number{font-size:clamp(18px,1.6vw,26px);letter-spacing:-.65px;font-weight:650}
+svg{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:crosshair;margin-top:5px}
+svg text{font:13px "Segoe UI",sans-serif;fill:#486073}.line{stroke:#dce6eb;stroke-width:1}.zero{stroke:#98adb9;stroke-width:1.4}
+.plot{stroke-width:2;fill:none;stroke-linejoin:round}article footer{min-height:23px;font-size:14px;display:flex;flex-wrap:wrap;gap:14px}
+.table{padding:0;overflow:auto;margin:10px 0 16px;max-height:600px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:8px 13px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{position:sticky;top:0;background:#e8eff3;font-weight:600}tr:nth-child(even){background:#f5f8fa}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}.list a{overflow-wrap:anywhere;background:white;padding:10px 13px;border-radius:5px}
+#controls{margin-bottom:12px}#controls label{font-weight:600}#details{margin-bottom:10px}.dot{width:10px;height:10px;border-radius:100%;display:inline-block}
+body>footer{border-top:1px solid var(--line);margin-top:15px;padding-bottom:18px}
+@media(max-width:850px){.grid,.tiles{grid-template-columns:1fr}#bar{position:static}.tiles{gap:6px}.tiles article{padding:8px 12px}}
+@media print{header{background:white;color:black}#bar{position:static}button,nav,#refresh{display:none}.table{max-height:none}article,tr{break-inside:avoid}.grid{display:block}article{margin-bottom:12px}}
+</style></head>
+<body>
+<header><div class="wrap flex split"><div><div class="eyebrow">OPENSEES &nbsp; / &nbsp; M6 &nbsp; / &nbsp; KOBE</div>
+<h1>Nonlinear response histories</h1><p id="status">Loading accepted states…</p></div>
+<div><div class="flex"><select id="case" aria-label="Analysis case"></select><button id="refresh">Refresh</button></div>
+<div class="flex split" style="margin-top:8px"><a href="Evidence.html">Live details</a><a href="Retry_History.html">Retry history</a><a href="Level_Layout.html">Plan</a></div></div></div></header>
+<div id="bar"><div class="wrap flex">
+<button id="prev" aria-label="Previous accepted step">−</button>
+<span id="clock">—</span><button id="next" aria-label="Next accepted step">+</button>
+<input type="range" id="scrub" min="0" max="1" value="0" aria-label="Inspect accepted state">
+<select id="range" aria-label="Chart window"><option value="all">All accepted times</option><option value="window">2.45–3.45 s</option><option value="recent">Latest 0.5 s</option></select>
+<label><input id="follow" type="checkbox" checked> Latest</label>
+<button id="export">Export plot CSV</button></div></div>
+<main><div id="notice" role="status" hidden></div>
+<div class="flex split"><nav id="tabs" aria-label="Response groups"></nav><span class="muted" id="stamp"></span></div>
+<div id="controls" class="flex"></div><div id="details"></div><div id="tiles" class="tiles"></div>
+<div id="plots" class="grid"></div><div id="extra"></div>
+</main><footer><div class="wrap muted">Research demand only · 25 storeys · 32 physical supports · 40 nonlinear dampers. A committed step can retain local imbalance. Inspect equilibrium and energy before interpreting demand. Residual drift needs a settled post-motion interval. No residual drift or performance acceptance is inferred from these prefixes.</div></footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const colors=["#00786e","#bd521c","#5455aa","#1b6599","#8a3c68","#535d67","#687316"];
+const tabs=["Building","Storeys","Supports","Dampers","Walls & openings","Members","Energy & solver","Compare runs","Files"];
+let manifest,d,t,idx=0,lo=0,hi=0,key="XY",page=0,level=13,support="",device=0,header=0,member=0,charts=[],columns={},busy=false;
+const fmt=(v,n=2)=>v==null||!Number.isFinite(v)?"—":Math.abs(v)>0&&Math.abs(v)<10**(-n)?v.toExponential(2):v.toLocaleString("en-US",{maximumFractionDigits:n});
+const mul=(a,m)=>a.map(v=>v==null?null:v*m), abspeak=(a,l=lo,h=hi)=>{let j=-1;for(let i=l;i<=h;i++)if(a[i]!=null&&(j<0||Math.abs(a[i])>Math.abs(a[j])))j=i;return j};
+const sample=(a,n=2)=>fmt(a[idx],n);
+function htmlTable(head,rows){return '<div class="table"><table><thead><tr>'+head.map(v=>'<th>'+esc(v)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'}
+function select(label,options,value,change){
+ const el=document.createElement("label");el.textContent=label+" ";const sel=document.createElement("select");
+ for(const [k,v] of options)sel.add(new Option(v,k));sel.value=value;sel.onchange=()=>{change(sel.value);render()};
+ el.append(sel);$("controls").append(el)
+}
+function bounds(arrs){
+ let a=Infinity,b=-Infinity;
+ for(const ar of arrs)for(let i=lo;i<=hi;i++)if(Number.isFinite(ar[i])){a=Math.min(a,ar[i]);b=Math.max(b,ar[i])}
+ if(!Number.isFinite(a))return [-1,1];
+ let m=(b-a)*.065||Math.max(.01,Math.abs(a)*.015);return [a-m,b+m]
+}
+function plot(title,unit,lines,xLabel="Time · s",xs=null){
+ const W=640,H=260,L=86,R=612,T=15,B=214;
+ const [minX,maxX]=xs?bounds(xs):[t[lo],t[hi]||1], [minY,maxY]=bounds(lines.map(s=>s[1]));
+ const X=v=>L+(R-L)*(v-minX)/(maxX-minX||1),Y=v=>B-(B-T)*(v-minY)/(maxY-minY||1);
+ const point=(ar,i)=>ar[i]==null?"":Number(ar[i].toFixed(2));
+ let s='<article><h3>'+esc(title)+' <small>· '+esc(unit)+'</small></h3><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title+' by '+xLabel)+'">';
+ for(let i=0;i<=4;i++){
+   const x=L+(R-L)*i/4,y=B-(B-T)*i/4;
+   s+='<path class="line" d="M'+x+' '+T+'V'+B+'M'+L+' '+y+'H'+R+'"/><text x="'+(L-9)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(minY+i*(maxY-minY)/4,Math.max(Math.abs(minY),Math.abs(maxY))>999?0:3)+'</text><text x="'+x+'" y="'+(B+19)+'" text-anchor="middle">'+fmt(minX+i*(maxX-minX)/4,3)+'</text>'
+ }
+ if(minY<0&&maxY>0)s+='<path class="zero" d="M'+L+' '+Y(0)+'H'+R+'"/>';
+ if(minX<0&&maxX>0)s+='<path class="zero" d="M'+X(0)+' '+T+'V'+B+'"/>';
+ s+='<text x="350" y="255" text-anchor="middle">'+esc(xLabel)+'</text>';
+ const path=[];
+ lines.forEach(([label,a],j)=>{
+   const x=xs?xs[j]:t,px=[],py=[];let str="",pen="M";
+   for(let i=lo;i<=hi;i++){
+     if(x[i]==null||a[i]==null){pen="M";continue}
+     px[i]=X(x[i]);py[i]=Y(a[i]);str+=pen+point(px,i)+","+point(py,i);pen="L"
+   }
+   path.push({px,py,a,label});s+='<path class="plot" stroke="'+colors[j]+'" d="'+str+'"/>';
+   columns[title+" | "+label+" ("+unit+")"]=a;
+   if(xs)columns[title+" | "+label+" | "+xLabel]=x
+ });
+ s+='<g class="marks"></g></svg><footer></footer></article>';
+ $("plots").insertAdjacentHTML("beforeend",s);
+ const el=$("plots").lastChild,svg=el.querySelector("svg");
+ svg.onclick=e=>{
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  let best=Infinity,k=idx;
+  for(const {px,py} of path)for(let i=lo;i<=hi;i++){
+   const dist=(p.x-px[i])**2+(xs?(p.y-py[i])**2:0);
+   if(dist<best){best=dist;k=i}
+  }
+  inspect(k)
+ };
+ charts.push(()=>{el.querySelector(".marks").innerHTML=(xs?"":'<path stroke="#667e94" stroke-dasharray="4 4" d="M'+X(t[idx])+' '+T+'V'+B+'"/>')+path.map(({px,py},j)=>px[idx]==null?"":'<circle cx="'+px[idx]+'" cy="'+py[idx]+'" r="5" stroke="white" stroke-width="1.5" fill="'+colors[j]+'"/>').join("");
+ el.querySelector("footer").innerHTML=path.map(({a,label},j)=>'<span><i class="dot" style="background:'+colors[j]+'"></i> '+esc(label)+' <b>'+sample(a,5)+'</b></span>').join("")})
+}
+const xy=(a,b)=>[["X",a],["Y",b]];
+function note(message){$("details").innerHTML='<p class="box">'+esc(message)+'</p>'}
+function extra(title,head,rows){$("extra").insertAdjacentHTML("beforeend","<h2>"+esc(title)+"</h2>"+htmlTable(head,rows))}
+function peaks(name,series){
+ extra(name,["Channel","Signed peak","Time (s)","Start","End"],series.map(([label,a])=>{
+ const i=abspeak(a);return [label,fmt(a[i],5),fmt(t[i],6),fmt(a[lo],5),fmt(a[hi],5)]}))
+}
+function storyMenu(){
+ select("Storey",Object.keys(d.levels).map(n=>[n,n+" · "+fmt(d.z_m[n-1])+" m"]),level,x=>level=+x)
+}
+function component(n){
+ const f=d.levels[n],h=d.z_m[n-1]-(d.z_m[n-2]||0),r=f.interstorey_RZ_rad;
+ const dx=mul(f.drift_X,100),dy=mul(f.drift_Y,100);
+ const edges=(a,offset)=>a.map((v,i)=>v+100*offset*r[i]/h);
+ const [x,y]=d.plan_half_widths_m||[0,0];
+ return {f,h,dx,dy,ux:mul(dx,h*10),uy:mul(dy,h*10),south:edges(dx,y),north:edges(dx,-y),west:edges(dy,-x),east:edges(dy,x)}
+}
+function building(){
+ storyMenu();
+ const b=d.building,a=b.base_Fx_kN,c=b.base_Fy_kN,x=mul(b.roof_X_m,1000),y=mul(b.roof_Y_m,1000),dx=mul(b.max_drift_X,100),dy=mul(b.max_drift_Y,100);
+ const {ux,uy}=component(level);
+ note("Each dot marks the same accepted instant. Select a point or move the time slider. Base shear is the signed sum of support reactions. Roof displacement is relative to ground. These dynamic loops include inertia, damping and higher modes. Their area is not device energy, and their shape alone cannot establish yielding.");
+ const tiles=[["Base shear · kN",a,c,1],["Roof · mm",x,y,2],["Max |centre drift| · %",dx,dy,4]];
+ charts.push(()=>{$("tiles").innerHTML=tiles.map(([title,u,v,n])=>'<article><h3>'+title+'</h3><div class="flex split number"><span style="color:var(--x)">X '+sample(u,n)+'</span><span style="color:var(--y)">Y '+sample(v,n)+'</span></div></article>').join("")});
+ plot("Base shear","kN",xy(a,c));plot("Roof displacement","mm",xy(x,y));
+ plot("Base shear vs roof displacement","kN",xy(a,c),"Roof displacement · mm",[x,y]);
+ plot("Base shear vs storey "+level+" deformation","kN",xy(a,c),"Interstorey deformation · mm",[ux,uy]);
+ plot("Maximum absolute centre drift","%",xy(dx,dy));
+ const roof=d.levels[25];plot("Roof absolute acceleration","m/s²",xy(roof.absolute_accel_X_m_s2,roof.absolute_accel_Y_m_s2));
+ plot("Base overturning about (12, 9, 0) m","kN·m",[["Mx",b.base_Mx_kNm],["My",b.base_My_kNm]]);
+ plot("Ground acceleration","m/s²",xy(d.ground.ag_X_m_s2,d.ground.ag_Y_m_s2));
+ const rows=[];
+ for(const [axis,v,u,dr] of [["X",a,x,dx],["Y",c,y,dy]]){
+   for(const [label,z] of [["Base shear",v],["Roof",u],["Centre drift",dr]]){
+     let i=abspeak(z),story=Object.keys(d.levels).reduce((p,n)=>Math.abs(d.levels[n]["drift_"+axis][i])>Math.abs(d.levels[p]["drift_"+axis][i])?n:p,"1");
+     rows.push([axis+" · "+label,fmt(t[i],6),fmt(v[i]),fmt(u[i],3),fmt(dr[i],5),story])
+   }
+ }
+ extra("At the magnitude peaks in this window",["Axis · peak event","Time (s)","Shear (kN)","Roof (mm)","Max |drift| (%)","Governing storey"],rows)
+}
+function storeys(){
+ storyMenu();
+ const {f,dx,dy,ux,uy,south,north,west,east}=component(level);
+ note("Centre "+d.master_tags[level-1]+" at storey "+level+". Signed deformation is upper minus lower translation. Drift divides that difference by storey height. Edge estimates use rigid diaphragm rotation at verified plan extrema. Peak values in the profile may occur at different times.");
+ plot("Signed centre drift","%",xy(dx,dy));plot("Interstorey deformation","mm",xy(ux,uy));
+ if(d.plan_half_widths_m){
+ plot("X drift at y = 0 and 18 m","%",[["South",south],["North",north]]);
+ plot("Y drift at x = −6 and 30 m","%",[["West",west],["East",east]])}
+ plot("Floor displacement","mm",xy(mul(f.UX_m,1000),mul(f.UY_m,1000)));
+ plot("Torsion","mrad",[["Rotation",mul(f.RZ_rad,1000)],["Interstorey twist",mul(f.interstorey_RZ_rad,1000)]]);
+ for(const [q,unit,k] of [["Relative velocity","m/s","relative_vel_?_m_s"],["Relative acceleration","m/s²","relative_accel_?_m_s2"],["Absolute acceleration","m/s²","absolute_accel_?_m_s2"]])plot(q,unit,xy(f[k.replace("?","X")],f[k.replace("?","Y")]));
+ const rows=[];
+ for(let k=25;k>0;k--){
+  const {f,dx,dy,south,north,west,east}=component(k);
+  const peak=v=>fmt(v[abspeak(v)],4);
+  const edge=(a,b)=>d.plan_half_widths_m?fmt(Math.max(Math.abs(a[abspeak(a)]),Math.abs(b[abspeak(b)])),4):"—";
+  rows.push([k,peak(dx),peak(dy),edge(south,north),edge(west,east),peak(mul(f.UX_m,1000)),peak(mul(f.UY_m,1000)),peak(f.absolute_accel_X_m_s2),peak(f.absolute_accel_Y_m_s2)])
+ }
+ extra("Storey peaks in this window",["Storey","X drift %","Y drift %","|X edge| %","|Y edge| %","UX mm","UY mm","Abs. AX m/s²","Abs. AY m/s²"],rows)
+}
+function reactions(){
+ const tags=Object.keys(d.supports);
+ if(!tags.includes(support))support=tags[0];
+ select("Support",tags.map(n=>[n,n+" · ("+d.support_xyz_m[n].join(", ")+") m"]),support,x=>support=x);
+ const p=d.supports[support],b=d.building;
+ note("Local support reactions include gravity. The base moment sums all 32 support couples and position cross force about (12, 9, 0) m. A single support moment is a local couple.");
+ for(const [k,u,label] of [["F","kN","Force"],["M","kN·m","Moment"]]){
+ const series=["x","y","z"].map(i=>[k+i,p[k+i+(k=="M"?"_kNm":"_kN")]]);
+ plot(label+" at "+support,u,series.slice(0,2));plot(label+" about / along Z at "+support,u,series.slice(2))
+ }
+ plot("Total vertical reaction","kN",[["Fz",b.base_Fz_kN]]);plot("Base torsion","kN·m",[["Mz",b.base_Mz_kNm]]);
+ extra("Signed peaks at all physical supports",["Tag","Fx kN","Fy kN","Fz kN","Mx kN·m","My kN·m","Mz kN·m"],tags.map(tag=>[tag,...Object.values(d.supports[tag]).map(a=>fmt(a[abspeak(a)]))]))
+}
+function dampers(){
+ const name=m=>"L"+m.level+" · "+m.bay+" "+m.pair+" · "+m.tag;
+ select("Damper",d.devices.map((m,i)=>[i,name(m)]),device,i=>device=+i);
+ const m=d.devices[device];
+ note("Nodes "+m.nodes.join(" → ")+" · K "+fmt(m.K)+" kN/m · Cd "+fmt(m.Cd)+" · α "+fmt(m.alpha)+". Signed local responses follow the recorder. Physical sign and capacity are unverified. Link motion includes elastic deformation. Piston speed is inferred from the force law. Estimated dissipation subtracts spring storage from signed link work.");
+ plot("Link force vs link deformation","kN",[["Force",m.force_kN]],"Link · mm",[m.link_mm]);
+ plot("Force vs inferred piston velocity","kN",[["Force",m.force_kN]],"Piston · m/s",[m.piston_velocity_m_s]);
+ plot("Basic axial force","kN",[["Force",m.force_kN]]);
+ plot("Displacement","mm",[["Link",m.link_mm],["Piston",m.piston_mm]]);
+ plot("Velocity","m/s",[["Link",m.velocity_m_s],["Piston",m.piston_velocity_m_s]]);
+ plot("Cumulative work","kJ",[["Link",m.work_kJ],["Stored",m.stored_kJ],["Dissipated",m.dissipated_kJ]]);
+ extra("All 40 dampers · signed peaks and work through window end",["Location · tag","Force kN","At s","Link mm","Piston mm","Link velocity m/s","Work kJ","Diss. est. kJ"],d.devices.map(z=>{
+ const i=abspeak(z.force_kN);return [name(z),fmt(z.force_kN[i]),fmt(t[i],5),...[z.link_mm,z.piston_mm,z.velocity_m_s].map(a=>fmt(a[abspeak(a)],4)),fmt(z.work_kJ[hi],3),fmt(z.dissipated_kJ[hi],3)]}))
+}
+function walls(){
+ const g=d.gauges,a=g.WALL_405_BOTTOM_CUT["405"],b=g.WALL_483_BOTTOM_CUT["483"];
+ let hs=d.headers.length?d.headers:[474,722].map(n=>{
+ const [tag,p]=Object.entries(g["SPANDREL_"+n+"_HINGE"])[0];
+ return {label:"Opening "+n+" · "+tag,shear_kN:p.shear_kN,slip_mm:mul(p.shear_slip_m,1000)}
+ });
+ select("Coupling beam",hs.map((h,i)=>[i,h.label]),header,n=>header=+n);
+ note((d.headers.length?"All 100 coupling springs include gravity and accepted subdivisions.":"Only openings 474 and 722 have committed shear and slip histories in this run. Jamb and slab corrections at other openings are solver diagnostics. New Direct runs record all 100.")+" Wall gauges start after gravity. Values are signed bottom-cut resultants and local vertical strain.");
+ const h=hs[header];plot("Coupling spring shear vs slip","kN",[["Shear",h.shear_kN]],"Slip · mm",[h.slip_mm]);plot("Signed shear","kN",[["Shear",h.shear_kN]]);
+ plot("Relative vertical slip","mm",[["Slip",h.slip_mm]]);
+ if(h.work_kJ){plot("Signed spring work","kJ",[["Work",h.work_kJ]]);plot("Material tangent","kN/m",[["Tangent",h.tangent_kN_per_m]])}
+ plot("Wall 405 · bottom shear","kN",[["Fx",a.Fx_kN],["Fy",a.Fy_kN]]);
+ plot("Wall 405 · axial force","kN",[["Fz",a.Fz_kN]]);
+ plot("Wall 405 · bottom moments","kN·m",[["Mx",a.Mx_kNm],["My",a.My_kNm],["Mz",a.Mz_kNm]]);
+ plot("Wall 405 · vertical strain","µε",Object.entries(g.WALL_405_STRAIN_GAUGE).map(([name,q])=>[name.replace("_"," "),mul(q.vertical_strain,1e6)]));
+ plot("Wall 483 · cut forces","kN",[["Fx",b.Fx_kN],["Fz",b.Fz_kN]]);plot("Wall 483 · moment at x = 17 m","kN·m",[["My",b.My_x17_kNm]]);
+ extra("Recorded opening peaks",["Opening","Shear kN","At s","Slip mm","At s"],hs.map(z=>{let i=abspeak(z.shear_kN),j=abspeak(z.slip_mm);return [z.label,fmt(z.shear_kN[i]),fmt(t[i],6),fmt(z.slip_mm[j],6),fmt(t[j],6)]}))
+}
+function members(){
+ if(!d.members.length){
+  note("The solver started before the complete member recorder was added. Its 40 nonlinear links are available under Dampers. New Direct runs record both truss levels, including the 72 steel diagonals, 36 perimeter columns and 40 damper links. Existing support and joint forces cannot reconstruct all member histories.");
+  return
+ }
+ const label=z=>"L"+z.story+" · "+z.kind+" "+z.bay+" · "+z.tag;
+ select("Member",d.members.map((m,i)=>[i,label(m)]),member,i=>member=+i);
+ const m=d.members[member];
+ note("Nodes "+m.node_i+" → "+m.node_j+". Basic axial force and extension include the gravity state. Global end actions refer to end j. Use the same force convention for any comparison.");
+ plot("Axial force vs extension","kN",[["Axial",m.axial_kN]],"Extension · mm",[mul(m.extension_m,1000)]);
+ plot("Axial force","kN",[["Axial",m.axial_kN]]);plot("Extension","mm",[["Extension",mul(m.extension_m,1000)]]);
+ plot("Global end actions","kN",[["Fx",m.Fx_j_kN],["Fy",m.Fy_j_kN],["Fz",m.Fz_j_kN]]);
+ extra("Member peaks",["Member","Axial kN","At s","Extension mm","Fz at j kN"],d.members.map(z=>{
+ let i=abspeak(z.axial_kN);return [label(z),fmt(z.axial_kN[i]),fmt(t[i],6),fmt(z.extension_m[abspeak(z.extension_m)]*1000,5),fmt(z.Fz_j_kN[abspeak(z.Fz_j_kN)])]}))
+}
+function checks(){
+ const g=d.gauges.ASSEMBLED_EQUILIBRIUM[0],e=d.energy,it=d.iterations;
+ note("Maximum difference between integrated link work and the device ledger over this prefix is "+fmt(d.max_work_difference_kJ,6)+" kJ. Both use the same model. A small global gap cannot rule out local imbalance. Iteration counters start at zero after gravity. Rejected states are excluded from all response histories.");
+ plot("Energy balance","kJ",[["Input",e.input_kJ],["Gravity work",e.gravity_work_kJ],["Sum",e.sum_kJ]]);
+ plot("Energy components","kJ",[["Kinetic",e.kinetic_kJ],["Rayleigh",e.rayleigh_kJ],["Strain + hysteretic",e.strain_hysteretic_kJ],["Devices",e.device_kJ]]);
+ plot("All dampers","kJ",[["Link work",e.integrated_device_kJ],["Stored",e.stored_kJ],["Diss. estimate",e.dissipated_kJ]]);
+ plot("Balance error","kJ",[["Signed",e.error_kJ]]);
+ plot("Free force imbalance","kN",[["Max",g.max_force_kN],["L2",g.l2_force_kN]]);
+ plot("Free moment imbalance","kN·m",[["Max",g.max_moment_kNm],["L2",g.l2_moment_kNm]]);
+ plot("Displacement increment test","norm",[["Norm",d.gauges.SOLVER_TEST[0].displacement_increment_norm],["Tolerance",it.tolerance]]);
+ plot("Accepted step","ms",[["Step",mul(it.dt_s,1000)]]);
+ plot("Accepted iterations","count",[["Iterations",it.iterations]]);
+ plot("Cumulative recovery counters","count",[["Failures",it.failed_attempts],["Cuts",it.bisections],["Recoveries",it.rollback_recoveries]]);
+ if(g.force_kN_owner){
+ extra("Largest accepted imbalances in the window",["Measure","Time s","Signed","Node","DOF"],["force_kN","moment_kNm"].map(k=>{
+ const a=g[k+"_signed"],i=abspeak(a);return [k,fmt(t[i],6),fmt(a[i],4),g[k+"_owner"][i],g[k+"_dof"][i]]}))
+ }
+ peaks("Equation classification checks",[["Unclassified",g.unclassified_equation_count],["Ambiguous",g.ambiguous_equation_count],["Query failures",g.node_equation_query_failures]]);
+ $("extra").insertAdjacentHTML("beforeend",'<a href="Retry_History.html">Review rejected attempts, locations and recoveries →</a>')
+}
+let limit="";
+function compare(){
+ const limits=["2.45","3.0","3.11","3.45","5.0","10.0","20.0","30.0","40.94"].filter(v=>manifest.cases.some(c=>c.checkpoints?.[v]));
+ select("Compare through",[["","Each latest state"],...limits.map(v=>[v,v+" s"])],limit,x=>limit=x);
+ note("This table uses complete states from zero to the chosen time, independent of the slider. A dash means the exact time is unavailable. The two trials swap ground-motion components. Strict XY uses different solver controls. Original YX has earlier header connections. Different durations or setups do not isolate damper effectiveness.");
+ for(const axis of "XY"){
+ let rows=[];
+ for(const r of manifest.cases){
+ const data=limit?r.checkpoints?.[limit]:r.summary;
+ if(!data){rows.push([r.label,"—","—","—","—","—","—"]);continue}
+ data[axis].forEach(([time,v,u,dr,n],i)=>rows.push([r.label+(r.error?" (stale)":""),["End","Peak |V|","Peak |U|","Peak drift"][i],fmt(time,6),fmt(v),fmt(u,4),fmt(dr,5),n]));}
+ extra("Global "+axis+" · simultaneous values",["Case","Event","Time s","Base kN","Roof mm","Max |drift| %","Storey"],rows)
+ }
+}
+function files(){
+ note("These are native files. A worker may be appending rows beyond this view’s last complete state. Export plot CSV for time-aligned values from the selected window. CSV output retains full numerical precision. Compressed panel and rejection traces remain available in their native formats.");
+ $("extra").innerHTML='<h2>Recorded files · '+esc($("case").selectedOptions[0].text)+'</h2><div class="list">'+Object.entries(d.sources).map(([name,url])=>'<a href="'+esc(url)+'" download>'+esc(name)+'</a>').join("")+'</div>';
+ extra("Coverage",["Family","Available"],[["Accepted states incl. gravity",t.length],["Centres / physical supports","25 / 32"],["Nonlinear devices",d.devices.length],["Coupling springs",d.headers.length||"2 monitored openings"],["Member forces & extension",d.members.length||"Not recorded"],["Header connection",d.attachment],["Settled residual drift","Pending post-motion check"]])
+}
+function inspect(k,manual=true){
+ idx=Math.max(lo,Math.min(hi,k));if(manual)$("follow").checked=false;
+ $("scrub").value=idx;$("clock").textContent=fmt(t[idx],7)+" s";$("prev").disabled=idx==lo;$("next").disabled=idx==hi;
+ charts.forEach(f=>f())
+}
+function render(){
+ if(!d||key!==d.id)return;
+ const mode=$("range").value;
+ lo=mode=="all"?0:t.findIndex(v=>v>=(mode=="window"?2.45:t.at(-1)-.5)-1e-9);
+ hi=mode=="window"?t.findLastIndex(v=>v<=3.45+1e-9):t.length-1;
+ if(lo<0||lo>=hi){lo=0;hi=t.length-1;$("range").value="all"}
+ if($("follow").checked)idx=hi;
+ $("scrub").min=lo;$("scrub").max=hi;
+ charts=[];columns={time_s:t};for(const id of ["controls","details","tiles","plots","extra"])$(id).replaceChildren();
+ $("tabs").innerHTML=tabs.map((label,i)=>'<button class="'+(i===page?"on":"")+'" data-tab="'+i+'">'+label+'</button>').join("");
+ $("status").textContent="Through "+fmt(d.end_s,7)+" of "+fmt(d.target_s)+" s  ·  "+(t.length-1)+" accepted increments  ·  "+d.iterations.failed_attempts.at(-1)+" rejections through last commit  ·  "+d.attachment;
+ [building,storeys,reactions,dampers,walls,members,checks,compare,files][page]();
+ $("export").disabled=Object.keys(columns).length<=1;inspect(idx,false)
+}
+function csv(){
+ if(!d||d.id!==key||$("export").disabled)return;
+ let entries=Object.entries(columns),out=[entries.map(([k])=>'"'+k.replaceAll('"','""')+'"').join(",")];
+ for(let i=lo;i<=hi;i++)out.push(entries.map(([,a])=>a[i]??"").join(","));
+ const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\uFEFF"+out.join("\r\n")],{type:"text/csv;charset=utf-8"}));link.download="M6_"+key+"_"+tabs[page]+"_"+fmt(t[hi],7)+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+function warn(msg){$("notice").hidden=!msg;$("notice").textContent=msg}
+function loadFile(name){
+ const el=document.createElement("script");el.src=name+".js?rev="+Date.now();
+ el.onerror=()=>{busy=false;warn("Cannot read "+name+". Last displayed values may be stale. Refresh after the next export.");el.remove()};
+ el.onload=()=>el.remove();document.head.append(el)
+}
+function refresh(){if(!busy){busy=true;loadFile("Recorder_List")}}
+function receiveList(next){
+ manifest=next;$("case").replaceChildren(...next.cases.map(c=>new Option(c.label+" · "+fmt(c.end,6)+" s",c.id)));
+ $("case").value=key;$("stamp").textContent="Recorder check · "+next.npt+" NPT";
+ const r=next.cases.find(c=>c.id===key);
+ warn([Date.now()/1000-next.updated>150&&next.cases.some(c=>!c.closed)?"Recorder writer is stale. Inspect the last checked time.":"",...next.cases.filter(c=>c.error).map(c=>c.label+" · "+c.error+" · last complete sample retained if available.")].filter(Boolean).join(" "));
+ if(r?.terminal==="FAILED")warn($("notice").textContent+" Worker reported failure. Only the committed prefix is available.");
+ if(!r?.stamp){busy=false;warn("No complete snapshot for this case yet. "+(r?.error||""));return}
+ if(d?.id===key&&d.end_s===r.end){busy=false;if(page===7)render();return}
+ loadFile("Records_"+key)
+}
+function receiveCase(data){
+ busy=false;
+ if(data.id!==key){refresh();return}
+ if(data.end_s!==manifest.cases.find(c=>c.id===key)?.end){warn("Snapshot updated during read. Refreshing…");setTimeout(refresh,1800);return}
+ d=data;t=d.time_s;render()
+}
+$("case").onchange=e=>{
+ key=e.target.value;d=null;idx=0;device=member=header=0;support="";$("follow").checked=true;
+ $("status").textContent="Loading…";$("export").disabled=true;
+ for(const id of ["controls","details","tiles","plots","extra"])$(id).replaceChildren();
+ $("clock").textContent="—";refresh()
+};
+$("tabs").onclick=e=>{if(e.target.dataset.tab!=null){page=+e.target.dataset.tab;render()}};
+$("range").onchange=render;$("follow").onchange=render;$("scrub").oninput=e=>{if(d)inspect(+e.target.value)};
+$("prev").onclick=()=>{if(d)inspect(idx-1)};$("next").onclick=()=>{if(d)inspect(idx+1)};
+$("export").onclick=csv;$("refresh").onclick=refresh;refresh();setInterval(()=>{if(!document.hidden)refresh()},20000);
+</script></body></html>

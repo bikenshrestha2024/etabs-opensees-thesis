@@ -66,6 +66,16 @@ def observe(case, directory, previous, now, *, created=None):
     memory = ""
     stamp = progress.stat().st_mtime
     label = state["status"]
+    interruption = directory / "Interruption.json"
+    if label == "DYNAMIC" and interruption.is_file():
+        stopped = load(interruption)
+        keys = ("layout", "orientation", "target_s", "accepted_s", "worker_pid")
+        if (
+            stopped.get("status") == "INTERRUPTED"
+            and all(stopped.get(k) == state[k] for k in keys)
+            and interruption.stat().st_mtime >= stamp
+        ):
+            label = "INTERRUPTED"
     if label == "DYNAMIC":
         try:
             process = psutil.Process(pid)
@@ -159,7 +169,12 @@ def collect(previous):
                     "",
                 ]
             )
-    return live, dict(observed=now, reference=refs, queue=queue, stale=stale)
+    finished = live["finished"] and all(
+        r[1] in ("FULL SOLVER COMPLETE", "FAILED", "INTERRUPTED") for r in refs
+    )
+    return live, dict(
+        observed=now, reference=refs, queue=queue, stale=stale, finished=finished
+    )
 
 
 def table(rows):
@@ -179,16 +194,23 @@ def render(data):
     stamp = datetime.fromtimestamp(data["observed"], ZONE).strftime(
         "%d %b %H:%M:%S NPT"
     )
-    return f"""<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">
+    finished = data.get("finished", False)
+    refresh = "" if finished else '<meta http-equiv="refresh" content="15">'
+    page = f"""<!doctype html><meta charset="utf-8">{refresh}
 <style>body{{font:14px system-ui;color:#15344a;margin:5px}}table{{width:100%;border-collapse:collapse}}
 td,th{{padding:5px;text-align:left;border-bottom:1px solid #dbe6eb}}th{{background:#e5f1f3}}
 h3,p{{margin:5px 0}}small{{float:right}}</style>
 <small>{stamp}</small><h3>Earlier M0 · 0.5 × 1 m · separate reference</h3>
 <div id="clock">{table(data["reference"])}
 <p>*Average since shaking began, including retries. Estimated only while CPU advances. Target 40.94 s.</p>
-<h3>1 m slab · independent M0–M6 queue</h3>{table(data["queue"])}</div>
-<script>if(Date.now()/1000 - {data["observed"]} > 90)
+<h3>1 m slab · independent M0–M6 queue</h3>{table(data["queue"])}</div>"""
+    if finished:
+        return page
+    return (
+        page
+        + f"""<script>if(Date.now()/1000 - {data["observed"]} > 90)
 document.getElementById('clock').textContent='Timing update overdue. Check the local observer.';</script>"""
+    )
 
 
 def link(page, layout, home=HOME):
@@ -219,10 +241,18 @@ def link(page, layout, home=HOME):
         f'<iframe title="Kobe ETA" src="{uri}" style="display:block;width:100%;height:184px;border:0"></iframe>'
     )
     links = []
+    if layout == "M6":
+        trial = home / "M6_Edge_Kobe" / "Progress.html"
+        if trial.is_file() and trial.resolve()==trial and trial.as_uri() not in body:
+            links.append(f'<a target="_blank" href="{html.escape(trial.as_uri())}">M6 edge-beam trial and ETA (separate model)</a>')
     for name, label in (
         ("Mode_Audit.html", "Modal mass"),
         ("Y_Mode_Review.html", "Y mode shapes"),
         ("Edge_Beams/Edge_Review.html", "Free edges and main-beam alternative"),
+        (
+            "Edge_Beams/Gravity/Gravity.html",
+            "Edge-beam gravity · separate M0–M6 assemblies",
+        ),
     ):
         path = home / name
         if path.is_file() and path.resolve() == path and path.as_uri() not in body:
@@ -257,10 +287,7 @@ def main():
                             stamps[name] = path.stat().st_mtime_ns
                     except (OSError, ValueError):
                         traceback.print_exc()
-                if live["finished"] and all(
-                    r[1] in ("FULL SOLVER COMPLETE", "FAILED")
-                    for r in data["reference"]
-                ):
+                if data["finished"]:
                     return
             except (OSError, KeyError, ValueError):
                 traceback.print_exc()

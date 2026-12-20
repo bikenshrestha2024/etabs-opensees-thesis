@@ -1,0 +1,5 @@
+# Elastic mesh sensitivity at opening 473
+
+From the repository, run `python tools/kobe_recovery/m6_opening_refinement.py <SharedPair/XY> <fresh.csv>`. A previously staged shared-node demand, model and floor audit are required. The tool checks the model and demand digests and reintegrates floor self weight, finish, partition and live loads by 2×2 Gauss quadrature at every node. The fixed rates belong to this M6 export.
+
+The local storey 2 west U and central H use elastic ShellMITC4, the actual first branch of the shear hinge and optional 4 m² ShellDKGQ patch. The lower edge is fixed. All top nodes translate 1 mm in X with zero Y and RZ, leaving out-of-plane displacement and bending rotations free. The diagnostic omits gravity and the rest of the building. It checks free reactions and all six global resultants. Child arm segments keep their original sections. Station-only trials retain three wall anchors per jamb as the surrounding wall is refined. Compare the [integrated interface measures](m6_opening_study.md) before interpreting any local stress.

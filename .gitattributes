@@ -12,3 +12,6 @@ Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json -text
 /Saved_Project_V156/Input_Records_V141/*/[XY].txt text eol=crlf
 # The archived model data pins the original startup configuration bytes.
 /Worked_Example_V138/*_StartUp/isolated_model/OpenSees_Complete_Model_Config_V118.json -text
+
+# Layout receipts hash the worker bytes, including line endings.
+/tools/kobe_recovery/layout_*.py text eol=lf

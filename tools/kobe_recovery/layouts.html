@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kobe and Soil C · M0–M6 comparison</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#17334b;background:#f1f5f7;margin:0;--sea:#006e65;--rust:#b94b13;--line:#d8e2e8}main,header>div,nav>div{max-width:1370px;margin:auto;padding:0 3vw}header{background:#132f46;color:#fff;padding:30px 0 24px}header small{color:#99dfd4;font-weight:700;letter-spacing:2px}h1{font-size:clamp(24px,3vw,40px);letter-spacing:-1px;margin:6px 0}header p{color:#dbebf4;margin:0;max-width:980px}nav{background:white;border-bottom:1px solid var(--line)}nav>div,.row,.links{display:flex;align-items:center;gap:10px 19px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}a{color:var(--sea);font-weight:600;text-underline-offset:3px}nav a{text-decoration:none}a:hover{text-decoration:underline}main{padding-bottom:38px}section{margin:24px 0;background:white;padding:22px;border:1px solid var(--line);border-radius:12px}h2{margin:0;font-size:23px;letter-spacing:-.35px}h3{margin:22px 0 8px;font-size:18px}p{margin:.6em 0;max-width:105ch}select,button,input{font:inherit;color:#17334b;border:1px solid #abc1ce;border-radius:6px;padding:7px 10px;background:white}select,button{cursor:pointer}button[aria-pressed=true]{background:var(--sea);color:white;border-color:var(--sea)}label{display:flex;align-items:center;gap:9px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}figure{min-width:0;margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:13px 12px 6px}figcaption{font-weight:650}canvas{width:100%;height:225px;display:block}table{border-spacing:0;width:100%;text-align:right;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #dfebef;padding:8px 10px}th{background:#1c4058;color:white;font-size:14px}th:first-child,td:first-child{text-align:left}tr:nth-child(even){background:#f5f9fa}tr.chosen td{background:#d8f3ec;font-weight:650}td button{padding:3px 10px;font-weight:bold}tr:hover td{background:#e8f5f4}.scroll{overflow:auto;margin:12px 0}small,.note{font-size:14px;color:#48657a}.banner{padding:13px 17px;border-left:4px solid #d96324;background:#fff4e5;margin:14px 0;line-height:1.55}.x{color:var(--sea)}.y,.bad{color:var(--rust)}.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}.stat{background:#e1f4ef;color:#005e55;border-radius:7px;font-weight:700;font-size:14px;padding:7px 11px}summary{cursor:pointer;font-weight:700}input[type=range]{padding:0;flex:1;min-width:130px;accent-color:var(--sea)}output{font-variant-numeric:tabular-nums}#point{font-size:15px}#profiles canvas{height:290px}.links{font-size:15px}.links a{overflow-wrap:anywhere}#estimate{font-weight:650;color:#784007}footer{color:#48657a}
+@media(max-width:850px){.grid{grid-template-columns:1fr}section{padding:14px}main{padding:0 10px}canvas{height:210px}th,td{padding:7px}#point{font-size:13px}}@media print{nav,.links,.row{display:none}body{background:white}section,figure{break-inside:avoid}table{font-size:11px}th{color:#102d42}td,th{padding:3px}}
+</style>
+<header><div><small>OPENSEESPY &nbsp; / &nbsp; SOIL C &nbsp; / &nbsp; RESEARCH SCREEN</small>
+<h1>How the seven layouts respond</h1><p>Eight paired motions, each applied in XY and YX. The 96-mode screen keeps the tower elastic and solves the nonlinear dampers at each step. Full nonlinear tower results are shown separately where available.</p></div></header>
+<nav><div><a id="mesh" class="stat" href="Mesh.html" hidden>Mesh check ↗</a><a href="#rank">Peaks</a><a href="#plots">Histories</a><a href="#sizing">FVD checks</a><a href="#validation">Nonlinear comparison</a><a href="#methods">Model and sources</a><span id="live"></span></div></nav>
+<main>
+<section id="rank"><div id="keypoint" class="banner" hidden></div>
+<div class="bar"><h2>Compare peak response</h2><span class="stat">112 complete screens · 14 for Kobe</span></div>
+<div class="row"><label>Record <select id="record"></select></label><label>Assignment <select id="axis"><option>XY</option><option>YX</option></select></label><strong id="clock"></strong></div>
+<div class="banner" id="alert"></div>
+<div class="scroll" id="peaks"></div>
+<p id="insight"></p>
+<p class="note">Choose a layout to inspect its response. Values are absolute peaks and can occur at different times. Drift is the largest centre drift at any storey. Base shear is a modal estimate. The common reference uses C<sub>d</sub> = 5,471 in all damped layouts.</p>
+<details open><summary>Which layout limits roof motion and drift across both assignments?</summary><div id="envelope" class="scroll"></div><p class="note">Each envelope uses the largest component magnitude over X, Y, XY and YX. Lower drift and displacement are preferable for this comparison. The sizing checks can rule out a coefficient even when it reduces drift. The six-record set excludes Gorkha and Loma Prieta.</p></details>
+<div class="links"><a href="Signed_peaks.csv">112 signed peak rows</a><a href="Storeys.csv">2,800 storey rows</a><a href="Models.csv">Model details</a><a href="Sources.csv">Input and run fingerprints</a></div>
+</section>
+<section id="plots">
+<div class="bar"><h2 id="detail">Response histories</h2><div><b class="x">● X</b> &nbsp; <b class="y">● Y</b></div></div>
+<div class="row"><label>Layout <select id="model"></select></label><output id="stamp"></output><input type="range" min="0" max="1" step="1" id="time" aria-label="Sample time"><button id="end">Last sample</button></div>
+<p id="point"></p>
+<div class="grid" id="charts"></div>
+<h3>Storey envelopes</h3><div class="grid" id="profiles"></div>
+<p class="note">Points mark the selected time. Curves follow the complete signed path. The storey profiles use absolute peaks over time. Dynamic shear loops include inertia, damping and multiple modes. Their area cannot quantify material damage or damper energy.</p>
+<div class="links" id="files"></div>
+</section>
+<section id="sizing">
+<div class="bar"><h2>Damper force and piston travel</h2><label>Scope <select id="scope"><option value="All">All eight with sensitivities</option><option value="Six">Six primary records</option><option>Kobe</option></select></label></div>
+<p>Each row includes both assignments and 85%, 100% and 115% coefficient trials. The project screens use 3,000 kN and ±125 mm. The trial at 5,000 checks whether a lower coefficient gives enough margin when 5,471 is close to the limit.</p>
+<div id="ratings" class="scroll"></div>
+<p class="note">“Coupled” is the largest calculated link force. “Upper” also checks 1.15 C<sub>d</sub> times the fastest piston speed raised to 0.40, even if that speed occurred under a different tolerance. The governing case gives the assignment, link and coefficient multiplier. Travel includes a 10 mm allowance. The coefficient unit is kN/(m/s)<sup>0.40</sup>. The replay links show the worst native force difference as a percentage of each link peak for prescribed Kobe motion. A result within both limits still requires connection forces, clearances, temperature, cumulative energy and manufacturer test evidence.</p>
+<div class="links"><a href="Sizing.csv">All links and governing cases</a><a href="Sensitivity.csv">Coefficient trials and source assignment</a><span id="replay"></span></div>
+</section>
+<section id="validation">
+<h2>How close is the screen to the M6 pilot?</h2>
+<div class="banner" id="delta"></div>
+<p>The Direct comparison uses 346 Kobe times per assignment through 3.45 s. Direct uses support reactions, adaptive time steps and a nonlinear tower with different damping. Signed history error is the largest pointwise difference divided by the Direct peak magnitude. Positive peak change means a larger screen magnitude.</p>
+<div class="scroll" id="native"></div><p id="damping"></p>
+<h3>Wall openings and joint equilibrium</h3><p id="hinge"></p><div id="doors" class="scroll"></div>
+<p>M45 specifies a 45 MPa unconfined cube strength. The original web coupon reached 99.28 MPa. The earlier 45 MPa web fit is a sensitivity case. The revised trial assumes a cylinder strength of 36 MPa for the unconfined web and derives seven confined peaks from that basis. The original joint test left 42.88 kN of free-force imbalance. The revised 0.060% local reversal balanced after additional replays. Higher-drift convergence and full-tower accuracy remain open.</p>
+<div class="links" id="audit"></div>
+</section>
+<section id="methods">
+<h2>Model, run time and sources</h2><div class="scroll" id="bases"></div>
+<p id="cost"></p>
+<p>For a planning check, 14 Kobe cases at 40.94 s require 57,316 original 10 ms intervals. Set the available time to see the required throughput. The estimate omits setup and assumes two workers sustain the same rate.</p>
+<div class="row"><label>Days <input type="number" id="days" min="1" max="365" value="7"></label><label>Hours per day <input id="hours" type="number" min="1" max="24" value="8"></label><output id="estimate"></output></div>
+<p>One local 0.020% fitted-wall test reduced median solve time from 11.10 to 7.76 s using Krylov–Newton. A separate seven-iteration cutback trial for 10 ms steps keeps the smaller-step budget at 24. Both need matched tower histories before production use. Preserve the solver session by hibernating during a break. A cold restart loses any in-memory nonlinear state.</p>
+<details open><summary>How to read the screen</summary>
+<p>Each layout uses its own gravity-preloaded modes, 32 foundation joints, 25 centre stations, 100 linear opening springs and 2.5% modal damping. The photo bays are B–C and F–G on lines 3 and 4. Storey 13 has 8 X and 12 Y devices in M2, M4 and M6. M6 repeats those devices at the roof. The screen retains the specified steel diagonals. The original mixed-coefficient check uses 6,283 for the eight X devices at storey 13 and 5,471 elsewhere.</p>
+<p>Ground inputs use the registered matched pairs times 9.81. Assignment XY applies A to X and B to Y. YX exchanges the records. Signed drift uses adjacent floor displacement divided by 3.8 m. The base estimate sums the retained absolute modal inertia, so higher-mode truncation matters. Roof acceleration includes ground acceleration. The 1.25 ms internal solution is sampled on the source clock. Device envelopes also include internal steps.</p>
+<p>FVD work integrates piston force times speed. Stiffness is 362,478.46 kN/m in series with each nonlinear dashpot. The 2.5 to 1.25 ms check covers roof, base, drift, acceleration, force, travel, speed and work peaks. Small time-step changes measure numerical consistency within this model. The comparison does not establish equivalence to a fully nonlinear structure or code compliance.</p><p id="control"></p></details>
+<details><summary>OpenSeesPy command references</summary><p>These documentation links explain modeling options, result queries and analysis controls. This study uses explicit reruns for sensitivity and serial case checkpoints. It does not use direct differentiation or MPI.</p><div class="links"><a href="https://openseespydoc.readthedocs.io/en/latest/src/ndMaterial.html#standard-models">Wall materials ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/beamIntegration.html">Beam integration ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/uniaxialMaterial.html">Uniaxial laws ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/senscmds.html">Sensitivity commands ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/analysiscmds.html">Analysis controls ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/preprocessing.html">Preprocessing ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/postprocessing.html">Postprocessing ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/modelcmds.html">Model definition ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html">Recorders ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/utilitycmds.html">Utilities ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/parallelcmds.html">Parallel commands ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html">Maxwell damper ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/modalProperties.html">Modal properties ↗</a> <a href="https://openseespydoc.readthedocs.io/en/latest/src/normDispIncr.html">Convergence test ↗</a></div></details>
+</section><footer>Research comparison · Local files · <a href="#rank">Back to peaks ↑</a></footer></main>
+<script>
+const D=__STUDY__, $=id=>document.getElementById(id), num=(n,d=1)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),
+abs=Math.abs, link=(path,t)=>'<a href="'+path+'">'+t+'</a>', direct='../M6_Edge_Kobe/Load_Path/Step_Trials/Direct/',
+table=(heads,body)=>'<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+$('mesh').hidden=!D.mesh;
+if(D.checks.length===16){
+const shear=D.checks.filter(x=>x.channel==='base_X_kN');
+$('keypoint').hidden=false;
+$('keypoint').innerHTML='<b>Use these results to shortlist layouts.</b> In the first 3.45 s of Kobe, M6 screen peaks for X base shear exceed the nonlinear pilot by '+shear.map(r=>num(r.peak_change_pct,1)+'% ('+r.assignment+')').join(' and ')+'. '+link('#validation','See the model checks');
+}
+if(D.damping.length){
+const trial=D.damping.filter(x=>x.channel==='base_X_kN');
+$('damping').innerHTML='Applying the pilot Rayleigh coefficients to the retained modal frequencies still leaves X base peaks '+trial.map(x=>num(x.rayleigh_peak_change_pct,1)+'% higher in '+x.assignment).join(' and ')+'. The projected damping differs from the native structural regions. The pilot’s damping reference period was '+num(trial[0].pilot_T1,3)+' s and the screen period was '+num(trial[0].screen_T1,3)+' s. '+link('Damping.csv','Damping comparison');
+}
+if(D.links){
+$('live').innerHTML=link(direct+'Evidence.html','M6 pilot status ↗');
+$('audit').innerHTML=[['Recorders.html','Full-model recorders'],['Retry_History.html','Retries'],['Solver_Review.html','Thesis review'],['Materials.html','Material register'],['X_Bay_Comparison.html','X bay alternatives'],['Level_Layout.html','Layout'],['outputs/M6_Research/M6_Material_Register.xlsx','Excel register'],['outputs/M6_Research/M6_Material_Report.docx','Word report']].map(([p,t])=>link(direct+p,t)).join(' ')}
+$('audit').innerHTML+=(D.checks.length?' '+link('Native_check.csv','Native check'):'')+(D.opening_count?' '+link('Opening_check.csv','200 opening checks'):'');
+$('replay').innerHTML=Object.keys(D.replays).map(x=>link('Replay/'+x+'/Links.csv',x+' replay · '+num(D.replays[x],5)+'%')).join(' · ');
+for(const e of new Set(D.cases.map(x=>x.event))) $('record').add(new Option(e,e));
+for(const r of D.design) $('model').add(new Option(r.layout,r.layout));
+$('record').value='Kobe';$('model').value='M6';
+let current,series,profiles,graphs=[];
+function select(){
+const layout=$('model').value, event=$('record').value,axis=$('axis').value, list=D.cases.filter(q=>q.event===event&&q.assignment===axis);
+current=list.find(r=>r.layout===layout);
+$('clock').textContent=num(current.duration,3)+' s';
+$('alert').hidden=!current.sensitivity;
+$('alert').textContent=event==='Gorkha'?'Sensitivity only. The registered 322.94 s trace needs provenance review.':'Sensitivity only. Loma Prieta ends on the last common sample, leaving one B sample outside the comparison.';
+$('peaks').innerHTML=table(['Layout','Roof X · mm','Roof Y · mm','Drift X · %','Drift Y · %','Base X · kN','Base Y · kN','FVD · kN','Work · kJ'],list.map(r=>['<button aria-pressed="'+(r===current)+'">'+r.layout+'</button>',num(abs(r.roof_X_mm)),num(abs(r.roof_Y_mm)),num(abs(r.drift_X_pct),4),num(abs(r.drift_Y_pct),4),num(abs(r.base_X_kN),0),num(abs(r.base_Y_kN),0),r.max_force_kN?num(r.max_force_kN,0):'—',r.device_kJ?num(r.device_kJ,0):'—']));
+for(const btn of $('peaks').querySelectorAll('button')) {btn.onclick=()=>{$('model').value=btn.textContent;select()};if(btn.textContent===layout)btn.closest('tr').className='chosen'}
+const worst=r=>Math.max(abs(r.drift_X_pct),abs(r.drift_Y_pct)),lowest=list.slice().sort((a,b)=>worst(a)-worst(b))[0], change=100*(worst(current)/worst(list[0])-1);
+$('insight').textContent=lowest.layout+' has the lowest peak centre drift across X and Y for this assignment ('+num(worst(lowest),4)+'%). '+layout+' peaks at storey '+current.story_X+' in X and '+current.story_Y+' in Y. Its governing drift is '+num(abs(change),1)+'% '+(change>0?'above':change<0?'below':'different from')+' M0.';
+$('detail').textContent=layout+' · '+event+' '+axis;
+const base='Runs/'+current.id+'/', files=[['Response.csv','Time histories'],['Storeys.csv','Storey peaks'],['Openings.csv','100 openings'],['History.npz','All channels · NPZ'],['Complete.json','Run receipt']];
+if(event==='Kobe')files.push(['Floors.csv','25 floor histories']);
+if(current.max_force_kN)files.push(['Devices.csv','Damper trials'],['Peaks.csv','Case peaks']);
+$('files').innerHTML=files.map(([f,t])=>link(base+f,t)).join(' ');
+series=null;$('point').textContent='Loading samples…';$('charts').innerHTML='';$('profiles').innerHTML='';
+const js=document.createElement('script');js.src='Plots/'+current.id+'.js';js.onerror=()=>{$('point').textContent='The plot file is unavailable. Check the linked CSV files.'};js.onload=()=>js.remove();document.body.appendChild(js)
+}
+function range(lo,hi){const r=Math.max((hi-lo)*.055,.00001);return [lo-r,hi+r]}
+function chart(container,title,ix,iy,vertical=false){
+const fig=document.createElement('figure');fig.innerHTML='<figcaption>'+title+'</figcaption><canvas role="img" aria-label="'+title+'"></canvas>';$(container).appendChild(fig);
+const canvas=fig.querySelector('canvas'),points=vertical?profiles:series;
+let minX=0,maxX=0,minY=0,maxY=0;
+const paths=[0,1].map(j=>points.map(row=>{const x=vertical?abs(+row[ix[j]]):row[ix[j]],y=vertical?+row.story:row[iy[j]];minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);return [x,y]}));
+if(!vertical&&ix[0]!==0)[minX,maxX]=range(minX,maxX);
+if(!vertical)[minY,maxY]=range(minY,maxY);
+let cached;
+graphs.push((index,resize)=>{
+const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2),l=66,t=16,b=h-31,right=w-25;
+if(w<130)return;
+const X=x=>l+(x-minX)/(maxX-minX)*(right-l),Y=y=>b-(y-minY)/(maxY-minY)*(b-t);
+const c=canvas.getContext('2d');
+if(!cached||resize){
+canvas.width=Math.ceil(w*dpr);canvas.height=Math.ceil(h*dpr);c.scale(dpr,dpr);c.font='12px Segoe UI, sans-serif';c.fillStyle='#49677b';
+const grid=(x,y,a,z,color='#dde6ed')=>{c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(a,z);c.stroke()};
+for(let k=0;k<=5;k++){let y=minY+k*(maxY-minY)/5;c.textAlign='right';grid(l,Y(y),right,Y(y));c.fillText(num(y,vertical||maxY>10000?0:maxY>30?1:2),l-8,Y(y)+4)}
+const ticks=w>420?4:3;
+for(let k=0;k<=ticks;k++){let x=minX+k*(maxX-minX)/ticks;c.textAlign='center';grid(X(x),b,X(x),t);c.fillText(num(x,maxX>99?1:2),X(x),b+20)}
+grid(l,Y(0),right,Y(0),'#94adbc');grid(X(0),t,X(0),b,'#94adbc');
+paths.forEach((path,j)=>{c.beginPath();c.lineWidth=1.6;c.strokeStyle=j?'#b94b13':'#006e65';for(const [x,y] of path)c.lineTo(X(x),Y(y));c.stroke()});
+cached=document.createElement('canvas');cached.width=canvas.width;cached.height=canvas.height;cached.getContext('2d').drawImage(canvas,0,0)}
+if(vertical)return;
+c.save();c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);c.drawImage(cached,0,0);c.restore();
+paths.forEach((path,j)=>{const [x,y]=path[index];c.beginPath();c.arc(X(x),Y(y),4.2,0,2*Math.PI);c.fillStyle=j?'#b94b13':'#006e65';c.fill();c.strokeStyle='white';c.lineWidth=1.3;c.stroke()})})
+}
+function display(resize=false){
+if(!series)return;
+const i=+$('time').value,r=series[i];
+$('stamp').textContent=num(r[0],3)+' s';
+$('point').textContent='Roof X / Y   '+num(r[1])+' / '+num(r[2])+' mm   ·   Base   '+num(r[3],0)+' / '+num(r[4],0)+' kN   ·   Max drift   '+num(r[5],4)+' / '+num(r[6],4)+'%';
+graphs.forEach(render=>render(i,resize))}
+function drawCase(id,values,floors){
+if(id!==current.id)return;series=values;profiles=floors;graphs=[];$('time').max=series.length-1;$('time').value=series.length-1;
+const time=[0,0];chart('charts','Roof displacement (mm) vs time (s)',time,[1,2]);chart('charts','Base shear (kN) vs time (s)',time,[3,4]);
+chart('charts','Maximum centre drift (%) vs time (s)',time,[5,6]);chart('charts','Absolute roof acceleration (m/s²) vs time (s)',time,[7,8]);
+chart('charts','Base shear (kN) vs roof displacement (mm)',[1,2],[3,4]);chart('charts','Base shear (kN) vs storey 13 deformation (mm)',[9,10],[3,4]);
+chart('profiles','Storey vs displacement (mm)',['mm_X','mm_Y'],[],true);chart('profiles','Storey vs drift (%)',['drift_pct_X','drift_pct_Y'],[],true);display(true)}
+const summaryRows=D.design.map(r=>{
+const cases=D.cases.filter(c=>c.layout===r.layout);
+const limits=tests=>[Math.max(...tests.map(c=>Math.max(abs(c.roof_X_mm),abs(c.roof_Y_mm)))),Math.max(...tests.map(c=>Math.max(abs(c.drift_X_pct),abs(c.drift_Y_pct))))];
+const rate=D.limits.find(x=>x.layout===r.layout&&x.scope==='All'&&x.Cd===5471);
+return [r.layout,r.devices,...[cases.filter(c=>c.event==='Kobe'),cases.filter(c=>!c.sensitivity),cases].flatMap(x=>{const [u,d]=limits(x);return [num(u),num(d,4)]}),rate?(rate.within?'Within':'<b class="bad">Over limit</b>'):'—']});
+$('envelope').innerHTML=table(['Layout','FVDs','Kobe · mm','Kobe · %','Six · mm','Six · %','Eight · mm','Eight · %','FVD check · eight'],summaryRows);
+function ratings(){
+$('ratings').innerHTML=table(['Layout','C<sub>d</sub>','Coupled · kN','Upper · kN','Governing force case','Travel · mm','Both limits'],D.limits.filter(x=>x.scope===$('scope').value).map(r=>[r.layout,num(r.Cd,0),num(r.actual_kN),num(r.screen_kN),r.force_case,num(r.stroke_mm),r.within?'Within':'<b class="bad">Exceeded</b>']))}
+$('bases').innerHTML=table(['Layout','Steel diagonals','FVDs','T₁ · s','Mass X · %','Mass Y · %','Build · s','Engine'],D.design.map(r=>[r.layout,r.diagonals,r.devices,num(r.period,3),num(r.mass_x,2),num(r.mass_y,2),num(r.elapsed_s,0),r.solver]));
+$('cost').textContent='The seven mode extractions used '+num(D.design.reduce((a,b)=>a+b.elapsed_s,0)/60)+' min in total. Primary case workers used '+num(D.cases.reduce((a,b)=>a+b.elapsed_s,0)/60)+' min in total including refinement, source checks where applicable and file writing. Separate 5,000 trials, native replay and publication are excluded. These times measure the screen only.';
+$('control').textContent='Largest nominal step-refinement change across all cases was '+num(Math.max(...D.cases.map(r=>r.refinement_pct)),4)+'%. '+(D.photo===null?'':('Across 240 M6 Kobe damper checks, the largest absolute difference from the earlier photo-bay screen was '+Number(D.photo).toPrecision(3)+' kN.'));
+if(D.checks.length){
+const biggest=D.checks.slice().sort((a,b)=>b.max_error_pct-a.max_error_pct)[0];
+$('delta').textContent='These screens cannot substitute for the nonlinear histories. The largest matched-time gap is '+num(biggest.max_error_pct)+'% of the Direct peak in '+biggest.assignment+' for '+biggest.channel.replaceAll('_',' ')+'. Both are research models.';
+$('native').innerHTML=table(['Assignment','Channel','Direct peak','Screen peak','Peak change','Max history error','Relative L₂ error'],D.checks.map(r=>[r.assignment,r.channel.replaceAll('_',' '),num(r.direct_abs,3),num(r.screen_abs,3),num(r.peak_change_pct)+'%',num(r.max_error_pct)+'%',num(r.rms_error_pct)+'%']))}
+else $('delta').textContent='The 3.45 s Direct checkpoints are unavailable here. No tower agreement has been established.';
+$('hinge').textContent=D.opening_count?D.openings.length+' of '+D.opening_count+' M6 opening and assignment combinations reach the provisional shear plateau in the elastic projection. Each row includes gravity. The highest demand ratios identify where to check a nonlinear coupling beam. The proxy derives from trial reinforcement and does not establish failure.':'Opening reference data unavailable.';
+if(D.openings.length)$('doors').innerHTML=table(['Opening','Assignment','Storey','Bay','Signed peak · kN','At · s','Proxy · kN','Ratio'],D.openings.slice(0,6).map(r=>[r.object,r.assignment,r.story,r.bay,num(r.peak_kN),num(r.at_s,3),num(r.vn_proxy_kN),num(r.ratio,2)]));
+function budget(){let hours=+$('hours').value,days=+$('days').value;$('estimate').textContent=hours>0&&hours<=24&&days>0&&days<=365?'At most '+num(7200*days*hours/57316,2)+' wall seconds per 10 ms per worker.':'Use positive hours up to 24 and days up to 365.'}
+for(const name of ['hours','days'])$(name).oninput=budget;
+for(const name of ['model','axis','record'])$(name).onchange=select;
+$('scope').onchange=ratings;$('time').oninput=()=>display();$('end').onclick=()=>{$('time').value=$('time').max;display()};window.onresize=()=>display(true);
+budget();ratings();select();
+</script></html>

@@ -53,10 +53,18 @@ complete scan whose only nonfinite responses are all-NaN force queries of
 the assembled Maxwell link tags. An all-NaN local force is eligible only
 when the same link also reports all-NaN global force. A successful retry must pass a fresh
 full-domain response scan before the normal accepted response recorders run.
-The receipt records the completed recovery count. The 1D native regression
-compares 24 subsequent states to a clean cutback at the same step size,
-with equal displacement, velocity, acceleration and device force on the
-tested Windows OpenSees 3.8.0 backend. Building convergence has its own gate.
+The receipt records the completed recovery count.
+
+The [1D native regression](../../../../tests/verify_failure_evidence.py)
+tests damper exponents 0.4 and 1.0 with both a force of `800 sin(10t)`
+and that force multiplied by `cos(19t)`, sampled every 0.01 s. On Windows
+OpenSees 3.8.0, forcing rejection of the step from 0.19 to 0.20 s returned
+−3 in all four cases. Time and nodal displacement, velocity and acceleration
+were restored exactly while both damper end forces read NaN. After rebuilding
+the analysis, the next 24 steps of 0.005 s matched a clean control through
+0.31 s. The maximum absolute difference was zero across all six recorded
+quantities in each case. This isolated check does not establish building
+convergence or the cause of the original rejection.
 
 ## 2026-11-29 — exact source-map element identity
 
@@ -85,3 +93,11 @@ elements and their accepted response histories.
 ## Transformation equation ownership
 
 The transient runner uses the Transformation handler. At an MP-constrained node the equation array contains local free entries followed by entries from the retained node. See [TransformationDOF_Group.cpp](https://github.com/OpenSees/OpenSees/blob/master/SRC/analysis/dof_grp/TransformationDOF_Group.cpp). For an XY diaphragm with six DOFs, the independent local coordinates are UZ, RX and RY. Read UX, UY and RZ once at the floor reference. Position in the reduced array alone cannot identify the original physical DOF. The native regression checks all nine equations of a two-joint floor against actual displacements, including a vertical force and rotations. The helper assumes one MP per dependent node, independent retained nodes and the Transformation handler. Recreate the map after each analysis rebuild. Earlier files with ambiguous equation labels require a separate review.
+
+## Optional convergence history for future failed steps
+
+When `snapshot_failed_step` receives return code `-3` with `include_equation_correction=True` and retains the correction, it also queries `ops.testNorm()` once. The read-only query happens before a new test or retry can replace the last trial. It does not change convergence settings, rollback eligibility or the recorded correction. Existing saved scans remain unchanged.
+
+`last_iterate_correction.test_norms` holds the available prefix of finite, nonnegative native values in iteration order. Its length is the number of entries retained, bounded by the returned vector length, `test_iterations` and 256. A missing, failed, empty or invalid query yields JSON `null`. No extra values are inserted. Older reports lack this field.
+
+The native test can initialize spare vector entries to zero and advance its counter on failure. A trailing entry may therefore be padding. The raw history preserves zeros within the retained prefix. The [M6 retry audit](../../../../tools/kobe_recovery/m6_retry_audit.py.md) limits the displayed prefix to the paired native warning's iteration count. A short prefix may omit the final test. Equal scalar norms do not establish a two-cycle, since they discard the directions and signs of the underlying correction vectors.
