@@ -111,3 +111,6 @@ def test_paired_archive_register():
     }
     assert data["coupons"]["fitted"][0]["peak_mpa"] == pytest.approx(45)
     assert len(data["id"]) == 64
+    t["Openings"][0]["asd_mm2"] += 1.0
+    with pytest.raises(ValueError, match="asd_mm2"):
+        register.check_openings(data["rows"], t["Openings"])

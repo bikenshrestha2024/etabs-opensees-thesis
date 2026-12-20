@@ -34,7 +34,7 @@
   "tests": [
     "837 M6 tests and 31 subtests, 17 smooth motion tests and Ruff passed locally.",
     "606 records and 37 sources. Verified 15 workbook sheets including every data row and rendered 48 Word pages.",
-    "Matched 3000 panels, 275 wall cages, 100 openings, 40 devices and the 3.45 s Direct response in XY and YX."
+    "Matched 3000 panels, 275 wall cages, 100 openings, 40 devices and the 3.45 s Direct response in XY and YX. Rechecked all opening stress thresholds, triggers and area calculations against NBC 105:2025 Annex A 5.5.2."
   ],
   "handoff": "Follow-up to #785. Confirm the physical targets and missing project evidence, then validate a separate candidate. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...feat/m6-material-register"
 }

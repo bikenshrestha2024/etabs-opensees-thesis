@@ -178,7 +178,7 @@ def main(root):
         "Keep the current model as a comparison case. Its web concrete reaches 2.21 times the project target in a simulated compression test. A revised law matches the peak but still needs cyclic validation."
     )
     body(
-        "The V161 project assignment specifies a 45 MPa compression magnitude [W127]. The active factory takes a specimen example from PEER 2015/12, Appendix B.3 [W01], and feeds its strength value into a different constitutive law [W02]. That input controls damage initiation. The test below measures the peak produced by the entire law, with transverse stress free to relax."
+        "The V161 project assignment specifies a 45 MPa compression magnitude [W127]. The active factory takes the 8.09 ksi peak specified for ConcreteCM from PEER 2015/12, Appendix B.3 [W01], and feeds its strength value into a different constitutive law [W02]. That input controls damage initiation. The test below measures the peak produced by the entire law, with transverse stress free to relax."
     )
     sub("Table 1     /     Web concrete at zero transverse stress")
     items = []
@@ -443,7 +443,10 @@ def main(root):
         "The six explicit gaps concern opening bars [W023], confined ultimate strain [W082], the diagonal layout [W183], frame detailing and joint verification [F005], brace imperfections and gussets [F077], and device pins [F263]. Obtain the approved details, material records and cyclic test curves before treating these as verified properties."
     )
     body(
-        "NBC 105:2025 Annex A supplies detailing checks for the project context [W08]. Confirm the governing edition and applicability. Figure and table numbers are given only where traced. The Naish table, specified frame clauses and manufacturer dimensions include secondary citations requiring original-document checks."
+        "NBC 105:2025 Annex A supplies detailing checks for the project context [W08]. Confirm the governing edition and applicability. Figure and table numbers are given only where traced. The Naish table and manufacturer dimensions still need original-document checks."
+    )
+    body(
+        "NBC Annex A, pp. 78–79. Equations 5.5.2(a) and (b) reproduce the threshold and diagonal area calculations for all 100 openings. At roof opening 573 the reference shear of 1,655.33 kN gives 3,493.48 mm² per diagonal with 500 MPa and 33° assumed. Confirm factored demand, anchorage in Fig. 5-1 and edge bars under §5.6."
     )
     note(
         "The input used by the damage law is a calibrated parameter. Pressure units in the stored OpenSees cards are kPa. Table 6 converts those values to MPa by dividing by 1,000. Each target uses the compression magnitude."

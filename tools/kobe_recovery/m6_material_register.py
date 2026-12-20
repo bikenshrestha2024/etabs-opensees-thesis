@@ -725,6 +725,66 @@ def study_matrix(rows, tables):
     return result
 
 
+def check_openings(rows, openings):
+    """Recalculate NBC 105:2025 Annex A 5.5.2 at the archived proxy demands."""
+    fields = {row["id"]: row for row in rows}
+
+    def number(code, key):
+        require(fields[code]["parameter"] == key, f"Opening parameter changed {code}")
+        return fields[code]["value"]
+
+    strength = number("W156", "fck_mpa")
+    fy = number("W179", "Diagonal fy")
+    angle = number("W180", "Diagonal angle")
+    require(
+        number("W181", "Area coefficient") == 1.74
+        and number("W184", "Trigger coefficient") == 0.1,
+        "Wrong NBC equation coefficient",
+    )
+    require(strength > 0 and fy > 0 and 0 < angle < 90, "Opening material or angle")
+    require(
+        len(openings) == 100 and len({o["object"] for o in openings}) == 100,
+        "Missing or repeated opening",
+    )
+    above = 0
+    for o in openings:
+        span, depth, width = (o[k] for k in ("span_m", "depth_m", "width_m"))
+        require(min(span, depth, width) > 0, "Opening geometry")
+        demand = max(abs(o["v_X_kN"]), abs(o["v_Y_kN"]))
+        stress = demand / (1000 * width * depth)
+        limit = 0.1 * math.sqrt(strength) * span / depth
+        area = 1000 * demand / (1.74 * fy * math.sin(math.radians(angle)))
+        for key, target in (
+            ("vu_kN", demand),
+            ("tau_ve_mpa", stress),
+            ("trigger_tau_mpa", limit),
+            ("trigger_shear_kN", limit * 1000 * width * depth),
+            ("asd_mm2", area),
+        ):
+            require(
+                math.isclose(o[key], target, rel_tol=1e-10, abs_tol=1e-10),
+                f"Opening {o['object']} inconsistent {key}",
+            )
+        require(
+            o["above_proxy_threshold"] == ("Yes" if stress > limit else "No"),
+            "Opening trigger flag",
+        )
+        above += int(stress > limit)
+    require(
+        above == number("W182", "Hinges above modal stress trigger"),
+        "Opening trigger count",
+    )
+    fields["W182"]["basis"] = (
+        "NBC Annex A Eq. 5.5.2(a). Rechecked 100 modal proxies using 0.1 √fck × clear span / depth in MPa. Factored earthquake demands remain unverified."
+    )
+    fields["W181"]["basis"] = (
+        "NBC Annex A Eq. 5.5.2(b). Recomputed each diagonal area as 1,000 × shear (kN) / (1.74 fy sin α) in mm² using the stated assumptions."
+    )
+    fields["W181"]["impact"] = (
+        "Changing fy or α changes required steel area. The modeled backbone is sized from the same demand, so strength is not independently verified."
+    )
+
+
 def build(direct):
     from . import m6_register_frame, m6_register_walls
 
@@ -759,6 +819,14 @@ def build(direct):
             row["sensitivity"] = (
                 "Extender screen and local joint tests at 0.5 and 1.0 times K"
             )
+        if row["id"] == "W024":
+            require(
+                math.isclose(row["value"], 8.09 * 6.894757293168, rel_tol=1e-7),
+                "Specimen unit conversion changed",
+            )
+            row["basis"] = (
+                "PEER Appendix B.3 uses 8.09 ksi with ConcreteCM. The builder transfers it to plane stress as 55.7786 MPa. The simulated peak is W233."
+            )
         if row["id"] == "W149":
             row.update(
                 model="ShellMITC4",
@@ -773,6 +841,7 @@ def build(direct):
         **tables,
         **m6_register_walls.assignments(direct),
     }
+    check_openings(rows, tables["Openings"])
     lock = read(direct / "XY" / ARCHIVE)["scope"]
     files = [
         a + "/" + n

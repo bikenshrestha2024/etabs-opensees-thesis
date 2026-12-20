@@ -1175,9 +1175,9 @@ def _references():
         "2025",
         "NBC 105, Seismic Design of Buildings in Nepal",
         "Nepal National Building Code",
-        "",
-        "Annex A §§4.1.2–4.1.3, 4.2.2–4.2.3, 4.3, pp. 62–63 and Figs. 4-2, 4-4 as cited in trial record",
-        "Indirect citation from frame_detailing_trial.source only. Edition and compliance require confirmation.",
+        "https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf",
+        "Annex A §§4.1.2–4.1.3, 4.2.2–4.2.3, 4.3 and 4.4, pp. 61–73. Beam Figs. 4-2, 4-4, column Figs. 4-6, 4-8, joint Figs. 4-10 to 4-12.",
+        "Frame detailing references checked against the published clauses. Verify the applicable edition, joint shear, anchorage and actual drawings.",
     )
     ref(
         "Bureau of Indian Standards",
