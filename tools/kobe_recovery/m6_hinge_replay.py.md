@@ -17,3 +17,13 @@ Combine the actual shear material with one elastic spring in series. Prescribe t
 Ordinary Newton exhausted 48 iterations at both resolutions. The expected OpenSees −3 messages from those controls appear on stderr. Line search converged in three iterations for the direct change. The alternate tangent took two. Both recovered the recorded states within 2.3e−13 kN. The discrepancy between the flat loading tangent and the steep unloading branch can explain a local reversal failure. The prescribed series input contains the measured force. It cannot independently predict the force or explain a later failure in another wall.
 
 `W42.json` keeps the rejected correction apart from accepted slips and forces. `W42.png` draws the accepted paths, and `Hinges.csv` contains each signed comparison. The targeted W42 test requires the original shared XY case identity and attempt 282.
+
+## Optimized Direct trials
+
+Run in an isolated process from the full checkout once both histories exist. Supply the private M6_Edge_Kobe folder and a fresh report directory outside Direct.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_hinge_replay $env:M6_OPENING_ROOT $env:M6_REPLAY_REPORT --direct
+```
+
+The direct reader requires shared joints, matching orientation and the configured [trial profile](m6_direct_trial.py.md). It replays accepted slip at 474 and 722 in both orientations. It does not run the reference-specific attempt 282 experiment or alter an existing domain. See the [retry study](m6_retry_study.md).

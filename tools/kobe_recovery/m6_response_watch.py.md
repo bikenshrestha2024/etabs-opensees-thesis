@@ -1,19 +1,21 @@
-# Review verified M6 response histories
+# Review M6 response, rejections and recovery
 
-Run from One_Metre after the [queue](m6_direct_queue.py.md) creates `Live.json`. Stage this script beside the queue, trial, viewer, [committed-state reader](m6_committed_summary.py.md) and [comparison reader](m6_step_compare.py.md) in StepDriver. A single invocation publishes `Evidence.json` and `Evidence.html` in the private Direct directory. It leaves solver folders unchanged.
+Run from One_Metre after the [queue](m6_direct_queue.py.md) creates `Live.json`. Use the full reviewed checkout for the model map, verified input reader and failure evidence helpers. Set `THESIS_CHECKOUT` to its root. Use one evidence writer per live pair. The display runs separately from the building and writes no files in XY or YX.
 
 ```powershell
-D:\condaenvs\etabs_env312\python.exe -B StepDriver/m6_response_watch.py
-D:\condaenvs\etabs_env312\python.exe -B -u StepDriver/m6_response_watch.py --watch
+$env:PYTHONPATH = $env:THESIS_CHECKOUT
+D:\condaenvs\etabs_env312\python.exe -B -u -m tools.kobe_recovery.m6_response_watch --watch --link-studios
 ```
 
-Choose the first command for a snapshot or the second for continuous updates. The watcher polls every 20 seconds and stops after publishing a cycle that sees the queue exit record. Add `--link-studios` to verify the two Studio projects and embed the evidence page in their shared results page. This option saves a private backup before the first insertion and replaces the recognized older progress link. The default leaves the Studio page alone.
+Omit `--watch` for a single snapshot. The writer polls every eight seconds and stops on the queue exit receipt. The optional `--link-studios` verifies the installed and portable project files, saves a private backup and embeds the same evidence page in both. It can replace the recognized temporary 2.45–3.45 s monitor frame once the integrated table is available. Open the [desktop viewer](m6_direct_view.py.md) after the first publication.
 
-## Reading the two tables
+## Reading the display
 
-* The upper table reads accepted progress, retries, the latest force residual and projected finish times. [Held references](m6_reference_hold.py.md) lose their finish estimates. A hold update at least 90 seconds old prompts **Verify pause**. An unfinished queue without a fresh update for over 90 seconds also loses estimates.
-* The lower table covers only the two optimized trials. It uses the latest complete 10 ms boundary common to the queue and trial receipts. Checks include all accepted subdivisions through that boundary. During a watch, the reader typically rescans every 0.01 simulated seconds before 0.50 s, then every 0.10 s or when the status changes. A partially written tail leaves the last verified values on screen.
+* The upper table compares the latest accepted time with the rejection journal. Each failed attempt counts once even when several attempts have the same start time. The count can advance before the next accepted step. A pending or inconsistent scan withholds attribution and timing. The full-record estimate is hidden during retries and stale or stopped states. [Held references](m6_reference_hold.py.md) have no finish estimate.
+* The recovery table counts starts from 2.45 s inclusive to 3.45 s exclusive. The latest rejected target covers the entire history. The next accepted step may cover only a fraction of that interval. The recent 3.45 s projection needs at least 120 seconds of accepted elapsed-time observations, uses at most 30 minutes of samples and can move sharply when cutbacks cluster. The full-record estimate uses the queue's separate weighted rate.
+* **Retry history** opens a reloadable snapshot containing the failed target, warning, solution norm, governing free equation, attached members, adjacent header when verified, 40-link rollback signature and next accepted step. The same events are available under `rejections` in `Evidence.json`. See [audit definitions](m6_retry_audit.py.md) and [the M6 study](m6_retry_study.md). Headers remain blank when the scan lacks either spring end or the adjacent leading slab rotation.
+* The lower table covers only the two optimized trials. It uses the latest complete 10 ms boundary common to the queue and trial receipts. Checks include all accepted subdivisions through that boundary. During a watch, the reader typically rescans every 0.01 simulated seconds before 0.50 s, then every 0.10 s or when the status, rejection count or window completion changes. A partially written tail leaves the last verified values on screen.
 * Wall 405 bottom Fz and vertical strain preserve the signs of their largest absolute readings. FVD force is the largest magnitude over the verified damper set. Force and moment residuals are separate maxima across free equations. Gap divides peak absolute energy error by peak absolute input work. Small early inputs can magnify the percentage.
 * Seconds per 10 ms use cumulative dynamic elapsed time from the receipt, including retries and excluding gravity. The receipt may be ahead of the checked response window. A paused or stale history needs a process check before interpreting timing.
 
-Open the [viewer](m6_direct_view.py.md) after the first publication to see both tables. These diagnostics do not establish full-record completion or engineering acceptance.
+Open the [viewer](m6_direct_view.py.md) after the first publication to see all tables. These diagnostics do not establish full-record completion or engineering acceptance.

@@ -4,35 +4,37 @@ import argparse
 import html
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 if __package__:
+    from .m6_checks import rejected_count
     from .m6_direct_trial import (
-        HOME,
         DEST,
+        HOME,
         PROFILE,
         TARGET,
-        digest,
-        read,
         alongside_ready,
         commit_gib,
+        digest,
+        read,
         storage_gib,
     )
     from .m6_step_compare import compare
 else:
+    from m6_checks import rejected_count
     from m6_direct_trial import (
-        HOME,
         DEST,
+        HOME,
         PROFILE,
         TARGET,
-        digest,
-        read,
         alongside_ready,
         commit_gib,
+        digest,
+        read,
         storage_gib,
     )
     from m6_step_compare import compare
@@ -84,7 +86,7 @@ def remaining(state, age, dt_samples):
     rate = elapsed / t
     if dt_samples:
         wall, simulated = dt_samples[0]
-        if elapsed - wall >= 300 and t - simulated >= 0.10:
+        if elapsed - wall >= 300 and t > simulated and len(dt_samples) >= 3:
             rate = 0.6 * rate + 0.4 * (elapsed - wall) / (t - simulated)
     return rate * (TARGET - t)
 
@@ -121,6 +123,19 @@ def show(folder, axis, label, now, samples, default, active):
     if elapsed > 0 and (not samples or samples[-1][1] != t):
         samples.append((elapsed, t))
         samples[:] = [(e, s) for e, s in samples if elapsed - e <= 1800]
+    attempts = d.get("failed_attempts", 0)
+    if folder.parent == DEST and status in ("DYNAMIC", "Awaiting step", "FAILED"):
+        try:
+            current = rejected_count(folder, d)
+        except (OSError, ValueError, KeyError, TypeError):
+            current = "—"
+            if status != "FAILED":
+                status = "Verify retries"
+            eta = "—"
+        else:
+            if status != "FAILED" and current > attempts:
+                status, eta = "Retrying", "—"
+        attempts = current
     force = d.get("gauge", {}).get("ASSEMBLED_EQUILIBRIUM/0/max_force_kN")
     step = "—"
     log = folder / "Committed_Iterations.csv"
@@ -140,7 +155,7 @@ def show(folder, axis, label, now, samples, default, active):
         label,
         status,
         f"{t:.6f}",
-        str(d.get("failed_attempts", 0)),
+        str(attempts),
         step,
         "—" if force is None else f"{force:.3f}",
         eta,
@@ -149,13 +164,13 @@ def show(folder, axis, label, now, samples, default, active):
 
 def publish(rows, ram, note):
     now = stamp(time.time()) + " NPT"
-    state = dict(
-        rows=rows,
-        available_gib=round(ram, 1),
-        note=note,
-        updated=now,
-        controller=os.getpid(),
-    )
+    state = {
+        "rows": rows,
+        "available_gib": round(ram, 1),
+        "note": note,
+        "updated": now,
+        "controller": os.getpid(),
+    }
     write(DEST / "Live.json", json.dumps(state, indent=2))
     parts = [
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -254,13 +269,13 @@ def queue(alongside=False):
     with (DEST / "Start.json").open("x", encoding="utf-8") as f:
         signature = digest(TRIAL)
         json.dump(
-            dict(
-                pid=os.getpid(),
-                trial=signature,
-                profile=PROFILE,
-                started=time.time(),
-                alongside=alongside,
-            ),
+            {
+                "pid": os.getpid(),
+                "trial": signature,
+                "profile": PROFILE,
+                "started": time.time(),
+                "alongside": alongside,
+            },
             f,
         )
     pending = list(AXES)

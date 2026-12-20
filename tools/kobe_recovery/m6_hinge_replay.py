@@ -49,6 +49,27 @@ def trace(op, points, values):
     return rows
 
 
+def check_attachment(folder, p):
+    direct = folder.parent.name == "Direct"
+    if direct:
+        if __package__:
+            from .m6_direct_trial import PROFILE
+        else:
+            from m6_direct_trial import PROFILE
+
+        require(
+            p.get("orientation") == folder.name
+            and folder.name in ("XY", "YX")
+            and all(p.get("step_trial", {}).get(k) == v for k, v in PROFILE.items()),
+            "Unexpected direct trial",
+        )
+    require(
+        (p["scope"].get("header_attachment") == "SHARED_NODES")
+        == (direct or folder.parent.name == "SharedPair"),
+        "attachment",
+    )
+
+
 def read_case(folder, axis):
     import components.model.lintel_beam_hinge as lh
 
@@ -69,11 +90,7 @@ def read_case(folder, axis):
         == scope,
         "gravity identity",
     )
-    require(
-        (scope.get("header_attachment") == "SHARED_NODES")
-        == (folder.parent.name == "SharedPair"),
-        "attachment",
-    )
+    check_attachment(folder, p)
     path = folder / "M6_Coupling_Research_Demand.json"
     model_path = folder / "model" / lh.DATA_FILENAME
     for f, k in [(path, "input_sha256"), (model_path, "model_sha256")]:
@@ -190,14 +207,14 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
         code = op.analyze(1)
         if t > 2.540001:
             history.append(
-                dict(
-                    end_s=t,
-                    prior_tangent_kN_m=tangent,
-                    code=code,
-                    iterations=op.testIter(),
-                    accepted_s=op.getTime(),
-                    force_kN=op.eleForce(1)[1] if not code else None,
-                )
+                {
+                    "end_s": t,
+                    "prior_tangent_kN_m": tangent,
+                    "code": code,
+                    "iterations": op.testIter(),
+                    "accepted_s": op.getTime(),
+                    "force_kN": op.eleForce(1)[1] if not code else None,
+                }
             )
         if code:
             require(
@@ -207,9 +224,12 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
             break
         diffs.append(abs(op.eleForce(1)[1] - f))
     require(history and max(diffs) < 1e-6, "unmatched prior state")
-    return dict(
-        method=method, branch=branch, log=history, max_accepted_difference_kN=max(diffs)
-    )
+    return {
+        "method": method,
+        "branch": branch,
+        "log": history,
+        "max_accepted_difference_kN": max(diffs),
+    }
 
 
 def unload(op, dest, folder, points, values, k):
@@ -318,25 +338,54 @@ def render(dest):
     plt.close(fig)
 
 
-def review(study, dest):
+def review(study, dest, *, direct=False):
     import openseespy.opensees as op
 
     if __package__:
         from .m6_live import read_pair
     else:
         from m6_live import read_pair
+    trial = study / "Load_Path/Step_Trials/Direct"
+    if direct:
+        require(
+            not dest.resolve().is_relative_to(trial.resolve()), "Write outside Direct"
+        )
+        require(
+            all(
+                (trial / a / "Committed_Iterations.csv").is_file() for a in ("XY", "YX")
+            ),
+            "Need both trial histories",
+        )
     dest.mkdir(parents=True, exist_ok=False)
     summary = []
     with (dest / "Hinges.csv").open("x", newline="") as f:
         w = csv.writer(f)
         w.writerow(
-            "model case object tag t_s slip_m recorded_kN replay_kN difference_kN partial_work_kJ reversal".split()
+            [
+                "model",
+                "case",
+                "object",
+                "tag",
+                "t_s",
+                "slip_m",
+                "recorded_kN",
+                "replay_kN",
+                "difference_kN",
+                "partial_work_kJ",
+                "reversal",
+            ]
         )
-        for home, variant in (
-            (study, "Original"),
-            (study / "Load_Path/SharedPair", "Shared"),
-        ):
-            for axis, name in read_pair(home).items():
+        cases = (
+            [(trial, "Direct")]
+            if direct
+            else [
+                (study, "Original"),
+                (study / "Load_Path/SharedPair", "Shared"),
+            ]
+        )
+        for home, variant in cases:
+            orientations = {"XY": "XY", "YX": "YX"} if direct else read_pair(home)
+            for axis, name in orientations.items():
                 folder = home / name
                 if not (folder / "Committed_Iterations.csv").is_file():
                     continue
@@ -354,29 +403,29 @@ def review(study, dest):
                         unload(op, dest, folder, pts, values, stiffness)
                     w.writerows([variant, axis, obj, tag, *r] for r in rows)
                     summary.append(
-                        dict(
-                            model=variant,
-                            case=axis,
-                            object=obj,
-                            tag=tag,
-                            samples=len(rows),
-                            last_s=rows[-1][0],
-                            slip_reversals=sum(r[-1] for r in rows),
-                            max_force_kN=max(abs(r[2]) for r in rows),
-                            max_error_kN=max(abs(r[4]) for r in rows),
-                            peak_slip_over_first=max(abs(r[1]) for r in rows)
+                        {
+                            "model": variant,
+                            "case": axis,
+                            "object": obj,
+                            "tag": tag,
+                            "samples": len(rows),
+                            "last_s": rows[-1][0],
+                            "slip_reversals": sum(r[-1] for r in rows),
+                            "max_force_kN": max(abs(r[2]) for r in rows),
+                            "max_error_kN": max(abs(r[4]) for r in rows),
+                            "peak_slip_over_first": max(abs(r[1]) for r in rows)
                             / pts[0][0],
-                            partial_work_kJ=rows[-1][-2],
-                            points=pts,
-                            demand=scope["input_sha256"],
-                            geometry=scope["model_sha256"],
-                        )
+                            "partial_work_kJ": rows[-1][-2],
+                            "points": pts,
+                            "demand": scope["input_sha256"],
+                            "geometry": scope["model_sha256"],
+                        }
                     )
     digest = hashlib.sha256((dest / "Hinges.csv").read_bytes()).hexdigest()
     require(summary, "no records")
     (dest / "Replay.json").write_text(
         json.dumps(
-            dict(native=op.version(), summary=summary, csv_sha256=digest),
+            {"native": op.version(), "summary": summary, "csv_sha256": digest},
             allow_nan=False,
             indent=2,
         )
@@ -395,5 +444,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("study", type=Path)
     p.add_argument("destination", type=Path)
+    p.add_argument(
+        "--direct",
+        action="store_true",
+        help="Only optimized M6 shared header histories",
+    )
     args = p.parse_args()
-    review(args.study.resolve(), args.destination)
+    review(args.study.resolve(), args.destination, direct=args.direct)

@@ -3,15 +3,15 @@
 import argparse
 import html
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 if __package__:
-    from .m6_direct_queue import REF, DEST, FIELDS, digest, read
+    from .m6_direct_queue import DEST, FIELDS, REF, digest, read
 else:
-    from m6_direct_queue import REF, DEST, FIELDS, digest, read
+    from m6_direct_queue import DEST, FIELDS, REF, digest, read
 
 
 def verify():
@@ -72,7 +72,7 @@ def window():
     from kobe_gui import installed, portable
 
     root = tk.Tk()
-    root.title("OpenSeesPy   ·   M6 Kobe response, ETA and power")
+    root.title("OpenSeesPy   ·   M6 Kobe response, retries and ETA")
     main = ttk.Frame(root, padding=16)
     main.pack(fill="both", expand=True)
     ttk.Label(
@@ -99,9 +99,9 @@ def window():
     evidence = DEST / "Evidence.json"
     if evidence.exists():
         if __package__:
-            from .m6_response_watch import METRICS
+            from .m6_response_watch import METRICS, RETRIES
         else:
-            from m6_response_watch import METRICS
+            from m6_response_watch import METRICS, RETRIES
         ttk.Label(
             main,
             text="Verified peak response · Wall 405, all 40 devices and free equations",
@@ -118,6 +118,17 @@ def window():
             main,
             text="Wall force and strain retain their signs. Gap is the peak absolute energy error divided by peak absolute input work.",
         ).pack(anchor="w", pady=4)
+        retries = ttk.Treeview(main, height=2, show="headings", columns=RETRIES)
+        for h, width in zip(
+            RETRIES, (58, 90, 123, 114, 106, 72, 103, 78, 97), strict=True
+        ):
+            retries.heading(h, text=h)
+            retries.column(h, width=width, anchor="center")
+        retries.pack(fill="x")
+        ttk.Label(
+            main,
+            text="2.45–3.45 s by attempt start · Last rejected target and subsequent recovery · Header indicates nearby spring corrections.",
+        ).pack(anchor="w", pady=3)
     else:
         peaks = None
     buttons = ttk.Frame(main)
@@ -159,6 +170,7 @@ def window():
             "Live details",
             DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
         ),
+        ("Retry history", DEST / "Retry_History.html"),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Word", DEST.parent / "M6_Step_Trials.docx"),
         ("Linked results", verify()[0]),
@@ -205,6 +217,12 @@ def window():
                         peaks.item(str(i), values=metric)
                     else:
                         peaks.insert("", "end", iid=str(i), values=metric)
+                for iid in retries.get_children():
+                    retries.delete(iid)
+                for row in data.get("retry_rows", []):
+                    if stale and row[2] != "Reached":
+                        row[2] = "—"
+                    retries.insert("", "end", values=row)
             status.config(
                 text=("Stale receipt · " if stale else "")
                 + data["updated"]
@@ -212,7 +230,7 @@ def window():
             )
         except (OSError, ValueError, KeyError):
             status.config(text="Awaiting a readable progress receipt")
-        root.after(10000, tick)
+        root.after(5000, tick)
 
     tick()
     root.mainloop()

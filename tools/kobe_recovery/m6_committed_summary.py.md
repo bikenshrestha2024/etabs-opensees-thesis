@@ -23,3 +23,7 @@ The reader takes one progress snapshot and checks the assembly, demand digest, d
 All results are diagnostic. Convergence, residuals and energy closure alone do not establish engineering acceptance, device qualification or completion of the 40.94 s record.
 
 Run `python -B -m pytest -q -p no:cacheprovider tests/test_m6_committed_summary.py tests/test_m6_step_compare.py` for synthetic checks.
+
+## Check device work
+
+The reader integrates each link's signed basic force against its relative displacement by the trapezoidal rule, including cutbacks. `energy.integrated_device_kJ` is the accumulated sum, `energy.device_kJ` is the native value at the same endpoint and `energy.device_work_difference_kJ` locates the peak signed difference. Gross link work includes recoverable spring energy. Agreement checks consistency of the recorded signals and does not independently verify the constitutive law.

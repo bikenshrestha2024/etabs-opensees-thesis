@@ -1,20 +1,46 @@
 """Display verified M6 direct histories without writing to any solver directory."""
 
 import argparse
+import csv
 import html
 import json
 import math
 import os
 import time
+import zlib
 from datetime import datetime
 
 if __package__:
+    from .m6_checks import rejected_count
     from .m6_committed_summary import summary
-    from .m6_direct_queue import AXES, DEST, NPT, TARGET, FIELDS, read, write
+    from .m6_direct_queue import (
+        AXES,
+        DEST,
+        FIELDS,
+        NPT,
+        PROFILE,
+        TARGET,
+        read,
+        remaining,
+        stamp,
+        write,
+    )
     from .m6_direct_view import verify
 else:
+    from m6_checks import rejected_count
     from m6_committed_summary import summary
-    from m6_direct_queue import AXES, DEST, NPT, TARGET, FIELDS, read, write
+    from m6_direct_queue import (
+        AXES,
+        DEST,
+        FIELDS,
+        NPT,
+        PROFILE,
+        TARGET,
+        read,
+        remaining,
+        stamp,
+        write,
+    )
     from m6_direct_view import verify
 
 METRICS = (
@@ -83,6 +109,242 @@ def table(names, rows):
     )
 
 
+RETRIES = (
+    "Case",
+    "In window",
+    "3.45 s NPT",
+    "Last target (s)",
+    "Leading DOF",
+    "Header",
+    "Norm / limit",
+    "Next ms",
+    "Target",
+)
+LOW, HIGH = 2.45, 3.45
+
+
+def retry_row(axis, report, t, eta):
+    events = report["events"]
+    subset = [r for r in events if LOW - 1e-9 <= r["start_s"] < HIGH - 1e-9]
+    count = str(len(subset)) if t >= LOW - 1e-9 else "Before"
+    if report["pending"]:
+        return (axis, "Checking", eta, *("—",) * 5, "Pending")
+    if not events:
+        return (axis, count, eta, *("—",) * 6)
+    r = events[-1]
+    return (
+        axis,
+        count,
+        eta,
+        f"{r['target_s']:.7f}".rstrip("0").rstrip("."),
+        f"{r['node']} {r['dof']}",
+        r.get("header", {}).get("object", "—"),
+        f"{r['norm'] / r['limit']:.3g}×",
+        "—" if r["next_s"] is None else f"{r['next_dt_s'] * 1000:.6g}",
+        "Reached" if r["recovered"] else "Unreached",
+    )
+
+
+def retry_table(data):
+    if not data.get("retry_rows"):
+        return ""
+    notes = []
+    for axis, report in data["rejections"].items():
+        events = report["events"]
+        if report["pending"]:
+            notes.append(
+                f"{axis} · Checking the rejection log and the next accepted state."
+            )
+        elif events:
+            r = events[-1]
+            src = ", ".join(r["members"])
+            coords = ", ".join(f"{v:g}" for v in r["xyz"])
+            header = r.get("header")
+            extra = (
+                f" · Header {header['object']} on storey {header['story']} · j−i correction {header['correction_j_minus_i_m'] * 1000:+.6g} mm"
+                if header
+                else ""
+            )
+            notes.append(
+                f"{axis} · {r['algorithm']} {r['code']} after {r['iterations']} iterations · norm {r['norm']:.5g} / limit {r['limit']:.5g} · {src} at ({coords}) m{extra}."
+            )
+    return (
+        "<h2>Rejected attempts &amp; recovery · 2.45–3.45 s</h2>"
+        + table(RETRIES, data["retry_rows"])
+        + "<p>"
+        + "<br>".join(html.escape(n) for n in notes)
+        + "</p>"
+        + '<a target="_blank" href="Retry_History.html">Review each rejected attempt</a>'
+        + "<small>Counts use attempt start time. The 3.45 s estimate needs two minutes of accepted timing and uses up to the last 30 minutes. The last target may precede this interval. A smaller accepted step can leave a target unreached. Leading corrections describe iterations, not damage.</small>"
+    )
+
+
+def history_html(data):
+    entries = []
+    owners = []
+    work = []
+    for axis, report in data["rejections"].items():
+        for r in reversed(report["events"]):
+            h = r.get("header")
+            entries.append(
+                (
+                    axis,
+                    r["failure_index"],
+                    f"{r['start_s']:.8g}",
+                    f"{r['target_s']:.8g}",
+                    f"{1000 * r['dt_s']:.6g}",
+                    r["algorithm"],
+                    r["code"],
+                    r["iterations"],
+                    f"{r['norm']:.6g}",
+                    f"{r['limit']:.3g}",
+                    f"{r['norm_deltaR']:.6g}",
+                    f"{r['node']} {r['dof']}",
+                    ", ".join(r["members"]),
+                    ", ".join(f"{v:g}" for v in r["xyz"]),
+                    f"{r['correction']:+.5g} {r['unit']}",
+                    f"{h['object']} · {h['story']}" if h else "—",
+                    f"{1000 * h['correction_j_minus_i_m']:+.6g}" if h else "—",
+                    "40 matched" if r["rollback40"] else "Review",
+                    "—" if r["next_s"] is None else f"{r['next_s']:.9g}",
+                    "Reached" if r["recovered"] else "Unreached",
+                    " ".join(f"{x:.5g}" for x in (r.get("test_norms") or ()))
+                    or "Unavailable",
+                )
+            )
+        sample = data.get("results", {}).get(axis, {})
+        energy = sample.get("energy", {})
+        if "integrated_device_kJ" in energy:
+            work.append(
+                (
+                    axis,
+                    sample["end_s"],
+                    f"{energy['device_kJ']:.6g}",
+                    f"{energy['integrated_device_kJ']:.6g}",
+                    f"{energy['device_work_difference_kJ']['peak_abs']:.3g}",
+                )
+            )
+        for k in ("force_kN", "moment_kNm"):
+            v = data.get("results", {}).get(axis, {}).get("residual", {}).get(k)
+            if v and "owner" in v:
+                owners.append(
+                    (axis, k, f"{v['signed']:+.6g}", v["time_s"], v["owner"], v["dof"])
+                )
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Kobe M6 · rejection history</title>
+<style>body{{margin:2em;color:#18334a;font:15px/1.5 system-ui}}p{{max-width:78em}}div{{overflow:auto;max-height:55vh}}
+table{{border-spacing:0;font-variant-numeric:tabular-nums}}td,th{{padding:6px 10px;white-space:nowrap;text-align:right;border-bottom:1px solid #dbe3eb}}
+th{{background:#203e58;color:white;position:sticky;top:0}}tr:nth-child(even){{background:#eef7f5}}a{{color:#00665d}}</style>
+<a href="Evidence.html">Live response and ETA</a> · {html.escape(data["sample_npt"])} · Reload for a new snapshot
+<h1>Optimized Kobe M6 · rejected steps</h1>
+<p>{html.escape(data["audit"])}</p>
+<p>Newton and line search check the displacement increment. Compare the norm with its limit.
+The mixed residual norm from the solver log has no single force unit. A header appears only when both vertical spring ends and an adjacent leading slab rotation occur in the same retained correction. The correction is not an accepted slip.
+The rollback column checks all 40 device responses after rollback. Inspect accepted forces separately.</p>
+{table(("Case", "#", "Start s", "Target s", "Step ms", "Method", "Code", "Iterations", "Norm", "Limit", "Norm ΔR", "Node / DOF", "Attached to", "XYZ m", "Correction", "Header · storey", "j−i mm", "Rollback", "Next s", "Target", "Retained test norms"), entries)}
+<h2>Largest residuals on accepted steps</h2>
+{table(("Case", "Quantity", "Signed peak", "At s", "Node", "DOF"), owners)}
+<p>DOFs 1–3 are translations along X, Y and Z. DOFs 4–6 are rotations about those axes. Signed values are unbalanced equation components, not member forces. The peak can occur on a step with no rejection. A low energy gap does not resolve local imbalance.</p>
+<h2>Work across all 40 damper links</h2>
+{table(("Case", "Through s", "Native kJ", "Integrated kJ", "Peak difference kJ"), work)}
+<p>Trapezoidal integration of signed basic force against relative link displacement includes every accepted subdivision. The work includes elastic storage. Both calculations use the same model.</p>
+<a href="Evidence.json">Verified rows and event data</a></html>"""
+
+
+class RetryMonitor:
+    """Cache validated model ownership only. Read time-dependent records afresh."""
+
+    def __init__(self):
+        self.geometry = {}
+        self.samples = {a: [] for a in AXES}
+
+    def events(self, folder, axis):
+        if __package__:
+            from . import m6_header_corrections, m6_locations, m6_retry_audit
+        else:
+            import m6_header_corrections
+            import m6_locations
+            import m6_retry_audit
+
+        sources = [
+            folder / f
+            for f in (
+                "model/OpenSees_Complete_Model_Data_V118.json",
+                "model/OpenSees_Complete_Element_Map_V118.json",
+                "M6_Coupling_Research_Demand.json",
+                "Native_Assembly_And_Gravity.json",
+                "Failure_Window_Gauges.json",
+                "Base_Transfer.json",
+            )
+        ]
+
+        def key():
+            return tuple(
+                (p.resolve(), p.stat().st_size, p.stat().st_mtime_ns) for p in sources
+            )
+
+        before = key()
+        if axis not in self.geometry:
+            index = m6_locations.source_index(folder, axis)
+            headers, _ = m6_header_corrections.inventory(folder)
+            if key() != before:
+                raise ValueError("Case changed during indexing")
+            self.geometry[axis] = (before, index, headers)
+        stamp0, index, headers = self.geometry[axis]
+        if stamp0 != before:
+            raise ValueError("Source files changed during monitoring")
+        return m6_retry_audit.audit(folder, axis, index, headers=headers)
+
+    def inspect(self, folder, axis, p, upper, now, stale):
+        # The journal advances on failure. Progress advances only on commit.
+        n = rejected_count(folder, p)
+        t = p["accepted_s"]
+        report = self.events(folder, axis) if n else {"events": [], "pending": False}
+        if len(report["events"]) != n:
+            report["pending"] = True
+        if read(folder / "Progress.json") != p:
+            report["pending"] = True
+        if abs(t - float(upper[2])) > 5.1e-7:
+            report["pending"] = True
+        upper[3] = str(n)
+        if upper[1] in ("DYNAMIC", "Awaiting step"):
+            if report["pending"]:
+                upper[1] = "Checking records"
+            elif n > p["failed_attempts"]:
+                upper[1] = "Retrying"
+        if (
+            upper[1] == "DYNAMIC"
+            and now - (folder / "Progress.json").stat().st_mtime > 180
+        ):
+            upper[1] = "Awaiting step"
+        if stale or upper[1] != "DYNAMIC":
+            upper[-1] = "—"
+        eta = "Reached" if t >= HIGH - 1e-9 else "—"
+        samples = self.samples[axis]
+        elapsed = p["elapsed_dynamic_s"]
+        if samples and (t < samples[-1][1] or elapsed < samples[-1][0]):
+            raise ValueError("Worker time decreased")
+        if not samples or samples[-1][1] != t:
+            samples.append((elapsed, t))
+            samples[:] = [s for s in samples if elapsed - s[0] <= 1800]
+        # Recompute the finish using observed rates even with an older queue process.
+        if upper[-1] != "—" and not report["pending"]:
+            left = remaining(
+                p, now - (folder / "Progress.json").stat().st_mtime, samples
+            )
+            if left is None:
+                upper[-1] = "—"
+            elif len(samples) >= 3 and elapsed - samples[0][0] >= 300:
+                upper[-1] = stamp(now + left)
+        if eta == "—" and upper[-1] != "—" and not report["pending"]:
+            # Do not fall back to the fast initial average when retries slow the clock.
+            wall0, t0 = samples[0]
+            if elapsed - wall0 >= 120 and t > t0:
+                rate = (elapsed - wall0) / (t - t0)
+                eta = stamp(now + (HIGH - t) * rate)
+        return report, retry_row(axis, report, t, eta)
+
+
 def render(data, now):
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="refresh" content="20"><title>M6 · Kobe nonlinear results</title>
@@ -95,16 +357,18 @@ tr:nth-child(2),tr:nth-child(3){{background:#e8f7f3}}small{{color:#465d6e}}a{{co
 <header><h1>M6 · Kobe nonlinear histories</h1><b>{data["updated"]} · <span id="age"></span></b></header>
 <p>Full 40.94 s target · 25 storeys · 32 supports · 40 FVDs · 10 ms adaptive · 10⁻⁷ · 24 iterations</p>
 {table(FIELDS, data["rows"])}
+{retry_table(data)}
 <h2>Peaks through the last verified sample</h2>
 {table(METRICS, data["metrics"])}
 <p>{html.escape(data["audit"])}</p>
 <small>¹ The upper table shows the latest recorded residual. The lower table includes every accepted subdivision through the checked time. Wall 405 shows signed peaks at the bottom cut and the vertical strain gauges. Device force is the maximum magnitude across the 40 dampers. Residuals are separate maxima across free equations. Gap is peak absolute energy error divided by peak absolute input work. Small early inputs can exaggerate percentages.</small>
 <p><small>Time per 10 ms includes retries and excludes gravity. Finish times are estimates from accepted progress. They can change rapidly with shaking and memory pressure. A paused worker resumes after the matching optimized worker exits. These partial results do not establish structural safety or engineering acceptance.</small></p>
 <p><a target="_blank" href="Evidence.html">Full view</a><a target="_blank" href="../Timing.html">Timing study</a><a target="_blank" href="Evidence.json">Numerical evidence</a></p>
-<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Stale snapshot · check controller';document.querySelectorAll("table:first-of-type td:last-child").forEach(e=>{{if(e.closest("table")===document.querySelector("table"))e.textContent='—'}})}}</script></html>"""
+<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Stale snapshot · check controller';document.querySelectorAll("table td:last-child, table td:nth-child(3)").forEach(e=>{{if((e.closest("table")===document.querySelector("table") && e.cellIndex===6) || (e.closest("table").rows[0].cells[2].textContent==="3.45 s NPT" && e.cellIndex===2 && e.textContent!=="Reached"))e.textContent='—'}})}}</script></html>"""
 
 
-def publish(cache):
+def publish(cache, monitor=None):
+    monitor = monitor or RetryMonitor()
     now = time.time()
     live = DEST / "Live.json"
     data = read(live)
@@ -112,7 +376,10 @@ def publish(cache):
     if hold.exists():
         override_holds(data, read(hold), now)
     warnings = []
-    if now - live.stat().st_mtime > 90 and not (DEST / "Exit.json").exists():
+    data["rejections"] = {}
+    data["retry_rows"] = []
+    stale = now - live.stat().st_mtime > 90 and not (DEST / "Exit.json").exists()
+    if stale:
         warnings.append("Queue update is stale. Check the worker processes.")
         for row in data["rows"]:
             row[-1] = "—"
@@ -123,6 +390,43 @@ def publish(cache):
             continue
         p = read(path)
         upper = next(row for row in data["rows"] if row[0] == "Trial " + axis)
+        if len(upper) == len(FIELDS) and p.get("status") in (
+            "DYNAMIC",
+            "FAILED",
+            "FULL SOLVER COMPLETE",
+        ):
+            try:
+                if (
+                    p.get("layout") != "M6"
+                    or p.get("orientation") != axis
+                    or p["target_s"] != TARGET
+                    or any(p["step_trial"][k] != v for k, v in PROFILE.items())
+                ):
+                    raise ValueError("Invalid M6 case or integration settings")
+                report, display = monitor.inspect(folder, axis, p, upper, now, stale)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                IndexError,
+                RuntimeError,
+                ImportError,
+                csv.Error,
+                zlib.error,
+            ) as err:
+                warnings.append(
+                    f"{axis} · Retry evidence unavailable ({type(err).__name__})."
+                )
+                report = {"events": [], "pending": True}
+                display = retry_row(axis, report, 0, "—")
+                upper[-1] = "—"
+                if upper[1] == "DYNAMIC":
+                    upper[1] = "Verify retries"
+            data["rejections"][axis] = report
+            data["retry_rows"].append(display)
+            if report["pending"]:
+                warnings.append(f"{axis} · Checking the latest records.")
         stop = math.floor(100 * min(float(upper[2]), p["accepted_s"]) + 1e-5) / 100
         if stop < 0.01:
             continue
@@ -138,6 +442,13 @@ def publish(cache):
             if (
                 not previous
                 or stop - previous["end_s"] >= interval - 1e-9
+                or (
+                    stop > previous["end_s"]
+                    and (
+                        p["failed_attempts"] != previous["failed_attempts"]
+                        or previous["end_s"] < HIGH <= stop
+                    )
+                )
                 or p["status"] != previous["receipt"]["status"]
             ):
                 current = summary(folder, stop)
@@ -157,6 +468,8 @@ def publish(cache):
     )
     data["results"] = cache
     data["sample_npt"] = datetime.fromtimestamp(now, NPT).isoformat()
+    if data["retry_rows"]:
+        write(DEST / "Retry_History.html", history_html(data))
     write(DEST / "Evidence.json", json.dumps(data, allow_nan=False, indent=2))
     write(DEST / "Evidence.html", render(data, now))
 
@@ -164,6 +477,30 @@ def publish(cache):
 def link_studios():
     page, _ = verify()
     text = page.read_text(encoding="utf-8")
+    # Fold the temporary window monitor into the full view without changing either project.
+    if 'id="m6-window-watch"' in text:
+        marker = '<iframe id="m6-window-watch"'
+        start, found, tail = text.partition(marker)
+        block, end, after = tail.partition("</iframe>")
+        path = os.path.relpath(
+            (DEST / "Window_245_345/Window.html").resolve(), page.parent
+        ).replace(os.sep, "/")
+        if (
+            not found
+            or not end
+            or text.count(marker) != 1
+            or "<" in block
+            or f'src="{html.escape(path, quote=True)}"' not in block
+            or 'id="m6-evidence"' not in start
+            or not (DEST / "Retry_History.html").exists()
+        ):
+            raise ValueError("Review unexpected Studio frame before migration")
+        with (DEST / "Before_Retry_Link.html").open("xb") as f:
+            f.write(page.read_bytes())
+        if page.read_text(encoding="utf-8") != text:
+            raise ValueError("Studio page changed during migration")
+        text = start + after
+        write(page, text)
     legacy = (DEST.parents[1] / "SharedPair/Progress.html").resolve().as_uri()
     frame_old = f'<iframe title="M6 progress" style="width:100%;height:355px;border:0" src="{legacy}"></iframe>'
     if frame_old in text:
@@ -203,13 +540,14 @@ def main():
     parser.add_argument("--link-studios", action="store_true")
     args = parser.parse_args()
     cache = {}
-    publish(cache)
+    monitor = RetryMonitor()
+    publish(cache, monitor)
     if args.link_studios:
         link_studios()
     while args.watch:
-        time.sleep(20)
+        time.sleep(8)
         try:
-            publish(cache)
+            publish(cache, monitor)
             if (DEST / "Exit.json").exists():
                 break
         except (PermissionError, FileNotFoundError, json.JSONDecodeError) as error:

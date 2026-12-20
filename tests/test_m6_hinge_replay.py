@@ -1,5 +1,6 @@
 import pytest
-from tools.kobe_recovery.m6_hinge_replay import trace, control
+
+from tools.kobe_recovery.m6_hinge_replay import control, trace
 
 
 class Native:
@@ -43,3 +44,19 @@ def test_report_force_difference_and_bad_data():
             trace(Native(), POINTS, rows)
     with pytest.raises(ValueError, match="series stiffness"):
         control(Native(), POINTS, [], 0.0, ("Newton",), "half")
+
+
+def test_direct_prefix_requires_shared_profile_and_axis(tmp_path):
+    from tools.kobe_recovery.m6_direct_trial import PROFILE
+    from tools.kobe_recovery.m6_hinge_replay import check_attachment
+
+    folder = tmp_path / "Direct" / "XY"
+    data = {
+        "orientation": "XY",
+        "step_trial": PROFILE,
+        "scope": {"header_attachment": "SHARED_NODES"},
+    }
+    check_attachment(folder, data)
+    for changes in ({"orientation": "YX"}, {"step_trial": {}}, {"scope": {}}):
+        with pytest.raises(ValueError):
+            check_attachment(folder, {**data, **changes})
