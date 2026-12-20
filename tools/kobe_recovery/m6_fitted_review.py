@@ -24,6 +24,7 @@ HISTORIES = (
     "Rejected_Iterations.csv",
     "Failure_Window_405_474.csv",
     "Trial.json",
+    "Stopped.json",
 )
 COLUMNS = (
     "time_s",
@@ -38,6 +39,21 @@ COLUMNS = (
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def stopped(folder):
+    """A stop notice belongs only to the frozen worker receipt it identifies."""
+    marker = folder / "Stopped.json"
+    if not marker.is_file():
+        return False
+    progress = (folder / "Progress.json").read_bytes()
+    notice = read(marker)
+    if (
+        not isinstance(notice, dict)
+        or notice.get("progress_sha256") != hashlib.sha256(progress).hexdigest()
+    ):
+        raise ValueError("Stop notice differs from worker receipt")
+    return True
 
 
 def rows(path):
@@ -176,6 +192,8 @@ def collect(root, axis, variant="Cube"):
         for x in ("force_kN", "moment_kNm")
     ):
         raise ValueError("Nonfinite residual")
+    if info["status"] == "DYNAMIC" and stopped(folder):
+        item["status"] = "STOPPED"
     item.update(
         variant=variant,
         points=points,
@@ -215,6 +233,9 @@ def publish(root):
     links = [
         path
         for path in (
+            "Batch.html",
+            "../Joint_Review/ReformForce/Report.json",
+            "../Joint_Review/CutRecovery/Report.json",
             "../Layouts_Study/Mesh.html",
             "../Layouts_Study/Comparison.html",
             "../Joint_Review/CutCube/Report.json",
@@ -248,7 +269,10 @@ def watch(root):
     while True:
         try:
             items = publish(root)
-            if all(c["status"] in ("FAILED", "FULL SOLVER COMPLETE") for c in items):
+            if all(
+                c["status"] in ("FAILED", "STOPPED", "FULL SOLVER COMPLETE")
+                for c in items
+            ):
                 return
             last = max(last, *(c.get("stamp", 0) for c in items))
         except PermissionError:

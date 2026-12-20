@@ -306,3 +306,16 @@ def test_reject_wrong_cube_evidence(pilot, bad):
     (cube / "Trial.json").write_bytes(raw)
     (cube / "Progress.json").write_text(json.dumps(p))
     assert read(d) == {"status": "Check receipt"}
+
+
+def test_frozen_receipt_preserves_response(pilot):
+    d = pilot[0]
+    path = d / "Progress.json"
+    marker = d / "Stopped.json"
+    marker.write_text(
+        json.dumps({"progress_sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    )
+    p = read(d)
+    assert p["status"] == "Stopped · partial" and p["roof_mm"] == [-50, 250]
+    path.write_text(path.read_text() + " ")
+    assert read(d) == {"status": "Check receipt"}

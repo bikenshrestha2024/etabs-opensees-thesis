@@ -58,6 +58,11 @@ def fitted_file(dest):
     return None
 
 
+def batch_file(dest):
+    location = fitted_root(dest)
+    return _local_report(location / "Batch.html") if location else None
+
+
 def comparison_file(dest):
     return _layout_file(dest, "Comparison.html")
 
@@ -93,9 +98,10 @@ def link_materials():
     register = material_file(DEST)
     comparison = comparison_file(DEST)
     mesh = mesh_file(DEST)
+    batch = batch_file(DEST)
     earlier = sensitivity_file(DEST)
     fitted = fitted_file(DEST)
-    if register is None and comparison is None and mesh is None and fitted is None:
+    if not any((register, comparison, mesh, fitted, batch)):
         raise ValueError(
             "Expected a local Direct/Materials.html, Layouts_Study/Comparison.html or Layouts_Study/Mesh.html"
         )
@@ -130,6 +136,7 @@ def link_materials():
     for key, path, title, backup in (
         ("m6-materials", register, "Material register", "Before_Material_Link.html"),
         ("m6-comparison", comparison, "M0–M6 screening", "Before_Comparison_Link.html"),
+        ("m6-batch", batch, "M0–M6 nonlinear Kobe", "Before_Batch_Link.html"),
         ("m6-mesh", mesh, "Mesh check", "Before_Mesh_Link.html"),
         ("m6-fitted", earlier, "Fitted M6 trials", "Before_Fitted_Link.html"),
         (
@@ -233,6 +240,7 @@ def review_paths(*, short=False):
         mesh_file(DEST),
         fitted_file(DEST),
         sensitivity_file(DEST),
+        batch_file(DEST),
     }
 
     def rebase(match):
@@ -613,6 +621,7 @@ def window():
 
     reports = {}
     for title, resolve in (
+        ("M0–M6 nonlinear Kobe", batch_file),
         ("M0–M6 comparison", comparison_file),
         ("Mesh check", mesh_file),
         ("Fitted M6 trials", fitted_file),

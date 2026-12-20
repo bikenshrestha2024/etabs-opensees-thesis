@@ -12,6 +12,12 @@ Call `cylinder(materials)` once on the archived V161 assignment or the [fitted w
 | Mean direct tension | 3.270817 MPa | fib expression 0.3 × 36^(2/3). Higher than the archived 2.315246 MPa. The fitted plane-stress law uses this threshold for both web and boundary concrete. |
 | Tensile strain field | 0.0000975169 | Tension divided by modulus. The eight-argument damage law takes tensile strength directly. |
 
+## Can IS 456 supply the tensile strength?
+
+For **flexure**, [BIS, IS 456:2000, clause 6.2.2, printed p. 16](https://ramganga.org.in/uploads/iscode/is4562000forconcrete.pdf#page=26) estimates the modulus of rupture from the cube grade. The [registered coefficient](../../components/sections/verified_source_values.py) gives 0.7 √45 = **4.696 MPa**. The clause distinguishes bending and splitting tests. Neither test directly measures uniform axial tension.
+
+For the **wall material**, the fitted direct tensile threshold is **3.271 MPa**, based on the [fib expression, Eq. 5.1-3a](https://site.abece.com.br/wp-content/uploads/2023/09/fib_Bull65_NMG.pdf#page=157) and the assumed characteristic cylinder strength. Substituting the bending value would raise the input by about 43.6% and could delay tensile damage. No such substitution was made. Any recalibration should use mix-specific direct tension data or a justified conversion and repeat the cyclic checks. The [stress reassembly discrepancy](m6_joint_reform.py.md) requires a separate investigation.
+
 ## Sources and limits
 
 - Bureau of Indian Standards, [IS 456:2000, *Plain and Reinforced Concrete – Code of Practice*](https://ramganga.org.in/uploads/iscode/is4562000forconcrete.pdf), Table 2 and clause 6.2.3.1, printed p. 16, define the 28-day 150 mm cube grade and estimate the short-term modulus as 5,000 √fck. The 0.80 conversion comes from the [project grade module](../../components/sections/concrete_grade.py).
