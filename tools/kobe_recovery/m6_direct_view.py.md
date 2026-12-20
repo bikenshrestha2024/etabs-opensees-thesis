@@ -72,3 +72,7 @@ After publishing the reports, use the same `--material-links --short-links` comm
 A stale dashboard, a stale controller flagged by the publisher, or a recorded queue exit marks the desktop snapshot historical. The display hides estimated finish times and prior machine memory readings. A time gap by itself cannot establish whether an operating system process has ended. Use the [response publisher](m6_response_watch.py.md) for a new snapshot.
 
 When a complete local summary and comparison are present, the first tab opens the latest seven-layout table. Change the earthquake selector to inspect all 14 assignments. The status and recovery controls stay on their own pilot tab. A missing assignment, nonfinite peak or duplicate row blocks that table. The viewer never starts a model on selection.
+
+## Cube-grade trials
+
+The [fitted tab](m6_fitted_tab.py.md) opens first when local fitted runs are available. The browser button prefers [Cube.html](m6_fitted_review.py.md) and both Studio project copies link the new cube review separately from the archived 45 MPa sensitivity. The short routes include both reports and retain the existing safeguards against changed projects. The displayed results remain partial until the accepted analysis clock reaches the full target.

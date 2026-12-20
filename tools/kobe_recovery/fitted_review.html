@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Fitted M6 · nonlinear Kobe trials</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:#16334a;font:16px/1.48 "Segoe UI",sans-serif}header{background:#133149;color:white}header>div,main{max-width:1260px;margin:auto;padding:24px 4vw}header small{color:#99dfd4;font-weight:650;letter-spacing:2px}h1,h2,p{margin:.38em 0}h1{line-height:1.25}h2{font-size:21px}section,nav{background:white;border:1px solid #d2dfe6;border-radius:12px;padding:16px 20px;margin-bottom:18px}nav,.files{display:flex;gap:10px 20px;flex-wrap:wrap}a{color:#006c65;text-underline-offset:3px;overflow-wrap:anywhere}small{color:#516879}table{white-space:nowrap;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #dfebef}th{background:#203e58;color:white;font-size:14px}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto;margin:12px 0}.warn{color:#803a12;background:#fff4e6;padding:12px;border-left:4px solid #c95212;margin:12px 0}.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{padding:12px;border:1px solid #d4e1e7;border-radius:8px;margin:0;min-width:0}figcaption{font-weight:600}canvas{width:100%;height:210px}summary{font-weight:650;cursor:pointer}.files{margin:12px 0;font-size:14px}.x{color:#007267}.y{color:#bd4d13}button{border:1px solid #c2ced9;background:#f3f8fc;border-radius:6px;padding:6px 12px;cursor:pointer}
+@media(max-width:770px){.plots{grid-template-columns:1fr}main{padding:12px}section,nav{padding:12px}h1{font-size:25px}}
+</style>
+<header><div><small>OPENSEESPY &nbsp; / &nbsp; M6 &nbsp; / &nbsp; RESEARCH</small><h1>Nonlinear Kobe trials with fitted wall concrete</h1>
+<p>Shared wall and slab joints · 40 dampers · 32 supports · 40.94 s per orientation</p><div id="stamp"></div></div></header>
+<main>
+<nav id="nav"><button onclick="location.reload()">Refresh snapshot</button></nav>
+<section><h2>Time and equilibrium</h2><div id="timing" class="scroll"></div><p id="budget" class="warn"></p>
+<p>Seconds per 10 ms includes recording, retries and time between accepted states during integration. The measured solve time covers only native analysis calls. The initial gravity and mode calculations are separate. Time estimates change with motion intensity.</p>
+<small>Each accepted step must meet both criteria. The displacement increment norm limit is 10⁻⁸. The mixed equation norm combines force and moment terms with a numerical limit of 0.01. The table reports the largest mixed norm so far and the latest separate residuals.</small></section>
+<section><h2>Material basis and limits</h2>
+<div id="basis"></div></section>
+<div id="results"></div>
+</main>
+<script>
+const data=__RESULTS__, cases=data.cases, by=id=>document.getElementById(id), fmt=(n,p=2)=>n.toLocaleString('en-US',{maximumFractionDigits:p,minimumFractionDigits:p});
+const cube = Array.isArray(data.links);
+const links = cube ? data.links : ["Cube.html"];
+for(const url of links){
+ let a=document.createElement("a");a.href=url;
+ a.textContent=({"Cube.html":"Open corrected M45 cube trials","Review.html":"Previous sensitivity · 45 MPa web","../Layouts_Study/Mesh.html":"Mesh check","../Layouts_Study/Comparison.html":"M0–M6 elastic comparison","../Joint_Review/CutCube/Report.json":"Local joint checks"})[url];
+ by("nav").appendChild(a)
+}
+document.querySelector("h1").textContent=cube?"Kobe M6 · M45 cube trials":"Earlier sensitivity · 45 MPa web";
+by("basis").innerHTML=cube?
+'<p>The specified M45 grade is a 45 MPa cube strength. The project assumes a 0.80 cylinder ratio, giving 36 MPa at 0.002 strain for the web and a consistent basis for the seven confined envelopes. The previous web law peaked at 99.28 MPa. The new fit changes both the compression envelope and tensile threshold. <a href="https://www.techscience.com/sdhm/v18n3/56475/html">Bilgin and Plaku (2024), Eq. 32</a> use the same conversion. Project cylinder results and detailing still need verification.</p><p>The 186-element local joint check completed the 0.10% drift reversal at 10 and 5 ms. At 0.06%, the finer grids needed additional replays. The largest common-time shear change was 1.08% with 2.5 ms steps. The 0.30% stress test remains incomplete. Whole-building mesh and time-step convergence remain open.</p>':
+'<p>The earlier sensitivity trial fitted the web to 45 MPa, while the boundary calculation started from 36 MPa. M45 is now confirmed as the cube grade. Both earlier trials stopped before the end of the record.</p>';
+by('stamp').textContent='Snapshot '+data.updated+' · Refresh to see new accepted steps';
+function table(labels,rows){return '<table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function status(c){if(!cube)return 'Stopped · partial';if(c.status==='DYNAMIC')return Date.now()/1000-c.stamp<180?'Recent step':'Last saved step';return ['FAILED','FULL SOLVER COMPLETE','GRAVITY','ASSEMBLY'].includes(c.status)?c.status:'Check receipts'}
+function update(){by('timing').innerHTML=table(['Case','State','Accepted s','s / 10 ms','Solve s','Retries','Max norm','Force kN','Moment kN·m'],cases.map(c=>c.points?[c.axis,status(c),fmt(c.time,5),fmt(c.cost),fmt(c.solve_s,1),c.retries,c.rhs.toExponential(2),c.force.toExponential(2),c.moment.toExponential(2)]:[c.axis,status(c)]))}
+update();setInterval(update,30000);
+by('budget').textContent='Seven days at eight hours a day with two workers allow 7.03 wall seconds per 10 ms for fourteen Kobe runs, before setup. M0–M5 are in preparation. Early motion cannot establish a finish date.';
+const plots=[];
+function plot(canvas,pairs){
+let w=canvas.clientWidth,h=canvas.clientHeight;if(w<100)return;let r=window.devicePixelRatio||1;canvas.width=w*r;canvas.height=h*r;let ctx=canvas.getContext('2d');ctx.scale(r,r);
+let x0=0,x1=0,y0=0,y1=0;for(let line of pairs)for(let [x,y] of line){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+const x=a=>72+(w-95)*(a-x0)/(x1-x0||1),y=b=>18+(h-50)*(y1-b)/(y1-y0||1), val=a=>+a.toPrecision(4);
+ctx.font='12px Segoe UI';ctx.fillStyle='#456175';ctx.strokeStyle='#c5d6df';ctx.beginPath();
+for(let b of [y0,(y1+y0)/2,y1]){ctx.moveTo(72,y(b));ctx.lineTo(w-23,y(b));ctx.textAlign='right';ctx.fillText(val(b),67,y(b)+4)}
+ctx.moveTo(x(0),18);ctx.lineTo(x(0),h-32);ctx.moveTo(72,y(0));ctx.lineTo(w-23,y(0));ctx.stroke();
+for(let a of [x0,x1]){ctx.textAlign=a==x0?'left':'right';ctx.fillText(val(a),x(a),h-10)}
+pairs.forEach((line,i)=>{ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=i?'#bd4d13':'#007267';line.forEach(([a,b])=>ctx.lineTo(x(a),y(b)));ctx.stroke()})}
+for(const c of cases.filter(c=>c.points)){
+let box=document.createElement('section');by('results').appendChild(box);let rows=['Roof X · mm','Roof Y · mm','Base X · kN','Base Y · kN','Drift X · %','Drift Y · %'].map((label,k)=>{
+let i=k+1,peak=c.points.reduce((a,b)=>Math.abs(a[i])>=Math.abs(b[i])?a:b);
+return [label,fmt(c.points.at(-1)[i],i>4?6:3),fmt(peak[i],i>4?6:3),fmt(peak[0],5)]});
+box.innerHTML='<h2>Kobe '+c.axis+' · through '+fmt(c.time,5)+' s</h2><div class="scroll">'+table(['Response','Latest','Peak so far','Peak time (s)'],rows)+'</div><p><b class="x">● X</b> &nbsp; <b class="y">● Y</b> &nbsp; Drift is the largest absolute centre drift ratio at each time. The floor file retains signs. The shear loop includes inertia and damping.</p><div class="plots"></div><details open><summary>Native records and trial settings</summary><div class="files"></div></details>';
+for(let [title,i,j] of [['Roof displacement (mm) vs time (s)',0,1],['Base shear (kN) vs time (s)',0,3],['Interstorey drift (%) vs time (s)',0,5],['Base shear (kN) vs roof displacement (mm)',1,3]]){
+let f=document.createElement('figure');f.innerHTML='<figcaption>'+title+'</figcaption><canvas></canvas>';box.querySelector('.plots').appendChild(f);
+plots.push([f.querySelector('canvas'),[0,1].map(k=>c.points.map(p=>[p[i?i+k:0],p[j+k]]))])}
+for(let name of c.files){let a=document.createElement('a');a.href=(c.variant||'Primary')+'/'+c.axis+'/'+name;a.textContent=name.replaceAll('_',' ');box.querySelector('.files').appendChild(a)}
+}
+if(cube)for (const c of cases.filter(c=>c.points)){let a=document.createElement('a');a.href=c.variant+'/'+c.axis+'_attempts.csv';a.textContent=c.axis+' solver attempts';by("nav").appendChild(a)}
+function render(){plots.forEach(args=>plot(...args))}render();window.addEventListener('resize',render);
+</script></html>
