@@ -37,6 +37,10 @@ def peak(store, key, t, value, **where):
 
 
 def devices(reader, links, stiffness, report):
+    # states() reads the energy row, then exactly one row per device, including cutbacks.
+    last = {}
+    work = 0.0
+    seen = 0
     for row in reader:
         t, tag = number(row, "time_s"), int(row["element_tag"])
         require(
@@ -46,7 +50,19 @@ def devices(reader, links, stiffness, report):
             f"Invalid native device source at {t:g} s",
         )
         f = number(row, "signed_force_kN")
-        stroke = 1000 * (number(row, "relative_displacement_m") - f / stiffness[tag])
+        u = number(row, "relative_displacement_m")
+        stroke = 1000 * (u - f / stiffness[tag])
+        if tag in last:
+            prev_force, prev_u = last[tag]
+            work += 0.5 * (prev_force + f) * (u - prev_u)
+        last[tag] = (f, u)
+        seen += 1
+        if seen == len(links):
+            seen = 0
+            check = report["energy"]
+            # Report the mismatch in kJ rather than inferring dissipation or a pass threshold.
+            peak(check, "device_work_difference_kJ", t, work - check["device_kJ"])
+            check["integrated_device_kJ"] = work
         item = report["devices"].setdefault(tag, {"source_frame": row["source_frame"]})
         for name, value in (("force_kN", f), ("piston_mm", stroke)):
             peak(item, name, t, value)
@@ -102,6 +118,7 @@ def energy(reader, report):
             + number(row, "gravity_work_kJ")
             - number(row, "sum_kJ")
         )
+        report["device_kJ"] = number(row, "device_kJ")
         error = number(row, "error_kJ")
         require(math.isclose(gap, error, abs_tol=1e-8), "Energy gap mismatch")
         peak(report, "gap_kJ", t, error)

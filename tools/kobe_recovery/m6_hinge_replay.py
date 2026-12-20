@@ -49,6 +49,27 @@ def trace(op, points, values):
     return rows
 
 
+def check_attachment(folder, p):
+    direct = folder.parent.name == "Direct"
+    if direct:
+        if __package__:
+            from .m6_direct_trial import PROFILE
+        else:
+            from m6_direct_trial import PROFILE
+
+        require(
+            p.get("orientation") == folder.name
+            and folder.name in ("XY", "YX")
+            and all(p.get("step_trial", {}).get(k) == v for k, v in PROFILE.items()),
+            "Unexpected direct trial",
+        )
+    require(
+        (p["scope"].get("header_attachment") == "SHARED_NODES")
+        == (direct or folder.parent.name == "SharedPair"),
+        "attachment",
+    )
+
+
 def read_case(folder, axis):
     import components.model.lintel_beam_hinge as lh
 
@@ -69,11 +90,7 @@ def read_case(folder, axis):
         == scope,
         "gravity identity",
     )
-    require(
-        (scope.get("header_attachment") == "SHARED_NODES")
-        == (folder.parent.name == "SharedPair"),
-        "attachment",
-    )
+    check_attachment(folder, p)
     path = folder / "M6_Coupling_Research_Demand.json"
     model_path = folder / "model" / lh.DATA_FILENAME
     for f, k in [(path, "input_sha256"), (model_path, "model_sha256")]:
@@ -135,7 +152,24 @@ def read_case(folder, axis):
         )
 
 
-def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
+def series_errors(op, slip_m, force_kN):
+    """A loading plateau can hide a wrong displacement behind an exact force match."""
+    shear = op.eleForce(1)[1]
+    errors = (
+        abs(shear - force_kN),
+        abs(op.nodeDisp(2, 1) - slip_m),
+        abs(shear - op.eleForce(2)[1]),
+    )
+    require(all(map(math.isfinite, errors)), "nonfinite series state")
+    require(errors[0] < 1e-6, "unmatched shear force")
+    require(errors[1] < 1e-10, "unmatched series slip")
+    require(errors[2] < 1e-6, "unbalanced series springs")
+    return errors
+
+
+def control(
+    op, points, values, k, method, branch, flag="-initialThenCurrent", *, test=None
+):
     """Two springs in series. Relative time indexes static steps in this local control."""
     require(k > 0 and math.isfinite(k), "series stiffness")
 
@@ -154,6 +188,7 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
     ts = [0.0]
     us = [0.0]
     fs = []
+    slips = []
     for t, u, v in values:
         if branch == "unsplit" and abs(t - 2.545) < 1e-6:
             continue
@@ -161,6 +196,7 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
             break
         ts.append(t)
         fs.append(v)
+        slips.append(u)
         us.append(u + v / k)
     require(
         abs(ts[-1] - 2.55) < 1e-9 and any(abs(t - 2.54) < 1e-9 for t in ts),
@@ -182,22 +218,24 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
     op.analysis("Static")
     diffs = []
     history = []
-    for t, f in zip(ts[1:], fs):
+    for t, f, u in zip(ts[1:], fs, slips):
         if t > 2.540001:
             (tangent,) = op.eleResponse(1, "material", 1, "tangent")
+            if test is not None:
+                op.test("NormDispIncr", *test, 0)
             op.algorithm(*method)
         op.integrator("LoadControl", t - op.getTime())
         code = op.analyze(1)
         if t > 2.540001:
             history.append(
-                dict(
-                    end_s=t,
-                    prior_tangent_kN_m=tangent,
-                    code=code,
-                    iterations=op.testIter(),
-                    accepted_s=op.getTime(),
-                    force_kN=op.eleForce(1)[1] if not code else None,
-                )
+                {
+                    "end_s": t,
+                    "prior_tangent_kN_m": tangent,
+                    "code": code,
+                    "iterations": op.testIter(),
+                    "accepted_s": op.getTime(),
+                    "force_kN": op.eleForce(1)[1] if not code else None,
+                }
             )
         if code:
             require(
@@ -205,23 +243,74 @@ def control(op, points, values, k, method, branch, flag="-initialThenCurrent"):
                 "unexpected rejection",
             )
             break
-        diffs.append(abs(op.eleForce(1)[1] - f))
-    require(history and max(diffs) < 1e-6, "unmatched prior state")
-    return dict(
-        method=method, branch=branch, log=history, max_accepted_difference_kN=max(diffs)
-    )
+        diffs.append(series_errors(op, u, f))
+    require(history and diffs, "no matched prior state")
+    return {
+        "method": method,
+        "branch": branch,
+        "log": history,
+        "max_accepted_difference_kN": max(d[0] for d in diffs),
+        "max_slip_difference_m": max(d[1] for d in diffs),
+        "max_series_imbalance_kN": max(d[2] for d in diffs),
+    }
 
 
-def unload(op, dest, folder, points, values, k):
-    if __package__:
-        from .m6_header_corrections import report
-    else:
-        from m6_header_corrections import report
-    (hit,) = [
-        r
-        for r in report(folder)["rows"]
-        if r["attempt"] == 282 and r["object"] == "722"
+def direct_unload_event(events, tag, values):
+    """Require the observed reversal and a matched rejection, not an attempt number."""
+    matches = [
+        e
+        for e in events
+        if abs(e["start_s"] - 2.54) < 1e-9
+        and abs(e["target_s"] - 2.55) < 1e-9
+        and e["next_s"] is not None
+        and abs(e["next_s"] - 2.545) < 1e-9
+        and e["algorithm"] == "Newton"
+        and e["code"] == -3
+        and e["exhausted"]
+        and e["recovered"]
+        and e.get("header", {}).get("object") == "722"
+        and e["header"]["element"] == tag
     ]
+    require(len(matches) == 1, "unverified direct W42 rejection")
+    i = next((i for i, row in enumerate(values) if abs(row[0] - 2.54) < 1e-9), 0)
+    require(i > 0 and i + 2 < len(values), "missing W42 history")
+    prev, start, half, end = values[i - 1 : i + 3]
+    require(
+        abs(half[0] - 2.545) < 1e-9
+        and abs(end[0] - 2.55) < 1e-9
+        and prev[1] > start[1] < half[1] < end[1]
+        and math.isclose(prev[2], start[2])
+        and start[2] < half[2] < end[2],
+        "expected W42 plateau reversal",
+    )
+    return matches[0]
+
+
+def unload(op, dest, folder, points, values, k, *, direct_tag=None):
+    event = None
+    test = None
+    if direct_tag is not None:
+        if __package__:
+            from . import m6_header_corrections as hc
+            from . import m6_retry_audit
+        else:
+            import m6_header_corrections as hc
+            import m6_retry_audit
+        headers, _ = hc.inventory(folder)
+        report = m6_retry_audit.audit(folder, "XY", headers=headers)
+        event = direct_unload_event(report["events"], direct_tag, values)
+        hit = event["header"]
+        test = (event["limit"], event["iterations"])
+    else:
+        if __package__:
+            from .m6_header_corrections import report as corrections
+        else:
+            from m6_header_corrections import report as corrections
+        (hit,) = [
+            r
+            for r in corrections(folder)["rows"]
+            if r["attempt"] == 282 and r["object"] == "722"
+        ]
     require(
         hit["both_ends"]
         and hit["adjacent_node"] == 22167
@@ -241,12 +330,17 @@ def unload(op, dest, folder, points, values, k):
             ("Newton", flag),
         ]:
             for branch in ["unsplit", "half"]:
-                trials.append(control(op, points, values, k, method, branch, flag))
+                trials.append(
+                    control(op, points, values, k, method, branch, flag, test=test)
+                )
     finally:
         op.wipe()
     result = {
         "scope": "Local series control driven by u + V/k. The input incorporates the recorded output. It cannot predict independent building demand.",
         "rejected": hit,
+        "direct_event": event,
+        "reversal_test": test or (1e-8, 48),
+        "history_test": (1e-8, 48),
         "elastic_kN_m": k,
         "accepted": [r for r in values if 2.529999 <= r[0] <= 2.550001],
         "trials": trials,
@@ -254,7 +348,7 @@ def unload(op, dest, folder, points, values, k):
     (dest / "W42.json").write_text(json.dumps(result, allow_nan=False, indent=2))
 
 
-def render(dest):
+def render(dest, variant="Shared"):
     """Show actual accepted W42 slip and force with the rejected interval labelled separately."""
     import matplotlib
 
@@ -266,7 +360,7 @@ def render(dest):
         rows = [
             r
             for r in csv.DictReader(f)
-            if r["model"] == "Shared"
+            if r["model"] == variant
             and r["case"] == "XY"
             and 2.20 <= float(r["t_s"]) <= 2.560001
         ]
@@ -318,25 +412,55 @@ def render(dest):
     plt.close(fig)
 
 
-def review(study, dest):
+def review(study, dest, *, direct=False, direct_unload=False):
     import openseespy.opensees as op
 
     if __package__:
         from .m6_live import read_pair
     else:
         from m6_live import read_pair
+    direct = direct or direct_unload
+    trial = study / "Load_Path/Step_Trials/Direct"
+    if direct:
+        require(
+            not dest.resolve().is_relative_to(trial.resolve()), "Write outside Direct"
+        )
+        require(
+            all(
+                (trial / a / "Committed_Iterations.csv").is_file() for a in ("XY", "YX")
+            ),
+            "Need both trial histories",
+        )
     dest.mkdir(parents=True, exist_ok=False)
     summary = []
     with (dest / "Hinges.csv").open("x", newline="") as f:
         w = csv.writer(f)
         w.writerow(
-            "model case object tag t_s slip_m recorded_kN replay_kN difference_kN partial_work_kJ reversal".split()
+            [
+                "model",
+                "case",
+                "object",
+                "tag",
+                "t_s",
+                "slip_m",
+                "recorded_kN",
+                "replay_kN",
+                "difference_kN",
+                "partial_work_kJ",
+                "reversal",
+            ]
         )
-        for home, variant in (
-            (study, "Original"),
-            (study / "Load_Path/SharedPair", "Shared"),
-        ):
-            for axis, name in read_pair(home).items():
+        cases = (
+            [(trial, "Direct")]
+            if direct
+            else [
+                (study, "Original"),
+                (study / "Load_Path/SharedPair", "Shared"),
+            ]
+        )
+        for home, variant in cases:
+            orientations = {"XY": "XY", "YX": "YX"} if direct else read_pair(home)
+            for axis, name in orientations.items():
                 folder = home / name
                 if not (folder / "Committed_Iterations.csv").is_file():
                     continue
@@ -347,42 +471,52 @@ def review(study, dest):
                         op.wipe()
                     if (
                         obj == "722"
-                        and variant == "Shared"
+                        and (variant == "Shared" or direct_unload)
                         and axis == "XY"
                         and rows[-1][0] >= 2.55 - 1e-9
                     ):
-                        unload(op, dest, folder, pts, values, stiffness)
+                        unload(
+                            op,
+                            dest,
+                            folder,
+                            pts,
+                            values,
+                            stiffness,
+                            direct_tag=tag if direct_unload else None,
+                        )
                     w.writerows([variant, axis, obj, tag, *r] for r in rows)
                     summary.append(
-                        dict(
-                            model=variant,
-                            case=axis,
-                            object=obj,
-                            tag=tag,
-                            samples=len(rows),
-                            last_s=rows[-1][0],
-                            slip_reversals=sum(r[-1] for r in rows),
-                            max_force_kN=max(abs(r[2]) for r in rows),
-                            max_error_kN=max(abs(r[4]) for r in rows),
-                            peak_slip_over_first=max(abs(r[1]) for r in rows)
+                        {
+                            "model": variant,
+                            "case": axis,
+                            "object": obj,
+                            "tag": tag,
+                            "samples": len(rows),
+                            "last_s": rows[-1][0],
+                            "slip_reversals": sum(r[-1] for r in rows),
+                            "max_force_kN": max(abs(r[2]) for r in rows),
+                            "max_error_kN": max(abs(r[4]) for r in rows),
+                            "peak_slip_over_first": max(abs(r[1]) for r in rows)
                             / pts[0][0],
-                            partial_work_kJ=rows[-1][-2],
-                            points=pts,
-                            demand=scope["input_sha256"],
-                            geometry=scope["model_sha256"],
-                        )
+                            "partial_work_kJ": rows[-1][-2],
+                            "points": pts,
+                            "demand": scope["input_sha256"],
+                            "geometry": scope["model_sha256"],
+                        }
                     )
     digest = hashlib.sha256((dest / "Hinges.csv").read_bytes()).hexdigest()
     require(summary, "no records")
     (dest / "Replay.json").write_text(
         json.dumps(
-            dict(native=op.version(), summary=summary, csv_sha256=digest),
+            {"native": op.version(), "summary": summary, "csv_sha256": digest},
             allow_nan=False,
             indent=2,
         )
     )
     if (dest / "W42.json").exists():
-        render(dest)
+        render(dest, "Direct" if direct else "Shared")
+    elif direct_unload:
+        raise ValueError("Direct XY has not completed the W42 reversal")
     print(
         "Accepted samples",
         sum(r["samples"] for r in summary),
@@ -395,5 +529,20 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("study", type=Path)
     p.add_argument("destination", type=Path)
+    p.add_argument(
+        "--direct",
+        action="store_true",
+        help="Only optimized M6 shared header histories",
+    )
+    p.add_argument(
+        "--direct-unload",
+        action="store_true",
+        help="Replay the optimized histories and isolate the verified XY W42 reversal",
+    )
     args = p.parse_args()
-    review(args.study.resolve(), args.destination)
+    review(
+        args.study.resolve(),
+        args.destination,
+        direct=args.direct,
+        direct_unload=args.direct_unload,
+    )

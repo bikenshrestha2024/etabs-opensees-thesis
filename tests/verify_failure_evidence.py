@@ -54,6 +54,65 @@ class FakeOps:
 
 
 class FailureEvidenceTests(unittest.TestCase):
+    def test_optional_failure_norms_do_not_change_rollback_eligibility(self):
+        from unittest.mock import Mock
+
+        from components.nonlinear_time_history.failure_evidence import (
+            is_maxwell_rollback_response,
+            snapshot_failed_step,
+        )
+
+        ops = FakeOps([])
+        ops.testIter = lambda: 4
+        ops.printX = lambda flag: [0.012]
+        ops.getConstrainedNodes = list
+        ops.nodeDOFs = lambda tag: [0]
+        ops.eleResponse = lambda tag, key: [math.nan] if key == "globalForce" else [0.]
+
+        def capture():
+            report = snapshot_failed_step(
+                ops, None, algorithm="Newton", dt=.005, return_code=-3,
+                scan_all=True, include_equation_correction=True,
+            )
+            json.dumps(report, allow_nan=False)
+            self.assertTrue(is_maxwell_rollback_response(report, {110280}))
+            return report["last_iterate_correction"]
+
+        before = capture()
+        self.assertIsNone(before["test_norms"])
+        self.assertEqual(before["largest"][0]["correction"], .012)
+        for raw in (None, [], [math.nan], [1., math.inf], [-1.], [True], "4"):
+            with self.subTest(raw=raw):
+                ops.testNorm = Mock(return_value=raw)
+                self.assertEqual(capture(), before)
+        ops.testNorm = Mock(side_effect=RuntimeError("no native history"))
+        self.assertEqual(capture(), before)
+        ops.testNorm = Mock(return_value=[0.1, 0.03, 0.03, 0., 0., 0.])
+        self.assertEqual(capture(), {**before, "test_norms": [0.1, 0.03, 0.03, 0.]})
+        ops.testNorm.assert_called_once_with()
+        ops.testNorm = Mock(return_value=[0.1, 0.03, 0.03])
+        self.assertEqual(capture()["test_norms"], [0.1, 0.03, 0.03])
+        ops.testIter = lambda: 10000
+        ops.testNorm = Mock(return_value=iter(range(10000)))
+        self.assertEqual(capture()["test_norms"], list(range(256)))
+
+    def test_norm_query_is_confined_to_failed_correction_capture(self):
+        from unittest.mock import Mock
+
+        from components.nonlinear_time_history.failure_evidence import (
+            snapshot_failed_step,
+        )
+
+        ops = FakeOps([])
+        ops.testNorm = Mock(return_value=[0.1])
+        for code, capture in ((-3, False), (-2, True), (0, True)):
+            report = snapshot_failed_step(
+                ops, None, algorithm="Newton", dt=.005, return_code=code,
+                include_equation_correction=capture,
+            )
+            self.assertNotIn("last_iterate_correction", report)
+        ops.testNorm.assert_not_called()
+
     def test_rigid_floor_reduced_order_has_unique_physical_owners(self):
         from components.nonlinear_time_history.failure_evidence import transformed_equation_owners
         try:

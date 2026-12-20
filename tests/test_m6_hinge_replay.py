@@ -1,5 +1,6 @@
 import pytest
-from tools.kobe_recovery.m6_hinge_replay import trace, control
+
+from tools.kobe_recovery.m6_hinge_replay import control, trace
 
 
 class Native:
@@ -43,3 +44,71 @@ def test_report_force_difference_and_bad_data():
             trace(Native(), POINTS, rows)
     with pytest.raises(ValueError, match="series stiffness"):
         control(Native(), POINTS, [], 0.0, ("Newton",), "half")
+
+
+def test_direct_prefix_requires_shared_profile_and_axis(tmp_path):
+    from tools.kobe_recovery.m6_direct_trial import PROFILE
+    from tools.kobe_recovery.m6_hinge_replay import check_attachment
+
+    folder = tmp_path / "Direct" / "XY"
+    data = {
+        "orientation": "XY",
+        "step_trial": PROFILE,
+        "scope": {"header_attachment": "SHARED_NODES"},
+    }
+    check_attachment(folder, data)
+    for changes in ({"orientation": "YX"}, {"step_trial": {}}, {"scope": {}}):
+        with pytest.raises(ValueError):
+            check_attachment(folder, {**data, **changes})
+
+
+def test_w42_optimized_rejection_requires_matching_clock_tag_and_reversal():
+    from tools.kobe_recovery.m6_hinge_replay import direct_unload_event
+
+    event = {
+        "start_s": 2.54,
+        "next_s": 2.545,
+        "target_s": 2.55,
+        "recovered": True,
+        "exhausted": True,
+        "algorithm": "Newton",
+        "code": -3,
+        "header": {"object": "722", "element": 90},
+    }
+    values = [(2.535, -1, -3), (2.54, -2, -3), (2.545, -1, -2), (2.55, 0, -1)]
+    assert direct_unload_event([event], 90, values) is event
+    for changes in (
+        {"next_s": None},
+        {"next_s": 2.546},
+        {"recovered": False},
+        {"exhausted": False},
+    ):
+        with pytest.raises(ValueError):
+            direct_unload_event([{**event, **changes}], 90, values)
+    with pytest.raises(ValueError):
+        direct_unload_event([event], 91, values)
+    with pytest.raises(ValueError):
+        direct_unload_event([event, event], 90, values)
+    with pytest.raises(ValueError):
+        direct_unload_event([event], 90, [(2.535, -3, -3), *values[1:]])
+
+
+def test_force_match_does_not_hide_unbalanced_plateau_or_wrong_slip():
+    from tools.kobe_recovery.m6_hinge_replay import series_errors
+
+    class Springs:
+        elastic = -2000
+
+        def eleForce(self, tag):
+            return [0, -2000 if tag == 1 else self.elastic]
+
+        def nodeDisp(self, *args):
+            return -0.00022
+
+    op = Springs()
+    assert series_errors(op, -0.00022, -2000) == (0, 0, 0)
+    with pytest.raises(ValueError, match="slip"):
+        series_errors(op, -0.00023, -2000)
+    op.elastic += 3
+    with pytest.raises(ValueError, match="unbalanced"):
+        series_errors(op, -0.00022, -2000)

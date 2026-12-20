@@ -125,3 +125,5 @@ etabs_wall_combinations,components/validation/etabs_wall_combinations.py,NEW_WIT
 etabs_pdelta_correction,tools/correct_etabs_pdelta.py,NEW_WITH_JUSTIFICATION,Isolated EDB correction and gated ETABS rerun for signed P-Delta combination checks,NATIVE_RERUN_PENDING
 reduced_fvd_reference,components/nonlinear_time_history/reduced_fvd_reference.py,NEW_WITH_JUSTIFICATION,Coupled full-matrix Ritz Maxwell reference distinct from planar outrigger_rom,RESEARCH_ONLY_NATIVE_BUILDING_UNVERIFIED
 export5_core_kobe,components/nonlinear_time_history/core_wall_history.py,NEW_WITH_JUSTIFICATION,Full-height wall core transient comparison with retained physical supports,RESEARCH_DIAGNOSTIC
+m6_retry_audit,tools/kobe_recovery/m6_retry_audit.py,NEW_WITH_JUSTIFICATION,Join rejected attempts with native warnings and recovery evidence,RESEARCH_DIAGNOSTIC
+m6_header_control,tools/kobe_recovery/m6_header_control.py,NEW_WITH_JUSTIFICATION,Isolated coupling beam reversal and solver controls,NATIVE_ISOLATED_ONLY
