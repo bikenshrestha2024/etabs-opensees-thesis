@@ -34,3 +34,11 @@ These are numerical diagnostics. They cannot establish collapse, device damage o
 One original failed step can produce several smaller failed attempts. The `intervals` list groups those attempts until the clock reaches that first target. For each group it preserves the rejection numbers, every accepted duration, end time and iteration count. A smaller target can recover while its parent is still open. Contradictory clocks leave the individual warnings readable and suppress the interval claim. If `pending` is true, wait for aligned journal, progress and scan tails before interpreting a group.
 
 Each `regions` entry corresponds to the same index in `events`. It lists the signed correction scan's wall memberships by rank, walls attached to every unambiguous correction, spring IDs with both end translations, and incomplete evidence next to the leading slab rotation. A rank belongs to one equation, so several ranks can come from one node. Radians and metres are mixed in this ordering. None of these counts indicates a damage state or a load share.
+
+## Work per attempt
+
+When committed iteration counts are available and the journals agree, `cost` gives totals since zero and in the interval from 2.45 s inclusive to 3.45 s exclusive. Both use attempt start time. The denominator is the sum of successful iterations from Committed_Iterations and exhausted iterations printed by the native test. The scan counter on exhaustion includes one extra count. Using it directly would overstate the rejected work. Ratios exclude unreported in-flight attempts. They are fractions of outer iterations, with no adjustment for internal line searches or recorder time.
+
+The audit recognizes eight iterations at 10 ms only when the dedicated setting is present and requires the ordinary 24 for smaller increments. The maximum accepted counts for full and subdivided steps are shown separately. Missing counts in older histories leave the comparison unavailable.
+
+A native UmfPack numeric status of 1 or an explicit linear equation solve failure stops the iteration-cost calculation. The display reports the linear solve separately and hides its estimate. A return code of −3 alone cannot identify which of these mechanisms occurred.

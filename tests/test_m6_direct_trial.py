@@ -241,3 +241,69 @@ def test_local_pier_targets_preserve_endpoint_once(step, tol, limit):
 def test_invalid_local_pier_controls(inputs):
     with pytest.raises(ValueError):
         trial_targets(*inputs)
+
+
+@pytest.mark.parametrize("reject_first", [False, True])
+def test_cutback_restores_budget_before_rebuild_and_on_exit(runtime, reject_first):
+    state = {
+        "maxwell_rollback_tags": frozenset(range(40)),
+        "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+    }
+    trial = dict(direct.PROFILE, full_step_max_iterations=8)
+    seen = []
+
+    def rebuild():
+        seen.append(state["convergence_max_iterations"])
+
+    def advance(ops, dt, **kw):
+        assert kw["diagnostics"] is state
+        assert state["convergence_max_iterations"] == 8
+        assert state["convergence_tolerance"] == 1e-7
+        assert kw["max_depth"] == 7
+        if reject_first:
+            kw["on_reject"]()
+            assert state["convergence_max_iterations"] == 24
+            kw["on_reject"]()
+            return 3
+        return 1
+
+    runtime.shared_advance.side_effect = advance
+    with direct.controls(runtime, trial):
+        run = runtime.driver._advance_nonlinear_interval
+        result = run(None, 0.01, diagnostics=state, on_reject=rebuild)
+        assert result == (3 if reject_first else 1)
+        assert seen == ([24, 24] if reject_first else [])
+        assert state["convergence_max_iterations"] == 24
+        runtime.shared_advance.side_effect = RuntimeError("solver")
+        with pytest.raises(RuntimeError, match="solver"):
+            run(None, 0.01, diagnostics=state, on_reject=rebuild)
+        assert state["convergence_max_iterations"] == 24
+        with pytest.raises(ValueError, match="rebuild"):
+            run(None, 0.01, diagnostics=state)
+    assert "full_step_max_iterations" not in direct.PROFILE
+    assert direct.DEST != direct.EARLY_DEST
+
+
+def test_scheduled_interval_retains_subdivision_budget_and_default_after(runtime):
+    trial = dict(direct.PROFILE, full_step_max_iterations=8, planned_grid={})
+    ops = SimpleNamespace(t=2.83)
+    ops.getTime = lambda: ops.t
+    state = {
+        "maxwell_rollback_tags": frozenset(range(40)),
+        "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+    }
+    seen = []
+
+    def native(api, dt, **kw):
+        seen.append((kw.get("depth", 0), state["convergence_max_iterations"]))
+        assert kw["max_depth"] == 7
+        api.t += dt
+        return 1
+
+    runtime.shared_advance.side_effect = native
+    with direct.controls(runtime, trial, grid={284: (1, 2, 2)}):
+        advance = runtime.driver._advance_nonlinear_interval
+        assert advance(ops, 0.01, diagnostics=state, on_reject=Mock()) == 3
+        assert advance(ops, 0.01, diagnostics=state, on_reject=Mock()) == 1
+    assert ops.t == pytest.approx(2.85)
+    assert seen == [(1, 24), (2, 24), (2, 24), (0, 8)]

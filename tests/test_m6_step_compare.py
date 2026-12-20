@@ -2,6 +2,7 @@
 
 import csv
 import json
+import sys
 
 import pytest
 
@@ -177,3 +178,182 @@ def test_mismatched_or_incomplete_prefix_refused(tmp_path, filename, old, new):
     file.write_text(file.read_text().replace(old, new))
     with pytest.raises(ValueError):
         m.compare(ref, trial, 0.02)
+
+
+def direct(path, axis, *, early=False):
+    # The original Direct run has no Opening_Shears.csv or recorder metadata.
+    build(path, early)
+    progress = json.loads((path / "Progress.json").read_bytes())
+    assembly = json.loads((path / "Native_Assembly_And_Gravity.json").read_bytes())
+    profile = {
+        "dt_s": 0.01,
+        "tolerance": 1e-7,
+        "max_iterations": 24,
+        "algorithm": "Newton",
+        "test": "NormDispIncr",
+        "max_depth": 7,
+        "adaptive_halving": True,
+        "forced_microsteps": False,
+    }
+    if early:
+        profile.update(
+            full_step_max_iterations=8,
+            opening_history_file="Opening_Shears.csv",
+            opening_recorder_sha256="b" * 64,
+        )
+    progress.update(orientation=axis, step_trial=profile)
+    assembly["scope"].update(orientation=axis, shear_hinges=100)
+    assembly.update(
+        step_trial=profile, damping={"method": "INITIAL_STIFFNESS_STRUCTURAL_REGIONS"}
+    )
+    (path / "Progress.json").write_text(json.dumps(progress))
+    (path / "Native_Assembly_And_Gravity.json").write_text(json.dumps(assembly))
+    clocks = path / "Committed_Iterations.csv"
+    with clocks.open() as stream:
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+    with clocks.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=reader.fieldnames)
+        writer.writeheader()
+        for row in rows:
+            row["tolerance"] = 1e-7
+            row["iterations"] = 8 if early and float(row["dt_s"]) == 0.01 else 24
+            writer.writerow(row)
+    return path
+
+
+@pytest.mark.parametrize("axis", ["XY", "YX"])
+def test_early_cutback_both_orientations_common_clock_and_actual_caps(tmp_path, axis):
+    ref = direct(tmp_path / "Direct", axis)
+    trial = direct(tmp_path / "EarlyCutback", axis, early=True)
+    result = m.compare(ref, trial, 0.02, early_cutback=True)
+    assert result["orientation"] == axis and result["early_cutback"]
+    assert result["samples"] == 3 and not result["engineering_acceptance"]
+    assert result["reference"]["total_iterations"] == 48
+    assert result["trial"]["total_iterations"] == 56
+    assert result["trial"]["residual_max_force_kN"] == 99
+    assert all(ch["difference"]["peak_abs"] == 0 for ch in result["aligned"].values())
+    with pytest.raises(ValueError):
+        m.compare(ref, trial, 0.02)
+    with pytest.raises(ValueError):
+        m.compare(ref, None, 0.02, early_cutback=True)
+    with pytest.raises(ValueError):
+        m.compare(trial, ref, 0.02, early_cutback=True)
+
+
+@pytest.mark.parametrize(
+    "key,bad",
+    [
+        ("full_step_max_iterations", None),
+        ("full_step_max_iterations", 9),
+        ("opening_history_file", "wrong.csv"),
+        ("opening_recorder_sha256", None),
+        ("opening_recorder_sha256", "x" * 64),
+        ("max_iterations", 48),
+        ("dt_s", 0.005),
+        ("tolerance", 1e-6),
+        ("algorithm", "ModifiedNewton"),
+        ("test", "EnergyIncr"),
+        ("adaptive_halving", False),
+        ("forced_microsteps", True),
+        ("max_depth", 6),
+    ],
+)
+def test_candidate_metadata_is_narrowly_bound(tmp_path, key, bad):
+    ref = direct(tmp_path / "direct", "XY")
+    trial = direct(tmp_path / "early", "XY", early=True)
+    for name in ("Progress.json", "Native_Assembly_And_Gravity.json"):
+        file = trial / name
+        receipt = json.loads(file.read_bytes())
+        if bad is None:
+            del receipt["step_trial"][key]
+        else:
+            receipt["step_trial"][key] = bad
+        file.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+@pytest.mark.parametrize(
+    "file,old,new",
+    [
+        (
+            "Progress.json",
+            '"full_step_max_iterations": 8',
+            '"full_step_max_iterations": 9',
+        ),
+        (
+            "Native_Assembly_And_Gravity.json",
+            '"shear_hinges": 100',
+            '"shear_hinges": 99',
+        ),
+        (
+            "Native_Assembly_And_Gravity.json",
+            "INITIAL_STIFFNESS_STRUCTURAL_REGIONS",
+            "CHANGED",
+        ),
+        ("Committed_Iterations.csv", "0.01,8,0", "0.01,9,0"),
+        ("Committed_Iterations.csv", "0.005,24,0", "0.005,25,0"),
+        ("Ground_Acceleration.csv", "0.02,0.02", "0.02,0.03"),
+    ],
+)
+def test_early_cutback_rejects_changed_receipts_or_steps(tmp_path, file, old, new):
+    ref = direct(tmp_path / "direct", "YX")
+    trial = direct(tmp_path / "early", "YX", early=True)
+    trace = trial / file
+    text = trace.read_text()
+    assert old in text
+    trace.write_text(text.replace(old, new))
+    with pytest.raises(ValueError):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+def test_mixed_axes_are_refused_even_with_identical_motion_columns(tmp_path):
+    ref = direct(tmp_path / "direct", "XY")
+    trial = direct(tmp_path / "early", "YX", early=True)
+    with pytest.raises(ValueError, match="orientation"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+def test_strict_reference_cannot_enter_early_mode_and_default_excludes_yx(tmp_path):
+    strict = build(tmp_path / "strict", False)
+    candidate = direct(tmp_path / "early", "XY", early=True)
+    with pytest.raises(ValueError):
+        m.compare(strict, candidate, 0.02, early_cutback=True)
+    for name in ("Progress.json", "Native_Assembly_And_Gravity.json"):
+        file = strict / name
+        file.write_text(file.read_text().replace('"XY"', '"YX"'))
+    with pytest.raises(ValueError):
+        m.compare(strict, None, 0.02)
+
+
+def test_early_cutback_cli_and_self_check_conflict(tmp_path, monkeypatch, capsys):
+    ref = direct(tmp_path / "direct", "YX")
+    trial = direct(tmp_path / "early", "YX", early=True)
+    args = ["compare", "--reference", str(ref), "--early-cutback", "--end", "0.02"]
+    monkeypatch.setattr(sys, "argv", args + ["--trial", str(trial)])
+    m.main()
+    assert json.loads(capsys.readouterr().out)["orientation"] == "YX"
+    monkeypatch.setattr(sys, "argv", args + ["--self-check"])
+    with pytest.raises(SystemExit):
+        m.main()
+
+
+def test_planned_grid_must_be_bound_and_reached(tmp_path, monkeypatch):
+    from tools.kobe_recovery import m6_substep_plan
+
+    ref = direct(tmp_path / "Direct", "XY")
+    trial = direct(tmp_path / "EarlyCutback", "XY", early=True)
+    saved = {"through_s": 0.02, "reference_sha256": "b" * 64}
+    for name in ("Progress.json", "Native_Assembly_And_Gravity.json"):
+        path = trial / name
+        data = json.loads(path.read_bytes())
+        data["step_trial"]["planned_grid"] = saved.copy()
+        path.write_text(json.dumps(data))
+    grid = {1: (1, 1), 2: (1, 1)}
+    monkeypatch.setattr(m6_substep_plan, "schedule", lambda *args: (grid, saved))
+    with pytest.raises(ValueError, match="Skipped"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+    saved["through_s"] = 0.03
+    with pytest.raises(ValueError, match="Changed M6"):
+        m.compare(ref, trial, 0.02, early_cutback=True)

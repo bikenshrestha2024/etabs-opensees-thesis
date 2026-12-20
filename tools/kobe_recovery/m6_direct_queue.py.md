@@ -24,3 +24,23 @@ For a fresh attempt alongside older workers, append `--alongside` to the queue c
 
 The queue polls every 15 seconds. It leaves previous workers running. Suspending those workers requires a separate, intentional [reference hold](m6_reference_hold.py.md). The [response monitor](m6_response_watch.py.md) adds checked peaks and hold status to the queue data. A worker exit releases its queue slot regardless of success. Check the individual terminal receipts before reporting completion.
 The finish estimate uses elapsed dynamic time only. After three prior sample times spanning at least five minutes, a 40% recent weight applies even when advances total less than 0.10 s. This prevents a sudden fallback to the much faster early average during repeated cutbacks. Neither the scheduler nor the convergence rules use projected finish times.
+
+## Separate 8/24 comparison
+
+In the prepared One_Metre session use the same pinned worker environment as above. Include the integration checkout on PYTHONPATH so the updated package, including the opening recorder, is available. With the checkout path in `$repo`, the input-only checks are
+
+```powershell
+$env:PYTHONPATH = "$repo;$((Get-Location).Path)"
+D:\condaenvs\etabs_env312\python.exe -B -m tools.kobe_recovery.m6_direct_trial XY --check --early-cutback
+D:\condaenvs\etabs_env312\python.exe -B -m tools.kobe_recovery.m6_direct_trial YX --check --early-cutback
+```
+
+Use a fresh session directory for the new receipts under Step_Trials. Keep Direct available in its original location as the reference. The opt-in command is
+
+```powershell
+D:\condaenvs\etabs_env312\python.exe -B -u -m tools.kobe_recovery.m6_direct_queue --early-cutback
+```
+
+The controller creates EarlyCutback exclusively and waits for normal slots and RAM plus 10.5 GiB of commit headroom and 24 GiB of storage. It refuses `--alongside`. Each orientation starts from zero. No running Direct worker is patched, stopped or resumed. Check EarlyCutback/Progress.html for separate estimates and the files Compare_XY_* and Compare_YX_*. The controller uses matching Direct orientations for the comparisons. It includes a 3.45 s check in addition to the original milestones. Check the note for blocked comparisons and verify that the expected files exist, since reaching a clock value alone does not validate the comparison.
+
+To test recorded subdivisions as well, append `--reuse-through 2.85 2.69` to the opt-in queue command. The two numbers select independently verified XY and YX prefixes. For a single input check append only its own value to the corresponding `--early-cutback --check` command. See [the grid procedure](m6_substep_plan.py.md). This is an alternative experiment in the same exclusive EarlyCutback destination. It cannot overwrite a previous experiment.
