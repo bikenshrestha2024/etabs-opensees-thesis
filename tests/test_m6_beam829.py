@@ -35,7 +35,9 @@ def test_summarize_follows_absolute_extrema_but_keeps_final_work_signed():
 @pytest.mark.parametrize(("count", "code"), [(0, -3), (3, 0), (4, -3)])
 def test_reject_false_completeness(count, code):
     with pytest.raises(ValueError, match="Incomplete"):
-        beam.summarize("search", 1, False, False, [[0.0] * len(beam.FIELDS)] * count, code)
+        beam.summarize(
+            "search", 1, False, False, [[0.0] * len(beam.FIELDS)] * count, code
+        )
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +46,9 @@ def receipts():
         pytest.skip("Set M6_OPENING_ROOT to check the saved private receipts")
     root = Path(os.environ["M6_OPENING_ROOT"]) / "Load_Path"
     archive = Path(os.environ.get("M6_BEAM829_ARCHIVE", root))
-    if not all((archive / name / "Results.json").is_file() for name in (RAMP, REPEAT, SMOOTH)):
+    if not all(
+        (archive / name / "Results.json").is_file() for name in (RAMP, REPEAT, SMOOTH)
+    ):
         pytest.skip("Requires the three saved reversal receipts")
     outputs = {}
     for name in (RAMP, REPEAT, SMOOTH):
@@ -56,7 +60,10 @@ def receipts():
         assert meta["case"] == "829"
         groups = defaultdict(list)
         for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
-            assert row["transient"] in ("True", "False") and row["slab"] in ("True", "False")
+            assert row["transient"] in ("True", "False") and row["slab"] in (
+                "True",
+                "False",
+            )
             key = (
                 row["method"],
                 int(row["steps_per_leg"]),
@@ -81,7 +88,8 @@ def test_repeatability_and_grid(receipts):
     for name, (meta, groups) in receipts.items():
         assert len(groups) == len(meta["cases"]) == 42
         assert groups.keys() == {
-            (c["method"], c["steps_per_leg"], c["transient"], c["slab"]) for c in meta["cases"]
+            (c["method"], c["steps_per_leg"], c["transient"], c["slab"])
+            for c in meta["cases"]
         }
         assert sum(map(len, groups.values())) == (15417 if name == SMOOTH else 11021)
         assert set(groups) == {
@@ -97,7 +105,12 @@ def test_repeatability_and_grid(receipts):
             if name == SMOOTH
             else passed == {"initial_current": 14, "search": 2}
         )
-        assert max(c["max_iter"] for c in meta["cases"] if c["method"] == "initial_current") == 4
+        assert (
+            max(
+                c["max_iter"] for c in meta["cases"] if c["method"] == "initial_current"
+            )
+            == 4
+        )
 
 
 @pytest.mark.parametrize("name", (RAMP, SMOOTH))
@@ -140,9 +153,19 @@ def test_accepted_clock_boundary_force_and_work(receipts, name):
         assert case["time_s"] == rows[-1]["time_s"]
         assert case["iterations"] == sum(r["iterations"] for r in rows)
         assert case["max_iter"] == max(r["iterations"] for r in rows)
-        for key in ("shear_kN", "slip_m", "RY_rad", "free_force_kN", "free_moment_kNm", "balance_kN"):
+        for key in (
+            "shear_kN",
+            "slip_m",
+            "RY_rad",
+            "free_force_kN",
+            "free_moment_kNm",
+            "balance_kN",
+        ):
             assert case[key] == max(abs(r[key]) for r in rows)
-        assert max(case["free_force_kN"], case["free_moment_kNm"], case["balance_kN"]) < 1e-8
+        assert (
+            max(case["free_force_kN"], case["free_moment_kNm"], case["balance_kN"])
+            < 1e-8
+        )
         assert case["shear_kN"] <= meta["vn_kN"] + 1e-8
         u0 = v0 = 0.0
         increments = []
@@ -193,3 +216,33 @@ def test_dynamic_step_sensitivity_at_common_times(
         delta.append(abs(a["shear_kN"] - b["shear_kN"]))
     assert change == pytest.approx(work_change_percent, abs=1e-5)
     assert max(delta) == pytest.approx(shear_difference, abs=0.01)
+
+
+@pytest.mark.parametrize("folder", ["H473_Recovery", "H473_TriangleRecovery"])
+def test_second_storey_shared_header_recovery_if_present(folder):
+    root = os.environ.get("M6_OPENING_ROOT")
+    if not root:
+        pytest.skip("No local building")
+    parent = Path(root) / "Load_Path"
+    target = parent / folder
+    if not (target / "Results.json").exists():
+        pytest.skip("No saved second-storey trial")
+    meta = json.loads((target / "Results.json").read_bytes())
+    data = (target / "History.csv").read_bytes()
+    assert hashlib.sha256(data).hexdigest() == meta["history_sha256"]
+    assert meta["case"] == "473"
+    for key, digest in meta["hashes"].items():
+        assert (
+            hashlib.sha256((parent / "SharedPair/XY" / key).read_bytes()).hexdigest()
+            == digest
+        )
+    rows = list(csv.DictReader(io.StringIO(data.decode("utf8"))))
+    assert len(meta["cases"]) == 14
+    assert len(rows) == 6000
+    assert all(
+        r["accepted_method"] in {"newton", "initial_current", "search"} for r in rows
+    )
+    for trial in meta["cases"]:
+        assert trial["accepted"] == trial["steps_per_leg"] * 4 and trial["code"] == 0
+        assert trial["free_force_kN"] < 1e-6 and trial["balance_kN"] < 1e-7
+    assert all(math.isfinite(float(r["shear_kN"])) for r in rows)

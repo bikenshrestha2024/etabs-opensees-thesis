@@ -65,3 +65,17 @@ For completed `-initialThenCurrent` transient runs, changing from 160 to 320 ste
 In the corresponding static comparisons, increasing from 40 to 100 steps per leg changed final work by less than 0.09% in all four combinations. Matched static shear differed by less than 2 × 10⁻¹⁰ kN.
 
 The transient differences show why small residuals and repeatable completion alone cannot establish time-step accuracy. The two prescribed paths also have different acceleration histories. Their comparison cannot isolate an algorithm effect. These local trials exclude the rest of the building, gravity preload, global damping, earthquake excitation and fluid viscous dampers. They do not establish full-record convergence, material calibration or connection capacity.
+
+
+## Second-storey opening 473
+
+On the shared-node XY model the solver accepted 2.805 s after five line-search iterations. At that step the largest translational RHS component was −106.276 kN at node 215 in global Z. Node 215 at (10, 6, 6.1) m joins the header end to confined wall 403 panels 118470 and 118471. Its residual reached −115.255 kN at 2.81 s. The simultaneous displacement increment norm was 9.81 × 10⁻⁹. [NormDispIncr](https://openseespydoc.readthedocs.io/en/latest/src/normDispIncr.html) measures the solution increment. The residual is a separate equilibrium check. The location identifies a joint to investigate. The recordings cannot apportion the residual to individual ends there.
+
+Run the same script and study with `--opening 473` and a new output folder for each variant. Add `--smooth` for a cosine transition or `--fallback` for recovery after Newton rejects. The floor is at 7.6 m. The model checks the actual shear spring at 16867, records slab rotation at 22228, and includes the eight adjacent slab panels in the attached tests. This is a prescribed reversal, independent of the earthquake history.
+
+| Path | Newton | Line search | Initial tangent on iteration one | Retry after Newton rejection |
+| --- | ---: | ---: | ---: | ---: |
+| Linear | 0/14 | 7/14 | 14/14 | 14/14 |
+| Smooth | 7/14 | 12/14 | 14/14 | 14/14 |
+
+The retry tests covered 12,000 accepted increments. Of these, 224 needed the alternate tangent. Maximum absolute free force and vertical imbalance were below 8.4 × 10⁻⁹ and 6.4 × 10⁻¹² kN respectively. With the slab attached, halving the transient step from 2.5 to 1.25 ms changed the final hinge work from 37.83045 to 37.32510 kJ on the linear path and 38.15770 to 38.18122 kJ on the smooth path. Maximum matched-time shear differences were 282.36 and 61.25 kN. Do not infer timestep independence or full-building acceptance. These checks leave the materials, geometry, 32 supports and 40-device layout of the building untouched.

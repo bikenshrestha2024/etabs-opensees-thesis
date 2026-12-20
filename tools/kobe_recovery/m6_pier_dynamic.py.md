@@ -38,3 +38,8 @@ Run `python -B -m unittest discover -s tests -p test_m6_pier_dynamic.py -v` from
 ## Additional YX east corner probes
 
 Use `python m6_pier_dynamic.py YX --yx-east 18 --only rayleigh_10ms rayleigh_5ms` and repeat separately at level 16. The prescribed history stops at 2.74 s. The lower-row corner is 4311 on level 18 or 4372 on level 16. The 10 ms and 5 ms level 18 runs reached 2.74 s with 2 and 26 rejections. At level 16 the 10 ms case recorded a nonphysical extreme at 1.81 s and the 5 ms case stopped at 1.75375 s. Exclude these two cases from demand interpretation. The [additional traces](m6_pier_trace.py.md) repeat them with element-level queries.
+
+
+## Combined wall cut
+
+The optional attachment builds the [two-pier opening 473 control](m6_joint215.py.md) before the gravity path and records signed end forces at each accepted state. Other tests retain their individual cut checks. Only callers setting `gross_force_kN` stop after the first gross free-force outlier and keep the offending row. The [jamb controls](m6_jambs.py.md) use this option. No building solver settings change.

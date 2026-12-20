@@ -26,3 +26,32 @@ The storey 4 east cut at 18937 reached 2.34 s with eight rejections at each reso
 ## Alternative time integration
 
 `python m6_jambs.py 2.90 --trbdf2 --nodes 19579 19352` applies [OpenSeesPy TRBDF2](https://openseespydoc.readthedocs.io/en/latest/src/trbdf2.html) to the same confined sections with the same displacement tolerance, Rayleigh terms and motion knots. Outputs remain separate in Load_Path/TRBDF2. At 19579 the trial stopped at 1.645 s after 53 retries and the half-step repeat stopped at 1.95 s after 64. Both stop short of 2.90 s. The alternate method is excluded from the live analyses.
+
+
+## Check repeatability at the roof and along the second-storey jamb
+
+The original YX building rejected steps involving node 19520 (east roof, wall 557) and 19133 (central roof, wall 508). At each node two wall panels meet. These roof nodes were free in X. Rejections near 3.29 s also involved a western node 18985 with four attached wall panels. A dominant correction is a numerical observation. It does not establish damage at these locations.
+
+Run from the one-metre working folder with its existing Python environment and driver paths. Select the optional roof and shared-node monitors explicitly. This keeps earlier command defaults unchanged.
+
+```powershell
+python m6_jambs.py 3.18625 --nodes 19520 19133 --repeat 1
+python m6_jambs.py 3.18625 --nodes 19520 19133 --repeat 1 --matrix
+python m6_jambs.py 3.18625 --nodes 19520 19133 --repeat 2
+python m6_jambs.py 3.18625 --nodes 19520 19133 --repeat 2 --matrix
+python m6_jambs.py 3.29 --nodes 18985 --repeat 1
+python m6_jambs.py 2.805 --shared-xy --nodes 215 4008 --repeat 1
+```
+
+The first batch recorded a free force of 6.90 × 10¹⁶⁴ kN in the original central half-step cut at 2.64 s. A new process with the same input motion gave 28.92 kN at that time. The impossible observation invalidates that batch result. The local harness now starts one process per combination and stops after preserving any gross free-force outlier above 100,000 kN. This guard detects corruption. It provides no acceptance tolerance. The two numbered folders protect earlier results. The second run checks each CSV digest, clocks, input identity, all recorded rows and total retry counts against the first. A repeated failure can have identical records.
+
+| YX control | Original cut | Changed boundary concrete only |
+| --- | --- | --- |
+| 19520, recorded steps | 6 retries and 173.99 kN peak free residual | No retries and 3.43 × 10⁻⁶ kN |
+| 19520, half steps | 36 and 22 retries in separate runs, about 197 kN | No retries and 0.00276 kN or less |
+| 19133, recorded steps | Stopped at 2.8300 s after 64 retries | No retries and 3.43 × 10⁻⁷ kN or less |
+| 19133, half steps | Stopped at 2.8325 s after 64 retries | No retries and 2.41 × 10⁻⁷ kN or less |
+
+The east half-step histories diverged immediately after 2.055625 s. A web-only substitution retained the large residuals. For the west cut the original controls exhausted 64 retries at 2.13 and 2.7725 s. Both substitutions together reached 3.29 s without a retry at both resolutions. The comparison implicates the boundary concrete treatment in these **local** tests. The substitute changes cyclic work and requires independent material validation before any design use.
+
+Shared XY cut 4008 at storey 15 gave 28 and 27 retries with the prescribed motion. At 215 the original central pier alone gave nine retries per resolution. The peak absolute Z residual at 215 was below 0.000001 kN, far below the 106.276 kN observed in the building at 2.805 s. See the [combined test of opening 473 and wall 403](m6_joint215.py.md).
