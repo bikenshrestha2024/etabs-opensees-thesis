@@ -4,7 +4,7 @@
 
 ## What the comparison supports
 
-This is an elastic structural screen with nonlinear viscous links. The seven models use the same 1 m floor field with local refinement, 100 shared-node openings and 32 physical foundations. M6 gives the lowest worst-axis roof displacement and centre drift over the two Kobe assignments at the common nominal coefficient. The comparative screen cannot rank nonlinear damage or validate base shear. The two archived M6 tower attempts stopped before the full 40.94 s record. The 99.28 MPa web coupon discrepancy against the 45 MPa project target remains open. See the [material register](m6_material_register.py.md) and [joint test](m6_joint_speed.py.md).
+This is an elastic structural screen with nonlinear viscous links. The seven models use the same 1 m floor field with local refinement, 100 shared-node openings and 32 physical foundations. M6 gives the lowest worst-axis roof displacement and centre drift over the two Kobe assignments at the common nominal coefficient. The comparative screen cannot rank nonlinear damage or validate base shear. The two archived M6 tower attempts stopped before the full 40.94 s record. The older 99.28 MPa response and 45 MPa sensitivity are superseded by the [cube-grade trial](m6_fitted_kobe.py.md). The 45 MPa cube specification gives an assumed 36 MPa unconfined cylinder basis. None of these nonlinear assignments changes the elastic screening series. See the [material register](m6_material_register.py.md) and [joint test](m6_joint_speed.py.md).
 
 The numbers below are separate largest component magnitudes across both assignments. They do not represent simultaneous vectors. The all-event scope includes the two sensitivities. No additional spectral factor was applied.
 

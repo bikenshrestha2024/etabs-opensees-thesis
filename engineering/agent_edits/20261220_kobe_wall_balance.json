@@ -20,6 +20,8 @@
     "tools/kobe_recovery/layout_mesh.py",
     "tools/kobe_recovery/layout_mesh.py.md",
     "tools/kobe_recovery/layout_mesh_view.py.md",
+    "tools/kobe_recovery/layout_report.py.md",
+    "tools/kobe_recovery/layouts.html",
     "tools/kobe_recovery/m6_cube_wall.py",
     "tools/kobe_recovery/m6_cube_wall.py.md",
     "tools/kobe_recovery/m6_direct_view.py",

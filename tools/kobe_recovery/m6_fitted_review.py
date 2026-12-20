@@ -218,6 +218,9 @@ def publish(root):
             "../Layouts_Study/Mesh.html",
             "../Layouts_Study/Comparison.html",
             "../Joint_Review/CutCube/Report.json",
+            "../Joint_Review/CutCubeExtended/Report.json",
+            "Wall_Basis.xlsx",
+            "Wall_Basis.docx",
             "Review.html",
         )
         if (root / path).is_file()

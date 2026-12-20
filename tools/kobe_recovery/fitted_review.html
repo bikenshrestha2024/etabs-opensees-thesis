@@ -21,7 +21,7 @@ const cube = Array.isArray(data.links);
 const links = cube ? data.links : ["Cube.html"];
 for(const url of links){
  let a=document.createElement("a");a.href=url;
- a.textContent=({"Cube.html":"Open corrected M45 cube trials","Review.html":"Previous sensitivity · 45 MPa web","../Layouts_Study/Mesh.html":"Mesh check","../Layouts_Study/Comparison.html":"M0–M6 elastic comparison","../Joint_Review/CutCube/Report.json":"Local joint checks"})[url];
+ a.textContent=({"Cube.html":"Open corrected M45 cube trials","Review.html":"Previous sensitivity · 45 MPa web","../Layouts_Study/Mesh.html":"Mesh check","../Layouts_Study/Comparison.html":"M0–M6 elastic comparison","../Joint_Review/CutCube/Report.json":"Initial joint checks","../Joint_Review/CutCubeExtended/Report.json":"Extended joint checks","Wall_Basis.xlsx":"Wall data (Excel)","Wall_Basis.docx":"Wall basis (Word)"})[url];
  by("nav").appendChild(a)
 }
 document.querySelector("h1").textContent=cube?"Kobe M6 · M45 cube trials":"Earlier sensitivity · 45 MPa web";
