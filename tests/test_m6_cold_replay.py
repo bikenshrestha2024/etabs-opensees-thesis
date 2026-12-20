@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
 from tools.kobe_recovery import m6_cold_replay as replay
 
 
@@ -56,6 +57,69 @@ def test_opening_archive_gate(tmp_path):
         path.write_bytes(malformed)
         with pytest.raises(ValueError):
             replay.opening_evidence(tmp_path, meta, 0.01, 2)
+
+
+def member_meta():
+    trial = {"trial_sha256": replay.digest(Path(replay.direct.__file__))}
+    replay.direct.direct_recorder(SimpleNamespace(GridRecorder=object), trial)
+    return trial
+
+
+def test_member_archive_is_optional_but_must_be_identified(tmp_path):
+    assert replay.member_evidence(tmp_path, {}, 0.01, 2) == {}
+    trial = member_meta()
+    for bad in (
+        {"member_index_file": "../Member_Index.json"},
+        dict(trial, member_recorder_sha256="wrong"),
+        dict(trial, trial_sha256="old"),
+        dict(trial, member_index_file="elsewhere"),
+    ):
+        with pytest.raises(ValueError, match="recorder"):
+            replay.member_evidence(tmp_path, bad, 0.01, 2)
+    for filename in (replay.MEMBERS, replay.MEMBER_INDEX):
+        (tmp_path / filename).write_bytes(b"missing trial receipt")
+        with pytest.raises(ValueError, match="Unidentified"):
+            replay.member_evidence(tmp_path, {}, 0.01, 2)
+
+
+@pytest.mark.parametrize(
+    "changed", ["member_recorder_sha256", "trial_sha256", "member_index_file"]
+)
+def test_member_identity_checked_before_driver(tmp_path, monkeypatch, changed):
+    state = member_meta()
+    state["hashes"] = {
+        replay.OPENINGS: "x",
+        replay.MEMBERS: "y",
+        replay.MEMBER_INDEX: "z",
+    }
+    state[changed] = "changed"
+    h = SimpleNamespace(GridRecorder=object)
+    monkeypatch.setattr(replay.direct, "load_runtime", lambda here: (h, {}, None))
+    with pytest.raises(ValueError, match="changed after preflight"):
+        replay.rerun(tmp_path, "XY", tmp_path, state)
+
+
+def test_replay_requires_index_and_all_substep_bytes(tmp_path):
+    index = tmp_path / replay.MEMBER_INDEX
+    history = tmp_path / replay.MEMBERS
+    index.write_bytes(b'{"members":[1,2]}')
+    valid = b"time_s,tag\n0,1\n0.005,1\n0.01,1\n"
+    history.write_bytes(valid)
+    state = {
+        "prefix_s": 0.01,
+        "hashes": {
+            index.name: replay.digest(index),
+            history.name: replay.prefix_hash(history, 0.01),
+        },
+    }
+    replay.verify_prefix(tmp_path, state, 0.01)
+    history.write_bytes(valid.replace(b"0.005,1", b"0.005,2"))
+    with pytest.raises(ValueError, match="Member_History"):
+        replay.verify_prefix(tmp_path, state, 0.01)
+    history.write_bytes(valid + b"0.02,2\n")
+    index.write_bytes(b'{"members":[2,1]}')
+    with pytest.raises(ValueError, match="Member_Index"):
+        replay.verify_prefix(tmp_path, state, 0.01)
 
 
 def test_recorder_identity_checked_again_before_driver(tmp_path, monkeypatch):

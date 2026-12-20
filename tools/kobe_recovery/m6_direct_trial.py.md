@@ -75,3 +75,10 @@ The profile is a separate experiment. In particular, ending Newton at a differen
 The alternative `--guarded-cutback` needs its own new run. Use the same input-check commands with `--guarded-cutback --check` first. The change limits time spent on a difficult 10 ms Newton attempt to ten outer iterations. The hook restores 24 before the rebuild and on exit. The test remains NormDispIncr at 1e−7. Every rejected interval must still close through validated subdivisions. No step is skipped or forced through. A successful 10 ms step requiring more than ten iterations in Direct could follow a different path here.
 
 With `--carry-halves`, a rejected full step also changes the next interval to two planned 5 ms line-search steps. Continue that practice only if one of those halves needed a further split. This experiment changes sampling and may change response. See [local checks](m6_cutback_control.py.md).
+
+## Direct recorder set
+
+The standard accepted grid now includes [all opening springs](m6_header_records.py.md)
+and [both truss levels](m6_member_history.py.md). The trial receipt pins both
+helpers. Existing loaded jobs retain their original recorder inventory.
+See [the recorder browser](m6_recorder_view.py.md) for live access and signs.

@@ -55,6 +55,18 @@ must stay unchanged. The replay uses the same Direct recorder and compares all t
 prefixes byte for byte, including slip, shear, signed work, reversal flags and tangent.
 An incomplete hinge batch within the selected interval blocks replay.
 
+When a trial declares [member histories](m6_member_history.py.md), stage its matching
+`m6_member_history.py` beside the pinned Direct script. The source must retain
+`Member_Index.json`, `Member_History.csv`, the V118 model and frame map, element
+connectivity and device assignment. The member module loads only for archives that
+declare this recorder. Undeclared member artifacts or partial metadata block replay.
+The launcher checks the recorder and trial digests, reconstructs the 148 member
+identities, then validates a finite block at gravity and every accepted subdivision
+through the comparison time. It fingerprints the complete index and the CSV prefix
+separately. The rerun rechecks the pinned metadata before the driver, then requires
+both byte comparisons at the same gate as the other histories. An original archive
+with neither the files nor the member declaration retains its previous checks.
+
 Earlier archives without either recorder field or a hinge history retain the original grid
 recorder and nine-file comparison. A missing helper, a partial declaration or an unidentified
 hinge history cannot silently downgrade a recorded trial to that older path. This comparison

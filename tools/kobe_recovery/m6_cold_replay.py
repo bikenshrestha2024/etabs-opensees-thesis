@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -31,6 +32,9 @@ else:
 ROOT = direct.DEST.parent / "ColdReplay"
 OPENINGS = "Opening_Shears.csv"
 OPENING_KEYS = ("opening_history_file", "opening_recorder_sha256")
+MEMBERS = "Member_History.csv"
+MEMBER_INDEX = "Member_Index.json"
+MEMBER_KEYS = ("member_history_file", "member_index_file", "member_recorder_sha256")
 AXES = ("XY", "YX")
 ACTIVE = {"CHECKING", "REPLAYING", "VERIFIED PREFIX"}
 JOBS = {
@@ -259,10 +263,63 @@ def verify_prefix(folder, evidence, t):
     end = evidence["prefix_s"]
     require(abs(t - end) <= EPS, "Replay passed the comparison clock")
     for name, expected in evidence["hashes"].items():
+        actual = (
+            digest(safe(folder / name))
+            if name == MEMBER_INDEX
+            else prefix_hash(folder / name, end)
+        )
         require(
-            prefix_hash(folder / name, end) == expected,
+            actual == expected,
             f"Diverged in {name} through {end:g} s",
         )
+
+
+def _clock(folder, end, increments):
+    with safe(folder / "Committed_Iterations.csv").open(encoding="utf-8-sig") as f:
+        clock = [0.0]
+        for row in csv.DictReader(f):
+            if len(clock) > increments:
+                break
+            clock.append(float(row["time_s"]))
+    require(
+        len(clock) == increments + 1
+        and abs(clock[-1] - end) <= EPS
+        and all(b > a for a, b in itertools.pairwise(clock)),
+        "Unexpected recorder comparison clock",
+    )
+    return clock
+
+
+def member_evidence(folder, trial, end, increments):
+    """Preserve older Direct archives without importing a new recorder into their worker."""
+    paths = [safe(folder / name) for name in (MEMBERS, MEMBER_INDEX)]
+    if not any(key in trial for key in MEMBER_KEYS):
+        require(
+            not any(path.exists() for path in paths),
+            "Unidentified member history or index",
+        )
+        return {}
+    source = Path(direct.__file__).resolve()
+    helper = safe(source.with_name("m6_member_history.py"))
+    require(
+        trial.get("member_history_file") == MEMBERS
+        and trial.get("member_index_file") == MEMBER_INDEX
+        and callable(getattr(direct, "direct_recorder", None))
+        and trial.get("trial_sha256") == digest(source)
+        and helper.is_file()
+        and trial.get("member_recorder_sha256") == digest(helper)
+        and all(path.is_file() for path in paths),
+        "Different or missing pinned member recorder",
+    )
+    if __package__:
+        from . import m6_member_history as members
+    else:
+        import m6_member_history as members
+    require(
+        Path(members.__file__).resolve() == helper, "Unexpected member recorder source"
+    )
+    members.validate_prefix(folder, _clock(folder, end, increments))
+    return {key: trial[key] for key in MEMBER_KEYS}
 
 
 def opening_evidence(folder, trial, end, increments):
@@ -279,16 +336,7 @@ def opening_evidence(folder, trial, end, increments):
         and trial.get("opening_recorder_sha256") == digest(helper),
         "Different or missing pinned opening recorder",
     )
-    with safe(folder / "Committed_Iterations.csv").open(encoding="utf-8-sig") as f:
-        clock = [0.0]
-        for row in csv.DictReader(f):
-            if len(clock) > increments:
-                break
-            clock.append(float(row["time_s"]))
-    require(
-        len(clock) == increments + 1 and abs(clock[-1] - end) <= EPS,
-        "Unexpected opening comparison clock",
-    )
+    clock = _clock(folder, end, increments)
     with path.open(encoding="utf-8") as f:
         rows = csv.reader(line for line in f if line.endswith("\n"))
         expected = "time_s,object,story,bay,tag,node_i,node_j,slip_m,shear_kN,signed_work_kJ,slip_reversal,tangent_kN_per_m"
@@ -368,12 +416,17 @@ def prepare(here, axis):
     report = summary(old)
     end = report["end_s"]
     openings = opening_evidence(old, trial, end, report["accepted_increments"])
+    members = member_evidence(old, trial, end, report["accepted_increments"])
     names = (*FILES, "Physical_32_Reactions", "Storey_Centre_History", "Joint_Actions")
     hashes = {name + ".csv": prefix_hash(old / (name + ".csv"), end) for name in names}
     if openings:
         hashes[OPENINGS] = prefix_hash(old / OPENINGS, end)
+    if members:
+        hashes[MEMBERS] = prefix_hash(old / MEMBERS, end)
+        hashes[MEMBER_INDEX] = digest(safe(old / MEMBER_INDEX))
     return {
         **openings,
+        **members,
         "prefix_s": end,
         "hashes": hashes,
         "source": str(old),
@@ -390,8 +443,23 @@ def rerun(here, axis, slot, state):
         direct.PROFILE, trial_sha256=state["trial_sha256"], baseline="SharedPair"
     )
     recorder = h.GridRecorder
-    if OPENINGS in state["hashes"] or any(key in state for key in OPENING_KEYS):
+    openings = OPENINGS in state["hashes"] or any(key in state for key in OPENING_KEYS)
+    members = any(name in state["hashes"] for name in (MEMBERS, MEMBER_INDEX)) or any(
+        key in state for key in MEMBER_KEYS
+    )
+    if openings or members:
         recorder = direct.direct_recorder(h, trial)
+    if members:
+        require(
+            MEMBERS in state["hashes"]
+            and MEMBER_INDEX in state["hashes"]
+            and digest(Path(direct.__file__)) == state["trial_sha256"]
+            and all(
+                key in trial and state.get(key) == trial[key] for key in MEMBER_KEYS
+            ),
+            "Member recorder changed after preflight",
+        )
+    if openings:
         require(
             OPENINGS in state["hashes"]
             and all(state.get(key) == trial[key] for key in OPENING_KEYS),
