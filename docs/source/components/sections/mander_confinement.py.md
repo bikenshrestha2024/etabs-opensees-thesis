@@ -42,3 +42,10 @@ Read the verified hoop/bar layout per section from the approved reinforcement re
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+
+## 2026-12-09 — reuse validated Popovics shape
+
+The Eq. 64 comparison integrator validates fixed material scalars on entry. Within each quadrature sweep, retain validation of every strain and the first-point Ec > Esec check, then reuse the invariant shape parameter. Both the public stress function and the integrator use one private stress expression. No change to L031 Eqs. 3, 4, 6, 8, 59–64, registry keys/values, 60 bisection iterations, trapezoidal mesh or accumulation order, default strain limit, no-root return, geometry, grade, cyclic law or specimen-transfer status. Existing Eq. 64 wall discrepancies remain documented and this is not project material qualification.
+
+Local Linux CPython 3.13.5 transcribed-kernel experiment, three fixed synthetic input sets per timing, seven alternating pairs: median 234.444 → 97.027 ms (2.416×), traced Python peak 784 → 784 bytes. 42 timed value comparisons and 33 additional bit-identical value / exact error comparisons. Explicit unchanged L031 source coefficients supplied for benchmark; no registry value was changed. Not an imported-production or native solver benchmark. Full reproducibility details and earlier rejected variants: `engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json`. New production regression: `tests/test_mander_energy_shape_reuse.py` (CI pending at creation).

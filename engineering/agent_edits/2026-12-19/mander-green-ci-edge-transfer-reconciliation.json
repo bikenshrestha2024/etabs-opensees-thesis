@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-19",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Reconcile green Mander candidate with current main and record Export 5 interface qualification",
+  "base_sha": "755b8588b4d66fb7058b37c3029aa4d856dcf9bb",
+  "previous_candidate_sha": "d8445e63b74b5968e6c9ba86848352690b87adc6",
+  "branch": "perf/20261209-mander-energy-shape",
+  "pr": 670,
+  "concurrent_commits": 36,
+  "scope": "Existing PR only; numerical source, test and old records copied by exact blob from the previously green candidate.",
+  "preserved_blobs": [
+    {
+      "path": "components/sections/mander_confinement.py",
+      "sha": "9397f0d87bb6f80797f8f457d36b8fc40816de98"
+    },
+    {
+      "path": "docs/source/components/sections/mander_confinement.py.md",
+      "sha": "bd486a44a5967facd6f2ea3d1dca49a0bfe6d9d8"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+      "sha": "3df2034cca49265556d5042df6c6790918572e4a"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+      "sha": "308fdf4f7770a9f34eb75e85fd4820c05e513fae"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+      "sha": "f5bd8c78bc35f2a49a4d8fbca3faeced7e092744"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+      "sha": "5e5cac2b65f084b0676145ccf511d9b0d5da77f5"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-16/mander-green-head-reconciliation.json",
+      "sha": "18e88a43448bc214d9fdd38efd6a2ce8eb5db748"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-17/mander-rectangular-adapter-reconciliation.json",
+      "sha": "20cb2f5473188f17ae2c37f22fc54def601fb3ae"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-18/mander-ci-and-native-mesh-reconciliation.json",
+      "sha": "583a8556a8e7e57353f1dc0fbf7266b8a8d41a69"
+    },
+    {
+      "path": "tests/test_mander_energy_shape_reuse.py",
+      "sha": "fcb3717a621b6c395317f0a25d3ab3393734801a"
+    }
+  ],
+  "changed_paths": [
+    "engineering/agent_edits/2026-12-19/mander-green-ci-edge-transfer-reconciliation.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "verification": {
+    "main_workflows": "14/14 success",
+    "main_tests": "5599 passed, 16 skipped, 3190 subtests",
+    "prior_candidate_workflows": "6/6 success",
+    "prior_candidate_tests": "5562 passed, 16 skipped, 3178 subtests",
+    "main_headless_run": 50502701773,
+    "prior_headless_run": 50324424538,
+    "index_check": "Equivalent CSV and Markdown rendering reproduced both pinned existing index pairs byte-for-byte; reused seven rows from the prior green candidate for unchanged JSON blobs; full canonical Python generator not locally executed, fresh CI mandatory.",
+    "native_local": "UNAVAILABLE: DNS failure for GitHub checkout; Linux lacks OpenSeesPy, XARA and win32com"
+  },
+  "ci_benchmarks": {
+    "source_run": 50502701773,
+    "environment": "Linux Python 3.12.16; operation-level comparators",
+    "raw_variability": "not returned",
+    "nbc_import": {
+      "before_s": 0.008091304,
+      "after_s": 0.003306864,
+      "peak_bytes": [
+        836528,
+        702811
+      ],
+      "repetitions": 7,
+      "equivalence": "normalized outputs equal"
+    },
+    "material_commands": {
+      "before_s": 0.059917665,
+      "after_s": 0.029942378,
+      "peak_bytes": [
+        4674,
+        4530
+      ],
+      "repetitions": 9,
+      "equivalence": "exact except documented conversion"
+    },
+    "steel02": {
+      "before_s": 0.052657443,
+      "after_s": 0.041078963,
+      "repetitions": 9,
+      "equivalence": "exact fit"
+    },
+    "folder_audit": {
+      "before_s": 0.020697911,
+      "after_s": 0.019464792,
+      "peak_bytes": [
+        286683,
+        287804
+      ],
+      "repetitions": 5,
+      "equivalence": "comparable report equal"
+    },
+    "readiness": {
+      "before_s": 0.046904842,
+      "after_s": 0.044309311,
+      "peak_bytes": [
+        3888133,
+        3888161
+      ],
+      "repetitions": 7,
+      "equivalence": "equal except additive diagnostics"
+    },
+    "maxwell": {
+      "before_s": 0.046136219,
+      "after_s": 0.04519528,
+      "repetitions": 7,
+      "equivalence": "exact force; no established speedup"
+    }
+  },
+  "semantic_queue": {
+    "risk_patterns": 1097,
+    "duplicate_blob_groups": 633,
+    "unmatched_dois": 62,
+    "status": "NOT_VERIFIED",
+    "runs": [
+      50502701796,
+      50502701836
+    ]
+  },
+  "native_report": {
+    "source": "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md",
+    "scope": "Repository-reported, not independently replayed",
+    "slab_links": 1100,
+    "wall_return_stations": 50,
+    "added_interior_nodes": 175,
+    "added_shell_panels": 200,
+    "unmatched_edges": 0,
+    "gravity_kN": 286419.758,
+    "max_link_force_residual_kN": 8.73e-11,
+    "periods_s": [
+      2.0833,
+      1.44819,
+      1.16006
+    ],
+    "physical_supports": 32,
+    "active_maxwell_links": 40,
+    "rigid_end_zones_omitted": {
+      "beams": 750,
+      "columns": 450
+    },
+    "five_second_corrected_cases": "open; full record gated"
+  },
+  "engineering_gates": {
+    "SOURCE_CHECKED": "Pinned source only; native EDB/workbook unavailable",
+    "NUMERICALLY_CONVERGED": "NOT_VERIFIED full nonlinear RC",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED",
+    "invariants": "No engineering settings changed; preserve binary64, solver tolerance, time steps, 32 physical supports + 44 archived mesh points, full 1D+1L incl roof, separate NBC 105:2025 Table 5-1, 12m X walls."
+  },
+  "next": "Merge only after fresh exact-head/base checks and required review. Qualify repaired 5 s XY/YX, rigid-end member coupons, then full-record runs; profile native solve vs recorder. Reconcile #523 without duplicate records."
+}

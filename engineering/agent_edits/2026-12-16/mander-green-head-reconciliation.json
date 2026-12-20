@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-16",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Preserve green Mander candidate and reconcile concurrent main evidence",
+  "classification": "EXISTING_CANDIDATE_RECONCILIATION_NO_NEW_NUMERICAL_CHANGE",
+  "base_sha": "1b52ca5eb11152303940ea9bb98b99e13ebc3dd2",
+  "previous_head": "4894add52f169c06173ef39386e33586beb7e8ef",
+  "pr": 670,
+  "branch": "perf/20261209-mander-energy-shape",
+  "read_first": "Root AGENTS, physical-model contract, preflight skill, core rules, engineering gates, handoff, performance standard, provenance and Mander source/guide reviewed. Preserve 32 physical supports plus 44 mesh transfer nodes, full 1D+1L including roof live, separate NBC 105:2025 Table 5-1 seismic mass, 12 m X wall policy; no new physical source change; EDB/workbook unavailable.",
+  "ci": {
+    "previous_head": "6/6 returned pull_request workflows success",
+    "headless_run": 49567560758,
+    "headless_tests_passed": 5431,
+    "subtests_passed": 3178,
+    "skipped": 16,
+    "main": "7/8 returned push workflows success, headless running at inspection",
+    "main_headless_run": 49833584113,
+    "fresh_candidate": "Required; do not merge stale/conflicted or unverified current-base changes."
+  },
+  "reconciliation": {
+    "concurrent_commits": 13,
+    "source_guide_and_mander_base_blobs_unchanged": true,
+    "mander1988_registry_entries_unchanged": true,
+    "preserved_candidate_blobs": [
+      {
+        "path": "components/sections/mander_confinement.py",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "ff49c8db1c2f9f4d4833e5ae7b612dcc199d98f0"
+      },
+      {
+        "path": "docs/source/components/sections/mander_confinement.py.md",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "bd486a44a5967facd6f2ea3d1dca49a0bfe6d9d8"
+      },
+      {
+        "path": "tests/test_mander_energy_shape_reuse.py",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "fcb3717a621b6c395317f0a25d3ab3393734801a"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "3df2034cca49265556d5042df6c6790918572e4a"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "308fdf4f7770a9f34eb75e85fd4820c05e513fae"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "f5bd8c78bc35f2a49a4d8fbca3faeced7e092744"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "5e5cac2b65f084b0676145ccf511d9b0d5da77f5"
+      }
+    ],
+    "open_prs": 21,
+    "drafts": 6,
+    "overlapping_prs": [
+      523,
+      695,
+      696
+    ],
+    "overlap": "Generated indexes only; all other 20 PR changed-path inventories checked.",
+    "index_method": "Reproduce both main and previous CI-verified candidate CSV and Markdown byte for byte with equivalent deterministic renderer; append four exact prior candidate rows and this new record to current main rows. Canonical full Python generation not independently executed; required in fresh CI.",
+    "main_rows": 760,
+    "candidate_rows": 765
+  },
+  "historical_performance": {
+    "scope": "Transcribed research comparison kernel, not native full-building speedup",
+    "median_ms_dec09": [
+      234.444,
+      97.027
+    ],
+    "median_ms_dec12": [
+      224.544,
+      105.866
+    ],
+    "peak_traced_bytes_dec12": [
+      1098,
+      1098
+    ],
+    "exact_comparisons_dec12": 80,
+    "new_benchmark_executed": false
+  },
+  "audit": {
+    "risk_pattern_queue": 1084,
+    "duplicate_blob_groups": 647,
+    "unmatched_doi_count": 62,
+    "semantic_review": "NOT_VERIFIED",
+    "runs": [
+      49833584007,
+      49833584100
+    ]
+  },
+  "native_evidence": {
+    "source": "docs/validation/Export5_Kobe_FVD/Full_Record_Verification.csv and README.md at base",
+    "reported_four_full_duration_cases": true,
+    "endpoint_s": 40.94,
+    "dt_s": 0.01,
+    "states_per_case": 4095,
+    "supports": 32,
+    "device_rows_per_fvd_case": 163800,
+    "scope": "Elastic host frames and gross-shell walls with nonlinear Maxwell devices; separate signed earthquake initialization, spectral matching and nonlinear frame/wall qualification remain open. Not independently replayed.",
+    "time_step_accuracy": "Inspect 0.01 vs 0.0025 s shared-time response differences, including force and floor acceleration; no integration-step changes."
+  },
+  "limitations": "Linux checkout DNS failure; OpenSeesPy, XARA, Windows COM absent; no local imported-module tests, no new native runs or independent A/B benchmark. Superpowers and Impeccable unavailable in installed skills. No acceptance change.",
+  "next": "Verify current-base CI and merge eligibility; then reconcile #523 (165 commits behind at inspection) and profile exact NLTHA recorder/reaction recovery separately from native solver."
+}

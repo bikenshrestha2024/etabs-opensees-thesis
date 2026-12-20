@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-15",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "task": "Correct Mander candidate generated-index regression and reconcile current main",
+  "classification": "EXISTING_CANDIDATE_RECONCILIATION_NO_NEW_NUMERICAL_CHANGE",
+  "base_sha": "ad0429671340c47339b1ee903553bd09eea747c2",
+  "previous_head": "a2b0bd15fca0038ba1292487222b1349753161ec",
+  "pr": 670,
+  "branch": "perf/20261209-mander-energy-shape",
+  "read_first": "Root AGENTS, physical-model contract, preflight skill, handoff, core rules, engineering gates, provenance, program/migration guides, performance standard, Mander source guide and index generator/test read. Source identity EDB/workbook unavailable. Preserve 32 supports + 44 connected mesh points, full gravity including roof live, separate NBC Table 5-1, 12 m X walls, all solver/material/data invariants.",
+  "changed_paths": [
+    "components/sections/mander_confinement.py",
+    "docs/source/components/sections/mander_confinement.py.md",
+    "tests/test_mander_energy_shape_reuse.py",
+    "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+    "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+    "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+    "engineering/agent_edits/2026-12-15/mander-index-ci-correction.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "overlap": "21 open PRs, 6 drafts. All 20 other file inventories checked against Mander source, guide, test and indexes. Only #523, #695, #696 shared generated index paths. No new PR; open issue scope checked.",
+  "ci": {
+    "main": "11/11 returned exact push runs success; 5428 passed, 16 skipped, 3178 subtests",
+    "main_pytest_run": 49455035297,
+    "old_candidate": "4/6 returned exact-head runs passed; both failures same Coordination.test_index_current_and_complete; 5377 passed, 1 failed, 16 skipped, 3097 subtests",
+    "failed_runs": [
+      49315847525,
+      49315847621
+    ],
+    "root_cause": "Original benchmark JSON lacks task/scope/target_folder; canonical parser uses filename stem, previous generated CSV mistakenly said UNKNOWN. Actual CI assertion reproduced by parsing original JSON and comparing stored row. No regression-test changes.",
+    "candidate": "Fresh CI required; no merge before gates."
+  },
+  "index_checks": {
+    "main_rows": 749,
+    "main_csv_blob": "6d8f2c213d964f76a289b96ab55074b2d54846ef",
+    "main_md_blob": "bfaedcef55b52b9fa21f1c769521db49928d42d6",
+    "main_csv_and_markdown_reproduced_exact": true,
+    "original_incorrect_row": [
+      "2026-12-09",
+      "ChatGPT",
+      "UNKNOWN",
+      "UNKNOWN",
+      "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json"
+    ],
+    "corrected_row": [
+      "2026-12-09",
+      "ChatGPT",
+      "UNKNOWN",
+      "mander-energy-shape-profile",
+      "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json"
+    ],
+    "method": "Deterministic equivalent implementation of current canonical parser and renderer over CI-validated main rows plus exact candidate record JSONs; not full local Python generator. Fresh canonical test mandatory."
+  },
+  "source_identity": {
+    "base_unchanged": [
+      "d3c43edb272a5d253d6f965bbf6e84055634c616",
+      "cd3cc8a52abd963ce97e25eae196b03b3657e841"
+    ],
+    "candidate_blobs": [
+      {
+        "path": "components/sections/mander_confinement.py",
+        "sha": "ff49c8db1c2f9f4d4833e5ae7b612dcc199d98f0"
+      },
+      {
+        "path": "docs/source/components/sections/mander_confinement.py.md",
+        "sha": "bd486a44a5967facd6f2ea3d1dca49a0bfe6d9d8"
+      },
+      {
+        "path": "tests/test_mander_energy_shape_reuse.py",
+        "sha": "fcb3717a621b6c395317f0a25d3ab3393734801a"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-09/mander-energy-shape-profile.json",
+        "sha": "3df2034cca49265556d5042df6c6790918572e4a"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-13/mander-current-base-reconciliation.json",
+        "sha": "308fdf4f7770a9f34eb75e85fd4820c05e513fae"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-14/mander-current-base-ci-reconciliation.json",
+        "sha": "f5bd8c78bc35f2a49a4d8fbca3faeced7e092744"
+      }
+    ]
+  },
+  "performance": {
+    "new_local_benchmark": false,
+    "prior_mander_ms": [
+      [
+        234.444,
+        97.027
+      ],
+      [
+        224.544,
+        105.866
+      ]
+    ],
+    "prior_peak_bytes": [
+      [
+        784,
+        784
+      ],
+      [
+        1098,
+        1098
+      ]
+    ],
+    "prior_scope": "transcribed binary64 comparison kernel, not full building",
+    "current_main_ci_scope": "Existing executed CI benchmarks from run 49455035297; no independent rerun; variability not reported in summary",
+    "nbc_import_median_s": [
+      0.009374441000005618,
+      0.003857229000004736
+    ],
+    "nbc_import_peak_bytes": [
+      836108,
+      702564
+    ],
+    "nbc_normalized_outputs_equal": true,
+    "validated_material_command_median_s": [
+      0.06844503899998244,
+      0.035003681999995706
+    ],
+    "steel02_median_s": [
+      0.04637871799999971,
+      0.0367411699999991
+    ],
+    "steel02_exact_fit": true,
+    "fvd_median_s": [
+      0.050718879000015704,
+      0.051161930999995775
+    ],
+    "fvd_exact_force": true
+  },
+  "semantic": {
+    "risk_pattern_queue": 1080,
+    "duplicate_blob_groups": 648,
+    "unmatched_doi_count": 58,
+    "semantic_review": "NOT_VERIFIED",
+    "runs": [
+      49455035334,
+      49455035327
+    ]
+  },
+  "nltha": "Current 20261215_damped_outrigger_recorders.json reports Windows 0.06 s native Export 5 prefix matching three archived histories, 25 floor masters, 32 supports, 40 devices and 80 end actions per accepted state, applied traces and relative+ground absolute acceleration checked, optional energy max relative error 0.92% on weak-motion prefix. Existing native prefix only, independently unverified here; no full-duration acceptance. No duplicate recorder implementation.",
+  "limitations": "Local git ls-remote DNS failed; openseespy, xara, comtypes not installed. Superpowers/Impeccable not listed. No new benchmark or native run; no engineering gate weakened. No full local canonical index generator run.",
+  "gates": {
+    "SOURCE_CHECKED": "selected files only",
+    "NUMERICALLY_CONVERGED": "NOT_VERIFIED",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "next": "Verify canonical index freshness and all exact-head current-base CI before merging #670. Reconcile #523 after #670; profile native recorder phases and inspect full-duration pilot endpoints."
+}
