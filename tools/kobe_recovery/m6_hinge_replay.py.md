@@ -27,3 +27,9 @@ python -B -m tools.kobe_recovery.m6_hinge_replay $env:M6_OPENING_ROOT $env:M6_RE
 ```
 
 The direct reader requires shared joints, matching orientation and the configured [trial profile](m6_direct_trial.py.md). It replays accepted slip at 474 and 722 in both orientations. It does not run the reference-specific attempt 282 experiment or alter an existing domain. See the [retry study](m6_retry_study.md).
+
+### Isolate the optimized opening 722 reversal
+
+Use `--direct-unload` instead of `--direct` for this experiment. Set the output directory to `Load_Path/Step_Trials/Direct_W42` under the study root to expose its plot and control results on the [live history](m6_response_watch.py.md). Use a new folder for each experiment. The command requires the XY 2.54 to 2.55 s failed Newton attempt, its signed corrections on the two ends of 722, the matching accepted plateau and the two 5 ms recovery steps. The reference and optimized histories have different attempt numbers.
+
+Rebuild the local state through 2.54 s using the tighter 10⁻⁸ displacement test. Every accepted step must match recorded shear within 10⁻⁶ kN and slip within 10⁻¹⁰ m. The two spring forces must also agree within 10⁻⁶ kN. These are replay consistency limits. At reversal only, switch to the recorded trial test (10⁻⁷, 24 iterations here). In the output, `iterations` is the raw OpenSees test counter and can be one larger than the cap on rejection. The two warnings from ordinary Newton are expected for this record. Inspect the rejected target and the logged equilibrium and slip differences before comparing methods.

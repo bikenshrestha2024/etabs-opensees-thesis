@@ -19,3 +19,5 @@ Omit `--watch` for a single snapshot. The writer polls every eight seconds and s
 * Seconds per 10 ms use cumulative dynamic elapsed time from the receipt, including retries and excluding gravity. The receipt may be ahead of the checked response window. A paused or stale history needs a process check before interpreting timing.
 
 Open the [viewer](m6_direct_view.py.md) after the first publication to see all tables. These diagnostics do not establish full-record completion or engineering acceptance.
+
+If a [direct reversal replay](m6_hinge_replay.py.md) is available under `Step_Trials/Direct_W42`, the history page links to its measured response plot and six local control logs. Links appear only with the same complete, recovered XY event. This display check compares the event record and file presence. It does not certify the local experiment or the building.

@@ -201,3 +201,24 @@ def test_slow_window_does_not_revert_to_fast_startup_average():
     assert w.remaining(p, 1, samples) == pytest.approx(
         (40.94 - 2.48) * (0.6 * 4400 / 2.48 + 0.4 * 600 / 0.03)
     )
+
+
+def test_xy_control_links_only_follow_matching_recovered_event(tmp_path, monkeypatch):
+    monkeypatch.setattr(w, "DEST", tmp_path / "Direct")
+    e = {"header": {"object": "722"}, "start_s": 2.54, "recovered": True, "node": 22167}
+    data = {"rejections": {"XY": {"events": [e]}}}
+    directory = tmp_path / "Direct_W42"
+    directory.mkdir()
+    report = directory / "W42.json"
+    assert not w.reversal_links(data)
+    report.write_text(json.dumps({"direct_event": e}))
+    assert not w.reversal_links(data)
+    (directory / "W42.png").touch()
+    assert "../Direct_W42/W42.png" in w.reversal_links(data)
+    data["rejections"]["XY"]["pending"] = True
+    assert not w.reversal_links(data)
+    data["rejections"]["XY"]["pending"] = False
+    e["node"] = 200
+    assert not w.reversal_links(data)
+    report.write_text("{")
+    assert not w.reversal_links(data)

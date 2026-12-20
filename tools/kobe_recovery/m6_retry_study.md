@@ -38,6 +38,20 @@ The 40 post-rejection global-force readings matched the known [rollback signatur
 
 At the same cutoffs, [replaying each recorded slip](m6_hinge_replay.py.md) through the staged materials for openings 474 and 722 reproduced all 1,038 recorded shear values. In XY, 722 entered its flat shear branch by 2.51 s. This check verifies recorded response given slip and cannot substitute for a trial-state history of the other 98 springs.
 
+## Follow-up at the first-storey opening 722
+
+After the snapshot, XY attempt 289 at 2.540 s failed to reach 2.550 s. The displacement increment norm was 4.55261 × 10⁻⁴ after 24 iterations against 10⁻⁷. The largest retained correction was at slab node 22167 RY. The two vertical corrections at the spring ends differed by −0.198497 mm. The building subsequently accepted the following states.
+
+| Time (s) | Spring slip (mm) | Shear (kN) |
+| ---: | ---: | ---: |
+| 2.540 | −0.227753 | −2,333.958 |
+| 2.545 | −0.227513 | −2,300.328 |
+| 2.550 | −0.227261 | −2,265.082 |
+
+A prescribed series control at the same reversal showed a zero loading tangent followed by a steep unloading tangent. Plain Newton exhausted 24 iterations for the 10 ms target and also for the first 5 ms target. Line search needed three iterations at the first reversal and initial-then-current Newton needed two. The successful local solutions matched accepted shear and balanced the two springs within 5 × 10⁻¹³ kN. The input uses measured shear and slip. This supports a local reversal mechanism but cannot prove the complete tower followed the same iteration path.
+
+The history leading into a reversal matters. When the local series model used the looser displacement test throughout the prehistory, the plateau shear at 2.54 s still matched, yet local slip differed by 5.59 µm and the springs were out of balance by 3.92 kN. These numbers belong to the isolated control. The [replay](m6_hinge_replay.py.md) now checks slip and equilibrium along with shear and uses a tightly matched starting state.
+
 ## Reproduce the investigation
 
 Use the [display instructions](m6_response_watch.py.md), the [header control](m6_header_control.py.md) and the [direct replay](m6_hinge_replay.py.md). Actual files, signed histories and application project paths stay in the private workspace. The audit reports live evidence through the current accepted receipt. To reproduce the fixed counts above, restrict each orientation to the stated cutoff, filter rejections by start strictly before the cutoff and compare each original target to that cutoff with a 1 ns allowance. Never mix the old held histories with current trials.

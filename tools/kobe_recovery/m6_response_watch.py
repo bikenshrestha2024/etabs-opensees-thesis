@@ -179,6 +179,31 @@ def retry_table(data):
     )
 
 
+def reversal_links(data):
+    """Expose the optional local study only for its matching XY event."""
+    xy = data.get("rejections", {}).get("XY", {})
+    if xy.get("pending") or not xy.get("events"):
+        return ""
+    folder = DEST.parent / "Direct_W42"
+    try:
+        raw = json.loads((folder / "W42.json").read_bytes())
+        event = raw["direct_event"]
+        if (
+            event not in xy["events"]
+            or event["header"]["object"] != "722"
+            or abs(event["start_s"] - 2.54) > 1e-9
+            or not event["recovered"]
+            or not (folder / "W42.png").is_file()
+        ):
+            return ""
+    except (KeyError, TypeError, OSError, ValueError):
+        return ""
+    return """<p><a href="../Direct_W42/W42.png">XY · opening 722 at 2.54 s · slip and shear</a> ·
+<a href="../Direct_W42/W42.json">Six local solver controls</a><br>
+The recorded spring unloaded after a force plateau. The local controls use recorded force and slip
+as input. They cannot independently predict building response.</p>"""
+
+
 def history_html(data):
     entries = []
     owners = []
@@ -242,6 +267,7 @@ th{{background:#203e58;color:white;position:sticky;top:0}}tr:nth-child(even){{ba
 The mixed residual norm from the solver log has no single force unit. A header appears only when both vertical spring ends and an adjacent leading slab rotation occur in the same retained correction. The correction is not an accepted slip.
 The rollback column checks all 40 device responses after rollback. Inspect accepted forces separately.</p>
 {table(("Case", "#", "Start s", "Target s", "Step ms", "Method", "Code", "Iterations", "Norm", "Limit", "Norm ΔR", "Node / DOF", "Attached to", "XYZ m", "Correction", "Header · storey", "j−i mm", "Rollback", "Next s", "Target", "Retained test norms"), entries)}
+{reversal_links(data)}
 <h2>Largest residuals on accepted steps</h2>
 {table(("Case", "Quantity", "Signed peak", "At s", "Node", "DOF"), owners)}
 <p>DOFs 1–3 are translations along X, Y and Z. DOFs 4–6 are rotations about those axes. Signed values are unbalanced equation components, not member forces. The peak can occur on a step with no rejection. A low energy gap does not resolve local imbalance.</p>
