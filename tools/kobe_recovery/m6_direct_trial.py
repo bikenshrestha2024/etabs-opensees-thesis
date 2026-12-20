@@ -40,14 +40,22 @@ def read(path):
 def direct_recorder(h, trial):
     """Extend the pinned gauges for new trials without editing the shared builder."""
     if __package__:
+        from . import m6_member_history as members
         from . import m6_opening_history as openings
     else:
+        import m6_member_history as members
         import m6_opening_history as openings
 
     source = Path(__file__).resolve().with_name("m6_opening_history.py")
     if Path(openings.__file__).resolve() != source:
         raise ValueError("Unexpected opening recorder source")
+    member_source = source.with_name("m6_member_history.py")
+    if Path(members.__file__).resolve() != member_source:
+        raise ValueError("Unexpected member recorder source")
     trial.update(
+        member_history_file=members.HISTORY_FILE,
+        member_index_file=members.INDEX_FILE,
+        member_recorder_sha256=digest(member_source),
         opening_recorder_sha256=digest(source),
         opening_history_file=openings.HISTORY_FILE,
     )
@@ -56,6 +64,8 @@ def direct_recorder(h, trial):
         def __init__(self, ops, attempt, *args, **kwargs):
             if digest(source) != trial["opening_recorder_sha256"]:
                 raise ValueError("Changed opening recorder source")
+            if digest(member_source) != trial["member_recorder_sha256"]:
+                raise ValueError("Changed member recorder source")
             super().__init__(ops, attempt, *args, **kwargs)
             if getattr(self, "opening_history", None) is not None:
                 raise ValueError("Base recorder already records opening histories")
@@ -64,11 +74,14 @@ def direct_recorder(h, trial):
                 ops, attempt, mapping, with_tangent=True
             )
 
+            self._direct_members = members.MemberHistory(ops, attempt, mapping)
+
         def record(self, time_s):
             if not math.isfinite(time_s) or time_s <= self._direct_openings.clock:
                 raise ValueError("Direct opening history clock")
             super().record(time_s)
             self._direct_openings.record(time_s)
+            self._direct_members.record(time_s)
 
     return DirectGridRecorder
 

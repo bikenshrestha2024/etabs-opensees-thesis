@@ -48,3 +48,7 @@ python -B -m tools.kobe_recovery.m6_response_watch --candidate GuardedCutback --
 ```
 
 Select GuardedCutback, CarryHalves or EarlyCutback. Use the corresponding Progress.html link to see this queue's response, timings, retries and checks. The watcher verifies the reservation, controller, policy and worker receipts and stops on that queue's Exit.json. Keep the Direct page and both Studio links attached to the original runs. Candidate mode and `--link-studios` are mutually exclusive.
+
+The Direct evidence and rejection pages link to [Recorders](m6_recorder_view.py.md)
+after the independent recorder writer publishes the page. Both Studio views
+use the same local evidence link.

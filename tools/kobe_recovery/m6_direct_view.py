@@ -263,6 +263,7 @@ def window():
             "Live details",
             DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
         ),
+        ("Recorders", DEST / "Recorders.html"),
         ("Retry history", DEST / "Retry_History.html"),
         ("13 / 25 layout", DEST / "Level_Layout.html"),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),

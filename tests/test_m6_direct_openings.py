@@ -10,7 +10,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
 from tools.kobe_recovery import m6_direct_trial as direct
+from tools.kobe_recovery import m6_member_history as members
 from tools.kobe_recovery import m6_opening_history as history
 
 
@@ -53,7 +55,15 @@ class Base:
 
 
 @pytest.fixture
-def staged(tmp_path):
+def staged(tmp_path, monkeypatch):
+    # This fixture only builds opening elements. Check the companion's accepted
+    # clock here, and exercise its native element queries in the member suite.
+    samples = []
+
+    def capture(ops, attempt, mapping):
+        return SimpleNamespace(samples=samples, record=samples.append)
+
+    monkeypatch.setattr(members, "MemberHistory", capture)
     rows = [{"object": str(i), "story": "Story1", "bay": "A"} for i in range(829, 929)]
     (tmp_path / "M6_Coupling_Research_Demand.json").write_text(
         json.dumps({"lintels": rows})
@@ -77,6 +87,10 @@ def test_accepted_only_single_sampling_and_identity(staged, tmp_path):
     with pytest.raises(ValueError, match="clock"):
         recorder.record(0.0075)
     assert recorder.samples == [0.005, 0.0075]
+    assert trial["member_history_file"] == members.HISTORY_FILE
+    assert trial["member_index_file"] == members.INDEX_FILE
+    assert trial["member_recorder_sha256"] == direct.digest(Path(members.__file__))
+    assert recorder._direct_members.samples == recorder.samples
     assert op.calls == list(range(9000084, 9000184)) * 3
     output = tmp_path / trial["opening_history_file"]
     with output.open() as stream:
@@ -155,6 +169,7 @@ def test_bad_late_triplet_keeps_previous_batch(staged, tmp_path):
     with pytest.raises(ValueError, match="material"):
         recorder.record(0.01)
     assert file.read_bytes() == gravity
+    assert recorder._direct_members.samples == []
 
 
 def test_native_slot_on_isolated_zero_length(tmp_path):

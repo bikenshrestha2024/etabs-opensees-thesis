@@ -122,7 +122,13 @@ def trial_links(data):
         return (
             '<p><a href="Progress.html">Queue progress and matched comparisons</a></p>'
         )
-    return candidate_link()
+    records = (
+        '<p><a href="Recorders.html" target="_blank" rel="noopener">Open all recorders '
+        "· base shear, roof displacement, storey drifts and force–deformation loops</a></p>"
+        if (DEST / "Recorders.html").is_file()
+        else ""
+    )
+    return records + candidate_link()
 
 
 def active_elapsed(receipt, intervals):
