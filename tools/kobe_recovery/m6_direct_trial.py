@@ -27,6 +27,7 @@ FULL_STEP_LIMIT = 8
 GUARDED_DEST = DEST.with_name("GuardedCutback")
 GUARDED_LIMIT = 10
 CARRY_DEST = DEST.with_name("CarryHalves")
+PLANNED_DEST = DEST.with_name("GuardedPlan")
 
 
 def digest(path):
@@ -177,13 +178,26 @@ def controls(h, trial, *, grid=None):
         )
     if (grid is not None) != ("planned_grid" in trial):
         raise ValueError("Expected the declared M6 grid")
+    planned = (
+        grid is not None and trial.get("full_step_max_iterations") == GUARDED_LIMIT
+    )
+    if ("plan_policy" in trial) != planned:
+        raise ValueError("Missing or unexpected guarded plan declaration")
+    if planned:
+        if __package__:
+            from .m6_substep_plan import verify_guarded
+        else:
+            from m6_substep_plan import verify_guarded
+        verify_guarded(trial, trial["planned_grid"]["axis"], grid)
     if grid is not None or carry:
         if __package__:
             from .m6_substep_plan import advance as advance_plan
         else:
             from m6_substep_plan import advance as advance_plan
-        if not carry and (
-            not grid or trial.get("full_step_max_iterations") != FULL_STEP_LIMIT
+        if (
+            not carry
+            and not planned
+            and (not grid or trial.get("full_step_max_iterations") != FULL_STEP_LIMIT)
         ):
             raise ValueError("Missing M6 subdivision plan or early cutback policy")
     d = h.driver
@@ -367,8 +381,12 @@ def main():
         help="Start previously cut intervals with their measured Direct step sizes",
     )
     args = parser.parse_args()
-    if args.reuse_through is not None and not args.early_cutback:
-        parser.error("--reuse-through requires --early-cutback")
+    if args.reuse_through is not None and (
+        args.carry_halves or not (args.early_cutback or args.guarded_cutback)
+    ):
+        parser.error(
+            "--reuse-through requires --early-cutback or --guarded-cutback without --carry-halves"
+        )
     if args.carry_halves and not args.guarded_cutback:
         parser.error("--carry-halves requires --guarded-cutback")
     here = Path.cwd().resolve()
@@ -379,6 +397,8 @@ def main():
     )
     if args.carry_halves:
         dest = CARRY_DEST
+    if args.guarded_cutback and args.reuse_through is not None:
+        dest = PLANNED_DEST
     folder = here / dest / args.axis
     h, proof, demand = load_runtime(here)
     trial = dict(PROFILE, trial_sha256=digest(Path(__file__)), baseline="SharedPair")
@@ -392,17 +412,58 @@ def main():
     if args.reuse_through is not None:
         if __package__:
             from .m6_committed_summary import summary
-            from .m6_substep_plan import schedule
+            from .m6_substep_plan import (
+                PLAN_POLICY,
+                guarded_schedule,
+                schedule,
+                verify_guarded,
+            )
         else:
             from m6_committed_summary import summary
-            from m6_substep_plan import schedule
+            from m6_substep_plan import (
+                PLAN_POLICY,
+                guarded_schedule,
+                schedule,
+                verify_guarded,
+            )
         reference = here / DEST / args.axis
         same_model(
             read(reference / "Native_Assembly_And_Gravity.json")["scope"],
             proof,
             args.axis,
         )
-        grid, trial["planned_grid"] = schedule(reference, args.axis, args.reuse_through)
+        if dest == PLANNED_DEST:
+            grid, trial["planned_grid"] = guarded_schedule(
+                reference, args.axis, args.reuse_through
+            )
+            trial["plan_policy"] = PLAN_POLICY
+            trial["effective_integration"] = (
+                "Fresh 10 ms Newton attempts allow 10 iterations. Planned leaves start "
+                "at their recorded depth with NewtonLineSearch and 24 iterations. "
+                "Depth limit 7. RECOVERY includes planned subdivisions. "
+                "Only the rejection journal counts failed attempts."
+            )
+            verify_guarded(trial, args.axis, grid)
+            reservation = folder.parent / "Start.json"
+            if reservation.exists():
+                start = read(reservation)
+                if (
+                    start["planned_grids"][args.axis] != trial["planned_grid"]
+                    or start["trial"] != trial["trial_sha256"]
+                    or start["reuse_through"][("XY", "YX").index(args.axis)]
+                    != args.reuse_through
+                    or start["profile"]
+                    != {
+                        **PROFILE,
+                        "full_step_max_iterations": GUARDED_LIMIT,
+                        "plan_policy": PLAN_POLICY,
+                    }
+                ):
+                    raise ValueError("Changed GuardedPlan reservation or reference")
+        else:
+            grid, trial["planned_grid"] = schedule(
+                reference, args.axis, args.reuse_through
+            )
         report = summary(reference, args.reuse_through)
         if (
             report["incomplete_tail"]

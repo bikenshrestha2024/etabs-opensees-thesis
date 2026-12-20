@@ -287,8 +287,38 @@ def test_cutback_restores_budget_before_rebuild_and_on_exit(
     assert direct.DEST != direct.EARLY_DEST
 
 
-def test_scheduled_interval_retains_subdivision_budget_and_default_after(runtime):
-    trial = dict(direct.PROFILE, full_step_max_iterations=8, planned_grid={})
+@pytest.mark.parametrize("limit", [8, 10])
+def test_scheduled_interval_retains_subdivision_budget_and_default_after(
+    runtime, limit
+):
+    from tools.kobe_recovery import m6_substep_plan as plan
+
+    grid = {284: (1, 2, 2)}
+    trial = dict(direct.PROFILE, full_step_max_iterations=limit, planned_grid={})
+    if limit == 10:
+        with (
+            pytest.raises(ValueError, match="guarded plan"),
+            direct.controls(runtime, trial, grid=grid),
+        ):
+            pass
+        trial.update(
+            plan_policy=plan.PLAN_POLICY,
+            planned_grid={
+                "axis": "XY",
+                "through_s": 2.84,
+                "intervals": 1,
+                "substeps": 3,
+                "reference_sha256": "c" * 64,
+                "grid_sha256": plan.grid_digest(grid),
+                "journal_sha256": "a" * 64,
+                "adapter_sha256": direct.digest(Path(plan.__file__)),
+            },
+        )
+        with (
+            pytest.raises(ValueError, match="sequence"),
+            direct.controls(runtime, trial, grid={284: (2, 2, 1)}),
+        ):
+            pass
     ops = SimpleNamespace(t=2.83)
     ops.getTime = lambda: ops.t
     state = {
@@ -304,12 +334,12 @@ def test_scheduled_interval_retains_subdivision_budget_and_default_after(runtime
         return 1
 
     runtime.shared_advance.side_effect = native
-    with direct.controls(runtime, trial, grid={284: (1, 2, 2)}):
+    with direct.controls(runtime, trial, grid=grid):
         advance = runtime.driver._advance_nonlinear_interval
         assert advance(ops, 0.01, diagnostics=state, on_reject=Mock()) == 3
         assert advance(ops, 0.01, diagnostics=state, on_reject=Mock()) == 1
     assert ops.t == pytest.approx(2.85)
-    assert seen == [(1, 24), (2, 24), (2, 24), (0, 8)]
+    assert seen == [(1, 24), (2, 24), (2, 24), (0, limit)]
 
 
 def test_carry_halves_only_after_a_cut_and_reset_after_clean_pair(runtime):

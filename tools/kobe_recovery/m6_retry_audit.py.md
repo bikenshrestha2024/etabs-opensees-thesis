@@ -46,4 +46,6 @@ A native UmfPack numeric status of 1 or an explicit linear equation solve failur
 
 ## Jamb evidence and iteration limits
 
-Identify a lower jamb only where the leader belongs to both a wall and one matching opening with the correct station. At an X-oriented jamb, compare −depth × RY with the same iterate’s UX. This ratio can include translation. It cannot measure spring slip, capacity or damage. Keep it separate from the slab rotation and two-face UZ check. The 10/24 log must identify GuardedCutback or CarryHalves. The carry flag must match the folder. Match each exhausted warning against its own budget.
+Identify a lower jamb only where the leader belongs to both a wall and one matching opening with the correct station. At an X-oriented jamb, compare −depth × RY with the same iterate’s UX. This ratio can include translation. It cannot measure spring slip, capacity or damage. Keep it separate from the slab rotation and two-face UZ check. The 10/24 log must identify GuardedCutback, CarryHalves or GuardedPlan. The carry flag must match the folder. Match each exhausted warning against its own budget.
+
+GuardedPlan also requires a same-axis Direct plan declaration, a matching adapter digest and the recorded reference, grid and journal fingerprints. The audit checks these receipt fields. The [matched comparison](m6_step_compare.py.md) independently regenerates the schedule from Direct. A preselected subdivision is an attempted physical increment. Count only actual failed attempts in the new run as rejections.

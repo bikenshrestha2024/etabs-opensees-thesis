@@ -100,3 +100,32 @@ python -B -m tools.kobe_recovery.m6_cutback_control $direct $newOutput --guarded
 This adds XY openings 577, 578, 828, 829 and 580 to the original eight. Verify the leaders of attempts 65–71 and the local geometry. Apply fresh local gravity, then one triangular and one smooth ±5 mm imposed history per opening. Alternate policy order by repeat. Each comparison checks preload, nominal times, the common norm sequences, reactions, signed response and the digest of the retained nodal kinematics at each accepted step. Preserve all three CSVs and Results.json.
 
 In six pairs on OpenSees 3.8.0 both policies accepted 4,261 steps and rejected 101 per complete set. The 10/24 method reduced the total iterations from 11,438 to 10,164. Median solver time fell from 7.0863 to 6.3402 s. Median elapsed time including in-loop checks fell from 8.0037 to 7.2627 s. Every recorded accepted state matched. The timing excludes local model construction and gravity. For 829, triangular and smooth trials changed from 417 and 464 iterations to 375 and 394. A separate trial starting the next interval with halves changed the sequences. Keep that setting off for a matched comparison. No full-building runtime reduction has yet been measured for either option.
+
+## Reusing the guarded grid
+
+Use `--guarded-reuse` for a separate two-policy comparison on the same thirteen gravity-loaded openings. With this checkout on `PYTHONPATH`, use the single-thread settings above and an unused output folder.
+
+```powershell
+$newOutput = Join-Path $direct "Window_245_345/GuardedReuse"
+python -B -m tools.kobe_recovery.m6_cutback_control $direct $newOutput --guarded-reuse --repeats 3
+$env:M6_GUARDED_REUSE_RESULTS = $newOutput
+python -B -m pytest -q tests/test_m6_cutback_control.py
+```
+
+For each opening and motion, the first adaptive guarded pass supplies its own accepted grid. Replay follows that grid in a fresh local domain, skipping rejected trials. Both policies allow ten Newton iterations on a full 10 ms step and 24 line-search iterations on a smaller step. Order is adaptive first, replay first, then adaptive first. Each repeat includes all 13 openings and both prescribed ±5 mm paths. The earlier eight-opening replay retains its original 24/24 limits.
+
+| OpenSees 3.8.0, all 26 histories | Adaptive guarded | Guarded replay |
+|---|---:|---:|
+| Accepted steps per suite | 4,261 | 4,261 |
+| Rejected attempts per suite | 101 | 0 |
+| Iterations per suite | 10,164 | 9,014 |
+| Native compute per repeat, s | 6.4414, 6.4140, 6.4284 | 5.7088, 5.6832, 5.6996 |
+| Elapsed stepping loop per repeat, s | 7.3747, 7.3353, 7.3556 | 6.6233, 6.5945, 6.6525 |
+| Median native compute, s | 6.4284 | 5.6996 |
+| Median elapsed stepping loop, s | 7.3556 | 6.6233 |
+
+Median compute fell 11.34% and median elapsed fell 9.96% (1.111× speedup). Elapsed time fell in 76 of 78 paired cases. For triangular motion alone the elapsed medians were 3.5845 and 3.3024 s. For smooth motion they were 3.7675 and 3.3209 s. Medians of individual subsets need not sum to the median for the complete suite.
+
+All six passes per case matched exactly on the gravity state, accepted time grid, solver methods and accepted norm sequences. Recorded signed shear, slip, tangent, work, vertical balance, residual measures and all nodal kinematic digests matched at every accepted step. Maximum free residuals were 4.961 × 10⁻¹⁰ kN and 6.761 × 10⁻¹¹ kN·m or less. Absolute vertical imbalance stayed below 8.577 × 10⁻¹² kN. The optional receipt test checks the saved hashes, order, limits, recorded rows and accepted attempts, excluding timing and policy identifiers.
+
+Timing excludes assembly, gravity, output writing and acquisition of a prior grid for replay. These are synthetic local histories. They cannot establish savings for an unseen earthquake interval or the tower, which also includes device rollback, wall response and full-domain diagnostics.

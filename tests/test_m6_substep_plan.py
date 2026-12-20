@@ -89,3 +89,50 @@ def test_wrong_clock_or_native_failure_stops_immediately():
 
     with pytest.raises(RuntimeError, match="Nonfinite"):
         plan.advance(fail, ops, 0.01, {}, (1, 1))
+
+
+def test_guarded_prefix_checks_nested_failure_markers_and_ignores_later_records(
+    tmp_path,
+):
+    import csv
+
+    rows = records()
+    for row, count in zip(rows, [0, 1, 2, 2, 3, 3, 3], strict=True):
+        row["rollback_recoveries"] = count
+    with (tmp_path / "Committed_Iterations.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+    journal = tmp_path / "Rejected_Iterations.csv"
+    raw = (
+        "failure_index,attempt,committed_s,dt_s,algorithm,code,iterations,active_links,flagged_links,nonfinite_elements,nonfinite_nodes\n"
+        "1,2,0.01,0.01,Newton,-3,25,40,40,40,0\n"
+        "2,4,0.015,0.005,NewtonLineSearch,-3,25,40,40,40,0\n"
+        "3,7,0.02,0.01,Newton,-3,25,40,40,40,0\n"
+        "4,8,0.02,0.005,NewtonLineSearch,-3,25,40,40,40,0\n"
+    )
+    journal.write_text(raw)
+    grid = plan.parse_grid(rows, 0.03)
+    before = plan.journal_digest(tmp_path, 0.03, grid)
+    journal.write_text(raw + "5,12,0.03,0.01,Newton,-3,25,40,40,40,0\n")
+    assert plan.journal_digest(tmp_path, 0.03, grid) == before
+    for marker, edit in [
+        ("2,4,", "2,5,"),
+        ("4,8,0.02", "4,8,0.025"),
+        ("0.005", "0.0025"),
+        ("NewtonLineSearch", "Newton"),
+        ("40,40,40", "40,39,40"),
+        ("25,40", "11,40"),
+    ]:
+        journal.write_text(raw.replace(marker, edit))
+        with pytest.raises(ValueError, match="rejected subdivision"):
+            plan.journal_digest(tmp_path, 0.03, grid)
+    journal.write_text(raw)
+    path = tmp_path / "Committed_Iterations.csv"
+    rows[1]["failed_attempts"] = 2  # premature rejection before this half-step
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+    with pytest.raises(ValueError, match="committed subdivision"):
+        plan.journal_digest(tmp_path, 0.03, grid)

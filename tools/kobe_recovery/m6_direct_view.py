@@ -218,16 +218,17 @@ def window():
             main, text="Checking original intervals", justify="left"
         )
         interval_note.pack(anchor="w", pady=3)
-        ttk.Label(
-            main,
-            text="2.45–3.45 s by attempt start · The latest rejected step can recover before its original interval. See Retry history for locations.",
-        ).pack(anchor="w", pady=3)
+        pace = ttk.Label(
+            main, text="Checking accepted rates", justify="left", foreground="#145957"
+        )
+        pace.pack(anchor="w", pady=3)
     else:
         peaks = None
     buttons = ttk.Frame(main)
     buttons.pack(fill="x", pady=8)
     hint = ttk.Label(
-        main, text="Research only. Closing this view leaves the jobs running."
+        main,
+        text="Research only. See Retry history for the 2.45–3.45 s window and solver costs. Closing this view leaves the jobs running.",
     )
     hint.pack(anchor="w")
 
@@ -265,6 +266,7 @@ def window():
         ),
         ("Recorders", DEST / "Recorders.html"),
         ("Retry history", DEST / "Retry_History.html"),
+        ("Thesis review", DEST / "Solver_Review.html"),
         ("13 / 25 layout", DEST / "Level_Layout.html"),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Word", DEST.parent / "M6_Step_Trials.docx"),
@@ -316,6 +318,11 @@ def window():
                     text="Stale interval data"
                     if stale
                     else "\n".join(data.get("interval_lines", []))
+                )
+                pace.config(
+                    text="Finish estimates held"
+                    if stale
+                    else "\n".join(data.get("pace_lines", []))
                 )
                 for iid in retries.get_children():
                     retries.delete(iid)

@@ -63,7 +63,9 @@ def direct_settings(progress, assembly, candidate):
     else:
         require(
             "full_step_max_iterations" not in settings
-            and "carry_halves" not in settings,
+            and "carry_halves" not in settings
+            and "planned_grid" not in settings
+            and "plan_policy" not in settings,
             "Expected a Direct reference",
         )
 
@@ -101,11 +103,23 @@ def identity(folder, end, trial, *, early_cutback=False):
         direct_settings(progress, assembly, trial)
         if trial:
             guarded = settings["full_step_max_iterations"] == 10
+            planned = folder.parent.name == "GuardedPlan"
+            if planned:
+                if __package__:
+                    from .m6_substep_plan import verify_guarded
+                else:
+                    from m6_substep_plan import verify_guarded
+                verify_guarded(settings, scope["orientation"])
             require(
-                guarded == (folder.parent.name in ("GuardedCutback", "CarryHalves"))
+                guarded
+                == (
+                    folder.parent.name
+                    in ("GuardedCutback", "CarryHalves", "GuardedPlan")
+                )
                 and settings.get("carry_halves", False)
                 is (folder.parent.name == "CarryHalves")
-                and not (guarded and "planned_grid" in settings),
+                and ("plan_policy" in settings) == planned
+                and (not guarded or ("planned_grid" in settings) == planned),
                 "Wrong cutback policy or grid",
             )
     else:
@@ -164,7 +178,7 @@ def take(reader, t):
     return row
 
 
-def gauge(reader, t):
+def gauge(reader, t, *, tolerance=None):
     """The direct recorder finishes each positive accepted state with SOLVER_TEST."""
     result = {}
     for _ in range(200):
@@ -211,10 +225,73 @@ def gauge(reader, t):
         result.keys() == expected,
         f"Incomplete drift, wall or residual gauges at {t:g} s",
     )
+    if tolerance is not None:
+        require(
+            tag == "0"
+            and key == "displacement_increment_norm"
+            and 0 <= number(r, "value") <= tolerance,
+            f"Missing or out-of-range accepted solver norm at {t:g} s",
+        )
+        result[key, 0] = number(r, "value")
     return result
 
 
-def states(streams, n, settings, stiffness, stats, *, planned=None):
+def guarded_leaf(step, prior, t, dt, target, stats):
+    """Reconcile planned and actual cuts on the seven-level 10 ms tree."""
+    units = 1 << 7
+    scale = 100 * units
+    start, width = round(prior * scale), round(dt * scale)
+    require(
+        1 <= width <= units
+        and not width & (width - 1)
+        and start % width == 0
+        and abs(dt - width / scale) <= 1e-9
+        and abs(t - (start + width) / scale) <= 1e-9,
+        f"Misaligned binary subdivision at {t:g} s",
+    )
+    # The largest available subtree starts here. A planned endpoint may
+    # reduce it before the first native attempt, without any rejection.
+    cursor = start % units
+    natural = cursor & -cursor if cursor else units
+    root = natural if target is None else min(natural, round(target * scale) - start)
+    require(root >= width and not root & (root - 1), "Invalid planned subtree")
+    cuts = root.bit_length() - width.bit_length()
+    planned = natural.bit_length() - root.bit_length()
+    require(
+        {"failed_attempts", "bisections", "rollback_recoveries"} <= step.keys(),
+        "Missing subdivision counters",
+    )
+    failed = int(step["failed_attempts"])
+    rejected = failed - stats.get("failed_attempts", 0)
+    # Only a full interval and a depth-seven leaf permit same-dt fallbacks.
+    extra = (2 if root == units else 0) + (3 if width == 1 else 0)
+    bisections = stats.get("bisections", 0) + cuts
+    recoveries = int(step["rollback_recoveries"])
+    require(
+        int(step["bisections"]) == bisections
+        and cuts <= rejected <= cuts + extra
+        and 0 <= recoveries - stats.get("rollback_recoveries", 0) <= int(rejected > 0),
+        f"Inconsistent subdivision or rollback counters at {t:g} s",
+    )
+    stats.update(
+        bisections=bisections,
+        rollback_recoveries=recoveries,
+        planned_splits=stats.get("planned_splits", 0) + planned,
+        failed_attempts=failed,
+    )
+
+
+def peak(items, key, v, t, location):
+    if key not in items or abs(v) > items[key]["peak_abs"]:
+        items[key] = {
+            "peak_abs": abs(v),
+            "signed": v,
+            "time_s": t,
+            "location": location,
+        }
+
+
+def states(streams, n, settings, stiffness, stats, *, planned=None, guarded_plan=False):
     steps, ground, roof, devices, gauges, energy = streams
     prior = 0.0
     tick = 0
@@ -244,13 +321,20 @@ def states(streams, n, settings, stiffness, stats, *, planned=None):
             )
             if target is not None:
                 require(t <= target + EPS, "Skipped a planned subdivision")
-                if abs(t - target) <= EPS:
-                    target = next(targets, None)
-            values.update(gauge(gauges, t))
+            if guarded_plan:
+                guarded_leaf(step, prior, t, dt, target, stats)
+            else:
+                stats["failed_attempts"] = int(step["failed_attempts"])
+            if target is not None and abs(t - target) <= EPS:
+                target = next(targets, None)
+            values.update(
+                gauge(
+                    gauges, t, tolerance=settings["tolerance"] if guarded_plan else None
+                )
+            )
             stats["accepted_increments"] += 1
             stats["min_dt_s"] = min(stats.get("min_dt_s", dt), dt)
             stats["total_iterations"] += int(step["iterations"])
-            stats["failed_attempts"] = int(step["failed_attempts"])
             for key in ("residual_max_force_kN", "residual_max_moment_kNm"):
                 if key not in stats or abs(values[key, 0]) > stats[key]:
                     stats[key] = abs(values[key, 0])
@@ -283,6 +367,10 @@ def states(streams, n, settings, stiffness, stats, *, planned=None):
             require(t or max(abs(force), abs(stroke)) < EPS, "Nonzero damper baseline")
             values["force_kN", tag] = force
             values["piston_mm", tag] = stroke
+        if guarded_plan:
+            peaks = stats.setdefault("accepted_peaks", {})
+            for (key, location), v in values.items():
+                peak(peaks, key, v, t, location)
         prior = t
         if abs(t - tick / 100) <= EPS:
             if tick == n:
@@ -311,13 +399,7 @@ def summarize(a, b):
             y = right[key, location]
             item = result.setdefault(key, {})
             for label, v in (("reference", x), ("trial", y), ("difference", y - x)):
-                if label not in item or abs(v) > item[label]["peak_abs"]:
-                    item[label] = {
-                        "peak_abs": abs(v),
-                        "signed": v,
-                        "time_s": t,
-                        "location": location,
-                    }
+                peak(item, label, v, t, location)
     for item in result.values():
         r, t = item["reference"], item["trial"]
         level = r["peak_abs"]
@@ -361,11 +443,31 @@ def compare(reference, trial, end, *, early_cutback=False):
         report.update(early_cutback=True, orientation=lhs["orientation"])
         if "planned_grid" in other:
             if __package__:
-                from .m6_substep_plan import schedule
+                from .m6_substep_plan import guarded_schedule, schedule
             else:
-                from m6_substep_plan import schedule
+                from m6_substep_plan import guarded_schedule, schedule
             saved = other["planned_grid"]
-            grid, matched = schedule(reference, lhs["orientation"], saved["through_s"])
+            if "plan_policy" in other:
+                grid, matched = guarded_schedule(
+                    reference, lhs["orientation"], saved["through_s"]
+                )
+                report.update(
+                    plan_policy=other["plan_policy"],
+                    independent_timing=False,
+                    effective_policy={
+                        "reference": "Direct, Newton first at 10 ms, up to 24 iterations",
+                        "trial": "GuardedPlan, Newton first at unplanned 10 ms, up to 10 iterations",
+                        "substeps": "NewtonLineSearch first, up to 24 iterations, including planned leaves",
+                        "depth": "Maximum 7 from the original 10 ms interval",
+                        "counts": "Only solver-triggered cuts count as bisections",
+                    },
+                    aligned_clock="Common 10 ms source samples only",
+                    accepted_peaks_clock="All accepted times of each run separately",
+                )
+            else:
+                grid, matched = schedule(
+                    reference, lhs["orientation"], saved["through_s"]
+                )
             for tick, levels in sorted(grid.items()):
                 if tick > n:
                     break
@@ -396,6 +498,7 @@ def compare(reference, trial, end, *, early_cutback=False):
                 stiffness,
                 report[label],
                 planned=clocks if label == "trial" else None,
+                guarded_plan="plan_policy" in report,
             )
 
         report["aligned"] = summarize(
@@ -413,7 +516,7 @@ def main():
     cli.add_argument(
         "--early-cutback",
         action="store_true",
-        help="Compare Direct against EarlyCutback, GuardedCutback or CarryHalves with matching XY or YX orientation",
+        help="Compare Direct against EarlyCutback, GuardedCutback, GuardedPlan or CarryHalves with matching XY or YX orientation",
     )
     cli.add_argument("--end", type=float, required=True)
     cli.add_argument("--out", type=Path)

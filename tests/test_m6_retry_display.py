@@ -309,3 +309,60 @@ def test_linear_warning_hides_eta_and_reports_distinct_reason(tmp_path, monkeypa
     )
     assert upper[1] == "Check linear solve" and upper[-1] == "—"
     assert w.interval_text("XY", report) == "XY · Check tangent."
+
+
+def test_finish_scenarios_use_same_clocks_and_no_stale_projection(
+    tmp_path, monkeypatch
+):
+    p, row = case(tmp_path)
+    p["failed_attempts"] = 6
+    (tmp_path / "Progress.json").write_text(json.dumps(p))
+    m = w.RetryMonitor()
+    m.samples["XY"] = [(3800, 2.45), (4050, 2.46)]
+    monkeypatch.setattr(m, "events", lambda *_: events())
+    now = (tmp_path / "Progress.json").stat().st_mtime
+    report, _ = m.inspect(tmp_path, "XY", p, row, now, False)
+    pace = report["pace"]
+    assert pace["mean_s_per_10ms"] == pytest.approx(44 / 2.48)
+    assert pace["recent_s_per_10ms"] == pytest.approx(200)
+    assert pace["remaining_hours_recent"] == pytest.approx(200 * (40.94 - 2.48) / 36)
+    assert pace["remaining_hours"] == pytest.approx(
+        w.remaining(p, 0, m.samples["XY"]) / 3600
+    )
+    assert "60%" in w.pace_table({"rejections": {"XY": report}})
+    assert "200.0" in w.pace_line("XY", report)
+    report, _ = m.inspect(tmp_path, "XY", p, row, now, True)
+    assert not report.get("pace")
+    assert not w.pace_table({"rejections": {"XY": report}})
+
+
+def test_cost_focus_separates_trial_corrections_and_failed_steps():
+    report = events()
+    for e in report["events"]:
+        e.update(exhausted=True, iterations=24, algorithm="Newton", code=-3, dt_s=0.01)
+    report["events"][-1]["dt_s"] = 0.005
+    section = w.retry_focus({"rejections": {"XY": report}})
+    assert "24055 RY" in section
+    assert "28" in section
+    report["pending"] = True
+    assert w.retry_focus({"rejections": {"XY": report}}) == ""
+
+
+def test_study_window_does_not_hide_later_failures():
+    report = events()
+    e = dict(
+        report["events"][-1],
+        failure_index=7,
+        start_s=3.45,
+        target_s=3.46,
+        node=19514,
+        dof="UX",
+    )
+    report["events"].append(e)
+    assert w.retry_row("XY", report, 3.45, "Reached")[1] == "3"
+    assert "Latest retry #7" in w.latest_text("XY", report)
+    assert "19514 UX" in w.latest_text("XY", report)
+    section = w.retry_focus({"rejections": {"XY": report}})
+    assert section.count("19514 UX") == 1 and "From 3.45 s" in section
+    report["pending"] = True
+    assert "19514" not in w.latest_text("XY", report)

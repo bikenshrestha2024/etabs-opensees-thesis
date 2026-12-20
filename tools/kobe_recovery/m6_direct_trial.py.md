@@ -82,3 +82,16 @@ The standard accepted grid now includes [all opening springs](m6_header_records.
 and [both truss levels](m6_member_history.py.md). The trial receipt pins both
 helpers. Existing loaded jobs retain their original recorder inventory.
 See [the recorder browser](m6_recorder_view.py.md) for live access and signs.
+
+## GuardedPlan input checks
+
+Use a verified study workspace and pass the last completed 10 ms prefix for the same Direct orientation. Examples for the recorded prefixes follow.
+
+```text
+python -B -m tools.kobe_recovery.m6_direct_trial XY --guarded-cutback --reuse-through 3.31 --check
+python -B -m tools.kobe_recovery.m6_direct_trial YX --guarded-cutback --reuse-through 3.45 --check
+```
+
+These checks verify the source, solver settings, journals, clock and synchronized response history. The [queue](m6_direct_queue.py.md) reserves GuardedPlan separately. The worker compares its own per-axis schedule, profile and driver digest with the reservation when present. The receipt records `plan_policy=DIRECT_SAME_AXIS_REPLAY` and a `planned_grid` object. A disagreement stops the trial.
+
+At listed intervals the worker enters the native subdivision routine at the recorded depth, with 24 iterations and the original rollback checks. All other intervals, including the unobserved suffix, start with the guarded ten-iteration Newton attempt. Every rejected trial still invokes the native rebuild. The old material history is never loaded. The earlier Direct run informed the step selection, so these results cannot provide an independent timing benchmark.

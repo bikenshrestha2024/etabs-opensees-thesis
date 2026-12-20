@@ -48,4 +48,22 @@ To test recorded subdivisions as well, append `--reuse-through 2.85 2.69` to the
 
 ## Separate 10/24 trials
 
-Use `--guarded-cutback` in a fresh pair to test ten Newton iterations at 10 ms. Keep 24 iterations on every subdivision. The guarded pair has its own exclusive GuardedCutback folder. It adds comparisons at 2.55, 2.59 and 2.68 s, requires the same checks as EarlyCutback and excludes both `--alongside` and `--reuse-through`. Add `--carry-halves` only for an independent CarryHalves experiment. That mode changed the accepted grid in the isolated controls. For optional worker placement see [Windows processor selection](m6_performance_cores.py.md). None of the options changes a loaded trial.
+Use `--guarded-cutback` in a fresh pair to test ten Newton iterations at 10 ms. Keep 24 iterations on every subdivision. The guarded pair has its own exclusive GuardedCutback folder. It adds comparisons at 2.55, 2.59 and 2.68 s, requires the same checks as EarlyCutback and excludes `--alongside` and keeps recorded grids in a separate folder. Add `--carry-halves` only for an independent CarryHalves experiment. That mode changed the accepted grid in the isolated controls. For optional worker placement see [Windows processor selection](m6_performance_cores.py.md). None of the options changes a loaded trial.
+
+## GuardedPlan pair
+
+Run both [input checks](m6_direct_trial.py.md) first. From the prepared workspace, the corresponding opt-in pair command is
+
+```text
+python -B -m tools.kobe_recovery.m6_direct_queue --guarded-cutback --reuse-through 3.31 3.45
+```
+
+The two times select the XY and YX Direct prefixes respectively. Each must end at a completed 10 ms boundary and include at least one recorded cutback. This option creates only a fresh `Step_Trials/GuardedPlan` destination and uses the normal resource gates. It excludes `--carry-halves`, `--early-cutback` and `--alongside`. The optional `--performance-cores` flag retains its existing checks.
+
+The controller validates both plans before reserving, records `planned_grids` by orientation in Start.json and checks each again before launching that worker. The monitor identifies rows as Planned XY and Planned YX. The observed prefix informed the solver schedule, so report it separately from the independent GuardedCutback study.
+
+## Forecast interpretation
+
+The queue and evidence monitor use `pace_estimates`. The historical cost is active elapsed seconds divided by accepted simulated seconds. With at least three observations spanning five minutes, the finish estimate uses 60% historical and 40% recent cost. Samples span up to 30 minutes. Each monitor starts with its own samples and the evidence display accounts for confirmed sleep. A new monitor needs fresh observations. Queue and evidence clocks can therefore differ. A stale receipt, active rejection, pending journal or non-dynamic status suppresses forecasts in the evidence display.
+
+See [measured timing and convergence checks](m6_retry_timing.py.md).
