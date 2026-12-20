@@ -10,6 +10,14 @@ Each model contains 20,630 payload nodes. The 100 coupling-beam identities come 
 
 For M6, [the saved connection audit](m6_connectivity.py.md) also verifies both Direct assignments, the assembled map and their common model fingerprint. Its graph and element checks apply to M6 only. Native frame offset equivalence remains unresolved. The plan uses all slab cells on the first elevated floor at 3.8 m. The X–Z elevation at Y = 6 m uses only the retained wall panels.
 
+### First-floor mass centre and 1 m panels
+
+Each layout row in `Mesh.json` includes a `core` value. The reader calculates `mass_centre_m` as the weighted mean of the X and Y coordinates over unique first-floor slab node tags, using the model's scalar `nodal_mass` for each tag once. This point describes the first floor only. A diaphragm control point may coincide with it, but the reader calculates the coordinates independently.
+
+[The slab generator](core_patch.py) leaves the cells with local indices i = 3 and j = 0 or 5 intact and mirrors them across X = 12 m. It checks that each horizontal boundary uses 1 m segments and that cells on both sides of the central wall share each 1 m edge. [The model builder](edge_model.py) applies the template. The two X spans of the four intact squares are 11–12 and 12–13 m. The Y spans are 6–7 and 11–12 m. By contrast, the point at (12, 9) m lies on the central wall between those junctions.
+
+`core_interfaces` compares all 160 actual first-floor core panels to the generated template. Coordinates rounded to seven decimal places in metres identify template stations only. Two nodes with equal coordinates and different tags cannot count as shared. Each of the four squares in `squares_m` must share two adjacent edges with retained wall panels. Each of the two nodes in `junctions_m` must be shared by two squares. The overlay draws `wall_edges_m` once per retained wall edge with both node tags in the slab at the floor elevation. Replacement coupling members are omitted. These checks apply to the current mixed mesh. A future refinement needs its own matching template and a new comparison of the assembled wall and slab edges.
+
 ## Quality measures
 
 - Edge lengths are Euclidean distances between adjacent corners in metres. Aspect is the largest edge divided by the smallest in each panel, then maximized over the indicated family.
