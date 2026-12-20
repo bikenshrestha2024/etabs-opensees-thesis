@@ -36,16 +36,31 @@ TARGETS = {
 }
 
 
-def validate_leaders(path):
+GUARDED_TARGETS = {
+    **TARGETS,
+    "577": (65, 21, "W22", (16897, 16898, 11030), 24508),
+    "578": (66, 20, "W22", (16901, 16902, 8502), 24390),
+    "828": (68, 20, "W42", (17101, 17102, 9256), 24409),
+    "829": (70, 19, "W42", (17105, 17106, 9294), 24291),
+    "580": (71, 18, "W22", (16909, 16910, 8578), 24154),
+}
+
+
+def validate_leaders(path, *, guarded=False):
+    end = 71 if guarded else 42
     with path.open(encoding="utf-8-sig", newline="") as f:
-        rows = list(islice(csv.DictReader(f), 31, 42))
+        rows = list(islice(csv.DictReader(f), 31, end))
     require(
-        [int(r["failure_index"]) for r in rows] == list(range(32, 43)),
+        [int(r["failure_index"]) for r in rows] == list(range(32, end + 1)),
         "Missing XY rejections",
     )
-    for index, _, _, _, node in TARGETS.values():
+    targets = GUARDED_TARGETS if guarded else TARGETS
+    leaders = {v[0]: v[-1] for v in targets.values()}
+    if guarded:
+        leaders.update({67: 24409, 69: 24291})
+    for index, node in leaders.items():
         r = rows[index - 32]
-        half = index in (33, 35, 42)
+        half = index in (33, 35, 42, 68, 70)
         require(
             json.loads(r["node_dofs"]) == [{"node": node, "dof": 5}]
             and r["code"] == "-3"
@@ -56,7 +71,7 @@ def validate_leaders(path):
     return rows
 
 
-def targeted_inputs(folder):
+def targeted_inputs(folder, targets=TARGETS):
     from components.model import lintel_beam_hinge as lh
 
     # Verify the source, demand, slab properties and the common 586 reference.
@@ -70,7 +85,7 @@ def targeted_inputs(folder):
         support_case="PHYSICAL_32",
         mass_policy="SOURCE_DISTRIBUTED",
     )
-    for oid, (_, storey, bay, station, center) in TARGETS.items():
+    for oid, (_, storey, bay, station, center) in targets.items():
         plan = plans[oid]
         x, y, z = model["nodes"][str(station[2])]
         patch = {
@@ -175,8 +190,9 @@ def accepted_grid(attempts, count=160):
     return grid
 
 
-def budget(early, depth):
-    return direct.FULL_STEP_LIMIT if early and depth == 0 else P["max_iterations"]
+def budget(early, depth, *, guarded=False):
+    limit = direct.GUARDED_LIMIT if guarded else direct.FULL_STEP_LIMIT
+    return limit if early and depth == 0 else P["max_iterations"]
 
 
 def configure(ops):
@@ -190,9 +206,9 @@ def configure(ops):
     ops.analysis("Transient")
 
 
-def attempt(ops, early, depth, algorithm):
+def attempt(ops, early, depth, algorithm, *, guarded=False):
     dt = P["dt_s"] / 2**depth
-    limit = budget(early, depth)
+    limit = budget(early, depth, guarded=guarded)
     before, state = ops.getTime(), header.kinematics(ops)
     start = perf_counter()
     ops.test(P["test"], P["tolerance"], limit, 0)
@@ -239,7 +255,11 @@ def attempt(ops, early, depth, algorithm):
     }
 
 
-def probe(ops, data, smooth, early, *, gravity=False, replay=None):
+def probe(
+    ops, data, smooth, early, *, gravity=False, replay=None, carry=False, guarded=False
+):
+    if carry and replay is not None:
+        raise ValueError("Do not mix replay and online cutbacks")
     left, right, slab, element, i, j = header.build(ops, data, True, False)
     initial = (
         preload(ops, data[0], right, element)
@@ -304,7 +324,7 @@ def probe(ops, data, smooth, early, *, gravity=False, replay=None):
         if depth == P["max_depth"]:
             algorithms += ("Newton", "KrylovNewton", "ModifiedNewton")
         for algorithm in algorithms:
-            a = attempt(ops, early, depth, algorithm)
+            a = attempt(ops, early, depth, algorithm, guarded=guarded)
             attempts.append(a)
             if not a["code"]:
                 record(k)
@@ -314,9 +334,17 @@ def probe(ops, data, smooth, early, *, gravity=False, replay=None):
         advance(k, depth + 1)
 
     start = perf_counter()
+    split_next = False
     for k in range(1, len(path)):
         if replay is None:
-            advance(k, 0)
+            previous = len(records)
+            if carry and split_next:
+                advance(k, 1)
+                advance(k, 1)
+                split_next = len(records) - previous > 2
+            else:
+                advance(k, 0)
+                split_next = len(records) - previous > 1
         else:
             for depth in replay[k - 1]:
                 a = attempt(
@@ -346,14 +374,18 @@ def summarize(records, attempts, elapsed):
     )
 
 
-def totals(rows, repeats, targeted):
+def totals(rows, repeats, targeted, *, guarded=False):
     result = {}
-    for policy in ("direct", "early", "replay") if targeted else ("direct", "early"):
+    policies = ("direct", "guarded" if guarded else "early")
+    if targeted and not guarded:
+        policies += ("replay",)
+    for policy in policies:
         runs = [
             [r for r in rows if r["policy"] == policy and r["run"] == run]
             for run in range(repeats)
         ]
-        expected = 2 * len(TARGETS if targeted else SOURCES)
+        targets = GUARDED_TARGETS if guarded else TARGETS
+        expected = 2 * len(targets if targeted else SOURCES)
         require(all(len(run) == expected for run in runs), "Incomplete suite")
         out = {}
         for key in ("accepted", "rejected", "iterations", "rejected_iterations"):
@@ -374,7 +406,9 @@ def save(path, rows):
         writer.writerows(rows)
 
 
-def benchmark(ops, source, output, repeats, *, targeted=False):
+def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
+    targeted = targeted or guarded
+    targets = GUARDED_TARGETS if guarded else TARGETS
     require(1 <= repeats <= 12, "Use 1 to 12 paired runs")
     require(
         P["dt_s"] == 0.01
@@ -385,7 +419,8 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
         and P["max_depth"] == 7
         and P["adaptive_halving"] is True
         and P["forced_microsteps"] is False
-        and direct.FULL_STEP_LIMIT == 8,
+        and direct.FULL_STEP_LIMIT == 8
+        and direct.GUARDED_LIMIT == 10,
         "Changed Direct profile",
     )
     require(
@@ -398,10 +433,12 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
     output.mkdir(parents=True, exist_ok=False)
     summary, histories, journal, hashes = [], [], [], {}
     leaders = (
-        validate_leaders(source / "XY" / "Rejected_Iterations.csv") if targeted else []
+        validate_leaders(source / "XY" / "Rejected_Iterations.csv", guarded=guarded)
+        if targeted
+        else []
     )
     datasets = (
-        targeted_inputs(source / "XY")
+        targeted_inputs(source / "XY", targets)
         if targeted
         else ((oid, header.inputs(source / axis, oid)) for oid, axis in SOURCES.items())
     )
@@ -412,8 +449,8 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
             reference = None
             grid = None
             for run in range(repeats):
-                methods = ["direct", "early"]
-                if targeted:
+                methods = ["direct", "guarded" if guarded else "early"]
+                if targeted and not guarded:
                     methods.append("replay")
                 for method in reversed(methods) if run % 2 else methods:
                     meta = {
@@ -426,7 +463,8 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
                         ops,
                         data,
                         smooth,
-                        method == "early",
+                        method in ("early", "guarded"),
+                        guarded=guarded,
                         gravity=targeted,
                         replay=grid if method == "replay" else None,
                     )
@@ -440,7 +478,9 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
                             a["dt_s"],
                             a["algorithm"],
                             a["code"],
-                            json.loads(a["norms"])[: budget(True, a["depth"])],
+                            json.loads(a["norms"])[
+                                : budget(True, a["depth"], guarded=guarded)
+                            ],
                         )
                         for a in attempts
                     ]
@@ -464,13 +504,13 @@ def benchmark(ops, source, output, repeats, *, targeted=False):
         "native": ops.version(),
         "inputs": hashes,
         "profile": P,
-        "full_step_max_iterations": direct.FULL_STEP_LIMIT,
+        "full_step_max_iterations": budget(True, 0, guarded=guarded),
         "repeats": repeats,
         "identical_recorded_histories": True,
-        "totals": totals(summary, repeats, targeted),
+        "totals": totals(summary, repeats, targeted, guarded=guarded),
     }
     if targeted:
-        results.update(preloads=preloads, xy_rejections=leaders, targets=TARGETS)
+        results.update(preloads=preloads, xy_rejections=leaders, targets=targets)
     for name, rows in (
         ("Summary", summary),
         ("Accepted", histories),
@@ -492,7 +532,13 @@ def main():
     parser.add_argument("direct", type=Path, help="Direct folder containing XY and YX")
     parser.add_argument("output", type=Path, help="New private output folder")
     parser.add_argument("--repeats", type=int, default=6)
-    parser.add_argument(
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument(
+        "--guarded-xy",
+        action="store_true",
+        help="Compare 24/24 and 10/24 at thirteen XY openings through rejection 71",
+    )
+    cases.add_argument(
         "--xy-32-42",
         action="store_true",
         help="Run the eight XY RY targets including local gravity and accepted-grid replay",
@@ -502,7 +548,12 @@ def main():
 
     try:
         result = benchmark(
-            ops, args.direct, args.output, args.repeats, targeted=args.xy_32_42
+            ops,
+            args.direct,
+            args.output,
+            args.repeats,
+            targeted=args.xy_32_42,
+            guarded=args.guarded_xy,
         )
         print(json.dumps(result["totals"], indent=2))
     finally:

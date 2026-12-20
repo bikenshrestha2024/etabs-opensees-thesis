@@ -430,3 +430,32 @@ def test_linear_solve_failure_is_not_charged_as_exhaustion(tmp_path, line):
     log.write_text(line + "\n")
     with pytest.raises(retry.LinearSolveError):
         list(retry.warnings(log, {}))
+
+
+@pytest.mark.parametrize("policy", ["EarlyCutback", "GuardedCutback", "CarryHalves"])
+def test_cutback_folder_refuses_unmarked_direct_receipt(tmp_path, policy):
+    folder = tmp_path / policy / "XY"
+    folder.mkdir(parents=True)
+    settings = {
+        "test": "NormDispIncr",
+        "tolerance": 1e-7,
+        "max_iterations": 24,
+        "dt_s": 0.01,
+    }
+    receipt = {
+        "orientation": "XY",
+        "layout": "M6",
+        "step_trial": settings,
+        "scope": {
+            "orientation": "XY",
+            "layout": "M6",
+            "active_fvd_tags": list(range(40)),
+        },
+    }
+    (folder / "Progress.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="Missing cutback policy"):
+        retry.audit(folder, "XY")
+    settings.update(full_step_max_iterations=10, carry_halves=(policy != "CarryHalves"))
+    (folder / "Progress.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="Unexpected early cutback settings"):
+        retry.audit(folder, "XY")

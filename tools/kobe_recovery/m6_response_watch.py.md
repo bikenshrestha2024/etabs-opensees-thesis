@@ -33,3 +33,18 @@ The interval line in the desktop GUI and both Studio reports shows how many oute
 If the separate [early-cutback queue](m6_direct_queue.py.md) has published its own progress page, the live HTML and retry history link to it. The Direct display rejects candidate receipts in place of an original run. Closing the desktop view leaves the solvers alone.
 
 The monitor reports a native linear solve error separately from a failed convergence test. A linear warning prevents a normal iteration-share report and suppresses that orientation's ETA pending review.
+
+
+## Sleep, isolated trials and the linked display
+
+The Direct monitor links the [level layout](m6_level_layout.py.md) from the GUI and the Studio evidence frame. It preserves the link to the archived 722 study when every original event field matches and only the new depth or spandrel annotations were added.
+
+A local Window_245_345/Sleep_Intervals.json array can document verified Windows Power-Troubleshooter event 1 intervals. Each entry needs XY and YX keys with source, sleep_utc_s, wake_utc_s, previous and following. Each bounding sample gives wall, elapsed_s and t in seconds. Subtract only a complete interval inside the observed worker gap. The speed and finish display use active time. Raw elapsed times stay in the worker files. On 20 December the confirmed 4,299.60 s sleep was bracketed by accepted clocks around 3.11 s. Correcting this display saved no solver work.
+
+For a separate queue run a separate watcher from One_Metre with the integration checkout on PYTHONPATH.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_response_watch --candidate GuardedCutback --watch
+```
+
+Select GuardedCutback, CarryHalves or EarlyCutback. Use the corresponding Progress.html link to see this queue's response, timings, retries and checks. The watcher verifies the reservation, controller, policy and worker receipts and stops on that queue's Exit.json. Keep the Direct page and both Studio links attached to the original runs. Candidate mode and `--link-studios` are mutually exclusive.

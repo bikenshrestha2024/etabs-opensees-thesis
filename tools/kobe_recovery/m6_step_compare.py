@@ -54,15 +54,17 @@ def direct_settings(progress, assembly, candidate):
     )
     if candidate:
         require(
-            settings.get("full_step_max_iterations") == 8
+            settings.get("full_step_max_iterations") in (8, 10)
             and settings.get("opening_history_file") == "Opening_Shears.csv"
             and isinstance(settings.get("opening_recorder_sha256"), str)
             and re.fullmatch("[a-f0-9]{64}", settings["opening_recorder_sha256"]),
-            "Expected EarlyCutback cap and opening recorder metadata",
+            "Expected cutback cap and opening recorder metadata",
         )
     else:
         require(
-            "full_step_max_iterations" not in settings, "Expected a Direct reference"
+            "full_step_max_iterations" not in settings
+            and "carry_halves" not in settings,
+            "Expected a Direct reference",
         )
 
 
@@ -97,6 +99,15 @@ def identity(folder, end, trial, *, early_cutback=False):
     settings = progress.get("step_trial")
     if early_cutback:
         direct_settings(progress, assembly, trial)
+        if trial:
+            guarded = settings["full_step_max_iterations"] == 10
+            require(
+                guarded == (folder.parent.name in ("GuardedCutback", "CarryHalves"))
+                and settings.get("carry_halves", False)
+                is (folder.parent.name == "CarryHalves")
+                and not (guarded and "planned_grid" in settings),
+                "Wrong cutback policy or grid",
+            )
     else:
         require(
             (settings is not None) == trial, "Unexpected or missing step_trial metadata"
@@ -327,7 +338,9 @@ def compare(reference, trial, end, *, early_cutback=False):
         0 < n <= 4094 and abs(end - n / 100) < EPS, "Choose a positive 10 ms endpoint"
     )
     self_check = trial is None
-    require(not (self_check and early_cutback), "EarlyCutback needs a separate trial")
+    require(
+        not (self_check and early_cutback), "Cutback comparison needs a separate trial"
+    )
     trial = reference if self_check else trial
     lhs, settings, stiffness = identity(
         reference, end, False, early_cutback=early_cutback
@@ -400,7 +413,7 @@ def main():
     cli.add_argument(
         "--early-cutback",
         action="store_true",
-        help="Compare Direct against EarlyCutback with matching XY or YX orientation",
+        help="Compare Direct against EarlyCutback, GuardedCutback or CarryHalves with matching XY or YX orientation",
     )
     cli.add_argument("--end", type=float, required=True)
     cli.add_argument("--out", type=Path)

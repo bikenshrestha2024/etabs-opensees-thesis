@@ -2,6 +2,7 @@
 
 import argparse
 import html
+import json
 import os
 import subprocess
 import sys
@@ -36,6 +37,94 @@ def verify():
     ):
         raise ValueError("Invalid assembly link")
     return page, data["projects"]
+
+
+def review_paths(*, short=False):
+    """Produce browser-safe review copies without changing either registered project."""
+    import re
+    from hashlib import sha256
+    from urllib.parse import urljoin, urlsplit
+    from urllib.request import url2pathname
+
+    page, projects = verify()
+    if not short and (os.name != "nt" or len(str(page).encode("utf-16-le")) < 520):
+        return page, projects
+
+    # Bind both copies to the exact project pair and page. An older copy may
+    # have been edited in Studio. Never overwrite or silently use such a file.
+    source = page.read_bytes()
+    model = page.parent.name
+    if not re.fullmatch("[0-9a-f]{64}", model) or model.encode() not in source:
+        raise ValueError("Unverified Studio results assembly")
+    key = sha256(source + json.dumps(projects, sort_keys=True).encode()).hexdigest()[
+        :16
+    ]
+    root = REF.absolute() / "StudioLinks" / key
+    target = root / page.name
+    if root.resolve() != root:
+        raise ValueError("Redirected Studio links")
+    paths = [target]
+    for item in projects.values():
+        path = root / Path(item["file"]).name
+        paths.extend([path, path.with_suffix(".materials.json")])
+    if len(set(paths)) != len(paths) or any(
+        p.resolve() != p or len(str(p).encode("utf-16-le")) >= 520 for p in paths
+    ):
+        raise ValueError("Need separate short local Studio paths")
+
+    def rebase(match):
+        link = html.unescape(match["link"])
+        parts = urlsplit(link)
+        if parts.scheme or link.startswith(("#", "//")):
+            return match[0]
+        resolved = urlsplit(urljoin(page.as_uri(), link))
+        path = Path(url2pathname(resolved.path)).resolve()
+        if not path.is_file() or not path.is_relative_to(REF.resolve().parent):
+            raise ValueError("Missing or external Studio result")
+        uri = resolved._replace(path=urlsplit(path.as_uri()).path).geturl()
+        return match["prefix"] + html.escape(uri, quote=True) + match["quote"]
+
+    content = re.sub(
+        r"""(?P<prefix>\b(?:href|src)\s*=\s*(?P<quote>["']))(?P<link>.*?)(?P=quote)""",
+        rebase,
+        source.decode("utf-8"),
+        flags=re.IGNORECASE,
+    ).encode("utf-8")
+    old, new = page.as_uri().encode(), target.as_uri().encode()
+    outputs = {target: content}
+    copies = {}
+    for suffix, item in projects.items():
+        original = Path(item["file"]).resolve()
+        material = original.with_suffix(".materials.json")
+        raw = original.read_bytes()
+        info = material.read_bytes()
+        metadata = json.loads(info)
+        if (
+            sha256(raw).hexdigest() != item["sha256"]
+            or raw.count(old) != 1
+            or metadata.get("model_sha256") != model
+            or metadata.get("linked_analysis_results") != page.as_uri()
+            or metadata.get("studio_project_sha256") != item["sha256"]
+            or info.count(old) != 1
+            or info.count(item["sha256"].encode()) != 1
+        ):
+            raise ValueError("Changed Studio project or material receipt")
+        path = root / original.name
+        outputs[path] = raw.replace(old, new)
+        checksum = sha256(outputs[path]).hexdigest()
+        outputs[path.with_suffix(".materials.json")] = info.replace(old, new).replace(
+            item["sha256"].encode(), checksum.encode()
+        )
+        copies[suffix] = {"file": str(path), "sha256": checksum}
+
+    root.mkdir(parents=True, exist_ok=True)
+    for path, content in outputs.items():
+        if not path.exists():
+            with path.open("xb") as stream:
+                stream.write(content)
+        if digest(path) != sha256(content).hexdigest():
+            raise ValueError("Changed Studio review copy")
+    return target, copies
 
 
 def link():
@@ -150,7 +239,7 @@ def window():
         panel(root, main)
 
     def launch(ext):
-        _, projects = verify()
+        _, projects = review_paths()
         path = projects[ext]["file"]
         exe = installed if ext == ".ospj" else portable
         args = [str(exe)]
@@ -175,9 +264,10 @@ def window():
             DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
         ),
         ("Retry history", DEST / "Retry_History.html"),
+        ("13 / 25 layout", DEST / "Level_Layout.html"),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Word", DEST.parent / "M6_Step_Trials.docx"),
-        ("Linked results", verify()[0]),
+        ("Linked results", review_paths()[0]),
     ]:
         if path.exists():
             ttk.Button(
@@ -248,7 +338,15 @@ def window():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--link-studios", action="store_true")
-    if parser.parse_args().link_studios:
+    parser.add_argument(
+        "--short-links",
+        action="store_true",
+        help="Verify and publish shorter Studio paths without launching the GUI",
+    )
+    args = parser.parse_args()
+    if args.link_studios:
         link()
-    else:
+    if args.short_links:
+        print(review_paths(short=True)[0])
+    elif not args.link_studios:
         window()

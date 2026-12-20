@@ -24,6 +24,9 @@ HOME = Path("M6_Edge_Kobe/Load_Path")
 DEST = HOME / "Step_Trials/Direct"
 EARLY_DEST = DEST.with_name("EarlyCutback")
 FULL_STEP_LIMIT = 8
+GUARDED_DEST = DEST.with_name("GuardedCutback")
+GUARDED_LIMIT = 10
+CARRY_DEST = DEST.with_name("CarryHalves")
 
 
 def digest(path):
@@ -151,14 +154,24 @@ def load_runtime(here):
 @contextmanager
 def controls(h, trial, *, grid=None):
     """Override only the transient policy in this single-use child, then restore it."""
+    carry = trial.get("carry_halves", False)
+    split_next = False
+    if carry and (
+        grid is not None or trial.get("full_step_max_iterations") != GUARDED_LIMIT
+    ):
+        raise ValueError(
+            "Carry requires the separate guarded trial without a prior grid"
+        )
     if (grid is not None) != ("planned_grid" in trial):
         raise ValueError("Expected the declared M6 grid")
-    if grid is not None:
+    if grid is not None or carry:
         if __package__:
             from .m6_substep_plan import advance as advance_plan
         else:
             from m6_substep_plan import advance as advance_plan
-        if not grid or trial.get("full_step_max_iterations") != FULL_STEP_LIMIT:
+        if not carry and (
+            not grid or trial.get("full_step_max_iterations") != FULL_STEP_LIMIT
+        ):
             raise ValueError("Missing M6 subdivision plan or early cutback policy")
     d = h.driver
     config = d._configure_nonlinear_transient
@@ -187,6 +200,7 @@ def controls(h, trial, *, grid=None):
         return rebuild(ops, diagnostics, **settings(kwargs))
 
     def integrate(ops, dt, **kwargs):
+        nonlocal split_next
         state = kwargs["diagnostics"]
         if (
             not math.isclose(dt, PROFILE["dt_s"], rel_tol=0, abs_tol=1e-10)
@@ -206,19 +220,27 @@ def controls(h, trial, *, grid=None):
 
         reject = kwargs.get("on_reject")
         if (
-            trial["full_step_max_iterations"] != FULL_STEP_LIMIT
+            trial["full_step_max_iterations"] not in (FULL_STEP_LIMIT, GUARDED_LIMIT)
             or not callable(reject)
             or kwargs.get("depth", 0) != 0
             or state.get("recovery_strategy") != "LINE_SEARCH_ON_SUBDIVISION"
         ):
             raise ValueError("Unexpected early cutback policy or missing rebuild")
 
-        if grid is not None:
+        if grid is not None or carry:
             start = float(ops.getTime())
             tick = round(100 * start)
             if abs(start - tick / 100) > 1e-9:
                 raise ValueError("M6 plan expected a source clock")
-            if tick + 1 in grid:
+            if carry and split_next:
+                # A rejected coarse interval already paid for a rebuild. On the next
+                # interval, try the same two halves first. Only repeat this choice
+                # when one of those halves itself needed a smaller accepted step.
+                count = advance_plan(h.shared_advance, ops, dt, kwargs, (1, 1))
+                split_next = count > 2
+                state["carried_intervals"] = state.get("carried_intervals", 0) + 1
+                return count
+            if grid is not None and tick + 1 in grid:
                 return advance_plan(h.shared_advance, ops, dt, kwargs, grid[tick + 1])
 
         # The pinned solver snapshots the limit once per depth. Restore the
@@ -228,9 +250,11 @@ def controls(h, trial, *, grid=None):
             return reject()
 
         kwargs["on_reject"] = rebuild_for_recovery
-        state["convergence_max_iterations"] = FULL_STEP_LIMIT
+        state["convergence_max_iterations"] = trial["full_step_max_iterations"]
         try:
-            return h.shared_advance(ops, dt, **kwargs)
+            count = h.shared_advance(ops, dt, **kwargs)
+            split_next = carry and count > 1
+            return count
         finally:
             state["convergence_max_iterations"] = PROFILE["max_iterations"]
 
@@ -309,9 +333,19 @@ def main():
         help="Separate research run with 8 iterations at 10 ms and 24 on subdivisions",
     )
     policy.add_argument(
+        "--guarded-cutback",
+        action="store_true",
+        help="Separate research run with 10 iterations at 10 ms and 24 on subdivisions",
+    )
+    policy.add_argument(
         "--alongside",
         action="store_true",
         help="Use the measured Windows commit check alongside the reference jobs",
+    )
+    parser.add_argument(
+        "--carry-halves",
+        action="store_true",
+        help="With --guarded-cutback, begin the interval after a cutback with two 5 ms steps",
     )
     parser.add_argument(
         "--reuse-through",
@@ -322,12 +356,25 @@ def main():
     args = parser.parse_args()
     if args.reuse_through is not None and not args.early_cutback:
         parser.error("--reuse-through requires --early-cutback")
+    if args.carry_halves and not args.guarded_cutback:
+        parser.error("--carry-halves requires --guarded-cutback")
     here = Path.cwd().resolve()
-    folder = here / (EARLY_DEST if args.early_cutback else DEST) / args.axis
+    dest = (
+        GUARDED_DEST
+        if args.guarded_cutback
+        else (EARLY_DEST if args.early_cutback else DEST)
+    )
+    if args.carry_halves:
+        dest = CARRY_DEST
+    folder = here / dest / args.axis
     h, proof, demand = load_runtime(here)
     trial = dict(PROFILE, trial_sha256=digest(Path(__file__)), baseline="SharedPair")
     if args.early_cutback:
         trial["full_step_max_iterations"] = FULL_STEP_LIMIT
+    elif args.guarded_cutback:
+        trial["full_step_max_iterations"] = GUARDED_LIMIT
+        if args.carry_halves:
+            trial["carry_halves"] = True
     grid = None
     if args.reuse_through is not None:
         if __package__:
@@ -384,7 +431,7 @@ def main():
         if args.alongside
         else ram >= 10
     )
-    if args.early_cutback:
+    if args.early_cutback or args.guarded_cutback:
         ready = ready and alongside_ready(ram, commit_gib(), storage_gib())
     if folder.exists() or folder.resolve() != folder or not ready:
         raise RuntimeError(

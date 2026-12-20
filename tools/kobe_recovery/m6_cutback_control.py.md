@@ -87,3 +87,16 @@ OpenSees 3.8.0 reproduced all 2,623 accepted substeps exactly across three polic
 Relative to Direct, median solver time fell by 11.88% for early cutback and 20.31% for replay. Both reduced compute time in all 48 header and repetition comparisons with the motions summed. Replay used fewer iterations than early cutback for every header. For 575 its paired-motion median compute time was slightly higher at 0.5065 s versus 0.5031 s.
 
 Timing covers the transient comparison only. The totals exclude gravity initialization and the cost of acquiring the first baseline schedule. Compare timings only within the same suite because the targeted run also fingerprints all nodal states. These histories contain no Maxwell links or ground acceleration. Full-building reuse requires independent checks of the source, preload, accepted time sequence, devices and signed responses.
+
+
+## Thirteen openings with the guarded policy
+
+From the checkout with access to the prepared model, use a new output path outside both orientations.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_cutback_control $direct $newOutput --guarded-xy --repeats 6
+```
+
+This adds XY openings 577, 578, 828, 829 and 580 to the original eight. Verify the leaders of attempts 65–71 and the local geometry. Apply fresh local gravity, then one triangular and one smooth ±5 mm imposed history per opening. Alternate policy order by repeat. Each comparison checks preload, nominal times, the common norm sequences, reactions, signed response and the digest of the retained nodal kinematics at each accepted step. Preserve all three CSVs and Results.json.
+
+In six pairs on OpenSees 3.8.0 both policies accepted 4,261 steps and rejected 101 per complete set. The 10/24 method reduced the total iterations from 11,438 to 10,164. Median solver time fell from 7.0863 to 6.3402 s. Median elapsed time including in-loop checks fell from 8.0037 to 7.2627 s. Every recorded accepted state matched. The timing excludes local model construction and gravity. For 829, triangular and smooth trials changed from 417 and 464 iterations to 375 and 394. A separate trial starting the next interval with halves changed the sequences. Keep that setting off for a matched comparison. No full-building runtime reduction has yet been measured for either option.

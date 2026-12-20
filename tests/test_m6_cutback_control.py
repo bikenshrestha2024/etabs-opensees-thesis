@@ -70,6 +70,17 @@ def test_exhaustion_counts_actual_norms_and_rebuilds_at_24():
     ops.wipeAnalysis.assert_called_once()
 
 
+def test_guarded_probe_rebuilds_with_full_line_search_budget():
+    ops = solver()
+    ops.testIter.return_value = 11
+    ops.testNorm.return_value = [1e-5] * 10
+    row = control.attempt(ops, True, 0, "Newton", guarded=True)
+    assert row["limit"] == row["iterations"] == control.direct.GUARDED_LIMIT == 10
+    assert [call.args[2] for call in ops.test.call_args_list] == [10, 24]
+    assert control.budget(True, 1, guarded=True) == 24
+    assert control.budget(False, 0, guarded=True) == 24
+
+
 def test_long_line_search_is_valid_at_five_ms():
     ops = solver()
     ops.getTime.side_effect = [0.3, 0.305]
@@ -206,8 +217,8 @@ def test_targeted_leaders_are_verified_at_the_observed_attempts(tmp_path):
         with path.open("w", newline="") as stream:
             wr = csv.writer(stream)
             wr.writerow(("failure_index", "code", "algorithm", "dt_s", "node_dofs"))
-            for i in range(1, 43):
-                half = i in (33, 35, 42)
+            for i in range(1, 72):
+                half = i in (33, 35, 42, 68, 70)
                 wr.writerow(
                     (
                         i,
@@ -220,6 +231,15 @@ def test_targeted_leaders_are_verified_at_the_observed_attempts(tmp_path):
 
     write()
     assert len(control.validate_leaders(path)) == 11
+    nodes.update(
+        {65: 24508, 66: 24390, 67: 24409, 68: 24409, 69: 24291, 70: 24291, 71: 24154}
+    )
+    write()
+    assert len(control.validate_leaders(path, guarded=True)) == 40
+    nodes[69] += 1
+    write()
+    with pytest.raises(ValueError, match="rejection 69"):
+        control.validate_leaders(path, guarded=True)
     nodes[42] += 1
     write()
     with pytest.raises(ValueError, match="rejection 42"):

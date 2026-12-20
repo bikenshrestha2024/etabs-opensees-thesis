@@ -286,6 +286,8 @@ def event_at(i, attempt, log, entry, index, headers, rows, settings):
     }
     if headers is not None:
         values = hinge.retained(trace)
+        if detail := jamb(item, values, headers):
+            item["jamb"] = detail
         matches = [
             m
             for h in headers.values()
@@ -296,6 +298,39 @@ def event_at(i, attempt, log, entry, index, headers, rows, settings):
         if len(matches) == 1:
             item["header"] = matches[0]
     return item
+
+
+def jamb(event, values, headers):
+    """Identify a shared lower jamb from the actual header stations.
+
+    For an X-running header, compare UX to -depth * RY from the same rejected
+    correction. This is a kinematic indicator only. The top can translate too.
+    """
+    members = event["members"]
+    if not any(name.startswith("SHEAR WALL ") for name in members):
+        return None
+    candidates = [
+        headers.get(name[7:]) for name in members if name.startswith("HEADER ")
+    ]
+    if len(candidates) != 1 or not candidates[0]:
+        return None
+    h = candidates[0]
+    node = event["node"]
+    for side, (lower, _, upper) in zip(("left", "right"), h.get("ends", ())):
+        if node != lower:
+            continue
+        ratio = None
+        if event["dof"] == "UX" and (node, 5) in values and (node, 1) in values:
+            ux, ry = values[node, 1][1], values[node, 5][1]
+            if ux and math.isfinite(candidate := -h["depth_m"] * ry / ux):
+                ratio = candidate
+        return {
+            **{k: h[k] for k in ("object", "story", "bay", "spandrel")},
+            "side": side,
+            "upper": upper,
+            "rotation_fraction": ratio,
+        }
+    return None
 
 
 def region(trace, index, headers):
@@ -404,9 +439,19 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
         settings["test"] == "NormDispIncr" and settings["tolerance"] > 0,
         "Unexpected convergence test",
     )
+    if folder.parent.name in ("EarlyCutback", "GuardedCutback", "CarryHalves"):
+        check("full_step_max_iterations" in settings, "Missing cutback policy")
     if "full_step_max_iterations" in settings:
         check(
-            settings["full_step_max_iterations"] == 8
+            settings["full_step_max_iterations"] in (8, 10)
+            and (settings["full_step_max_iterations"] == 10)
+            == (folder.parent.name in ("GuardedCutback", "CarryHalves"))
+            and settings.get("carry_halves", False)
+            is (folder.parent.name == "CarryHalves")
+            and not (
+                settings["full_step_max_iterations"] == 10
+                and "planned_grid" in settings
+            )
             and settings["max_iterations"] == 24
             and settings["tolerance"] == 1e-7
             and settings.get("dt_s") == 0.01,

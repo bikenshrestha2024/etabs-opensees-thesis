@@ -127,6 +127,9 @@ def inventory(folder):
             "object": oid,
             "story": p["story"],
             "bay": p["bay"],
+            "spandrel": p.get("spandrel") or "—",
+            "ends": [list(stations[0]), list(stations[2])],
+            "depth_m": p["depth_m"],
             "element": tags[2],
             "i": i,
             "j": high + ordinal,
@@ -204,7 +207,7 @@ def localize(hinge, values):
     delta = jv - iv if both else None
     ratio = delta / hinge["sy_m"] if both else None
     return {
-        **{key: v for key, v in hinge.items() if key != "adjacent"},
+        **{key: v for key, v in hinge.items() if key not in ("adjacent", "ends")},
         "i_rank": ir,
         "j_rank": jr,
         "i_UZ_m": iv,
