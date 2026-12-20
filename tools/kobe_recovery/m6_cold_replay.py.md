@@ -11,7 +11,9 @@ The reference workers held in memory do not survive a true reboot.
 Use the same pinned Windows interpreter, native dependencies and single-thread environment
 as the existing Direct jobs. Run from the private `One_Metre` directory. Place this script
 beside the unchanged `m6_direct_trial.py`, `m6_committed_summary.py` and `m6_step_compare.py`
-in `StepDriverConcurrent`. Keep the original Direct tree, both receipts, original solver
+in `StepDriverConcurrent`. If the original trial captured all 100 hinges, stage its matching
+[`m6_opening_history.py`](m6_opening_history.py.md) in that same directory. Preserve the
+exact Direct script associated with each archive. Keep the original Direct tree, both receipts, original solver
 dependencies, selected device sizing, approved demand, project inputs and SharedPair evidence.
 The GUI sets `KOBE_REVIEW_WORKER=1` and the absolute `KOBE_WORKER_REPO` to the pinned
 `m6-clock-reference` checkout. The default checkout has different runtime hashes.
@@ -39,11 +41,24 @@ checks and invokes the original Direct runtime validation. Any nonzero exit warr
 
 The [committed summary](m6_committed_summary.py) checks synchronized records, including
 accepted subdivisions, through the last complete 10 ms source time covered by the receipt.
-The launcher fingerprints all rows from the beginning through that time in nine CSV files.
+The launcher fingerprints all rows from the beginning through that time in nine common CSV files.
 They cover committed iterations, ground acceleration, building history, all 40 devices,
 wall and equilibrium gauges, energy, 32 support reactions, 25 storeys and joint actions.
 A partial tail beyond the comparison time is ignored. Missing data at that time can prevent
 launch. The buffered compressed panel file is excluded.
+
+Trials that recorded all hinges have a tenth file, `Opening_Shears.csv`. The source receipts
+must agree on `opening_history_file` and `opening_recorder_sha256`. The launcher checks the
+helper against that digest and verifies the recorded columns and 100 distinct springs at
+gravity and every accepted time, including subdivisions. The spring order and end nodes
+must stay unchanged. The replay uses the same Direct recorder and compares all ten
+prefixes byte for byte, including slip, shear, signed work, reversal flags and tangent.
+An incomplete hinge batch within the selected interval blocks replay.
+
+Earlier archives without either recorder field or a hinge history retain the original grid
+recorder and nine-file comparison. A missing helper, a partial declaration or an unidentified
+hinge history cannot silently downgrade a recorded trial to that older path. This comparison
+cannot recover material states from rejected iterations.
 
 The fresh process repeats gravity, damping, the entire source history and the original
 [Direct policy](m6_direct_trial.py.md), including rejected attempts and rollback checks.

@@ -67,6 +67,54 @@ def test_invalid_rollback_never_retries():
         control.advance(Bad(), 0.01, ("NewtonLineSearch",), dict)
 
 
+def test_rejection25_uses_line_search_again_after_one_retry():
+    class Ops:
+        t = 1.525
+        current = ("NewtonLineSearch",)
+
+        def getTime(self):
+            return self.t
+
+        def algorithm(self, *args):
+            self.current = args
+
+        def analyze(self, n, dt):
+            assert n == 1 and dt == 0.005
+            if self.current == ("NewtonLineSearch",):
+                return -3
+            assert self.current == ("Newton", "-initialThenCurrent")
+            self.t += dt
+            return 0
+
+    ops = Ops()
+    code, rejected = control.advance(
+        ops, 0.005, ("Newton", "-initialThenCurrent"), dict, primary="NewtonLineSearch"
+    )
+    assert code == 0 and ops.t == pytest.approx(1.530)
+    assert rejected == [{"algorithm": ["NewtonLineSearch"]}]
+    assert ops.current == ("NewtonLineSearch",)
+
+
+@pytest.mark.parametrize(
+    ("axis", "node", "dt"), [("XY", 24626, 0.005), ("YX", 24763, 0.0025)]
+)
+def test_rejection25_must_match_source_record(tmp_path, axis, node, dt):
+    folder = tmp_path / axis
+    folder.mkdir()
+    src = folder / "Rejected_Iterations.csv"
+    with src.open("w", newline="") as stream:
+        w = csv.writer(stream)
+        w.writerow(["failure_index", "algorithm", "code", "dt_s", "node_dofs"])
+        for i in range(1, 26):
+            w.writerow(
+                [i, "NewtonLineSearch", -3, dt, json.dumps([{"node": node, "dof": 5}])]
+            )
+    assert control.rejection_entry(folder)["failure_index"] == "25"
+    src.write_text(src.read_text().replace(str(node), "9"))
+    with pytest.raises(ValueError, match="rejection 25"):
+        control.rejection_entry(folder)
+
+
 @pytest.mark.parametrize("constant", [True, False])
 def test_only_midspan_hysteretic_law_can_change(constant):
     class Spy:
@@ -170,6 +218,63 @@ def test_optional_native_receipts():
                 pairs.setdefault(key, {})[row["constant"]] = float(row["shear_kN"])
     assert len(pairs) == 960
     assert max(abs(p["True"] - p["False"]) for p in pairs.values()) < 1e-8
+
+
+def test_local_comparison_refuses_a_different_accepted_history(monkeypatch):
+    results = iter([({"code": -3}, [[1.0]]), ({"code": 0}, [[2.0]])])
+    monkeypatch.setattr(control, "probe", lambda *args, **kwargs: next(results))
+    with pytest.raises(ValueError, match="prefix"):
+        control.local_comparison(None, None, 80, "-initialThenCurrent")
+
+
+def test_optional_rejection25_receipts():
+    if not os.getenv("M6_HEADER_25_RESULTS"):
+        pytest.skip("Optional --rejection-25 native results")
+    folder = Path(os.environ["M6_HEADER_25_RESULTS"])
+    result = json.loads((folder / "Results.json").read_bytes())
+    assert control.digest(folder / "History.csv") == result["history_sha256"]
+    assert control.digest(Path(control.__file__)) == result["script_sha256"]
+    assert result["engineering_acceptance"] is False
+    oid, count = control.REJECTION_25[result["axis"]]
+    assert result["object"] == oid and result["smooth"]
+    assert result["convergence"] == {
+        "test": "NormDispIncr",
+        "tolerance": 1e-7,
+        "max_iterations": 24,
+    }
+    assert result["source_rejection"]["failure_index"] == "25"
+    assert float(result["source_rejection"]["dt_s"]) == pytest.approx(0.4 / count)
+    baseline, retry = result["runs"]
+    assert baseline["code"] == -3 and retry["code"] == 0
+    assert baseline["failure"] == retry["rejected_attempts"][0]
+    assert baseline["failure"]["algorithm"] == ["NewtonLineSearch"]
+    assert (
+        retry["matching_prefix_rows"]
+        == baseline["accepted"]
+        == {"576": 305, "825": 478}[oid]
+    )
+    assert retry["recovered_steps"] == [baseline["accepted"] + 1]
+    (transition,) = retry["transitions"]
+    assert (
+        transition["prior_slip_increment_m"] * transition["recovered_slip_increment_m"]
+        < 0
+    )
+    assert transition["after"]["iterations"] == 2
+    assert transition["after"]["tangent_kN_m"] == pytest.approx(
+        result["vy_kN"] / result["sy_m"]
+    )
+    assert retry["free_force_kN"] < 1e-6 and retry["free_moment_kNm"] < 1e-6
+    with (folder / "History.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == retry["accepted"] == 4 * count
+    path = control.commands(0.005, count, True)
+    for k, row in enumerate(rows, 1):
+        assert row["accepted_by"] == (
+            "initial_current" if k in retry["recovered_steps"] else "line_search"
+        )
+        assert float(row["time_s"]) == pytest.approx(0.4 * k / count)
+        assert float(row["displacement_m"]) == pytest.approx(path[k], abs=1e-10)
+        assert abs(float(row["balance_kN"])) < 1e-6
 
 
 def test_optional_solver_receipts():

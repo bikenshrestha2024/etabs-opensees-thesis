@@ -113,25 +113,121 @@ RETRIES = (
     "Case",
     "In window",
     "3.45 s NPT",
-    "Last target (s)",
+    "Attempt end (s)",
     "Leading DOF",
     "Header",
     "Norm / limit",
     "Next ms",
-    "Target",
+    "Attempt",
 )
 LOW, HIGH = 2.45, 3.45
 
 
+def in_window(values):
+    return [r for r in values if LOW - 1e-9 <= r["start_s"] < HIGH - 1e-9]
+
+
+def interval_text(axis, report):
+    if report.get("pending"):
+        return f"{axis} · Checking the latest interval"
+    if report.get("interval_warning"):
+        return f"{axis} · Verify original interval and accepted clocks"
+    groups = in_window(report.get("intervals", []))
+    if not groups:
+        return f"{axis} · No verified cutbacks in the window"
+    last = groups[-1]
+    trials = last["failures"]
+    first = f"#{trials[0]}" + (f"–{trials[-1]}" if len(trials) > 1 else "")
+    steps = last["steps"]
+    if len(steps) > 5:
+        accepted = (
+            f"{len(steps)} steps, minimum {min(t['dt_s'] for t in steps) * 1000:.5g} ms"
+        )
+    else:
+        accepted = (
+            (" + ".join(f"{t['dt_s'] * 1000:.5g}" for t in steps) + " ms")
+            if steps
+            else "No step accepted yet"
+        )
+    count = sum(g["recovered"] for g in groups)
+    status = "reached" if last["recovered"] else "still open"
+    return (
+        f"{axis} · {count}/{len(groups)} intervals recovered · {first} · "
+        f"Original {last['start_s']:.9g}–{last['target_s']:.9g} s {status} · {accepted}"
+    )
+
+
+def interval_table(data):
+    groups = []
+    for axis, report in data["rejections"].items():
+        if report.get("interval_warning") or report.get("pending"):
+            continue
+        by_id = {r["failure_index"]: r for r in report["events"]}
+        for g in reversed(report.get("intervals", [])):
+            ids = g["failures"]
+            rejected = [by_id[i] for i in ids]
+            steps = g["steps"]
+            groups.append(
+                (
+                    axis,
+                    f"{g['start_s']:.9g}–{g['target_s']:.9g}",
+                    "Reached" if g["recovered"] else "Open",
+                    " → ".join(f"#{i}" for i in ids),
+                    " → ".join(f"{r['dt_s'] * 1000:.6g}" for r in rejected),
+                    " → ".join(f"{r['dt_s'] * 1000:.6g}" for r in steps) or "—",
+                    " → ".join(str(r["iterations"] or "—") for r in steps) or "—",
+                    " → ".join(f"{r['time_s']:.9g}" for r in steps) or "—",
+                )
+            )
+    if not groups:
+        return ""
+    return (
+        "<h2>Original intervals and accepted subdivisions</h2>"
+        "<p>One failed increment can produce several rejected attempts. An interval closes only "
+        "when a committed step reaches the original target. A shorter retry can finish first.</p>"
+        + table(
+            (
+                "Case",
+                "Original s",
+                "Interval",
+                "Rejections",
+                "Rejected ms",
+                "Accepted ms",
+                "Accepted iterations",
+                "Accepted times s",
+            ),
+            groups,
+        )
+    )
+
+
+def region_text(report, index):
+    regions = report.get("regions", [])
+    if not regions or not 0 <= index < len(regions):
+        return "—"
+    info = regions[index]
+    labels = []
+    if info["common_walls"]:
+        labels.append(f"All {info['ranked']} touch " + ", ".join(info["common_walls"]))
+    for name, ranks in info.get("wall_ranks", {}).items():
+        if name not in info["common_walls"]:
+            labels.append(name + " at ranks " + ", ".join(map(str, ranks)))
+    if info["paired_headers"]:
+        labels.append("Paired ends " + ", ".join(info["paired_headers"]))
+    if info["partial_lead_headers"]:
+        labels.append("Incomplete pair " + ", ".join(info["partial_lead_headers"]))
+    return " · ".join(labels) or "Unresolved"
+
+
 def retry_row(axis, report, t, eta):
     events = report["events"]
-    subset = [r for r in events if LOW - 1e-9 <= r["start_s"] < HIGH - 1e-9]
+    subset = in_window(events)
     count = str(len(subset)) if t >= LOW - 1e-9 else "Before"
     if report["pending"]:
         return (axis, "Checking", eta, *("—",) * 5, "Pending")
-    if not events:
+    if not subset:
         return (axis, count, eta, *("—",) * 6)
-    r = events[-1]
+    r = subset[-1]
     return (
         axis,
         count,
@@ -150,7 +246,7 @@ def retry_table(data):
         return ""
     notes = []
     for axis, report in data["rejections"].items():
-        events = report["events"]
+        events = in_window(report["events"])
         if report["pending"]:
             notes.append(
                 f"{axis} · Checking the rejection log and the next accepted state."
@@ -171,6 +267,9 @@ def retry_table(data):
     return (
         "<h2>Rejected attempts &amp; recovery · 2.45–3.45 s</h2>"
         + table(RETRIES, data["retry_rows"])
+        + "<p>"
+        + "<br>".join(html.escape(line) for line in data.get("interval_lines", ()))
+        + "</p>"
         + "<p>"
         + "<br>".join(html.escape(n) for n in notes)
         + "</p>"
@@ -226,6 +325,7 @@ def history_html(data):
                     f"{r['norm_deltaR']:.6g}",
                     f"{r['node']} {r['dof']}",
                     ", ".join(r["members"]),
+                    region_text(report, r["failure_index"] - 1),
                     ", ".join(f"{v:g}" for v in r["xyz"]),
                     f"{r['correction']:+.5g} {r['unit']}",
                     f"{h['object']} · {h['story']}" if h else "—",
@@ -263,10 +363,13 @@ th{{background:#203e58;color:white;position:sticky;top:0}}tr:nth-child(even){{ba
 <a href="Evidence.html">Live response and ETA</a> · {html.escape(data["sample_npt"])} · Reload for a new snapshot
 <h1>Optimized Kobe M6 · rejected steps</h1>
 <p>{html.escape(data["audit"])}</p>
+{interval_table(data)}
+<h2>Individual attempts</h2>
+<p>Paired ends means the scan retained vertical corrections on both sides of a shear spring. An incomplete pair cannot establish relative movement. Shared wall membership localizes the corrections without identifying a material failure.</p>
 <p>Newton and line search check the displacement increment. Compare the norm with its limit.
 The mixed residual norm from the solver log has no single force unit. A header appears only when both vertical spring ends and an adjacent leading slab rotation occur in the same retained correction. The correction is not an accepted slip.
 The rollback column checks all 40 device responses after rollback. Inspect accepted forces separately.</p>
-{table(("Case", "#", "Start s", "Target s", "Step ms", "Method", "Code", "Iterations", "Norm", "Limit", "Norm ΔR", "Node / DOF", "Attached to", "XYZ m", "Correction", "Header · storey", "j−i mm", "Rollback", "Next s", "Target", "Retained test norms"), entries)}
+{table(("Case", "#", "Start s", "Target s", "Step ms", "Method", "Code", "Iterations", "Norm", "Limit", "Norm ΔR", "Node / DOF", "Attached to", "Other retained corrections", "XYZ m", "Correction", "Header · storey", "j−i mm", "Rollback", "Next s", "Target", "Retained test norms"), entries)}
 {reversal_links(data)}
 <h2>Largest residuals on accepted steps</h2>
 {table(("Case", "Quantity", "Signed peak", "At s", "Node", "DOF"), owners)}
@@ -484,6 +587,9 @@ def publish(cache, monitor=None):
                     cache[axis] = current
         except (OSError, ValueError, KeyError, StopIteration) as err:
             warnings.append(f"{axis} awaiting verified rows. {err}")
+    data["interval_lines"] = [
+        interval_text(a, r) for a, r in data["rejections"].items()
+    ]
     data["audit"] = (
         " ".join(warnings)
         or "Times begin at zero. Blank cells indicate that a complete sample is pending."

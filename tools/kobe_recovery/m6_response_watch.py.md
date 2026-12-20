@@ -21,3 +21,7 @@ Omit `--watch` for a single snapshot. The writer polls every eight seconds and s
 Open the [viewer](m6_direct_view.py.md) after the first publication to see all tables. These diagnostics do not establish full-record completion or engineering acceptance.
 
 If a [direct reversal replay](m6_hinge_replay.py.md) is available under `Step_Trials/Direct_W42`, the history page links to its measured response plot and six local control logs. Links appear only with the same complete, recovered XY event. This display check compares the event record and file presence. It does not certify the local experiment or the building.
+
+## Original intervals
+
+The 2.45–3.45 s row uses the latest rejected attempt starting inside that window. It freezes at the upper bound. The status below the row separately counts original intervals recovered and shows their accepted increments. The full Retry history contains all intervals, including starts outside the window. Use its attempt numbers to find the native warning, wall memberships and paired spring ends. See the [analysis of the 25th rejection](m6_retry_study.md#the-25th-rejection-in-each-orientation).

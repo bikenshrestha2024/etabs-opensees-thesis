@@ -32,6 +32,42 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def direct_recorder(h, trial):
+    """Extend the pinned gauges for new trials without editing the shared builder."""
+    if __package__:
+        from . import m6_opening_history as openings
+    else:
+        import m6_opening_history as openings
+
+    source = Path(__file__).resolve().with_name("m6_opening_history.py")
+    if Path(openings.__file__).resolve() != source:
+        raise ValueError("Unexpected opening recorder source")
+    trial.update(
+        opening_recorder_sha256=digest(source),
+        opening_history_file=openings.HISTORY_FILE,
+    )
+
+    class DirectGridRecorder(h.GridRecorder):
+        def __init__(self, ops, attempt, *args, **kwargs):
+            if digest(source) != trial["opening_recorder_sha256"]:
+                raise ValueError("Changed opening recorder source")
+            super().__init__(ops, attempt, *args, **kwargs)
+            if getattr(self, "opening_history", None) is not None:
+                raise ValueError("Base recorder already records opening histories")
+            mapping = read(attempt / "model" / h.MAP_FILE)
+            self._direct_openings = openings.OpeningHistory(
+                ops, attempt, mapping, with_tangent=True
+            )
+
+        def record(self, time_s):
+            if not math.isfinite(time_s) or time_s <= self._direct_openings.clock:
+                raise ValueError("Direct opening history clock")
+            super().record(time_s)
+            self._direct_openings.record(time_s)
+
+    return DirectGridRecorder
+
+
 def targets(step, *, refine_at_s=None):
     """Every source knot exactly once, with subdivisions delegated to the solver."""
     if type(step) is not int or not 1 <= step <= 4094 or refine_at_s is not None:
@@ -218,6 +254,7 @@ def main():
     folder = here / DEST / args.axis
     h, proof, demand = load_runtime(here)
     trial = dict(PROFILE, trial_sha256=digest(Path(__file__)), baseline="SharedPair")
+    recorder = direct_recorder(h, trial)
     if args.check:
         case = h.edge_case("M6")
         (motion,) = [
@@ -279,7 +316,7 @@ def main():
             layout_demand=demand,
             builder=checked_build,
             gravity_check=h.gravity_check,
-            recorder_type=h.GridRecorder,
+            recorder_type=recorder,
         )
 
 

@@ -1,0 +1,42 @@
+{
+  "date_utc": "2026-12-20T05:45:00Z",
+  "task": "Resolve nested M6 cutbacks, test openings 576 and 825, and record 100 spring states in future Direct runs",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "fix/m6-retry-chains",
+  "base_sha": "90b8cdd89d5cda3edf24f94ccbb4826bc16e0ce3",
+  "edited_paths": [
+    "engineering/agent_edits/20261220_m6_retry_chains.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_m6_cold_replay.py",
+    "tests/test_m6_direct_openings.py",
+    "tests/test_m6_header_control.py",
+    "tests/test_m6_retry_audit.py",
+    "tests/test_m6_retry_display.py",
+    "tools/kobe_recovery/m6_cold_replay.py",
+    "tools/kobe_recovery/m6_cold_replay.py.md",
+    "tools/kobe_recovery/m6_direct_trial.py",
+    "tools/kobe_recovery/m6_direct_trial.py.md",
+    "tools/kobe_recovery/m6_direct_view.py",
+    "tools/kobe_recovery/m6_direct_view.py.md",
+    "tools/kobe_recovery/m6_header_control.py",
+    "tools/kobe_recovery/m6_header_control.py.md",
+    "tools/kobe_recovery/m6_opening_history.py",
+    "tools/kobe_recovery/m6_opening_history.py.md",
+    "tools/kobe_recovery/m6_response_watch.py",
+    "tools/kobe_recovery/m6_response_watch.py.md",
+    "tools/kobe_recovery/m6_retry_audit.py",
+    "tools/kobe_recovery/m6_retry_audit.py.md",
+    "tools/kobe_recovery/m6_retry_study.md"
+  ],
+  "existing_code": "Extended the M6 retry monitor and header control, reused OpeningHistory and the cold replay prefix checks. Compared retained corrections, device histories and strict shared evidence. No second solver or model implementation.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Model and solver settings unchanged. Isolated native response confirms sensitivity to unloading. Incomplete tower histories cannot establish the initiating mechanism at each device or wall. A cold restart was not attempted.",
+  "tests": [
+    "python -B -m pytest -q -p no:cacheprovider tests/test_m6*.py tests/verify_failure_evidence.py with private native fixtures (488 tests, 31 subtests passed)",
+    "Alternate 825 and smooth 586 result fixtures (17 passed). Local 576 and 825 synthetic controls reproduced 960 accepted increments. Prior 586 histories reproduced byte for byte.",
+    "The two Studio projects link to the shared interval report and the desktop GUI reports separate attempt and original targets. No solver jobs were started or stopped in the tower."
+  ],
+  "handoff": "Follow-up to #779. See the pull request for the head and merge SHA. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...fix/m6-retry-chains"
+}
