@@ -60,16 +60,36 @@ def test_progress_separates_trials_and_strict_reference(tmp_path, monkeypatch):
             show({13})
 
 
-@pytest.mark.parametrize("guarded,carry", [(False, False), (True, False), (True, True)])
+@pytest.mark.parametrize(
+    "guarded,carry,reuse",
+    [
+        (False, False, False),
+        (True, False, False),
+        (True, True, False),
+        (True, False, True),
+    ],
+)
 @pytest.mark.parametrize("performance", [False, True])
 def test_isolated_early_queue_starts_both_and_compares_matching_axes(
-    tmp_path, monkeypatch, guarded, carry, performance
+    tmp_path, monkeypatch, guarded, carry, performance, reuse
 ):
     dest = q.GUARDED_DEST if guarded else q.EARLY_DEST
     policy = {"guarded_cutback": True} if guarded else {"early_cutback": True}
     if carry:
         dest = q.CARRY_DEST
         policy["carry_halves"] = True
+    if reuse:
+        from tools.kobe_recovery import m6_substep_plan as grid
+
+        dest = q.PLANNED_DEST
+        policy["reuse_through"] = [3.31, 3.45]
+
+        def read_plan(folder, axis, end):
+            assert folder == q.DEST / axis
+            assert end == (3.31 if axis == "XY" else 3.45)
+            return {1: (1, 1)}, {"axis": axis, "through_s": end}
+
+        monkeypatch.setattr(grid, "guarded_schedule", read_plan)
     policy["performance_cores"] = performance
     plan = {"logical_processors": {"XY": [2, 4, 6], "YX": [10, 12, 14]}}
     monkeypatch.setattr(
@@ -105,6 +125,7 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
         assert options == (
             ["--guarded-cutback" if guarded else "--early-cutback"]
             + (["--carry-halves"] if carry else [])
+            + (["--reuse-through", "3.31" if axis == "XY" else "3.45"] if reuse else [])
         )
         launches.append(axis)
         return SimpleNamespace(pid=77, poll=lambda: 0, returncode=0)
@@ -135,6 +156,17 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
     assert q.read(dest / "Start.json")["profile"]["full_step_max_iterations"] == budget
     start_record = q.read(dest / "Start.json")
     assert start_record["profile"].get("carry_halves", False) is carry
+    if reuse:
+        assert start_record["profile"]["plan_policy"] == grid.PLAN_POLICY
+        assert start_record["planned_grids"] == {
+            a: {"axis": a, "through_s": end}
+            for a, end in zip(("XY", "YX"), policy["reuse_through"], strict=True)
+        }
+        assert "independent timing" in q.read(dest / "Live.json")["note"]
+        assert not q.GUARDED_DEST.exists()
+    else:
+        assert "plan_policy" not in start_record["profile"]
+        assert "planned_grids" not in start_record
     assert ("Windows P-core" in q.read(dest / "Live.json")["note"]) is performance
     if performance:
         assert start_record["affinity"] == plan
@@ -160,6 +192,8 @@ def test_no_reservation_if_unavailable(tmp_path, monkeypatch):
         q.queue(guarded_cutback=True, performance_cores=True)
     with pytest.raises(ValueError, match="requires"):
         q.queue(carry_halves=True)
+    with pytest.raises(ValueError, match="combine"):
+        q.queue(guarded_cutback=True, carry_halves=True, reuse_through=[0.1, 0.1])
     assert not q.HOME.exists()
 
 

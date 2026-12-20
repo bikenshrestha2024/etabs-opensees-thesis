@@ -348,7 +348,11 @@ def probe(
         else:
             for depth in replay[k - 1]:
                 a = attempt(
-                    ops, False, depth, "NewtonLineSearch" if depth else "Newton"
+                    ops,
+                    early and guarded,
+                    depth,
+                    "NewtonLineSearch" if depth else "Newton",
+                    guarded=guarded,
                 )
                 require(not a["code"], "Rejected replay step")
                 attempts.append(a)
@@ -374,11 +378,18 @@ def summarize(records, attempts, elapsed):
     )
 
 
-def totals(rows, repeats, targeted, *, guarded=False):
-    result = {}
+def policies_for(targeted, guarded, guarded_reuse):
+    if guarded_reuse:
+        return ("guarded", "replay")
     policies = ("direct", "guarded" if guarded else "early")
     if targeted and not guarded:
         policies += ("replay",)
+    return policies
+
+
+def totals(rows, repeats, targeted, *, guarded=False, guarded_reuse=False):
+    result = {}
+    policies = policies_for(targeted, guarded, guarded_reuse)
     for policy in policies:
         runs = [
             [r for r in rows if r["policy"] == policy and r["run"] == run]
@@ -406,7 +417,10 @@ def save(path, rows):
         writer.writerows(rows)
 
 
-def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
+def benchmark(
+    ops, source, output, repeats, *, targeted=False, guarded=False, guarded_reuse=False
+):
+    guarded = guarded or guarded_reuse
     targeted = targeted or guarded
     targets = GUARDED_TARGETS if guarded else TARGETS
     require(1 <= repeats <= 12, "Use 1 to 12 paired runs")
@@ -449,9 +463,7 @@ def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
             reference = None
             grid = None
             for run in range(repeats):
-                methods = ["direct", "guarded" if guarded else "early"]
-                if targeted and not guarded:
-                    methods.append("replay")
+                methods = policies_for(targeted, guarded, guarded_reuse)
                 for method in reversed(methods) if run % 2 else methods:
                     meta = {
                         "object": oid,
@@ -463,7 +475,7 @@ def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
                         ops,
                         data,
                         smooth,
-                        method in ("early", "guarded"),
+                        method in ("early", "guarded") or guarded_reuse,
                         guarded=guarded,
                         gravity=targeted,
                         replay=grid if method == "replay" else None,
@@ -488,6 +500,15 @@ def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
                         reference = records, signature
                         if targeted:
                             grid = accepted_grid(attempts)
+                    if guarded_reuse:
+                        require(
+                            accepted_grid(attempts) == grid
+                            and all(
+                                a["limit"] == budget(True, a["depth"], guarded=True)
+                                for a in attempts
+                            ),
+                            f"Changed guarded grid or iteration limits at {meta}",
+                        )
                     expected = reference[1]
                     if method == "replay":
                         expected = [item for item in expected if item[3] == 0]
@@ -507,10 +528,18 @@ def benchmark(ops, source, output, repeats, *, targeted=False, guarded=False):
         "full_step_max_iterations": budget(True, 0, guarded=guarded),
         "repeats": repeats,
         "identical_recorded_histories": True,
-        "totals": totals(summary, repeats, targeted, guarded=guarded),
+        "totals": totals(
+            summary, repeats, targeted, guarded=guarded, guarded_reuse=guarded_reuse
+        ),
     }
     if targeted:
         results.update(preloads=preloads, xy_rejections=leaders, targets=targets)
+    if guarded_reuse:
+        results.update(
+            grid_source="First guarded 10/24 pass per opening and motion",
+            identical_accepted_grids=True,
+            identical_accepted_norms=True,
+        )
     for name, rows in (
         ("Summary", summary),
         ("Accepted", histories),
@@ -534,6 +563,11 @@ def main():
     parser.add_argument("--repeats", type=int, default=6)
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument(
+        "--guarded-reuse",
+        action="store_true",
+        help="Compare 10/24 adaptive and 10/24 accepted-grid replay over thirteen XY openings",
+    )
+    cases.add_argument(
         "--guarded-xy",
         action="store_true",
         help="Compare 24/24 and 10/24 at thirteen XY openings through rejection 71",
@@ -554,6 +588,7 @@ def main():
             args.repeats,
             targeted=args.xy_32_42,
             guarded=args.guarded_xy,
+            guarded_reuse=args.guarded_reuse,
         )
         print(json.dumps(result["totals"], indent=2))
     finally:

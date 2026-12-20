@@ -20,6 +20,7 @@ if __package__:
         GUARDED_DEST,
         GUARDED_LIMIT,
         HOME,
+        PLANNED_DEST,
         PROFILE,
         TARGET,
         alongside_ready,
@@ -39,6 +40,7 @@ else:
         GUARDED_DEST,
         GUARDED_LIMIT,
         HOME,
+        PLANNED_DEST,
         PROFILE,
         TARGET,
         alongside_ready,
@@ -53,8 +55,14 @@ CUTBACK_LIMITS = {
     EARLY_DEST: FULL_STEP_LIMIT,
     GUARDED_DEST: GUARDED_LIMIT,
     CARRY_DEST: GUARDED_LIMIT,
+    PLANNED_DEST: GUARDED_LIMIT,
 }
-CUTBACK_LABELS = {EARLY_DEST: "Early", GUARDED_DEST: "Guarded", CARRY_DEST: "Carry"}
+CUTBACK_LABELS = {
+    EARLY_DEST: "Early",
+    GUARDED_DEST: "Guarded",
+    CARRY_DEST: "Carry",
+    PLANNED_DEST: "Planned",
+}
 NPT = timezone(timedelta(hours=5, minutes=45))
 REF = HOME / "SharedPair"
 TRIAL = Path(__file__).resolve().with_name("m6_direct_trial.py")
@@ -89,7 +97,7 @@ def stamp(t):
     return datetime.fromtimestamp(t, NPT).strftime("%d %b %H:%M")
 
 
-def remaining(state, age, dt_samples):
+def pace_estimates(state, age, dt_samples):
     """Suppress estimates during slow retries, startup or insufficient observations."""
     t = state.get("accepted_s", 0)
     elapsed = state.get("elapsed_dynamic_s", 0)
@@ -100,12 +108,29 @@ def remaining(state, age, dt_samples):
         or elapsed <= 0
     ):
         return None
-    rate = elapsed / t
+    mean = rate = elapsed / t
+    result = {
+        "mean_s_per_10ms": mean / 100,
+        "remaining_hours_mean": mean * (TARGET - t) / 3600,
+    }
     if dt_samples:
         wall, simulated = dt_samples[0]
         if elapsed - wall >= 300 and t > simulated and len(dt_samples) >= 3:
-            rate = 0.6 * rate + 0.4 * (elapsed - wall) / (t - simulated)
-    return rate * (TARGET - t)
+            recent = (elapsed - wall) / (t - simulated)
+            rate = 0.6 * mean + 0.4 * recent
+            result.update(
+                recent_s_per_10ms=recent / 100,
+                recent_duration_s=elapsed - wall,
+                remaining_hours_recent=recent * (TARGET - t) / 3600,
+            )
+    result["remaining_hours"] = rate * (TARGET - t) / 3600
+    return result
+
+
+def remaining(state, age, dt_samples):
+    """Seconds remaining at the displayed pace, or no forecast."""
+    pace = pace_estimates(state, age, dt_samples)
+    return pace["remaining_hours"] * 3600 if pace else None
 
 
 def show(folder, axis, label, now, samples, default, active):
@@ -117,6 +142,21 @@ def show(folder, axis, label, now, samples, default, active):
         raise ValueError("Unexpected record " + label)
     if folder.parent in (DEST, *CUTBACK_LIMITS):
         settings = d["step_trial"]
+        if folder.parent == PLANNED_DEST:
+            if __package__:
+                from .m6_substep_plan import verify_guarded
+            else:
+                from m6_substep_plan import verify_guarded
+            verify_guarded(settings, axis)
+            if (
+                settings["planned_grid"]
+                != read(folder.parent / "Start.json")["planned_grids"][axis]
+            ):
+                raise ValueError("Changed GuardedPlan reference")
+        elif "plan_policy" in settings or (
+            "planned_grid" in settings and folder.parent != EARLY_DEST
+        ):
+            raise ValueError("Unexpected trial plan")
         if settings.get("carry_halves", False) is not (folder.parent == CARRY_DEST):
             raise ValueError("Trial carry policy changed")
         if any(settings[k] != v for k, v in PROFILE.items()) or (
@@ -195,6 +235,8 @@ def trial_budget(dest):
     budget = f"{CUTBACK_LIMITS[dest]} iterations at 10 ms, 24 on smaller steps"
     if dest == CARRY_DEST:
         budget += ", two 5 ms steps after cutback"
+    if dest == PLANNED_DEST:
+        budget += ", prior Direct subdivisions on the measured prefix (line search at recorded depth)"
     return budget
 
 
@@ -204,6 +246,12 @@ def trial_profile(dest):
         profile["full_step_max_iterations"] = CUTBACK_LIMITS[dest]
     if dest == CARRY_DEST:
         profile["carry_halves"] = True
+    if dest == PLANNED_DEST:
+        if __package__:
+            from .m6_substep_plan import PLAN_POLICY
+        else:
+            from m6_substep_plan import PLAN_POLICY
+        profile["plan_policy"] = PLAN_POLICY
     return profile
 
 
@@ -338,25 +386,33 @@ def queue(
 
     if carry_halves and not guarded_cutback:
         raise ValueError("--carry-halves requires --guarded-cutback")
-    if guarded_cutback and (early_cutback or reuse_through is not None):
-        raise ValueError("Keep the 10/24 comparison independent of prior grids")
+    if guarded_cutback and early_cutback:
+        raise ValueError("Select one cutback policy")
+    if carry_halves and reuse_through is not None:
+        raise ValueError("Cannot combine carry and prior grids")
     option = "--guarded-cutback" if guarded_cutback else "--early-cutback"
     early_cutback = early_cutback or guarded_cutback
 
     if early_cutback and alongside:
         raise ValueError("Use normal resource admission for early cutback")
+    plans = {}
     if reuse_through is not None:
         if not early_cutback or len(reuse_through) != 2:
             raise ValueError("Provide the XY and YX prefixes for early cutback")
         if __package__:
-            from .m6_substep_plan import schedule
+            from .m6_substep_plan import guarded_schedule, schedule
         else:
-            from m6_substep_plan import schedule
+            from m6_substep_plan import guarded_schedule, schedule
         for a, end in zip(AXES, reuse_through, strict=True):
-            schedule(DEST / a, a, end)
+            if guarded_cutback:
+                _, plans[a] = guarded_schedule(DEST / a, a, end)
+            else:
+                schedule(DEST / a, a, end)
     dest = (GUARDED_DEST if guarded_cutback else EARLY_DEST) if early_cutback else DEST
     if carry_halves:
         dest = CARRY_DEST
+    if plans:
+        dest = PLANNED_DEST
     profile = trial_profile(dest)
     if early_cutback and dest.exists():
         raise FileExistsError("Preserve the existing cutback directory")
@@ -369,6 +425,8 @@ def queue(
     receipt = {}
     if affinity:
         receipt = {"affinity": affinity, "affinity_helper_sha256": digest(CORES)}
+    if plans:
+        receipt["planned_grids"] = plans
     dest.mkdir(exist_ok=not early_cutback, parents=True)
     # Exclusive marker intentionally persists. Never replay over a prior run.
     with (dest / "Start.json").open("x", encoding="utf-8") as f:
@@ -436,6 +494,14 @@ def queue(
                     raise ValueError("Changed affinity helper")
                 prefix_args = [str(CORES), json.dumps(affinity, separators=(",", ":"))]
             a = pending.pop(0)
+            if (
+                plans
+                and guarded_schedule(DEST / a, a, reuse_through[AXES.index(a)])[1]
+                != plans[a]
+            ):
+                raise ValueError(
+                    "GuardedPlan reference changed while waiting for a worker"
+                )
             with (
                 (dest / (a + ".out")).open("xb") as out,
                 (dest / (a + ".err")).open("xb") as err,
@@ -503,6 +569,8 @@ def queue(
                     except (OSError, ValueError, KeyError, StopIteration) as error:
                         note = "Comparison pending review. " + str(error)
                         break
+        if plans:
+            note += " Reference-informed trial. Exclude the reused prefix from independent timing comparisons."
         if affinity:
             pools = affinity["logical_processors"]
             note += f" Windows P-core pools requested · XY {pools['XY']} · YX {pools['YX']}."

@@ -432,7 +432,9 @@ def test_linear_solve_failure_is_not_charged_as_exhaustion(tmp_path, line):
         list(retry.warnings(log, {}))
 
 
-@pytest.mark.parametrize("policy", ["EarlyCutback", "GuardedCutback", "CarryHalves"])
+@pytest.mark.parametrize(
+    "policy", ["EarlyCutback", "GuardedCutback", "CarryHalves", "GuardedPlan"]
+)
 def test_cutback_folder_refuses_unmarked_direct_receipt(tmp_path, policy):
     folder = tmp_path / policy / "XY"
     folder.mkdir(parents=True)
@@ -459,3 +461,55 @@ def test_cutback_folder_refuses_unmarked_direct_receipt(tmp_path, policy):
     (folder / "Progress.json").write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match="Unexpected early cutback settings"):
         retry.audit(folder, "XY")
+
+
+def test_guarded_plan_audit_is_separate_from_unplanned_guard(tmp_path):
+    from pathlib import Path
+
+    from tools.kobe_recovery import m6_substep_plan as plan
+    from tools.kobe_recovery.m6_direct_trial import digest
+
+    axis = "XY"
+    folder = tmp_path / "GuardedPlan" / axis
+    folder.mkdir(parents=True)
+    settings = {
+        "test": "NormDispIncr",
+        "tolerance": 1e-7,
+        "dt_s": 0.01,
+        "max_iterations": 24,
+        "full_step_max_iterations": 10,
+        "plan_policy": plan.PLAN_POLICY,
+        "planned_grid": {
+            "axis": axis,
+            "through_s": 0.01,
+            "intervals": 1,
+            "substeps": 2,
+            "adapter_sha256": digest(Path(plan.__file__)),
+            "journal_sha256": "a" * 64,
+            "reference_sha256": "a" * 64,
+            "grid_sha256": plan.grid_digest({1: (1, 1)}),
+        },
+    }
+    state = {
+        "layout": "M6",
+        "orientation": axis,
+        "scope": {
+            "layout": "M6",
+            "orientation": axis,
+            "active_fvd_tags": list(range(40)),
+        },
+        "step_trial": settings,
+        "accepted_s": 0.01,
+        "accepted_states": 3,
+        "failed_attempts": 0,
+    }
+    (folder / "Committed_Iterations.csv").write_text(
+        "time_s,dt_s,failed_attempts,tolerance\n0.005,0.005,0,1e-7\n0.01,0.005,0,1e-7\n"
+    )
+    progress = folder / "Progress.json"
+    progress.write_text(json.dumps(state))
+    assert retry.audit(folder, axis) == {"events": [], "pending": False}
+    settings["planned_grid"]["axis"] = "YX"
+    progress.write_text(json.dumps(state))
+    with pytest.raises(ValueError, match="GuardedPlan"):
+        retry.audit(folder, axis)

@@ -439,24 +439,37 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
         settings["test"] == "NormDispIncr" and settings["tolerance"] > 0,
         "Unexpected convergence test",
     )
-    if folder.parent.name in ("EarlyCutback", "GuardedCutback", "CarryHalves"):
+    planned = folder.parent.name == "GuardedPlan"
+    if folder.parent.name in (
+        "EarlyCutback",
+        "GuardedCutback",
+        "CarryHalves",
+        "GuardedPlan",
+    ):
         check("full_step_max_iterations" in settings, "Missing cutback policy")
     if "full_step_max_iterations" in settings:
         check(
             settings["full_step_max_iterations"] in (8, 10)
             and (settings["full_step_max_iterations"] == 10)
-            == (folder.parent.name in ("GuardedCutback", "CarryHalves"))
+            == (folder.parent.name in ("GuardedCutback", "CarryHalves", "GuardedPlan"))
             and settings.get("carry_halves", False)
             is (folder.parent.name == "CarryHalves")
-            and not (
-                settings["full_step_max_iterations"] == 10
-                and "planned_grid" in settings
+            and ("plan_policy" in settings) == planned
+            and (
+                settings["full_step_max_iterations"] != 10
+                or ("planned_grid" in settings) == planned
             )
             and settings["max_iterations"] == 24
             and settings["tolerance"] == 1e-7
             and settings.get("dt_s") == 0.01,
             "Unexpected early cutback settings",
         )
+    if planned:
+        if __package__:
+            from .m6_substep_plan import verify_guarded
+        else:
+            from m6_substep_plan import verify_guarded
+        verify_guarded(settings, axis)
     rows = commits(folder, progress, settings["tolerance"], report)
     sources = (
         journal(folder, "Rejected_Iterations.csv", report),

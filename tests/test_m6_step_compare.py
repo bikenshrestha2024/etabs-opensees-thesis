@@ -357,3 +357,167 @@ def test_planned_grid_must_be_bound_and_reached(tmp_path, monkeypatch):
     saved["through_s"] = 0.03
     with pytest.raises(ValueError, match="Changed M6"):
         m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+def guarded_pair(tmp_path, axis):
+    from tools.kobe_recovery import m6_substep_plan as plan
+
+    ref_parent, trial_parent = tmp_path / "Direct", tmp_path / "GuardedPlan"
+    ref_parent.mkdir()
+    trial_parent.mkdir()
+    ref = direct(ref_parent / axis, axis, early=True)
+    trial = direct(trial_parent / axis, axis, early=True)
+    receipts = ["Progress.json", "Native_Assembly_And_Gravity.json"]
+    for file in receipts:
+        obj = json.loads((ref / file).read_bytes())
+        for key in (
+            "full_step_max_iterations",
+            "opening_history_file",
+            "opening_recorder_sha256",
+        ):
+            del obj["step_trial"][key]
+        (ref / file).write_text(json.dumps(obj))
+    (ref / "Committed_Iterations.csv").write_text(
+        "time_s,dt_s,iterations,failed_attempts,bisections,rollback_recoveries,tolerance\n"
+        "0.005,0.005,5,1,1,1,1e-7\n0.01,0.005,6,1,1,1,1e-7\n0.02,0.01,5,1,1,1,1e-7\n"
+    )
+    rejected = ref / "Rejected_Iterations.csv"
+    rejected.write_text(
+        "failure_index,attempt,committed_s,dt_s,algorithm,code,iterations,active_links,flagged_links,nonfinite_elements,nonfinite_nodes,correction\n"
+        "1,1,0,0.01,Newton,-3,25,40,40,40,0,0.0002\n"
+    )
+    grid, proof = plan.guarded_schedule(ref, axis, 0.02)
+    assert grid == {1: (1, 1)}
+    for file in receipts:
+        obj = json.loads((trial / file).read_bytes())
+        obj["step_trial"].update(
+            full_step_max_iterations=10,
+            plan_policy=plan.PLAN_POLICY,
+            planned_grid=proof,
+        )
+        (trial / file).write_text(json.dumps(obj))
+    (trial / "Committed_Iterations.csv").write_text(
+        "time_s,dt_s,iterations,failed_attempts,bisections,rollback_recoveries,tolerance\n"
+        "0.005,0.005,24,0,0,0,1e-7\n0.01,0.005,13,0,0,0,1e-7\n0.02,0.01,10,0,0,0,1e-7\n"
+    )
+    return ref, trial, proof
+
+
+@pytest.mark.parametrize("axis", ["XY", "YX"])
+def test_guarded_plan_checks_actual_reference_and_rejects_edited_journal(
+    tmp_path, axis
+):
+    from tools.kobe_recovery import m6_substep_plan as plan
+
+    ref, trial, proof = guarded_pair(tmp_path, axis)
+    rejected = ref / "Rejected_Iterations.csv"
+    roof = trial / "Building_History.csv"
+    roof.write_text(roof.read_text().replace("0.005,0.005,0", "0.005,-1,0"))
+    result = m.compare(ref, trial, 0.02, early_cutback=True)
+    assert result["independent_timing"] is False
+    assert "NewtonLineSearch" in result["effective_policy"]["substeps"]
+    assert "10 ms" in result["aligned_clock"]
+    assert "All accepted" in result["accepted_peaks_clock"]
+    assert result["trial"]["planned_splits"] == result["reference"]["bisections"] == 1
+    assert result["trial"]["bisections"] == result["reference"]["planned_splits"] == 0
+    assert (
+        result["trial"]["failed_attempts"]
+        == result["trial"]["rollback_recoveries"]
+        == 0
+    )
+    peaks = result["trial"]["accepted_peaks"]
+    assert peaks["roof_X_m"] == {
+        "peak_abs": 1,
+        "signed": -1,
+        "time_s": 0.005,
+        "location": 25,
+    }
+    assert peaks["displacement_increment_norm"]["peak_abs"] == 1e-9
+    assert result["aligned"]["roof_X_m"]["difference"]["peak_abs"] == 0
+    assert result["plan_policy"] == plan.PLAN_POLICY and result["planned_grid"] == proof
+    assert result["trial"]["accepted_increments"] == 3
+    # A whole uncut first interval would reach the same source clock but skip the planned half step.
+    commits = trial / "Committed_Iterations.csv"
+    old = commits.read_bytes()
+    commits.write_text(
+        "time_s,dt_s,iterations,failed_attempts,tolerance\n0.01,0.01,8,0,1e-7\n"
+    )
+    with pytest.raises(ValueError, match="Skipped"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+    commits.write_bytes(old)
+    rejected.write_text(rejected.read_text().replace("0.0002", "0.0003"))
+    with pytest.raises(ValueError, match="Changed M6 subdivision reference"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+    with pytest.raises(ValueError, match="same-axis Direct"):
+        plan.guarded_schedule(trial, axis, 0.02)
+
+
+@pytest.mark.parametrize("run", ["reference", "trial"])
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "0,displacement_increment_norm_unavailable,1",
+        "1,displacement_increment_norm,1e-9",
+        "0,displacement_increment_norm,nan",
+        "0,displacement_increment_norm,-1e-8",
+        "0,displacement_increment_norm,1.01e-7",
+    ],
+)
+def test_guarded_plan_rejects_bad_accepted_norm_even_between_source_clocks(
+    tmp_path, run, replacement
+):
+    ref, trial, _ = guarded_pair(tmp_path, "YX")
+    trace = (ref if run == "reference" else trial) / "Failure_Window_405_474.csv"
+    old = "0.005,SOLVER_TEST,0,displacement_increment_norm,1e-09"
+    assert old in trace.read_text()
+    trace.write_text(trace.read_text().replace(old, "0.005,SOLVER_TEST," + replacement))
+    with pytest.raises(ValueError, match="solver norm|Nonfinite"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+@pytest.mark.parametrize(
+    "first,error",
+    [
+        ("0.003,0.003,24,1,1,1", "binary subdivision"),
+        ("0.005,0.005,25,0,0,0", "test mismatch"),
+        ("0.005,0.005,24,1,1,1", "counters"),
+        ("0.005,0.005,24,1,0,0", "counters"),
+        ("0.005,0.005,24,0,0,1", "counters"),
+        ("0.0025,0.0025,24,0,1,0", "counters"),
+    ],
+)
+def test_guarded_plan_rejects_impossible_extra_splits(tmp_path, first, error):
+    ref, trial, _ = guarded_pair(tmp_path, "XY")
+    trace = trial / "Committed_Iterations.csv"
+    trace.write_text(trace.read_text().replace("0.005,0.005,24,0,0,0", first))
+    with pytest.raises(ValueError, match=error):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+
+
+def test_guarded_native_cut_inside_planned_half_and_remaining_branches():
+    stats = {}
+    step = {"bisections": 1, "failed_attempts": 1, "rollback_recoveries": 1}
+    for prior, t, target in [
+        (0, 0.0025, 0.005),
+        (0.0025, 0.005, 0.005),
+        (0.005, 0.01, 0.01),
+        (0.01, 0.02, None),
+    ]:
+        m.guarded_leaf(step, prior, t, t - prior, target, stats)
+    assert stats["failed_attempts"] == 1
+    assert stats["planned_splits"] == stats["bisections"] == 1
+    assert stats["rollback_recoveries"] == 1
+    for prior, dt in [(0, 0.01 / 256), (0.0025, 0.005)]:
+        with pytest.raises(ValueError, match="binary subdivision"):
+            m.guarded_leaf(step, prior, prior + dt, dt, None, {})
+
+
+def test_guarded_depth_seven_allows_same_dt_retries():
+    step = {"bisections": 6, "failed_attempts": 9, "rollback_recoveries": 1}
+    stats = {}
+    m.guarded_leaf(step, 0, 0.01 / 128, 0.01 / 128, 0.005, stats)
+    assert stats["planned_splits"] == 1 and stats["bisections"] == 6
+    with pytest.raises(ValueError, match="counters"):
+        m.guarded_leaf(
+            dict(step, failed_attempts=10), 0, 0.01 / 128, 0.01 / 128, 0.005, {}
+        )

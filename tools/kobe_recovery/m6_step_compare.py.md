@@ -20,7 +20,7 @@ python -B -m tools.kobe_recovery.m6_step_compare --early-cutback --reference "$t
 
 The equivalent library call is `compare(reference, trial, end, early_cutback=True)`. This mode requires two distinct profiles and excludes `--self-check`. The report identifies the orientation and sets `early_cutback` to true. All existing model, motion, gravity, wall and device checks apply. Both runs must also have identical damping receipts, 100 shear hinges and matching `step_trial` metadata between their own progress and assembly receipts.
 
-Both runs start with Newton, NormDispIncr at 1e−7, a nominal 10 ms interval and automatic halving to depth seven. Neither prescribes microsteps. The Direct reference has a 24-iteration ceiling and no `full_step_max_iterations` override. The candidate must declare `full_step_max_iterations=8`. The reader checks that each accepted candidate interval of 10 ms used at most eight iterations and each shorter interval at most 24.
+Both runs use NormDispIncr at 1e−7, a nominal 10 ms interval and automatic halving to depth seven. Direct starts each 10 ms step with Newton and allows 24 iterations. The EarlyCutback candidate declares `full_step_max_iterations=8`. Each accepted 10 ms candidate step can use up to eight iterations and each shorter step up to 24. The separate guarded trials below use 10 and 24 respectively.
 
 The candidate must declare `opening_history_file` as `Opening_Shears.csv` and include a 64-character lowercase hexadecimal `opening_recorder_sha256`. These checks establish the recorder metadata only. The original Direct run lacks the new 100-opening history, so the comparison uses the existing common channels. It does not authenticate recorder source files or inspect the individual opening traces. Review rejected attempts separately with the [retry audit](m6_retry_audit.py.md). Accepted iteration totals alone cannot establish runtime savings.
 
@@ -46,4 +46,16 @@ If the candidate declares a [planned grid](m6_substep_plan.py.md), the compariso
 
 ## Separate 10/24 trials
 
-Use the cutback comparison mode for a Direct baseline and a separate 8/24, 10/24 or 10/24 carry trial of the same orientation. Check the full-step budget, folder and carry settings against each other. The two 10/24 trials cannot also use a recorded grid. Compare on common source clocks and review all intermediate peaks, residuals and work. A shared output clock alone cannot establish identical committed states.
+Use the cutback comparison mode for a Direct baseline and a separate 8/24, 10/24 or 10/24 carry trial of the same orientation. Check the full-step budget, folder and carry settings against each other. GuardedCutback and CarryHalves exclude a recorded grid. GuardedPlan requires it. Compare on common source clocks and review all intermediate peaks, residuals and work. A shared output clock alone cannot establish identical committed states.
+
+## GuardedPlan checks
+
+Pass `--early-cutback` with `--reference .../Direct/XY --trial .../GuardedPlan/XY` or the matching YX paths. The comparison verifies the plan policy, controller settings, exact depth and Direct journal digests, and every planned child endpoint up to the comparison time. The report marks `independent_timing=false` because the original Direct history informed the schedule.
+
+The report's `effective_policy` describes the pinned controller. The generic assembly recovery label does not capture preselected splits. Unplanned 10 ms steps start with Newton. Each planned or solver-triggered subdivision starts with NewtonLineSearch and keeps a 24-iteration ceiling. Depth seven is measured from 10 ms, including any planned depth. At full length, Newton can be followed by NewtonLineSearch and KrylovNewton. Maxwell rollback or two exhausted attempts can trigger a cut earlier. At depth seven the line search can be followed by Newton, KrylovNewton and ModifiedNewton. See the retry audit for actual rejected algorithms.
+
+Both histories must contain a finite nonnegative `SOLVER_TEST` displacement increment norm at tag 0 within tolerance at every positive accepted time. This last correction alone cannot establish equilibrium or integration accuracy. Each accepted increment must lie on the aligned binary tree of the original source interval, with a minimum step of 10 ms divided by 128. Further cuts within a planned leaf are allowed. The reader reconciles cumulative native bisections with the observed refinements and checks bounds on changes in failures and rollback recoveries. These bounds do not verify the trial's full rejection journal or native material state.
+
+* `planned_splits` counts preselected binary divisions. A planned pair of 5 ms steps adds one planned split. A native cut inside the first half adds one `bisections` count. The runner can print a recovery label for any substep, including one with zero failed attempts.
+* `reference.accepted_peaks` and `trial.accepted_peaks` retain each run's extrema with signed values, locations and actual accepted times, including intermediate steps. The norm channel uses only positive accepted times.
+* `aligned` compares the common 10 ms source samples. An intermediate peak can be absent from these differences. No state is interpolated or assumed identical between those samples.

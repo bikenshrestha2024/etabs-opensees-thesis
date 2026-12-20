@@ -8,6 +8,7 @@ import math
 import os
 import time
 import zlib
+from collections import Counter
 from datetime import datetime
 
 if __package__:
@@ -21,6 +22,7 @@ if __package__:
         NPT,
         PROFILE,
         TARGET,
+        pace_estimates,
         read,
         remaining,
         stamp,
@@ -29,6 +31,7 @@ if __package__:
         write,
     )
     from .m6_direct_view import verify
+    from .m6_substep_plan import PLAN_POLICY, verify_guarded
 else:
     from m6_checks import rejected_count
     from m6_committed_summary import summary
@@ -40,6 +43,7 @@ else:
         NPT,
         PROFILE,
         TARGET,
+        pace_estimates,
         read,
         remaining,
         stamp,
@@ -48,6 +52,7 @@ else:
         write,
     )
     from m6_direct_view import verify
+    from m6_substep_plan import PLAN_POLICY, verify_guarded
 
 METRICS = (
     "Case",
@@ -81,13 +86,28 @@ def candidate_rows(dest, data):
     start = read(dest / "Start.json")
     expected = trial_profile(dest)
     label = CUTBACK_LABELS[dest]
+    ends = start.get("reuse_through")
+    guarded = expected.get("plan_policy") == PLAN_POLICY
+    if guarded or ends is not None:
+        if (
+            not isinstance(ends, list)
+            or len(ends) != len(AXES)
+            or any(type(t) not in (int, float) or not 0 < t <= TARGET for t in ends)
+            or (not guarded and expected["full_step_max_iterations"] == 10)
+        ):
+            raise ValueError("Invalid cutback endpoints")
+        if guarded:
+            grids = start.get("planned_grids")
+            if not isinstance(grids, dict) or set(grids) != set(AXES):
+                raise ValueError("Required both GuardedPlan grids")
+            for axis, end in zip(AXES, ends, strict=True):
+                verify_guarded(dict(expected, planned_grid=grids[axis]), axis)
+                if grids[axis]["through_s"] != end:
+                    raise ValueError("Unmatched GuardedPlan endpoint")
     if (
         start["profile"] != expected
         or start["alongside"] is not False
-        or (
-            start.get("reuse_through") is not None
-            and expected["full_step_max_iterations"] == 10
-        )
+        or ("planned_grids" in start) != guarded
         or data["controller"] != start["pid"]
         or [r[0] for r in data["rows"]]
         != [f"{prefix} {a}" for prefix in (label, "Direct") for a in AXES]
@@ -106,7 +126,12 @@ def candidate_receipt(p, start):
     axis = p["orientation"]
     return (
         settings["trial_sha256"] == start["trial"]
-        and all(settings[k] == v for k, v in expected.items())
+        and settings.get("plan_policy") == expected.get("plan_policy")
+        and all(settings.get(k) == v for k, v in expected.items())
+        and (
+            expected.get("plan_policy") != PLAN_POLICY
+            or settings.get("planned_grid") == start["planned_grids"][axis]
+        )
         and settings.get("carry_halves", False) is expected.get("carry_halves", False)
         and (
             ("planned_grid" not in settings)
@@ -128,7 +153,12 @@ def trial_links(data):
         if (DEST / "Recorders.html").is_file()
         else ""
     )
-    return records + candidate_link()
+    review = (
+        '<p><a href="Solver_Review.html" target="_blank" rel="noopener">Thesis review · timing evidence, wall properties, dampers and braces</a></p>'
+        if (DEST / "Solver_Review.html").is_file()
+        else ""
+    )
+    return records + review + candidate_link()
 
 
 def active_elapsed(receipt, intervals):
@@ -230,6 +260,24 @@ LOW, HIGH = 2.45, 3.45
 
 def in_window(values):
     return [r for r in values if LOW - 1e-9 <= r["start_s"] < HIGH - 1e-9]
+
+
+def latest_text(axis, report):
+    if (
+        report.get("pending")
+        or report.get("linear_error")
+        or report.get("interval_warning")
+    ):
+        return interval_text(axis, report)
+    latest = report.get("events", [])
+    if latest and latest[-1]["start_s"] >= HIGH - 1e-9:
+        last = latest[-1]
+        state = "reached" if last["recovered"] else "open"
+        return (
+            f"{axis} · Latest retry #{last['failure_index']} · {last['start_s']:.8g}–{last['target_s']:.8g} s {state}"
+            f" · {last['node']} {last['dof']} · {last['algorithm']} · {last['iterations']} iterations"
+        )
+    return interval_text(axis, report)
 
 
 def interval_text(axis, report):
@@ -469,8 +517,147 @@ def candidate_link():
             ("EarlyCutback", 8),
             ("GuardedCutback", 10),
             ("CarryHalves", "carry 10"),
+            ("GuardedPlan", "same-axis plan 10"),
         )
         if (DEST.parent / folder / "Progress.html").is_file()
+    )
+
+
+def pace_line(axis, report):
+    """Summarize scenarios in active wall time, excluding documented sleep."""
+    p = report.get("pace")
+    if not p or report.get("pending"):
+        return f"{axis} · Finish estimate held until fresh accepted progress"
+    text = f"{axis} · Mean {p['mean_s_per_10ms']:.1f} s per 10 ms → {p['remaining_hours_mean']:.1f} h left"
+    if "recent_s_per_10ms" not in p:
+        return text + " · Collecting recent pace"
+    return text + (
+        f" · Last {p['recent_duration_s'] / 60:.1f} min {p['recent_s_per_10ms']:.1f} s per 10 ms"
+        f" → {p['remaining_hours_recent']:.1f} h · 60/40 estimate {p['remaining_hours']:.1f} h"
+    )
+
+
+def pace_table(data):
+    rows = []
+    for axis, report in data.get("rejections", {}).items():
+        p = report.get("pace")
+        if not p or report.get("pending"):
+            continue
+        recent = "recent_s_per_10ms" in p
+        rows.append(
+            (
+                axis,
+                f"{p['mean_s_per_10ms']:.1f}",
+                f"{p['remaining_hours_mean']:.1f}",
+                f"{p['recent_duration_s'] / 60:.1f}" if recent else "Collecting",
+                f"{p['recent_s_per_10ms']:.1f}" if recent else "—",
+                f"{p['remaining_hours_recent']:.1f}" if recent else "—",
+                f"{p['remaining_hours']:.1f}",
+            )
+        )
+    if not rows:
+        return ""
+    return (
+        '<section id="pace"><h2>How much time remains if this pace continues?</h2>'
+        + table(
+            (
+                "Case",
+                "Mean s / 10 ms",
+                "Mean hours left",
+                "Recent min",
+                "Recent s / 10 ms",
+                "Recent hours left",
+                "Estimated hours left",
+            ),
+            rows,
+        )
+        + "<p>The finish estimate uses 60% of the mean cost since shaking began and 40% of the recent cost. "
+        "Until at least three observations span five active minutes it uses the mean alone. "
+        "The recent window covers up to 30 active minutes of accepted progress. A cluster of retries can raise this estimate sharply. "
+        "Each orientation has its own clock. Concurrent finish times overlap.</p></section>"
+    )
+
+
+def retry_focus(data):
+    """Count leading corrections once per failed attempt in the study window."""
+    rows = []
+    direct = not data.get("candidate")
+    for axis, report in data["rejections"].items():
+        if report.get("pending") or report.get("linear_error"):
+            continue
+        history = report.get("events", [])
+        for period, events in (
+            ("2.45–3.45 s", in_window(history)),
+            ("From 3.45 s", [e for e in history if e["start_s"] >= HIGH - 1e-9]),
+        ):
+            if not events:
+                continue
+            leaders = Counter(
+                f"{e['node']} {e['dof']}" for e in events if e.get("node") is not None
+            )
+            counts = Counter()
+            exhausted = 0
+            for e in events:
+                if e.get("header"):
+                    counts["paired"] += 1
+                elif e.get("jamb"):
+                    counts["jamb"] += 1
+                elif e.get("members") and all(
+                    name.startswith("SHEAR WALL ") for name in e["members"]
+                ):
+                    counts["wall"] += 1
+                else:
+                    counts["other"] += 1
+                if (
+                    e.get("exhausted")
+                    and e.get("iterations") == 24
+                    and e.get("code") == -3
+                    and e.get("algorithm") == "Newton"
+                    and abs(e["dt_s"] - 0.01) < 1e-9
+                ):
+                    exhausted += 1
+            rows.append(
+                (
+                    axis,
+                    period,
+                    len(events),
+                    counts["paired"],
+                    counts["jamb"],
+                    counts["wall"],
+                    counts["other"],
+                    ", ".join(f"{node} × {n}" for node, n in leaders.most_common(3))
+                    or "—",
+                    *((exhausted, 14 * exhausted) if direct else ()),
+                )
+            )
+    if not rows:
+        return ""
+    return (
+        "<h2>Where to inspect first</h2>"
+        + table(
+            (
+                "Case",
+                "Attempt start",
+                "Retries",
+                "Paired header",
+                "Jamb",
+                "Wall only",
+                "Other",
+                "Most frequent leading DOFs",
+                *(("Exhausted 10 ms", "Iterations above 10") if direct else ()),
+            ),
+            rows,
+        )
+        + "<p>Each rejection counts once, from left to right by the first matching location. "
+        "Check the accepted slip and shear at openings, then wall strains and the largest free force and moment residuals at the same times. "
+        "A leading correction alone cannot identify damage or the cause of nonconvergence.</p>"
+        + (
+            "<p>The last column counts iterations 11–24 on exhausted full Newton steps. "
+            "The guarded trial cuts those attempts at 10. A separate repeat can also reuse the verified subdivision times for the same orientation. "
+            "It recomputes gravity and all response states. Neither count predicts seconds saved in the building.</p>"
+            if direct
+            else ""
+        )
     )
 
 
@@ -593,6 +780,8 @@ th{{background:#203e58;color:white;position:sticky;top:0}}tr:nth-child(even){{ba
 <p>{html.escape(data["audit"])}</p>
 {layout_link(data)}
 {trial_links(data)}
+{pace_table(data)}
+{retry_focus(data)}
 {cost_table(data)}
 {interval_table(data)}
 <h2>Individual attempts</h2>
@@ -725,6 +914,7 @@ class RetryMonitor:
         n = rejected_count(folder, p)
         t = p["accepted_s"]
         report = self.events(folder, axis) if n else {"events": [], "pending": False}
+        report = dict(report)
         if len(report["events"]) != n:
             report["pending"] = True
         if read(folder / "Progress.json") != p:
@@ -763,12 +953,12 @@ class RetryMonitor:
             samples[:] = [s for s in samples if elapsed - s[0] <= 1800]
         # Recompute the finish using observed rates even with an older queue process.
         if upper[-1] != "—" and not report["pending"]:
-            left = remaining(
-                p, now - (folder / "Progress.json").stat().st_mtime, samples
-            )
+            age = now - (folder / "Progress.json").stat().st_mtime
+            left = remaining(p, age, samples)
             if left is None:
                 upper[-1] = "—"
-            elif intervals or (len(samples) >= 3 and elapsed - samples[0][0] >= 300):
+            else:
+                report["pace"] = pace_estimates(p, age, samples)
                 upper[-1] = stamp(now + left)
         if eta == "—" and upper[-1] != "—" and not report["pending"]:
             # Do not fall back to the fast initial average when retries slow the clock.
@@ -802,6 +992,7 @@ tr:nth-child(2),tr:nth-child(3){{background:#e8f7f3}}small{{color:#465d6e}}a{{co
 <header><h1>{title}</h1><b>{data["updated"]} · <span id="age"></span></b></header>
 <p>Full 40.94 s target · 25 storeys · 32 supports · 40 FVDs · 10 ms adaptive · 10⁻⁷ · {html.escape(data.get("budget", "24 iterations"))}</p>
 {table(FIELDS, data["rows"])}
+{pace_table(data)}
 {retry_table(data)}
 <h2>Peaks through the last verified sample</h2>
 {table(METRICS, data["metrics"])}
@@ -809,7 +1000,7 @@ tr:nth-child(2),tr:nth-child(3){{background:#e8f7f3}}small{{color:#465d6e}}a{{co
 <small>¹ The upper table shows the latest recorded residual. The lower table includes every accepted subdivision through the checked time. Wall 405 shows signed peaks at the bottom cut and the vertical strain gauges. Device force is the maximum magnitude across the 40 dampers. Residuals are separate maxima across free equations. Gap is peak absolute energy error divided by peak absolute input work. Small early inputs can exaggerate percentages.</small>
 <p><small>Time per 10 ms includes retries and excludes gravity. {"The display also excludes recorded Windows sleep. Raw logs retain elapsed time." if data.get("sleep_adjusted") else ""} Finish times are estimates from accepted progress. They can change rapidly with shaking and memory pressure. {note} These partial results do not establish structural safety or engineering acceptance.</small></p>
 <p><a target="_blank" href="Evidence.html">Full view</a><a target="_blank" href="../Timing.html">Timing study</a><a target="_blank" href="Evidence.json">Numerical evidence</a></p>
-<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Stale snapshot · check controller';document.querySelectorAll("table td:last-child, table td:nth-child(3)").forEach(e=>{{if((e.closest("table")===document.querySelector("table") && e.cellIndex===6) || (e.closest("table").rows[0].cells[2].textContent==="3.45 s NPT" && e.cellIndex===2 && e.textContent!=="Reached"))e.textContent='—'}})}}</script></html>"""
+<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Stale snapshot · check controller';document.getElementById("pace")?.remove();document.querySelectorAll("table td:last-child, table td:nth-child(3)").forEach(e=>{{if((e.closest("table")===document.querySelector("table") && e.cellIndex===6) || (e.closest("table").rows[0].cells[2].textContent==="3.45 s NPT" && e.cellIndex===2 && e.textContent!=="Reached"))e.textContent='—'}})}}</script></html>"""
 
 
 def publish(cache, monitor=None, *, candidate=None):
@@ -928,9 +1119,7 @@ def publish(cache, monitor=None, *, candidate=None):
                     cache[axis] = current
         except (OSError, ValueError, KeyError, StopIteration) as err:
             warnings.append(f"{axis} awaiting verified rows. {err}")
-    data["interval_lines"] = [
-        interval_text(a, r) for a, r in data["rejections"].items()
-    ]
+    data["interval_lines"] = [latest_text(a, r) for a, r in data["rejections"].items()]
     if isinstance(monitor, RetryMonitor):
         try:
             monitor.publish_layout(data)
@@ -964,6 +1153,7 @@ def publish(cache, monitor=None, *, candidate=None):
             "See individual process status, including any paused reference histories."
         )
     data["results"] = cache
+    data["pace_lines"] = [pace_line(a, r) for a, r in data["rejections"].items()]
     data["sample_npt"] = datetime.fromtimestamp(now, NPT).isoformat()
     if data["retry_rows"]:
         write(dest / "Retry_History.html", history_html(data))

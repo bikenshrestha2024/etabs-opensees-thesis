@@ -52,3 +52,9 @@ Select GuardedCutback, CarryHalves or EarlyCutback. Use the corresponding Progre
 The Direct evidence and rejection pages link to [Recorders](m6_recorder_view.py.md)
 after the independent recorder writer publishes the page. Both Studio views
 use the same local evidence link.
+
+## Timing and locations
+
+[The timing study](m6_retry_timing.py.md) explains mean and recent hours left. Estimates apply per worker. The projection is omitted while the journal and progress receipt disagree. The fixed window still covers 2.45–3.45 s. Afterward the live notes follow the latest attempted target. The rejection history presents a separate row from 3.45 s onward. Counts classify each failed attempt once by paired header, jamb, wall-only or other, in that order. The extra-iteration count applies to exhausted 10 ms Newton attempts in Direct. The listed savings are a count of iterations above ten on those attempts and do not account for changes to later steps.
+
+Select GuardedPlan to review a separate planned candidate. Both endpoint clocks and schedule receipts must agree with Start.json, including the native journal hashes. Preselected substeps count as accepted increments if they converge. Only actual rejections enter the failed-step count. The optional local Solver_Review.html snapshot links the [wall](M6_FRAME_WALL_REVIEW.md) and [damper](M6_DAMPER_BRACE_REVIEW.md) reviews.

@@ -283,3 +283,70 @@ def test_optional_xy_receipt():
             assert len(row["state"]) == 64 and abs(float(row["balance_kN"])) < 1e-8
             assert reference.setdefault(key, row) == row
     assert len(reference) == 2623
+
+
+def test_guarded_grid_comparison_leaves_prior_suites_separate():
+    assert control.policies_for(False, False, False) == ("direct", "early")
+    assert control.policies_for(True, False, False) == ("direct", "early", "replay")
+    assert control.policies_for(True, True, False) == ("direct", "guarded")
+    assert control.policies_for(True, True, True) == ("guarded", "replay")
+
+
+def test_optional_guarded_reuse_receipt():
+    root = os.environ.get("M6_GUARDED_REUSE_RESULTS")
+    if not root:
+        pytest.skip(
+            "Set M6_GUARDED_REUSE_RESULTS for the guarded 13-opening grid comparison"
+        )
+    root = Path(root)
+    result = json.loads((root / "Results.json").read_bytes())
+    assert result["identical_recorded_histories"] and result["identical_accepted_grids"]
+    assert (
+        result["identical_accepted_norms"] and result["full_step_max_iterations"] == 10
+    )
+    assert (
+        set(result["preloads"])
+        == set(result["targets"])
+        == set(control.GUARDED_TARGETS)
+    )
+    assert all(g["gravity_kN"] < 0 for g in result["preloads"].values())
+    assert set(result["files"]) == {"Summary.csv", "Accepted.csv", "Attempts.csv"}
+    for file, sha in result["files"].items():
+        assert control.digest(root / file) == sha
+    n = result["repeats"]
+    ordinary, replay = result["totals"]["guarded"], result["totals"]["replay"]
+    assert ordinary["rejected"] > 0 and not replay["rejected"]
+    assert (
+        ordinary["iterations"] - ordinary["rejected_iterations"] == replay["iterations"]
+    )
+    assert ordinary["accepted"] == replay["accepted"]
+    with (root / "Summary.csv").open(newline="", encoding="utf-8") as f:
+        summary = list(csv.DictReader(f))
+    assert len(summary) == len(control.GUARDED_TARGETS) * 2 * n * 2
+    for i in range(0, len(summary), 2):
+        a, b = summary[i : i + 2]
+        assert (a["object"], a["smooth"], a["run"]) == (
+            b["object"],
+            b["smooth"],
+            b["run"],
+        )
+        assert [a["policy"], b["policy"]] == (
+            ["replay", "guarded"] if int(a["run"]) % 2 else ["guarded", "replay"]
+        )
+    for name in ("Accepted", "Attempts"):
+        traces = {}
+        with (root / (name + ".csv")).open(newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                key = row.pop("object"), row.pop("smooth")
+                run, policy = int(row.pop("run")), row.pop("policy")
+                if name == "Attempts":
+                    depth = int(row["depth"])
+                    assert int(row["limit"]) == (24 if depth else 10)
+                    if int(row["code"]):
+                        assert policy == "guarded"
+                        continue
+                    row.pop("compute_s")
+                traces.setdefault((key, run, policy), []).append(row)
+        assert len(traces) == 26 * n * 2
+        for (key, _, _), trace in traces.items():
+            assert trace == traces[key, 0, "guarded"]

@@ -28,6 +28,28 @@ def prepare(monkeypatch, tmp_path, dest):
         "pid": queue.os.getpid(),
         "reuse_through": None,
     }
+    if dest == queue.PLANNED_DEST:
+        import hashlib
+        from pathlib import Path
+
+        from tools.kobe_recovery import m6_substep_plan as plan
+
+        start["reuse_through"] = [3.31, 3.45]
+        start["planned_grids"] = {
+            axis: {
+                "axis": axis,
+                "through_s": end,
+                "intervals": 5,
+                "substeps": 10,
+                "journal_sha256": "e" * 64,
+                "reference_sha256": "b" * 64,
+                "grid_sha256": "c" * 64,
+                "adapter_sha256": hashlib.sha256(
+                    Path(plan.__file__).read_bytes()
+                ).hexdigest(),
+            }
+            for axis, end in zip(queue.AXES, start["reuse_through"], strict=True)
+        }
     (dest / "Start.json").write_text(json.dumps(start))
     rows = []
     for axis in queue.AXES:
@@ -43,6 +65,8 @@ def prepare(monkeypatch, tmp_path, dest):
             "step_trial": dict(start["profile"], trial_sha256=start["trial"]),
             "status": "DYNAMIC",
         }
+        if dest == queue.PLANNED_DEST:
+            receipt["step_trial"]["planned_grid"] = start["planned_grids"][axis]
         (folder / "Progress.json").write_text(json.dumps(receipt))
     for prefix in (queue.CUTBACK_LABELS[dest], "Direct"):
         rows.extend(
@@ -174,4 +198,24 @@ def test_candidate_hash_and_reuse_are_per_orientation(monkeypatch, tmp_path):
     assert not view.candidate_receipt(p, start)
     p["step_trial"]["planned_grid"]["through_s"] = 2.69
     p["step_trial"]["trial_sha256"] = "b" * 64
+    assert not view.candidate_receipt(p, start)
+
+
+def test_planned_display_rejects_missing_and_mismatched_evidence(monkeypatch, tmp_path):
+    dest = queue.PLANNED_DEST
+    prepare(monkeypatch, tmp_path, dest)
+    start = view.read(dest / "Start.json")
+    live = view.read(dest / "Live.json")
+    for pair in (None, [3.31], [3.31, float("nan")], [True, 3.45], [3.32, 3.45]):
+        start["reuse_through"] = pair
+        (dest / "Start.json").write_text(json.dumps(start))
+        with pytest.raises(ValueError):
+            view.candidate_rows(dest, live)
+    p = view.read(dest / "XY/Progress.json")
+    start["reuse_through"] = [3.31, 3.45]
+    p["step_trial"]["planned_grid"]["grid_sha256"] = "d" * 64
+    assert not view.candidate_receipt(p, start)
+    p["step_trial"]["planned_grid"] = start["planned_grids"]["YX"]
+    assert not view.candidate_receipt(p, start)
+    del p["step_trial"]["plan_policy"]
     assert not view.candidate_receipt(p, start)

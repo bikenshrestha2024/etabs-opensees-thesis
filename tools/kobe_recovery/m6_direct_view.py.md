@@ -40,3 +40,5 @@ The command verifies the registered projects and their material records. It crea
 
 When the [recorder writer](m6_recorder_view.py.md) has published Recorders.html,
 the desktop view includes **Recorders** beside Live details.
+
+The two timing lines in the desktop display give historical and recent seconds per 10 ms and hours remaining at those rates. The 60/40 finish projection blends both costs. Closing the view has no effect on solver or controller state. Retry history tracks both the fixed review window and later rejections. Thesis review opens the local Solver_Review.html when present. The [timing study](m6_retry_timing.py.md) documents the data and limitations.
