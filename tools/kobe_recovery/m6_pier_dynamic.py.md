@@ -43,3 +43,7 @@ Use `python m6_pier_dynamic.py YX --yx-east 18 --only rayleigh_10ms rayleigh_5ms
 ## Combined wall cut
 
 The optional attachment builds the [two-pier opening 473 control](m6_joint215.py.md) before the gravity path and records signed end forces at each accepted state. Other tests retain their individual cut checks. Only callers setting `gross_force_kN` stop after the first gross free-force outlier and keep the offending row. The [jamb controls](m6_jambs.py.md) use this option. No building solver settings change.
+
+## Prescribed-clock trial
+
+The optional step_trial tuple sets the local integration interval, NormDispIncr tolerance and maximum iterations. It requires the recorded input knots and a split of one. The original endpoint is always retained even when it falls between grid times. The full history remains prescribed. See [local and building controls](m6_direct_trial.py.md).

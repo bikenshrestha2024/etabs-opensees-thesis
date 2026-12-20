@@ -1,0 +1,308 @@
+"""Run two independent native full-building M6 step trials without displacing active jobs."""
+
+import html
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+if __package__:
+    from .m6_direct_trial import HOME, DEST, PROFILE, TARGET, digest, read
+    from .m6_step_compare import compare
+else:
+    from m6_direct_trial import HOME, DEST, PROFILE, TARGET, digest, read
+    from m6_step_compare import compare
+
+NPT = timezone(timedelta(hours=5, minutes=45))
+REF = HOME / "SharedPair"
+TRIAL = Path(__file__).resolve().with_name("m6_direct_trial.py")
+END = {"FAILED", "FULL SOLVER COMPLETE"}
+AXES = ("XY", "YX")
+FIELDS = (
+    "Case",
+    "Status",
+    "Accepted (s)",
+    "Retries",
+    "Last step (ms)",
+    "Max force residual (kN)¹",
+    "Finish NPT",
+)
+
+
+def write(path, data):
+    tmp = path.with_suffix(".tmp." + str(os.getpid()))
+    tmp.write_text(data, encoding="utf-8")
+    for attempt in range(6):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.1)
+
+
+def stamp(t):
+    return datetime.fromtimestamp(t, NPT).strftime("%d %b %H:%M")
+
+
+def remaining(state, age, dt_samples):
+    """Suppress estimates during slow retries, startup or insufficient observations."""
+    t = state.get("accepted_s", 0)
+    elapsed = state.get("elapsed_dynamic_s", 0)
+    if (
+        state["status"] != "DYNAMIC"
+        or not 0.1 <= t < TARGET
+        or not 0 <= age <= 180
+        or elapsed <= 0
+    ):
+        return None
+    rate = elapsed / t
+    if dt_samples:
+        wall, simulated = dt_samples[0]
+        if elapsed - wall >= 300 and t - simulated >= 0.10:
+            rate = 0.6 * rate + 0.4 * (elapsed - wall) / (t - simulated)
+    return rate * (TARGET - t)
+
+
+def show(folder, axis, label, now, samples, default, active):
+    path = folder / "Progress.json"
+    if not path.exists():
+        return (label, default, "0.000000", "—", "—", "—", "—")
+    d = read(path)
+    if d["orientation"] != axis or d["layout"] != "M6" or d["target_s"] != TARGET:
+        raise ValueError("Unexpected record " + label)
+    if folder.parent == DEST and any(
+        d["step_trial"][k] != v for k, v in PROFILE.items()
+    ):
+        raise ValueError("Trial settings changed")
+    t = d["accepted_s"]
+    status = d["status"]
+    if status == "FULL SOLVER COMPLETE" and (
+        d.get("full_record") is not True or abs(t - TARGET) > 1e-8
+    ):
+        raise ValueError("Incomplete terminal receipt")
+    age = now - path.stat().st_mtime
+    eta = "—"
+    elapsed = d.get("elapsed_dynamic_s", 0)
+    if status not in END:
+        if d["worker_pid"] not in active:
+            status = "Check worker exit"
+        elif age > 180:
+            status = "Awaiting step"
+        else:
+            left = remaining(d, age, samples)
+            if left is not None:
+                eta = stamp(now + left)
+    if elapsed > 0 and (not samples or samples[-1][1] != t):
+        samples.append((elapsed, t))
+        samples[:] = [(e, s) for e, s in samples if elapsed - e <= 1800]
+    force = d.get("gauge", {}).get("ASSEMBLED_EQUILIBRIUM/0/max_force_kN")
+    step = "—"
+    log = folder / "Committed_Iterations.csv"
+    if log.is_file() and t > 0:
+        with log.open("rb") as f:
+            f.seek(max(0, log.stat().st_size - 320))
+            for line in reversed(f.read().splitlines()):
+                fields = line.split(b",")
+                if (
+                    len(fields) == 7
+                    and fields[0] != b"time_s"
+                    and abs(float(fields[0]) - t) < 1e-8
+                ):
+                    step = f"{float(fields[1]) * 1000:.5g}"
+                    break
+    return (
+        label,
+        status,
+        f"{t:.6f}",
+        str(d.get("failed_attempts", 0)),
+        step,
+        "—" if force is None else f"{force:.3f}",
+        eta,
+    )
+
+
+def publish(rows, ram, note):
+    now = stamp(time.time()) + " NPT"
+    state = dict(
+        rows=rows,
+        available_gib=round(ram, 1),
+        note=note,
+        updated=now,
+        controller=os.getpid(),
+    )
+    write(DEST / "Live.json", json.dumps(state, indent=2))
+    parts = [
+        """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="refresh" content="20"><title>M6 · Kobe integration trials</title>
+<style>body{font:16px/1.55 system-ui;color:#162d41;max-width:1120px;margin:4vh auto;padding:0 18px}
+header{border-bottom:3px solid #08756b}h1{margin:.2em 0}small{color:#506574}div{overflow:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:.7em;text-align:right;border-bottom:1px solid #dce5ea}
+th{background:#203950;color:white}td:first-child,td:nth-child(2),th:first-child,th:nth-child(2){text-align:left}
+tr:nth-child(-n+2) td{background:#ecf8f6}a{color:#075c74;margin-right:1.2em}progress{accent-color:#08756b;width:94px;display:block}</style>
+<header><small>OPENSEESPY &nbsp; / &nbsp; 25 STOREYS &nbsp; / &nbsp; 32 SUPPORTS &nbsp; / &nbsp; 40 FVDs</small>
+<h1>M6 damped outrigger · Kobe</h1><p>40.94 s per orientation · Direct nonlinear integration with shared header joints</p></header>
+<p>Trial settings &nbsp; <b>10 ms, 10⁻⁷, 24 iterations</b> &nbsp; · &nbsp; Automatic halving on rejection</p>
+<div><table><tr>""",
+        "".join("<th>" + html.escape(k) + "</th>" for k in FIELDS),
+        "</tr>",
+    ]
+    for row in rows:
+        parts.append("<tr>")
+        for j, cell in enumerate(row):
+            bar = (
+                f'<progress value="{float(cell)}" max="40.94"></progress>'
+                if j == 2
+                else ""
+            )
+            parts.append("<td>" + html.escape(cell) + bar + "</td>")
+        parts.append("</tr>")
+    parts += [
+        "</table></div><p>" + html.escape(note) + "</p>",
+        f"<p>Updated {now} · {ram:.1f} GiB available · Estimates pause after 3 minutes without an accepted step.</p>",
+        "<p>¹ Largest translational residual at the latest recorded state. Solver completion alone does not establish equilibrium. The original YX has different header links and cannot serve as a matched reference.</p>",
+    ]
+    for name, label in [
+        ("../M6_Step_Trials.xlsx", "Excel"),
+        ("../M6_Step_Trials.docx", "Word"),
+        ("../../SharedPair/Progress.html", "Strict reference"),
+        ("XY/Progress.json", "XY receipt"),
+        ("YX/Progress.json", "YX receipt"),
+    ] + [(p.name, p.stem) for p in DEST.glob("Compare_*.json")]:
+        if (DEST / name).is_file():
+            parts.append(f'<a href="{html.escape(name)}">{html.escape(label)}</a>')
+    write(DEST / "Progress.html", "".join(parts) + "</html>")
+
+
+def running():
+    import psutil
+
+    workers = set()
+    for p in psutil.process_iter(["name"]):
+        if (p.info["name"] or "").lower() not in {"python.exe", "pythonw.exe"}:
+            continue
+        try:
+            if Path(p.cwd()).resolve() != Path.cwd():
+                continue
+            names = {Path(a).name for a in p.cmdline()}
+            if names & {"m6_dispatch.py", "m6_peak_queue.py", "m6_fallback_queue.py"}:
+                raise RuntimeError("Earlier launch controller still enabled")
+            if names & {"history.py", "edge_history.py", "m6_direct_trial.py"}:
+                workers.add(p.pid)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return workers
+
+
+def slot(ram, active, quiet_s):
+    if active >= 2:
+        return "Both slots in use"
+    if ram < 10:
+        return "Waiting for 10 GiB"
+    if quiet_s < 60:
+        return "Checking available RAM"
+    return "Ready"
+
+
+def queue():
+    import psutil
+
+    if any((DEST / a).exists() or (DEST / (a + ".out")).exists() for a in AXES):
+        raise FileExistsError("Preserve prior attempts")
+    running()
+    DEST.mkdir(exist_ok=True, parents=True)
+    # Exclusive marker intentionally persists. Never replay over a prior run.
+    with (DEST / "Start.json").open("x", encoding="utf-8") as f:
+        signature = digest(TRIAL)
+        json.dump(
+            dict(
+                pid=os.getpid(), trial=signature, profile=PROFILE, started=time.time()
+            ),
+            f,
+        )
+    pending = list(AXES)
+    jobs = {}
+    samples = {}
+    quiet = None
+    original = HOME.parent / read(HOME.parent / "Pair.json")["YX"]
+    watch = [(DEST / a, a, "Trial " + a) for a in AXES] + [
+        (REF / "XY", "XY", "Strict XY"),
+        (original, "YX", "Original YX"),
+    ]
+    while True:
+        now = time.time()
+        active = running()
+        active.update(p.pid for p in jobs.values() if p.poll() is None)
+        ram = psutil.virtual_memory().available / 2**30
+        if ram < 10 or len(active) >= 2:
+            quiet = None
+        elif quiet is None:
+            quiet = now
+        reason = slot(ram, len(active), now - (quiet or now))
+        if pending and reason == "Ready":
+            if digest(TRIAL) != signature:
+                raise ValueError("Changed trial script")
+            a = pending.pop(0)
+            with (
+                (DEST / (a + ".out")).open("xb") as out,
+                (DEST / (a + ".err")).open("xb") as err,
+            ):
+                jobs[a] = subprocess.Popen(
+                    [sys.executable, "-B", "-u", str(TRIAL), a],
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                    stdout=out,
+                    stderr=err,
+                )
+            active.add(jobs[a].pid)
+            quiet = None
+            reason = "Checking available RAM"
+        rows = []
+        for folder, axis, label in watch:
+            default = reason if axis in pending else "Starting"
+            if axis in jobs and jobs[axis].poll() is not None:
+                default = "Exited before receipt"
+            try:
+                row = show(
+                    folder,
+                    axis,
+                    label,
+                    now,
+                    samples.setdefault(label, []),
+                    default,
+                    active,
+                )
+            except (PermissionError, FileNotFoundError, json.JSONDecodeError):
+                row = (label, "Reading receipt", "0.000000", "—", "—", "—", "—")
+            rows.append(row)
+        note = "Original wall materials, gravity, constraints and dampers retained. Research only."
+        for end in (1.24, 2.80, 3.31, 5, 40.94):
+            output = DEST / f"Compare_{end:.2f}.json"
+            if min(float(rows[i][2]) for i in (0, 2)) >= end and not output.exists():
+                try:
+                    write(
+                        output,
+                        json.dumps(
+                            compare(REF / "XY", DEST / "XY", end),
+                            allow_nan=False,
+                            indent=2,
+                        ),
+                    )
+                except (OSError, ValueError, KeyError, StopIteration) as error:
+                    note = "Comparison pending review. " + str(error)
+                    break
+        publish(rows, ram, note)
+        if not pending and all(p.poll() is not None for p in jobs.values()):
+            write(
+                DEST / "Exit.json",
+                json.dumps({a: p.returncode for a, p in jobs.items()}),
+            )
+            break
+        time.sleep(15)
+
+
+if __name__ == "__main__":
+    queue()
