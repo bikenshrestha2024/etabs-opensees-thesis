@@ -27,3 +27,13 @@ The retry table shows the latest failed attempt starting within 2.45–3.45 s. T
 ## Native layout
 
 The 13 / 25 layout button opens the native [level comparison](m6_level_layout.py.md) if available. The same evidence pages are reachable from the installed and portable Studio linked results. Existing solver controls and project files are preserved.
+
+## Windows file access
+
+In the prepared SharedPair workspace Chrome reported ERR_FILE_NOT_FOUND for the 276-character Linked_Analysis_Results.html path even though Python could read it. The GUI now opens verified review copies when the registered path reaches 260 UTF-16 code units on Windows. In this workspace the new page path is 189 characters. To prepare the links explicitly from One_Metre with the checkout on PYTHONPATH, run
+
+```powershell
+python -B -m tools.kobe_recovery.m6_direct_view --short-links
+```
+
+The command verifies the registered projects and their material records. It creates a versioned StudioLinks folder under SharedPair, resolves the relative evidence link and iframe against their original locations, and substitutes the shorter page URI in both project copies. The material records receive that URI and the corresponding new project checksum. Registered projects, original records, page and solver data stay in place. The version key depends on the source page and the project pair. An edited copy fails verification. Open the current project through the GUI and use Save As for edits. Previously opened tabs or separately saved projects can retain the earlier long address.

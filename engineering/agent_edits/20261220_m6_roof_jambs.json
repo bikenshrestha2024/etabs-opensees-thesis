@@ -1,5 +1,5 @@
 {
-  "date_utc": "2026-12-20T08:49:00Z",
+  "date_utc": "2026-12-20T08:57:00Z",
   "task": "Reduce wasted M6 Kobe iterations and verify native demand, X bays and retry locations in the GUI and Studio evidence",
   "editor": "OpenAI Codex desktop",
   "model": "GPT-6",
@@ -13,6 +13,7 @@
     "tests/test_m6_cutback_display.py",
     "tests/test_m6_direct_queue.py",
     "tests/test_m6_direct_trial.py",
+    "tests/test_m6_direct_view.py",
     "tests/test_m6_level_layout.py",
     "tests/test_m6_performance_cores.py",
     "tests/test_m6_retry_audit.py",
@@ -55,9 +56,10 @@
   "read_first_contract": "CHECKED",
   "engineering_status": "Research only. Guarded 10/24 reduced local elapsed time by 9.3% in six paired repeats. Whole-building speed and equilibrium await comparison. The live 24/24 integration policy and the two held histories were preserved. Processor pools changed for active solvers only. The X-bay screen has an elastic tower. No damper relocation, installed material patch or design approval.",
   "tests": [
-    "613 focused tests and 31 subtests, 17 alternate fixture tests, Ruff and git diff --check",
+    "624 focused tests and 31 subtests, 17 alternate fixture tests, Ruff and git diff --check",
     "Both 4094-step input identities. Six 13-opening pairs with equal signed records and norm prefixes. Independent 96-mode, 192-case native signed demand verification for all 100 springs.",
-    "Checked 36 Kobe placement cases, 1440 device rows and 96 nominal sensitivity runs. Direct evidence, clock and both Studio link checks. Synthetic ConcreteCM source candidate isolated."
+    "Checked 36 Kobe placement cases, 1440 device rows and 96 nominal sensitivity runs. Direct evidence, clock and both Studio link checks. Synthetic ConcreteCM source candidate isolated.",
+    "Verified the shorter page loaded both live trials in Chrome. Compared both Studio review copies and their material records byte for byte allowing only the URI and updated project hashes."
   ],
-  "handoff": "Follow-up to #781. See m6_retry_study.md, m6_x_bays.py.md and m6_response_watch.py.md. Compare guarded runs from zero against each Direct orientation before promotion. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...fix/m6-roof-jambs"
+  "handoff": "Follow-up to #781. See m6_retry_study.md, m6_x_bays.py.md and m6_response_watch.py.md. Compare guarded runs from zero against each Direct orientation before promotion. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...fix/m6-roof-jambs PR #782 also fixes the long local link in both Studio review copies."
 }
