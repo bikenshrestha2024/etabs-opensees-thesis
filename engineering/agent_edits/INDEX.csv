@@ -797,6 +797,7 @@ Date,Editor,Model,Title,Path
 2026-12-18,OpenAI Codex desktop,GPT-6,"Distinguish the Export 5 Kobe control, opening refinement and verified-history recovery in live controls",engineering/agent_edits/2026-12-18/kobe-comparison-run-labels.json
 2026-12-18,Codex,GPT-6,Display the source ETABS grid and global origin in the converter and both linked Studio editions,engineering/agent_edits/2026-12-18/source-etabs-grid-overlay.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Compare five wall material assignments and solver cost, local connections and force balance in the M6 perforated core",engineering/agent_edits/20261220_m6_core_joints.json
+2026-12-20,OpenAI Codex desktop,GPT-6,"Publish the M6 material, sensitivity and evidence register for the paired Kobe research pilot across the desktop, Studio and local Excel and",engineering/agent_edits/20261220_m6_material_register.json
 2026-12-20,OpenAI Codex desktop,GPT-6,M6 Kobe full NLTHA recorder display and Direct member histories,engineering/agent_edits/20261220_m6_recorders.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Resolve nested M6 cutbacks, test openings 576 and 825, and record 100 spring states in future Direct runs",engineering/agent_edits/20261220_m6_retry_chains.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Measure M6 Kobe retry costs, validate guarded subdivisions and audit component assumptions",engineering/agent_edits/20261220_m6_retry_costs.json

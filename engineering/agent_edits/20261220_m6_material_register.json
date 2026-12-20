@@ -1,0 +1,40 @@
+{
+  "date_utc": "2026-12-20T11:07:53Z",
+  "task": "Publish the M6 material, sensitivity and evidence register for the paired Kobe research pilot across the desktop, Studio and local Excel and Word outputs",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "feat/m6-material-register",
+  "base_sha": "cae440bccce04df95a87ec12c30c416048199f7b",
+  "edited_paths": [
+    "engineering/agent_edits/20261220_m6_material_register.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_m6_direct_view.py",
+    "tests/test_m6_material_register.py",
+    "tests/test_m6_register_frame.py",
+    "tests/test_m6_register_walls.py",
+    "tools/kobe_recovery/m6_direct_view.py",
+    "tools/kobe_recovery/m6_direct_view.py.md",
+    "tools/kobe_recovery/m6_material_register.py",
+    "tools/kobe_recovery/m6_material_register.py.md",
+    "tools/kobe_recovery/m6_materials.html",
+    "tools/kobe_recovery/m6_register_frame.py",
+    "tools/kobe_recovery/m6_register_frame.py.md",
+    "tools/kobe_recovery/m6_register_walls.py",
+    "tools/kobe_recovery/m6_register_walls.py.md",
+    "tools/kobe_recovery/m6_response_watch.py",
+    "tools/kobe_recovery/m6_response_watch.py.md",
+    "tools/kobe_recovery/materials/build_report.py",
+    "tools/kobe_recovery/materials/build_workbook.mjs",
+    "tools/kobe_recovery/materials/finish_workbook.py"
+  ],
+  "existing_code": "Inspected the archived Direct driver receipts, model factories, verified sources, joint and wall studies, FVD sizing, response reports and Studio links. Reused the paired checkpoint and compared source fingerprints.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research only. Web coupon peak exceeds the intended strength. Diagnostic fitting does not establish cyclic accuracy. Check confinement, openings, joints, brace and device details before any tower changes. Preserve 32 foundations and 44 transfer points. Keep gravity cases separate.",
+  "tests": [
+    "837 M6 tests and 31 subtests, 17 smooth motion tests and Ruff passed locally.",
+    "606 records and 37 sources. Verified 15 workbook sheets including every data row and rendered 48 Word pages.",
+    "Matched 3000 panels, 275 wall cages, 100 openings, 40 devices and the 3.45 s Direct response in XY and YX."
+  ],
+  "handoff": "Follow-up to #785. Confirm the physical targets and missing project evidence, then validate a separate candidate. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...feat/m6-material-register"
+}

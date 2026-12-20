@@ -10,9 +10,74 @@ import time
 from pathlib import Path
 
 if __package__:
-    from .m6_direct_queue import DEST, FIELDS, REF, digest, read
+    from .m6_direct_queue import DEST, FIELDS, REF, digest, read, write
 else:
-    from m6_direct_queue import DEST, FIELDS, REF, digest, read
+    from m6_direct_queue import DEST, FIELDS, REF, digest, read, write
+
+
+def material_file(dest):
+    """The register is an optional local report, independent of the solver inputs."""
+    path = dest / "Materials.html"
+    try:
+        if path.is_file() and path.stat().st_size and path.resolve() == path.absolute():
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def link_materials():
+    """Add a shortcut beside the existing Direct evidence link in both Studios."""
+    page, _ = verify()
+    register = material_file(DEST)
+    if register is None:
+        raise ValueError("Expected a local Direct/Materials.html")
+    evidence = DEST / "Evidence.html"
+    if not evidence.is_file() or evidence.resolve() != evidence.absolute():
+        raise ValueError("Missing or redirected Studio evidence")
+
+    def relative(path):
+        return html.escape(
+            os.path.relpath(path.resolve(), page.parent).replace(os.sep, "/"),
+            quote=True,
+        )
+
+    raw = page.read_bytes()
+    text = raw.decode("utf-8")
+    marker = '<section id="m6-evidence">'
+    _, _, tail = text.partition(marker)
+    section, end, _ = tail.partition("</section>")
+    expected = relative(evidence)
+    if (
+        text.count(marker) != 1
+        or not end
+        or section.count(f'href="{expected}"') != 1
+        or section.count("<iframe ") != 1
+        or section.count(f'src="{expected}"') != 1
+    ):
+        raise ValueError(
+            "Review the existing Studio evidence link before adding materials"
+        )
+    badge = (
+        f' <a id="m6-materials" href="{relative(register)}" target="_blank" '
+        'rel="noopener">Material register</a>'
+    )
+    if 'id="m6-materials"' in text:
+        if section.count(badge) == 1 and text.count('id="m6-materials"') == 1:
+            return page
+        raise ValueError("Review the existing Studio material link")
+    backup = DEST / "Before_Material_Link.html"
+    if not backup.exists():
+        with backup.open("xb") as handle:
+            handle.write(raw)
+    if backup.read_bytes() != raw or page.read_bytes() != raw:
+        raise ValueError("Studio results or material link backup changed")
+    updated = section.replace("<iframe ", badge + "<iframe ", 1)
+    # Preserve existing line endings when the queue's Windows writer encodes text.
+    write(
+        page, text.replace(marker + section, marker + updated, 1).replace("\r\n", "\n")
+    )
+    return page
 
 
 def verify():
@@ -153,6 +218,19 @@ def link():
     print(page)
 
 
+def studio_executable(configured, suffix):
+    """A sandbox can redirect LOCALAPPDATA away from the per-user installation."""
+    if configured.is_file():
+        return configured
+    if suffix == ".ospj":
+        installed = (
+            Path.home() / "AppData/Local/Programs/OpenSees Studio/OpenSeesStudio.exe"
+        )
+        if installed.is_file():
+            return installed
+    return None
+
+
 def window():
     import tkinter as tk
     from tkinter import ttk
@@ -239,10 +317,22 @@ def window():
             from m6_power import panel
         panel(root, main)
 
-    def launch(ext):
-        _, projects = review_paths()
-        path = projects[ext]["file"]
-        exe = installed if ext == ".ospj" else portable
+    def launch(ext=None):
+        try:
+            page, copies = review_paths()
+            if ext is None:
+                os.startfile(page)
+                return
+            path = copies[ext]["file"]
+        except (OSError, ValueError, KeyError) as error:
+            hint.config(text=f"Cannot open Studio results. {error}")
+            return
+        exe = studio_executable(installed if ext == ".ospj" else portable, ext)
+        if exe is None:
+            hint.config(
+                text=f"Studio for {ext} is unavailable. Use Linked results for the report."
+            )
+            return
         args = [str(exe)]
         if ext == ".ospj":
             args.extend(["--open", path])
@@ -257,8 +347,15 @@ def window():
             for k, v in os.environ.items()
             if k not in ("PYTHONPATH", "PYTHONHOME", "MPLBACKEND")
         }
-        subprocess.Popen(args, cwd=exe.parent, env=env)
+        try:
+            subprocess.Popen(args, cwd=exe.parent, env=env)
+        except OSError as error:
+            hint.config(text=f"Could not start Studio. {error}")
 
+    reviews = ttk.Frame(buttons)
+    reviews.pack(fill="x", pady=(0, 3))
+    projects = ttk.Frame(buttons)
+    projects.pack(fill="x")
     for caption, path in [
         (
             "Live details",
@@ -268,23 +365,42 @@ def window():
         ("Retry history", DEST / "Retry_History.html"),
         ("Thesis review", DEST / "Solver_Review.html"),
         ("13 / 25 layout", DEST / "Level_Layout.html"),
-        ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
-        ("Word", DEST.parent / "M6_Step_Trials.docx"),
-        ("Linked results", review_paths()[0]),
     ]:
-        if path.exists():
+        if path.is_file():
             ttk.Button(
-                buttons, text=caption, command=lambda p=path: os.startfile(p.resolve())
+                reviews, text=caption, command=lambda p=path: os.startfile(p.resolve())
             ).pack(side="left", padx=2)
+
+    def open_register():
+        path = material_file(DEST)
+        if path is not None:
+            os.startfile(path.resolve())
+        else:
+            hint.config(text="The material register is not available yet.")
+
+    register = ttk.Button(reviews, text="Material register", command=open_register)
+    register.pack(side="left", padx=2)
+    for caption, path in [
+        ("Step trials Excel", DEST.parent / "M6_Step_Trials.xlsx"),
+        ("Step trials Word", DEST.parent / "M6_Step_Trials.docx"),
+    ]:
+        if path.is_file():
+            ttk.Button(
+                projects, text=caption, command=lambda p=path: os.startfile(p.resolve())
+            ).pack(side="left", padx=2)
+    ttk.Button(projects, text="Linked results", command=launch).pack(
+        side="left", padx=2
+    )
     for suffix, caption in [
         (".ospj", "Installed Studio"),
         (".osmodel", "Portable Studio (copy path)"),
     ]:
-        ttk.Button(buttons, text=caption, command=lambda s=suffix: launch(s)).pack(
+        ttk.Button(projects, text=caption, command=lambda s=suffix: launch(s)).pack(
             side="left", padx=2
         )
 
     def tick():
+        register.configure(state="normal" if material_file(DEST) else "disabled")
         try:
             source = evidence if peaks is not None else DEST / "Live.json"
             data = read(source)
@@ -347,6 +463,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--link-studios", action="store_true")
     parser.add_argument(
+        "--material-links",
+        action="store_true",
+        help="Link an existing Materials.html directly from the registered Studio evidence page",
+    )
+    parser.add_argument(
         "--short-links",
         action="store_true",
         help="Verify and publish shorter Studio paths without launching the GUI",
@@ -354,7 +475,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.link_studios:
         link()
+    if args.material_links:
+        print(link_materials())
     if args.short_links:
         print(review_paths(short=True)[0])
-    elif not args.link_studios:
+    elif not args.link_studios and not args.material_links:
         window()

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from tools.kobe_recovery import m6_direct_view as view
+from tools.kobe_recovery import m6_response_watch as watch
 
 
 def test_studio_trial_link_is_verified_and_idempotent(tmp_path, monkeypatch):
@@ -194,3 +195,81 @@ def test_updated_results_get_a_fresh_copy_and_preserve_prior_review(
         path = Path(item["file"])
         assert json.loads(path.read_bytes())["results"] == second.as_uri()
     assert all(p.read_bytes() == raw for p, raw in snapshot.items())
+
+
+def test_register_links_both_studios_without_touching_live_pages(tmp_path, monkeypatch):
+    page, originals = studio(tmp_path, monkeypatch)
+    monkeypatch.setattr(watch, "DEST", view.DEST)
+    old, _ = view.review_paths(short=True)
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    materials = view.DEST / "Materials.html"
+    assert view.material_file(view.DEST) is None
+    assert "Materials.html" not in watch.trial_links({})
+    with pytest.raises(ValueError, match="Materials.html"):
+        view.link_materials()
+    materials.write_text("M6 register")
+    assert view.material_file(view.DEST) == materials
+    assert 'href="Materials.html"' in watch.trial_links({})
+    assert "Materials.html" not in watch.trial_links({"candidate": "GuardedPlan"})
+    view.link_materials()
+    watch.link_studios()
+    view.link_materials()
+    assert (view.DEST / "Before_Material_Link.html").read_bytes() == before[page]
+    assert page.read_text(encoding="utf8").count("Materials.html") == 1
+    target, copies = view.review_paths(short=True)
+    assert old != target
+    assert target.read_text(encoding="utf8").count(materials.as_uri()) == 1
+    assert (
+        target.read_text(encoding="utf8").count((view.DEST / "Evidence.html").as_uri())
+        == 2
+    )
+    for ext in originals:
+        assert (
+            json.loads(Path(copies[ext]["file"]).read_bytes())["results"]
+            == target.as_uri()
+        )
+    assert all(p.read_bytes() == raw for p, raw in before.items() if p != page)
+
+
+def test_material_link_refuses_wrong_evidence_or_conflicting_anchor(
+    tmp_path, monkeypatch
+):
+    page, _ = studio(tmp_path, monkeypatch)
+    (view.DEST / "Materials.html").write_text("M6 register")
+    original = page.read_text()
+    for invalid in (
+        original.replace("Evidence.html", "Other.html"),
+        original + '<a id="m6-materials" href="elsewhere">stale</a>',
+    ):
+        page.write_text(invalid)
+        with pytest.raises(ValueError, match="Studio"):
+            view.link_materials()
+        assert page.read_text() == invalid
+        assert not (view.DEST / "Before_Material_Link.html").exists()
+
+
+def test_watcher_adds_available_register_to_already_linked_page(tmp_path, monkeypatch):
+    page, _ = studio(tmp_path, monkeypatch)
+    monkeypatch.setattr(watch, "DEST", view.DEST)
+    (view.DEST / "Materials.html").write_text("M6 register")
+    (view.DEST / "Solver_Review.html").write_text("Review")
+    watch.link_studios()
+    watch.link_studios()
+    assert page.read_text(encoding="utf8").count('id="m6-materials"') == 1
+    assert "Solver_Review.html" in watch.trial_links({})
+    assert "Materials.html" in watch.trial_links({})
+
+
+def test_missing_sandbox_path_falls_back_only_for_installed_studio(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    exe = tmp_path / "AppData/Local/Programs/OpenSees Studio/OpenSeesStudio.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"test")
+    configured = tmp_path / "missing.exe"
+    assert view.studio_executable(configured, ".ospj") == exe
+    assert view.studio_executable(configured, ".osmodel") is None
+    configured.write_bytes(b"preferred")
+    assert view.studio_executable(configured, ".ospj") == configured
+    assert view.studio_executable(configured, ".osmodel") == configured
