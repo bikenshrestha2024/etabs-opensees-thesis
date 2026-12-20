@@ -1,4 +1,4 @@
-# W22 header 586 under prescribed vertical reversal
+# M6 shared headers under prescribed vertical reversal
 
 [`m6_header_control.py`](m6_header_control.py) asks whether a Newton rejection can occur
 without slab panels, dampers or wall materials. It isolates one storey 12 header from the
@@ -23,7 +23,7 @@ python -B -m pytest -q tests/test_m6_header_control.py
 
 Repeat the receipt test with `$smoothOutput`. Without the environment variable the
 native receipt test skips. The remaining tests need no private data or solver.
-The program checks the assembly profile, registered model and demand hashes, shared
+The default program checks the assembly profile, registered model and demand hashes, shared
 stations, panel count and section type. `Results.json` contains source and history
 fingerprints, accepted counts, maxima and any rejected correction. `History.csv`
 contains signed accepted states only. A zero RY field in a slab-free run means that
@@ -154,3 +154,58 @@ between iterations 22 and 24 were all below 4.8 × 10⁻¹⁸. With slab, RY at 
 between −0.190282 and +0.190282 mrad. The last three signed vectors support a two-cycle
 in these local solves. The available full-building rejection records retain only selected
 components of the last correction and cannot confirm the same cycle in the building.
+
+## Optional controls for Direct rejection 25
+
+The independent `--rejection-25` option selects the relevant header from the orientation.
+Use it by itself. Supply the original Direct XY or YX folder and a fresh private destination.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_header_control $directXY $output576 --rejection-25
+python -B -m tools.kobe_recovery.m6_header_control $directYX $output825 --rejection-25
+$env:M6_HEADER_25_RESULTS = $output576
+python -B -m pytest -q tests/test_m6_header_control.py
+```
+
+Repeat with `$output825` for the second receipt. The tool checks row 25 of
+`Rejected_Iterations.csv` for the recorded time step, NewtonLineSearch, return code −3
+and leading node RY. The recorded event supplies the choice of local model and step
+size. **The prescribed 5 mm half-cosine motion is synthetic.** Its clock starts at
+zero. The actual building's motion at the jambs, stress history and preload are unknown.
+
+| Direct orientation | Header | Centre and seat | Local step | First model shear and slip |
+| --- | --- | --- | ---: | --- |
+| XY | 576, storey 22 W22 | 24626 and 11342 | 5 ms | 735.315 kN at 5.249 µm |
+| YX | 825, storey 23 W42 | 24763 and 11686 | 2.5 ms | 370.443 kN at 2.644 µm |
+
+Both use the eight adjoining source panels and the original hysteretic shear law.
+The first run starts every step with NewtonLineSearch and stops on rejection. A fresh
+run repeats the same history. The program compares all accepted rows and the first
+rejected correction with the original run. On rejection, after checking the clock
+and nodal kinematics, it retries once with the verified Newton initial-then-current
+tangent at the same step size. Both attempts use NormDispIncr 10⁻⁷ and 24 iterations
+each. The next step starts with line search again. `History.csv` contains the second
+run and marks each accepted method. `Results.json` separates the building's source
+entry from local trials and records the states before and after successful retries.
+The native material response `stressStrainTangent` supplies the tangent and independently
+checks shear and signed slip against the element and nodal outputs.
+
+| Windows OpenSees 3.8.0 local result | 576 | 825 |
+| --- | ---: | ---: |
+| Matching accepted steps before rejection | 305 | 478 |
+| Retried local interval (s) | 1.525 → 1.530 | 1.195 → 1.1975 |
+| Prior → recovered slip increment (µm) | −108.004 → +0.07014 | +15.935 → −0.08746 |
+| Shear before → after (kN) | −317.114 → −307.288 | +370.443 → +358.190 |
+| Tangent before → after (kN/m) | 81,269 → 140,093,984 | 0 → 140,093,984 |
+| Accepted steps after including the retry | 320 | 640 |
+| Final signed spring work (kJ) | 12.55827 | 6.62575 |
+
+Each local run required one retry, accepted in two iterations. The largest free-force
+residual was below 4.22 × 10⁻¹⁰ kN and the vertical balance discrepancy below
+5.14 × 10⁻¹² kN. In each fixture the spring slip reversed while the imposed jamb
+motion continued in the same direction. The final five line-search norms decreased
+by about 10% per iteration, a different pattern from the 586 Newton two-cycle.
+The sign of the local 576 rejected correction differs from its full-building
+counterpart. These local results show a possible unloading mechanism. They cannot
+establish which material branch the building occupied at rejection 25 or whether
+this retry would converge in the full domain.

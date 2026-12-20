@@ -28,3 +28,9 @@ Omit `headers` to skip the optional shared-header lookup. Without `index` the fi
 * `rollback40` requires the native Maxwell rollback signature and the exact set of 40 active FVD tags. It describes the zero-time failed trial. Inspect subsequent positive-time device records separately. `next_s` and `next_dt_s` identify the first later accepted increment. `recovered` indicates whether the receipt-bounded committed clock has reached the original target. A successful smaller increment may leave that target outstanding.
 
 These are numerical diagnostics. They cannot establish collapse, device damage or engineering acceptance. Run `python -B -m pytest -q -p no:cacheprovider tests/test_m6_retry_audit.py` for synthetic coverage without a solver.
+
+## Interval and location evidence
+
+One original failed step can produce several smaller failed attempts. The `intervals` list groups those attempts until the clock reaches that first target. For each group it preserves the rejection numbers, every accepted duration, end time and iteration count. A smaller target can recover while its parent is still open. Contradictory clocks leave the individual warnings readable and suppress the interval claim. If `pending` is true, wait for aligned journal, progress and scan tails before interpreting a group.
+
+Each `regions` entry corresponds to the same index in `events`. It lists the signed correction scan's wall memberships by rank, walls attached to every unambiguous correction, spring IDs with both end translations, and incomplete evidence next to the leading slab rotation. A rank belongs to one equation, so several ranks can come from one node. Radians and metres are mixed in this ordering. None of these counts indicates a damage state or a load share.

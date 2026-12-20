@@ -38,6 +38,8 @@ The candidate used 13 retries and matched the reference hinge shear within 0.54%
 
 ## Running from the private workspace
 
+For new trials stage [m6_opening_history.py](m6_opening_history.py) beside `m6_direct_trial.py` in the chosen driver directory. The helper must resolve to that sibling file. The preflight and both trial receipts include its SHA-256 in `opening_recorder_sha256` and the output name in `opening_history_file`. The worker checks the helper again at recorder initialization. Preserve older attempts with their original scripts and receipts.
+
 Use the [queue guide](m6_direct_queue.py.md). Run the following preflights in the prepared One_Metre directory. The command requires the existing RevisionDriver, the private M6 dispatcher and the verified SharedPair XY files. Use the Python 3.12 worker with assertions enabled. Set KOBE_REVIEW_WORKER=1 and KOBE_WORKER_REPO to the **same** source tree as the recorded assembly. The 31fe807a910513c219522ccf88ec8f600bf13d2c checkout with the original Windows line endings reproduced the recovery hash for this comparison.
 
 ```powershell
@@ -46,6 +48,12 @@ D:\condaenvs\etabs_env312\python.exe -B StepDriver/m6_direct_trial.py YX --check
 ```
 
 A successful preflight verifies the inputs, assembly identity, shared-demand dependencies and solver code. Only the [matched comparison](m6_step_compare.py.md) can quantify response differences after both runs reach a common time. Compare roof motion, drift, damper demand, wall 405 response, residuals, input work and closure through strong shaking. Repeat against a finer-step benchmark before using this candidate for the other configurations. No building accuracy or speedup has been approved. A 112-run week with two slots permits a mean of three hours per orientation even before reruns and reporting.
+
+## Accepted coupling hinge records
+
+New Direct workers extend the existing grid recorder inside the trial process. Each orientation writes its own [Opening_Shears.csv](m6_opening_history.py.md) with signed shear, slip, work, a slip reversal flag and material tangent at all 100 openings. Time zero is the gravity state. Each accepted dynamic increment adds 100 rows, including smaller steps after rejection. A failed attempt adds no rows. Check the time sequence against the accepted increment log before interpreting a partial file.
+
+The adapter refuses an already active opening recorder or an existing output file. It leaves the original gauges, integrator and retry logic in place. The records identify accepted states around a rejection. They cannot establish the last failed material state or the cause of a convergence failure.
 
 ## Concurrent worker option
 

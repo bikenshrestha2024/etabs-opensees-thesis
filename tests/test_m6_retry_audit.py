@@ -334,3 +334,50 @@ def test_inconsistent_journals_and_owner_refused(study, case):
     study.save()
     with pytest.raises(ValueError):
         retry.audit(study.path, "YX" if case == "axis" else "XY", study.index)
+
+
+@pytest.mark.parametrize(
+    "length,closed", [(0, False), (1, False), (2, False), (3, False), (4, True)]
+)
+def test_nested_yx_line_search_reaches_parent_only_on_final_increment(length, closed):
+    times = [2.53125, 2.5325, 2.535, 2.54]
+    rows = [
+        {"time_s": t, "dt_s": t - prior, "iterations": n}
+        for prior, t, n in zip([2.53] + times[:-1], times, [3, 4, 3, 24])
+    ][:length]
+    events = [
+        {
+            "start_s": 2.53,
+            "target_s": t,
+            "failure_index": i,
+            "recovered": bool(rows) and t <= rows[-1]["time_s"],
+        }
+        for i, t in enumerate([2.54, 2.535, 2.5325], 23)
+    ]
+    (group,) = retry.intervals(events, rows)
+    assert group["recovered"] is closed
+    assert group["failures"] == [23, 24, 25] and group["steps"] == rows
+    if length == 2:
+        assert events[-1]["recovered"] and not closed
+
+
+def test_same_target_includes_accepted_half_before_second_attempt(study):
+    result = retry.audit(study.path, "XY", study.index)
+    (group,) = result["intervals"]
+    assert group["failures"] == [1, 2] and group["recovered"]
+    assert [s["dt_s"] for s in group["steps"]] == [0.005, 0.0025, 0.0025]
+
+
+def test_region_needs_all_top_corrections_to_share_wall(study):
+    trace = study.entries[0]["scan"]["last_iterate_correction"]
+    for n in [7, 8, 9]:
+        study.index[2].setdefault(n, set()).add("SHEAR WALL 477")
+    r = retry.region(trace, study.index, {"102": study.header})
+    assert r["common_walls"] == ["SHEAR WALL 477"]
+    assert r["wall_ranks"] == {"SHEAR WALL 477": [1, 2, 3]}
+    assert r["paired_headers"] == ["102"]
+    study.index[2][9].clear()
+    assert not retry.region(trace, study.index, {"102": study.header})["common_walls"]
+    trace["largest"].pop()
+    r = retry.region(trace, study.index, {"102": study.header})
+    assert r["partial_lead_headers"] == ["102"] and not r["paired_headers"]

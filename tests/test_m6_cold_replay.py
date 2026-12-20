@@ -3,11 +3,73 @@
 import json
 import os
 from contextlib import nullcontext
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from tools.kobe_recovery import m6_cold_replay as replay
+
+
+def opening_fixture(folder):
+    rows = [
+        "time_s,object,story,bay,tag,node_i,node_j,slip_m,shear_kN,signed_work_kJ,slip_reversal,tangent_kN_per_m\n"
+    ]
+    for t in (0.0, 0.005, 0.01):
+        rows.extend(
+            f"{t},{i},S,B,{i + 100},{2 * i},{2 * i + 1},0,0,0,0,-1000\n"
+            for i in range(1, 101)
+        )
+    path = folder / "Opening_Shears.csv"
+    path.write_text("".join(rows))
+    (folder / "Committed_Iterations.csv").write_text(
+        "time_s,dt_s\n0.005,0.005\n0.01,0.005\n"
+    )
+    signature = replay.digest(
+        Path(replay.direct.__file__).with_name("m6_opening_history.py")
+    )
+    return path, {
+        "opening_history_file": path.name,
+        "opening_recorder_sha256": signature,
+    }
+
+
+def test_opening_archive_gate(tmp_path):
+    assert replay.opening_evidence(tmp_path, {}, 0.01, 2) == {}
+    path, meta = opening_fixture(tmp_path)
+    original = path.read_bytes()
+    path.write_bytes(original + b"0.02,partial")
+    assert replay.opening_evidence(tmp_path, meta, 0.01, 2) == meta
+    for bad in (
+        {},
+        {"opening_history_file": path.name},
+        dict(meta, opening_recorder_sha256="wrong"),
+        dict(meta, opening_history_file="../Opening_Shears.csv"),
+    ):
+        with pytest.raises(ValueError):
+            replay.opening_evidence(tmp_path, bad, 0.01, 2)
+    for malformed in (
+        original[: original.rfind(b"0.01,100,")],
+        original.replace(b"0.005,1,", b"0.006,1,", 1),
+        original.replace(b"0.005,2,", b"0.005,1,", 1),
+        original.replace(b"-1000", b"nan", 1),
+    ):
+        path.write_bytes(malformed)
+        with pytest.raises(ValueError):
+            replay.opening_evidence(tmp_path, meta, 0.01, 2)
+
+
+def test_recorder_identity_checked_again_before_driver(tmp_path, monkeypatch):
+    path, meta = opening_fixture(tmp_path)
+    state = {
+        **meta,
+        "trial_sha256": "x",
+        "opening_recorder_sha256": "changed",
+        "hashes": {path.name: replay.prefix_hash(path, 0.01)},
+    }
+    h = SimpleNamespace(GridRecorder=object)
+    monkeypatch.setattr(replay.direct, "load_runtime", lambda here: (h, {}, None))
+    with pytest.raises(ValueError, match="changed after preflight"):
+        replay.rerun(tmp_path, "XY", tmp_path, state)
 
 
 def test_partial_line_after_last_accepted_end_is_discarded(tmp_path):
@@ -102,7 +164,8 @@ def test_single_orientation_and_lock_reuse(tmp_path):
 
 
 @pytest.mark.parametrize("diverge", [True, False])
-def test_cold_gate_checks_before_continuing(tmp_path, monkeypatch, diverge):
+@pytest.mark.parametrize("openings", [True, False])
+def test_cold_gate_checks_before_continuing(tmp_path, monkeypatch, diverge, openings):
     slot = replay.reserve(tmp_path, "YX")
     src = tmp_path / "clock.csv"
     src.write_bytes(b"time_s,value\n0.01,1\n")
@@ -113,6 +176,10 @@ def test_cold_gate_checks_before_continuing(tmp_path, monkeypatch, diverge):
         "prefix_s": 0.01,
         "hashes": {src.name: replay.prefix_hash(src, 0.01)},
     }
+    if openings:
+        hinges, meta = opening_fixture(tmp_path)
+        state.update(meta, increments=2)
+        state["hashes"][hinges.name] = replay.prefix_hash(hinges, 0.01)
     continued = []
 
     def save(path, data, **kwargs):
@@ -124,10 +191,26 @@ def test_cold_gate_checks_before_continuing(tmp_path, monkeypatch, diverge):
         )
         folder.mkdir()
         data = src.read_bytes()
-        (folder / src.name).write_bytes(data.replace(b",1", b",2") if diverge else data)
+        if openings:
+            assert issubclass(kwargs["recorder_type"], h.GridRecorder)
+            assert kwargs["recorder_type"] is not h.GridRecorder
+            raw = hinges.read_bytes()
+            if diverge:
+                raw = raw.replace(b"-1000", b"-999", 1)
+            (folder / hinges.name).write_bytes(raw)
+        else:
+            assert kwargs["recorder_type"] is h.GridRecorder
+            if diverge:
+                data = data.replace(b",1", b",2")
+        (folder / src.name).write_bytes(data)
         progress = folder / "Progress.json"
         driver.atomic_json(
-            progress, {"status": "DYNAMIC", "accepted_s": 0.01, "accepted_states": 2}
+            progress,
+            {
+                "status": "DYNAMIC",
+                "accepted_s": 0.01,
+                "accepted_states": state["increments"] + 1,
+            },
         )
         continued.append(state["verified"])
         driver.atomic_json(
@@ -140,7 +223,7 @@ def test_cold_gate_checks_before_continuing(tmp_path, monkeypatch, diverge):
         )
 
     driver = SimpleNamespace(run=run, atomic_json=save)
-    h = SimpleNamespace(driver=driver, gravity_check=None, GridRecorder=None)
+    h = SimpleNamespace(driver=driver, gravity_check=None, GridRecorder=object)
     monkeypatch.setattr(replay.direct, "controls", lambda h, trial: nullcontext())
     monkeypatch.setattr(replay.direct, "load_runtime", lambda here: (h, {}, None))
     with pytest.raises(ValueError, match="Diverged") if diverge else nullcontext():

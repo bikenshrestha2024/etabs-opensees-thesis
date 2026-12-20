@@ -7,6 +7,7 @@ Run in a fresh Windows process from One_Metre. No imported solver state.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -28,6 +29,8 @@ else:
     from m6_step_compare import EPS, FILES, digest, require
 
 ROOT = direct.DEST.parent / "ColdReplay"
+OPENINGS = "Opening_Shears.csv"
+OPENING_KEYS = ("opening_history_file", "opening_recorder_sha256")
 AXES = ("XY", "YX")
 ACTIVE = {"CHECKING", "REPLAYING", "VERIFIED PREFIX"}
 JOBS = {
@@ -262,6 +265,64 @@ def verify_prefix(folder, evidence, t):
         )
 
 
+def opening_evidence(folder, trial, end, increments):
+    """Require a pinned helper and one complete set of 100 hinges per accepted clock."""
+    path = safe(folder / OPENINGS)
+    if not any(key in trial for key in OPENING_KEYS):
+        require(not path.exists(), "Unidentified opening history")
+        return {}
+    helper = safe(Path(direct.__file__).resolve().with_name("m6_opening_history.py"))
+    require(
+        trial.get("opening_history_file") == OPENINGS
+        and callable(getattr(direct, "direct_recorder", None))
+        and helper.is_file()
+        and trial.get("opening_recorder_sha256") == digest(helper),
+        "Different or missing pinned opening recorder",
+    )
+    with safe(folder / "Committed_Iterations.csv").open(encoding="utf-8-sig") as f:
+        clock = [0.0]
+        for row in csv.DictReader(f):
+            if len(clock) > increments:
+                break
+            clock.append(float(row["time_s"]))
+    require(
+        len(clock) == increments + 1 and abs(clock[-1] - end) <= EPS,
+        "Unexpected opening comparison clock",
+    )
+    with path.open(encoding="utf-8") as f:
+        rows = csv.reader(line for line in f if line.endswith("\n"))
+        expected = "time_s,object,story,bay,tag,node_i,node_j,slip_m,shear_kN,signed_work_kJ,slip_reversal,tangent_kN_per_m"
+        require(next(rows, None) == expected.split(","), "Unexpected opening columns")
+        for t in clock:
+            batch = []
+            for _ in range(100):
+                row = next(rows, None)
+                require(
+                    row is not None
+                    and len(row) == 12
+                    and abs(float(row[0]) - t) <= EPS
+                    and all(math.isfinite(float(value)) for value in row[7:])
+                    and row[10] in ("0", "1"),
+                    f"Missing or invalid opening row at {t:g} s",
+                )
+                batch.append(row[1:7])
+            if t == 0:
+                inventory = batch
+                require(
+                    len({item[0] for item in batch})
+                    == len({item[3] for item in batch})
+                    == 100,
+                    "Duplicate opening or spring",
+                )
+            require(batch == inventory, f"Changed opening inventory at {t:g} s")
+        extra = next(rows, None)
+        require(
+            extra is None or (extra and float(extra[0]) > end + EPS),
+            "Extra opening rows",
+        )
+    return {key: trial[key] for key in OPENING_KEYS}
+
+
 def prepare(here, axis):
     require(axis in AXES, "Expected XY or YX")
     require(
@@ -306,9 +367,13 @@ def prepare(here, axis):
         require(digest(path) == scope[key + "_sha256"], f"Different pinned {key}")
     report = summary(old)
     end = report["end_s"]
+    openings = opening_evidence(old, trial, end, report["accepted_increments"])
     names = (*FILES, "Physical_32_Reactions", "Storey_Centre_History", "Joint_Actions")
     hashes = {name + ".csv": prefix_hash(old / (name + ".csv"), end) for name in names}
+    if openings:
+        hashes[OPENINGS] = prefix_hash(old / OPENINGS, end)
     return {
+        **openings,
         "prefix_s": end,
         "hashes": hashes,
         "source": str(old),
@@ -324,6 +389,14 @@ def rerun(here, axis, slot, state):
     trial = dict(
         direct.PROFILE, trial_sha256=state["trial_sha256"], baseline="SharedPair"
     )
+    recorder = h.GridRecorder
+    if OPENINGS in state["hashes"] or any(key in state for key in OPENING_KEYS):
+        recorder = direct.direct_recorder(h, trial)
+        require(
+            OPENINGS in state["hashes"]
+            and all(state.get(key) == trial[key] for key in OPENING_KEYS),
+            "Opening recorder changed after preflight",
+        )
 
     def build(*args, **kwargs):
         result = h.build(*args, edge=True, **kwargs)
@@ -361,7 +434,7 @@ def rerun(here, axis, slot, state):
                 layout_demand=demand,
                 builder=build,
                 gravity_check=h.gravity_check,
-                recorder_type=h.GridRecorder,
+                recorder_type=recorder,
             )
         finally:
             h.driver.atomic_json = save

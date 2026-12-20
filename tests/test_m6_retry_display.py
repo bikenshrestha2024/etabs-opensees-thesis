@@ -222,3 +222,47 @@ def test_xy_control_links_only_follow_matching_recovered_event(tmp_path, monkeyp
     assert not w.reversal_links(data)
     report.write_text("{")
     assert not w.reversal_links(data)
+
+
+def test_group_status_cannot_use_a_smaller_success_or_out_of_window_attempt():
+    r = events()
+    r["events"][-1]["recovered"] = True
+    r["intervals"] = [
+        {
+            "failures": [5, 6],
+            "start_s": 2.47,
+            "target_s": 2.49,
+            "recovered": False,
+            "steps": [{"time_s": 2.485, "dt_s": 0.005, "iterations": 3}],
+        }
+    ]
+    r["events"].append(
+        {
+            **r["events"][-1],
+            "failure_index": 7,
+            "start_s": 3.45,
+            "target_s": 3.46,
+            "node": 98765,
+            "recovered": False,
+        }
+    )
+    r["intervals"].append(
+        {
+            "failures": [7],
+            "start_s": 3.45,
+            "target_s": 3.46,
+            "steps": [],
+            "recovered": False,
+        }
+    )
+    display = w.interval_text("YX", r)
+    assert "2.49 s still open" in display and "3.46" not in display
+    attempt = w.retry_row("YX", r, 3.45, "Reached")
+    assert attempt[3] == "2.49" and attempt[-1] == "Reached"
+    assert "98765" not in w.retry_table(
+        {"retry_rows": [attempt], "rejections": {"YX": r}}
+    )
+    assert "3.46" in w.interval_table({"rejections": {"YX": r}})
+    r["pending"] = True
+    assert not w.interval_table({"rejections": {"YX": r}})
+    assert "Checking" in w.interval_text("YX", r)

@@ -1,4 +1,4 @@
-"""Opt-in W22 header 586 reversal control in a dedicated small native domain.
+"""Opt-in M6 shared header reversal controls in a dedicated small native domain.
 
 [REF m6_beam829.py.md] [REF m6_slab_patch.py.md] [REF m6_direct_trial.py.md]
 Run from the repository root with python -m tools.kobe_recovery.m6_header_control.
@@ -10,7 +10,7 @@ import argparse
 import csv
 import json
 import math
-from itertools import pairwise
+from itertools import islice, pairwise
 from pathlib import Path
 
 from .m6_beam829 import FIELDS, summarize
@@ -18,7 +18,13 @@ from .m6_direct_trial import PROFILE
 from .m6_step_compare import digest, require
 
 OBJECT = "586"
-SEAT, CENTER = 8806, 23446
+# Story, bay, centre station (bottom, hinge i, seat), floor elevation, slab centre.
+HEADERS = {
+    "586": ("Story12", "W22", (16933, 16934, 8806), 45.6, 23446),
+    "576": ("Story22", "W22", (16893, 16894, 11342), 83.6, 24626),
+    "825": ("Story23", "W42", (17089, 17090, 11686), 87.4, 24763),
+}
+REJECTION_25 = {"XY": ("576", 80), "YX": ("825", 160)}
 
 
 class ShearControl:
@@ -55,7 +61,26 @@ def commands(amplitude_m, steps, smooth):
     return path
 
 
-def inputs(folder):
+def rejection_entry(folder):
+    """Bind the synthetic control to the observed solver, time step and leading DOF."""
+    oid, steps = REJECTION_25[folder.name]
+    with (folder / "Rejected_Iterations.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as stream:
+        row = next(islice(csv.DictReader(stream), 24, 25), None)
+    require(
+        row is not None
+        and row["failure_index"] == "25"
+        and row["algorithm"] == "NewtonLineSearch"
+        and row["code"] == "-3"
+        and abs(float(row["dt_s"]) - 0.4 / steps) < 1e-10
+        and json.loads(row["node_dofs"]) == [{"node": HEADERS[oid][-1], "dof": 5}],
+        "Unexpected Direct rejection 25",
+    )
+    return row
+
+
+def inputs(folder, oid=OBJECT):
     from components.model import lintel_beam_hinge as lh
 
     proof = json.loads((folder / "Native_Assembly_And_Gravity.json").read_bytes())
@@ -91,19 +116,22 @@ def inputs(folder):
         limit_state="ULS",
         support_case="PHYSICAL_32",
         mass_policy="SOURCE_DISTRIBUTED",
-    )[OBJECT]
+    )[oid]
+    story, bay, station, top, center = HEADERS[oid]
     require(
-        plan["story"] == "Story12"
-        and plan["bay"] == "W22"
+        plan["story"] == story
+        and plan["bay"] == bay
+        and plan["object"] == oid
         and not plan.get("top_edge")
-        and tuple(plan["header_stations"][1]) == (16933, 16934, SEAT)
-        and abs(plan["z_top"] - 45.6) < 1e-8,
-        "Wrong W22 shared-node header",
+        and tuple(plan["header_stations"][1]) == station
+        and abs(plan["z_top"] - top) < 1e-8,
+        "Wrong shared-node header",
     )
+    x0, y0, _ = model["nodes"][str(station[2])]
 
     def in_patch(n):
         x, y, z = model["nodes"][str(n)]
-        return 14 <= x <= 16 and 5 <= y <= 7 and abs(z - plan["z_top"]) < 1e-8
+        return abs(x - x0) <= 1 and abs(y - y0) <= 1 and abs(z - plan["z_top"]) < 1e-8
 
     slab = [
         s
@@ -112,7 +140,7 @@ def inputs(folder):
     ]
     require(
         len(slab) == 8
-        and sum(CENTER in s["nodes"] for s in slab) == 3
+        and sum(center in s["nodes"] for s in slab) == 3
         and floor["element"] == "ShellDKGQ"
         and floor["section"] == "ElasticMembranePlateSection"
         and floor["bending_factor"] == 0.25,
@@ -144,7 +172,7 @@ def build(ops, data, attach, constant):
     sections = {}
     for tag, cell in enumerate(cells, 1):
         assembly._add_thin_floor_panel(ops, tag, cell, sections, floor)
-    _, labels = lh.build_lintel_beam_hinges(controls, model, {OBJECT: plan})
+    _, labels = lh.build_lintel_beam_hinges(controls, model, {plan["object"]: plan})
     (element,) = [
         tag for tag, d in labels.items() if d["category"] == "LINTEL_SHEAR_HINGE"
     ]
@@ -152,14 +180,14 @@ def build(ops, data, attach, constant):
     require(
         controls.seen
         and len(labels) == 9
-        and i == 16934
+        and i == mid[1]
         and ops.nodeCoord(i) == ops.nodeCoord(j),
         "Changed hinge topology",
     )
     return left, right, snodes, element, i, j
 
 
-def failure(ops, i, j, attach):
+def failure(ops, i, j, attach, seat, center):
     vector = ops.printX("-ret")
     iterations = int(ops.testIter())
     # In OpenSees 3.8.0 an exhausted 24-iteration test reports 25 here.
@@ -178,15 +206,15 @@ def failure(ops, i, j, attach):
         "t_s": ops.getTime(),
         "i_UZ_m": value(i, 3),
         "j_UZ_m": value(j, 3),
-        "seat_UZ_m": value(SEAT, 3),
-        "center_RY_rad": value(CENTER, 5) if attach else None,
+        "seat_UZ_m": value(seat, 3),
+        "center_RY_rad": value(center, 5) if attach else None,
         "last_increment_norm": math.hypot(*vector),
         "native_test_counter": iterations,
         "norm_disp_incr": norms,
     }
 
 
-def advance(ops, dt, retry, capture):
+def advance(ops, dt, retry, capture, *, primary=PROFILE["algorithm"]):
     """Retry only a rolled-back rejection. No step or convergence test changes."""
     start = ops.getTime()
     code = ops.analyze(1, dt)
@@ -196,7 +224,7 @@ def advance(ops, dt, retry, capture):
             code == -3 and abs(ops.getTime() - start) < 1e-9,
             "Unexpected failure or rollback",
         )
-        rejected.append({**capture(), "algorithm": ["Newton"]})
+        rejected.append({**capture(), "algorithm": [primary]})
         if retry:
             ops.algorithm(*retry)
             try:
@@ -208,7 +236,7 @@ def advance(ops, dt, retry, capture):
                     )
                     rejected.append({**capture(), "algorithm": list(retry)})
             finally:
-                ops.algorithm(PROFILE["algorithm"])
+                ops.algorithm(primary)
     return code, rejected
 
 
@@ -246,6 +274,10 @@ def probe(
             "Unexpected adjacent-iteration control",
         )
     left, right, snodes, element, i, j = build(ops, data, attach, constant)
+    oid = data[1]["object"]
+    seat, center = data[1]["mid_top"], HEADERS[oid][-1]
+    local_25 = oid != OBJECT
+    primary = "NewtonLineSearch" if local_25 else PROFILE["algorithm"]
     dt = 0.4 / steps
     path = commands(amplitude_mm / 1000, steps, smooth)
     if smooth:
@@ -259,7 +291,7 @@ def probe(
     ops.numberer("RCM")
     ops.system("UmfPack")
     ops.test(PROFILE["test"], PROFILE["tolerance"], PROFILE["max_iterations"], 0)
-    ops.algorithm(PROFILE["algorithm"])
+    ops.algorithm(primary)
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
     free = [n for n in ops.getNodeTags() if n not in left and n not in right]
@@ -278,9 +310,9 @@ def probe(
                 before is None or kinematics(ops) == before,
                 "Nodal state changed during rollback",
             )
-            return failure(ops, i, j, attach)
+            return failure(ops, i, j, attach, seat, center)
 
-        code, attempts = advance(ops, dt, retry, capture)
+        code, attempts = advance(ops, dt, retry, capture, primary=primary)
         failures.extend(attempts)
         if code:
             break
@@ -316,7 +348,7 @@ def probe(
             v,
             u,
             ops.testIter(),
-            ops.nodeDisp(CENTER, 5) if attach else 0.0,
+            ops.nodeDisp(center, 5) if attach else 0.0,
             rz,
             lz,
             force,
@@ -324,6 +356,15 @@ def probe(
             lz + rz - inertia,
             work,
         ]
+        if local_25:
+            shear, slip, tangent = ops.eleResponse(
+                element, "material", 1, "stressStrainTangent"
+            )
+            require(
+                abs(shear - v) < 1e-8 and abs(slip - u) < 1e-11,
+                "Material and endpoint disagreement",
+            )
+            row.append(tangent)
         require(
             all(map(math.isfinite, row)) and 0 < row[4] <= PROFILE["max_iterations"],
             "Invalid accepted local history",
@@ -399,7 +440,44 @@ def adjacent_iterations(ops, data, reference, accepted):
     }
 
 
-def run(folder, dest, smooth=False, solvers=False):
+def local_comparison(ops, data, steps, flag):
+    """Require the same accepted trajectory and rejected correction before the first retry."""
+    options = {
+        "steps": steps,
+        "amplitude_mm": 5.0,
+        "attach": True,
+        "constant": False,
+        "smooth": True,
+    }
+    first, prior = probe(ops, data, method="line_search", **options)
+    retry, rows = probe(
+        ops, data, method="initial_current", retry=("Newton", flag), **options
+    )
+    require(rows[: len(prior)] == prior, "Accepted line-search prefix changed")
+    if first["code"]:
+        require(
+            retry["rejected_attempts"]
+            and first["failure"] == retry["rejected_attempts"][0],
+            "Different first rejection",
+        )
+    transitions = []
+    for k in retry["recovered_steps"]:
+        require(k >= 3, "Insufficient preceding slip history")
+        a, b, c = rows[k - 3 : k]
+        transitions.append(
+            {
+                "step": k,
+                "prior_slip_increment_m": b[3] - a[3],
+                "recovered_slip_increment_m": c[3] - b[3],
+                "before": dict(zip((*FIELDS, "tangent_kN_m"), b, strict=True)),
+                "after": dict(zip((*FIELDS, "tangent_kN_m"), c, strict=True)),
+            }
+        )
+    retry.update(matching_prefix_rows=len(prior), transitions=transitions)
+    return [first, retry], rows
+
+
+def run(folder, dest, smooth=False, solvers=False, rejection_25=False):
     """This executable owns its isolated native process and never joins a running solver."""
     import openseespy.opensees as ops
 
@@ -411,10 +489,17 @@ def run(folder, dest, smooth=False, solvers=False):
         ),
         "Choose a separate destination",
     )
-    data = inputs(folder)
+    require(not (rejection_25 and (smooth or solvers)), "Use --rejection-25 on its own")
+    oid = OBJECT
+    if rejection_25:
+        require(folder.name in REJECTION_25, "Expected Direct XY or YX")
+        entry = rejection_entry(folder)
+        oid, steps25 = REJECTION_25[folder.name]
+        smooth = True
+    data = inputs(folder, oid)
     sy, vy = data[1]["backbone"]["points"][0]
     methods = {"newton": None}
-    if solvers:
+    if solvers or rejection_25:
         from .m6_newton_probe import verify_newton
 
         verification = verify_newton(ops)
@@ -429,8 +514,23 @@ def run(folder, dest, smooth=False, solvers=False):
         with history.open("x", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream)
             columns = ["amplitude_mm", "steps_per_leg", "slab", "constant", *FIELDS]
-            writer.writerow(columns + (["policy", "accepted_by"] if solvers else []))
-            for amplitude in (5.0,) if solvers else (0.05, 5.0):
+            if rejection_25:
+                runs, history_rows = local_comparison(
+                    ops, data, steps25, verification["flag"]
+                )
+                recovered = set(runs[1]["recovered_steps"])
+                writer.writerow([*FIELDS, "tangent_kN_m", "accepted_by"])
+                for k, row in enumerate(history_rows, 1):
+                    writer.writerow(
+                        [*row, "initial_current" if k in recovered else "line_search"]
+                    )
+                amplitudes = ()
+            else:
+                writer.writerow(
+                    columns + (["policy", "accepted_by"] if solvers else [])
+                )
+                amplitudes = (5.0,) if solvers else (0.05, 5.0)
+            for amplitude in amplitudes:
                 for steps in (40, 80):
                     for attach in (True, False):
                         cases = [(False, m, algo) for m, algo in methods.items()]
@@ -472,7 +572,7 @@ def run(folder, dest, smooth=False, solvers=False):
     finally:
         ops.wipe()
     report = {
-        "object": OBJECT,
+        "object": oid,
         "axis": folder.name,
         "native": ops.version(),
         "smooth": smooth,
@@ -486,13 +586,20 @@ def run(folder, dest, smooth=False, solvers=False):
         "engineering_acceptance": False,
         "scope": "Prescribed local displacements. Uncapped stiffness is a diagnostic only. No earthquake history.",
     }
-    if solvers:
+    if solvers or rejection_25:
         report.update(
             newton_probe=verification,
             scope="Fixed-step nonlinear local controls only. One same-step retry after Newton rejection.",
             convergence={
                 k: PROFILE[k] for k in ("test", "tolerance", "max_iterations")
             },
+        )
+    if rejection_25:
+        report.update(
+            source_rejection=entry,
+            center=HEADERS[oid][-1],
+            seat=data[1]["mid_top"],
+            scope="Synthetic 5 mm smooth local motion. Line search with one same-step initial-then-current retry after rejection. No earthquake state replay.",
         )
     with (dest / "Results.json").open("x", encoding="utf-8") as stream:
         json.dump(report, stream, allow_nan=False, indent=2)
@@ -505,6 +612,11 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--smooth", action="store_true")
     parser.add_argument(
+        "--rejection-25",
+        action="store_true",
+        help="Compare isolated line search and retry at the Direct XY 576 or YX 825 step size",
+    )
+    parser.add_argument(
         "--solvers",
         action="store_true",
         help="Compare same-step Newton retries on the nonlinear 5 mm trials",
@@ -515,6 +627,7 @@ def main():
         args.destination.resolve(),
         args.smooth,
         args.solvers,
+        args.rejection_25,
     )
     print(f"{len(report['runs'])} local controls recorded in {args.destination}")
 

@@ -247,6 +247,93 @@ def event_at(i, attempt, log, entry, index, headers, rows, settings):
     return item
 
 
+def region(trace, index, headers):
+    """Report overlap of the retained equations, without inferring material state."""
+    _, _, members, _, _, _ = index
+    ranked = trace["largest"]
+    wall_sets = []
+    wall_ranks = {}
+    for entry in ranked:
+        owners = entry["node_dofs"]
+        names = members.get(owners[0]["node"], ()) if len(owners) == 1 else ()
+        wall_sets.append({n for n in names if n.startswith("SHEAR WALL ")})
+        for name in sorted(wall_sets[-1]):
+            wall_ranks.setdefault(name, []).append(len(wall_sets))
+    common = set.intersection(*wall_sets) if len(ranked) >= 2 else set()
+    values = hinge.retained(trace) if headers else {}
+    pairs = []
+    partial = []
+    for h in (headers or {}).values():
+        m = hinge.localize(h, values)
+        if not m:
+            continue
+        if m["both_ends"]:
+            pairs.append(str(m["object"]))
+        elif m["adjacent_rank"] == 1:
+            partial.append(str(m["object"]))
+    return {
+        "ranked": len(ranked),
+        "common_walls": sorted(common),
+        "wall_ranks": wall_ranks,
+        "paired_headers": sorted(pairs),
+        "partial_lead_headers": sorted(partial),
+    }
+
+
+def intervals(events, rows):
+    """Associate failed subdivisions and accepted increments with the first failed target."""
+    result = []
+    for r in events:
+        if not result or r["start_s"] >= result[-1]["target_s"] - EPS:
+            result.append(
+                {
+                    "start_s": r["start_s"],
+                    "target_s": r["target_s"],
+                    "failures": [],
+                    "steps": [],
+                    "recovered": r["recovered"],
+                }
+            )
+        group = result[-1]
+        check(
+            group["start_s"] - EPS <= r["start_s"] < group["target_s"]
+            and r["target_s"] <= group["target_s"] + EPS,
+            "Rejected step crosses its original interval",
+        )
+        group["failures"].append(r["failure_index"])
+    cursor = 0
+    for group in result:
+        while (
+            cursor < len(rows)
+            and float(rows[cursor]["time_s"]) <= group["start_s"] + EPS
+        ):
+            cursor += 1
+        while cursor < len(rows):
+            row = rows[cursor]
+            t = float(row["time_s"])
+            if t > group["target_s"] + EPS:
+                break
+            group["steps"].append(
+                {
+                    "time_s": t,
+                    "dt_s": float(row["dt_s"]),
+                    "iterations": int(row["iterations"])
+                    if row.get("iterations")
+                    else None,
+                }
+            )
+            cursor += 1
+        closed = (
+            bool(group["steps"])
+            and abs(group["steps"][-1]["time_s"] - group["target_s"]) <= EPS
+        )
+        check(
+            closed == group["recovered"],
+            "Original target has no matching final increment",
+        )
+    return result
+
+
 def audit(folder: Path, axis: str, index=None, *, headers=None):
     """Read one case. Only complete matched failures may appear in events."""
     report = {"events": [], "pending": False}
@@ -289,9 +376,19 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
                 and index[-1] == set(scope["active_fvd_tags"]),
                 "Cached index differs from the assembly",
             )
+        entry = json.loads(raw)
         report["events"].append(
-            event_at(i, attempt, log, json.loads(raw), index, headers, rows, settings)
+            event_at(i, attempt, log, entry, index, headers, rows, settings)
         )
+        report.setdefault("regions", []).append(
+            region(entry["scan"]["last_iterate_correction"], index, headers)
+        )
+    if report["events"]:
+        try:
+            report["intervals"] = intervals(report["events"], rows)
+        except ValueError as exc:
+            # A crossed or rounded target must not be shown as an exact recovery.
+            report["interval_warning"] = str(exc)
     if progress["failed_attempts"] > len(report["events"]):
         report["pending"] = True
     return report

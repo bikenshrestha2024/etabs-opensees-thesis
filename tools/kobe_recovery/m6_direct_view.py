@@ -125,9 +125,13 @@ def window():
             retries.heading(h, text=h)
             retries.column(h, width=width, anchor="center")
         retries.pack(fill="x")
+        interval_note = ttk.Label(
+            main, text="Checking original intervals", justify="left"
+        )
+        interval_note.pack(anchor="w", pady=3)
         ttk.Label(
             main,
-            text="2.45–3.45 s by attempt start · Last rejected target and subsequent recovery · Header indicates nearby spring corrections.",
+            text="2.45–3.45 s by attempt start · The latest rejected step can recover before its original interval. See Retry history for locations.",
         ).pack(anchor="w", pady=3)
     else:
         peaks = None
@@ -217,6 +221,11 @@ def window():
                         peaks.item(str(i), values=metric)
                     else:
                         peaks.insert("", "end", iid=str(i), values=metric)
+                interval_note.config(
+                    text="Stale interval data"
+                    if stale
+                    else "\n".join(data.get("interval_lines", []))
+                )
                 for iid in retries.get_children():
                     retries.delete(iid)
                 for row in data.get("retry_rows", []):

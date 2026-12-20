@@ -55,3 +55,33 @@ The history leading into a reversal matters. When the local series model used th
 ## Reproduce the investigation
 
 Use the [display instructions](m6_response_watch.py.md), the [header control](m6_header_control.py.md) and the [direct replay](m6_hinge_replay.py.md). Actual files, signed histories and application project paths stay in the private workspace. The audit reports live evidence through the current accepted receipt. To reproduce the fixed counts above, restrict each orientation to the stated cutoff, filter rejections by start strictly before the cutoff and compare each original target to that cutoff with a 1 ns allowance. Never mix the old held histories with current trials.
+
+## The 25th rejection in each orientation
+
+The first **25 failed attempts per orientation** all reached the 24-iteration limit. These covered 17 original XY intervals and 16 original YX intervals. In the retained corrections, 23 XY and 24 YX attempts included both vertical ends of a shear spring next to the leading slab rotation. The other three comprised two incomplete spring pairs near the twentieth floor and one concentration at wall 477. All 50 matched the 40-device rollback signature. The accepted force series remained finite at every device.
+
+| Direct evidence | Kobe XY | Kobe YX |
+| --- | ---: | ---: |
+| Original target interval, s | 2.630–2.640 | 2.530–2.540 |
+| Failed attempts in that interval | 24, 25 | 23, 24, 25 |
+| Failed durations, ms | 10, 5 | 10, 5, 2.5 |
+| Attempt 25 start and target, s | 2.635–2.640 | 2.530–2.5325 |
+| Final increment norm divided by 10⁻⁷ | 19.8975 | 4.40482 |
+| Leading slab rotation | 24626 RY | 24763 RY |
+| Adjacent opening and storey | 576 on 22 | 825 on 23 |
+| Other spring with both ends retained | 577 | 700 |
+| Adjacent spring correction j−i, µm | −0.73326 | −0.14489 |
+| Accepted subdivisions, ms | 5, 2.5, 2.5 | 1.25, 1.25, 2.5, 5 |
+| Accepted iteration counts | 4, 24, 3 | 3, 4, 3, 24 |
+
+Both 25th rejections occurred during line search. In XY, the corresponding strict shared-joint run completed the 2.635–2.640 s step in 29 iterations under its 48-iteration limit. That supports sensitivity to the iteration budget. The previously accepted histories also differ. At 2.640 s the largest free force was 31.6505 kN in Direct and 31.6199 kN in the reference at the same equation. In YX, wall 369 also appeared at ranks 2 and 6. At the 2.535 s screenshot, the latest failed target of 2.5325 s had been recovered. The original 2.540 s target required another 5 ms step.
+
+### Local mechanisms and limits
+
+[Isolated smooth cycles](m6_header_control.py.md) of 5 mm amplitude on the two opening assemblies produced failed line searches at the observed step sizes. The final corrections decreased slowly. A verified initial-then-current Newton retry at unchanged step and tolerance recovered each isolated step in two iterations. Both springs reversed slip despite continuing jamb motion. These synthetic tests demonstrate how a stiffness change can stall iteration. They do not reproduce the building input or establish that both real springs changed branch. The 576 synthetic correction even had a different sign. The original workers record accepted shear and slip at 474 and 722 only. The updated [Direct recorder](m6_direct_trial.py.md) covers all 100 springs on new runs.
+
+### A separate wall event
+
+XY rejection 21 at 2.570–2.580 s put all 12 retained corrections on nodes touching fourth-storey wall 477. The largest was node 18940 UZ at (17, 6, 14.45) m, −0.272 µm. The stricter run exhausted 48 iterations and had the same 12 locations, order and signs, led by −0.268 µm. Both recovered in two 5 ms steps. No trial section history is available to identify cracking at that wall. Increasing the iteration budget alone does not resolve this event.
+
+A later XY force peak of +164.242 kN occurred at 2.710 s on a step accepted in six iterations without a retry. Node 14662 UZ connects walls 298 and 478. At 2.715 s the strict reference also recorded a peak at this node of +161.595 kN. Comparing peaks at the same clock alone can obscure differences in the timing and location of local imbalances. These records still require an equilibrium review independently of the solver's return code.
