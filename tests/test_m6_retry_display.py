@@ -266,3 +266,41 @@ def test_group_status_cannot_use_a_smaller_success_or_out_of_window_attempt():
     r["pending"] = True
     assert not w.interval_table({"rejections": {"YX": r}})
     assert "Checking" in w.interval_text("YX", r)
+
+
+def test_iteration_cost_only_shown_for_audited_attempts():
+    from tools.kobe_recovery.m6_retry_audit import iteration_cost
+
+    report = events()
+    report["intervals"] = [
+        {
+            "failures": [6],
+            "start_s": 2.48,
+            "target_s": 2.49,
+            "recovered": False,
+            "steps": [],
+        }
+    ]
+    report["cost"] = iteration_cost(
+        [{"time_s": 2.48, "dt_s": 0.01, "iterations": 8}],
+        report["events"],
+        {"max_iterations": 24},
+    )
+    data = {"rejections": {"XY": report}}
+    assert "90% of window iterations" in w.interval_text("XY", report)
+    assert "90.0%" in w.cost_table(data)
+    report["pending"] = True
+    assert w.cost_table(data) == ""
+    assert "%" not in w.interval_text("XY", report)
+
+
+def test_linear_warning_hides_eta_and_reports_distinct_reason(tmp_path, monkeypatch):
+    monitor = w.RetryMonitor()
+    p, upper = case(tmp_path)
+    error = {"pending": True, "linear_error": "Check tangent.", "events": []}
+    monkeypatch.setattr(monitor, "events", lambda *_: error)
+    report, _ = monitor.inspect(
+        tmp_path, "XY", p, upper, (tmp_path / "Progress.json").stat().st_mtime, False
+    )
+    assert upper[1] == "Check linear solve" and upper[-1] == "—"
+    assert w.interval_text("XY", report) == "XY · Check tangent."

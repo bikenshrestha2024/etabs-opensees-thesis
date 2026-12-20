@@ -14,6 +14,8 @@ if __package__:
     from .m6_checks import rejected_count
     from .m6_direct_trial import (
         DEST,
+        EARLY_DEST,
+        FULL_STEP_LIMIT,
         HOME,
         PROFILE,
         TARGET,
@@ -28,6 +30,8 @@ else:
     from m6_checks import rejected_count
     from m6_direct_trial import (
         DEST,
+        EARLY_DEST,
+        FULL_STEP_LIMIT,
         HOME,
         PROFILE,
         TARGET,
@@ -98,10 +102,14 @@ def show(folder, axis, label, now, samples, default, active):
     d = read(path)
     if d["orientation"] != axis or d["layout"] != "M6" or d["target_s"] != TARGET:
         raise ValueError("Unexpected record " + label)
-    if folder.parent == DEST and any(
-        d["step_trial"][k] != v for k, v in PROFILE.items()
-    ):
-        raise ValueError("Trial settings changed")
+    if folder.parent in (DEST, EARLY_DEST):
+        settings = d["step_trial"]
+        if any(settings[k] != v for k, v in PROFILE.items()) or (
+            settings.get("full_step_max_iterations") != FULL_STEP_LIMIT
+            if folder.parent == EARLY_DEST
+            else "full_step_max_iterations" in settings
+        ):
+            raise ValueError("Trial settings changed")
     t = d["accepted_s"]
     status = d["status"]
     if status == "FULL SOLVER COMPLETE" and (
@@ -124,7 +132,11 @@ def show(folder, axis, label, now, samples, default, active):
         samples.append((elapsed, t))
         samples[:] = [(e, s) for e, s in samples if elapsed - e <= 1800]
     attempts = d.get("failed_attempts", 0)
-    if folder.parent == DEST and status in ("DYNAMIC", "Awaiting step", "FAILED"):
+    if folder.parent in (DEST, EARLY_DEST) and status in (
+        "DYNAMIC",
+        "Awaiting step",
+        "FAILED",
+    ):
         try:
             current = rejected_count(folder, d)
         except (OSError, ValueError, KeyError, TypeError):
@@ -162,7 +174,7 @@ def show(folder, axis, label, now, samples, default, active):
     )
 
 
-def publish(rows, ram, note):
+def publish(rows, ram, note, *, dest=DEST):
     now = stamp(time.time()) + " NPT"
     state = {
         "rows": rows,
@@ -171,7 +183,12 @@ def publish(rows, ram, note):
         "updated": now,
         "controller": os.getpid(),
     }
-    write(DEST / "Live.json", json.dumps(state, indent=2))
+    write(dest / "Live.json", json.dumps(state, indent=2))
+    budget = (
+        "8 iterations at 10 ms, 24 on smaller steps"
+        if dest == EARLY_DEST
+        else "24 iterations"
+    )
     parts = [
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="refresh" content="20"><title>M6 · Kobe integration trials</title>
@@ -182,7 +199,9 @@ th{background:#203950;color:white}td:first-child,td:nth-child(2),th:first-child,
 tr:nth-child(-n+2) td{background:#ecf8f6}a{color:#075c74;margin-right:1.2em}progress{accent-color:#08756b;width:94px;display:block}</style>
 <header><small>OPENSEESPY &nbsp; / &nbsp; 25 STOREYS &nbsp; / &nbsp; 32 SUPPORTS &nbsp; / &nbsp; 40 FVDs</small>
 <h1>M6 damped outrigger · Kobe</h1><p>40.94 s per orientation · Direct nonlinear integration with shared header joints</p></header>
-<p>Trial settings &nbsp; <b>10 ms, 10⁻⁷, 24 iterations</b> &nbsp; · &nbsp; Automatic halving on rejection</p>
+<p>Trial settings &nbsp; <b>10 ms, 10⁻⁷, """
+        + budget
+        + """</b> &nbsp; · &nbsp; Automatic halving on rejection</p>
 <div><table><tr>""",
         "".join("<th>" + html.escape(k) + "</th>" for k in FIELDS),
         "</tr>",
@@ -208,10 +227,10 @@ tr:nth-child(-n+2) td{background:#ecf8f6}a{color:#075c74;margin-right:1.2em}prog
         ("../../SharedPair/Progress.html", "Strict reference"),
         ("XY/Progress.json", "XY receipt"),
         ("YX/Progress.json", "YX receipt"),
-    ] + [(p.name, p.stem) for p in DEST.glob("Compare_*.json")]:
-        if (DEST / name).is_file():
+    ] + [(p.name, p.stem) for p in dest.glob("Compare_*.json")]:
+        if (dest / name).is_file():
             parts.append(f'<a href="{html.escape(name)}">{html.escape(label)}</a>')
-    write(DEST / "Progress.html", "".join(parts) + "</html>")
+    write(dest / "Progress.html", "".join(parts) + "</html>")
 
 
 def running():
@@ -258,23 +277,43 @@ def concurrent_slot(ram, commit, space, active, starting):
     return "Ready"
 
 
-def queue(alongside=False):
+def queue(alongside=False, *, early_cutback=False, reuse_through=None):
     import psutil
 
-    if any((DEST / a).exists() or (DEST / (a + ".out")).exists() for a in AXES):
+    if early_cutback and alongside:
+        raise ValueError("Use normal resource admission for early cutback")
+    if reuse_through is not None:
+        if not early_cutback or len(reuse_through) != 2:
+            raise ValueError("Provide the XY and YX prefixes for early cutback")
+        if __package__:
+            from .m6_substep_plan import schedule
+        else:
+            from m6_substep_plan import schedule
+        for a, end in zip(AXES, reuse_through, strict=True):
+            schedule(DEST / a, a, end)
+    dest = EARLY_DEST if early_cutback else DEST
+    profile = dict(PROFILE)
+    if early_cutback:
+        profile["full_step_max_iterations"] = FULL_STEP_LIMIT
+    if early_cutback and dest.exists():
+        raise FileExistsError("Preserve the existing EarlyCutback directory")
+    if dest.resolve() != Path.cwd() / dest or any(
+        (dest / (a + ext)).exists() for a in AXES for ext in ("", ".out", ".err")
+    ):
         raise FileExistsError("Preserve prior attempts")
     running()
-    DEST.mkdir(exist_ok=True, parents=True)
+    dest.mkdir(exist_ok=not early_cutback, parents=True)
     # Exclusive marker intentionally persists. Never replay over a prior run.
-    with (DEST / "Start.json").open("x", encoding="utf-8") as f:
+    with (dest / "Start.json").open("x", encoding="utf-8") as f:
         signature = digest(TRIAL)
         json.dump(
             {
                 "pid": os.getpid(),
                 "trial": signature,
-                "profile": PROFILE,
+                "profile": profile,
                 "started": time.time(),
                 "alongside": alongside,
+                "reuse_through": reuse_through,
             },
             f,
         )
@@ -282,11 +321,16 @@ def queue(alongside=False):
     jobs = {}
     samples = {}
     quiet = None
-    original = HOME.parent / read(HOME.parent / "Pair.json")["YX"]
-    watch = [(DEST / a, a, "Trial " + a) for a in AXES] + [
-        (REF / "XY", "XY", "Strict XY"),
-        (original, "YX", "Original YX"),
-    ]
+    if early_cutback:
+        watch = [(dest / a, a, "Early " + a) for a in AXES] + [
+            (DEST / a, a, "Direct " + a) for a in AXES
+        ]
+    else:
+        original = HOME.parent / read(HOME.parent / "Pair.json")["YX"]
+        watch = [(dest / a, a, "Trial " + a) for a in AXES] + [
+            (REF / "XY", "XY", "Strict XY"),
+            (original, "YX", "Original YX"),
+        ]
     while True:
         now = time.time()
         active = running()
@@ -299,7 +343,7 @@ def queue(alongside=False):
         reason = slot(ram, len(active), now - (quiet or now))
         if alongside:
             # Stagger the two gravity peaks. A failed start never passes as a complete record.
-            first = DEST / "XY/Progress.json"
+            first = dest / "XY/Progress.json"
             starting = (
                 "XY" in jobs
                 and jobs["XY"].poll() is None
@@ -307,17 +351,30 @@ def queue(alongside=False):
             )
             commit = commit_gib()
             reason = concurrent_slot(ram, commit, storage_gib(), len(active), starting)
+        if (
+            early_cutback
+            and pending
+            and reason == "Ready"
+            and not alongside_ready(ram, commit_gib(), storage_gib())
+        ):
+            reason = "Waiting for commit or disk space"
         if pending and reason == "Ready":
             if digest(TRIAL) != signature:
                 raise ValueError("Changed trial script")
             a = pending.pop(0)
             with (
-                (DEST / (a + ".out")).open("xb") as out,
-                (DEST / (a + ".err")).open("xb") as err,
+                (dest / (a + ".out")).open("xb") as out,
+                (dest / (a + ".err")).open("xb") as err,
             ):
                 jobs[a] = subprocess.Popen(
                     [sys.executable, "-B", "-u", str(TRIAL), a]
-                    + (["--alongside"] if alongside else []),
+                    + (["--alongside"] if alongside else [])
+                    + (["--early-cutback"] if early_cutback else [])
+                    + (
+                        ["--reuse-through", str(reuse_through[AXES.index(a)])]
+                        if reuse_through
+                        else []
+                    ),
                     creationflags=subprocess.CREATE_NO_WINDOW,
                     stdout=out,
                     stderr=err,
@@ -327,8 +384,12 @@ def queue(alongside=False):
             reason = "Checking available RAM"
         rows = []
         for folder, axis, label in watch:
-            default = reason if axis in pending else "Starting"
-            if axis in jobs and jobs[axis].poll() is not None:
+            default = (
+                (reason if axis in pending else "Starting")
+                if folder.parent == dest
+                else "No reference"
+            )
+            if folder.parent == dest and axis in jobs and jobs[axis].poll() is not None:
                 default = "Exited before receipt"
             try:
                 row = show(
@@ -344,27 +405,33 @@ def queue(alongside=False):
                 row = (label, "Reading receipt", "0.000000", "—", "—", "—", "—")
             rows.append(row)
         note = "Original wall materials, gravity, constraints and dampers retained. Research only."
+        if reuse_through:
+            note += f" Reusing Direct step sizes through {reuse_through[0]:g} s XY and {reuse_through[1]:g} s YX."
         if alongside:
             note = f"{len(active)} workers · {commit:.1f} GiB commit headroom. " + note
-        for end in (0.10, 0.50, 1.24, 2.80, 3.31, 5, 40.94):
-            output = DEST / f"Compare_{end:.2f}.json"
-            if min(float(rows[i][2]) for i in (0, 2)) >= end and not output.exists():
-                try:
-                    write(
-                        output,
-                        json.dumps(
-                            compare(REF / "XY", DEST / "XY", end),
-                            allow_nan=False,
-                            indent=2,
-                        ),
-                    )
-                except (OSError, ValueError, KeyError, StopIteration) as error:
-                    note = "Comparison pending review. " + str(error)
-                    break
-        publish(rows, ram, note)
+        for i, a in enumerate(AXES if early_cutback else ("XY",)):
+            for end in (0.10, 0.50, 1.24, 2.80, 3.31, 3.45, 5, 40.94):
+                prefix = f"Compare_{a}" if early_cutback else "Compare"
+                output = dest / f"{prefix}_{end:.2f}.json"
+                if (
+                    min(float(rows[j][2]) for j in (i, i + 2)) >= end
+                    and not output.exists()
+                ):
+                    try:
+                        result = compare(
+                            (DEST if early_cutback else REF) / a,
+                            dest / a,
+                            end,
+                            early_cutback=early_cutback,
+                        )
+                        write(output, json.dumps(result, allow_nan=False, indent=2))
+                    except (OSError, ValueError, KeyError, StopIteration) as error:
+                        note = "Comparison pending review. " + str(error)
+                        break
+        publish(rows, ram, note, dest=dest)
         if not pending and all(p.poll() is not None for p in jobs.values()):
             write(
-                DEST / "Exit.json",
+                dest / "Exit.json",
                 json.dumps({a: p.returncode for a, p in jobs.items()}),
             )
             break
@@ -373,5 +440,15 @@ def queue(alongside=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alongside", action="store_true")
-    queue(parser.parse_args().alongside)
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument("--alongside", action="store_true")
+    policy.add_argument("--early-cutback", action="store_true")
+    parser.add_argument(
+        "--reuse-through", type=float, nargs=2, metavar=("XY_SECONDS", "YX_SECONDS")
+    )
+    args = parser.parse_args()
+    queue(
+        args.alongside,
+        early_cutback=args.early_cutback,
+        reuse_through=args.reuse_through,
+    )

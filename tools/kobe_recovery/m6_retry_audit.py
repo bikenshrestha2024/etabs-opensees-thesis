@@ -44,6 +44,10 @@ def complete_lines(path, report):
             yield line
 
 
+class LinearSolveError(ValueError):
+    """A native factorization or equation solve failed before a test result."""
+
+
 def warnings(path, report):
     """Parse whole native warning blocks in order, including repeated targets."""
     markers = (
@@ -55,6 +59,16 @@ def warnings(path, report):
     )
     lines = complete_lines(path, report)
     for raw in lines:
+        if re.search(
+            r"numeric analysis returns\s+1\s+--\s+Umfpackgenlinsolver::solve",
+            raw,
+            re.IGNORECASE,
+        ):
+            raise LinearSolveError(
+                "UmfPack reported a singular matrix. Check the tangent and constraints."
+            )
+        if "LinearSysOfEqn failed in solve()" in raw:
+            raise LinearSolveError("Linear solve failed. Check the native solver log.")
         if raw.strip() != WARNING:
             check(
                 not any(k in raw for k in markers),
@@ -128,6 +142,43 @@ def commits(folder, progress, tolerance, report):
     return rows
 
 
+def iteration_limit(settings, dt):
+    if abs(dt - 0.01) < EPS and "full_step_max_iterations" in settings:
+        return settings["full_step_max_iterations"]
+    return settings["max_iterations"]
+
+
+def iteration_cost(rows, events, settings):
+    """Count outer iterations, without pricing line searches as Newton steps."""
+    success = []
+    for row in rows:
+        dt = float(row["dt_s"])
+        n = int(row["iterations"])
+        check(0 < n <= iteration_limit(settings, dt), "Invalid committed iterations")
+        success.append((float(row["time_s"]) - dt, dt, n))
+
+    def count(start, stop):
+        accepted = [(dt, n) for s, dt, n in success if start - EPS <= s < stop - EPS]
+        failed = [e for e in events if start - EPS <= e["start_s"] < stop - EPS]
+        full = [n for dt, n in accepted if abs(dt - 0.01) < EPS]
+        spent = sum(e["iterations"] for e in failed)
+        total = spent + sum(n for _, n in accepted)
+        return {
+            "accepted_steps": len(accepted),
+            "accepted_full_steps": len(full),
+            "max_full_iterations": max(full, default=None),
+            "max_substep_iterations": max(
+                (n for dt, n in accepted if abs(dt - 0.01) >= EPS), default=None
+            ),
+            "rejected_full_steps": sum(abs(e["dt_s"] - 0.01) < EPS for e in failed),
+            "rejected_iterations": spent,
+            "total_iterations": total,
+            "rejected_pct": 100 * spent / total if total else None,
+        }
+
+    return {"all": count(0, 40.94), "window": count(2.45, 3.45)}
+
+
 def event_at(i, attempt, log, entry, index, headers, rows, settings):
     scan = entry["scan"]
     trace = scan["last_iterate_correction"]
@@ -148,7 +199,7 @@ def event_at(i, attempt, log, entry, index, headers, rows, settings):
         and abs(log["native_target_s"] - target) <= precision + EPS
         and scan["algorithm"] == attempt["algorithm"] == log["algorithm"]
         and scan["return_code"] == int(attempt["code"]) == log["code"] == -3
-        and log["iterations"] == settings["max_iterations"]
+        and log["iterations"] == iteration_limit(settings, dt)
         and log["limit"] == settings["tolerance"]
         and trace["test_iterations"]
         == int(attempt["iterations"])
@@ -353,6 +404,14 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
         settings["test"] == "NormDispIncr" and settings["tolerance"] > 0,
         "Unexpected convergence test",
     )
+    if "full_step_max_iterations" in settings:
+        check(
+            settings["full_step_max_iterations"] == 8
+            and settings["max_iterations"] == 24
+            and settings["tolerance"] == 1e-7
+            and settings.get("dt_s") == 0.01,
+            "Unexpected early cutback settings",
+        )
     rows = commits(folder, progress, settings["tolerance"], report)
     sources = (
         journal(folder, "Rejected_Iterations.csv", report),
@@ -391,4 +450,6 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
             report["interval_warning"] = str(exc)
     if progress["failed_attempts"] > len(report["events"]):
         report["pending"] = True
+    if not report["pending"] and rows and "iterations" in rows[0]:
+        report["cost"] = iteration_cost(rows, report["events"], settings)
     return report

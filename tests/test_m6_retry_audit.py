@@ -381,3 +381,52 @@ def test_region_needs_all_top_corrections_to_share_wall(study):
     trace["largest"].pop()
     r = retry.region(trace, study.index, {"102": study.header})
     assert r["partial_lead_headers"] == ["102"] and not r["paired_headers"]
+
+
+def test_cost_uses_attempt_start_and_printed_test_limit():
+    settings = {"max_iterations": 24, "full_step_max_iterations": 8}
+    rows = [
+        {"time_s": 2.45, "dt_s": 0.01, "iterations": 4},
+        {"time_s": 2.455, "dt_s": 0.005, "iterations": 24},
+        {"time_s": 3.45, "dt_s": 0.01, "iterations": 8},
+    ]
+    events = [
+        {"start_s": 2.45, "dt_s": 0.01, "iterations": 8, "scan_iterations": 9},
+        {"start_s": 3.45, "dt_s": 0.005, "iterations": 24, "scan_iterations": 25},
+    ]
+    cost = retry.iteration_cost(rows, events, settings)
+    assert cost["window"] == {
+        "accepted_steps": 2,
+        "accepted_full_steps": 1,
+        "max_full_iterations": 8,
+        "max_substep_iterations": 24,
+        "rejected_full_steps": 1,
+        "rejected_iterations": 8,
+        "total_iterations": 40,
+        "rejected_pct": 20,
+    }
+    assert cost["all"]["total_iterations"] == 68
+    rows[-1]["iterations"] = 9
+    with pytest.raises(ValueError, match="committed iterations"):
+        retry.iteration_cost(rows, events, settings)
+
+
+def test_shorter_limit_requires_matching_native_warning(study):
+    study.progress["step_trial"].update(full_step_max_iterations=8, dt_s=0.01)
+    (study.path / "Progress.json").write_text(json.dumps(study.progress))
+    with pytest.raises(ValueError, match="mismatch"):
+        retry.audit(study.path, "XY", study.index)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "WARNING: numeric analysis returns 1 -- Umfpackgenlinsolver::solve",
+        "WARNING NewtonLineSearch::solveCurrentStep() -the LinearSysOfEqn failed in solve()",
+    ],
+)
+def test_linear_solve_failure_is_not_charged_as_exhaustion(tmp_path, line):
+    log = tmp_path / "XY.err"
+    log.write_text(line + "\n")
+    with pytest.raises(retry.LinearSolveError):
+        list(retry.warnings(log, {}))

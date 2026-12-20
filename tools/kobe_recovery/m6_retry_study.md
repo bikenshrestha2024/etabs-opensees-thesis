@@ -85,3 +85,68 @@ Both 25th rejections occurred during line search. In XY, the corresponding stric
 XY rejection 21 at 2.570–2.580 s put all 12 retained corrections on nodes touching fourth-storey wall 477. The largest was node 18940 UZ at (17, 6, 14.45) m, −0.272 µm. The stricter run exhausted 48 iterations and had the same 12 locations, order and signs, led by −0.268 µm. Both recovered in two 5 ms steps. No trial section history is available to identify cracking at that wall. Increasing the iteration budget alone does not resolve this event.
 
 A later XY force peak of +164.242 kN occurred at 2.710 s on a step accepted in six iterations without a retry. Node 14662 UZ connects walls 298 and 478. At 2.715 s the strict reference also recorded a peak at this node of +161.595 kN. Comparing peaks at the same clock alone can obscure differences in the timing and location of local imbalances. These records still require an equilibrium review independently of the solver's return code.
+
+## Why the 40.94 s estimates grew
+
+The comparison uses the dynamic clock at each endpoint, with the two orientations running concurrently. Time per 10 ms divides the elapsed seconds by the number of source intervals. Counts use the native warning limit of 24 on rejection, excluding the extra failure count. Line searches can evaluate more than one trial per outer iteration.
+
+| Case | Simulation interval (s) | Real seconds per 10 ms | Accepted iterations | Rejected iterations | Rejected share |
+| --- | --- | ---: | ---: | ---: | ---: |
+| XY | 0–2.45 | 16.9 | 1,117 | 72 | 6.1% |
+| XY | 2.45–2.77 | 127.1 | 414 | 720 | 63.5% |
+| YX | 0–2.45 | 23.9 | 1,245 | 432 | 25.8% |
+| YX | 2.45–2.64 | 110.2 | 180 | 384 | 68.1% |
+
+For the same prefixes all 497 accepted 10 ms steps took at most six iterations. All 44 rejected 10 ms steps exhausted 24. Three successful smaller steps used all 24. Replacing only 24 with eight on those 44 full failures would remove 704 of 4,564 iterations before any changes to rollback or the subsequent solution. That arithmetic cannot predict savings from a new run.
+
+Both workers consumed about 5.95 CPU seconds in a six-second sample on separate performance cores. Display verification took about 0.2 s per history through this prefix and a warm retry display took about 0.06 s per refresh. The forecast combines the average rate and the rate from recent receipts. The working time for the remainder depends on future convergence. No change was made to the workstation power settings.
+
+## XY attempts 32–42
+
+These seven intervals took 1,191.95 real seconds in total. Of their 334 outer iterations, 264 were rejected. The ten-millisecond intervals starting at 2.78 and 2.81 s are outside that subtotal. The table lists the **largest retained correction** per attempt and the smaller increments that actually reached each original target.
+
+| XY (s) | Attempts | Node and direction | Paired header or wall | Accepted ms | Real s |
+| --- | --- | --- | --- | --- | ---: |
+| 2.76–2.77 | 32, 33 | 24839 RY, 24721 RY | W37 headers 699 and 700, storeys 24 and 23 | 5 + 2.5 + 2.5 | 241.99 |
+| 2.77–2.78 | 34, 35 | 24603 RY, 24744 RY | W37 header 701 on 22, W22 header 575 on 23 | 2.5 + 2.5 + 5 | 215.14 |
+| 2.79–2.80 | 36 | 11909 UZ | Slab 217 and walls 484/485 on 24 | 5 + 5 | 103.42 |
+| 2.80–2.81 | 37 | 4008 UY | Corner of walls 15/440 on 15 | 5 + 5 | 104.34 |
+| 2.82–2.83 | 38 | 23446 RY | W22 header 586 on 12 | 5 + 5 | 99.75 |
+| 2.83–2.84 | 39, 40 | 24036 RY, 18659 UZ | W22 header 581 on 17, wall 403 jamb on 2 | 5 + 2.5 + 2.5 | 219.25 |
+| 2.84–2.85 | 41, 42 | 24055 RY, 23583 RY | W42 headers 831 and 835 on 17 and 13 | 2.5 + 2.5 + 5 | 208.06 |
+
+### What the slab corrections mean
+
+The eight RY nodes lie 0.5 m toward +X from the header centre and 0.5 m inside the adjacent slab. Every leading node belongs to three slab cells. Each upper half-span has two adjacent slab shells and each jamb has three wall connections. The scans pair both UZ spring ends with the nearby rotation. Seven retain the opposite RY with opposite sign. The [header model](../../components/model/lintel_beam_hinge.py) connects the upper centre arm to the i face and the lower one to the j face to preserve the shear discontinuity. Tying both faces to a common point could transmit shear around the spring.
+
+In isolated mirror controls for 581 and 831, swapping the centre arms moved the larger accepted slab rotation from +X to −X. Under smooth 5 mm excitation at 10 ms the two peak absolute rotations changed from 5.563/1.043 to 1.068/5.544 mrad, with peak shear magnitude 1,682.37 kN in both cases. The 5 ms triangular test went from three retries to eleven. The connection affects where a correction appears. Mirroring did not eliminate the numerical difficulty. The retained building correction is neither an accepted slip nor a measured cracking history.
+
+The [eight-header benchmark](m6_cutback_control.py.md) used fresh local gravity and two synthetic cycles per opening. Median solver times across six repetitions were 4.60343 s with the original policy, 4.05645 s with eight iterations on full attempts and 3.66839 s with the previously accepted substeps. The last approach eliminated 63 local rejections while matching all 2,623 recorded states. This excludes generating the prior grid. The physical model in the running tower was left intact.
+
+### Other speed trials
+
+An isolated storey 2 opening 473 driven by the strict XY prescribed history through 2.80 s gave identical shear, slip and rotation files with the lower Newton limit. Native analysis time was 19.065 vs 16.787 s. Peak free imbalance remained 104.515 kN. A separate trial of Krylov-Newton reduced analysis time further, but missed the 2.515 s subdivision and changed the free residual by 23.25 kN at 2.50 s. Modified Newton reached the 64-rejection guard at 2.70 s. Neither became the default. These replay loads omit global coupling to the rest of the building.
+
+### Translational leaders
+
+The three wall joints have unique coordinates at a 1e-7 m search tolerance. Node 11909 connects two slab cells and four wall panels. Its floor diaphragm leaves UZ free. Node 4008 connects four panels at the orthogonal wall corner. Node 18659 connects two wall panels at the jamb. Neither interior node is on a floor diaphragm. The 12 incident cells had a minimum scaled corner Jacobian of 1 and a maximum aspect ratio of 1.333. No missing node, duplicate panel or disconnected wall edge was identified in those cells. These local checks do not qualify the broader model.
+
+Small, independently rebuilt cuts used the measured Direct XY storey motion. The following comparisons start from local gravity with the original wall law. They compare 24/24 to 8/24 with the smaller increments selected at the indicated interval. They do not impose the full tower's boundary traction history.
+
+* At 11909 the storey 24 west wall cut also rejected 2.79–2.80 s, but its largest correction was at 3620 RX. Two of the first three new launches stopped before the requested split, at 2.7800 and 2.7775 s, with an UmfPack numeric warning. Their accepted prefixes matched the reference through 313 and 312 states respectively. A completed repeat differed by up to 0.0307% in base reactions normalized by reference peaks. Decreasing the iteration cap cannot resolve a linear solve warning on iteration two.
+* At 4008 the storey 15 east wall cut rejected 2.80–2.81 s with the largest correction at 19579 UX. Both schedules reached 320 accepted states. Rejections fell from eight to six and native analysis time from 7.767 to 6.911 s. Largest differences were 2.18e−11 kN in base reactions and 1.74e−18 in sampled layer strains. Both retained a 59.86 kN peak free residual.
+* At 18659 the isolated storey 2 opening 473 reached 2.840 s from 2.835 s in three iterations with no rejection on that attempt. Two 2.5 ms steps changed the endpoint shear by −1.085 kN and slip by −0.0000682 mm. Peak free force remained 104.40 kN. Subdivision alone did not demonstrate an advantage for this local case.
+
+The original leads are therefore useful places to record more data. They do not justify fixing a free translation, adding a wall support, stiffening the slab or changing concrete confinement. See the separate [subdivision experiment](m6_substep_plan.py.md) for a way to test the time steps with unchanged structural inputs.
+
+### Reproducibility and linear solves
+
+Repeating the isolated west wall cut also exposed large residuals on some accepted steps. Switching to pivoted SparseGeneral did not solve the repeatability problem. Two initial cuts reached 2.80 s. One repeat stopped at 1.760 s and a second produced a residual above 1e260 kN near 2.778 s after factorization errors, tripping the local guard. Exclude those runs from demand estimates. An accepted displacement test by itself cannot validate these states.
+
+[OpenSees uses UmfPack for the sparse system](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/system/Umfpack.html). Its [numeric status 1](https://github.com/DrTimothyAldenDavis/SuiteSparse/blob/dev/UMFPACK/Include/umfpack.h) flags a singular matrix. Neither this code nor a repeated failure time identifies a particular disconnected support. The live XY and YX logs through 49 and 45 rejections respectively contained displacement-test exhaustion, with no corresponding linear solve warning. The same parser identified the singular-system warning in both failed local UmfPack logs.
+
+A second six-pair batch on all eight headers reproduced the 2,623 accepted states and the 63, 63 and zero rejection counts. Median solver times were 4.34482, 3.81118 and 3.43606 s. This repeat supports the local performance result only. Keep both numerical options experimental pending a fresh, independently checked tower comparison.
+
+The unstable local west wall runs concentrated extreme UZ residuals at nodes 3628 and 3629 on wall 3, near the boundary between panel 105730 and web panel 105735. One nominally completed 8/24 repeat reached 7,938.15 kN against a typical 134.04 kN peak. The first two additional planned runs stopped near 2.775 s before the planned 2.79 s split. These local leads differ from tower node 11909.
+
+A planned 24/24 control and a planned 8/24 control stopped at the same 2.775078125 s clock after identical 313 diagnostic samples. Both first encountered the linear warning in iteration two of a 24-iteration line search. The shorter full-step budget and the later 2.79 s split cannot by themselves explain this event.

@@ -1,27 +1,29 @@
 """Separate full-model M6 integration trial. Run in its own OpenSeesPy process."""
 
 import argparse
-from contextlib import contextmanager
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import sys
+from contextlib import contextmanager
+from pathlib import Path
 
-PROFILE = dict(
-    dt_s=0.01,
-    tolerance=1e-7,
-    max_iterations=24,
-    test="NormDispIncr",
-    max_depth=7,
-    algorithm="Newton",
-    adaptive_halving=True,
-    forced_microsteps=False,
-)
+PROFILE = {
+    "dt_s": 0.01,
+    "tolerance": 1e-7,
+    "max_iterations": 24,
+    "test": "NormDispIncr",
+    "max_depth": 7,
+    "algorithm": "Newton",
+    "adaptive_halving": True,
+    "forced_microsteps": False,
+}
 TARGET = 40.94
 HOME = Path("M6_Edge_Kobe/Load_Path")
 DEST = HOME / "Step_Trials/Direct"
+EARLY_DEST = DEST.with_name("EarlyCutback")
+FULL_STEP_LIMIT = 8
 
 
 def digest(path):
@@ -138,16 +140,26 @@ def load_runtime(here):
         ):
             raise ValueError("Changed solver dependency: " + name)
     demand = root / "Modal_96/Demand.json"
-    if read(demand.parent / "Verified.json") != dict(
-        layout="M6", demand=digest(demand)
-    ):
+    if read(demand.parent / "Verified.json") != {
+        "layout": "M6",
+        "demand": digest(demand),
+    }:
         raise ValueError("Unverified shared-node demand")
     return h, proof, demand
 
 
 @contextmanager
-def controls(h, trial):
+def controls(h, trial, *, grid=None):
     """Override only the transient policy in this single-use child, then restore it."""
+    if (grid is not None) != ("planned_grid" in trial):
+        raise ValueError("Expected the declared M6 grid")
+    if grid is not None:
+        if __package__:
+            from .m6_substep_plan import advance as advance_plan
+        else:
+            from m6_substep_plan import advance as advance_plan
+        if not grid or trial.get("full_step_max_iterations") != FULL_STEP_LIMIT:
+            raise ValueError("Missing M6 subdivision plan or early cutback policy")
     d = h.driver
     config = d._configure_nonlinear_transient
     rebuild = d._rebuild_transient_after_rejection
@@ -156,7 +168,11 @@ def controls(h, trial):
     save = d.atomic_json
 
     def settings(kwargs):
-        if kwargs != dict(tolerance=1e-8, max_iterations=48, linear_solver="UmfPack"):
+        if kwargs != {
+            "tolerance": 1e-8,
+            "max_iterations": 48,
+            "linear_solver": "UmfPack",
+        }:
             raise ValueError("Unexpected baseline transient settings")
         return dict(
             kwargs,
@@ -185,7 +201,38 @@ def controls(h, trial):
             convergence_max_iterations=PROFILE["max_iterations"],
         )
         kwargs["max_depth"] = PROFILE["max_depth"]
-        return h.shared_advance(ops, dt, **kwargs)
+        if "full_step_max_iterations" not in trial:
+            return h.shared_advance(ops, dt, **kwargs)
+
+        reject = kwargs.get("on_reject")
+        if (
+            trial["full_step_max_iterations"] != FULL_STEP_LIMIT
+            or not callable(reject)
+            or kwargs.get("depth", 0) != 0
+            or state.get("recovery_strategy") != "LINE_SEARCH_ON_SUBDIVISION"
+        ):
+            raise ValueError("Unexpected early cutback policy or missing rebuild")
+
+        if grid is not None:
+            start = float(ops.getTime())
+            tick = round(100 * start)
+            if abs(start - tick / 100) > 1e-9:
+                raise ValueError("M6 plan expected a source clock")
+            if tick + 1 in grid:
+                return advance_plan(h.shared_advance, ops, dt, kwargs, grid[tick + 1])
+
+        # The pinned solver snapshots the limit once per depth. Restore the
+        # recovery budget BEFORE the native rebuild and both recursive halves.
+        def rebuild_for_recovery():
+            state["convergence_max_iterations"] = PROFILE["max_iterations"]
+            return reject()
+
+        kwargs["on_reject"] = rebuild_for_recovery
+        state["convergence_max_iterations"] = FULL_STEP_LIMIT
+        try:
+            return h.shared_advance(ops, dt, **kwargs)
+        finally:
+            state["convergence_max_iterations"] = PROFILE["max_iterations"]
 
     def receipt(path, data, **kwargs):
         if path.name in ("Progress.json", "Native_Assembly_And_Gravity.json"):
@@ -217,7 +264,18 @@ def commit_gib():
             [("cb", wintypes.DWORD)]
             + [
                 (name, ctypes.c_size_t)
-                for name in "total limit peak physical available cache kernel paged nonpaged page_size".split()
+                for name in [
+                    "total",
+                    "limit",
+                    "peak",
+                    "physical",
+                    "available",
+                    "cache",
+                    "kernel",
+                    "paged",
+                    "nonpaged",
+                    "page_size",
+                ]
             ]
             + [(name, wintypes.DWORD) for name in ("handles", "processes", "threads")]
         )
@@ -244,16 +302,53 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("axis", choices=("XY", "YX"))
     parser.add_argument("--check", action="store_true")
-    parser.add_argument(
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument(
+        "--early-cutback",
+        action="store_true",
+        help="Separate research run with 8 iterations at 10 ms and 24 on subdivisions",
+    )
+    policy.add_argument(
         "--alongside",
         action="store_true",
         help="Use the measured Windows commit check alongside the reference jobs",
     )
+    parser.add_argument(
+        "--reuse-through",
+        type=float,
+        metavar="SECONDS",
+        help="Start previously cut intervals with their measured Direct step sizes",
+    )
     args = parser.parse_args()
+    if args.reuse_through is not None and not args.early_cutback:
+        parser.error("--reuse-through requires --early-cutback")
     here = Path.cwd().resolve()
-    folder = here / DEST / args.axis
+    folder = here / (EARLY_DEST if args.early_cutback else DEST) / args.axis
     h, proof, demand = load_runtime(here)
     trial = dict(PROFILE, trial_sha256=digest(Path(__file__)), baseline="SharedPair")
+    if args.early_cutback:
+        trial["full_step_max_iterations"] = FULL_STEP_LIMIT
+    grid = None
+    if args.reuse_through is not None:
+        if __package__:
+            from .m6_committed_summary import summary
+            from .m6_substep_plan import schedule
+        else:
+            from m6_committed_summary import summary
+            from m6_substep_plan import schedule
+        reference = here / DEST / args.axis
+        same_model(
+            read(reference / "Native_Assembly_And_Gravity.json")["scope"],
+            proof,
+            args.axis,
+        )
+        grid, trial["planned_grid"] = schedule(reference, args.axis, args.reuse_through)
+        report = summary(reference, args.reuse_through)
+        if (
+            report["incomplete_tail"]
+            or abs(report["end_s"] - args.reuse_through) > 1e-9
+        ):
+            raise ValueError("Incomplete M6 reference response")
     recorder = direct_recorder(h, trial)
     if args.check:
         case = h.edge_case("M6")
@@ -271,12 +366,12 @@ def main():
             raise ValueError("Different Kobe source or assembly")
         print(
             json.dumps(
-                dict(
-                    status="INPUTS VERIFIED",
-                    axis=args.axis,
-                    trial=trial,
-                    model=case.model_sha256,
-                )
+                {
+                    "status": "INPUTS VERIFIED",
+                    "axis": args.axis,
+                    "trial": trial,
+                    "model": case.model_sha256,
+                }
             )
         )
         return
@@ -289,9 +384,11 @@ def main():
         if args.alongside
         else ram >= 10
     )
+    if args.early_cutback:
+        ready = ready and alongside_ready(ram, commit_gib(), storage_gib())
     if folder.exists() or folder.resolve() != folder or not ready:
         raise RuntimeError(
-            "Trial folder already used, redirected or insufficient available RAM"
+            "Trial folder already used, redirected or insufficient RAM, commit or disk space"
         )
 
     if args.alongside:
@@ -306,7 +403,7 @@ def main():
         same_model(result[7], proof, args.axis)
         return result
 
-    with controls(h, trial):
+    with controls(h, trial, grid=grid):
         h.driver.run(
             folder,
             args.axis,

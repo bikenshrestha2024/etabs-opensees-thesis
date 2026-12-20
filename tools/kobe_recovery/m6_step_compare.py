@@ -1,10 +1,11 @@
-"""Compare matched prefixes of two direct M6 Kobe XY integrations. Diagnostic only."""
+"""Compare matched prefixes of two direct M6 Kobe integrations. Diagnostic only."""
 
 import argparse
 import csv
 import hashlib
 import json
 import math
+import re
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -35,14 +36,48 @@ def digest(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def identity(folder, end, trial):
+def direct_settings(progress, assembly, candidate):
+    settings = progress.get("step_trial")
+    require(
+        isinstance(settings, dict)
+        and settings == assembly.get("step_trial")
+        and assembly["scope"].get("shear_hinges") == 100
+        and settings.get("algorithm") == "Newton"
+        and settings.get("test") == "NormDispIncr"
+        and settings.get("dt_s") == 0.01
+        and settings.get("tolerance") == 1e-7
+        and settings.get("max_iterations") == 24
+        and settings.get("max_depth") == 7
+        and settings.get("adaptive_halving") is True
+        and settings.get("forced_microsteps") is False,
+        "Expected matching Direct settings in progress and assembly receipts",
+    )
+    if candidate:
+        require(
+            settings.get("full_step_max_iterations") == 8
+            and settings.get("opening_history_file") == "Opening_Shears.csv"
+            and isinstance(settings.get("opening_recorder_sha256"), str)
+            and re.fullmatch("[a-f0-9]{64}", settings["opening_recorder_sha256"]),
+            "Expected EarlyCutback cap and opening recorder metadata",
+        )
+    else:
+        require(
+            "full_step_max_iterations" not in settings, "Expected a Direct reference"
+        )
+
+
+def identity(folder, end, trial, *, early_cutback=False):
     progress = json.loads((folder / "Progress.json").read_bytes())
     assembly = json.loads((folder / "Native_Assembly_And_Gravity.json").read_bytes())
     assignment = json.loads((folder / "Native_Device_Assignment.json").read_bytes())
     scope = assembly["scope"]
     require(
         progress["layout"] == scope["layout"] == assignment["layout"] == "M6"
-        and progress["orientation"] == scope["orientation"] == "XY"
+        and progress["orientation"] == scope["orientation"]
+        and (
+            scope["orientation"] == "XY"
+            or (early_cutback and scope["orientation"] == "YX")
+        )
         and progress["target_s"] == 40.94
         and end - EPS <= number(progress, "accepted_s") <= 40.94 + EPS
         and scope["motion"]["event"] == "Kobe"
@@ -57,12 +92,15 @@ def identity(folder, end, trial):
         and assembly["gravity"]["gravity_frozen"] is True
         and scope["input_sha256"]
         == digest(folder / "M6_Coupling_Research_Demand.json"),
-        f"Expected a committed shared-header original-matrix M6 XY prefix in {folder}",
+        f"Expected a committed shared-header original-matrix M6 prefix in {folder}",
     )
     settings = progress.get("step_trial")
-    require(
-        (settings is not None) == trial, "Unexpected or missing step_trial metadata"
-    )
+    if early_cutback:
+        direct_settings(progress, assembly, trial)
+    else:
+        require(
+            (settings is not None) == trial, "Unexpected or missing step_trial metadata"
+        )
     if settings is None:
         settings = {"dt_s": 0.01, "tolerance": 1e-8, "max_iterations": 48}
     require(
@@ -95,6 +133,8 @@ def identity(folder, end, trial):
             "grid_m",
         )
     }
+    if early_cutback:
+        binding.update(orientation=scope["orientation"], damping=assembly["damping"])
     for name in (
         "Native_Device_Assignment",
         "Confined_Wall_Panels",
@@ -163,13 +203,15 @@ def gauge(reader, t):
     return result
 
 
-def states(streams, n, settings, stiffness, stats):
+def states(streams, n, settings, stiffness, stats, *, planned=None):
     steps, ground, roof, devices, gauges, energy = streams
     prior = 0.0
     tick = 0
     stats.update(
         accepted_increments=0, total_iterations=0, peak_error_kJ=0.0, peak_input_kJ=0.0
     )
+    targets = iter(planned or ())
+    target = next(targets, None)
     while tick <= n:
         values = {}
         t = 0.0
@@ -178,14 +220,21 @@ def states(streams, n, settings, stiffness, stats):
             require(step is not None, "Incomplete committed clock")
             t = number(step, "time_s")
             dt = number(step, "dt_s")
+            limit = settings["max_iterations"]
+            if abs(dt - 0.01) < EPS:
+                limit = min(limit, settings.get("full_step_max_iterations", limit))
             require(
                 prior < t <= tick / 100 + EPS
                 and dt > 0
                 and abs(t - prior - dt) < EPS
                 and number(step, "tolerance") == settings["tolerance"]
-                and 0 < int(step["iterations"]) <= settings["max_iterations"],
+                and 0 < int(step["iterations"]) <= limit,
                 f"Clock or test mismatch at {t:g} s",
             )
+            if target is not None:
+                require(t <= target + EPS, "Skipped a planned subdivision")
+                if abs(t - target) <= EPS:
+                    target = next(targets, None)
             values.update(gauge(gauges, t))
             stats["accepted_increments"] += 1
             stats["min_dt_s"] = min(stats.get("min_dt_s", dt), dt)
@@ -271,23 +320,48 @@ def summarize(a, b):
     return result
 
 
-def compare(reference, trial, end):
+def compare(reference, trial, end, *, early_cutback=False):
     require(math.isfinite(end), "Nonfinite endpoint")
     n = round(end * 100)
     require(
         0 < n <= 4094 and abs(end - n / 100) < EPS, "Choose a positive 10 ms endpoint"
     )
     self_check = trial is None
+    require(not (self_check and early_cutback), "EarlyCutback needs a separate trial")
     trial = reference if self_check else trial
-    lhs, settings, stiffness = identity(reference, end, False)
-    rhs, other, _ = identity(trial, end, not self_check)
-    require(lhs == rhs, "Different building, materials, devices or earthquake")
+    lhs, settings, stiffness = identity(
+        reference, end, False, early_cutback=early_cutback
+    )
+    rhs, other, _ = identity(trial, end, not self_check, early_cutback=early_cutback)
+    require(
+        lhs == rhs,
+        "Different orientation, building, materials, damping, devices or earthquake",
+    )
     report = {
         "self_check": self_check,
         "engineering_acceptance": False,
         "end_s": end,
         "samples": n + 1,
     }
+    clocks = []
+    if early_cutback:
+        report.update(early_cutback=True, orientation=lhs["orientation"])
+        if "planned_grid" in other:
+            if __package__:
+                from .m6_substep_plan import schedule
+            else:
+                from m6_substep_plan import schedule
+            saved = other["planned_grid"]
+            grid, matched = schedule(reference, lhs["orientation"], saved["through_s"])
+            for tick, levels in sorted(grid.items()):
+                if tick > n:
+                    break
+                clock = (tick - 1) / 100
+                for depth in levels:
+                    clock += 0.01 / 2**depth
+                    clocks.append(clock)
+            require(saved == matched, "Changed M6 subdivision reference")
+            report["planned_grid"] = saved
     with ExitStack() as stack:
 
         def series(label, folder, params):
@@ -302,7 +376,14 @@ def compare(reference, trial, end):
                 for name in FILES
             ]
             report[label] = {"settings": params, "folder": str(folder)}
-            return states(streams, n, params, stiffness, report[label])
+            return states(
+                streams,
+                n,
+                params,
+                stiffness,
+                report[label],
+                planned=clocks if label == "trial" else None,
+            )
 
         report["aligned"] = summarize(
             series("reference", reference, settings), series("trial", trial, other)
@@ -316,11 +397,20 @@ def main():
     source = cli.add_mutually_exclusive_group(required=True)
     source.add_argument("--trial", type=Path)
     source.add_argument("--self-check", action="store_true")
+    cli.add_argument(
+        "--early-cutback",
+        action="store_true",
+        help="Compare Direct against EarlyCutback with matching XY or YX orientation",
+    )
     cli.add_argument("--end", type=float, required=True)
     cli.add_argument("--out", type=Path)
     args = cli.parse_args()
+    if args.early_cutback and args.self_check:
+        cli.error("--early-cutback requires --trial")
     data = json.dumps(
-        compare(args.reference, args.trial, args.end), indent=2, allow_nan=False
+        compare(args.reference, args.trial, args.end, early_cutback=args.early_cutback),
+        indent=2,
+        allow_nan=False,
     )
     if args.out:
         with args.out.open("x", encoding="utf-8") as stream:

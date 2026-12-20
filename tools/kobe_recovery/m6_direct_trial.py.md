@@ -60,3 +60,11 @@ The adapter refuses an already active opening recorder or an existing output fil
 The [queue](m6_direct_queue.py.md) passes `--alongside` to both workers only when explicitly requested. It changes the launch resource check and preserves the numerical profile above. Each worker requires a fresh, unredirected destination. Default launches require 10 GiB available RAM. Concurrent launches require at least 1.5 GiB available RAM, 10.5 GiB free system commit capacity and 24 GiB free disk space. The worker records concurrent mode, available RAM and commit headroom in the trial settings. The `--check` path returns before checking launch capacity.
 
 See the [response monitor](m6_response_watch.py.md) for checked trial peaks and [saved histories](m6_kept_runs.md) for the early 0.20 s comparison. The separate [hold monitor](m6_reference_hold.py.md) controls only the older reference workers.
+
+## Earlier subdivision for an expensive full increment
+
+The optional `--early-cutback` profile keeps the full 4,094 source intervals and all assembly, damper, rollback and checkpoint tests. OpenSees [NormDispIncr](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) tests the solution increment. The limit on the number of tests is distinct from the tolerance. Both profiles keep 1e-7 with print flag zero.
+
+The pinned native routine reads the iteration cap once per recursion level. The new profile gives depth zero eight iterations per algorithm, including any fallback at that same 10 ms duration. The first rejection callback restores 24 **before** the rebuild. Both 5 ms children and all deeper subdivisions therefore use 24, even if further cutbacks occur. The adapter also restores the setting on exit. A rejected attempt must still pass the original clock and finite-state checks. No forced convergence, time skips or change in material parameters is allowed.
+
+The profile is a separate experiment. In particular, ending Newton at a different iterate can change a material's rollback and the entire subsequent trajectory. See the [measurements](m6_retry_study.md), [native control](m6_cutback_control.py.md), [launch procedure](m6_direct_queue.py.md) and [matched comparison](m6_step_compare.py.md). The flag cannot change a loaded worker. An existing worker retains its original controls.

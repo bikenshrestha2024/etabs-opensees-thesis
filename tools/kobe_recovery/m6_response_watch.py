@@ -128,6 +128,8 @@ def in_window(values):
 
 
 def interval_text(axis, report):
+    if report.get("linear_error"):
+        return f"{axis} · {report['linear_error']}"
     if report.get("pending"):
         return f"{axis} · Checking the latest interval"
     if report.get("interval_warning"):
@@ -151,9 +153,15 @@ def interval_text(axis, report):
         )
     count = sum(g["recovered"] for g in groups)
     status = "reached" if last["recovered"] else "still open"
+    share = report.get("cost", {}).get("window", {}).get("rejected_pct")
+    suffix = (
+        f" · Rejected attempts used {share:.0f}% of window iterations"
+        if share is not None
+        else ""
+    )
     return (
         f"{axis} · {count}/{len(groups)} intervals recovered · {first} · "
-        f"Original {last['start_s']:.9g}–{last['target_s']:.9g} s {status} · {accepted}"
+        f"Original {last['start_s']:.9g}–{last['target_s']:.9g} s {status} · {accepted}{suffix}"
     )
 
 
@@ -173,6 +181,14 @@ def interval_table(data):
                     f"{g['start_s']:.9g}–{g['target_s']:.9g}",
                     "Reached" if g["recovered"] else "Open",
                     " → ".join(f"#{i}" for i in ids),
+                    " → ".join(f"{r['node']} {r['dof']}" for r in rejected),
+                    " → ".join(
+                        f"Header {r['header']['object']} {r['header']['story']}"
+                        if r.get("header")
+                        else ", ".join(r["members"])
+                        for r in rejected
+                    ),
+                    sum(r["iterations"] for r in rejected),
                     " → ".join(f"{r['dt_s'] * 1000:.6g}" for r in rejected),
                     " → ".join(f"{r['dt_s'] * 1000:.6g}" for r in steps) or "—",
                     " → ".join(str(r["iterations"] or "—") for r in steps) or "—",
@@ -184,13 +200,19 @@ def interval_table(data):
     return (
         "<h2>Original intervals and accepted subdivisions</h2>"
         "<p>One failed increment can produce several rejected attempts. An interval closes only "
-        "when a committed step reaches the original target. A shorter retry can finish first.</p>"
+        "when a committed step reaches the original target. A shorter retry can finish first. "
+        "Read each row left to right to match the node with a nearby opening or wall. "
+        "The accepted durations show how the solver recovered. These locations alone cannot "
+        "distinguish a local mechanism from a correction transmitted through a shared joint.</p>"
         + table(
             (
                 "Case",
                 "Original s",
                 "Interval",
                 "Rejections",
+                "Leading DOF",
+                "Paired header or attached objects",
+                "Iterations rejected",
                 "Rejected ms",
                 "Accepted ms",
                 "Accepted iterations",
@@ -274,6 +296,7 @@ def retry_table(data):
         + "<br>".join(html.escape(n) for n in notes)
         + "</p>"
         + '<a target="_blank" href="Retry_History.html">Review each rejected attempt</a>'
+        + candidate_link()
         + "<small>Counts use attempt start time. The 3.45 s estimate needs two minutes of accepted timing and uses up to the last 30 minutes. The last target may precede this interval. A smaller accepted step can leave a target unreached. Leading corrections describe iterations, not damage.</small>"
     )
 
@@ -301,6 +324,59 @@ def reversal_links(data):
 <a href="../Direct_W42/W42.json">Six local solver controls</a><br>
 The recorded spring unloaded after a force plateau. The local controls use recorded force and slip
 as input. They cannot independently predict building response.</p>"""
+
+
+def candidate_link():
+    if (DEST.parent / "EarlyCutback" / "Progress.html").is_file():
+        return '<p><a href="../EarlyCutback/Progress.html">Separate 8/24 trial · progress and ETA</a></p>'
+    return ""
+
+
+def cost_table(data):
+    rows = []
+    for axis, report in data["rejections"].items():
+        if report.get("pending"):
+            continue
+        for scope, c in report.get("cost", {}).items():
+            if c["total_iterations"]:
+                rows.append(
+                    (
+                        axis,
+                        "Since start" if scope == "all" else "2.45–3.45 s",
+                        c["accepted_full_steps"],
+                        c["rejected_full_steps"],
+                        c["max_full_iterations"] or "—",
+                        c["max_substep_iterations"] or "—",
+                        c["rejected_iterations"],
+                        c["total_iterations"],
+                        f"{c['rejected_pct']:.1f}%",
+                    )
+                )
+    if not rows:
+        return ""
+    return (
+        "<h2>Where the solver spends iterations</h2>"
+        "<p>Counts cover recorded attempts by start time through this snapshot. "
+        "Each rejected attempt adds solve work before the clock advances. "
+        "The percentage measures outer iterations. Elapsed time also includes "
+        "line searches, rebuilding the analysis and recording results.</p>"
+        + table(
+            (
+                "Case",
+                "Period",
+                "10 ms accepted",
+                "10 ms rejected",
+                "Most iterations at 10 ms¹",
+                "Most on a substep¹",
+                "Rejected iterations",
+                "All iterations",
+                "Rejected share",
+            ),
+            rows,
+        )
+        + "<p>¹ Maximum on an accepted step. A short step can need more iterations "
+        "than an entire 10 ms interval.</p>"
+    )
 
 
 def history_html(data):
@@ -363,6 +439,8 @@ th{{background:#203e58;color:white;position:sticky;top:0}}tr:nth-child(even){{ba
 <a href="Evidence.html">Live response and ETA</a> · {html.escape(data["sample_npt"])} · Reload for a new snapshot
 <h1>Optimized Kobe M6 · rejected steps</h1>
 <p>{html.escape(data["audit"])}</p>
+{candidate_link()}
+{cost_table(data)}
 {interval_table(data)}
 <h2>Individual attempts</h2>
 <p>Paired ends means the scan retained vertical corrections on both sides of a shear spring. An incomplete pair cannot establish relative movement. Shared wall membership localizes the corrections without identifying a material failure.</p>
@@ -422,7 +500,10 @@ class RetryMonitor:
         stamp0, index, headers = self.geometry[axis]
         if stamp0 != before:
             raise ValueError("Source files changed during monitoring")
-        return m6_retry_audit.audit(folder, axis, index, headers=headers)
+        try:
+            return m6_retry_audit.audit(folder, axis, index, headers=headers)
+        except m6_retry_audit.LinearSolveError as error:
+            return {"events": [], "pending": True, "linear_error": str(error)}
 
     def inspect(self, folder, axis, p, upper, now, stale):
         # The journal advances on failure. Progress advances only on commit.
@@ -437,7 +518,9 @@ class RetryMonitor:
             report["pending"] = True
         upper[3] = str(n)
         if upper[1] in ("DYNAMIC", "Awaiting step"):
-            if report["pending"]:
+            if report.get("linear_error"):
+                upper[1] = "Check linear solve"
+            elif report["pending"]:
                 upper[1] = "Checking records"
             elif n > p["failed_attempts"]:
                 upper[1] = "Retrying"
@@ -529,6 +612,7 @@ def publish(cache, monitor=None):
                     p.get("layout") != "M6"
                     or p.get("orientation") != axis
                     or p["target_s"] != TARGET
+                    or "full_step_max_iterations" in p["step_trial"]
                     or any(p["step_trial"][k] != v for k, v in PROFILE.items())
                 ):
                     raise ValueError("Invalid M6 case or integration settings")
@@ -554,7 +638,9 @@ def publish(cache, monitor=None):
                     upper[1] = "Verify retries"
             data["rejections"][axis] = report
             data["retry_rows"].append(display)
-            if report["pending"]:
+            if report.get("linear_error"):
+                warnings.append(interval_text(axis, report))
+            elif report["pending"]:
                 warnings.append(f"{axis} · Checking the latest records.")
         stop = math.floor(100 * min(float(upper[2]), p["accepted_s"]) + 1e-5) / 100
         if stop < 0.01:

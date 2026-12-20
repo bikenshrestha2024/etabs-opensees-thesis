@@ -25,3 +25,11 @@ If a [direct reversal replay](m6_hinge_replay.py.md) is available under `Step_Tr
 ## Original intervals
 
 The 2.45–3.45 s row uses the latest rejected attempt starting inside that window. It freezes at the upper bound. The status below the row separately counts original intervals recovered and shows their accepted increments. The full Retry history contains all intervals, including starts outside the window. Use its attempt numbers to find the native warning, wall memberships and paired spring ends. See the [analysis of the 25th rejection](m6_retry_study.md#the-25th-rejection-in-each-orientation).
+
+## Iteration cost
+
+The interval line in the desktop GUI and both Studio reports shows how many outer iterations were spent on rejected attempts in the 2.45–3.45 s window. Retry history gives counts since the start as well as the window, the maximum iterations needed for successful steps by size and the number of rejected 10 ms attempts. The rate estimate still uses elapsed wall time. A high rejection fraction does not prove a particular material failed. Estimates disappear during a retry or when receipts are stale.
+
+If the separate [early-cutback queue](m6_direct_queue.py.md) has published its own progress page, the live HTML and retry history link to it. The Direct display rejects candidate receipts in place of an original run. Closing the desktop view leaves the solvers alone.
+
+The monitor reports a native linear solve error separately from a failed convergence test. A linear warning prevents a normal iteration-share report and suppresses that orientation's ETA pending review.
