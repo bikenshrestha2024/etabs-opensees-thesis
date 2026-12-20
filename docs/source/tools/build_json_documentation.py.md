@@ -5,6 +5,8 @@ uses Git's tracked paths and the checked-out bytes of each JSON source outside
 documentation directories. Each guide's field observations and SHA-256 come
 from the same read. Untracked source files are excluded.
 
+Two folders are not documented (`EXCLUDED_PREFIXES`, Phase 3 de-duplication, 2026-12-20): `archive/test_run_leftovers/`, byte-exact copies of a committed test-run export whose live sources have their own guides, and `engineering/agent_edits/`, change records already indexed by `engineering/agent_edits/INDEX.md` and `INDEX.csv`.
+
 The command retains the generated guide paths under `docs/json/files/`
 and publishes `docs/json/00_ALL_JSON_FILES.md` after the changed guides.
 The shared refresh contract rolls back on a replacement error. Obsolete guides

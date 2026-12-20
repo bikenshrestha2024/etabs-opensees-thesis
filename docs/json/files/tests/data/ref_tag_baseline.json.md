@@ -2,8 +2,8 @@
 
 **Source:** [tests/data/ref_tag_baseline.json](../../../../../tests/data/ref_tag_baseline.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** e739a1bc3ebd89cb7ac184d01f8e45ebc942c269ff726374225709dad02f4cab
-**Size:** 27820 bytes
+**SHA-256 (source bytes):** 0c1407dc45fe246e74f83899ebe60e2e680f5a62ed7ee436974820ce4a37ec6f
+**Size:** 174 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -15,7 +15,7 @@
 | $.introduced | str |
 | $.note | str |
 | $.untagged | array |
-| $.untagged[] | str |
+| $.untagged[] | array(empty) |
 
 ## Interpretation and provenance
 

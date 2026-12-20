@@ -2,8 +2,8 @@
 
 **Source:** [NUMERICAL_INPUT_COMPATIBILITY_V132.json](../../../NUMERICAL_INPUT_COMPATIBILITY_V132.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** 89923259b58c35effd85c4f044a0a6388503017c9ec7ce192f5eb3a21e4024ee
-**Size:** 2029 bytes
+**SHA-256 (source bytes):** 31245fe9be3415e22ff3b332f924a61d36edbf20182fd2f1e278574ea487024f
+**Size:** 3849 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -32,6 +32,18 @@
 | $.5b8b07581666171f6eeba5b513c0c0c410dc47cc91fa456d8e30a079a4e0cb2f | object |
 | $.5b8b07581666171f6eeba5b513c0c0c410dc47cc91fa456d8e30a079a4e0cb2f.release | integer |
 | $.5b8b07581666171f6eeba5b513c0c0c410dc47cc91fa456d8e30a079a4e0cb2f.scope | str |
+| $.b335398ac5a26e7ddd904994c618acdb4c2c2fc820e97fc80219788c932c501b | object |
+| $.b335398ac5a26e7ddd904994c618acdb4c2c2fc820e97fc80219788c932c501b.release | integer |
+| $.b335398ac5a26e7ddd904994c618acdb4c2c2fc820e97fc80219788c932c501b.scope | str |
+| $.e9e4d4d7aae846f72dd4940eb01274c7b2ed6218e3493f816b908ff32535385d | object |
+| $.e9e4d4d7aae846f72dd4940eb01274c7b2ed6218e3493f816b908ff32535385d.release | integer |
+| $.e9e4d4d7aae846f72dd4940eb01274c7b2ed6218e3493f816b908ff32535385d.scope | str |
+| $.24159c9f6bb55a4fad8670d8af47cd2f6a7339e9f150a0cce4086798adf095eb | object |
+| $.24159c9f6bb55a4fad8670d8af47cd2f6a7339e9f150a0cce4086798adf095eb.release | integer |
+| $.24159c9f6bb55a4fad8670d8af47cd2f6a7339e9f150a0cce4086798adf095eb.scope | str |
+| $.7fc3df7975b120b13279e9ecafb4b6cd5b99585b3ec00816d1b70742c40d931e | object |
+| $.7fc3df7975b120b13279e9ecafb4b6cd5b99585b3ec00816d1b70742c40d931e.release | integer |
+| $.7fc3df7975b120b13279e9ecafb4b6cd5b99585b3ec00816d1b70742c40d931e.scope | str |
 
 ## Interpretation and provenance
 

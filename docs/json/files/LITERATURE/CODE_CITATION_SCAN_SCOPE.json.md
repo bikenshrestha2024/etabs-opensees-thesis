@@ -2,7 +2,7 @@
 
 **Source:** [LITERATURE/CODE_CITATION_SCAN_SCOPE.json](../../../../LITERATURE/CODE_CITATION_SCAN_SCOPE.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** bbbfcbb305ade21847a31759388025090ab3244e7bbe09599fce2612bd54e2b6
+**SHA-256 (source bytes):** d6a25cb35d80dfac39963fca791c05a05b52c6d25e66a99fdf2763eda178238b
 **Size:** 389 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.

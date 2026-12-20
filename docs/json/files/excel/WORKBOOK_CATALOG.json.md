@@ -2,8 +2,8 @@
 
 **Source:** [excel/WORKBOOK_CATALOG.json](../../../../excel/WORKBOOK_CATALOG.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** acb5ed8cb5a0409109ecfdd1f22ac1bd6716c4c60250465a144839ab189878f9
-**Size:** 28454 bytes
+**SHA-256 (source bytes):** 0fb012b4b6a078923b6dd7078f3fa483fc1cd954dc44ffe465b3f844d4daa091
+**Size:** 28737 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -17,7 +17,7 @@
 | $.workbooks | array |
 | $.workbooks[] | object |
 | $.workbooks[].path | str |
-| $.workbooks[].legacy_path | str |
+| $.workbooks[].legacy_path | null |
 | $.workbooks[].sha256 | str |
 | $.workbooks[].bytes | integer |
 | $.workbooks[].kind | str |

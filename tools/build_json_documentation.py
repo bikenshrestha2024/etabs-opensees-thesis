@@ -24,6 +24,14 @@ from tools.audit_report_publication import stage_audit_refresh
 OUTPUT = Path("docs/json")
 DOCS = OUTPUT / "files"
 INDEX = "00_ALL_JSON_FILES.md"
+# Tracked JSON not documented here (Phase 3 de-duplication, 2026-12-20):
+# - archive/test_run_leftovers/ holds byte-exact copies of a committed test-run
+#   export (archive/test_run_leftovers/README.md); the live sources of those
+#   files have their own guides, so guides for the copies would only repeat them.
+# - engineering/agent_edits/ holds change records that share one small field set
+#   and are already indexed by engineering/agent_edits/INDEX.md and INDEX.csv
+#   (tools/build_agent_edit_index.py); a guide per record would repeat that index.
+EXCLUDED_PREFIXES = ("archive/test_run_leftovers/", "engineering/agent_edits/")
 CLASSIFICATION=[
 ("Material_Catalog/","MATERIAL_PROFILE"),
 ("Research_Components/cards/","COMPONENT_BENCHMARK_CARD"),
@@ -134,7 +142,8 @@ def generate(root, *, check=False):
     root = Path(root).resolve()
     output = require_unlinked_export_path(root / OUTPUT)
     paths = sorted({name for name in tracked_paths(root) if name.endswith(".json")
-                    and "docs" not in Path(name).parts})
+                    and "docs" not in Path(name).parts
+                    and not name.startswith(EXCLUDED_PREFIXES)})
     index=["# 00 — Comprehensive JSON documentation","",
         "Generated from directly parsed local JSON content. Each original JSON receives an observed key/type guide, source checksum and role, without rewriting its source.",
         "",

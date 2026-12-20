@@ -2,8 +2,8 @@
 
 **Source:** [Material_Catalog/PEER_Web_ESFI_Patch.json](../../../../Material_Catalog/PEER_Web_ESFI_Patch.json)
 **Classification:** MATERIAL_PROFILE
-**SHA-256 (source bytes):** 1e34ad9bdfa9cb5b1eec0198f0d5812799ef6e16d4e7221a6dde950a25dff4d9
-**Size:** 8611 bytes
+**SHA-256 (source bytes):** 738da69fadcec0f51e96565decca5199343642b751806a2888dec584fb3cdd07
+**Size:** 8966 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -171,6 +171,10 @@
 | $.provenance.concrete_fc_MPa.basis | str |
 | $.provenance.concrete_fc_MPa.source | str |
 | $.provenance.concrete_fc_MPa.locator | str |
+| $.parameter_notes | object |
+| $.parameter_notes.nu | str |
+| $.parameter_notes.CoR | str |
+| $.parameter_notes.ThickMod | str |
 
 ## Interpretation and provenance
 

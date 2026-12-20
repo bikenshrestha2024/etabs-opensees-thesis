@@ -2,8 +2,8 @@
 
 **Source:** [Material_Catalog/M30_Fe500_SFI_MVLEM_3D.json](../../../../Material_Catalog/M30_Fe500_SFI_MVLEM_3D.json)
 **Classification:** MATERIAL_PROFILE
-**SHA-256 (source bytes):** 43c072be223a4e909860b167dce9c1bae3aff08d7264d80720ef91368b9abc64
-**Size:** 7136 bytes
+**SHA-256 (source bytes):** 1a4646d9d4527e28c5aaafc6dc42d538c30948e425c189157f523e00e539f8de
+**Size:** 7491 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -165,6 +165,10 @@
 | $.provenance.concrete_fc_MPa.basis | str |
 | $.provenance.concrete_fc_MPa.source | str |
 | $.provenance.concrete_fc_MPa.locator | str |
+| $.parameter_notes | object |
+| $.parameter_notes.nu | str |
+| $.parameter_notes.CoR | str |
+| $.parameter_notes.ThickMod | str |
 
 ## Interpretation and provenance
 

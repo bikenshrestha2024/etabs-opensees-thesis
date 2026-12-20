@@ -1,0 +1,24 @@
+{
+  "task": "Phase 3 step 4: refresh stale generated documentation (literature citation lists, docs/json schema guides)",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-20T17:43:42Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "27b5e4a861bab4cfb81fdf9e787360a8c7a2cdd9",
+  "parent_commit": "27b5e4a861bab4cfb81fdf9e787360a8c7a2cdd9",
+  "edited_paths": [
+    "LITERATURE/CODE_CITATION_OCCURRENCES.csv",
+    "LITERATURE/CODE_CITATION_SCAN_SCOPE.json",
+    "LITERATURE/UNCATALOGUED_DOIS.csv",
+    "LITERATURE/*/CODE_REFERENCES.md (10 files)",
+    "tools/build_json_documentation.py (EXCLUDED_PREFIXES)",
+    "docs/source/tools/build_json_documentation.py.md",
+    "docs/json/00_DOCUMENTATION_METHOD.md",
+    "docs/json/00_ALL_JSON_FILES.md",
+    "docs/json/files/** (42 new, 6 updated, 30 removed guides)",
+    "engineering/agent_edits/2026-12-20/phase3-refresh-generated-docs.json"
+  ],
+  "existing_code_search": "Used the two existing generators unchanged in method: LITERATURE/tools/audit_source_citations.py and tools/build_json_documentation.py. Only change: build_json_documentation skips archive/test_run_leftovers/ (711 guides would describe byte-exact copies of files that have their own guides) and engineering/agent_edits/ (482 guides with one shared field set; the records are already indexed by build_agent_edit_index).",
+  "tests": "audit_source_citations --check rc 0; build_json_documentation --check: 552 sources, 0 issues; audit_literature_code_map --check rc 0; test_json_documentation and test_public_model_disclosure_gate 5 passed; audit_active_repository strict rc 0; firewall audit rc 0. Full suite: 6316 passed, 40 failed, 12 errors, identical failing IDs to the previous run (scipy, openseespy, _tkinter, numba, psutil absent). Literature diff checked: 0 local paths or chat-session links (7 hits were the public BIS IS 16700 URL containing /tmp/); old TO_BE_REVIEWED and legacy_code_basis rows removed. JSON guides record field names and types only, no values.",
+  "scope": "Generated documentation only, plus one exclusion list in the JSON-docs generator. No source JSON, NBC value, mass, mesh, support, EDB or workbook changed. Finding: uncatalogued DOIs rose from 57 to 88 (31 DOIs cited in source but absent from the literature register; most in tools/kobe_recovery)."
+}
