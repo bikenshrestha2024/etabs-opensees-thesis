@@ -244,7 +244,7 @@ def test_invalid_local_pier_controls(inputs):
 
 
 @pytest.mark.parametrize("reject_first", [False, True])
-@pytest.mark.parametrize("limit", [8, 10])
+@pytest.mark.parametrize("limit", [7, 8, 10])
 def test_cutback_restores_budget_before_rebuild_and_on_exit(
     runtime, reject_first, limit
 ):
@@ -374,3 +374,147 @@ def test_carry_halves_only_after_a_cut_and_reset_after_clean_pair(runtime):
         direct.controls(runtime, dict(trial, full_step_max_iterations=8)),
     ):
         pass
+
+
+@pytest.mark.parametrize("rollback", [False, True])
+def test_seven_actual_recursion_and_callbacks(runtime, rollback, monkeypatch):
+    from components.nonlinear_time_history import failure_evidence, runner_and_gui
+
+    # Exercise the controller with scripted OpenSees responses, including the
+    # distinction between a same-dt retry and a smaller native increment.
+    state = {
+        "maxwell_rollback_tags": frozenset(range(40)),
+        "efficient_recovery": True,
+        "early_algorithm_fallback": True,
+        "bisect_after_line_search": True,
+        "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+        "evidence_output_path": "missing/Last_Rejected_Step.json",
+        "preserve_first_step_failure_evidence": True,
+    }
+    scan = Mock(
+        side_effect=lambda *a, **k: {
+            "nonfinite_nodes": [],
+            "nonfinite_elements": [1] if rollback and k["return_code"] else [],
+            "query_errors": [],
+        }
+    )
+    monkeypatch.setattr(failure_evidence, "snapshot_failed_step", scan)
+    monkeypatch.setattr(
+        failure_evidence, "is_maxwell_rollback_response", lambda *a: rollback
+    )
+    seen, recorded, rebuilt = [], [], []
+    ops = Mock()
+    clock = 0.0
+    ops.getTime.side_effect = lambda: clock
+    ops.eleResponse.return_value = [0.0]
+
+    def analyze(n, dt):
+        nonlocal clock
+        assert n == 1
+        (method,) = ops.algorithm.call_args.args
+        test, tol, limit, flag = ops.test.call_args.args
+        assert (test, tol, flag) == ("NormDispIncr", 1e-7, 0)
+        seen.append((dt, method, limit))
+        fail = dt == 0.01
+        ops.testIter.return_value = limit + int(fail)
+        if fail:
+            return -3
+        clock += dt
+        return 0
+
+    ops.analyze.side_effect = analyze
+    runtime.shared_advance = runner_and_gui._advance_nonlinear_interval
+    with direct.controls(runtime, {**direct.PROFILE, "full_step_max_iterations": 7}):
+        assert (
+            runtime.driver._advance_nonlinear_interval(
+                ops,
+                0.01,
+                diagnostics=state,
+                on_reject=lambda: rebuilt.append(
+                    (clock, state["convergence_max_iterations"])
+                ),
+                on_accept=lambda: recorded.append(clock),
+            )
+            == 2
+        )
+    failed = [(0.01, "Newton", 7)]
+    if not rollback:
+        failed.append((0.01, "NewtonLineSearch", 7))
+    assert seen == failed + [(0.005, "NewtonLineSearch", 24)] * 2
+    assert rebuilt == [(0.0, 24)] * len(failed)
+    assert recorded == [0.005, 0.01]
+    assert state["attempts"] == len(seen) and state["failed_attempts"] == len(failed)
+    assert state["accepted_steps"] == 2 and state["bisections"] == 1
+    assert state.get("maxwell_rollback_recoveries", 0) == int(rollback)
+    assert ops.eleResponse.call_count == 40 * int(rollback)
+    assert state["convergence_max_iterations"] == 24
+
+
+@pytest.mark.parametrize("axis", ["XY", "YX"])
+def test_seven_worker_exclusive_destination_and_receipt(
+    runtime, scope, tmp_path, monkeypatch, axis
+):
+    import sys
+
+    monkeypatch.chdir(tmp_path)
+    runtime.driver.run = Mock()
+    runtime.build = Mock()
+    runtime.gravity_check = Mock()
+    monkeypatch.setattr(direct, "load_runtime", lambda here: (runtime, scope, "demand"))
+    monkeypatch.setattr(direct, "direct_recorder", lambda h, trial: "all recorders")
+    monkeypatch.setitem(
+        sys.modules,
+        "psutil",
+        SimpleNamespace(virtual_memory=lambda: SimpleNamespace(available=12 * 2**30)),
+    )
+    monkeypatch.setattr(direct, "commit_gib", lambda: 14)
+    monkeypatch.setattr(direct, "storage_gib", lambda: 28)
+    argv = ["worker", axis, "--seven-cutback"]
+    monkeypatch.setattr(sys, "argv", argv)
+    save = runtime.driver.atomic_json
+
+    def run(folder, ax, **options):
+        assert folder == tmp_path / direct.DEST.with_name("SevenCutback") / axis
+        assert options["recorder_type"] == "all recorders"
+        assert ax == axis and options["target"] == 40.94
+        for name in ("Native_Assembly_And_Gravity.json", "Progress.json"):
+            runtime.driver.atomic_json(folder / name, {})
+            receipt = save.call_args.args[1]
+            assert receipt["engineering_acceptance"] == "RESEARCH_ONLY"
+            trial = receipt["step_trial"]
+            assert (
+                trial["full_step_max_iterations"] == 7
+                and direct.PROFILE.items() <= trial.items()
+            )
+            assert (
+                "24" in trial["effective_integration"] and "planned_grid" not in trial
+            )
+
+    runtime.driver.run.side_effect = run
+    direct.SEVEN_DEST.mkdir(parents=True)
+    start = direct.SEVEN_DEST / "Start.json"
+    reservation = {
+        "trial": direct.digest(Path(direct.__file__)),
+        "profile": {**direct.PROFILE, "full_step_max_iterations": 7},
+        "alongside": False,
+        "reuse_through": None,
+    }
+    start.write_text(direct.json.dumps({**reservation, "trial": "different"}))
+    with pytest.raises(ValueError, match="reservation"):
+        direct.main()
+    start.write_text(direct.json.dumps(reservation))
+    direct.main()
+    monkeypatch.setattr(direct, "commit_gib", lambda: 10)
+    with pytest.raises(RuntimeError, match="insufficient"):
+        direct.main()
+    for option in (
+        ["--early-cutback"],
+        ["--guarded-cutback"],
+        ["--carry-halves"],
+        ["--reuse-through", "1"],
+        ["--alongside"],
+    ):
+        monkeypatch.setattr(sys, "argv", argv + option)
+        with pytest.raises(SystemExit):
+            direct.main()
+    runtime.driver.run.assert_called_once()

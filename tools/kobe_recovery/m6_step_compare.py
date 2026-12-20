@@ -54,7 +54,7 @@ def direct_settings(progress, assembly, candidate):
     )
     if candidate:
         require(
-            settings.get("full_step_max_iterations") in (8, 10)
+            settings.get("full_step_max_iterations") in (7, 8, 10)
             and settings.get("opening_history_file") == "Opening_Shears.csv"
             and isinstance(settings.get("opening_recorder_sha256"), str)
             and re.fullmatch("[a-f0-9]{64}", settings["opening_recorder_sha256"]),
@@ -99,6 +99,20 @@ def identity(folder, end, trial, *, early_cutback=False):
         f"Expected a committed shared-header original-matrix M6 prefix in {folder}",
     )
     settings = progress.get("step_trial")
+    seven = folder.parent.name == "SevenCutback"
+    seven_cap = (
+        isinstance(settings, dict) and settings.get("full_step_max_iterations") == 7
+    )
+    if seven or seven_cap:
+        require(
+            early_cutback
+            and trial
+            and seven
+            and seven_cap
+            and "planned_grid" not in settings
+            and "carry_halves" not in settings,
+            "Expected a separate unplanned SevenCutback trial with --early-cutback",
+        )
     if early_cutback:
         direct_settings(progress, assembly, trial)
         if trial:
@@ -439,8 +453,23 @@ def compare(reference, trial, end, *, early_cutback=False):
         "samples": n + 1,
     }
     clocks = []
+    validate_tree = early_cutback and (
+        "plan_policy" in other or other["full_step_max_iterations"] == 7
+    )
     if early_cutback:
         report.update(early_cutback=True, orientation=lhs["orientation"])
+        if other["full_step_max_iterations"] == 7:
+            report.update(
+                effective_policy={
+                    "reference": "Direct, Newton first at 10 ms, up to 24 iterations",
+                    "trial": "SevenCutback, Newton first at 10 ms, up to 7 iterations per full attempt",
+                    "substeps": "NewtonLineSearch first, up to 24 iterations",
+                    "depth": "Maximum 7 from the original 10 ms interval",
+                    "counts": "No preselected subdivisions",
+                },
+                aligned_clock="Common 10 ms source samples only",
+                accepted_peaks_clock="All accepted times of each run separately",
+            )
         if "planned_grid" in other:
             if __package__:
                 from .m6_substep_plan import guarded_schedule, schedule
@@ -498,7 +527,7 @@ def compare(reference, trial, end, *, early_cutback=False):
                 stiffness,
                 report[label],
                 planned=clocks if label == "trial" else None,
-                guarded_plan="plan_policy" in report,
+                guarded_plan=validate_tree,
             )
 
         report["aligned"] = summarize(
@@ -516,7 +545,7 @@ def main():
     cli.add_argument(
         "--early-cutback",
         action="store_true",
-        help="Compare Direct against EarlyCutback, GuardedCutback, GuardedPlan or CarryHalves with matching XY or YX orientation",
+        help="Compare Direct against SevenCutback, EarlyCutback, GuardedCutback, GuardedPlan or CarryHalves with matching XY or YX orientation",
     )
     cli.add_argument("--end", type=float, required=True)
     cli.add_argument("--out", type=Path)

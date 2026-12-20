@@ -433,7 +433,8 @@ def test_linear_solve_failure_is_not_charged_as_exhaustion(tmp_path, line):
 
 
 @pytest.mark.parametrize(
-    "policy", ["EarlyCutback", "GuardedCutback", "CarryHalves", "GuardedPlan"]
+    "policy",
+    ["SevenCutback", "EarlyCutback", "GuardedCutback", "CarryHalves", "GuardedPlan"],
 )
 def test_cutback_folder_refuses_unmarked_direct_receipt(tmp_path, policy):
     folder = tmp_path / policy / "XY"
@@ -513,3 +514,36 @@ def test_guarded_plan_audit_is_separate_from_unplanned_guard(tmp_path):
     progress.write_text(json.dumps(state))
     with pytest.raises(ValueError, match="GuardedPlan"):
         retry.audit(folder, axis)
+
+
+def test_seven_accounting_reconciles_full_and_reduced_warnings(study, tmp_path):
+    import shutil
+
+    from tools.kobe_recovery import m6_direct_trial as direct
+
+    folder = tmp_path / "SevenCutback" / "XY"
+    study.progress["step_trial"].update(direct.PROFILE, full_step_max_iterations=7)
+    study.entries[0]["scan"]["last_iterate_correction"]["test_iterations"] = 8
+    study.save()
+    study.journal.write_text(study.journal.read_text().replace(",-3,25,", ",-3,8,", 1))
+    study.commits.write_text(
+        "time_s,dt_s,failed_attempts,tolerance,iterations\n0.01,0.01,0,1e-7,7\n"
+        "0.015,0.005,1,1e-7,24\n0.0175,0.0025,2,1e-7,3\n0.02,0.0025,2,1e-7,2\n"
+    )
+    (study.path / "Progress.json").write_text(json.dumps(study.progress))
+    with pytest.raises(ValueError, match="cutback"):
+        retry.audit(study.path, "XY", study.index)
+    shutil.copytree(study.path, folder)
+    err = folder.parent / "XY.err"
+    err.write_text(study.err.read_text().replace("after: 24", "after: 7", 1))
+    report = retry.audit(folder, "XY", study.index)
+    assert [e["iterations"] for e in report["events"]] == [7, 24]
+    assert report["cost"]["all"]["rejected_iterations"] == 31
+    assert report["cost"]["all"]["total_iterations"] == 67
+    err.write_text(study.err.read_text())
+    with pytest.raises(ValueError, match="mismatch"):
+        retry.audit(folder, "XY", study.index)
+    study.progress["step_trial"]["planned_grid"] = {}
+    (folder / "Progress.json").write_text(json.dumps(study.progress))
+    with pytest.raises(ValueError, match="cutback"):
+        retry.audit(folder, "XY", study.index)

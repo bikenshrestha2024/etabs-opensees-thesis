@@ -441,6 +441,7 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
     )
     planned = folder.parent.name == "GuardedPlan"
     if folder.parent.name in (
+        "SevenCutback",
         "EarlyCutback",
         "GuardedCutback",
         "CarryHalves",
@@ -449,7 +450,20 @@ def audit(folder: Path, axis: str, index=None, *, headers=None):
         check("full_step_max_iterations" in settings, "Missing cutback policy")
     if "full_step_max_iterations" in settings:
         check(
-            settings["full_step_max_iterations"] in (8, 10)
+            settings["full_step_max_iterations"] in (7, 8, 10)
+            and (settings["full_step_max_iterations"] == 7)
+            == (folder.parent.name == "SevenCutback")
+            and (
+                folder.parent.name != "SevenCutback"
+                or (
+                    settings.get("algorithm") == "Newton"
+                    and settings.get("max_depth") == 7
+                    and settings.get("adaptive_halving") is True
+                    and settings.get("forced_microsteps") is False
+                    and "planned_grid" not in settings
+                    and "carry_halves" not in settings
+                )
+            )
             and (settings["full_step_max_iterations"] == 10)
             == (folder.parent.name in ("GuardedCutback", "CarryHalves", "GuardedPlan"))
             and settings.get("carry_halves", False)

@@ -22,6 +22,8 @@ if __package__:
         HOME,
         PLANNED_DEST,
         PROFILE,
+        SEVEN_DEST,
+        SEVEN_LIMIT,
         TARGET,
         alongside_ready,
         commit_gib,
@@ -42,6 +44,8 @@ else:
         HOME,
         PLANNED_DEST,
         PROFILE,
+        SEVEN_DEST,
+        SEVEN_LIMIT,
         TARGET,
         alongside_ready,
         commit_gib,
@@ -52,12 +56,14 @@ else:
     from m6_step_compare import compare
 
 CUTBACK_LIMITS = {
+    SEVEN_DEST: SEVEN_LIMIT,
     EARLY_DEST: FULL_STEP_LIMIT,
     GUARDED_DEST: GUARDED_LIMIT,
     CARRY_DEST: GUARDED_LIMIT,
     PLANNED_DEST: GUARDED_LIMIT,
 }
 CUTBACK_LABELS = {
+    SEVEN_DEST: "Seven",
     EARLY_DEST: "Early",
     GUARDED_DEST: "Guarded",
     CARRY_DEST: "Carry",
@@ -314,7 +320,7 @@ tr:nth-child(-n+2) td{background:#ecf8f6}a{color:#075c74;margin-right:1.2em}prog
     write(dest / "Progress.html", "".join(parts) + "</html>")
 
 
-def running():
+def running(*, exclusive=False):
     import psutil
 
     workers = set()
@@ -325,6 +331,14 @@ def running():
             if Path(p.cwd()).resolve() != Path.cwd():
                 continue
             names = {Path(a).name for a in p.cmdline()}
+            if exclusive and p.pid != os.getpid():
+                if names & {
+                    "m6_direct_queue.py",
+                    "tools.kobe_recovery.m6_direct_queue",
+                }:
+                    raise RuntimeError("Another paired controller is active")
+                if "tools.kobe_recovery.m6_direct_trial" in names:
+                    workers.add(p.pid)
             if names & {"m6_dispatch.py", "m6_peak_queue.py", "m6_fallback_queue.py"}:
                 raise RuntimeError("Earlier launch controller still enabled")
             if names & {"history.py", "edge_history.py", "m6_direct_trial.py"}:
@@ -378,6 +392,7 @@ def queue(
     *,
     early_cutback=False,
     guarded_cutback=False,
+    seven_cutback=False,
     reuse_through=None,
     carry_halves=False,
     performance_cores=False,
@@ -386,12 +401,16 @@ def queue(
 
     if carry_halves and not guarded_cutback:
         raise ValueError("--carry-halves requires --guarded-cutback")
-    if guarded_cutback and early_cutback:
+    if sum((early_cutback, guarded_cutback, seven_cutback)) > 1:
         raise ValueError("Select one cutback policy")
     if carry_halves and reuse_through is not None:
         raise ValueError("Cannot combine carry and prior grids")
+    if seven_cutback and reuse_through is not None:
+        raise ValueError("SevenCutback takes no prior grid")
     option = "--guarded-cutback" if guarded_cutback else "--early-cutback"
-    early_cutback = early_cutback or guarded_cutback
+    if seven_cutback:
+        option = "--seven-cutback"
+    early_cutback = early_cutback or guarded_cutback or seven_cutback
 
     if early_cutback and alongside:
         raise ValueError("Use normal resource admission for early cutback")
@@ -409,6 +428,8 @@ def queue(
             else:
                 schedule(DEST / a, a, end)
     dest = (GUARDED_DEST if guarded_cutback else EARLY_DEST) if early_cutback else DEST
+    if seven_cutback:
+        dest = SEVEN_DEST
     if carry_halves:
         dest = CARRY_DEST
     if plans:
@@ -420,7 +441,18 @@ def queue(
         (dest / (a + ext)).exists() for a in AXES for ext in ("", ".out", ".err")
     ):
         raise FileExistsError("Preserve prior attempts")
-    running()
+
+    def active_workers():
+        workers = running(exclusive=True) if seven_cutback else running()
+        if seven_cutback and workers.difference(
+            p.pid for p in jobs.values() if p.poll() is None
+        ):
+            raise RuntimeError("Another worker is active. Preserve its run.")
+        return workers
+
+    jobs = {}
+    launched = {}
+    active_workers()
     affinity = performance_plan() if performance_cores else None
     receipt = {}
     if affinity:
@@ -444,7 +476,6 @@ def queue(
             f,
         )
     pending = list(AXES)
-    jobs = {}
     samples = {}
     quiet = None
     if early_cutback:
@@ -460,7 +491,7 @@ def queue(
         ]
     while True:
         now = time.time()
-        active = running()
+        active = active_workers() if pending else running()
         active.update(p.pid for p in jobs.values() if p.poll() is None)
         ram = psutil.virtual_memory().available / 2**30
         if ram < 10 or len(active) >= 2:
@@ -502,10 +533,14 @@ def queue(
                 raise ValueError(
                     "GuardedPlan reference changed while waiting for a worker"
                 )
+            if seven_cutback:
+                active_workers()
             with (
                 (dest / (a + ".out")).open("xb") as out,
                 (dest / (a + ".err")).open("xb") as err,
             ):
+                if seven_cutback:
+                    started = time.time()
                 jobs[a] = subprocess.Popen(
                     [sys.executable, "-B", "-u", *prefix_args, str(TRIAL), a]
                     + (["--alongside"] if alongside else [])
@@ -520,6 +555,9 @@ def queue(
                     stdout=out,
                     stderr=err,
                 )
+            if seven_cutback:
+                launched[a] = {"pid": jobs[a].pid, "started": started}
+                write(dest / "Launched.json", json.dumps(launched, indent=2))
             active.add(jobs[a].pid)
             quiet = None
             reason = "Checking available RAM"
@@ -546,6 +584,8 @@ def queue(
                 row = (label, "Reading receipt", "0.000000", "—", "—", "—", "—")
             rows.append(row)
         note = "Original wall materials, gravity, constraints and dampers retained. Research only."
+        if seven_cutback:
+            note += " SevenCutback uses fresh histories. The 7-iteration cap was selected using partial Direct records."
         if reuse_through:
             note += f" Reusing Direct step sizes through {reuse_through[0]:g} s XY and {reuse_through[1]:g} s YX."
         if alongside:
@@ -590,6 +630,7 @@ if __name__ == "__main__":
     policy.add_argument("--alongside", action="store_true")
     policy.add_argument("--early-cutback", action="store_true")
     policy.add_argument("--guarded-cutback", action="store_true")
+    policy.add_argument("--seven-cutback", action="store_true")
     parser.add_argument(
         "--carry-halves",
         action="store_true",
@@ -608,6 +649,7 @@ if __name__ == "__main__":
         args.alongside,
         early_cutback=args.early_cutback,
         guarded_cutback=args.guarded_cutback,
+        seven_cutback=args.seven_cutback,
         carry_halves=args.carry_halves,
         performance_cores=args.performance_cores,
         reuse_through=args.reuse_through,

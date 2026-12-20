@@ -24,6 +24,8 @@ HOME = Path("M6_Edge_Kobe/Load_Path")
 DEST = HOME / "Step_Trials/Direct"
 EARLY_DEST = DEST.with_name("EarlyCutback")
 FULL_STEP_LIMIT = 8
+SEVEN_DEST = DEST.with_name("SevenCutback")
+SEVEN_LIMIT = 7
 GUARDED_DEST = DEST.with_name("GuardedCutback")
 GUARDED_LIMIT = 10
 CARRY_DEST = DEST.with_name("CarryHalves")
@@ -247,7 +249,8 @@ def controls(h, trial, *, grid=None):
 
         reject = kwargs.get("on_reject")
         if (
-            trial["full_step_max_iterations"] not in (FULL_STEP_LIMIT, GUARDED_LIMIT)
+            trial["full_step_max_iterations"]
+            not in (SEVEN_LIMIT, FULL_STEP_LIMIT, GUARDED_LIMIT)
             or not callable(reject)
             or kwargs.get("depth", 0) != 0
             or state.get("recovery_strategy") != "LINE_SEARCH_ON_SUBDIVISION"
@@ -355,6 +358,11 @@ def main():
     parser.add_argument("--check", action="store_true")
     policy = parser.add_mutually_exclusive_group()
     policy.add_argument(
+        "--seven-cutback",
+        action="store_true",
+        help="Separate future study with 7 iterations per 10 ms attempt and 24 on subdivisions",
+    )
+    policy.add_argument(
         "--early-cutback",
         action="store_true",
         help="Separate research run with 8 iterations at 10 ms and 24 on subdivisions",
@@ -395,6 +403,8 @@ def main():
         if args.guarded_cutback
         else (EARLY_DEST if args.early_cutback else DEST)
     )
+    if args.seven_cutback:
+        dest = SEVEN_DEST
     if args.carry_halves:
         dest = CARRY_DEST
     if args.guarded_cutback and args.reuse_through is not None:
@@ -402,7 +412,26 @@ def main():
     folder = here / dest / args.axis
     h, proof, demand = load_runtime(here)
     trial = dict(PROFILE, trial_sha256=digest(Path(__file__)), baseline="SharedPair")
-    if args.early_cutback:
+    if args.seven_cutback:
+        trial["full_step_max_iterations"] = SEVEN_LIMIT
+        trial["effective_integration"] = (
+            "SevenCutback. Newton first at 10 ms. Each full-step attempt allows 7 iterations, "
+            "including same-size retries. Subdivisions start with NewtonLineSearch, 24 iterations "
+            "per attempt through depth 7. No planned splits."
+        )
+        reservation = folder.parent / "Start.json"
+        if reservation.exists():
+            start = read(reservation)
+            if (
+                start["trial"] != trial["trial_sha256"]
+                or start["profile"]
+                != {**PROFILE, "full_step_max_iterations": SEVEN_LIMIT}
+                or start["alongside"] is not False
+                or start["reuse_through"] is not None
+                or "planned_grids" in start
+            ):
+                raise ValueError("Changed SevenCutback reservation")
+    elif args.early_cutback:
         trial["full_step_max_iterations"] = FULL_STEP_LIMIT
     elif args.guarded_cutback:
         trial["full_step_max_iterations"] = GUARDED_LIMIT
@@ -505,7 +534,7 @@ def main():
         if args.alongside
         else ram >= 10
     )
-    if args.early_cutback or args.guarded_cutback:
+    if "full_step_max_iterations" in trial:
         ready = ready and alongside_ready(ram, commit_gib(), storage_gib())
     if folder.exists() or folder.resolve() != folder or not ready:
         raise RuntimeError(

@@ -1,0 +1,11 @@
+# Paired motion comparison
+
+Run [the batch controller](layout_batch.py.md) from One_Metre. For a diagnostic subset, run `python -B -m tools.kobe_recovery.layout_screen --layouts M2 M4 M6 --kobe-only` under the same environment after their checked bases exist. The controller owns the single-session lock. Do not overlap it with a standalone invocation.
+
+[Suite inputs](suite_inputs.py) check each source hash and convert g to m/s² once using 9.81. XY means A along X and B along Y. YX swaps them. Both components start together without an additional spectrum multiplier. Gorkha remains a 322.94 s provenance sensitivity. Loma Prieta uses the 39.975 s common endpoint and leaves B’s extra sample in the source. Neither belongs in the six-record primary set.
+
+[The kernel](layout_kernel.py.md) compares 2.50 and 1.25 ms steps for every run. The 0.50% peak-change check and 0.10% energy check are internal review choices. The reference nominal histories use 2.5% modal damping. Base shear is the modal estimate Γᵀ(q″ + Γ ag) in the support-reaction sign convention. This omits missing mass and differs from reacting the complete model. Roof accelerations add the ground component to relative acceleration. Signed centre drift in percent equals 100 times the adjacent displacement difference divided by 3.8 m. The first floor uses a fixed base. See [UniformExcitation](https://openseespydoc.readthedocs.io/en/latest/src/uniformExcitation.html) for the relative-coordinate convention.
+
+Every run folder includes signed peaks, storey envelopes, opening projections, response CSV and indexed NPZ arrays. Kobe also has CSV histories for all 25 floors. In History.npz, time is the first index. Floor arrays use levels 1–25 then axes X and Y. Opening IDs accompany ordered shear columns. The device columns follow Bases/M*/Plan.json links in order. Use the signed histories for force–displacement paths. Integrate piston force against piston travel for device dissipation. A global dynamic loop also includes inertia and damping.
+
+A new case uses a pending path. Only successful verification and a completed receipt allow promotion. Reuse checks source, kernel, basis, motion and output fingerprints. Never splice a previous partial run into a changed model. See [sizing](layout_sizing.py.md) and [comparison limits](layout_report.py.md).

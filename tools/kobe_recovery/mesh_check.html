@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mesh check · M0–M6</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#17334b;font:16px/1.53 "Segoe UI",sans-serif}header{background:#132f46;color:white}header>div,main{max-width:1360px;margin:auto;padding:24px 3vw}header a{color:#acede3}a{color:#006b61;text-underline-offset:3px;font-weight:600}h1{margin:10px 0 0;font-size:36px}h2{font-size:22px;margin:0 0 8px}p{margin:8px 0;max-width:100ch}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}.muted,small{color:#496478;font-size:14px}section{border:1px solid #d6e2e9;background:white;margin-bottom:20px;border-radius:11px;padding:22px}button,select{background:white;border:1px solid #adc4d4;color:#133149;padding:8px 14px;font:inherit;border-radius:6px;cursor:pointer}button[aria-pressed=true]{background:#006e65;color:white;border-color:#006e65}#drawing{width:100%;display:block;background:#f5f9fb;border-radius:8px;margin:18px 0 12px}#box{position:relative}#tip{display:none;position:absolute;background:#132f46;color:white;pointer-events:none;padding:7px;border-radius:4px;font-size:14px}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.metric{border-left:4px solid #087968;padding:3px 13px}.metric b{display:block;font-size:23px}table{border-spacing:0;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}td,th{border-bottom:1px solid #deeaef;padding:9px}th{color:white;background:#20405a;font-size:14px}th:first-child,td:first-child{text-align:left}tr.sel{background:#def2eb;font-weight:650}.scroll{overflow:auto;margin:13px 0}.flag{border-left:4px solid #c85a15;background:#fff3e2;padding:12px 16px;margin:14px 0}.eyebrow{letter-spacing:2px;font-weight:650;font-size:13px;color:#9fdfd6}summary{cursor:pointer;font-weight:650}.mark{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:baseline}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.grid>div{padding:8px 15px;background:#f2f8f8;border-radius:7px}.bar{height:7px;display:inline-block;border-radius:4px;background:#007b69;margin-right:6px;vertical-align:middle}
+@media(max-width:800px){.grid{grid-template-columns:1fr}#stats{grid-template-columns:repeat(2,1fr)}main{padding:12px}section{padding:14px}button{padding:5px 10px}.metric b{font-size:19px}}
+</style>
+<header><div><div class="row"><span class="eyebrow">OPENSEESPY &nbsp; / &nbsp; MODEL REVIEW</span><a href="Comparison.html">← Return to the M0–M6 comparison</a></div><h1>Mesh check</h1><p>Check the current tower geometry and compare the local refinement tests.</p></div></header>
+<main><section>
+<div class="row"><h2>Current geometry</h2><label>Layout &nbsp;<select id="model"></select></label></div>
+<div id="stats"></div>
+<div class="row"><div><button id="plan">Floor plan</button> <button id="elev">Core elevation</button> <button id="detail">Opening detail</button></div><label>Shade by &nbsp;<select id="shade"><option>Shortest edge</option><option>Aspect ratio</option></select></label></div>
+<div id="box"><svg id="drawing" role="img" aria-label="Quadrilateral shell geometry" viewBox="0 0 1040 455"></svg><span id="tip"></span></div>
+<div class="row"><span id="caption"></span><span id="legend"></span></div>
+<p class="muted" id="same"></p>
+<div class="scroll" id="quality"></div><p id="ties"></p>
+<p class="muted">Scaled Jacobian values near 1 describe nearly rectangular corners. Negative values flag reversed or folded geometry relative to the face normal. A geometry check alone cannot verify joint force transfer or cyclic behavior.</p>
+</section>
+<section><h2>Which mesh should I use?</h2>
+<div class="grid"><div><p><b>For the seven-layout comparison</b></p><p>Keep the 1 m field mesh with local 0.5 m refinement at the core and shared jamb nodes. This keeps the same floor geometry across the seven layouts. The finer isolated tests below indicate where a separate check is worthwhile.</p></div>
+<div><p><b>For detailed local checks</b></p><p>Use the uniform 0.5 m patch for slab deflection checks and four conforming divisions per parent edge at opening 473. These recommendations apply to the specific elastic tests below.</p></div></div>
+<p class="flag"><b>Whole-tower convergence is unresolved.</b> The nonlinear joint refinements exhausted their retry allowance. The coarser cut reached 2.8375 s with a 104.34 kN free-force residual. Resolve the wall law and joint equilibrium before drawing conclusions about damage or adopting a final mesh.</p>
+<div class="row"><h2>Slab patch</h2><label>Rotation at supports &nbsp;<select id="fix"><option value="rotation_fixed">Fixed</option><option value="rotation_free">Free</option></select></label></div>
+<p>Each ShellDKGQ comparison uses the matching 0.125 m patch as the numerical reference. “Local” denotes the variable mesh in the tested patch. The error columns compare magnitudes.</p>
+<div class="scroll" id="slabs"></div><p id="slabNote"></p>
+</section>
+<section><h2>Opening 473 · Storey 2</h2>
+<p>The elastic wall cut includes a small slab patch and matching subdivisions of the coupling arms. It uses a prescribed 1 mm X displacement with the lower edge fixed. Only the mesh varies in this table. The cut excludes gravity and the rest of the tower.</p>
+<div class="scroll" id="cuts"></div><p id="trade"></p><p class="muted">Each recorded time comes from a single local solve. The eight-division cut is a finer numerical reference. Its response is subject to the same modeling assumptions.</p></section>
+<section><h2>Evidence and limits</h2><div id="notes"></div><p><a href="Mesh.json">Geometry and source fingerprints</a> · <a href="../Core_Slab_Convergence.csv">Slab tests</a> · <a href="../M6_Edge_Kobe/Load_Path/Refinement_473.csv">Opening tests</a> · <a href="Opening_check.csv">M6 opening demands</a></p>
+<details><summary>Why a finer mesh still needs a material check</summary><p>Strain softening can change the energy released as element size changes. Liu, C., Yang, Y., Wang, J.-J., Fan, J.-S., Tao, M.-X. and Mo, Y. L. (2020), <a href="https://doi.org/10.1016/j.engstruct.2020.110880">Biaxial reinforced concrete constitutive models for implicit and explicit solvers with reduced mesh sensitivity</a>, Engineering Structures 219, article 110880, abstract, discuss adjusting the descending branch for mesh size. Their model differs from this project. The percentages above come from project tests. See also the <a href="https://opensees.berkeley.edu/wiki/index.php/Shell_Element">OpenSees ShellMITC4 element definition</a>.</p></details></section></main>
+<script>
+const D=__MESH__,$=id=>document.getElementById(id), f=(n,d=2)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}),table=(h,r,chosen)=>'<table><thead><tr>'+h.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+r.map((line,i)=>'<tr class="'+(i===chosen?'sel':'')+'">'+line.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+let mode='plan';
+for(const r of D.layouts)$('model').add(new Option(r.layout,r.layout));$('model').value='M6';
+function layout(){const m=D.layouts.find(x=>x.layout===$('model').value);
+$('stats').innerHTML=[['Floor panels',m.slabs],['Wall panels',m.walls],['Coupling beams',m.headers],['Dampers',m.devices]].map(([k,v])=>'<div class="metric">'+k+'<b>'+f(v,0)+'</b></div>').join('');
+$('quality').innerHTML=table(['Component','Min edge · m','Max edge · m','Max aspect ratio','Min scaled Jacobian','Max warp · mm'],[m.slab,m.wall].map((v,i)=>[i?'Core wall':'Slab',f(v.min_edge_m,3),f(v.max_edge_m,3),f(v.max_aspect),f(v.min_scaled_jacobian,4),f(v.max_warp_mm,4)]));
+$('same').textContent=(new Set(D.layouts.map(k=>k.geometry_sha256)).size===1?'Shell geometry matches across M0–M6. ':'The drawing uses M6 geometry. ')+m.layout+' has '+f(m.nodes,0)+' nodes in the source model, '+m.supports+' physical supports and '+m.stations+' transfer stations. Hover over a panel for dimensions.';
+}
+function draw(){
+for(const k of ['plan','elev','detail'])$(k).setAttribute('aria-pressed',k===mode);
+const slab=mode==='plan',detail=mode==='detail',cells=slab?D.plan:D.elevation,pts=cells.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+if(detail){x0=5;x1=19;y0=3.8;y1=11.4}
+const scale=Math.min(944/(x1-x0),384/(y1-y0)),X=x=>525+(x-(x0+x1)/2)*scale,Y=y=>215-(y-(y0+y1)/2)*scale;
+let html='',aspect=$('shade').selectedIndex===1;
+for(const p of cells){if(p.some(([x,y])=>x<x0-.001||x>x1+.001||y<y0-.001||y>y1+.001))continue;
+let edges=p.map(([x,y],i)=>Math.hypot(x-p[(i+1)%4][0],y-p[(i+1)%4][1])),short=Math.min(...edges),long=Math.max(...edges),ratio=long/short;
+const color=aspect?(ratio>2.01?'#df9253':ratio>1.21?'#62b9ae':'#b5d5e5'):(short<.51?'#62b9ae':short<.91?'#f1bc75':'#b5d5e5');
+html+='<polygon points="'+p.map(([x,y])=>X(x)+','+Y(y)).join(' ')+'" stroke="#285671" stroke-width="'+(mode==='elev'?.39:.78)+'" fill="'+color+'" data-tip="Edges '+f(short,3)+'–'+f(long,3)+' m · Aspect '+f(ratio)+'"/>'}
+function txt(x,y,s){return '<text x="'+x+'" y="'+y+'" fill="#314e61" text-anchor="middle" font-family="Segoe UI" font-size="15">'+s+'</text>'}
+for(let x=Math.ceil(x0);x<=x1;x++)if(x%(detail?2:slab?6:6)===0)html+=txt(X(x),Y(y0)+24,x+' m');
+for(let y=y0;y<=y1+.0001;y+=slab?6:detail?3.8:19)html+=txt(X(x0)-34,Y(y)+5,f(y,detail?1:0));
+$('drawing').innerHTML=html;$('caption').textContent=slab?'Storey 1 · Z = 3.8 m · X–Y plane':detail?'Lower core · Y = 6 m · X–Z plane':'Core elevation · Y = 6 m · X–Z plane';
+$('legend').innerHTML=(aspect?[['#b5d5e5','≤ 1.21'],['#62b9ae','1.21–2.01'],['#df9253','> 2.01']]:[['#62b9ae','< 0.51 m'],['#f1bc75','0.51–0.91 m'],['#b5d5e5','≥ 0.91 m']]).map(([color,t])=>'<span class="mark" style="background:'+color+'"></span> '+t).join(' &nbsp; ')}
+$('drawing').onmousemove=e=>{let b=$('box').getBoundingClientRect(),tip=$('tip');tip.style.display=e.target.dataset.tip?'block':'none';tip.textContent=e.target.dataset.tip||'';tip.style.left=Math.max(0,Math.min(e.clientX-b.left+15,b.width-tip.offsetWidth-4))+'px';tip.style.top=Math.max(0,e.clientY-b.top-40)+'px'};$('drawing').onmouseleave=()=>$('tip').style.display='none';
+function slab(){const rows=D.convergence.filter(r=>r.shell==='ShellDKGQ'&&r.line_rotation===$('fix').value);
+$('slabs').innerHTML=table(['Spacing','Panels','Left Δ · mm','Δ error','First Hz','Frequency error'],rows.map(r=>[r.pitch_m==='local'?'Local':r.pitch_m+' m',f(r.panels,0),f(r.left_mm,3),f(r.disp_error_pct,3)+'%',f(r.f1_Hz,3),f(r.freq_error_pct,3)+'%']),rows.findIndex(r=>+r.pitch_m===.5))}
+$('cuts').innerHTML=table(['Divisions','Panels','Hinge · kN','Hinge change','Cut shear change','Chord change','Seconds'],D.refinement.map(r=>[r.division,f(r.panels,0),f(r.hinge_shear_kN,2),f(r.hinge_shear_kN_delta,3)+'%',f(r.base_shear_kN_delta,3)+'%',f(r.chord_mrad_delta,3)+'%',f(r.elapsed_s,3)]),2);
+const a=D.refinement[2],b=D.refinement[3];$('trade').textContent='Four divisions took '+f(100*(1-a.elapsed_s/b.elapsed_s),1)+'% less time than eight. The hinge shear changed by '+f(a.hinge_shear_kN_delta,2)+'%, while the cut shear changed by '+f(a.base_shear_kN_delta,2)+'%.';
+$('ties').textContent='M6 shared-joint audit · '+D.direct.map(r=>r.axis+' has '+r.counts.hanging_nodes+' hanging and '+r.counts.disconnected_nodes+' disconnected nodes').join('. ')+'. Both use '+D.direct[0].counts.shared_wall_nodes+' shared wall nodes and '+D.direct[0].counts.shared_wall_edges+' shared wall edges.';
+$('slabNote').textContent='The 0.5 m patch is the coarsest uniform mesh tested within 1% of the fine reference for both quantities under both restraints. The 1% comparison is a study choice.';
+for(const note of D.notes){const p=document.createElement('p');p.textContent=note;$('notes').appendChild(p)}
+for(const k of ['plan','elev','detail'])$(k).onclick=()=>{mode=k;draw()};$('shade').onchange=draw;$('fix').onchange=slab;$('model').onchange=layout;layout();slab();draw();
+</script></html>
