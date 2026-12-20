@@ -95,3 +95,26 @@ python -B -m tools.kobe_recovery.m6_direct_trial YX --guarded-cutback --reuse-th
 These checks verify the source, solver settings, journals, clock and synchronized response history. The [queue](m6_direct_queue.py.md) reserves GuardedPlan separately. The worker compares its own per-axis schedule, profile and driver digest with the reservation when present. The receipt records `plan_policy=DIRECT_SAME_AXIS_REPLAY` and a `planned_grid` object. A disagreement stops the trial.
 
 At listed intervals the worker enters the native subdivision routine at the recorded depth, with 24 iterations and the original rollback checks. All other intervals, including the unobserved suffix, start with the guarded ten-iteration Newton attempt. Every rejected trial still invokes the native rebuild. The old material history is never loaded. The earlier Direct run informed the step selection, so these results cannot provide an independent timing benchmark.
+
+## SevenCutback research control
+
+Use `--seven-cutback` only for a fresh full-model XY or YX trial in `Step_Trials/SevenCutback`. Keep the [paired launcher](m6_direct_queue.py.md) and recorders from the same revision. The ordinary Direct profile, earlier 8/24 and 10/24 trials and their scheduling rules remain available. SevenCutback rejects carry, planned grids, concurrent mode and other cutback choices.
+
+The solver still starts each 10 ms source interval with Newton. The pinned recovery routine snapshots its iteration limit at entry to each depth. Seven applies **per algorithm at 10 ms**, including any same-size retries. Before each native rebuild and on exit the adapter restores 24. Every smaller attempt starts with the 24-iteration allowance. Subdivision starts with NewtonLineSearch. The controller retains the seven-level depth bound, NormDispIncr at 1e−7, native rejection scans, clock checks, Maxwell rollback and positive-step finite checks. The same recorder, energy and gauge gates apply. No Krylov-first substitution is made. A different last rejected iterate can still change rollback and subsequent response.
+
+### Reason for selecting seven
+
+Read-only Direct snapshot, 20 December 2026. The last two rows are separate observation endpoints. The first two share an endpoint. Every successful full increment used at most six iterations. Seven leaves one extra iteration relative to that observed maximum. Both histories include smaller steps needing 24.
+
+| Axis | Through (s) | Accepted 10 ms | Accepted smaller | Smaller using >7 | Rejected 10 ms | Total rejects | Outer iterations | Fixed-history difference |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| XY | 3.45 | 264 | 220 | 40 | 81 | 139 | 5,924 | 1,377 (23.24%) |
+| YX | 3.45 | 279 | 164 | 38 | 66 | 98 | 4,775 | 1,122 (23.50%) |
+| XY | 3.52 | 264 | 244 | 56 | 88 | 156 | 6,585 | 1,496 (22.72%) |
+| YX | 3.75 | 281 | 237 | 71 | 94 | 143 | 6,511 | 1,598 (24.54%) |
+
+Use [the audit](m6_retry_audit.py.md) on the historical 24/24 Direct files. Include committed rows through each endpoint within 1 ns and exactly the first N matched events, where N is the last included cumulative `failed_attempts`. This excludes live attempts starting at the endpoint. Every counted rejection exhausted 24 and showed the 40-link rollback signature. Sum accepted iterations and rejected warning counts. The final column is (24 − 7) × rejected 10 ms attempts, divided by that sum for the percentage. It assumes all attempts and outcomes would otherwise remain identical. The additional difference relative to an eight-iteration cap under this assumption is only one iteration per rejected full attempt.
+
+These are historical counts and counterfactual arithmetic. They supply no measured SevenCutback speedup. The choice used these partial records. Future intervals may need more than seven iterations at full size. Rebuilds, line-search work, extra cuts, output and processor contention affect elapsed time. Before relying on this profile, compare fresh same-axis runs at common times, include later unseen shaking, repeat against a finer-step control, and review accepted peaks, all rejected steps, rollback, local residuals and energy closure. No accuracy or engineering acceptance follows.
+
+The focused tests exercised the recursive recovery path with scripted native responses. The same tests for same-size retries and Maxwell rollback were also checked against the Direct recovery source with SHA-256 `bfbccfba0cf76f5ea3715ccbe3cae7b82b1875544d690aa1f999a2ccd1281b05`. These tests did not solve a tower.

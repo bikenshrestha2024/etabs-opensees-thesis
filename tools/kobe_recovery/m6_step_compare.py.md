@@ -59,3 +59,13 @@ Both histories must contain a finite nonnegative `SOLVER_TEST` displacement incr
 * `planned_splits` counts preselected binary divisions. A planned pair of 5 ms steps adds one planned split. A native cut inside the first half adds one `bisections` count. The runner can print a recovery label for any substep, including one with zero failed attempts.
 * `reference.accepted_peaks` and `trial.accepted_peaks` retain each run's extrema with signed values, locations and actual accepted times, including intermediate steps. The norm channel uses only positive accepted times.
 * `aligned` compares the common 10 ms source samples. An intermediate peak can be absent from these differences. No state is interpolated or assumed identical between those samples.
+
+## SevenCutback
+
+Use the existing cutback comparison mode on matching XY or matching YX histories. From the private `Step_Trials` directory with the repository root on the module path, one example is
+
+```text
+python -B -m tools.kobe_recovery.m6_step_compare --reference Direct/XY --trial SevenCutback/XY --early-cutback --end 3.45
+```
+
+The option selects the comparison family. The candidate must have a SevenCutback parent and explicit `full_step_max_iterations=7` in both receipts. The reference retains Direct 24/24. Neither participant supplies a grid. Both histories undergo the binary clock, subdivision-counter and solver-norm checks described above. Signed differences use common 10 ms samples. Accepted peaks include substeps and are retained separately. `total_iterations` counts accepted iterations only. Use [the retry audit](m6_retry_audit.py.md) for rejected work. Compare elapsed times with the same endpoint and recorder coverage. The partial Direct prefix informed the choice of cap.

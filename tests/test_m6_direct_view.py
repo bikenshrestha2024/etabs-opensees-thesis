@@ -36,8 +36,10 @@ def test_studio_trial_link_is_verified_and_idempotent(tmp_path, monkeypatch):
         view.link()
 
 
-def studio(tmp_path, monkeypatch, *, long_page=False):
+def studio(tmp_path, monkeypatch, *, long_page=False, one_metre=False):
     home = tmp_path.resolve() / "M 6"
+    if one_metre:
+        home = home / "M6_Edge_Kobe/Load_Path"
     ref = home / "SharedPair"
     monkeypatch.setattr(view, "REF", ref)
     monkeypatch.setattr(view, "DEST", home / "Step_Trials/Direct")
@@ -273,3 +275,204 @@ def test_missing_sandbox_path_falls_back_only_for_installed_studio(
     configured.write_bytes(b"preferred")
     assert view.studio_executable(configured, ".ospj") == configured
     assert view.studio_executable(configured, ".osmodel") == configured
+
+
+def test_add_layout_screening_after_materials_keeps_both_studio_versions(
+    tmp_path_factory, monkeypatch
+):
+    tmp_path = tmp_path_factory.mktemp("links")
+    page, originals = studio(tmp_path, monkeypatch, one_metre=True)
+    monkeypatch.setattr(watch, "DEST", view.DEST)
+    register = view.DEST / "Materials.html"
+    register.write_text("Register")
+    view.link_materials()
+    first, _ = view.review_paths(short=True)
+    initial = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    comparison = view.DEST.parents[3] / "Layouts_Study/Comparison.html"
+    assert view.comparison_file(view.DEST) is None
+    comparison.parent.mkdir()
+    comparison.touch()
+    assert "Comparison.html" not in watch.trial_links({})
+    comparison.write_text("Layout results")
+    assert view.comparison_file(view.DEST) == comparison
+    assert view.comparison_file(view.DEST.with_name("GuardedPlan")) is None
+    assert 'href="../../../../Layouts_Study/Comparison.html"' in watch.trial_links({})
+    assert "M0–M6 screening" in watch.trial_links({})
+    assert "Comparison.html" not in watch.trial_links({"candidate": "GuardedPlan"})
+    view.link_materials()
+    stamp = page.stat().st_mtime_ns
+    watch.link_studios()
+    assert page.stat().st_mtime_ns == stamp
+    assert (view.DEST / "Before_Comparison_Link.html").read_bytes() == initial[page]
+    text = page.read_text(encoding="utf8")
+    assert text.count("Materials.html") == text.count("Comparison.html") == 1
+    assert text.count("M0–M6 screening") == 1
+    target, projects = view.review_paths(short=True)
+    assert first != target
+    short = target.read_text(encoding="utf8")
+    assert short.count(comparison.as_uri()) == short.count(register.as_uri()) == 1
+    for ext in originals:
+        project = Path(projects[ext]["file"])
+        assert json.loads(project.read_bytes())["results"] == target.as_uri()
+    assert all(p.read_bytes() == raw for p, raw in initial.items() if p != page)
+
+
+def test_screening_without_register_and_external_sibling_rejected(
+    tmp_path_factory, monkeypatch
+):
+    tmp_path = tmp_path_factory.mktemp("links")
+    page, _ = studio(tmp_path, monkeypatch, one_metre=True)
+    monkeypatch.setattr(watch, "DEST", view.DEST)
+    comparison = view.DEST.parents[3] / "Layouts_Study/Comparison.html"
+    comparison.parent.mkdir()
+    comparison.write_text("Screen")
+    watch.link_studios()
+    assert page.read_text(encoding="utf8").count("Comparison.html") == 1
+    assert "Materials.html" not in watch.trial_links({})
+    comparison.with_name("Other.html").write_text("Other")
+    invalid = page.read_text(encoding="utf8").replace("Comparison.html", "Other.html")
+    page.write_text(invalid, encoding="utf8")
+    with pytest.raises(ValueError, match="Studio"):
+        view.link_materials()
+    with pytest.raises(ValueError, match="external"):
+        view.review_paths(short=True)
+    assert page.read_text(encoding="utf8") == invalid
+
+
+def test_screening_conflicting_backup_never_overwrites_registered_results(
+    tmp_path, monkeypatch
+):
+    page, _ = studio(tmp_path, monkeypatch, one_metre=True)
+    original = page.read_bytes()
+    comparison = view.DEST.parents[3] / "Layouts_Study/Comparison.html"
+    comparison.parent.mkdir()
+    comparison.write_text("Screen")
+    backup = view.DEST / "Before_Comparison_Link.html"
+    backup.write_bytes(b"previous version")
+    with pytest.raises(ValueError, match="backup changed"):
+        view.link_materials()
+    assert page.read_bytes() == original
+    assert backup.read_bytes() == b"previous version"
+
+
+def test_unrecognized_layout_link_stops_both_additions(tmp_path, monkeypatch):
+    page, _ = studio(tmp_path, monkeypatch, one_metre=True)
+    comparison = view.DEST.parents[3] / "Layouts_Study/Comparison.html"
+    comparison.parent.mkdir()
+    comparison.write_text("Screen")
+    (view.DEST / "Materials.html").write_text("Register")
+    url = Path(os.path.relpath(comparison, page.parent)).as_posix()
+    with page.open("a", encoding="utf8") as stream:
+        stream.write(f'<a href="{url}">Previous saved report</a>')
+    original = page.read_bytes()
+    with pytest.raises(ValueError, match="Studio link m6-comparison"):
+        view.link_materials()
+    assert page.read_bytes() == original
+    assert not list(view.DEST.glob("Before_*_Link.html"))
+
+
+def test_mesh_link_reaches_both_edited_projects_once(tmp_path_factory, monkeypatch):
+    tmp_path = tmp_path_factory.mktemp("mesh")
+    page, originals = studio(tmp_path, monkeypatch, one_metre=True)
+    monkeypatch.setattr(watch, "DEST", view.DEST)
+    mesh = view.DEST.parents[3] / "Layouts_Study/Mesh.html"
+    mesh.parent.mkdir()
+    mesh.touch()
+    assert view.mesh_file(view.DEST) is None
+    assert "Mesh.html" not in watch.trial_links({})
+    mesh.write_text("Current basis")
+    assert view.mesh_file(view.DEST) == mesh
+    assert view.mesh_file(view.DEST.with_name("EarlyCutback")) is None
+    assert (
+        watch.trial_links({}).count('href="../../../../Layouts_Study/Mesh.html"') == 1
+    )
+    assert "Mesh check" not in watch.trial_links({"candidate": "GuardedPlan"})
+    before = page.read_bytes()
+    watch.link_studios()
+    assert (view.DEST / "Before_Mesh_Link.html").read_bytes() == before
+    a, _ = view.review_paths(short=True)
+    assert a.read_text(encoding="utf8").count(mesh.as_uri()) == 1
+    other = mesh.with_name("Comparison.html")
+    other.write_text("Review")
+    (view.DEST / "Materials.html").write_text("Register")
+    view.link_materials()
+    unchanged = page.read_bytes()
+    watch.link_studios()
+    assert page.read_bytes() == unchanged
+    target, copies = view.review_paths(short=True)
+    assert target != a
+    links = target.read_text(encoding="utf8")
+    assert (
+        links.count(mesh.as_uri())
+        == links.count(other.as_uri())
+        == links.count("Mesh check")
+        == 1
+    )
+    for suffix in originals:
+        assert (
+            json.loads(Path(copies[suffix]["file"]).read_bytes())["results"]
+            == target.as_uri()
+        )
+    mesh.write_bytes(b"")
+    with pytest.raises(ValueError, match="external"):
+        view.review_paths(short=True)
+
+
+def test_mesh_conflict_preserves_shared_directory(tmp_path, monkeypatch):
+    page, _ = studio(tmp_path, monkeypatch, one_metre=True)
+    mesh = view.DEST.parents[3] / "Layouts_Study/Mesh.html"
+    mesh.parent.mkdir()
+    mesh.write_text("Current")
+    (view.DEST / "Before_Mesh_Link.html").write_bytes(b"changed")
+    original = page.read_bytes()
+    with pytest.raises(ValueError, match="backup changed"):
+        view.link_materials()
+    assert page.read_bytes() == original
+
+
+def test_historical_status_masks_estimates_without_altering_receipts(tmp_path):
+    source = tmp_path / "Evidence.json"
+    source.write_text("{}")
+    now = source.stat().st_mtime
+    assert not view.historical(source, {}, now)
+    assert view.historical(source, {}, now + 91)
+    assert view.historical(source, {"historical": True}, now)
+    (tmp_path / "Exit.json").write_text("{}")
+    assert view.historical(source, {}, now)
+    rows = [
+        ["Trial XY", "DYNAMIC", "3.4", "122", "5", "72", "ETA"],
+        ["Trial YX", "FAILED", "3", "22", "5", "33", "ETA"],
+    ]
+    result = view.snapshot_rows(rows)
+    assert result[0][1] == "Historical" and result[1][1] == "FAILED"
+    assert all(r[-1] == "—" for r in result)
+    assert rows[0][1] == "DYNAMIC" and rows[0][-1] == "ETA"
+
+
+def test_latest_tab_prevents_partial_or_mixed_assignments():
+    items = [
+        {
+            "event": "Kobe",
+            "layout": f"M{i}",
+            "assignment": axis,
+            "roof_X_mm": -123.45,
+            "roof_Y_mm": 2,
+            "drift_X_pct": -0.65,
+            "drift_Y_pct": 1.0,
+            "base_X_kN": -13000,
+            "base_Y_kN": 300,
+            "max_force_kN": 0,
+        }
+        for i in range(7)
+        for axis in ("XY", "YX")
+    ]
+    data = view.screened_rows(items, "Kobe")
+    assert len(data) == 14 and data[-1][:2] == ("M6", "YX")
+    assert data[0][4] == "0.6500" and data[0][6] == "13,000"
+    with pytest.raises(ValueError, match="both assignments"):
+        view.screened_rows(items[:-1], "Kobe")
+    with pytest.raises(ValueError, match="Duplicate"):
+        view.screened_rows(items + [items[0]], "Kobe")
+    items[2]["base_Y_kN"] = float("nan")
+    with pytest.raises(ValueError, match="nonfinite"):
+        view.screened_rows(items, "Kobe")

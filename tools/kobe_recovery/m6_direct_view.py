@@ -15,23 +15,67 @@ else:
     from m6_direct_queue import DEST, FIELDS, REF, digest, read, write
 
 
-def material_file(dest):
-    """The register is an optional local report, independent of the solver inputs."""
-    path = dest / "Materials.html"
+def _local_report(path):
+    """Offer a published report only at its expected, non-redirected location."""
     try:
         if path.is_file() and path.stat().st_size and path.resolve() == path.absolute():
             return path
-    except OSError:
+    except (OSError, RuntimeError):
         return None
     return None
 
 
+def material_file(dest):
+    return _local_report(dest / "Materials.html")
+
+
+def _layout_file(dest, name):
+    """Only the Direct dashboard has a sibling layout study at One_Metre."""
+    direct = dest.absolute()
+    if direct.parts[-4:] != ("M6_Edge_Kobe", "Load_Path", "Step_Trials", "Direct"):
+        return None
+    return _local_report(direct.parents[3] / "Layouts_Study" / name)
+
+
+def comparison_file(dest):
+    return _layout_file(dest, "Comparison.html")
+
+
+def mesh_file(dest):
+    return _layout_file(dest, "Mesh.html")
+
+
+def historical(source, data, now):
+    """A republished dashboard may have a fresh timestamp and an old controller."""
+    return bool(
+        data.get("historical")
+        or (source.parent / "Exit.json").is_file()
+        or now - source.stat().st_mtime > 90
+    )
+
+
+def snapshot_rows(rows):
+    """Retain completed and failed outcomes while masking obsolete worker states."""
+    display = []
+    for row in rows:
+        item = list(row)
+        item[-1] = "—"
+        if item[1] not in {"FAILED", "FULL SOLVER COMPLETE"}:
+            item[1] = "Historical"
+        display.append(item)
+    return display
+
+
 def link_materials():
-    """Add a shortcut beside the existing Direct evidence link in both Studios."""
+    """Extend the registered evidence section without replacing earlier shortcuts."""
     page, _ = verify()
     register = material_file(DEST)
-    if register is None:
-        raise ValueError("Expected a local Direct/Materials.html")
+    comparison = comparison_file(DEST)
+    mesh = mesh_file(DEST)
+    if register is None and comparison is None and mesh is None:
+        raise ValueError(
+            "Expected a local Direct/Materials.html, Layouts_Study/Comparison.html or Layouts_Study/Mesh.html"
+        )
     evidence = DEST / "Evidence.html"
     if not evidence.is_file() or evidence.resolve() != evidence.absolute():
         raise ValueError("Missing or redirected Studio evidence")
@@ -56,23 +100,40 @@ def link_materials():
         or section.count(f'src="{expected}"') != 1
     ):
         raise ValueError(
-            "Review the existing Studio evidence link before adding materials"
+            "Review the existing Studio evidence link before adding reports"
         )
-    badge = (
-        f' <a id="m6-materials" href="{relative(register)}" target="_blank" '
-        'rel="noopener">Material register</a>'
-    )
-    if 'id="m6-materials"' in text:
-        if section.count(badge) == 1 and text.count('id="m6-materials"') == 1:
-            return page
-        raise ValueError("Review the existing Studio material link")
-    backup = DEST / "Before_Material_Link.html"
-    if not backup.exists():
-        with backup.open("xb") as handle:
-            handle.write(raw)
-    if backup.read_bytes() != raw or page.read_bytes() != raw:
-        raise ValueError("Studio results or material link backup changed")
-    updated = section.replace("<iframe ", badge + "<iframe ", 1)
+
+    pending = {}
+    for key, path, title, backup in (
+        ("m6-materials", register, "Material register", "Before_Material_Link.html"),
+        ("m6-comparison", comparison, "M0–M6 screening", "Before_Comparison_Link.html"),
+        ("m6-mesh", mesh, "Mesh check", "Before_Mesh_Link.html"),
+    ):
+        if path is None:
+            continue
+        url = relative(path)
+        badge = (
+            f' <a id="{key}" href="{url}" target="_blank" rel="noopener">{title}</a>'
+        )
+        if key in text or url in text:
+            if section.count(badge) == text.count(key) == text.count(url) == 1:
+                continue
+            raise ValueError(f"Review the existing Studio link {key}")
+        pending[DEST / backup] = badge
+    if not pending:
+        return page
+    for backup in pending:
+        if backup.resolve() != backup.absolute() or (
+            backup.exists() and backup.read_bytes() != raw
+        ):
+            raise ValueError("Studio link backup changed")
+    for backup in pending:
+        if not backup.exists():
+            with backup.open("xb") as handle:
+                handle.write(raw)
+    if page.read_bytes() != raw:
+        raise ValueError("Studio results changed during link generation")
+    updated = section.replace("<iframe ", "".join(pending.values()) + "<iframe ", 1)
     # Preserve existing line endings when the queue's Windows writer encodes text.
     write(
         page, text.replace(marker + section, marker + updated, 1).replace("\r\n", "\n")
@@ -137,6 +198,8 @@ def review_paths(*, short=False):
     ):
         raise ValueError("Need separate short local Studio paths")
 
+    studies = {comparison_file(DEST), mesh_file(DEST)}
+
     def rebase(match):
         link = html.unescape(match["link"])
         parts = urlsplit(link)
@@ -144,7 +207,9 @@ def review_paths(*, short=False):
             return match[0]
         resolved = urlsplit(urljoin(page.as_uri(), link))
         path = Path(url2pathname(resolved.path)).resolve()
-        if not path.is_file() or not path.is_relative_to(REF.resolve().parent):
+        if not path.is_file() or (
+            not path.is_relative_to(REF.resolve().parent) and path not in studies
+        ):
             raise ValueError("Missing or external Studio result")
         uri = resolved._replace(path=urlsplit(path.as_uri()).path).geturl()
         return match["prefix"] + html.escape(uri, quote=True) + match["quote"]
@@ -231,6 +296,109 @@ def studio_executable(configured, suffix):
     return None
 
 
+def screened_rows(items, event):
+    """Display absolute envelope components with assignment identity preserved."""
+    import math
+
+    keys = (
+        "roof_X_mm",
+        "roof_Y_mm",
+        "drift_X_pct",
+        "drift_Y_pct",
+        "base_X_kN",
+        "base_Y_kN",
+        "max_force_kN",
+    )
+    selected = {}
+    for case in items:
+        if case["event"] != event:
+            continue
+        key = case["layout"], case["assignment"]
+        values = [abs(float(case[k])) for k in keys]
+        if key in selected or not all(math.isfinite(x) for x in values):
+            raise ValueError("Duplicate or nonfinite screen row")
+        selected[key] = (
+            *key,
+            *(
+                f"{x:,.{digits}f}"
+                for x, digits in zip(values, (1, 1, 4, 4, 0, 0, 0), strict=True)
+            ),
+        )
+    if set(selected) != {(f"M{i}", axis) for i in range(7) for axis in ("XY", "YX")}:
+        raise ValueError("Need both assignments for all layouts")
+    return [selected[k] for k in sorted(selected)]
+
+
+def latest_tab(tabs, summary):
+    import tkinter as tk
+    from tkinter import ttk
+
+    body = ttk.Frame(tabs, padding=12)
+    tabs.add(body, text="  M0–M6   ·   Paired earthquake screens  ")
+    head = ttk.Frame(body)
+    head.pack(fill="x", pady=(2, 10))
+    ttk.Label(head, text="Peak response", font=("Segoe UI", 13, "bold")).pack(
+        side="left"
+    )
+    event = tk.StringVar(value="Kobe")
+    selector = ttk.Combobox(head, textvariable=event, state="readonly", width=18)
+    selector.pack(side="right")
+    ttk.Label(head, text="Earthquake   ").pack(side="right")
+    info = ttk.Label(body, foreground="#096358")
+    info.pack(anchor="w", pady=(0, 8))
+    cols = (
+        "Layout",
+        "Axes",
+        "Roof X · mm",
+        "Roof Y · mm",
+        "Drift X · %",
+        "Drift Y · %",
+        "Base X · kN",
+        "Base Y · kN",
+        "FVD · kN",
+    )
+    grid = ttk.Treeview(body, columns=cols, show="headings", height=14)
+    for name, width in zip(
+        cols, (75, 75, 125, 125, 125, 125, 130, 130, 105), strict=True
+    ):
+        grid.heading(name, text=name)
+        grid.column(name, width=width, anchor="center")
+    grid.tag_configure("band", background="#e1f5f1")
+    grid.pack(fill="x")
+    ttk.Label(
+        body,
+        text="Absolute peaks can occur at different times. Base shear is a modal estimate. Drift is the largest centre drift at any level.",
+    ).pack(anchor="w", pady=7)
+    ttk.Label(
+        body,
+        foreground="#8e400b",
+        text="Research screen only. In the first 3.45 s of Kobe, M6 X base shear exceeded the nonlinear pilot by 105% in XY and 80% in YX.",
+    ).pack(anchor="w")
+    ttk.Label(
+        body,
+        text="Use Mesh check above for the shell geometry and local tests. Open M0–M6 comparison for plots and CSV exports.",
+    ).pack(anchor="w", pady=6)
+
+    def show(*_):
+        grid.delete(*grid.get_children())
+        try:
+            dataset = read(summary)["cases"]
+            selector.configure(values=list(dict.fromkeys(r["event"] for r in dataset)))
+            viewed = screened_rows(dataset, event.get())
+            record = next(r for r in dataset if r["event"] == event.get())
+            note = "   ·   Sensitivity only" if record["sensitivity"] else ""
+            info.configure(
+                text=f"{event.get()}   ·   {record['duration']:.3f} s   ·   14 cases   ·   Elastic tower with nonlinear devices where assigned{note}"
+            )
+            for i, row in enumerate(viewed):
+                grid.insert("", "end", values=row, tags=("band",) if i % 4 < 2 else ())
+        except (KeyError, TypeError, ValueError, OSError):
+            info.configure(text="Incomplete study export. Review the case receipts.")
+
+    selector.bind("<<ComboboxSelected>>", show)
+    show()
+
+
 def window():
     import tkinter as tk
     from tkinter import ttk
@@ -239,11 +407,26 @@ def window():
     from kobe_gui import installed, portable
 
     root = tk.Tk()
-    root.title("OpenSeesPy   ·   M6 Kobe response, retries and ETA")
-    main = ttk.Frame(root, padding=16)
-    main.pack(fill="both", expand=True)
+    root.title("OpenSeesPy   ·   M0–M6 study and Kobe evidence")
+    outer = ttk.Frame(root, padding=12)
+    outer.pack(fill="both", expand=True)
+    main = outer
     ttk.Label(
-        main, text="M6 damped outrigger · Kobe XY and YX", font=("Segoe UI", 15, "bold")
+        main, text="M0–M6   ·   Layout study", font=("Segoe UI", 15, "bold")
+    ).pack(anchor="w")
+    study = ttk.Frame(main)
+    study.pack(fill="x", pady=(5, 9))
+    summary = _layout_file(DEST, "Summary.json")
+    if summary and comparison_file(DEST):
+        tabs = ttk.Notebook(outer)
+        tabs.pack(fill="both", expand=True)
+        latest_tab(tabs, summary)
+        main = ttk.Frame(tabs, padding=8)
+        tabs.add(main, text="  M6   ·   Nonlinear pilot and recovery  ")
+    ttk.Label(
+        main,
+        text="M6   ·   Kobe XY and YX nonlinear pilot",
+        font=("Segoe UI", 11, "bold"),
     ).pack(anchor="w")
     ttk.Label(
         main,
@@ -302,11 +485,11 @@ def window():
         pace.pack(anchor="w", pady=3)
     else:
         peaks = None
-    buttons = ttk.Frame(main)
+    buttons = ttk.Frame(outer)
     buttons.pack(fill="x", pady=8)
     hint = ttk.Label(
-        main,
-        text="Research only. See Retry history for the 2.45–3.45 s window and solver costs. Closing this view leaves the jobs running.",
+        outer,
+        text="Research only. The nonlinear pilot has a separate history. Closing this view leaves running solver jobs unchanged.",
     )
     hint.pack(anchor="w")
 
@@ -358,7 +541,7 @@ def window():
     projects.pack(fill="x")
     for caption, path in [
         (
-            "Live details",
+            "Pilot details",
             DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
         ),
         ("Recorders", DEST / "Recorders.html"),
@@ -371,15 +554,27 @@ def window():
                 reviews, text=caption, command=lambda p=path: os.startfile(p.resolve())
             ).pack(side="left", padx=2)
 
-    def open_register():
-        path = material_file(DEST)
-        if path is not None:
+    def open_report(resolve):
+        path = resolve(DEST)
+        if path is None:
+            hint.config(text="This report is not available yet.")
+            return
+        try:
             os.startfile(path.resolve())
-        else:
-            hint.config(text="The material register is not available yet.")
+        except OSError as error:
+            hint.config(text=f"Could not open the report. {error}")
 
-    register = ttk.Button(reviews, text="Material register", command=open_register)
-    register.pack(side="left", padx=2)
+    reports = {}
+    for title, resolve in (
+        ("M0–M6 comparison", comparison_file),
+        ("Mesh check", mesh_file),
+        ("Material register", material_file),
+    ):
+        button = ttk.Button(
+            study, text=title, command=lambda fn=resolve: open_report(fn)
+        )
+        button.pack(side="left", padx=2)
+        reports[resolve] = button
     for caption, path in [
         ("Step trials Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Step trials Word", DEST.parent / "M6_Step_Trials.docx"),
@@ -400,20 +595,14 @@ def window():
         )
 
     def tick():
-        register.configure(state="normal" if material_file(DEST) else "disabled")
+        for resolve, button in reports.items():
+            button.configure(state="normal" if resolve(DEST) else "disabled")
         try:
             source = evidence if peaks is not None else DEST / "Live.json"
             data = read(source)
-            stale = (
-                time.time() - source.stat().st_mtime > 90
-                and not (DEST / "Exit.json").is_file()
-            )
-            rows = data["rows"]
+            stale = historical(source, data, time.time())
+            rows = snapshot_rows(data["rows"]) if stale else data["rows"]
             for i, row in enumerate(rows):
-                if stale:
-                    row[-1] = "—"
-                    if row[1] not in {"FAILED", "FULL SOLVER COMPLETE"}:
-                        row[1] = "Verify worker"
                 if table.exists(str(i)):
                     table.item(str(i), values=row)
                 else:
@@ -431,12 +620,12 @@ def window():
                     else:
                         peaks.insert("", "end", iid=str(i), values=metric)
                 interval_note.config(
-                    text="Stale interval data"
+                    text="Saved interval data · Current activity unverified"
                     if stale
                     else "\n".join(data.get("interval_lines", []))
                 )
                 pace.config(
-                    text="Finish estimates held"
+                    text="Historical pilot · No live finish estimate"
                     if stale
                     else "\n".join(data.get("pace_lines", []))
                 )
@@ -447,9 +636,14 @@ def window():
                         row[2] = "—"
                     retries.insert("", "end", values=row)
             status.config(
-                text=("Stale receipt · " if stale else "")
+                foreground="#984109" if stale else "#145957",
+                text=("Historical pilot · Last queue update " if stale else "")
                 + data["updated"]
-                + f"   ·   Available RAM {data['available_gib']:.1f} GiB"
+                + (
+                    ""
+                    if stale
+                    else f"   ·   Available RAM {data['available_gib']:.1f} GiB"
+                ),
             )
         except (OSError, ValueError, KeyError):
             status.config(text="Awaiting a readable progress receipt")
@@ -465,7 +659,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--material-links",
         action="store_true",
-        help="Link an existing Materials.html directly from the registered Studio evidence page",
+        help="Link the published mesh check, material register and M0–M6 screening from the registered Studio evidence page",
     )
     parser.add_argument(
         "--short-links",

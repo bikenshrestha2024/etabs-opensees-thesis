@@ -67,3 +67,24 @@ The controller validates both plans before reserving, records `planned_grids` by
 The queue and evidence monitor use `pace_estimates`. The historical cost is active elapsed seconds divided by accepted simulated seconds. With at least three observations spanning five minutes, the finish estimate uses 60% historical and 40% recent cost. Samples span up to 30 minutes. Each monitor starts with its own samples and the evidence display accounts for confirmed sleep. A new monitor needs fresh observations. Queue and evidence clocks can therefore differ. A stale receipt, active rejection, pending journal or non-dynamic status suppresses forecasts in the evidence display.
 
 See [measured timing and convergence checks](m6_retry_timing.py.md).
+
+## Separate SevenCutback pair
+
+The [7/24 profile](m6_direct_trial.py.md#sevencutback-research-control) is an explicit future-run option. From a prepared private workspace with the worker environment above, stage the four updated modules `m6_direct_trial.py`, `m6_direct_queue.py`, `m6_step_compare.py` and `m6_retry_audit.py` with their dependencies in a fresh driver directory. Include `m6_member_history.py` and `m6_opening_history.py`. Preserve every previously staged driver and active job. For a directory named `SevenDriver`, first check each orientation.
+
+```text
+python -B SevenDriver/m6_direct_trial.py XY --seven-cutback --check
+python -B SevenDriver/m6_direct_trial.py YX --seven-cutback --check
+```
+
+For a new study only, after both checks pass and prior workers and controllers finish, the Windows paired command is
+
+```text
+python -B -u SevenDriver/m6_direct_queue.py --seven-cutback
+```
+
+The queue refuses existing or redirected output and uses only `Step_Trials/SevenCutback`. It checks for visible competing controllers and workers in the same working directory before reservation and while starts remain pending. A conflict stops admission. It never kills a worker. Process discovery is local and subject to access permissions, so use a single launcher. Leave any interrupted attempt intact. The usual two-slot and one-minute resource checks apply with at least 10 GiB RAM, 10.5 GiB commit headroom and 24 GiB disk space at admission. Optional `--performance-cores` retains the existing placement checks.
+
+`Start.json` identifies the controller, reservation time, profile and worker digest. A worker checks its reservation when present. `Launched.json` records each child PID and Unix time just before process creation. Compare those times with native receipts and `Exit.json`. A launch marker cannot establish successful startup or completion. Distinguish elapsed time since reservation, elapsed time since each child launch and the recorded `elapsed_dynamic_s` at matched accepted clocks. Record affinity, other load, sleep and recorder differences when attributing any timing change. The older Direct reference predates the expanded recorders.
+
+The pair captures per-axis stderr and writes separate [same-axis comparisons](m6_step_compare.py.md) where a Direct reference is available. It reuses no step schedule. Review the [retry audit](m6_retry_audit.py.md) separately. Missing comparisons or stale output require review. No GUI or scheduler activation is implied.

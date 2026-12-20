@@ -61,20 +61,24 @@ def test_progress_separates_trials_and_strict_reference(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "guarded,carry,reuse",
+    "guarded,carry,reuse,seven",
     [
-        (False, False, False),
-        (True, False, False),
-        (True, True, False),
-        (True, False, True),
+        (False, False, False, False),
+        (True, False, False, False),
+        (True, True, False, False),
+        (True, False, True, False),
+        (False, False, False, True),
     ],
 )
 @pytest.mark.parametrize("performance", [False, True])
 def test_isolated_early_queue_starts_both_and_compares_matching_axes(
-    tmp_path, monkeypatch, guarded, carry, performance, reuse
+    tmp_path, monkeypatch, guarded, carry, performance, reuse, seven
 ):
     dest = q.GUARDED_DEST if guarded else q.EARLY_DEST
     policy = {"guarded_cutback": True} if guarded else {"early_cutback": True}
+    if seven:
+        dest = q.SEVEN_DEST
+        policy = {"seven_cutback": True}
     if carry:
         dest = q.CARRY_DEST
         policy["carry_halves"] = True
@@ -97,7 +101,7 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
         "performance_plan",
         lambda: plan if performance else pytest.fail("Unrequested affinity"),
     )
-    budget = 10 if guarded else 8
+    budget = 7 if seven else 10 if guarded else 8
     from types import SimpleNamespace
 
     psutil = pytest.importorskip("psutil")
@@ -105,7 +109,7 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
     q.DEST.mkdir(parents=True)
     marker = q.DEST / "Live.json"
     marker.write_bytes(b"preserve")
-    monkeypatch.setattr(q, "running", lambda: set())
+    monkeypatch.setattr(q, "running", lambda **kwargs: set())
     monkeypatch.setattr(q, "commit_gib", lambda: 12)
     monkeypatch.setattr(q, "storage_gib", lambda: 25)
     monkeypatch.setattr(
@@ -123,7 +127,13 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
         trial, axis, *options = args[5 if performance else 3 :]
         assert trial == str(q.TRIAL)
         assert options == (
-            ["--guarded-cutback" if guarded else "--early-cutback"]
+            [
+                "--seven-cutback"
+                if seven
+                else "--guarded-cutback"
+                if guarded
+                else "--early-cutback"
+            ]
             + (["--carry-halves"] if carry else [])
             + (["--reuse-through", "3.31" if axis == "XY" else "3.45"] if reuse else [])
         )
@@ -156,6 +166,17 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
     assert q.read(dest / "Start.json")["profile"]["full_step_max_iterations"] == budget
     start_record = q.read(dest / "Start.json")
     assert start_record["profile"].get("carry_halves", False) is carry
+    if seven:
+        records = q.read(dest / "Launched.json")
+        assert list(records) == ["XY", "YX"]
+        assert (
+            start_record["started"]
+            < records["XY"]["started"]
+            < records["YX"]["started"]
+        )
+        assert records["XY"]["pid"] == 77
+        assert start_record["trial"] == q.digest(q.TRIAL)
+        assert "SevenCutback" in q.read(dest / "Live.json")["note"]
     if reuse:
         assert start_record["profile"]["plan_policy"] == grid.PLAN_POLICY
         assert start_record["planned_grids"] == {
@@ -211,3 +232,42 @@ def test_carry_receipt_rejects_plain_guarded_policy(tmp_path, monkeypatch):
     (folder / "Progress.json").write_text(json.dumps(state))
     with pytest.raises(ValueError, match="carry policy"):
         q.show(folder, "XY", "Carry XY", 0, [], "Starting", set())
+
+
+def test_seven_queue_no_reservation_with_other_study_or_worker(tmp_path, monkeypatch):
+    pytest.importorskip("psutil")
+    monkeypatch.chdir(tmp_path)
+    for change in (
+        {"alongside": True},
+        {"early_cutback": True},
+        {"guarded_cutback": True},
+        {"carry_halves": True},
+        {"reuse_through": [1, 1]},
+    ):
+        with pytest.raises(ValueError):
+            q.queue(seven_cutback=True, **change)
+    monkeypatch.setattr(
+        q, "running", lambda *, exclusive: {225} if exclusive else set()
+    )
+    with pytest.raises(RuntimeError, match="active"):
+        q.queue(seven_cutback=True)
+    assert not q.SEVEN_DEST.exists()
+
+
+def test_seven_detects_second_controller_and_module_worker(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    psutil = pytest.importorskip("psutil")
+    monkeypatch.chdir(tmp_path)
+    command = ["python.exe", "-m", "tools.kobe_recovery.m6_direct_queue"]
+    process = SimpleNamespace(
+        pid=-2,
+        info={"name": "python.exe"},
+        cwd=lambda: str(tmp_path),
+        cmdline=lambda: command,
+    )
+    monkeypatch.setattr(psutil, "process_iter", lambda _: [process])
+    with pytest.raises(RuntimeError, match="controller"):
+        q.running(exclusive=True)
+    command[-1] = "tools.kobe_recovery.m6_direct_trial"
+    assert q.running(exclusive=True) == {-2}

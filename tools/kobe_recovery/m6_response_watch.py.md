@@ -61,6 +61,19 @@ Select GuardedPlan to review a separate planned candidate. Both endpoint clocks 
 
 ## Material register
 
-Each Direct publication checks for `Materials.html` beside `Solver_Review.html`. When the file is present, both **Live details** and **Retry history** offer the **Material register** with its Excel and Word links. A candidate queue keeps its own results separate. The installed and portable Studio projects show the same live evidence frame.
+Each Direct publication checks for `Materials.html` beside `Solver_Review.html`. When the file is present, both **Pilot details** and **Retry history** offer the **Material register** with its Excel and Word links. A candidate queue keeps its own results separate. The installed and portable Studio projects show the same live evidence frame.
 
 At startup `--link-studios` adds a direct shortcut on the registered linked results page if the register is available. For a running display or a register published later, use the [desktop link command](m6_direct_view.py.md#material-register-in-both-studio-editions) to refresh the static link and short-path copies without touching the watcher. An older watcher must be replaced separately to load new page-generation code. Keep a single writer for Direct. Do not restart the queue or either solver to update a display.
+
+## Layout screening
+
+When `One_Metre/Layouts_Study/Comparison.html` exists, the Direct evidence and retry pages add **M0–M6 screening**. Each uses a relative link to the same local comparison. Candidate dashboards remain separate. Startup with `--link-studios` adds the shortcut to the shared Studio results page. The [desktop comparison command](m6_direct_view.py.md#m0m6-comparison) can refresh both Studio links independently of a running display. The watcher never runs the study or modifies its results.
+
+**Mesh check** resolves a nonempty, local `One_Metre/Layouts_Study/Mesh.html` alongside the comparison and works even if other reports are still pending. It is available on the Direct evidence and retry pages and both linked Studio views. For a one-time publication from One_Metre with the reviewed checkout on `PYTHONPATH`, run
+
+```powershell
+python -B -m tools.kobe_recovery.m6_response_watch --link-studios
+python -B -m tools.kobe_recovery.m6_direct_view --material-links --short-links
+```
+
+Use a single writer. These commands neither launch solver jobs nor reopen an older desktop. A controller receipt older than 90 seconds, or a queue exit, marks the snapshot historical even when the report was just published. The saved observations remain available. The publisher removes live estimates and preserves completed and failed outcomes. The browser also checks report age when reloading a saved page.

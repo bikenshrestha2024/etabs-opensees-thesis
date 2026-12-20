@@ -30,7 +30,14 @@ if __package__:
         trial_profile,
         write,
     )
-    from .m6_direct_view import link_materials, material_file, verify
+    from .m6_direct_view import (
+        comparison_file,
+        link_materials,
+        material_file,
+        mesh_file,
+        snapshot_rows,
+        verify,
+    )
     from .m6_substep_plan import PLAN_POLICY, verify_guarded
 else:
     from m6_checks import rejected_count
@@ -51,7 +58,14 @@ else:
         trial_profile,
         write,
     )
-    from m6_direct_view import link_materials, material_file, verify
+    from m6_direct_view import (
+        comparison_file,
+        link_materials,
+        material_file,
+        mesh_file,
+        snapshot_rows,
+        verify,
+    )
     from m6_substep_plan import PLAN_POLICY, verify_guarded
 
 METRICS = (
@@ -163,7 +177,20 @@ def trial_links(data):
         if material_file(DEST) is not None
         else ""
     )
-    return records + review + materials + candidate_link()
+    studies = []
+    for path, title in (
+        (comparison_file(DEST), "M0–M6 screening"),
+        (mesh_file(DEST), "Mesh check"),
+    ):
+        if path is not None:
+            url = html.escape(
+                os.path.relpath(path, DEST).replace(os.sep, "/"), quote=True
+            )
+            studies.append(
+                f'<a href="{url}" target="_blank" rel="noopener">{title}</a>'
+            )
+    screening = "<p>" + " · ".join(studies) + "</p>" if studies else ""
+    return screening + records + review + materials + candidate_link()
 
 
 def active_elapsed(receipt, intervals):
@@ -543,6 +570,8 @@ def pace_line(axis, report):
 
 
 def pace_table(data):
+    if data.get("historical"):
+        return ""
     rows = []
     for axis, report in data.get("rejections", {}).items():
         p = report.get("pace")
@@ -984,7 +1013,7 @@ def render(data, now):
     note = (
         "The lower table and retries cover only the candidate pair. Direct rows are reference clocks."
         if candidate
-        else "A paused worker resumes after the matching optimized worker exits."
+        else "Check the current worker state before interpreting any pause."
     )
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="refresh" content="20"><title>M6 · Kobe nonlinear results</title>
@@ -994,7 +1023,7 @@ h2{{font-size:17px;margin:16px 0 7px}}div{{overflow:auto}}table{{border-collapse
 td,th{{padding:7px 9px;border-bottom:1px solid #d8e0eb;white-space:nowrap}}th{{background:#203e58;color:white;font-size:13px}}td:first-child,th:first-child{{text-align:left}}
 tr:nth-child(2),tr:nth-child(3){{background:#e8f7f3}}small{{color:#465d6e}}a{{color:#00665d;margin-right:1.2em}}
 #age{{color:#994619}}</style>
-<header><h1>{title}</h1><b>{data["updated"]} · <span id="age"></span></b></header>
+<header><h1>{title}</h1><b>{data["updated"]} · <span id="age">{"Historical snapshot" if data.get("historical") else ""}</span></b></header>
 <p>Full 40.94 s target · 25 storeys · 32 supports · 40 FVDs · 10 ms adaptive · 10⁻⁷ · {html.escape(data.get("budget", "24 iterations"))}</p>
 {table(FIELDS, data["rows"])}
 {pace_table(data)}
@@ -1005,7 +1034,7 @@ tr:nth-child(2),tr:nth-child(3){{background:#e8f7f3}}small{{color:#465d6e}}a{{co
 <small>¹ The upper table shows the latest recorded residual. The lower table includes every accepted subdivision through the checked time. Wall 405 shows signed peaks at the bottom cut and the vertical strain gauges. Device force is the maximum magnitude across the 40 dampers. Residuals are separate maxima across free equations. Gap is peak absolute energy error divided by peak absolute input work. Small early inputs can exaggerate percentages.</small>
 <p><small>Time per 10 ms includes retries and excludes gravity. {"The display also excludes recorded Windows sleep. Raw logs retain elapsed time." if data.get("sleep_adjusted") else ""} Finish times are estimates from accepted progress. They can change rapidly with shaking and memory pressure. {note} These partial results do not establish structural safety or engineering acceptance.</small></p>
 <p><a target="_blank" href="Evidence.html">Full view</a><a target="_blank" href="../Timing.html">Timing study</a><a target="_blank" href="Evidence.json">Numerical evidence</a></p>
-<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Stale snapshot · check controller';document.getElementById("pace")?.remove();document.querySelectorAll("table td:last-child, table td:nth-child(3)").forEach(e=>{{if((e.closest("table")===document.querySelector("table") && e.cellIndex===6) || (e.closest("table").rows[0].cells[2].textContent==="3.45 s NPT" && e.cellIndex===2 && e.textContent!=="Reached"))e.textContent='—'}})}}</script></html>"""
+<script>if(Date.now()/1000-{now:.2f}>90){{document.getElementById('age').textContent='Historical snapshot · check controller';document.querySelectorAll('table:first-of-type td:nth-child(2)').forEach(e=>{{if(e.closest('table')===document.querySelector('table')&&!['FAILED','FULL SOLVER COMPLETE'].includes(e.textContent))e.textContent='Historical'}});document.getElementById("pace")?.remove();document.querySelectorAll("table td:last-child, table td:nth-child(3)").forEach(e=>{{if((e.closest("table")===document.querySelector("table") && e.cellIndex===6) || (e.closest("table").rows[0].cells[2].textContent==="3.45 s NPT" && e.cellIndex===2 && e.textContent!=="Reached"))e.textContent='—'}})}}</script></html>"""
 
 
 def publish(cache, monitor=None, *, candidate=None):
@@ -1158,7 +1187,16 @@ def publish(cache, monitor=None, *, candidate=None):
             "See individual process status, including any paused reference histories."
         )
     data["results"] = cache
-    data["pace_lines"] = [pace_line(a, r) for a, r in data["rejections"].items()]
+    data["historical"] = stale or (dest / "Exit.json").is_file()
+    if data["historical"]:
+        data["rows"] = snapshot_rows(data["rows"])
+        data["retry_rows"] = list(map(list, data["retry_rows"]))
+        for row in data["retry_rows"]:
+            if row[2] != "Reached":
+                row[2] = "—"
+        data["pace_lines"] = []
+    else:
+        data["pace_lines"] = [pace_line(a, r) for a, r in data["rejections"].items()]
     data["sample_npt"] = datetime.fromtimestamp(now, NPT).isoformat()
     if data["retry_rows"]:
         write(dest / "Retry_History.html", history_html(data))
@@ -1168,7 +1206,10 @@ def publish(cache, monitor=None, *, candidate=None):
 
 def link_studios():
     link_evidence()
-    if material_file(DEST) is not None:
+    if any(
+        resolve(DEST) is not None
+        for resolve in (material_file, comparison_file, mesh_file)
+    ):
         link_materials()
 
 

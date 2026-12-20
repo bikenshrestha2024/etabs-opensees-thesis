@@ -521,3 +521,53 @@ def test_guarded_depth_seven_allows_same_dt_retries():
         m.guarded_leaf(
             dict(step, failed_attempts=10), 0, 0.01 / 128, 0.01 / 128, 0.005, {}
         )
+
+
+@pytest.mark.parametrize("axis", ["XY", "YX"])
+def test_seven_compares_fresh_cuts_with_both_clocks(tmp_path, axis):
+    import shutil
+
+    ref, planned, _ = guarded_pair(tmp_path, axis)
+    trial = tmp_path / "SevenCutback" / axis
+    shutil.copytree(planned, trial)
+
+    def receipts(**updates):
+        for name in ("Progress.json", "Native_Assembly_And_Gravity.json"):
+            obj = json.loads((planned / name).read_bytes())
+            params = obj["step_trial"]
+            del params["plan_policy"], params["planned_grid"]
+            params.update(full_step_max_iterations=7)
+            params.update(updates)
+            (trial / name).write_text(json.dumps(obj))
+
+    receipts()
+    steps = trial / "Committed_Iterations.csv"
+    body = (
+        steps.read_text()
+        .replace(",0,0,0,1e-7", ",1,1,1,1e-7")
+        .replace(",10,1,1,1", ",7,1,1,1")
+    )
+    steps.write_text(body)
+    report = m.compare(ref, trial, 0.02, early_cutback=True)
+    assert report["trial"]["total_iterations"] == 44
+    assert report["trial"]["planned_splits"] == 0
+    assert report["trial"]["bisections"] == 1
+    assert "SevenCutback" in report["effective_policy"]["trial"]
+    assert "24" in report["effective_policy"]["substeps"]
+    assert (
+        report["trial"]["accepted_peaks"]["displacement_increment_norm"]["peak_abs"]
+        == 1e-9
+    )
+    assert report["engineering_acceptance"] is False
+    steps.write_text(body.replace(",7,1,1,1", ",8,1,1,1"))
+    with pytest.raises(ValueError, match="Clock or test"):
+        m.compare(ref, trial, 0.02, early_cutback=True)
+    steps.write_text(body)
+    for changed in (
+        {"planned_grid": {}},
+        {"full_step_max_iterations": 8},
+        {"carry_halves": True},
+    ):
+        receipts(**changed)
+        with pytest.raises(ValueError, match="cutback"):
+            m.compare(ref, trial, 0.02, early_cutback=True)
