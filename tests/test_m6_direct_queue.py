@@ -60,9 +60,24 @@ def test_progress_separates_trials_and_strict_reference(tmp_path, monkeypatch):
             show({13})
 
 
+@pytest.mark.parametrize("guarded,carry", [(False, False), (True, False), (True, True)])
+@pytest.mark.parametrize("performance", [False, True])
 def test_isolated_early_queue_starts_both_and_compares_matching_axes(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, guarded, carry, performance
 ):
+    dest = q.GUARDED_DEST if guarded else q.EARLY_DEST
+    policy = {"guarded_cutback": True} if guarded else {"early_cutback": True}
+    if carry:
+        dest = q.CARRY_DEST
+        policy["carry_halves"] = True
+    policy["performance_cores"] = performance
+    plan = {"logical_processors": {"XY": [2, 4, 6], "YX": [10, 12, 14]}}
+    monkeypatch.setattr(
+        q,
+        "performance_plan",
+        lambda: plan if performance else pytest.fail("Unrequested affinity"),
+    )
+    budget = 10 if guarded else 8
     from types import SimpleNamespace
 
     psutil = pytest.importorskip("psutil")
@@ -83,8 +98,15 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
     comparisons = []
 
     def start(args, **kw):
-        assert args[-1] == "--early-cutback"
-        launches.append(args[-2])
+        if performance:
+            assert args[3] == str(q.CORES) and json.loads(args[4]) == plan
+        trial, axis, *options = args[5 if performance else 3 :]
+        assert trial == str(q.TRIAL)
+        assert options == (
+            ["--guarded-cutback" if guarded else "--early-cutback"]
+            + (["--carry-halves"] if carry else [])
+        )
+        launches.append(axis)
         return SimpleNamespace(pid=77, poll=lambda: 0, returncode=0)
 
     def show(folder, axis, label, *args):
@@ -93,7 +115,7 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
 
     def compare(reference, trial, end, **kw):
         assert kw["early_cutback"] and end == 0.1
-        assert reference.parent == q.DEST and trial.parent == q.EARLY_DEST
+        assert reference.parent == q.DEST and trial.parent == dest
         assert reference.name == trial.name
         comparisons.append(trial.name)
         return {}
@@ -104,14 +126,54 @@ def test_isolated_early_queue_starts_both_and_compares_matching_axes(
     monkeypatch.setattr(q.subprocess, "CREATE_NO_WINDOW", 0, raising=False)
     with pytest.raises(ValueError):
         q.queue(alongside=True, early_cutback=True)
-    q.queue(early_cutback=True)
+    q.queue(**policy)
     assert launches == comparisons == ["XY", "YX"]
     assert marker.read_bytes() == b"preserve"
-    assert "8 iterations at 10 ms" in (q.EARLY_DEST / "Progress.html").read_text(
+    assert f"{budget} iterations at 10 ms" in (dest / "Progress.html").read_text(
         encoding="utf-8"
     )
-    assert (
-        q.read(q.EARLY_DEST / "Start.json")["profile"]["full_step_max_iterations"] == 8
-    )
+    assert q.read(dest / "Start.json")["profile"]["full_step_max_iterations"] == budget
+    start_record = q.read(dest / "Start.json")
+    assert start_record["profile"].get("carry_halves", False) is carry
+    assert ("Windows P-core" in q.read(dest / "Live.json")["note"]) is performance
+    if performance:
+        assert start_record["affinity"] == plan
+        assert start_record["affinity_helper_sha256"] == q.digest(q.CORES)
+    else:
+        assert "affinity" not in start_record
     with pytest.raises(FileExistsError):
-        q.queue(early_cutback=True)
+        q.queue(**policy)
+
+
+def test_no_reservation_if_unavailable(tmp_path, monkeypatch):
+    pytest.importorskip("psutil")
+    from tools.kobe_recovery import m6_performance_cores as cores
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(q, "running", lambda: set())
+
+    def unavailable():
+        raise ValueError("No classes")
+
+    monkeypatch.setattr(cores, "plan", unavailable)
+    with pytest.raises(RuntimeError, match="Omit --performance-cores"):
+        q.queue(guarded_cutback=True, performance_cores=True)
+    with pytest.raises(ValueError, match="requires"):
+        q.queue(carry_halves=True)
+    assert not q.HOME.exists()
+
+
+def test_carry_receipt_rejects_plain_guarded_policy(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = q.CARRY_DEST / "XY"
+    folder.mkdir(parents=True)
+    settings = dict(q.PROFILE, full_step_max_iterations=10)
+    state = {
+        "orientation": "XY",
+        "layout": "M6",
+        "target_s": q.TARGET,
+        "step_trial": settings,
+    }
+    (folder / "Progress.json").write_text(json.dumps(state))
+    with pytest.raises(ValueError, match="carry policy"):
+        q.show(folder, "XY", "Carry XY", 0, [], "Starting", set())

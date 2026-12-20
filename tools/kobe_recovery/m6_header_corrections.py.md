@@ -29,3 +29,8 @@ The reporter verifies all native hinge element IDs using the staged element map 
 The reader matches the complete rejection-journal lines to complete gzip members. A trailing incomplete member, including one missing its checksum, waits until the next run. A malformed complete record, changed checksum or mismatched journal entry fails the check. The JSON records file digests, all reconstructed headers, events with no matched entries, processed and pending scan counts, and the CSV digest.
 
 These numbers describe the last retained solver correction during an unsuccessful step. They cannot establish physical spring deformation, yielding, force demand, cyclic damage, convergence cause or the result of a later retry. Matching a rotation and a spring pair in the same rejected vector establishes proximity and timing only.
+
+
+## Lower jambs
+
+The inventory retains both sets of jamb stations, depth and optional spandrel labels. Pair the shear faces using station indices and native response. Lower-jamb corrections use a separate check in [the retry audit](m6_retry_audit.py.md). The S labels are for cross-checks only.

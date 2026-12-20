@@ -150,3 +150,19 @@ A second six-pair batch on all eight headers reproduced the 2,623 accepted state
 The unstable local west wall runs concentrated extreme UZ residuals at nodes 3628 and 3629 on wall 3, near the boundary between panel 105730 and web panel 105735. One nominally completed 8/24 repeat reached 7,938.15 kN against a typical 134.04 kN peak. The first two additional planned runs stopped near 2.775 s before the planned 2.79 s split. These local leads differ from tower node 11909.
 
 A planned 24/24 control and a planned 8/24 control stopped at the same 2.775078125 s clock after identical 313 diagnostic samples. Both first encountered the linear warning in iteration two of a 24-iteration line search. The shorter full-step budget and the later 2.79 s split cannot by themselves explain this event.
+
+
+## Timing the repeated failures around 3.11 s
+
+A measured slowdown occurs when the two active 24/24 trials repeatedly exhaust a 10 ms Newton attempt. For the complete source intervals from 2.45 through 3.11 s, before a Windows sleep interval, the accepted journals and failed solver tests give the following counts.
+
+| Trial | Clock time (s) | Accepted subdivisions and full steps | Failed attempts | Failed at 10 ms | Failed iterations / all | Share |
+|---|---:|---:|---:|---:|---:|---:|
+| XY | 8,528.08 | 131 | 65 | 48 | 1,560 / 2,398 | 65.1% |
+| YX | 6,655.61 | 114 | 48 | 30 | 1,152 / 1,851 | 62.2% |
+
+Before 2.45 s the rejected shares were 6.1% and 25.8%. In the later segment successful 10 ms steps needed at most six iterations. Successful subdivisions needed up to 24. The [OpenSees convergence test](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/test/NormDispIncr.html) evaluates the solution increment. An accepted increment still requires separate equilibrium review. Failed attempts can add line searches, recovery and recording time. Iteration share is distinct from elapsed time.
+
+For XY at 3.11 s, failures 69 and 70 led at slab node 24291 RY, storey 19, with paired UZ corrections at W42 opening 829. The norms were about 0.001655 and 0.000002277 against 0.0000001. The original 3.12 s endpoint was recovered with 2.5 + 2.5 + 5 ms. For YX at 3.19 s, the committed force residual reached about −175.2 kN at 14658 UZ and the moment residual +465.9 kN·m at 21165 RZ. They are distinct from the rejected slab rotations. The next 3.195 s state had maxima near 27.1 kN and 9.1 kN·m. A small global energy gap cannot clear those earlier residuals.
+
+With the same accepted grid, a ten-iteration cap could avoid 672 XY and 420 YX rejected iterations in this segment. These counts are conditional. The [13-opening native benchmark](m6_cutback_control.py.md) reproduces the local saving. The next full trial needs fresh gravity, both orientations and common-clock comparisons including all intermediate peaks. Neither moving dampers nor weakening a coupling beam follows from the retry locations. See the [layout comparison](m6_x_bays.py.md), [signed demand check](m6_shared_modal.py.md) and [isolated material candidate](concretecm_candidate/check_rule12.py.md). The installed material was left in place.

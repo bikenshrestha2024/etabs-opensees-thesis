@@ -215,6 +215,11 @@ def test_xy_control_links_only_follow_matching_recovered_event(tmp_path, monkeyp
     assert not w.reversal_links(data)
     (directory / "W42.png").touch()
     assert "../Direct_W42/W42.png" in w.reversal_links(data)
+    e["header"].update(depth_m=1.5, spandrel="S4")
+    assert "../Direct_W42/W42.png" in w.reversal_links(data)
+    e["header"]["element"] = 9000099
+    assert not w.reversal_links(data)
+    del e["header"]["element"]
     data["rejections"]["XY"]["pending"] = True
     assert not w.reversal_links(data)
     data["rejections"]["XY"]["pending"] = False

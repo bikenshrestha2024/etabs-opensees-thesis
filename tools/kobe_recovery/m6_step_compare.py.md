@@ -42,3 +42,8 @@ These comparisons provide numerical sensitivity evidence only. Changes in timing
 Run the focused tests with `python -B -m pytest -q -p no:cacheprovider tests/test_m6_step_compare.py`.
 
 If the candidate declares a [planned grid](m6_substep_plan.py.md), the comparison regenerates its fingerprint from the unplanned Direct orientation. It verifies that the candidate reached each planned leaf time up to the comparison horizon. Additional solver cutbacks may still occur. Agreement at common 10 ms times should be read with the extrema over all accepted subdivisions and the individual retry record.
+
+
+## Separate 10/24 trials
+
+Use the cutback comparison mode for a Direct baseline and a separate 8/24, 10/24 or 10/24 carry trial of the same orientation. Check the full-step budget, folder and carry settings against each other. The two 10/24 trials cannot also use a recorded grid. Compare on common source clocks and review all intermediate peaks, residuals and work. A shared output clock alone cannot establish identical committed states.

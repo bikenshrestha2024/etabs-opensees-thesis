@@ -175,6 +175,7 @@ def window():
             DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
         ),
         ("Retry history", DEST / "Retry_History.html"),
+        ("13 / 25 layout", DEST / "Level_Layout.html"),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Word", DEST.parent / "M6_Step_Trials.docx"),
         ("Linked results", verify()[0]),

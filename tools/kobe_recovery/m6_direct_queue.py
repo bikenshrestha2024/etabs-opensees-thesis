@@ -13,9 +13,12 @@ from pathlib import Path
 if __package__:
     from .m6_checks import rejected_count
     from .m6_direct_trial import (
+        CARRY_DEST,
         DEST,
         EARLY_DEST,
         FULL_STEP_LIMIT,
+        GUARDED_DEST,
+        GUARDED_LIMIT,
         HOME,
         PROFILE,
         TARGET,
@@ -29,9 +32,12 @@ if __package__:
 else:
     from m6_checks import rejected_count
     from m6_direct_trial import (
+        CARRY_DEST,
         DEST,
         EARLY_DEST,
         FULL_STEP_LIMIT,
+        GUARDED_DEST,
+        GUARDED_LIMIT,
         HOME,
         PROFILE,
         TARGET,
@@ -43,9 +49,16 @@ else:
     )
     from m6_step_compare import compare
 
+CUTBACK_LIMITS = {
+    EARLY_DEST: FULL_STEP_LIMIT,
+    GUARDED_DEST: GUARDED_LIMIT,
+    CARRY_DEST: GUARDED_LIMIT,
+}
+CUTBACK_LABELS = {EARLY_DEST: "Early", GUARDED_DEST: "Guarded", CARRY_DEST: "Carry"}
 NPT = timezone(timedelta(hours=5, minutes=45))
 REF = HOME / "SharedPair"
 TRIAL = Path(__file__).resolve().with_name("m6_direct_trial.py")
+CORES = TRIAL.with_name("m6_performance_cores.py")
 END = {"FAILED", "FULL SOLVER COMPLETE"}
 AXES = ("XY", "YX")
 FIELDS = (
@@ -102,11 +115,13 @@ def show(folder, axis, label, now, samples, default, active):
     d = read(path)
     if d["orientation"] != axis or d["layout"] != "M6" or d["target_s"] != TARGET:
         raise ValueError("Unexpected record " + label)
-    if folder.parent in (DEST, EARLY_DEST):
+    if folder.parent in (DEST, *CUTBACK_LIMITS):
         settings = d["step_trial"]
+        if settings.get("carry_halves", False) is not (folder.parent == CARRY_DEST):
+            raise ValueError("Trial carry policy changed")
         if any(settings[k] != v for k, v in PROFILE.items()) or (
-            settings.get("full_step_max_iterations") != FULL_STEP_LIMIT
-            if folder.parent == EARLY_DEST
+            settings.get("full_step_max_iterations") != CUTBACK_LIMITS[folder.parent]
+            if folder.parent in CUTBACK_LIMITS
             else "full_step_max_iterations" in settings
         ):
             raise ValueError("Trial settings changed")
@@ -132,7 +147,7 @@ def show(folder, axis, label, now, samples, default, active):
         samples.append((elapsed, t))
         samples[:] = [(e, s) for e, s in samples if elapsed - e <= 1800]
     attempts = d.get("failed_attempts", 0)
-    if folder.parent in (DEST, EARLY_DEST) and status in (
+    if folder.parent in (DEST, *CUTBACK_LIMITS) and status in (
         "DYNAMIC",
         "Awaiting step",
         "FAILED",
@@ -174,6 +189,24 @@ def show(folder, axis, label, now, samples, default, active):
     )
 
 
+def trial_budget(dest):
+    if dest not in CUTBACK_LIMITS:
+        return "24 iterations"
+    budget = f"{CUTBACK_LIMITS[dest]} iterations at 10 ms, 24 on smaller steps"
+    if dest == CARRY_DEST:
+        budget += ", two 5 ms steps after cutback"
+    return budget
+
+
+def trial_profile(dest):
+    profile = dict(PROFILE)
+    if dest in CUTBACK_LIMITS:
+        profile["full_step_max_iterations"] = CUTBACK_LIMITS[dest]
+    if dest == CARRY_DEST:
+        profile["carry_halves"] = True
+    return profile
+
+
 def publish(rows, ram, note, *, dest=DEST):
     now = stamp(time.time()) + " NPT"
     state = {
@@ -184,11 +217,7 @@ def publish(rows, ram, note, *, dest=DEST):
         "controller": os.getpid(),
     }
     write(dest / "Live.json", json.dumps(state, indent=2))
-    budget = (
-        "8 iterations at 10 ms, 24 on smaller steps"
-        if dest == EARLY_DEST
-        else "24 iterations"
-    )
+    budget = trial_budget(dest)
     parts = [
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="refresh" content="20"><title>M6 · Kobe integration trials</title>
@@ -221,6 +250,10 @@ tr:nth-child(-n+2) td{background:#ecf8f6}a{color:#075c74;margin-right:1.2em}prog
         f"<p>Updated {now} · {ram:.1f} GiB available · Estimates pause after 3 minutes without an accepted step.</p>",
         "<p>¹ Largest translational residual at the latest recorded state. Solver completion alone does not establish equilibrium. The original YX has different header links and cannot serve as a matched reference.</p>",
     ]
+    if dest in CUTBACK_LIMITS and (dest / "Evidence.html").is_file():
+        parts.append(
+            '<a href="Evidence.html">Candidate response and retry evidence</a>'
+        )
     for name, label in [
         ("../M6_Step_Trials.xlsx", "Excel"),
         ("../M6_Step_Trials.docx", "Word"),
@@ -277,8 +310,38 @@ def concurrent_slot(ram, commit, space, active, starting):
     return "Ready"
 
 
-def queue(alongside=False, *, early_cutback=False, reuse_through=None):
+def performance_plan():
+    try:
+        if __package__:
+            from . import m6_performance_cores as cores
+        else:
+            import m6_performance_cores as cores
+        if Path(cores.__file__).resolve() != CORES:
+            raise ValueError("Unexpected Windows affinity helper")
+        return cores.plan()
+    except (AttributeError, ImportError, OSError, RuntimeError, ValueError) as exc:
+        raise RuntimeError(
+            f"Cannot verify P-core pools ({exc}). Omit --performance-cores for normal scheduling."
+        ) from exc
+
+
+def queue(
+    alongside=False,
+    *,
+    early_cutback=False,
+    guarded_cutback=False,
+    reuse_through=None,
+    carry_halves=False,
+    performance_cores=False,
+):
     import psutil
+
+    if carry_halves and not guarded_cutback:
+        raise ValueError("--carry-halves requires --guarded-cutback")
+    if guarded_cutback and (early_cutback or reuse_through is not None):
+        raise ValueError("Keep the 10/24 comparison independent of prior grids")
+    option = "--guarded-cutback" if guarded_cutback else "--early-cutback"
+    early_cutback = early_cutback or guarded_cutback
 
     if early_cutback and alongside:
         raise ValueError("Use normal resource admission for early cutback")
@@ -291,17 +354,21 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
             from m6_substep_plan import schedule
         for a, end in zip(AXES, reuse_through, strict=True):
             schedule(DEST / a, a, end)
-    dest = EARLY_DEST if early_cutback else DEST
-    profile = dict(PROFILE)
-    if early_cutback:
-        profile["full_step_max_iterations"] = FULL_STEP_LIMIT
+    dest = (GUARDED_DEST if guarded_cutback else EARLY_DEST) if early_cutback else DEST
+    if carry_halves:
+        dest = CARRY_DEST
+    profile = trial_profile(dest)
     if early_cutback and dest.exists():
-        raise FileExistsError("Preserve the existing EarlyCutback directory")
+        raise FileExistsError("Preserve the existing cutback directory")
     if dest.resolve() != Path.cwd() / dest or any(
         (dest / (a + ext)).exists() for a in AXES for ext in ("", ".out", ".err")
     ):
         raise FileExistsError("Preserve prior attempts")
     running()
+    affinity = performance_plan() if performance_cores else None
+    receipt = {}
+    if affinity:
+        receipt = {"affinity": affinity, "affinity_helper_sha256": digest(CORES)}
     dest.mkdir(exist_ok=not early_cutback, parents=True)
     # Exclusive marker intentionally persists. Never replay over a prior run.
     with (dest / "Start.json").open("x", encoding="utf-8") as f:
@@ -314,6 +381,7 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
                 "started": time.time(),
                 "alongside": alongside,
                 "reuse_through": reuse_through,
+                **receipt,
             },
             f,
         )
@@ -322,7 +390,8 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
     samples = {}
     quiet = None
     if early_cutback:
-        watch = [(dest / a, a, "Early " + a) for a in AXES] + [
+        label = CUTBACK_LABELS[dest]
+        watch = [(dest / a, a, label + " " + a) for a in AXES] + [
             (DEST / a, a, "Direct " + a) for a in AXES
         ]
     else:
@@ -361,15 +430,21 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
         if pending and reason == "Ready":
             if digest(TRIAL) != signature:
                 raise ValueError("Changed trial script")
+            prefix_args = []
+            if affinity:
+                if digest(CORES) != receipt["affinity_helper_sha256"]:
+                    raise ValueError("Changed affinity helper")
+                prefix_args = [str(CORES), json.dumps(affinity, separators=(",", ":"))]
             a = pending.pop(0)
             with (
                 (dest / (a + ".out")).open("xb") as out,
                 (dest / (a + ".err")).open("xb") as err,
             ):
                 jobs[a] = subprocess.Popen(
-                    [sys.executable, "-B", "-u", str(TRIAL), a]
+                    [sys.executable, "-B", "-u", *prefix_args, str(TRIAL), a]
                     + (["--alongside"] if alongside else [])
-                    + (["--early-cutback"] if early_cutback else [])
+                    + ([option] if early_cutback else [])
+                    + (["--carry-halves"] if carry_halves else [])
                     + (
                         ["--reuse-through", str(reuse_through[AXES.index(a)])]
                         if reuse_through
@@ -410,7 +485,7 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
         if alongside:
             note = f"{len(active)} workers · {commit:.1f} GiB commit headroom. " + note
         for i, a in enumerate(AXES if early_cutback else ("XY",)):
-            for end in (0.10, 0.50, 1.24, 2.80, 3.31, 3.45, 5, 40.94):
+            for end in (0.10, 0.50, 1.24, 2.55, 2.59, 2.68, 2.80, 3.31, 3.45, 5, 40.94):
                 prefix = f"Compare_{a}" if early_cutback else "Compare"
                 output = dest / f"{prefix}_{end:.2f}.json"
                 if (
@@ -428,6 +503,9 @@ def queue(alongside=False, *, early_cutback=False, reuse_through=None):
                     except (OSError, ValueError, KeyError, StopIteration) as error:
                         note = "Comparison pending review. " + str(error)
                         break
+        if affinity:
+            pools = affinity["logical_processors"]
+            note += f" Windows P-core pools requested · XY {pools['XY']} · YX {pools['YX']}."
         publish(rows, ram, note, dest=dest)
         if not pending and all(p.poll() is not None for p in jobs.values()):
             write(
@@ -443,6 +521,17 @@ if __name__ == "__main__":
     policy = parser.add_mutually_exclusive_group()
     policy.add_argument("--alongside", action="store_true")
     policy.add_argument("--early-cutback", action="store_true")
+    policy.add_argument("--guarded-cutback", action="store_true")
+    parser.add_argument(
+        "--carry-halves",
+        action="store_true",
+        help="With --guarded-cutback, start the interval after a cutback with two halves",
+    )
+    parser.add_argument(
+        "--performance-cores",
+        action="store_true",
+        help="Require separate Windows P-core pools for the two workers",
+    )
     parser.add_argument(
         "--reuse-through", type=float, nargs=2, metavar=("XY_SECONDS", "YX_SECONDS")
     )
@@ -450,5 +539,8 @@ if __name__ == "__main__":
     queue(
         args.alongside,
         early_cutback=args.early_cutback,
+        guarded_cutback=args.guarded_cutback,
+        carry_halves=args.carry_halves,
+        performance_cores=args.performance_cores,
         reuse_through=args.reuse_through,
     )

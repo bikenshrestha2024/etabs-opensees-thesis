@@ -68,3 +68,10 @@ The optional `--early-cutback` profile keeps the full 4,094 source intervals and
 The pinned native routine reads the iteration cap once per recursion level. The new profile gives depth zero eight iterations per algorithm, including any fallback at that same 10 ms duration. The first rejection callback restores 24 **before** the rebuild. Both 5 ms children and all deeper subdivisions therefore use 24, even if further cutbacks occur. The adapter also restores the setting on exit. A rejected attempt must still pass the original clock and finite-state checks. No forced convergence, time skips or change in material parameters is allowed.
 
 The profile is a separate experiment. In particular, ending Newton at a different iterate can change a material's rollback and the entire subsequent trajectory. See the [measurements](m6_retry_study.md), [native control](m6_cutback_control.py.md), [launch procedure](m6_direct_queue.py.md) and [matched comparison](m6_step_compare.py.md). The flag cannot change a loaded worker. An existing worker retains its original controls.
+
+
+## Separate 10/24 trials
+
+The alternative `--guarded-cutback` needs its own new run. Use the same input-check commands with `--guarded-cutback --check` first. The change limits time spent on a difficult 10 ms Newton attempt to ten outer iterations. The hook restores 24 before the rebuild and on exit. The test remains NormDispIncr at 1e−7. Every rejected interval must still close through validated subdivisions. No step is skipped or forced through. A successful 10 ms step requiring more than ten iterations in Direct could follow a different path here.
+
+With `--carry-halves`, a rejected full step also changes the next interval to two planned 5 ms line-search steps. Continue that practice only if one of those halves needed a further split. This experiment changes sampling and may change response. See [local checks](m6_cutback_control.py.md).

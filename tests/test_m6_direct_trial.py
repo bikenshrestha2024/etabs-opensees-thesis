@@ -244,12 +244,15 @@ def test_invalid_local_pier_controls(inputs):
 
 
 @pytest.mark.parametrize("reject_first", [False, True])
-def test_cutback_restores_budget_before_rebuild_and_on_exit(runtime, reject_first):
+@pytest.mark.parametrize("limit", [8, 10])
+def test_cutback_restores_budget_before_rebuild_and_on_exit(
+    runtime, reject_first, limit
+):
     state = {
         "maxwell_rollback_tags": frozenset(range(40)),
         "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
     }
-    trial = dict(direct.PROFILE, full_step_max_iterations=8)
+    trial = dict(direct.PROFILE, full_step_max_iterations=limit)
     seen = []
 
     def rebuild():
@@ -257,7 +260,7 @@ def test_cutback_restores_budget_before_rebuild_and_on_exit(runtime, reject_firs
 
     def advance(ops, dt, **kw):
         assert kw["diagnostics"] is state
-        assert state["convergence_max_iterations"] == 8
+        assert state["convergence_max_iterations"] == limit
         assert state["convergence_tolerance"] == 1e-7
         assert kw["max_depth"] == 7
         if reject_first:
@@ -307,3 +310,37 @@ def test_scheduled_interval_retains_subdivision_budget_and_default_after(runtime
         assert advance(ops, 0.01, diagnostics=state, on_reject=Mock()) == 1
     assert ops.t == pytest.approx(2.85)
     assert seen == [(1, 24), (2, 24), (2, 24), (0, 8)]
+
+
+def test_carry_halves_only_after_a_cut_and_reset_after_clean_pair(runtime):
+    trial = dict(direct.PROFILE, full_step_max_iterations=10, carry_halves=True)
+    ops = SimpleNamespace(t=0.0)
+    ops.getTime = lambda: ops.t
+    state = {
+        "maxwell_rollback_tags": frozenset(range(40)),
+        "recovery_strategy": "LINE_SEARCH_ON_SUBDIVISION",
+    }
+    seen = []
+    counts = iter([2, 2, 1, 1, 1, 1])
+
+    def native(api, dt, **kw):
+        seen.append((dt, kw.get("depth", 0), state["convergence_max_iterations"]))
+        assert state["convergence_tolerance"] == 1e-7
+        assert kw["max_depth"] == 7
+        api.t += dt
+        return next(counts)
+
+    runtime.shared_advance.side_effect = native
+    with direct.controls(runtime, trial):
+        advance = runtime.driver._advance_nonlinear_interval
+        assert [
+            advance(ops, 0.01, diagnostics=state, on_reject=Mock()) for _ in range(4)
+        ] == [2, 3, 2, 1]
+    assert seen == [(0.01, 0, 10)] + [(0.005, 1, 24)] * 4 + [(0.01, 0, 10)]
+    assert ops.t == pytest.approx(0.04)
+    assert state["carried_intervals"] == 2
+    with (
+        pytest.raises(ValueError, match="Carry requires"),
+        direct.controls(runtime, dict(trial, full_step_max_iterations=8)),
+    ):
+        pass

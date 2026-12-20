@@ -4,6 +4,7 @@
 Run as a dedicated process in the private one-metre workspace, never a solver worker.
 """
 
+import argparse
 import csv
 import json
 import math
@@ -106,6 +107,45 @@ class TracedOps:
     def __init__(self, op):
         self.op = op
         self.steps = 0
+        self.shears = {}
+        self.case = None
+
+    def pattern(self, kind, tag, series):
+        require(
+            kind == "Plain" and series == tag and tag == 8100002 + self.steps,
+            "Unexpected modal pattern",
+        )
+        self.case = self.steps // 2 + 1, "XY"[self.steps % 2]
+        return self.op.pattern(kind, tag, series)
+
+    def eleResponse(self, tag, *args):
+        answer = self.op.eleResponse(tag, *args)
+        if args == ("force",):
+            require(
+                self.case is not None and self.steps > 0 and math.isfinite(answer[2]),
+                "Invalid modal force",
+            )
+            key = (*self.case, tag)
+            require(key not in self.shears, "Duplicate modal force")
+            self.shears[key] = float(answer[2])
+        return answer
+
+    def export(self, tags, path):
+        require(
+            self.steps == 192
+            and len(set(tags.values())) == len(tags) == 100
+            and len(self.shears) == 19200,
+            "Missing modal shears",
+        )
+        with path.open("x", encoding="utf-8", newline="") as f:
+            out = csv.writer(f)
+            out.writerow(("mode", "axis", "object", "spring", "shear_kN"))
+            for mode in range(1, 97):
+                for axis in "XY":
+                    for oid, tag in tags.items():
+                        out.writerow(
+                            (mode, axis, oid, tag, self.shears[mode, axis, tag])
+                        )
 
     def __getattr__(self, name):
         return getattr(self.op, name)
@@ -119,8 +159,61 @@ class TracedOps:
         return code
 
 
-def run():
-    here = Path(__file__).resolve().parent
+def verify_signed(path, result, tags):
+    """Independently reassemble both directional CQC envelopes from the CSV."""
+    import numpy as np
+
+    periods = np.array(result["periods_s"], dtype=float)
+    require(
+        len(tags) == 100
+        and len(set(tags.values())) == 100
+        and periods.shape == (96,)
+        and np.isfinite(periods).all()
+        and np.all(periods > 0),
+        "Object count or periods",
+    )
+    z = result["spectrum_config"]["damping"]
+    require(z == 0.05, "Expected 5 percent elastic spectrum")
+    ratio = periods[None, :] / periods[:, None]
+    rho = (8 * z * z * (1 + ratio) * ratio**1.5) / (
+        (1 - ratio**2) ** 2 + 4 * z * z * ratio * (1 + ratio) ** 2
+    )
+    values = {}
+    with path.open(newline="", encoding="utf-8") as fp:
+        for row in csv.DictReader(fp):
+            oid = row["object"]
+            key = oid, row["axis"], int(row["mode"])
+            value = float(row["shear_kN"])
+            require(
+                key not in values
+                and tags.get(oid) == int(row["spring"])
+                and key[1] in ("X", "Y")
+                and 1 <= key[2] <= 96
+                and math.isfinite(value),
+                "Unexpected signed entry",
+            )
+            values[key] = value
+    require(
+        len(values) == 19200
+        and len(result["lintels"]) == 100
+        and set(tags) == {r["object"] for r in result["lintels"]},
+        "Incomplete signed force coverage",
+    )
+    error = 0.0
+    for row in result["lintels"]:
+        for a in "XY":
+            v = np.array([values[row["object"], a, k] for k in range(1, 97)])
+            calculated = math.sqrt(float(v @ rho @ v))
+            diff = abs(calculated - row[f"v_{a}_kN"])
+            require(
+                math.isfinite(diff) and diff < 1.0e-6, "Signed force envelope mismatch"
+            )
+            error = max(error, diff)
+    return error
+
+
+def run(*, recheck=False):
+    here = Path.cwd().resolve() if recheck else Path(__file__).resolve().parent
     repo = here.parents[3] / "edge-gravity-main"
     require(
         (here / "edge_modal.py").is_file() and (repo / "components").is_dir(),
@@ -140,6 +233,7 @@ def run():
         OPENSEES_LINTEL_BEAM_HINGE="TBI",
         OPENSEES_LINTEL_ELASTIC_FACTOR="",
     )
+    sys.path.insert(0, str(here))
     import edge_modal as m
     import psutil
     from Check_M6_Constitutive_Reversals import element_cycle, shear_coupon, write_csv
@@ -152,7 +246,7 @@ def run():
     print("Available GiB", psutil.virtual_memory().available / 2**30, flush=True)
     home = here / "M6_Edge_Kobe" / "Load_Path"
     root = home / "SharedGravity" / "M6"
-    dest = home / "SharedModal"
+    dest = home / ("OpenSeesModalRecheck_Symmetric" if recheck else "SharedModal")
     case = gravity(root, m)
     basis = max(
         (m.RD / "Storey13_OpenSeesPy_ESM_MRSM").glob(
@@ -229,8 +323,26 @@ def run():
         op.analysis("Static")
         proxy = TracedOps(op)
         print("Starting 96-mode steel CQC", flush=True)
-        result = m.cq._solve(proxy, report, cfg, 96, ("X", "Y"))
+        if recheck:
+            # Change sparse ordering and pivot strategy, keeping the same assembled matrices,
+            # solver tolerances, residual check, seed and modal count.
+            from functools import partial
+            from unittest.mock import patch
+
+            from components.shared import eigen_solver
+
+            sparse = partial(
+                eigen_solver.splu,
+                permc_spec="MMD_AT_PLUS_A",
+                diag_pivot_thresh=0.001,
+                options={"SymmetricMode": True},
+            )
+            with patch.object(eigen_solver, "splu", sparse):
+                result = m.cq._solve(proxy, report, cfg, 96, ("X", "Y"))
+        else:
+            result = m.cq._solve(proxy, report, cfg, 96, ("X", "Y"))
         require(proxy.steps == 192, "Incomplete CQC")
+        proxy.export(report["lintel_hinge_tags"], dest / "Signed_Modal_Shears.csv")
     finally:
         op.wipe()
     result.update(
@@ -265,6 +377,9 @@ def run():
         mass_policy="SOURCE_DISTRIBUTED",
     )
     review = review_demands(result, objects)
+    review["max_cqc_reconstruction_error_kN"] = verify_signed(
+        dest / "Signed_Modal_Shears.csv", result, report["lintel_hinge_tags"]
+    )
     m.write_rows(dest / "CQC_Shear.csv", result["lintels"])
     path = dest / "Demand.json"
     m.atomic_json(path, result)
@@ -315,6 +430,9 @@ def run():
         elements=dict(counts),
         gravity_sha256=result["shared_gravity_sha256"],
         static_solves=proxy.steps,
+        ordering="MMD_AT_PLUS_A" if recheck else "default",
+        pivot_strategy="SymmetricMode 0.001" if recheck else "default",
+        signed_shears_sha256=m.digest(dest / "Signed_Modal_Shears.csv"),
         modal_mass_ratio=result["effective_modal_mass_ratio"],
         demand_sha256=m.digest(path),
     )
@@ -324,4 +442,10 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--recheck",
+        action="store_true",
+        help="Use a new output folder under the current private One_Metre workspace",
+    )
+    run(recheck=cli.parse_args().recheck)

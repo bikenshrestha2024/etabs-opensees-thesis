@@ -42,3 +42,8 @@ When committed iteration counts are available and the journals agree, `cost` giv
 The audit recognizes eight iterations at 10 ms only when the dedicated setting is present and requires the ordinary 24 for smaller increments. The maximum accepted counts for full and subdivided steps are shown separately. Missing counts in older histories leave the comparison unavailable.
 
 A native UmfPack numeric status of 1 or an explicit linear equation solve failure stops the iteration-cost calculation. The display reports the linear solve separately and hides its estimate. A return code of −3 alone cannot identify which of these mechanisms occurred.
+
+
+## Jamb evidence and iteration limits
+
+Identify a lower jamb only where the leader belongs to both a wall and one matching opening with the correct station. At an X-oriented jamb, compare −depth × RY with the same iterate’s UX. This ratio can include translation. It cannot measure spring slip, capacity or damage. Keep it separate from the slab rotation and two-face UZ check. The 10/24 log must identify GuardedCutback or CarryHalves. The carry flag must match the folder. Match each exhausted warning against its own budget.
