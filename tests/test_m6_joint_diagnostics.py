@@ -201,3 +201,178 @@ def test_recorded_mass():
         assert case["complete"] == (abs(case["accepted_s"] - 1.6) < 1e-9)
     if all(c["complete"] for c in report["cases"].values()):
         assert set(report["relative_difference_percent"]) == set(inertia.rec.CHANNELS)
+
+
+def test_refine_only_a_rejected_step_and_retain_all_original_endpoints():
+    fail = {"code": -3, "from_s": 0.01, "step_s": 0.005}
+    result = {"accepted_s": 0.01, "replay_failure": fail, "balanced": True}
+    plan = [0.01, 0.005, 0.005, 0.01]
+    assert inertia.bisect_rejection(plan, result, 0.01) == [
+        0.01,
+        0.0025,
+        0.0025,
+        0.005,
+        0.01,
+    ]
+    for change in ({"code": -2}, {"from_s": 0.004}, {"step_s": 0.01}):
+        with pytest.raises(ValueError):
+            inertia.bisect_rejection(
+                plan, {**result, "replay_failure": {**fail, **change}}, 0.01
+            )
+    with pytest.raises(ValueError):
+        inertia.bisect_rejection(plan, {**result, "balanced": False}, 0.01)
+
+
+@pytest.mark.skipif(
+    not os.getenv("M6_REPAIRED"), reason="Needs the separately built solver receipts"
+)
+def test_repaired_load_orders_and_native_strain_holds():
+    root = Path(os.environ["M6_REPAIRED"])
+    quad = json.loads((root / "PatchedQuad.json").read_bytes())
+    assert (
+        quad["rows"] == 437
+        and quad["passed"]
+        and quad["hold_changes_kPa"] == [0.0, 0.0]
+    )
+    baseline = json.loads((root / "ReferencePoint/Report.json").read_bytes())
+    assert not baseline["last_balanced"]
+    assert baseline["results"][-1]["reaction"][1] == pytest.approx(-55.63310046)
+    observations = []
+    for name in ("RepairedReaction", "RepairedForce"):
+        report = json.loads((root / name / "Report.json").read_bytes())
+        assert report["research_runtime"]["pyd_sha256"] == quad["native_module_sha256"]
+        assert report["forces_first"] == (name == "RepairedForce")
+        assert report["model_sha256"] == baseline["model_sha256"]
+        assert report["history_sha256"] == baseline["history_sha256"]
+        assert report["failed_attempt"] is None and report["last_balanced"]
+        assert inertia.eq.balanced(report["last_sample"])
+        assert len(report["point_path"]) == 437
+        assert [s["t"] for s in report["results"]] == pytest.approx([0.83125, 0.8325])
+        for step in report["results"]:
+            assert (
+                step["increment"] < inertia.eq.DX and step["mixed"] < inertia.eq.MIXED
+            )
+            assert max(map(abs, step["reaction"])) < 1e-7
+            for entry in ("first", "second"):
+                assert (
+                    step[entry]["changed_layers"] == 0
+                    and step[entry]["max_strain_change"] == 0.0
+                )
+        observations.append(report["results"])
+    assert observations[0] == observations[1]
+
+
+@pytest.mark.skipif(
+    not os.getenv("M6_REPAIRED_PAIR"), reason="Needs complete paired reversal receipts"
+)
+def test_paired_cut_checks_every_committed_station():
+    folder = Path(os.environ["M6_REPAIRED_PAIR"])
+    report = json.loads((folder / "Report.json").read_bytes())
+    assert report["research_runtime"]["pyd_sha256"]
+    assert report["test"] == inertia.eq.DUAL
+    histories = {}
+    for key in ("stress10", "stress2p5"):
+        result = report["cases"][key]
+        assert result["complete"] and result["balanced"]
+        assert result["replay_failure"] is None
+        rows, _ = inertia.prefix(folder, key, report)
+        assert result["replay_attempts"] == len(rows) - 1
+        assert float(rows[0]["t"]) == 0
+        assert float(rows[-1]["t"]) == pytest.approx(1.6)
+        for row in rows[1:]:
+            assert (
+                float(row["norm"]) <= inertia.eq.DX
+                and float(row["mixed_rhs"]) <= inertia.eq.MIXED
+            )
+        histories[key] = rows
+    coarse = [
+        r
+        for r in histories["stress10"]
+        if abs(float(r["t"]) - round(float(r["t"]), 2)) < 1e-8
+    ]
+    assert len(coarse) == 161
+    expected = inertia.rec.compare(coarse, histories["stress2p5"])
+    assert report["relative_difference_percent"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("bad", [None, "wall", "beam"])
+def test_scan_before_reassembly_and_persist_before_stopping(tmp_path, monkeypatch, bad):
+    from tools.kobe_recovery import coupling_scan as cs
+
+    calls = []
+
+    class Wall:
+        summary = tmp_path / "Wall_Scan.csv"
+
+        def capture(self, op):
+            calls.append("wall")
+
+        def verify(self, op):
+            calls.append("verify")
+            return {"time_s": 0.2, "passed": bad != "wall"}
+
+    def sample(*_args):
+        calls.append("sample")
+        return {"t": 0.2}
+
+    monkeypatch.setattr(inertia, "sample", sample)
+    monkeypatch.setattr(cs, "capture", lambda *_: calls.append("coupling"))
+    events = [{"channel": "Fz", "change": 3.0}] if bad == "beam" else []
+    monkeypatch.setattr(
+        cs, "compare", lambda *_: {"balanced": not events, "events": events}
+    )
+    args = ((object(),), None, None, None, Wall(), None)
+    if bad:
+        with pytest.raises(ValueError, match="Inspect joint scans"):
+            inertia.scan_sample(*args)
+    else:
+        assert inertia.scan_sample(*args) == {"t": 0.2}
+    assert calls == ["wall", "coupling", "sample", "verify", "coupling"]
+    with (tmp_path / "Coupling_Scan.csv").open() as f:
+        saved = list(csv.DictReader(f))
+    assert len(saved) == 1 and json.loads(saved[0]["events"]) == events
+
+
+@pytest.mark.skipif(
+    not os.getenv("M6_REVERSAL_SCAN"), reason="Local high-drift scan receipts required"
+)
+@pytest.mark.parametrize(
+    ("folder", "key"), [("ReversalScan10", "stress10"), ("ReversalScan25", "stress2p5")]
+)
+def test_scanned_cut_reproduces_reference_at_every_station(folder, key):
+    root = Path(os.environ["M6_REVERSAL_SCAN"])
+    original = root / "SelectiveTail"
+    output = root / folder
+    report = json.loads((output / "Report.json").read_bytes())
+    assert report["scanned_from"] == inertia.digest(original / "Report.json")
+    assert report["research_runtime"]["pyd_sha256"]
+    case = report["cases"][key]
+    assert case["balanced"] and case["complete"] and case["replay_failure"] is None
+    assert case["search_attempts"] == 0
+    reference, steps = inertia.prefix(original, key, report)
+    assert case["replay_attempts"] == len(steps)
+    assert (
+        case["sha256"]
+        == inertia.digest(original / (key + ".csv"))
+        == inertia.digest(output / (key + ".csv"))
+    )
+    wall_path = output / key / "Wall_Scan.csv"
+    beam_path = output / key / "Coupling_Scan.csv"
+    assert case["scans"] == {p.name: inertia.digest(p) for p in (wall_path, beam_path)}
+    with wall_path.open() as wall, beam_path.open() as beam:
+        for row, w, b in zip(
+            reference, csv.DictReader(wall), csv.DictReader(beam), strict=True
+        ):
+            assert float(row["t"]) == float(w["time_s"]) == float(b["time_s"])
+            assert (w["wall_panels"], w["wall_nodes"], w["vectors"]) == (
+                "100",
+                "132",
+                "2800",
+            )
+            assert w["passed"] == "True" and int(w["changed_vectors"]) == 0
+            assert (
+                float(w["max_strain_change"]) == float(w["max_stress_change_kPa"]) == 0
+            )
+            assert (b["openings"], b["nodes"], b["elements"]) == ("2", "20", "18")
+            assert b["balanced"] == "True" and json.loads(b["events"]) == []
+            assert all(float(v) == 0 for k, v in b.items() if k.startswith("max_"))

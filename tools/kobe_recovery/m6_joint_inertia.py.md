@@ -53,3 +53,46 @@ $env:M6_INERTIA = $trial
 $env:M6_TANGENT = Join-Path $study 'CornerTangent'
 python -B -m pytest -q -p no:cacheprovider tests/test_m6_joint_diagnostics.py
 ```
+
+## Diagnostic negative controls
+
+On the original solver, repeat the fresh two-grid command with a new output and either `--damage-only web` or `--damage-only all`. These isolate the effect of removing the incremental plastic branch, with a monotonic refit. For the 36 MPa unconfined cylinder target the web fit uses β = 0, Aₙ = 2 and the same E, ν and tensile input. For the all-card control, each boundary also sets β = 0 and Aₙ = 1. In that case the normalized strength function is y² exp[Bₙ(1−y)] where y² is normalized strain. Its maximum at y = 2/Bₙ gives Bₙ = 2 − ln(E εpeak / fpeak) and the threshold E εpeak (Bₙ/2)². Use consistent stress units. This changes unloading response and has no experimental calibration here. See the [constitutive reference](wall_source.py.md).
+
+In the 0.30% reversal the web-only version reached 1.60 s at the 10 ms grid after 266 rejected search attempts. On the 2.5 ms grid the replay reached 0.84625 s and the next state at 0.8475 s missed equilibrium by 134.414 kN at node 3952. With all cards changed, the two fresh replays rejected a step after 0.75 and 1.05 s respectively. These experiments failed the paired check. No tower model uses either variant. Search attempts precede a clean replay and do not count as committed states. A complete and balanced history is required on both grids before reporting a sensitivity comparison.
+
+## Repeat with the separate research solver
+
+The [trial-state correction](wall_source.py.md) allowed both motion grids to pass 0.8325 s in this cut. Solver rejections still occurred. The first clean replays reached 1.19 and 0.9125 s for the 10 and 2.5 ms prescribed histories respectively. The searches used to select these increments had 241 and 300 rejected attempts. Starting from gravity with uniform 0.625 ms Newmark increments instead led to rejection after 0.369375 and 0.3675 s. A smaller uniform step alone did not complete the cycle.
+
+Using the balanced prefixes and extending with 0.3125 ms steps completed the 10 ms case. The 2.5 ms case rejected the increment starting at 1.1171875 s. Splitting just that increment in half and replaying the complete history from gravity completed the second case. These two final schedules had 1,608 and 2,677 accepted steps. All six force and moment balances passed at every committed station. The respective peak nodal errors were 9.901e−6 and 9.170e−6 kN, and 5.705e−6 and 5.482e−6 kN·m.
+
+Use the [isolated runtime](wall_runtime.py.md) with the same case files and fresh output directories. The `--refine-plan` option checks the source schedule and accepted history, bisects only a rejected step with code −3 after a balanced prefix, and restarts from gravity. It allows five clean attempts and a minimum step of 1/128 of the motion interval. An equilibrium failure is ineligible for this operation. `--scan-plan` accepts only complete balanced Newmark histories on the same research build. It requires byte-identical response CSVs after replay. Omit `--scan-case` for a single process covering both histories.
+
+```powershell
+$common = @('m6_joint_inertia','--direct',$direct,'--worker-repo',$env:KOBE_WORKER_REPO)
+python @runtime @common --newmark-ms 0.625 --out Uniform625
+python @runtime @common --out PatchedMass
+python @runtime @common --resume PatchedMass --tail-ms 0.3125 --out PatchedSmaller
+python @runtime @common --refine-plan PatchedSmaller --out SelectiveTail
+python @runtime @common --scan-plan SelectiveTail --scan-case stress10 --out ReversalScan10
+python @runtime @common --scan-plan SelectiveTail --scan-case stress2p5 --out ReversalScan25
+$env:M6_REVERSAL_SCAN = (Get-Location).Path
+python -B -m pytest -q -p no:cacheprovider tests/test_m6_joint_diagnostics.py -k scanned_cut
+```
+
+The [wall scan](wall_scan.py.md) captures all 2,800 integration-point/layer vectors across 100 panels meeting 132 distinct wall nodes. It runs before the first coupling force query and again after dynamic reaction assembly and independent cut checks. The [coupling scan](coupling_scan.py.md) includes 20 nodes and 18 elements at openings 462 and 710. Its signed actions, spring deformations and end equilibrium checks appear in `Coupling_Scan.csv` beside `Wall_Scan.csv` under each case. If a scan fails, inspect those files at the failing station. A missing report or incomplete case cannot qualify an analysis.
+
+Both scans finished, each including the gravity endpoint. Across 4,287 states the wall comparisons showed zero changes in 12,003,600 paired layer vectors. Neither coupling assembly showed a force, moment or deformation change during reassembly. All 114 columns in both response files reproduced the earlier histories byte for byte. With concurrent work, the scanned replays took 160.29 and 287.37 seconds, of which the paired wall snapshots and comparisons used 35.12 and 57.39 seconds. These timings include no adaptive search. They measure a local high-drift test only.
+
+## Why the two complete replays still require review
+
+The cut shear maxima across all accepted states were 24,869.52 and 24,736.53 kN. At the 161 common 10 ms motion stations, the largest simultaneous shear discrepancy was 13.14% of the peak magnitude on the coarser grid. The same comparison gave slip discrepancies of 11.37% and 10.93% at openings 462 and 710, and force discrepancies of 5.55% and 1.62% for links 105009 and 105010. The opening shear histories were especially sensitive to reversal.
+
+| Opening | Time, s | 10 ms slip, mm | 2.5 ms slip, mm | 10 ms shear, kN | 2.5 ms shear, kN |
+|---|---:|---:|---:|---:|---:|
+| 462 | 0.40 | 14.006 | 14.262 | +713.52 | −2.29 |
+| 710 | 0.39 | 14.222 | 13.926 | −18.28 | +713.52 |
+
+The motion sampling and the integration schedules both differ above. A separate check held each sampled motion fixed, reproduced all 114 response columns through 0.35 s, and then compared 0.15625 and 0.078125 ms steps through 0.42 s. Across the 509 and 602 common stations respectively, the maximum signed shear differences normalized by the corresponding coarser-step peak magnitude were 17.02% and 90.16% at opening 462, and 29.93% and 29.38% at opening 710. The corresponding cut shear differences were 1.26% and 1.67%. For example, at 0.35078125 s on the 2.5 ms input, opening 462 had 13.32813 versus 13.33185 mm slip but −0.31 versus +643.02 kN shear.
+
+Both [candidate spring backbones](../../components/sections/coupling_beam_hinge.py) reach 713.52 kN at only 0.005093 mm. Their initial tangent is approximately 140,094 kN/mm. The factor of 200 times the elastic beam stiffness is a numerical idealization. The [builder](../../components/model/lintel_beam_hinge.py) uses [Hysteretic](https://openseespydoc.readthedocs.io/en/latest/src/Hysteretic.html) with zero unloading degradation exponent. The very steep branch warrants a separate stiffness and unloading sensitivity test with the combined beam stiffness controlled. These differences between histories are distinct from a force changing at a single unchanged state. No hinge strength, stiffness, reinforcement or solver tolerance was changed by the scanner. This prescribed local reversal cannot establish whole-building time-step accuracy, material calibration or seismic acceptance.

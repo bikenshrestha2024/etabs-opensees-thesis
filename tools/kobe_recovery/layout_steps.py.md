@@ -20,3 +20,5 @@ These fixed prefix measurements use the fitted cube-grade M6 controls. The basel
 ## Source for numerical review
 
 The Applied Technology Council’s [*Guidelines for Nonlinear Structural Analysis for Design of Buildings, Part I – General*](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=89), NIST GCR 17-917-46v1 (2017), DOI 10.6028/NIST.GCR.17-917-46v1, §5.2.3, PDF p. 89, discusses adaptive stepping, equilibrium and bounded retries. It does not prescribe this schedule or these absolute tolerances. Use additional convergence checks and time-step refinement before interpreting nonlinear response.
+
+For paired bounded verification, `force_halves` starts with two equal 5 ms solves if no finer split has been selected. All rejection recovery, dual limits, absolute source knots and maximum depth still apply. The default full-length controller is unchanged.

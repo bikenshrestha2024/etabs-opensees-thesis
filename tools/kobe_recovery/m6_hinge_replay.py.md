@@ -33,3 +33,23 @@ The direct reader requires shared joints, matching orientation and the configure
 Use `--direct-unload` instead of `--direct` for this experiment. Set the output directory to `Load_Path/Step_Trials/Direct_W42` under the study root to expose its plot and control results on the [live history](m6_response_watch.py.md). Use a new folder for each experiment. The command requires the XY 2.54 to 2.55 s failed Newton attempt, its signed corrections on the two ends of 722, the matching accepted plateau and the two 5 ms recovery steps. The reference and optimized histories have different attempt numbers.
 
 Rebuild the local state through 2.54 s using the tighter 10⁻⁸ displacement test. Every accepted step must match recorded shear within 10⁻⁶ kN and slip within 10⁻¹⁰ m. The two spring forces must also agree within 10⁻⁶ kN. These are replay consistency limits. At reversal only, switch to the recorded trial test (10⁻⁷, 24 iterations here). In the output, `iterations` is the raw OpenSees test counter and can be one larger than the cap on rejection. The two warnings from ordinary Newton are expected for this record. Inspect the rejected target and the logged equilibrium and slip differences before comparing methods.
+
+## Storey 13 opening 462 under a prescribed reversal
+
+The [local cut](m6_joint_inertia.py.md) produced two slip histories for the same 2.5 ms prescribed motion. Both have the same verified history through 0.35 s. From there to 0.42 s the integration steps are 0.15625 ms and 0.078125 ms. This separate replay uses each accepted slip in order from the gravity endpoint, including the intermediate steps unique to the finer grid. The material tester needs only the order of these displacements. The output retains each original clock time. No building worker, wall element, damper or joint feedback participates in the replay.
+
+From the private case directory use the pinned worker and the study folder containing `SelectiveTail`, `Corner156` and `Corner78`. The tool checks the parent model and history digests, identical prefix, cut balance, time grids and original shear reproduction. It writes signed histories to `Forces.csv` and source hashes, force differences and sample counts to `Replay.json`.
+
+```powershell
+python -B -m tools.kobe_recovery.m6_hinge_replay $env:M6_OPENING_ROOT $fresh --corner462 $env:M6_REVERSAL_SCAN --worker-repo $env:KOBE_WORKER_REPO
+```
+
+The [spring builder](../../components/sections/coupling_beam_hinge.py) sets initial stiffness to 200 times the beam stiffness of 700,469.92 kN/m. The factors 100 and 50 are diagnostic halvings selected for this sensitivity. The replay changes elastic slip at yield and shifts both subsequent points by the same increment so the plastic slip offsets, strengths and [Hysteretic unloading parameters](https://openseespydoc.readthedocs.io/en/latest/src/Hysteretic.html) stay fixed. At the original factor, the installed OpenSeesPy 3.8.0 spring reproduced all 602 and 1,050 observed forces within 2.44×10⁻¹⁰ kN.
+
+| Stiffness factor | Yield slip, mm | Shear on 0.15625 ms history, kN | Shear on 0.078125 ms history, kN | Largest absolute difference, kN |
+|---:|---:|---:|---:|---:|
+| 200 | 0.005093 | −0.311 | +643.019 | 643.331 |
+| 100 | 0.010186 | −0.039 | +676.577 | 676.616 |
+| 50 | 0.020373 | +331.294 | +695.050 | 363.756 |
+
+All three differences peaked at 0.35078125 s across 602 common stations. Halving the factor once increased the mismatch. Halving it again reduced the mismatch but still left 364 kN. This sensitivity holds the two observed displacement paths fixed. Changing the actual spring stiffness would also change the solved paths and the composite stiffness of the beam and hinge. The sweep cannot select a production value or demonstrate faster convergence.

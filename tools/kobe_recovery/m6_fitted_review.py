@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 
 DIR = Path("Fitted_Kobe")
+STRESS_PATH = "Joint_Review/Consistency/Review.html"
+STRESS_LINK = "../" + STRESS_PATH
 HISTORIES = (
     "Ground_Acceleration.csv",
     "Building_History.csv",
@@ -23,6 +25,11 @@ HISTORIES = (
     "Committed_Iterations.csv",
     "Rejected_Iterations.csv",
     "Failure_Window_405_474.csv",
+    "Wall_Scan.csv",
+    "Scan_Nodes.csv",
+    "Coupling_Scan.csv",
+    "Coupling_Events.json",
+    "Wall_Scan_Nodes.csv",
     "Trial.json",
     "Stopped.json",
 )
@@ -35,6 +42,24 @@ COLUMNS = (
     "max_drift_X",
     "max_drift_Y",
 )
+
+
+def local_report(path):
+    """Offer a published report only at its expected, non-redirected location."""
+    try:
+        if path.is_file() and path.stat().st_size and path.resolve() == path.absolute():
+            return path
+    except (OSError, RuntimeError):
+        return None
+    return None
+
+
+def stress_file(root):
+    """Only the registered Fitted_Kobe study may link its sibling stress checks."""
+    root = root.absolute()
+    if root.name != DIR.name:
+        return None
+    return local_report(root.parent / STRESS_PATH)
 
 
 def read(path):
@@ -246,6 +271,8 @@ def publish(root):
         )
         if (root / path).is_file()
     ]
+    if stress_file(root):
+        links.insert(0, STRESS_LINK)
     packed = json.dumps(
         {
             "cases": cases,

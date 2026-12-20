@@ -97,7 +97,8 @@ class TrialTest(DualTest):
 
 
 class Controller:
-    def __init__(self, h, attempts, plan, tags, rejections):
+    def __init__(self, h, attempts, plan, tags, rejections, *, force_halves=False):
+        self.force_halves = force_halves
         self.h = h
         self.tags = frozenset(tags)
         self.dual = TrialTest(h.ops, attempts, rejections)
@@ -142,7 +143,7 @@ class Controller:
         kwargs["max_depth"] = DEPTH
         prior = state.get("failed_attempts", 0)
         self.dual.failed_halves.clear()
-        levels = self.history.levels()
+        levels = self.history.levels() or ((1, 1) if self.force_halves else ())
         if levels:
             count = advance(self.h.shared_advance, self.dual, dt, kwargs, levels)
         else:

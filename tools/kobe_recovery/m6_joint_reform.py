@@ -1,12 +1,14 @@
-"""Replay the first post-commit stress change. [REF m6_joint_inertia.py.md]"""
+"""Replay the first post-commit stress change. [REF m6_joint_reform.py.md]"""
 
 import argparse
 import csv
 import json
 import math
 from pathlib import Path
+from unittest.mock import patch
 
 from . import m6_joint_inertia as inertia
+from . import wall_runtime
 from .m6_wall_audit import digest, require
 
 NODE = 3967
@@ -105,8 +107,37 @@ def main():
     a.out.mkdir(exist_ok=False, parents=True)
     op.logFile(str((a.out / "Native.log").resolve()), "-noEcho")
     results = []
+    failed = None
+    path_history = []
+    point = (106048, "material", 4, "fiber", 1)
+
+    def capture_point(stage):
+        values = [list(op.eleResponse(*point, k))[:3] for k in ("strain", "stress")]
+        require(
+            all(len(x) == 3 and all(map(math.isfinite, x)) for x in values),
+            "Invalid point trace",
+        )
+        path_history.append(
+            {
+                "stage": stage,
+                "clock": op.getTime(),
+                "strain": values[0],
+                "stress_kPa": values[1],
+            }
+        )
+
+    advance = op.analyze
+
+    def gravity_steps(count):
+        require(count == 5, "Unexpected gravity preload")
+        for _ in range(count):
+            require(advance(1) == 0, "Gravity failed")
+            capture_point("gravity")
+        return 0
+
     try:
-        args, cut, gravity, masses = inertia.assemble(op, data, 0.0025)
+        with patch.object(op, "analyze", gravity_steps):
+            args, cut, gravity, masses = inertia.assemble(op, data, 0.0025)
         require(
             tuple(sorted(e for e in op.getEleTags() if NODE in op.eleNodes(e)))
             == ADJACENT,
@@ -117,18 +148,20 @@ def main():
             h = float(prior["step_s"])
             if h:
                 op.algorithm(*inertia.rec.METHODS["K3"])
-                require(op.analyze(1, h) == 0, "Rejected prefix")
+                code = op.analyze(1, h)
+                if code:
+                    failed = {"from_s": op.getTime(), "attempt_s": h, "code": code}
+                    break
                 dx, rhs = eq.accepted_norms(op.testNorm(), op.testIter(), True)
+                capture_point("motion")
             check = round(op.getTime(), 10) in (0.83125, 0.8325)
             if check:
                 results.append(
                     dict(observe(op, a.forces_first), increment=dx, mixed=rhs)
                 )
             row = inertia.sample(args, cut, gravity, masses)
-            if not eq.balanced(row):
-                require(abs(row["t"] - 0.8325) < 1e-10, "Different divergence")
+            if not eq.balanced(row) or len(results) == 2:
                 break
-        require(len(results) == 2, "Failed to reach both stations")
     finally:
         op.wipe()
     content = {
@@ -137,8 +170,17 @@ def main():
         "history_sha256": digest(path),
         "driver_sha256": digest(Path(__file__)),
         "results": results,
+        "point_path": path_history,
+        "last_balanced": eq.balanced(row),
+        "failed_attempt": failed,
+        "last_sample": row,
+        "research_runtime": wall_runtime.identity(),
     }
     (a.out / "Report.json").write_text(json.dumps(content, indent=2, allow_nan=False))
+    require(
+        failed is None and len(results) == 2,
+        "Failed to reach both stations. See Report.json",
+    )
 
 
 if __name__ == "__main__":
