@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 # Import the reviewed adapters before the pinned runtime changes the Python path.
+from . import assembly_scan
 from . import layout_native_build as builder
 from . import layout_native_record as records
 from . import layout_steps as steps
@@ -227,10 +228,15 @@ def check_trace(row):
     )
 
 
-def audit_history(history, folder, trace=None):
+def audit_history(history, folder, trace=None, scan=None):
     class CheckedHistory(history):
         def record(self, ops, time_s, **kwargs):
+            if scan is not None and time_s == 0.0:
+                scan.bind(ops)
+                scan.capture(ops)
             row = super().record(ops, time_s, **kwargs)
+            if scan is not None:
+                scan.verify(ops)
             if time_s == 0.0:
                 self.wall_nodes = free_wall_nodes(ops)
                 if trace is not None:
@@ -292,6 +298,8 @@ def verify_wall_balance(folder, p):
     )
     count, prior, nodes = 0, 0.0, None
     try:
+        if trial.get("wall_coupling_scan"):
+            assembly_scan.verify_history(folder)
         with (
             (folder / "Wall_Balance.csv").open(newline="") as wall,
             (folder / "Committed_Iterations.csv").open(newline="") as iterations,
@@ -394,6 +402,7 @@ def worker(
     trial = {
         "scope": layout,
         "junction_3967": layout == "M6",
+        "wall_coupling_scan": True,
         "research_runtime": runtime,
         "bounded_intervals": pilot_steps,
         "maximum_step_s": base.DT / 2 if pilot_half else base.DT,
@@ -422,6 +431,9 @@ def worker(
                     __file__,
                     builder.__file__,
                     records.__file__,
+                    assembly_scan.__file__,
+                    assembly_scan.wall_scan.__file__,
+                    assembly_scan.coupling_scan.__file__,
                     steps.__file__,
                     modal.__file__,
                     substep.__file__,
@@ -484,17 +496,19 @@ def worker(
         )
         return result if pilot_steps is None else pilot_motion(result, intervals)
 
+    scan = assembly_scan.AssemblyScan(folder)
     trace = JunctionTrace() if layout == "M6" else None
 
     def integrate(ops, dt, **kwargs):
-        if trace is not None:
-            callback = kwargs["on_accept"]
+        callback = kwargs["on_accept"]
 
-            def committed():
+        def committed():
+            if trace is not None:
                 trace.capture(ops)
-                callback()
+            scan.capture(ops)
+            callback()
 
-            kwargs["on_accept"] = committed
+        kwargs["on_accept"] = committed
         return state["controller"](ops, dt, **kwargs)
 
     finish = (
@@ -533,7 +547,9 @@ def worker(
         patch.object(d, "_advance_nonlinear_interval", integrate),
         patch.object(d.rec, "kobe_step_targets", direct.targets),
         patch.object(
-            d.rec, "LayoutHistory", audit_history(d.rec.LayoutHistory, folder, trace)
+            d.rec,
+            "LayoutHistory",
+            audit_history(d.rec.LayoutHistory, folder, trace, scan),
         ),
         patch.object(d, "atomic_json", persist),
     ):

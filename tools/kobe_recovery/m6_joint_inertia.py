@@ -157,7 +157,30 @@ def prefix(folder, key, report):
     return rows, steps
 
 
-def replay(op, data, dt, plan, trbdf=False):
+def scan_sample(args, cut, gravity, masses, wall, members):
+    """Compare the cached state to the one left by the normal reaction and cut checks."""
+    from . import coupling_scan as cs
+
+    op = args[0]
+    wall.capture(op)
+    before = cs.capture(op, members)
+    row = sample(args, cut, gravity, masses)
+    w = wall.verify(op)
+    beam = cs.compare(before, cs.capture(op, members))
+    path = wall.summary.with_name("Coupling_Scan.csv")
+    fresh = not path.exists()
+    values = {"time_s": w["time_s"], **beam}
+    values["events"] = json.dumps(values["events"], allow_nan=False)
+    with path.open("x" if fresh else "a", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(values))
+        if fresh:
+            writer.writeheader()
+        writer.writerow(values)
+    require(w["passed"] and beam["balanced"], f"Inspect joint scans at {row['t']} s")
+    return row
+
+
+def replay(op, data, dt, plan, trbdf=False, scan_folder=None):
     args, cut, gravity, masses = assemble(op, data, dt)
     if trbdf:
         op.integrator("TRBDF2")
@@ -165,6 +188,14 @@ def replay(op, data, dt, plan, trbdf=False):
     stop = None
     op.test(eq.DUAL, eq.DX, eq.MIXED, eq.speed.CAP, 0)
     try:
+        if scan_folder:
+            from . import coupling_scan as cs
+            from .wall_scan import WallScan
+
+            scan_folder.mkdir()
+            wall = WallScan(op, scan_folder, tags=data["shells"])
+            members = cs.inventory(op, dict(zip(joint.OPENINGS, args[3], strict=True)))
+            require(len(wall.tags) == 100 and len(members) == 18, "Incomplete cut")
         for h in [0.0, *plan]:
             count = 0
             dx = rhs = 0.0
@@ -176,7 +207,10 @@ def replay(op, data, dt, plan, trbdf=False):
                     break
                 count = op.testIter()
                 dx, rhs = eq.accepted_norms(op.testNorm(), count, True)
-            row = sample(args, cut, gravity, masses)
+            if scan_folder:
+                row = scan_sample(args, cut, gravity, masses, wall, members)
+            else:
+                row = sample(args, cut, gravity, masses)
             require(
                 abs(row["dx_mm"] - rec.path(row["t"], dt, DRIFT)) < 1e-7,
                 "Wrong prescribed displacement",
@@ -223,11 +257,94 @@ def damage_fit(common, fc, eps, *, all_cards, **kwargs):
     return [*common, common[0] * eps * (bn / 2) ** 2, 0.0, calibration.AP, 1.0, bn]
 
 
+def bisect_rejection(plan, result, dt):
+    """Refine only the rejected dynamic step and never mask an equilibrium failure."""
+    failure = result["replay_failure"]
+    require(
+        failure
+        and failure.get("code") == -3
+        and result["balanced"]
+        and abs(failure["from_s"] - result["accepted_s"]) < 1e-9,
+        "Expected a balanced prefix and solver rejection",
+    )
+    now = 0.0
+    for index, h in enumerate(plan):
+        if abs(now - failure["from_s"]) < 1e-9:
+            require(
+                abs(h - failure["step_s"]) < 1e-12 and dt / 128 <= h / 2 <= dt / 2,
+                "Invalid subdivision or minimum step reached",
+            )
+            return plan[:index] + [h / 2, h / 2] + plan[index + 1 :]
+        now += h
+    raise ValueError("Rejected step absent from plan")
+
+
+def refined_replay(op, data, dt, source, key, report):
+    prior = json.loads((source / "Report.json").read_bytes())
+    for field in (
+        "version",
+        "model_sha256",
+        "fitted_web",
+        "test",
+        "tol",
+        "mixed_rhs",
+        "cap",
+        "research_runtime",
+        "damage_only",
+    ):
+        require(report.get(field) == prior.get(field), "Different " + field)
+    require(
+        not prior.get("trbdf2_ms") and not prior.get("newmark_ms"),
+        "Expected adaptive Newmark reference",
+    )
+    path = source / (key + ".json")
+    original = prior["cases"][key]
+    require(
+        digest(path) == original["search_sha256"]
+        and digest(source / (key + ".csv")) == original["sha256"],
+        "Changed search history",
+    )
+    plan = json.loads(path.read_bytes())["plan_s"]
+    require(
+        all(0 < h <= dt for h in plan) and abs(math.fsum(plan) - joint.DURATION) < 1e-9,
+        "Partial schedule",
+    )
+    outcome = original
+    history = []
+    require(
+        original["complete"]
+        or (
+            original["balanced"]
+            and (original["replay_failure"] or {}).get("code") == -3
+        ),
+        "No eligible schedule",
+    )
+    for _ in range(5):
+        if outcome["replay_failure"] is not None:
+            plan = bisect_rejection(plan, outcome, dt)
+            history.append(outcome["replay_failure"])
+        outcome, rows = replay(op, data, dt, plan)
+        if (
+            outcome["complete"]
+            or not outcome["balanced"]
+            or (outcome["replay_failure"] or {}).get("code") != -3
+            or outcome["replay_failure"]["step_s"] <= dt / 128
+        ):
+            break
+    return plan, history, outcome, rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("direct", "worker-repo", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--scan-plan",
+        type=Path,
+        help="Repeat a complete balanced Newmark history with wall and coupling scans",
+    )
+    parser.add_argument("--scan-case", choices=("stress10", "stress2p5"))
     mode.add_argument(
         "--resume",
         type=Path,
@@ -239,12 +356,31 @@ def main():
         help="Separate fresh TRBDF2 trial with fixed subdivisions",
     )
     mode.add_argument(
+        "--refine-plan",
+        type=Path,
+        help="Bisect failed attempts on clean adaptive replays",
+    )
+    mode.add_argument(
+        "--newmark-ms",
+        type=float,
+        help="Direct Newmark replay with fixed subdivisions and no search",
+    )
+    mode.add_argument(
         "--damage-only",
         choices=("web", "all"),
         help="Diagnostic negative controls on the original solver only",
     )
     parser.add_argument("--tail-ms", type=float, default=0.3125)
     a = parser.parse_args()
+    require(not a.scan_case or a.scan_plan, "Use --scan-case with --scan-plan")
+    fixed_ms = a.trbdf2_ms if a.trbdf2_ms is not None else a.newmark_ms
+    if fixed_ms is not None:
+        require(
+            math.isfinite(fixed_ms)
+            and 0 < fixed_ms <= 2.5
+            and abs(2.5 / fixed_ms - round(2.5 / fixed_ms)) < 1e-9,
+            "Divide both input grids exactly",
+        )
     if a.damage_only:
         require(
             wall_runtime.identity() is None,
@@ -284,15 +420,46 @@ def run(a):
         report.update(prior_sha256=digest(a.resume / "Report.json"), tail_ms=a.tail_ms)
     if a.trbdf2_ms is not None:
         report.update(trbdf2_ms=a.trbdf2_ms)
+    if a.refine_plan:
+        report.update(refined_from=digest(a.refine_plan / "Report.json"))
+    if a.newmark_ms is not None:
+        report.update(newmark_ms=a.newmark_ms)
+    if a.scan_plan:
+        reference = a.scan_plan / "Report.json"
+        prior = json.loads(reference.read_bytes())
+        require(
+            report["research_runtime"] and not prior.get("trbdf2_ms"),
+            "Require isolated Newmark replay",
+        )
+        report.update(scanned_from=digest(reference))
     cases = (("stress10", 0.01), ("stress2p5", 0.0025))
     for key, dt in reversed(cases) if a.resume or a.trbdf2_ms is not None else cases:
+        if a.scan_case and key != a.scan_case:
+            continue
         start = perf_counter()
-        if a.resume:
+        if a.scan_plan:
+            original = prior["cases"][key]
+            previous, plan = prefix(a.scan_plan, key, report)
+            require(
+                original["complete"]
+                and original["balanced"]
+                and not original["replay_failure"]
+                and abs(math.fsum(plan) - joint.DURATION) < 1e-9,
+                "Incomplete scan reference",
+            )
+            rejects = []
+        elif a.refine_plan:
+            plan, retries, result, rows = refined_replay(
+                op, data, dt, a.refine_plan, key, report
+            )
+            result["prior_rejections"] = retries
+            rejects = []
+        elif a.resume:
             previous, steps = prefix(a.resume, key, report)
             plan = steps + tail(math.fsum(steps), dt, a.tail_ms / 1000)
             rejects = []
-        elif a.trbdf2_ms is not None:
-            plan = tail(0.0, dt, a.trbdf2_ms / 1000)
+        elif a.trbdf2_ms is not None or a.newmark_ms is not None:
+            plan = tail(0.0, dt, (a.trbdf2_ms or a.newmark_ms) / 1000)
             rejects = []
         else:
             plan, rejects = search(op, data, dt)
@@ -300,7 +467,15 @@ def run(a):
         trace.write_text(
             json.dumps({"plan_s": plan, "rejects": rejects}, indent=2, allow_nan=False)
         )
-        result, rows = replay(op, data, dt, plan, a.trbdf2_ms is not None)
+        if not a.refine_plan:
+            result, rows = replay(
+                op,
+                data,
+                dt,
+                plan,
+                a.trbdf2_ms is not None,
+                a.out / key if a.scan_plan else None,
+            )
         if a.resume:
             require(
                 len(rows) >= len(previous)
@@ -317,12 +492,27 @@ def run(a):
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
+        if a.scan_plan:
+            require(
+                result["balanced"]
+                and result["complete"]
+                and digest(dest) == original["sha256"],
+                "Changed scanned replay",
+            )
+            result["scans"] = {
+                name: digest(a.out / key / name)
+                for name in ("Wall_Scan.csv", "Coupling_Scan.csv")
+            }
         result.update(
             elapsed_s=perf_counter() - start,
             sha256=digest(dest),
             search_sha256=digest(trace),
             search_attempts=0
-            if a.resume or a.trbdf2_ms is not None
+            if a.refine_plan
+            or a.scan_plan
+            or a.resume
+            or a.trbdf2_ms is not None
+            or a.newmark_ms is not None
             else len(plan) + len(rejects),
             search_rejections=len(rejects),
             replay_attempts=len(rows) - 1 + int(result["replay_failure"] is not None),

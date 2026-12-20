@@ -193,7 +193,10 @@ def render(data: dict, root: Path) -> str:
     counts = Counter(status for status, _, _ in rows)
     complete = counts["complete"]
     running = counts["running"] + counts["starting"]
-    nav = _links(root, TOP_LINKS)
+    links = TOP_LINKS
+    if review.stress_file(root):
+        links = ((review.STRESS_LINK, "Stress checks"), *links)
+    nav = _links(root, links)
     recorders = "".join(links for _, _, links in rows)
     moment = escape(str(data.get("updated", "")).replace("T", " ", 1))
     msg = escape(str(data.get("message") or ""))

@@ -77,3 +77,5 @@ python -B -m tools.kobe_recovery.m6_direct_view --material-links --short-links
 ```
 
 Use a single writer. These commands neither launch solver jobs nor reopen an older desktop. A controller receipt older than 90 seconds, or a queue exit, marks the snapshot historical even when the report was just published. The saved observations remain available. The publisher removes live estimates and preserves completed and failed outcomes. The browser also checks report age when reloading a saved page.
+
+The Direct evidence and retry pages include **Stress checks** when the local report is present. The [viewer link command](m6_direct_view.py.md#stress-checks) updates the shared Studio page without restarting a monitor. The separate candidate dashboards keep their own progress links.

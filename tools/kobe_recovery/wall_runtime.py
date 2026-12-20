@@ -18,6 +18,8 @@ MODULES = (
     "m6_joint_equilibrium",
     "layout_native",
     "wall_replay",
+    "sequence_probe",
+    "core_probe",
 )
 KEY = "openseespywin.opensees"
 
@@ -57,6 +59,12 @@ def activate(root, pyd, omp):
         )
     ):
         raise RuntimeError("Start a fresh Windows Python 3.12 process")
+    if os.environ.get("KMP_DUPLICATE_LIB_OK", "").upper() in {"1", "TRUE", "YES"}:
+        raise RuntimeError("Duplicate OpenMP bypass is unsafe for research runs")
+    # Keep NumPy's MKL runtime sequential when OpenSees owns Intel OpenMP.
+    if "numpy" in sys.modules:
+        raise RuntimeError("Activate the research runtime before importing NumPy")
+    os.environ["MKL_THREADING_LAYER"] = "SEQUENTIAL"
     binary = verify(root, pyd, omp)
     with os.add_dll_directory(str(binary.parent)):
         library = ctypes.WinDLL(str(binary.with_name("libiomp5md.dll")))

@@ -12,3 +12,7 @@ python @runtime layout_native --check-all
 ```
 
 Use separate empty destinations for every test. The two query orders must reach the same stations. Inspect the final unbalanced components as well as the solver norms. A failed fixed schedule remains a failure even when a separate adaptive search finds a way through. The independent [replay](m6_joint_inertia.py.md) checks every state on a fresh domain. Then use [bounded tower pilots](layout_native.py.md) for response and cost. Retain the original solver and its evidence. A diagnostic binary must stay isolated from the default batch.
+
+## OpenMP initialization
+
+The first full inventory XY pilot stopped at OpenMP error 15 after gravity and before the first accepted transient step. The research launcher selects sequential MKL before NumPy loads, leaving the verified Intel OpenMP runtime with OpenSees. Do not enable the duplicate-library override. The launcher rejects that workaround and already imported NumPy. Fresh XY and YX processes completed three 10 ms steps with exact agreement at all 18 recorded control channels. This environment change is confined to the research process.

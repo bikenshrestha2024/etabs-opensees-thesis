@@ -36,6 +36,7 @@ if __package__:
         material_file,
         mesh_file,
         snapshot_rows,
+        stress_file,
         verify,
     )
     from .m6_substep_plan import PLAN_POLICY, verify_guarded
@@ -64,6 +65,7 @@ else:
         material_file,
         mesh_file,
         snapshot_rows,
+        stress_file,
         verify,
     )
     from m6_substep_plan import PLAN_POLICY, verify_guarded
@@ -181,6 +183,7 @@ def trial_links(data):
     for path, title in (
         (comparison_file(DEST), "M0–M6 screening"),
         (mesh_file(DEST), "Mesh check"),
+        (stress_file(DEST), "Stress checks"),
     ):
         if path is not None:
             url = html.escape(
@@ -1208,7 +1211,7 @@ def link_studios():
     link_evidence()
     if any(
         resolve(DEST) is not None
-        for resolve in (material_file, comparison_file, mesh_file)
+        for resolve in (material_file, comparison_file, mesh_file, stress_file)
     ):
         link_materials()
 

@@ -13,6 +13,126 @@ def require(ok, why):
         raise ValueError(why)
 
 
+def scaled_points(points, beam_k, factor):
+    """Change elastic slip only. [REF components/sections/coupling_beam_hinge.py]"""
+    slip, force = points[0]
+    require(
+        factor in (50, 100, 200)
+        and beam_k > 0
+        and slip > 0
+        and math.isclose(force / slip, 200 * beam_k, rel_tol=1e-12),
+        "Invalid reference stiffness",
+    )
+    shift = slip * (200 / factor - 1)
+    return [(s + shift, f) for s, f in points]
+
+
+def corner462(study, destination, source, worker):
+    """Replay two observed cut slip histories with no structural feedback. [REF m6_hinge_replay.py.md]"""
+    from . import m6_joint_inertia as cut
+
+    direct = study / "Load_Path/Step_Trials/Direct"
+    plan = cut.joint.source(direct, worker)["plans"]["462"]
+    reference = source / "SelectiveTail"
+    report = json.loads((reference / "Report.json").read_bytes())
+    require(
+        cut.digest(direct / "XY" / cut.eq.MODEL) == report["model_sha256"]
+        and report["research_runtime"]
+        and report["cases"]["stress2p5"]["complete"],
+        "Changed parent model",
+    )
+    prefix, _ = cut.prefix(reference, "stress2p5", report)
+    prefix = [r for r in prefix if float(r["t"]) < 0.350000001]
+    op = cut.joint.walls.native()
+    k = plan["k_beam_kN_per_m"]
+    baseline = plan["backbone"]["points"]
+    result = {
+        "scope": "Prescribed local slip at opening 462",
+        "model_sha256": report["model_sha256"],
+        "beam_kN_m": k,
+        "points_m_kN": baseline,
+        "version": op.version(),
+        "histories": {},
+        "comparison": {},
+    }
+    outputs = {}
+    for name, dt in (("Corner156", 0.00015625), ("Corner78", 0.000078125)):
+        path = source / name / "stress2p5.csv"
+        receipt = json.loads(path.with_suffix(".json").read_bytes())
+        with path.open() as stream:
+            rows = list(csv.DictReader(stream))
+        require(
+            receipt["parent_sha256"] == report["cases"]["stress2p5"]["sha256"]
+            and receipt["balanced"]
+            and receipt["replay_failure"] is None
+            and abs(receipt["accepted_s"] - 0.42) < 1e-9
+            and rows[: len(prefix)] == prefix
+            and len(rows) == len(prefix) + round(0.07 / dt)
+            and all(
+                abs(float(r["t"]) - 0.35 - j * dt) < 1e-9
+                and float(r["step_s"]) == dt
+                and cut.eq.balanced({key: float(r[key]) for key in cut.eq.CHECKS})
+                for j, r in enumerate(rows[len(prefix) :], 1)
+            ),
+            "Changed corner history",
+        )
+        # Include the gravity endpoint. The uniaxial tester uses only ordered slips.
+        slips = [
+            (i, float(r["h462_mm"]) / 1000, float(r["h462_kN"]))
+            for i, r in enumerate(rows, 1)
+        ]
+        values = {
+            round(float(r["t"]), 11): [u, v]
+            for r, (_, u, v) in zip(rows, slips, strict=True)
+        }
+        require(len(values) == len(rows), "Duplicate corner station")
+        for factor in (200, 100, 50):
+            try:
+                local = trace(op, scaled_points(baseline, k, factor), slips)
+            finally:
+                op.wipe()
+            for v, sample in zip(values.values(), local, strict=True):
+                v.append(sample[3])
+        error = max(abs(v[2] - v[1]) for v in values.values())
+        require(error < 1e-6, "Reference spring failed to reproduce observed shear")
+        result["histories"][name] = {
+            "rows": len(rows),
+            "sha256": cut.digest(path),
+            "max_error_kN": error,
+        }
+        outputs[name] = values
+    a, b = outputs.values()
+    require(a.keys() <= b.keys(), "Unmatched corner stations")
+    for index, factor in enumerate((200, 100, 50), 2):
+        worst = max(a, key=lambda t: abs(a[t][index] - b[t][index]))
+        result["comparison"][factor] = {
+            "max_difference_kN": abs(a[worst][index] - b[worst][index]),
+            "at_s": worst,
+            "pair_at_0.35078125_kN": [h[0.35078125][index] for h in (a, b)],
+        }
+    destination.mkdir(parents=True, exist_ok=False)
+    path = destination / "Forces.csv"
+    with path.open("x", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            (
+                "history",
+                "time_s",
+                "slip_m",
+                "recorded_kN",
+                "factor200_kN",
+                "factor100_kN",
+                "factor50_kN",
+            )
+        )
+        for name, values in outputs.items():
+            writer.writerows((name, t, *v) for t, v in values.items())
+    result["csv_sha256"] = cut.digest(path)
+    (destination / "Replay.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False)
+    )
+
+
 def trace(op, points, values):
     require(len(points) == 3, "three positive backbone points")
     vec = [x for s, f in points for x in [f, s]]
@@ -530,6 +650,12 @@ if __name__ == "__main__":
     p.add_argument("study", type=Path)
     p.add_argument("destination", type=Path)
     p.add_argument(
+        "--corner462",
+        type=Path,
+        help="Prescribed cut replay directory containing SelectiveTail, Corner156 and Corner78",
+    )
+    p.add_argument("--worker-repo", type=Path)
+    p.add_argument(
         "--direct",
         action="store_true",
         help="Only optimized M6 shared header histories",
@@ -540,6 +666,14 @@ if __name__ == "__main__":
         help="Replay the optimized histories and isolate the verified XY W42 reversal",
     )
     args = p.parse_args()
+    if args.corner462:
+        require(
+            args.worker_repo and not (args.direct or args.direct_unload),
+            "Supply only the cut and reference worker",
+        )
+        corner462(args.study, args.destination, args.corner462, args.worker_repo)
+        raise SystemExit(0)
+    require(not args.worker_repo, "--worker-repo applies only to --corner462")
     review(
         args.study.resolve(),
         args.destination,

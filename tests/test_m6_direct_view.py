@@ -371,28 +371,46 @@ def test_unrecognized_layout_link_stops_both_additions(tmp_path, monkeypatch):
     assert not list(view.DEST.glob("Before_*_Link.html"))
 
 
-def test_mesh_link_reaches_both_edited_projects_once(tmp_path_factory, monkeypatch):
+@pytest.mark.parametrize(
+    ("relative", "resolve", "title", "backup"),
+    [
+        (
+            "Layouts_Study/Mesh.html",
+            view.mesh_file,
+            "Mesh check",
+            "Before_Mesh_Link.html",
+        ),
+        (
+            "Joint_Review/Consistency/Review.html",
+            view.stress_file,
+            "Stress checks",
+            "Before_Stress_Link.html",
+        ),
+    ],
+)
+def test_study_link_reaches_both_edited_projects_once(
+    tmp_path_factory, monkeypatch, relative, resolve, title, backup
+):
     tmp_path = tmp_path_factory.mktemp("mesh")
     page, originals = studio(tmp_path, monkeypatch, one_metre=True)
     monkeypatch.setattr(watch, "DEST", view.DEST)
-    mesh = view.DEST.parents[3] / "Layouts_Study/Mesh.html"
-    mesh.parent.mkdir()
-    mesh.touch()
-    assert view.mesh_file(view.DEST) is None
-    assert "Mesh.html" not in watch.trial_links({})
-    mesh.write_text("Current basis")
-    assert view.mesh_file(view.DEST) == mesh
-    assert view.mesh_file(view.DEST.with_name("EarlyCutback")) is None
-    assert (
-        watch.trial_links({}).count('href="../../../../Layouts_Study/Mesh.html"') == 1
-    )
-    assert "Mesh check" not in watch.trial_links({"candidate": "GuardedPlan"})
+    report = view.DEST.parents[3] / relative
+    report.parent.mkdir(parents=True)
+    report.touch()
+    assert resolve(view.DEST) is None
+    assert relative not in watch.trial_links({})
+    report.write_text("Current basis")
+    assert resolve(view.DEST) == report
+    assert resolve(view.DEST.with_name("EarlyCutback")) is None
+    assert watch.trial_links({}).count(f'href="../../../../{relative}"') == 1
+    assert title not in watch.trial_links({"candidate": "GuardedPlan"})
     before = page.read_bytes()
     watch.link_studios()
-    assert (view.DEST / "Before_Mesh_Link.html").read_bytes() == before
+    assert (view.DEST / backup).read_bytes() == before
     a, _ = view.review_paths(short=True)
-    assert a.read_text(encoding="utf8").count(mesh.as_uri()) == 1
-    other = mesh.with_name("Comparison.html")
+    assert a.read_text(encoding="utf8").count(report.as_uri()) == 1
+    other = view.DEST.parents[3] / "Layouts_Study/Comparison.html"
+    other.parent.mkdir(exist_ok=True)
     other.write_text("Review")
     (view.DEST / "Materials.html").write_text("Register")
     view.link_materials()
@@ -403,9 +421,9 @@ def test_mesh_link_reaches_both_edited_projects_once(tmp_path_factory, monkeypat
     assert target != a
     links = target.read_text(encoding="utf8")
     assert (
-        links.count(mesh.as_uri())
+        links.count(report.as_uri())
         == links.count(other.as_uri())
-        == links.count("Mesh check")
+        == links.count(title)
         == 1
     )
     for suffix in originals:
@@ -413,7 +431,7 @@ def test_mesh_link_reaches_both_edited_projects_once(tmp_path_factory, monkeypat
             json.loads(Path(copies[suffix]["file"]).read_bytes())["results"]
             == target.as_uri()
         )
-    mesh.write_bytes(b"")
+    report.write_bytes(b"")
     with pytest.raises(ValueError, match="external"):
         view.review_paths(short=True)
 
