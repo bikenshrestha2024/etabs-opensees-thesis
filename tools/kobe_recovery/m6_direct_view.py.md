@@ -76,3 +76,5 @@ When a complete local summary and comparison are present, the first tab opens th
 ## Cube-grade trials
 
 The [fitted tab](m6_fitted_tab.py.md) opens first when local fitted runs are available. The browser button prefers [Cube.html](m6_fitted_review.py.md) and both Studio project copies link the new cube review separately from the archived 45 MPa sensitivity. The short routes include both reports and retain the existing safeguards against changed projects. The displayed results remain partial until the accepted analysis clock reaches the full target.
+
+The M0–M6 nonlinear Kobe button opens the [native batch dashboard](layout_batch_view.py.md). Publishing with `--material-links --short-links` also links it to both Studio projects if available. The earlier comparison remains the elastic screening study. Opening a report never starts a worker.

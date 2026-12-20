@@ -8,6 +8,11 @@ import os
 import time
 from pathlib import Path
 
+if __package__:
+    from .m6_fitted_review import stopped
+else:
+    from m6_fitted_review import stopped
+
 TARGET = 40.94
 WEEK_COST = 2 * 7 * 8 * 3600 / (14 * round(TARGET / 0.01))
 TAIL = 32768
@@ -185,7 +190,9 @@ def snapshot(root, axis, *, variant=None, now=None):
         if not (folder / "Progress.json").exists():
             return {"status": "Pending"}
         row = _receipt(folder, axis, variant, time.time() if now is None else now)
-        if (
+        if row["status"] == "DYNAMIC" and stopped(folder):
+            row["status"] = "Stopped · partial"
+        elif (
             variant in SENSITIVITY
             and row["status"] in ("DYNAMIC", "INTERRUPTED", "BOUNDED SOLVER COMPLETE")
             and (Path(root) / "SensitivityStopped.json").is_file()
@@ -302,7 +309,7 @@ def fitted_tab(tabs, root):
     def update(event=None):
         mode_name = variants[mode.current()]
         if mode_name in CUBE:
-            summary = "M45 cube grade. The assumed 0.80 ratio gives a 36 MPa cylinder basis for the web and confinement."
+            summary = "M45 cube × 0.80 gives an assumed 36 MPa cylinder. IS 456 §6.2.2 gives 4.70 MPa in flexure. The web uses fib mean direct tension."
         else:
             summary = "Earlier sensitivity only. The web peak was 45 MPa and the confinement basis was 36 MPa."
         basis.configure(
@@ -318,9 +325,9 @@ def fitted_tab(tabs, root):
         text = "Awaiting fitted web data from the matching trial."
         if coupons:
             c = coupons[0]
-            E, _, _, fc, *_ = map(float, c["args_kPa"])
+            E, _, ft, fc, *_ = map(float, c["args_kPa"])
             text = (
-                f"Web coupon  ·  E {E / 1000:,.1f} MPa  ·  threshold {fc / 1000:.3f} MPa  ·  "
+                f"Web coupon  ·  E {E / 1000:,.1f} MPa  ·  tension {ft / 1000:.3f} MPa  ·  compression threshold {fc / 1000:.3f} MPa  ·  "
                 f"peak {float(c['peak_mpa']):.3f} MPa at strain {float(c['peak_strain']):.6f}"
             )
             if any(c["args_kPa"] != v["args_kPa"] for v in coupons):

@@ -15,3 +15,5 @@ Open **M6 · Fitted walls** in the [Kobe monitor](m6_direct_view.py). The select
 Each worker's seconds per 10 ms equals cumulative dynamic seconds times 0.01 divided by accepted simulated seconds. Retries are cumulative through that receipt. Two concurrent workers operating eight hours daily for seven days supply 403,200 worker-seconds. Fourteen Kobe runs of 40.94 s contain 57,316 equivalent 10 ms intervals, leaving **7.03 seconds per interval** on average. Setup, manual pauses, quality checks and reference runs reduce this allowance. Strong-motion retries can change the observed average considerably.
 
 Run `python -m pytest -q tests/test_m6_fitted_tab.py` to verify monitoring and refresh behavior with synthetic receipts and mocked Tk widgets.
+
+The cube view displays the tensile argument from the actual coupon alongside the compression threshold. [IS 456 flexure and fib direct tension](m6_cube_wall.py.md) have separate purposes. The tab uses the same [frozen receipt check](m6_fitted_review.py.md) as the HTML view so a stopped pilot retains its accepted response.

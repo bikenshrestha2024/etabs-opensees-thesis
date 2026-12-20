@@ -796,6 +796,7 @@ Date,Editor,Model,Title,Path
 2026-12-18,Codex,UNKNOWN,export5-slab-joint-weight-and-kobe-component-evidence,engineering/agent_edits/2026-12-18/export5-slab-joint-weight-and-kobe-component-evidence.json
 2026-12-18,OpenAI Codex desktop,GPT-6,"Distinguish the Export 5 Kobe control, opening refinement and verified-history recovery in live controls",engineering/agent_edits/2026-12-18/kobe-comparison-run-labels.json
 2026-12-18,Codex,GPT-6,Display the source ETABS grid and global origin in the converter and both linked Studio editions,engineering/agent_edits/2026-12-18/source-etabs-grid-overlay.json
+2026-12-20,OpenAI Codex desktop,GPT-6,"Schedule M0 through M6 native XY and YX Kobe histories, investigate higher-drift wall and coupling equilibrium, verify the local force imbal",engineering/agent_edits/20261220_kobe_layout_native.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Compare seven current layouts across Kobe and the registered suite, connect the new mesh and response views, and test isolated M6 solver imp",engineering/agent_edits/20261220_kobe_layout_study.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Check wall-junction geometry, reconcile M45 cube strength, test coupling equilibrium, run paired fitted M6 Kobe trials and prepare layout in",engineering/agent_edits/20261220_kobe_wall_balance.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Compare five wall material assignments and solver cost, local connections and force balance in the M6 perforated core",engineering/agent_edits/20261220_m6_core_joints.json
