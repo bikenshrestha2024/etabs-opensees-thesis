@@ -37,6 +37,27 @@ def _layout_file(dest, name):
     return _local_report(direct.parents[3] / "Layouts_Study" / name)
 
 
+def fitted_root(dest):
+    directory = dest.absolute()
+    if directory.parts[-4:] == ("M6_Edge_Kobe", "Load_Path", "Step_Trials", "Direct"):
+        return directory.parents[3] / "Fitted_Kobe"
+    return None
+
+
+def sensitivity_file(dest):
+    location = fitted_root(dest)
+    return _local_report(location / "Review.html") if location else None
+
+
+def fitted_file(dest):
+    location = fitted_root(dest)
+    if location:
+        return _local_report(location / "Cube.html") or _local_report(
+            location / "Review.html"
+        )
+    return None
+
+
 def comparison_file(dest):
     return _layout_file(dest, "Comparison.html")
 
@@ -72,7 +93,9 @@ def link_materials():
     register = material_file(DEST)
     comparison = comparison_file(DEST)
     mesh = mesh_file(DEST)
-    if register is None and comparison is None and mesh is None:
+    earlier = sensitivity_file(DEST)
+    fitted = fitted_file(DEST)
+    if register is None and comparison is None and mesh is None and fitted is None:
         raise ValueError(
             "Expected a local Direct/Materials.html, Layouts_Study/Comparison.html or Layouts_Study/Mesh.html"
         )
@@ -108,6 +131,13 @@ def link_materials():
         ("m6-materials", register, "Material register", "Before_Material_Link.html"),
         ("m6-comparison", comparison, "M0–M6 screening", "Before_Comparison_Link.html"),
         ("m6-mesh", mesh, "Mesh check", "Before_Mesh_Link.html"),
+        ("m6-fitted", earlier, "Fitted M6 trials", "Before_Fitted_Link.html"),
+        (
+            "m6-cube",
+            fitted if fitted != earlier else None,
+            "M45 cube trials",
+            "Before_Cube_Link.html",
+        ),
     ):
         if path is None:
             continue
@@ -198,7 +228,12 @@ def review_paths(*, short=False):
     ):
         raise ValueError("Need separate short local Studio paths")
 
-    studies = {comparison_file(DEST), mesh_file(DEST)}
+    studies = {
+        comparison_file(DEST),
+        mesh_file(DEST),
+        fitted_file(DEST),
+        sensitivity_file(DEST),
+    }
 
     def rebase(match):
         link = html.unescape(match["link"])
@@ -420,6 +455,18 @@ def window():
     if summary and comparison_file(DEST):
         tabs = ttk.Notebook(outer)
         tabs.pack(fill="both", expand=True)
+        location = fitted_root(DEST)
+        if (
+            location
+            and location.resolve() == location
+            and any((location / sub).is_dir() for sub in ("Cube", "Primary"))
+        ):
+            if __package__:
+                from .m6_fitted_tab import fitted_tab
+            else:
+                from m6_fitted_tab import fitted_tab
+            root.title("OpenSeesPy   ·   M45 cube trials and M0–M6 study")
+            fitted_tab(tabs, location)
         latest_tab(tabs, summary)
         main = ttk.Frame(tabs, padding=8)
         tabs.add(main, text="  M6   ·   Nonlinear pilot and recovery  ")
@@ -568,6 +615,7 @@ def window():
     for title, resolve in (
         ("M0–M6 comparison", comparison_file),
         ("Mesh check", mesh_file),
+        ("Fitted M6 trials", fitted_file),
         ("Material register", material_file),
     ):
         button = ttk.Button(

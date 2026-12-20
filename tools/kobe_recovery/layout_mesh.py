@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .core_patch import template
 from .m6_connectivity import PROJECT_PRIMARY_32, audit, check_transfer, require
 
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
@@ -105,6 +106,60 @@ def convergence(path):
     return result
 
 
+def core_interfaces(xyz, floors, walls, mass):
+    """Locate the first slab's mass centre and intact core squares using source tags."""
+    cells = [q for q in floors if abs(xyz[q[0]][2] - 3.8) < 1e-7]
+    tags = {n for q in cells for n in q}
+    weights = {n: mass[str(n)] for n in tags}
+    total = math.fsum(weights.values())
+    require(
+        all(math.isfinite(v) and v >= 0 for v in weights.values()) and total > 0,
+        "Invalid first floor mass",
+    )
+    centre = [
+        math.fsum(w * xyz[n][axis] for n, w in weights.items()) / total
+        for axis in (0, 1)
+    ]
+    # Match the generator's station precision for geometry only. An edge must
+    # have identical node tags at both ends to count as shared.
+    xy = {n: tuple(round(v, 7) for v in xyz[n][:2]) for n in tags}
+    patch = [
+        q for q in cells if all(8 <= xy[n][0] <= 16 and 6 <= xy[n][1] <= 12 for n in q)
+    ]
+    require(
+        Counter(frozenset(xy[n] for n in q) for q in patch)
+        == Counter(map(frozenset, template())),
+        "Core slab differs from the local refinement template",
+    )
+
+    def edges(q):
+        return [tuple(sorted(pair)) for pair in zip(q, q[1:] + q[:1])]
+
+    wall_edges = {edge for q in walls for edge in edges(q) if tags.issuperset(edge)}
+    squares = []
+    joins = Counter()
+    for q in patch:
+        sides = edges(q)
+        if not all(math.dist(xy[a], xy[b]) == 1 for a, b in sides):
+            continue
+        common = [side for side in sides if side in wall_edges]
+        require(len(common) == 2, "Missing shared wall edges on core square")
+        joint = set(common[0]).intersection(common[1])
+        require(len(joint) == 1, "Shared wall edges must meet at a corner")
+        joins.update(joint)
+        squares.append([xy[n] for n in q])
+    require(
+        len(joins) == 2 and set(joins.values()) == {2},
+        "Expected two core squares at each of two shared junctions",
+    )
+    return {
+        "mass_centre_m": centre,
+        "wall_edges_m": [[xy[a], xy[b]] for a, b in sorted(wall_edges)],
+        "junctions_m": sorted(xy[n] for n in joins),
+        "squares_m": squares,
+    }
+
+
 def _layout(one, layout):
     p = one / "Layouts_Study" / "Bases" / layout
     basis = read(p / "Basis.json")
@@ -191,6 +246,7 @@ def _layout(one, layout):
         "slabs": len(slab),
         "walls": len(wall),
         "headers": len(headers),
+        "core": core_interfaces(xyz, floors, walls, payload["nodal_mass"]),
         "slab": quality(slab),
         "wall": quality(wall),
         "geometry_sha256": h.hexdigest(),

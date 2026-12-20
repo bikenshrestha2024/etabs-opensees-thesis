@@ -1,4 +1,4 @@
-"""One isolated 96-mode M6 CQC calculation for the shared-header alternative.
+"""Generate and verify isolated shared-header gravity and 96-mode CQC inputs.
 
 [REF components/model/lintel_demand_opensees.py and One_Metre/edge_modal.py]
 Run as a dedicated process in the private one-metre workspace, never a solver worker.
@@ -12,6 +12,12 @@ import os
 import sys
 from collections import Counter
 from pathlib import Path
+
+FITTED_LAYOUTS = ("M0", "M1", "M2", "M3", "M4", "M5")
+MODEL_DATA = "OpenSees_Complete_Model_Data_V118.json"
+MODEL_CONFIG = "OpenSees_Complete_Model_Config_V118.json"
+MODEL_MAP = "OpenSees_Complete_Element_Map_V118.json"
+MODEL_REPORT = "OpenSees_Complete_Export_Report_V118.json"
 
 
 def require(condition, message):
@@ -57,25 +63,67 @@ def review_demands(result, objects):
     }
 
 
-def gravity(root, m):
-    rec = m.read(root / "Verified.json")
+def _read(path):
+    return json.loads(path.read_bytes())
+
+
+def _folders(one, layout):
+    require(layout in FITTED_LAYOUTS, "Use a fitted layout M0 through M5")
+    home = Path(one).resolve() / "Fitted_Kobe" / "Inputs" / layout
+    folders = home / "Gravity", home / "Modal_96"
+    require(all(p.resolve() == p for p in folders), "Redirected fitted inputs")
+    return folders
+
+
+def _gravity_record(root, layout):
+    from components.model.support_case_contract import PROJECT_PRIMARY_32
+    from components.shared.file_hashing import sha256_file
+
+    rec = _read(root / "Verified.json")
+    devices = {"M2": 20, "M4": 20, "M6": 40}.get(layout, 0)
     require(
         rec.get("header_attachment") == "SHARED_NODES"
-        and rec["layout"] == "M6"
-        and (rec["supports"], rec["mapped"], rec["devices"]) == (32, 23, 40)
+        and rec["layout"] == layout
+        and (rec["supports"], rec["mapped"], rec["devices"]) == (32, 23, devices)
         and set(rec["states"]) == {"Full", "Self", "Edge", "Slab", "Seismic"}
         and not (root / "Failure.txt").exists(),
         "Require shared-node five-state gravity",
     )
+    artifacts = rec["artifacts"]
+    required = {
+        "Base_Transfer.json",
+        "Devices.json",
+        f"model/{MODEL_MAP}",
+        f"model/{MODEL_REPORT}",
+    }
+    for state in rec["states"]:
+        required.update((f"{state}.json", f"{state}_Supports.csv"))
+    require(
+        required <= artifacts.keys()
+        and artifacts.get(f"model/{MODEL_DATA}") == rec["model_sha256"]
+        and artifacts.get(f"model/{MODEL_CONFIG}") == rec["config_sha256"],
+        "Incomplete gravity artifacts",
+    )
     for name, sha in rec["artifacts"].items():
         path = (root / name).resolve()
         require(
-            path.is_relative_to(root.resolve()) and m.digest(path) == sha,
+            path.is_relative_to(root.resolve()) and sha256_file(path) == sha,
             f"Changed gravity input {name}",
         )
+    anchors = set(PROJECT_PRIMARY_32)
+    base = _read(root / "Base_Transfer.json")
+    links = _read(root / "Devices.json")
+    require(
+        base["model"] == rec["model_sha256"] == links["model_sha256"]
+        and set(base["anchors"]) == anchors
+        and len(base["stations"]) == 23
+        and len(links["links"]) == devices,
+        "Wrong gravity transfers or devices",
+    )
     for state, record in rec["states"].items():
         require(
-            record == m.read(root / f"{state}.json")
+            record == _read(root / f"{state}.json")
+            and len(record["error_kN_kNm"]) == 6
             and all(abs(v) < 1.0e-4 for v in record["error_kN_kNm"]),
             "Gravity residual or receipt mismatch",
         )
@@ -85,10 +133,34 @@ def gravity(root, m):
             rows = list(csv.DictReader(f))
         require(
             len(rows) == 32
+            and {int(r["tag"]) for r in rows} == anchors
             and abs(math.fsum(float(r["Fz_kN"]) for r in rows) - record["applied_kN"])
             < 1.0e-4,
             "Support reaction check failed",
         )
+    return rec
+
+
+def _fitted_gravity(one, layout, root):
+    rec = _gravity_record(root, layout)
+    # The older four-station case identifies the input files only. Never reuse
+    # its gravity states or shear demand for the shared-node assembly.
+    edge = _read(one / "Edge_Beams" / "Gravity" / layout / "Verified.json")
+    source = _read(root / "model" / MODEL_CONFIG)["outrigger_layout"]
+    require(
+        source["variant"] == layout
+        and all(rec[k] == edge[k] for k in ("layout", "model_sha256", "config_sha256")),
+        "Wrong edge layout or gravity model identity",
+    )
+    return rec
+
+
+def gravity(root, m, layout="M6"):
+    rec = (
+        _gravity_record(root, layout)
+        if layout == "M6"
+        else _fitted_gravity(root.parents[3], layout, root)
+    )
     case = m.load_case(root / "model")
     require(
         case.model_sha256 == rec["model_sha256"]
@@ -96,7 +168,7 @@ def gravity(root, m):
         and set(map(int, case.payload["supports"])) == set(m.PROJECT_PRIMARY_32)
         and len(case.payload["diaphragms"]) == 25
         and all(len(g["slave_node_tags"]) == 667 for g in case.payload["diaphragms"]),
-        "Wrong shared M6 geometry",
+        f"Wrong shared {layout} geometry",
     )
     return case
 
@@ -212,8 +284,191 @@ def verify_signed(path, result, tags):
     return error
 
 
-def run(*, recheck=False):
-    here = Path.cwd().resolve() if recheck else Path(__file__).resolve().parent
+def _references(rd):
+    basis = max(
+        (rd / "Storey13_OpenSeesPy_ESM_MRSM").glob(
+            "*/MRSM/Linear_Combination_Source.json"
+        )
+    )
+    return basis, rd / "Kobe_Coupling_Wall_Corner_Transfer_Trial.json"
+
+
+def _verify_demand(one, layout, receipt):
+    """Recheck the model and force evidence without importing the solver."""
+    from components.model.lintel_beam_hinge import lintel_objects, validate_modal_demand
+    from components.model.lintel_demand_opensees import spectrum_inputs
+    from components.shared.file_hashing import sha256_file
+
+    root, dest = _folders(one, layout)
+    _fitted_gravity(one, layout, root)
+    path = dest / "Demand.json"
+    require(
+        receipt == {"layout": layout, "demand": sha256_file(path)},
+        "Wrong layout or demand receipt",
+    )
+    result = _read(path)
+    review = _read(dest / "Shared_Review.json")
+    model = root / "model"
+    require(
+        result["shared_gravity_sha256"]
+        == review["gravity_sha256"]
+        == sha256_file(root / "Verified.json")
+        and result["input_identity"] == _read(model / MODEL_REPORT)["input_identity"]
+        and _read(root / "Base_Transfer.json") == _read(dest / "Base_Transfer.json"),
+        "Wrong shared gravity link or transfer stations",
+    )
+    require(
+        result["engineering_acceptance"] == "RESEARCH_ONLY"
+        and result["nmodes"] == 96
+        and review["static_solves"] == 192
+        and review["count"] == 100
+        and review["demand_sha256"] == receipt["demand"]
+        and review["modal_mass_ratio"] == result["effective_modal_mass_ratio"]
+        and all(
+            result[k] == 0
+            for k in ("wall_slab_links", "wall_return_stations", "wall_corner_links")
+        ),
+        "Inconsistent modal review",
+    )
+    basis, controls = _references(one.parents[2] / "Export5_RC_Detailing")
+    spectrum = _read(basis)
+    source = _read(model / MODEL_CONFIG)["outrigger_layout"]
+    require(
+        result["geometry_and_detailing_controls_sha256"] == sha256_file(controls)
+        and result["site_reference_sha256"] == sha256_file(basis)
+        and spectrum["model_sha256"] == source["source_sha256"][MODEL_DATA]
+        and "OPENING_CORNERS" in spectrum["stiffness_basis"]
+        and result["spectrum_config"]
+        == spectrum_inputs(dict(spectrum["site"], limit_state="ULS", damping=0.05)),
+        "Changed spectrum basis or detailing controls",
+    )
+    validate_modal_demand(
+        result,
+        model_dir=model,
+        basis="TBI",
+        limit_state="ULS",
+        support_case="PHYSICAL_32",
+        mass_policy="SOURCE_DISTRIBUTED",
+    )
+    objects = lintel_objects()
+    review_demands(result, objects)
+    signed = dest / "Signed_Modal_Shears.csv"
+    require(
+        sha256_file(signed)
+        == review["signed_shears_sha256"]
+        == result["signed_shears_sha256"],
+        "Changed signed modal shears",
+    )
+    # The gravity map independently identifies the central spring after the
+    # two beam halves. Six rigid arms complete each nine-element opening.
+    mapping = _read(model / MODEL_MAP)
+    groups = {oid: mapping["AREA:" + oid] for oid in objects}
+    require(all(len(tags) == 9 for tags in groups.values()), "Wrong opening topology")
+    verify_signed(signed, result, {oid: tags[2] for oid, tags in groups.items()})
+    return path
+
+
+def verify_inputs(one, layout):
+    """Return a checked M0–M5 demand path after verifying its published receipt."""
+    one = Path(one).resolve()
+    _, dest = _folders(one, layout)
+    return _verify_demand(one, layout, _read(dest / "Verified.json"))
+
+
+def _wait_for_ram():
+    import time
+
+    import psutil
+
+    waiting = False
+    while psutil.virtual_memory().available < 3 * 2**30:
+        if not waiting:
+            print("Waiting for 3 GiB available memory", flush=True)
+            waiting = True
+        time.sleep(30)
+
+
+def prepare(one):
+    """Resume at a verified stage boundary. Never enter an OpenSees domain here."""
+    import subprocess
+
+    from components.inputs.output_contract import exclusive_output_lock
+
+    one = Path(one).resolve()
+    require((one / "edge_modal.py").is_file(), "Run prepare in One_Metre")
+    inputs = one / "Fitted_Kobe" / "Inputs"
+    require(inputs.resolve() == inputs, "Redirected fitted inputs")
+    inputs.mkdir(parents=True, exist_ok=True)
+    with exclusive_output_lock(inputs / ".prepare.lock", purpose="fitted input batch"):
+        for layout in FITTED_LAYOUTS:
+            root, dest = _folders(one, layout)
+            require(root.exists() or not dest.exists(), "Modal folder without gravity")
+            for stage, target in (("gravity", root), ("modal", dest)):
+                if not target.exists():
+                    print(f"{layout} starting {stage}", flush=True)
+                    subprocess.run(
+                        [
+                            sys.executable,
+                            "-B",
+                            "-u",
+                            "-m",
+                            "tools.kobe_recovery.m6_shared_modal",
+                            "--layout",
+                            layout,
+                            "--stage",
+                            stage,
+                        ],
+                        cwd=one,
+                        check=True,
+                    )
+                if stage == "gravity":
+                    _fitted_gravity(one, layout, root)
+                else:
+                    print(f"{layout} verified {verify_inputs(one, layout)}", flush=True)
+
+
+def run(*, recheck=False, layout=None, stage=None):
+    if stage == "prepare":
+        require(layout is None and not recheck, "Use --stage prepare alone")
+        return prepare(Path.cwd())
+    if layout is not None and stage in ("gravity", "modal") and not recheck:
+        from .layout_batch import lock
+
+        one = Path.cwd().resolve()
+        require((one / "edge_modal.py").is_file(), "Run generation in One_Metre")
+        _folders(one, layout)
+        inputs = one / "Fitted_Kobe" / "Inputs"
+        inputs.mkdir(parents=True, exist_ok=True)
+        with lock(inputs):
+            _wait_for_ram()
+            return _run_stage(layout=layout, stage=stage)
+    return _run_stage(recheck=recheck, layout=layout, stage=stage)
+
+
+def _run_stage(*, recheck=False, layout=None, stage=None):
+    fitted = layout is not None
+    require(
+        (not fitted and stage is None)
+        or (fitted and stage in ("gravity", "modal", "verify") and not recheck),
+        "Use both --layout and --stage without --recheck for M0 through M5",
+    )
+    here = (
+        Path.cwd().resolve() if recheck or fitted else Path(__file__).resolve().parent
+    )
+    if fitted:
+        root, dest = _folders(here, layout)
+        if stage == "verify":
+            print(verify_inputs(here, layout), flush=True)
+            return
+        require(
+            not dest.exists() and (stage != "gravity" or not root.exists()),
+            "Use a fresh output folder for each stage",
+        )
+    else:
+        layout = "M6"
+        home = here / "M6_Edge_Kobe" / "Load_Path"
+        root = home / "SharedGravity" / "M6"
+        dest = home / ("OpenSeesModalRecheck_Symmetric" if recheck else "SharedModal")
     repo = here.parents[3] / "edge-gravity-main"
     require(
         (here / "edge_modal.py").is_file() and (repo / "components").is_dir(),
@@ -227,32 +482,39 @@ def run(*, recheck=False):
         OMP_NUM_THREADS="1",
         MKL_THREADING_LAYER="SEQUENTIAL",
         NUMEXPR_NUM_THREADS="1",
-        OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE",
+        OPENSEES_GRAVITY_PROFILE="GRAVITY_1.0D_1.0L"
+        if stage == "gravity"
+        else "SEISMIC_SOURCE",
         OPENSEES_SUPPORT_CASE="PHYSICAL_32",
         OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
         OPENSEES_LINTEL_BEAM_HINGE="TBI",
         OPENSEES_LINTEL_ELASTIC_FACTOR="",
     )
-    sys.path.insert(0, str(here))
-    import edge_modal as m
     import psutil
-    from Check_M6_Constitutive_Reversals import element_cycle, shear_coupon, write_csv
+
+    if os.name == "nt":
+        psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    print("Available GiB", psutil.virtual_memory().available / 2**30, flush=True)
+    sys.path.insert(0, str(here))
     from paths import REPO
+
+    require(REPO == repo and not sys.flags.optimize, "Unexpected implementation")
+    if stage == "gravity":
+        # Import the checked-in generator only after binding the private paths.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from . import edge_gravity
+
+        edge_gravity.run(layout, root, shared_header=True)
+        _fitted_gravity(here, layout, root)
+        print(root / "Verified.json", flush=True)
+        return
+    import edge_modal as m
+    from Check_M6_Constitutive_Reversals import element_cycle, shear_coupon, write_csv
 
     from components.model.lintel_beam_hinge import lintel_beam_hinge_plan
 
-    require(REPO == repo and not sys.flags.optimize, "Unexpected implementation")
-    psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-    print("Available GiB", psutil.virtual_memory().available / 2**30, flush=True)
-    home = here / "M6_Edge_Kobe" / "Load_Path"
-    root = home / "SharedGravity" / "M6"
-    dest = home / ("OpenSeesModalRecheck_Symmetric" if recheck else "SharedModal")
-    case = gravity(root, m)
-    basis = max(
-        (m.RD / "Storey13_OpenSeesPy_ESM_MRSM").glob(
-            "*/MRSM/Linear_Combination_Source.json"
-        )
-    )
+    case = gravity(root, m, layout)
+    basis, controls = _references(m.RD)
     spectrum = m.read(basis)
     source = m.read(case.config_path)["outrigger_layout"]
     require(
@@ -260,7 +522,6 @@ def run(*, recheck=False):
         and "OPENING_CORNERS" in spectrum["stiffness_basis"],
         "Unverified spectrum basis",
     )
-    controls = m.RD / "Kobe_Coupling_Wall_Corner_Transfer_Trial.json"
     old = m.read(controls)
     cfg = m.cq.spectrum_inputs(dict(spectrum["site"], limit_state="ULS", damping=0.05))
     objects = m.lintel_objects()
@@ -354,7 +615,7 @@ def run(*, recheck=False):
         source_edb_sha256=case.source_edb_sha256,
         engineering_acceptance="RESEARCH_ONLY",
         geometry=dict(old["geometry"], fck_mpa=45.0),
-        source="M6 shared headers, 96 modes, first-order elastic steel reference before FVD substitution",
+        source=f"{layout} shared headers, 96 modes, first-order elastic steel reference before FVD substitution",
         input_identity=report["input_identity"],
         geometry_and_detailing_controls_sha256=m.digest(controls),
         frame_detailing_trial=old["frame_detailing_trial"],
@@ -367,6 +628,8 @@ def run(*, recheck=False):
         site_reference_sha256=m.digest(basis),
         shared_gravity_sha256=m.digest(root / "Verified.json"),
     )
+    if fitted:
+        result["signed_shears_sha256"] = m.digest(dest / "Signed_Modal_Shears.csv")
     m.atomic_json(dest / "Modal_Check.json", result)
     m.validate_modal_demand(
         result,
@@ -437,7 +700,10 @@ def run(*, recheck=False):
         demand_sha256=m.digest(path),
     )
     m.atomic_json(dest / "Shared_Review.json", review)
-    m.atomic_json(dest / "Verified.json", {"demand": m.digest(path), "layout": "M6"})
+    receipt = {"demand": m.digest(path), "layout": layout}
+    if fitted:
+        _verify_demand(here, layout, receipt)
+    m.atomic_json(dest / "Verified.json", receipt)
     print(json.dumps(review), flush=True)
 
 
@@ -448,4 +714,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Use a new output folder under the current private One_Metre workspace",
     )
-    run(recheck=cli.parse_args().recheck)
+    cli.add_argument(
+        "--layout", choices=FITTED_LAYOUTS, help="Fresh shared-header input variant"
+    )
+    cli.add_argument(
+        "--stage",
+        choices=("gravity", "modal", "verify", "prepare"),
+        help="Run a single stage or use prepare alone for all six layouts",
+    )
+    run(**vars(cli.parse_args()))

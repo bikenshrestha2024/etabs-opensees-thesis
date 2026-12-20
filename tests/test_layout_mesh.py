@@ -4,6 +4,56 @@ import numpy as np
 import pytest
 
 from tools.kobe_recovery import layout_mesh as mesh
+from tools.kobe_recovery.core_patch import template
+
+
+def _patch():
+    cells = template()
+    ids = {p: i for i, p in enumerate(sorted({p for q in cells for p in q}), 1)}
+    xyz = {i: [*p, 3.8] for p, i in ids.items()}
+    floors = [[ids[p] for p in q] for q in cells]
+    edges = [((x, y), (x + 1, y)) for x in range(10, 14) for y in (6, 12)] + [
+        ((12, y), (12, y + 1)) for y in range(6, 12)
+    ]
+    walls = []
+    for a, b in edges:
+        tag = len(xyz) + 1
+        xyz[tag], xyz[tag + 1] = [*a, 0], [*b, 0]
+        walls.append([tag, tag + 1, ids[b], ids[a]])
+    mass = {str(i): 1.0 for i in ids.values()}
+    return xyz, floors, walls, mass
+
+
+def test_core_square_edges_and_floor_mass():
+    xyz, floors, walls, mass = _patch()
+    r = mesh.core_interfaces(xyz, floors, walls, mass)
+    assert r["mass_centre_m"] == pytest.approx([12, 9])
+    assert len(r["wall_edges_m"]) == 14
+    assert r["junctions_m"] == [(12, 6), (12, 12)]
+    assert len(r["squares_m"]) == 4
+    # Move the nodal centre of mass without moving the two wall junctions.
+    mass["1"] += 1
+    r = mesh.core_interfaces(xyz, floors, list(reversed(walls)), mass)
+    assert r["mass_centre_m"][0] < 12
+    assert r["junctions_m"] == [(12, 6), (12, 12)]
+
+
+def test_equal_coordinates_cannot_prove_shared_wall_nodes():
+    xyz, floors, walls, mass = _patch()
+    duplicate = len(xyz) + 1
+    xyz[duplicate] = xyz[walls[2][2]]
+    walls[2][2] = duplicate
+    with pytest.raises(ValueError, match="wall edges"):
+        mesh.core_interfaces(xyz, floors, walls, mass)
+
+
+def test_changed_template_and_bad_mass_block_display():
+    xyz, floors, walls, mass = _patch()
+    with pytest.raises(ValueError, match="template"):
+        mesh.core_interfaces(xyz, floors[1:], walls, mass)
+    mass["1"] = float("nan")
+    with pytest.raises(ValueError, match="mass"):
+        mesh.core_interfaces(xyz, floors, walls, mass)
 
 
 def test_rectangle_and_warp():
