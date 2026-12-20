@@ -186,9 +186,20 @@ class FailureEvidenceTests(unittest.TestCase):
             ops.wipe()
 
     def test_native_maxwell_cutback_matches_clean_control(self):
+        for exponent in (0.4, 1.0):
+            for reversal in (False, True):
+                with self.subTest(exponent=exponent, reversal=reversal):
+                    self._check_native_maxwell_cutback(exponent, reversal)
+
+    def _check_native_maxwell_cutback(self, exponent, reversal):
         from unittest.mock import patch
-        from components.nonlinear_time_history.failure_evidence import is_maxwell_rollback_response
-        from components.nonlinear_time_history.runner_and_gui import _configure_nonlinear_transient
+
+        from components.nonlinear_time_history.failure_evidence import (
+            is_maxwell_rollback_response,
+        )
+        from components.nonlinear_time_history.runner_and_gui import (
+            _configure_nonlinear_transient,
+        )
 
         try:
             import openseespy.opensees as ops
@@ -196,80 +207,144 @@ class FailureEvidenceTests(unittest.TestCase):
             self.skipTest("OpenSeesPy is not installed")
 
         def configure():
-            _configure_nonlinear_transient(ops, tolerance=1e-11, max_iterations=25, linear_solver="UmfPack")
+            _configure_nonlinear_transient(
+                ops, tolerance=1e-11, max_iterations=25, linear_solver="UmfPack"
+            )
 
         def state():
-            return [ops.getTime(), *ops.nodeDisp(2), *ops.nodeVel(2), *ops.nodeAccel(2),
-                    *ops.eleResponse(2, "globalForce")]
+            return [
+                ops.getTime(),
+                *ops.nodeDisp(2),
+                *ops.nodeVel(2),
+                *ops.nodeAccel(2),
+                *ops.eleResponse(2, "globalForce"),
+            ]
 
         def build():
             ops.wipe()
             ops.model("basic", "-ndm", 1, "-ndf", 1)
-            ops.node(1, 0.)
-            ops.node(2, 1.)
+            ops.node(1, 0.0)
+            ops.node(2, 1.0)
             ops.fix(1, 1)
-            ops.mass(2, 30.)
-            ops.uniaxialMaterial("Steel01", 1, 45., 5000., .015)
-            ops.uniaxialMaterial("ViscousDamper", 2, 362478.46, 6283., .4)
-            ops.element("truss", 1, 1, 2, 1., 1)
+            ops.mass(2, 30.0)
+            ops.uniaxialMaterial("Steel01", 1, 45.0, 5000.0, 0.015)
+            ops.uniaxialMaterial("ViscousDamper", 2, 362478.46, 6283.0, exponent)
+            ops.element("truss", 1, 1, 2, 1.0, 1)
             ops.element("twoNodeLink", 2, 1, 2, "-mat", 2, "-dir", 1)
-            values = [800. * math.sin(.1 * i) * math.cos(.19 * i) for i in range(120)]
-            ops.timeSeries("Path", 1, "-dt", .01, "-values", *values)
+            values = [
+                800.0
+                * math.sin(10.0 * i * 0.01)
+                * (math.cos(19.0 * i * 0.01) if reversal else 1.0)
+                for i in range(120)
+            ]
+            ops.timeSeries("Path", 1, "-dt", 0.01, "-values", *values)
             ops.pattern("Plain", 1, 1)
-            ops.load(2, 1.)
+            ops.load(2, 1.0)
             configure()
-            self.assertEqual(ops.analyze(19, .01), 0)
+            self.assertEqual(ops.analyze(19, 0.01), 0)
 
         try:
             build()
             expected = []
             for _ in range(24):
-                self.assertEqual(ops.analyze(1, .005), 0)
+                self.assertEqual(ops.analyze(1, 0.005), 0)
                 expected.append(state())
             build()
+            before = state()
+            self.assertEqual(len(before), 6)
+            self.assertTrue(all(map(math.isfinite, before)))
+            self.assertAlmostEqual(before[0], 0.19)
             native = ops.analyze
-            rejected = False
+            rollback = []
 
             def reject_once(*args):
-                nonlocal rejected
-                if not rejected:
-                    ops.test("NormDispIncr", 1e-22, 1, 0)
-                    rejected = True
-                return native(*args)
+                if rollback:
+                    return native(*args)
+                ops.test("NormDispIncr", 1e-22, 1, 0)
+                code = native(*args)
+                rollback.append((code, state()))
+                return code
 
             with tempfile.TemporaryDirectory() as folder:
                 evidence = Path(folder) / "Last.json"
                 archive = Path(folder) / "First.json"
                 diagnostics = {
-                    "evidence_output_path": str(evidence), "first_rejection_output_path": str(archive),
-                    "capture_equation_correction": True, "maxwell_rollback_tags": frozenset({2}),
-                    "convergence_tolerance": 1e-11, "convergence_max_iterations": 25,
+                    "evidence_output_path": str(evidence),
+                    "first_rejection_output_path": str(archive),
+                    "capture_equation_correction": True,
+                    "maxwell_rollback_tags": frozenset({2}),
+                    "convergence_tolerance": 1e-11,
+                    "convergence_max_iterations": 25,
                 }
                 actual = []
                 with patch.object(ops, "analyze", side_effect=reject_once):
                     count = _advance_nonlinear_interval(
-                        ops, .01, max_depth=1, diagnostics=diagnostics,
-                        on_reject=configure, on_accept=lambda: actual.append(state()))
+                        ops,
+                        0.01,
+                        max_depth=1,
+                        diagnostics=diagnostics,
+                        on_reject=configure,
+                        on_accept=lambda: actual.append(state()),
+                    )
                 self.assertEqual(count, 2)
+                self.assertEqual(len(rollback), 1)
+                code, after = rollback[0]
+                self.assertEqual(code, -3)
+                self.assertEqual(after[:4], before[:4])
+                self.assertEqual(len(after), 6)
+                self.assertTrue(all(map(math.isnan, after[4:])))
                 for _ in range(22):
-                    self.assertEqual(ops.analyze(1, .005), 0)
+                    self.assertEqual(ops.analyze(1, 0.005), 0)
                     actual.append(state())
-                for clean, recovered in zip(expected, actual, strict=True):
+                self.assertEqual(len(actual), 24)
+                for i, (clean, recovered) in enumerate(
+                    zip(expected, actual, strict=True), 1
+                ):
+                    self.assertAlmostEqual(recovered[0], 0.19 + i * 0.005)
+                    self.assertEqual(len(recovered), 6)
+                    self.assertTrue(all(map(math.isfinite, clean + recovered)))
                     for a, b in zip(clean, recovered, strict=True):
                         self.assertAlmostEqual(a, b, places=9)
                 self.assertEqual(diagnostics["maxwell_rollback_recoveries"], 1)
                 first = json.loads(archive.read_text(encoding="utf8"))
                 self.assertTrue(is_maxwell_rollback_response(first, {2}))
                 self.assertFalse(is_maxwell_rollback_response(first, {3}))
-                self.assertFalse(is_maxwell_rollback_response(
-                    {**first, "nonfinite_element_response_count": first["nonfinite_element_response_count"] + 1}, {2}))
-                global_response, = (row for row in first["nonfinite_elements"] if row["response"] == "globalForce")
+                self.assertFalse(
+                    is_maxwell_rollback_response(
+                        {
+                            **first,
+                            "nonfinite_element_response_count": first[
+                                "nonfinite_element_response_count"
+                            ]
+                            + 1,
+                        },
+                        {2},
+                    )
+                )
+                (global_response,) = (
+                    row
+                    for row in first["nonfinite_elements"]
+                    if row["response"] == "globalForce"
+                )
                 local_response = {**global_response, "response": "localForce"}
-                both = {**first, "nonfinite_element_response_count": 2,
-                        "nonfinite_elements": [local_response, global_response]}
+                both = {
+                    **first,
+                    "nonfinite_element_response_count": 2,
+                    "nonfinite_elements": [local_response, global_response],
+                }
                 self.assertTrue(is_maxwell_rollback_response(both, {2}))
-                self.assertFalse(is_maxwell_rollback_response(
-                    {**both, "nonfinite_elements": [{**local_response, "tag": 3}, global_response]}, {2, 3}))
+                self.assertFalse(
+                    is_maxwell_rollback_response(
+                        {
+                            **both,
+                            "nonfinite_elements": [
+                                {**local_response, "tag": 3},
+                                global_response,
+                            ],
+                        },
+                        {2, 3},
+                    )
+                )
         finally:
             ops.wipe()
 
