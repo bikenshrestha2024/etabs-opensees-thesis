@@ -171,10 +171,48 @@ def controls(h, trial):
         d.atomic_json = save
 
 
+def commit_gib():
+    """Windows system commit headroom, distinct from currently available physical RAM."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Performance(ctypes.Structure):
+        _fields_ = (
+            [("cb", wintypes.DWORD)]
+            + [
+                (name, ctypes.c_size_t)
+                for name in "total limit peak physical available cache kernel paged nonpaged page_size".split()
+            ]
+            + [(name, wintypes.DWORD) for name in ("handles", "processes", "threads")]
+        )
+
+    info = Performance()
+    info.cb = ctypes.sizeof(info)
+    if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(info), info.cb):
+        raise ctypes.WinError()
+    return (info.limit - info.total) * info.page_size / 2**30
+
+
+def alongside_ready(available, headroom, capacity):
+    # Based on the local 9.3 GiB peak private allocation. No OS setting changes.
+    return available >= 1.5 and headroom >= 10.5 and capacity >= 24
+
+
+def storage_gib():
+    from shutil import disk_usage
+
+    return disk_usage(Path.cwd()).free / 2**30
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("axis", choices=("XY", "YX"))
     parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--alongside",
+        action="store_true",
+        help="Use the measured Windows commit check alongside the reference jobs",
+    )
     args = parser.parse_args()
     here = Path.cwd().resolve()
     folder = here / DEST / args.axis
@@ -208,13 +246,22 @@ def main():
 
     import psutil
 
-    if (
-        folder.exists()
-        or folder.resolve() != folder
-        or psutil.virtual_memory().available < 10 * 2**30
-    ):
+    ram = psutil.virtual_memory().available / 2**30
+    ready = (
+        alongside_ready(ram, commit_gib(), storage_gib())
+        if args.alongside
+        else ram >= 10
+    )
+    if folder.exists() or folder.resolve() != folder or not ready:
         raise RuntimeError(
             "Trial folder already used, redirected or insufficient available RAM"
+        )
+
+    if args.alongside:
+        trial.update(
+            alongside=True,
+            available_at_launch_gib=ram,
+            commit_free_at_launch_gib=commit_gib(),
         )
 
     def checked_build(*a, **kw):

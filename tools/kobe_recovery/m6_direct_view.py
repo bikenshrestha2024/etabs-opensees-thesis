@@ -41,6 +41,9 @@ def verify():
 def link():
     page, _ = verify()
     text = page.read_text(encoding="utf-8")
+    if 'id="m6-evidence"' in text and (DEST / "Evidence.html").is_file():
+        print(page)
+        return
     dashboard = DEST / "Progress.html"
     if not dashboard.is_file() or "</h1>" not in text:
         raise ValueError("Missing direct progress or page heading")
@@ -69,7 +72,7 @@ def window():
     from kobe_gui import installed, portable
 
     root = tk.Tk()
-    root.title("OpenSeesPy   ·   M6 direct NLTHA")
+    root.title("OpenSeesPy   ·   M6 Kobe response, ETA and power")
     main = ttk.Frame(root, padding=16)
     main.pack(fill="both", expand=True)
     ttk.Label(
@@ -93,12 +96,43 @@ def window():
         main,
         text="¹ Latest committed state. Original YX uses earlier header links. The trials keep the original wall material.",
     ).pack(anchor="w")
+    evidence = DEST / "Evidence.json"
+    if evidence.exists():
+        if __package__:
+            from .m6_response_watch import METRICS
+        else:
+            from m6_response_watch import METRICS
+        ttk.Label(
+            main,
+            text="Verified peak response · Wall 405, all 40 devices and free equations",
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", pady=6)
+        peaks = ttk.Treeview(main, height=2, show="headings", columns=METRICS)
+        for name, width in zip(
+            METRICS, (58, 96, 100, 111, 104, 55, 99, 119, 130, 80), strict=True
+        ):
+            peaks.heading(name, text=name)
+            peaks.column(name, width=width, anchor="center")
+        peaks.pack(fill="x")
+        ttk.Label(
+            main,
+            text="Wall force and strain retain their signs. Gap is the peak absolute energy error divided by peak absolute input work.",
+        ).pack(anchor="w", pady=4)
+    else:
+        peaks = None
     buttons = ttk.Frame(main)
     buttons.pack(fill="x", pady=8)
     hint = ttk.Label(
         main, text="Research only. Closing this view leaves the jobs running."
     )
     hint.pack(anchor="w")
+
+    if (DEST / "Reference_Hold.json").is_file():
+        if __package__:
+            from .m6_power import panel
+        else:
+            from m6_power import panel
+        panel(root, main)
 
     def launch(ext):
         _, projects = verify()
@@ -121,7 +155,10 @@ def window():
         subprocess.Popen(args, cwd=exe.parent, env=env)
 
     for caption, path in [
-        ("Live details", DEST / "Progress.html"),
+        (
+            "Live details",
+            DEST / ("Evidence.html" if peaks is not None else "Progress.html"),
+        ),
         ("Excel", DEST.parent / "M6_Step_Trials.xlsx"),
         ("Word", DEST.parent / "M6_Step_Trials.docx"),
         ("Linked results", verify()[0]),
@@ -140,7 +177,7 @@ def window():
 
     def tick():
         try:
-            source = DEST / "Live.json"
+            source = evidence if peaks is not None else DEST / "Live.json"
             data = read(source)
             stale = (
                 time.time() - source.stat().st_mtime > 90
@@ -150,6 +187,8 @@ def window():
             for i, row in enumerate(rows):
                 if stale:
                     row[-1] = "—"
+                    if row[1] not in {"FAILED", "FULL SOLVER COMPLETE"}:
+                        row[1] = "Verify worker"
                 if table.exists(str(i)):
                     table.item(str(i), values=row)
                 else:
@@ -160,6 +199,12 @@ def window():
                         values=row,
                         tags=("trial",) if i < 2 else (),
                     )
+            if peaks is not None:
+                for i, metric in enumerate(data["metrics"]):
+                    if peaks.exists(str(i)):
+                        peaks.item(str(i), values=metric)
+                    else:
+                        peaks.insert("", "end", iid=str(i), values=metric)
             status.config(
                 text=("Stale receipt · " if stale else "")
                 + data["updated"]

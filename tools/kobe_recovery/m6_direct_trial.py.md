@@ -46,3 +46,9 @@ D:\condaenvs\etabs_env312\python.exe -B StepDriver/m6_direct_trial.py YX --check
 ```
 
 A successful preflight verifies the inputs, assembly identity, shared-demand dependencies and solver code. Only the [matched comparison](m6_step_compare.py.md) can quantify response differences after both runs reach a common time. Compare roof motion, drift, damper demand, wall 405 response, residuals, input work and closure through strong shaking. Repeat against a finer-step benchmark before using this candidate for the other configurations. No building accuracy or speedup has been approved. A 112-run week with two slots permits a mean of three hours per orientation even before reruns and reporting.
+
+## Concurrent worker option
+
+The [queue](m6_direct_queue.py.md) passes `--alongside` to both workers only when explicitly requested. It changes the launch resource check and preserves the numerical profile above. Each worker requires a fresh, unredirected destination. Default launches require 10 GiB available RAM. Concurrent launches require at least 1.5 GiB available RAM, 10.5 GiB free system commit capacity and 24 GiB free disk space. The worker records concurrent mode, available RAM and commit headroom in the trial settings. The `--check` path returns before checking launch capacity.
+
+See the [response monitor](m6_response_watch.py.md) for checked trial peaks and [saved histories](m6_kept_runs.md) for the early 0.20 s comparison. The separate [hold monitor](m6_reference_hold.py.md) controls only the older reference workers.
