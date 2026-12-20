@@ -51,14 +51,23 @@ def _sha16(path: Path) -> str:
     return h.hexdigest()[:16]
 
 
+# Review packages read for the review sheets. A newly built package goes to
+# TO_BE_REVIEWED/ (tools/build_review_package.py). The 2026-12-11 package was
+# archived unreviewed on 2026-12-20 (archive/review_packages/README.md); its
+# items stay listed so they can still be reviewed.
+REVIEW_PACKAGES = ("TO_BE_REVIEWED", "archive/review_packages/20261211_TO_BE_REVIEWED")
+
+
 def collect_items(root: Path = ROOT) -> list[dict]:
     """Rows for the Review items sheet: package items, open items and research items."""
     rows = []
-    idx = root / "TO_BE_REVIEWED" / "REVIEW_INDEX.json"
-    if idx.is_file():
+    for package in REVIEW_PACKAGES:
+        idx = root / package / "REVIEW_INDEX.json"
+        if not idx.is_file():
+            continue
         for it in json.loads(idx.read_text(encoding="utf-8-sig")).get("items", []):
-            rows.append(dict(source="TO_BE_REVIEWED/REVIEW_INDEX.json", group=it.get("group", ""), domain=GROUP_DOMAIN.get(it.get("group", ""), PROCESS), item=it.get("name", ""), detail=it.get("values", ""),
-                             check=it.get("check", ""), file=it.get("file", ""), prior=it.get("decision", "PENDING")))
+            rows.append(dict(source=f"{package}/REVIEW_INDEX.json", group=it.get("group", ""), domain=GROUP_DOMAIN.get(it.get("group", ""), PROCESS), item=it.get("name", ""), detail=it.get("values", ""),
+                                 check=it.get("check", ""), file=it.get("file", ""), prior=it.get("decision", "PENDING")))
     try:
         sys.path.insert(0, str(root))
         from components.model.readiness_workbook import OPEN_ITEMS
@@ -88,7 +97,7 @@ def collect_sources(root: Path = ROOT) -> list[dict]:
 
 def collect_files(root: Path = ROOT) -> list[dict]:
     out = []
-    for base in ("engineering/lot_scenarios", "engineering/proposals", "TO_BE_REVIEWED"):
+    for base in ("engineering/lot_scenarios", "engineering/proposals", *REVIEW_PACKAGES):
         for p in sorted((root / base).rglob("*")):
             if p.is_file() and p.suffix.lower() in (".json", ".md", ".csv", ".py"):
                 out.append(dict(path=p.relative_to(root).as_posix(), sha16=_sha16(p), size=p.stat().st_size))

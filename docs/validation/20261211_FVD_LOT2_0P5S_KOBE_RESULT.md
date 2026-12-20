@@ -13,7 +13,7 @@
 
 `device_qualification_verified` is false. Damper force, stroke and velocity histories were not inspected here; forces of tens of MN per diagonal are expected from the unchecked theoretical Cd. A baseline XY-orientation run with both components active also completed 0.5 s (51 states, 0 failed attempts). It is not an X-only excitation test, so the earlier first-step wall failure is still untested.
 
-Next: review the lot ([TO_BE_REVIEWED](../../TO_BE_REVIEWED/README.md)), inspect damper histories, then the full record via the [hub](../00_NLTHA_WORKFLOW_HUB.md).
+Next: review the lot ([review package, archived](../../archive/review_packages/20261211_TO_BE_REVIEWED/README.md)), inspect damper histories, then the full record via the [hub](../00_NLTHA_WORKFLOW_HUB.md).
 
 ## Damper histories inspected (2026-12-11)
 Source: `Device_Accepted_Step_History.csv` and `Device_Demand_Summary.csv` of each orientation (20 devices x 51 samples). Per-device peaks: [DEVICE_PEAKS.json](20261211_FVD_LOT2_0P5S_DEVICE_PEAKS.json).

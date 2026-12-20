@@ -9,6 +9,7 @@ Use this index to find preserved launchers and release records. For current exec
 | 83 superseded release records, including manifests, review tables and logs | [Historical version move register](previous_versions/README.md#move-register) |
 | 13 release and research notes grouped by subject | [Historical research notes](previous_versions/HISTORICAL_NOTES/README.md) |
 | One committed test-run export (1236 files) and its blob manifest | [Test-run leftovers](test_run_leftovers/README.md) |
+| The unreviewed 2026-12-11 review package (26 items, 41 files) and its blob manifest | [Archived review packages](review_packages/README.md) |
 
 ## Review and output locations
 

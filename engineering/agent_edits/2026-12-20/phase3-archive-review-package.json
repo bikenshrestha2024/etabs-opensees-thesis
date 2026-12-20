@@ -1,0 +1,26 @@
+{
+  "task": "Phase 3 step 3: archive the unreviewed 2026-12-11 review package TO_BE_REVIEWED (user decision: archive whole package)",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-20T17:35:22Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "8fd244b976f847726924b3f7034813733ac6b42f",
+  "parent_commit": "8fd244b976f847726924b3f7034813733ac6b42f",
+  "edited_paths": [
+    "TO_BE_REVIEWED/** -> archive/review_packages/20261211_TO_BE_REVIEWED/** (41 git mv renames)",
+    "archive/review_packages/20261211_TO_BE_REVIEWED_MOVE_MANIFEST.csv",
+    "archive/review_packages/README.md",
+    "archive/README.md",
+    "tools/build_master_review_workbook.py",
+    "docs/source/tools/build_master_review_workbook.py.md",
+    "00_READ_FIRST_RUN_ORDER.md",
+    "docs/00_NLTHA_WORKFLOW_HUB.md",
+    "docs/validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md",
+    "docs/validation/20261211_FVD_LOT2_10S_KOBE_FAILURE.md",
+    "docs/validation/20261211_REVIEW_PACKAGE.md",
+    "engineering/agent_edits/2026-12-20/phase3-archive-review-package.json"
+  ],
+  "existing_code_search": "git grep TO_BE_REVIEWED outside the package: 00_READ_FIRST_RUN_ORDER, NLTHA hub, 3 validation notes, the builder guide, tools/build_master_review_workbook.py (reads REVIEW_INDEX.json and scans the folder), tools/build_review_package.py (writes a new package; unchanged), audit_load_purpose_firewall MIRROR_PREFIXES (unchanged), generated LITERATURE/*CODE_REFERENCES* and CODE_CITATION_OCCURRENCES.csv (not regenerated: already stale on HEAD by 1356 unrelated lines; left for a separate refresh), historical agent_edits records (left as history).",
+  "tests": "41 pure renames; all 41 manifest blob SHAs re-hashed: 0 mismatches. collect_items still returns the 26 package items from the archived path. 117 relative links in the edited and new docs: 0 broken. audit_active_repository strict rc 0, firewall rc 0, module boundaries 0 forbidden imports. Full suite: 6316 passed, 40 failed, 12 errors; the earlier 33 baseline IDs plus 7 new ones, all ModuleNotFoundError for numba or psutil, in test files added on main (#787 and later).",
+  "scope": "File moves, link updates and one tool path change. No NBC value, mass, mesh, support, EDB or workbook changed. The archived package stays unreviewed (all 26 PENDING); 6 of its items are the only copy in the repository. Item 18 (fvd_lot2_setup.py) copy is out of date against its source."
+}
