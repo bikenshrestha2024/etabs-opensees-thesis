@@ -136,8 +136,10 @@ gr.getRange("E7:E11").formulas=Object.keys(d.gravity).map((_,i)=>['=D'+(7+i)+'-C
 header(gr,14,["NLTHA preload","Applied kN","Reaction kN","Error kN","Steps","Shared nodes","Base gap m"]);
 table(gr,15,d.runs.map(r=>[r.axis,r.gravity.applied_vertical_load_kN,r.gravity.support_vertical_reaction_kN,null,r.gravity.steps,r.wall_slab.shared_wall_joints,r.wall_slab.max_base_gap]),[null,fmt,fmt,sci,null,null,sci]);
 gr.getRange("E15:E16").formulas=[['=D15-C15'],['=D16-C16']];
-line(gr,18,'Full includes dead and live load. The nonlinear preload includes dead load, 30% of occupied live load and no roof live load.');
-line(gr,19,'Source diagonal weight is retained as a proxy. Verified replacement-device and connection masses are unavailable.');
+line(gr,18,'Preload before Kobe = 275,618.695 kN dead + 30% of 48,000 kN live. Level 25 at Z = 95 m is occupied.');
+line(gr,19,'40 Taylor 20870 clevis-to-base units at 975 kg = 382.590 kN. The model retains 457.414 kN of source steel.');
+line(gr,20,'Replace the proxy once installed weights include the extenders and connections. Check pin inclusion with Taylor.');
+line(gr,21,'Source: Taylor Devices, metric dimensions, revision 2-2025, page 1. Midstroke length 1,575 mm.');
 const hist=d.runs.flatMap(r=>r.records.map(v=>[r.axis,...v]));
 init(h,"Accepted states from the nonlinear model",[10,13,15,15,14,14,16,16,16,16,16,15,15],6+hist.length,"Roof values are relative displacements. Base shears are signed. Energy terms are cumulative. Acceleration columns show the applied pair.");
 header(h,6,["Case","Time s","Roof X m","Roof Y m","Drift X","Drift Y","Base X kN","Base Y kN","Input kJ","FVD kJ","Error kJ","ag X m/s²","ag Y m/s²"]);
@@ -337,6 +339,6 @@ console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#N
 if(process.argv.includes('--render')){
 await fs.mkdir('Proof',{recursive:true});
 for(const name of names){
-let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?20:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:name==='Wall controls'?65:name==='Beam 829'?43:11),scale:1,format:"png"});
+let blob=await wb.render({sheetName:name,range:"A1:"+ranges[name]+(name==='Summary'?36:name==='Inputs'?35:name==='Sizing'?39:name==='Gravity'?22:name==='Joints'?36:name==='Wall tests'?34:name==='Crack check'?56:name==='Recovery'?42:name==='Wall controls'?65:name==='Beam 829'?43:11),scale:1,format:"png"});
 await fs.writeFile("Proof/"+name+".png",new Uint8Array(await blob.arrayBuffer()))}}
 const file=await SpreadsheetFile.exportXlsx(wb);await file.save("M6_Kobe.xlsx");
