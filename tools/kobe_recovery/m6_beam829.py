@@ -7,6 +7,8 @@ import math
 import hashlib
 from pathlib import Path
 
+# Object, lower X/Y of the local floor patch, floor elevation, check node and hinge I.
+PATCHES = {"829": (14, 11, 72.2, 24291, 17106), "473": (8, 5, 7.6, 22228, 16867)}
 METHODS = {
     "newton": ("Newton",),
     "search": ("NewtonLineSearch",),
@@ -29,9 +31,9 @@ def probe(
     attach,
     smooth,
     methods=METHODS,
+    oid="829",
 ):
     p = plan
-    oid = "829"
     left, mid, right = p["header_stations"]
     scale = 0.005
     period = 0.4
@@ -82,7 +84,7 @@ def probe(
         op.integrator("LoadControl", dt)
         op.analysis("Static")
 
-    if a != 17106 or op.nodeCoord(a) != op.nodeCoord(b) or len(labels) != 9:
+    if a != PATCHES[oid][4] or op.nodeCoord(a) != op.nodeCoord(b) or len(labels) != 9:
         raise ValueError("Mismatched hinge topology")
     rows = []
     prev_v = prev_u = work = 0.0
@@ -143,7 +145,7 @@ def probe(
             v,
             u,
             op.testIter(),
-            op.nodeDisp(24291, 5) if attach else 0.0,
+            op.nodeDisp(PATCHES[oid][3], 5) if attach else 0.0,
             R,
             L,
             force,
@@ -175,7 +177,7 @@ def summarize(method, count, dynamic, slab, rows, code):
     )
 
 
-def run(study, dest, smooth=False, fallback=False):
+def run(study, dest, smooth=False, fallback=False, oid="829"):
     from components.model import assembly as asm
     from components.model import lintel_beam_hinge as lh
     import openseespy.opensees as op
@@ -213,11 +215,12 @@ def run(study, dest, smooth=False, fallback=False):
         support_case="PHYSICAL_32",
         mass_policy="SOURCE_DISTRIBUTED",
     )
-    p = plans["829"]
+    p = plans[oid]
+    x0, y0, top, check, _ = PATCHES[oid]
 
     def inpatch(n):
         x, y, z = m["nodes"][str(n)]
-        return 14 <= x <= 16 and 11 <= y <= 13 and abs(z - p["z_top"]) < 1e-6
+        return x0 <= x <= x0 + 2 and y0 <= y <= y0 + 2 and abs(z - p["z_top"]) < 1e-6
 
     slab = [
         s
@@ -228,8 +231,8 @@ def run(study, dest, smooth=False, fallback=False):
     if (
         len(slab) != 8
         or floor["element"] != "ShellDKGQ"
-        or abs(p["z_top"] - 72.2) > 1e-8
-        or not any(24291 in s["nodes"] for s in slab)
+        or abs(p["z_top"] - top) > 1e-8
+        or not any(check in s["nodes"] for s in slab)
     ):
         raise ValueError("Wrong attachment")
     dest.mkdir(exist_ok=False, parents=True)
@@ -260,6 +263,7 @@ def run(study, dest, smooth=False, fallback=False):
                                 attach,
                                 smooth,
                                 methods,
+                                oid,
                             )
                         finally:
                             op.wipe()
@@ -287,7 +291,7 @@ def run(study, dest, smooth=False, fallback=False):
         verified_flag=flag,
         hashes=hashes,
         native=op.version(),
-        case="829",
+        case=oid,
         sy_m=p["backbone"]["points"][0][0],
         vn_kN=p["vn_kN"],
         cases=results,
@@ -302,7 +306,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", type=Path)
     parser.add_argument("dest", type=Path)
+    parser.add_argument("--opening", choices=tuple(PATCHES), default="829")
     parser.add_argument("--fallback", action="store_true")
     parser.add_argument("--smooth", action="store_true")
     args = parser.parse_args()
-    run(args.study, args.dest, args.smooth, args.fallback)
+    run(args.study, args.dest, args.smooth, args.fallback, args.opening)

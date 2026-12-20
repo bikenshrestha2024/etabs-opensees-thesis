@@ -127,7 +127,7 @@ def inputs(h, pier, study, folder, level, east, end, *, committed=False):
     )
 
 
-def assemble(h, pier, d, damped):
+def assemble(h, pier, d, damped, *, attachment=None):
     """Reproduce the native section assignments. Zero boundary motion during static preload."""
     import numpy as np
 
@@ -159,7 +159,10 @@ def assemble(h, pier, d, damped):
             check(actual == saved, f"Changed FSAM section {tag}")
             confined += 1
         api.element("ShellMITC4", tag, *nodes, section)
-    check(confined == 40, "Unexpected confined count")
+    if attachment is None:
+        check(confined == 40, "Unexpected confined count")
+    else:
+        attachment.build(api, d, confined)
     api.timeSeries("Path", 1, "-dt", 1.0, "-values", 0.0, 1.0, "-useLast")
     api.pattern("Plain", 1, 1)
     for n, w in d.loads.items():
@@ -244,11 +247,17 @@ def replay(
     component=1,
     trbdf2=False,
     fallback=False,
+    gross_force_kN=None,
+    attachment=None,
 ):
     import numpy as np
 
     api = h.ops
-    path = assemble(h, pier, d, damped)
+    path = (
+        assemble(h, pier, d, damped)
+        if attachment is None
+        else assemble(h, pier, d, damped, attachment=attachment)
+    )
     if trbdf2:
         api.integrator("TRBDF2")
     free = np.array(
@@ -339,6 +348,11 @@ def replay(
                     *r[[list(d.xyz).index(n) for n in d.base], :3].sum(axis=0).tolist(),
                 ]
             )
+            if attachment is not None:
+                attachment.sample(api, t)
+            # Preserve the offending row and exclude its descendants from the cut.
+            if gross_force_kN is not None and rows[-1][5] > gross_force_kN:
+                return rows, rejected
     return rows, rejected
 
 
