@@ -350,7 +350,7 @@ def trial(op, d, variant, dt, drift, stiffness=1.0, algorithm="Newton"):
     """Return only committed steps, charging failed attempts to elapsed time."""
     steps = round(DURATION / dt)
     require(
-        dt in (0.01, 0.005)
+        dt in (0.01, 0.005, 0.0025)
         and drift > 0
         and stiffness > 0
         and algorithm in ("Newton", "KrylovNewton"),
@@ -441,6 +441,21 @@ def solver_suite():
             )
 
 
+def stiffness_suite():
+    """Distinguish a support stiffness change from solving on a finer grid."""
+    for v in ("direct", "fitted"):
+        for method in ("Newton", "KrylovNewton"):
+            for dt in (0.01, 0.005):
+                yield f"{v}_{method}_{dt}", (v, dt, 0.0006, 0.5, method)
+
+
+def refinement_suite():
+    """Retest both stiffnesses on a 2.5 ms grid with each material held fixed."""
+    for v, method in (("fitted", "KrylovNewton"), ("direct", "Newton")):
+        for factor in (1.0, 0.5):
+            yield f"{v}_{method}_K{factor}", (v, 0.0025, 0.0006, factor, method)
+
+
 def benchmark(op, d, folder, plan=None):
     results = {}
     path = folder / "History.csv"
@@ -472,7 +487,17 @@ def main():
     ap.add_argument("direct", type=Path)
     ap.add_argument("--worker-repo", required=True, type=Path)
     ap.add_argument("--run-name", required=True)
-    ap.add_argument("--solver-study", action="store_true")
+    controls = ap.add_mutually_exclusive_group()
+    controls.add_argument(
+        "--solver-study", action="store_const", dest="study", const=solver_suite
+    )
+    controls.add_argument(
+        "--stiffness-study", action="store_const", dest="study", const=stiffness_suite
+    )
+    controls.add_argument(
+        "--refine", action="store_const", dest="study", const=refinement_suite
+    )
+    ap.set_defaults(study=suite)
     args = ap.parse_args()
     require(
         args.run_name.isalnum() and len(args.run_name) <= 20,
@@ -485,9 +510,7 @@ def main():
     report = {
         "scope": "Local prescribed cycle only. No tower adoption or capacity claim.",
         "opensees": op.version(),
-        "results": benchmark(
-            op, d, folder, solver_suite() if args.solver_study else suite()
-        ),
+        "results": benchmark(op, d, folder, args.study()),
     }
     report["history_sha256"] = hashlib.sha256(
         (folder / "History.csv").read_bytes()

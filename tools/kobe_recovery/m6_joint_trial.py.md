@@ -1,6 +1,6 @@
 # Storey 13 · Walls, coupling beams and outrigger joints
 
-**Carry the peak-fitted wall forward as a research candidate. Keep the existing Kobe histories as comparison data.** The fastest combination in the small completed cycle was the fitted wall with Krylov–Newton. The larger cycle stopped early with every combination tested. A 0.020% local drift cycle cannot qualify the tower at the roughly 0.3% storey drifts already observed in the Kobe trials.
+**Carry the peak-fitted wall forward as a research candidate. Keep the existing Kobe histories as comparison data.** The fastest combination in the small completed cycle was the fitted wall with Krylov–Newton. No larger cycle with the specified link stiffness completed. Two with softer links finished at 5 ms and failed on refinement. A 0.020% local drift cycle cannot qualify the tower at the roughly 0.3% storey drifts already observed in the Kobe trials.
 
 The [five wall alternatives](m6_wall_trial.py.md), [full connectivity check](m6_joint_audit.py.md) and [literature review](M6_CORE_JOINT_EVIDENCE.md) answer different parts of the question. All values here come from new, isolated native OpenSees runs. No live state, tower material or production tolerance changed.
 
@@ -54,7 +54,7 @@ Krylov–Newton reduced the Direct solve time by **24.3%** and the Fitted solve 
 
 ### Higher imposed reversal
 
-At a target of 0.060% drift, the following times are the **last accepted times** out of 1.60 s. Blank entries were not run. A shorter failed history earns no speed credit.
+At the specified link stiffness and a target of 0.060% drift, the following times are the **last accepted times** out of 1.60 s. Blank entries were not run. A shorter failed history earns no speed credit.
 
 | Wall | Newton 10 ms | Newton 5 ms | Krylov 10 ms | Krylov 5 ms |
 |---|---:|---:|---:|---:|
@@ -63,6 +63,19 @@ At a target of 0.060% drift, the following times are the **last accepted times**
 | Fitted | 0.200 | 0.255 | 1.030 | 0.255 |
 
 Direct Newton exhausted 24 iterations. Matched and Fitted Newton at 10 ms first reported force compatibility trouble inside beam 379 at segments 101022 and 101023 respectively. Inspect the member section histories, beam end offsets, slab restraint and local rotations before changing the wall again. Fitted Krylov reached further at 10 ms but lost that advantage at 5 ms. The fixed cut and missing restraint from neighbouring storeys can concentrate demand. These stop points are numerical observations only.
+
+### Do more flexible connections fix the larger cycle?
+
+An additional series compliance halved the axial stiffness of both devices. The table gives the last accepted time at the same 0.060% target. Every 2.5 ms case started again from gravity. The two 5 ms combinations that completed with softer supports were tested at both stiffnesses on the finer grid.
+
+| Material and solver | Half K, 10 ms | Half K, 5 ms | Half K, 2.5 ms | Original K, 2.5 ms |
+|---|---:|---:|---:|---:|
+| Direct Newton | 0.210 | 1.600 | 0.9125 | 0.2600 |
+| Direct Krylov–Newton | 0.260 | 1.200 | | |
+| Fitted Newton | 0.200 | 0.255 | | |
+| Fitted Krylov–Newton | 1.030 | 1.600 | 0.2550 | 0.2575 |
+
+With softer links at 5 ms, Direct Newton finished with 80.22 kN peak free force and 10,473 kN peak cut shear. Fitted Krylov–Newton finished with 0.00301 kN and 9,235 kN respectively. Both material and algorithm differ. Neither completion survived refinement. Do not soften a connection to get past a rejected step. The physical series stiffness needs independent support.
 
 ## Transfer through the joints
 
@@ -91,6 +104,8 @@ Use a fresh OpenSeesPy 3.8.0 process per command with the same private inputs as
 $direct = Join-Path $env:M6_OPENING_ROOT "Load_Path/Step_Trials/Direct"
 python -B -m tools.kobe_recovery.m6_joint_trial $direct --worker-repo $env:KOBE_WORKER_REPO --run-name Native
 python -B -m tools.kobe_recovery.m6_joint_trial $direct --worker-repo $env:KOBE_WORKER_REPO --run-name Algorithms --solver-study
+python -B -m tools.kobe_recovery.m6_joint_trial $direct --worker-repo $env:KOBE_WORKER_REPO --run-name Series --stiffness-study
+python -B -m tools.kobe_recovery.m6_joint_trial $direct --worker-repo $env:KOBE_WORKER_REPO --run-name Fine --refine
 python -B -m tools.kobe_recovery.m6_joint_trace $direct --worker-repo $env:KOBE_WORKER_REPO --run-name Trace
 $env:M6_JOINT_RESULTS = Join-Path $direct "Window_245_345/JointTrial"
 python -B -m pytest -q -p no:cacheprovider tests/test_m6_joint_trial.py

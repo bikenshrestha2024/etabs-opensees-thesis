@@ -100,7 +100,13 @@ def test_failed_step_is_never_sampled_or_ranked(monkeypatch, tmp_path):
     not os.getenv("M6_JOINT_RESULTS"), reason="Private joint comparison"
 )
 @pytest.mark.parametrize(
-    ("folder", "plan"), [("Native", j.suite), ("Algorithms", j.solver_suite)]
+    ("folder", "plan"),
+    [
+        ("Native", j.suite),
+        ("Algorithms", j.solver_suite),
+        ("Series", j.stiffness_suite),
+        ("Fine", j.refinement_suite),
+    ],
 )
 def test_accepted_records(folder, plan):
     p = Path(os.environ["M6_JOINT_RESULTS"]) / folder
@@ -115,6 +121,18 @@ def test_accepted_records(folder, plan):
             key = row.pop("case"), int(row.pop("repeat"))
             data.setdefault(key, []).append({k: float(v) for k, v in row.items()})
     assert len(data) == len(list(plan()))
+    for case, params in plan():
+        v, dt, a = params[:3]
+        k = params[3] if len(params) > 3 else 1.0
+        algo = params[4] if len(params) > 4 else "Newton"
+        row = report["results"][case]["runs"][0]
+        assert (
+            row["variant"],
+            row["dt"],
+            row["drift"],
+            row["K_factor"],
+            row["algorithm"],
+        ) == (v, dt, a, k, algo)
     for name, info in report["results"].items():
         for i, run in enumerate(info["runs"], 1):
             rows = data[name, i]
@@ -182,3 +200,16 @@ def test_panel_receipt():
                 )
     assert len(counts) == 390
     assert all(len(g) == 8 for g in counts.values())
+
+
+def test_compliance_pairs_are_controlled():
+    cases = list(j.stiffness_suite())
+    assert len(cases) == len(dict(cases)) == 8
+    assert all(args[2:4] == (0.0006, 0.5) for _, args in cases)
+    pairs = list(j.refinement_suite())
+    assert len(pairs) == len(dict(pairs)) == 4
+    for v in ("direct", "fitted"):
+        controls = [args for _, args in pairs if args[0] == v]
+        assert [p[3] for p in controls] == [1.0, 0.5]
+        assert all(p[1:3] == (0.0025, 0.0006) for p in controls)
+        assert len({p[4] for p in controls}) == 1

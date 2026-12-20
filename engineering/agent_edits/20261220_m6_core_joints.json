@@ -25,9 +25,10 @@
   "read_first_contract": "CHECKED",
   "engineering_status": "Research only. No tower material or solver change. Retain 32 tower supports and 44 transfer joints. Distinguish 1D+1L from D+0.30L and NBC seismic weight. Incomplete higher cycles, axial restraint, confinement, offsets, rebar and force residuals preclude design conclusions.",
   "tests": [
-    "809 local M6 tests with 31 subtests plus 17 smooth history tests and Ruff",
-    "Reconciled 20730 structural nodes and 100 openings. Checked 12758 wall history rows, 4893 coupled cycle samples and 3120 panel outputs.",
-    "Benchmarked 3 controlled repeats each with two algorithms and two materials on the same completed small cycle. Kept incomplete reversals separate."
+    "812 local M6 tests with 31 subtests plus 17 smooth history tests and Ruff",
+    "Reconciled 20730 structural nodes and 100 openings. Checked 12758 wall history rows, 6680 coupled cycle samples and 3120 panel outputs.",
+    "Benchmarked 3 controlled repeats each with two algorithms and two materials on the same completed small cycle. Kept incomplete reversals separate.",
+    "Rechecked both apparent 5 ms completions with halved link stiffness. Neither repeated at 2.5 ms."
   ],
   "handoff": "Follow-up to #784. Test the joint details against specimens and resolve higher-amplitude compatibility and equilibrium before any tower change. https://github.com/bikenshrestha2024/etabs-opensees-thesis/compare/main...research/m6-core-joints"
 }
