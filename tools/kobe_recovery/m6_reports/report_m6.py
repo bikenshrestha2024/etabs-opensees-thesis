@@ -141,7 +141,7 @@ table(
 )
 note(
     intro(
-        "The four static tests overlap. The full load already includes the new edge beams. The seismic preload uses dead load plus 30% of occupied live load and excludes roof live load. Both nonlinear runs equilibrated this preload in five increments. The source diagonal weights remain a proxy for the dampers and their connections."
+        "The full check includes the new edge beams. The initial gravity state uses 275,618.695 kN dead and 30% of 48,000 kN live, including the occupied level at 95 m. Both runs equilibrated these loads in five increments before applying Kobe."
     ),
     "M6 edge-beam gravity audit, Verified and Support tables. Project mass basis follows NBC 105:2025, §5.2, table 5-1, p. 30.",
     "NBC 105:2025",
@@ -164,6 +164,14 @@ note(
     "Taylor Devices, Fluid Viscous Damper Design Manual, project edition 3-24, table 7.1.1 and eq. 7.1.6. Taylor workbook, Catalog I13–J14 and Sizing C48–H51.",
     "Fluid Viscous Damper Design Manual",
     "https://www.taylordevices.com/damper-manual/",
+)
+note(
+    para(
+        "Taylor lists the 1,575 mm clevis-to-base 20870 at 975 kg. The 40 bare units weigh 382.590 kN. The model retains the 457.414 kN diagonal allowance pending installed weights for the entire assembly. Replace this allowance once, including the extenders and connections."
+    ),
+    "Taylor Devices, metric dimensions, revision 2-2025, p. 1, model 20870. Verify the scope of pins with the supplier.",
+    "Damper dimensions and mass",
+    "https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions_Metric.pdf#page=1",
 )
 note(
     para(
@@ -205,7 +213,7 @@ intro(
 h("Sensitivity to time step and orientation")
 note(
     para(
-        f"The reduced model uses 96 gravity-loaded modes after removing the 40 host diagonals. It captures {mass_pct[0]:.2f}% of X mass and {mass_pct[1]:.2f}% of Y mass. Nonlinear dampers act on that linear modal basis. Both schedules ran for 40.94 s in XY and YX at 85%, 100% and 115% of nominal damping. Halving the internal step from 2.5 to 1.25 ms changed the largest individual peak-force comparison by less than 0.006%."
+        f"After host removal, the gravity-loaded sizing model crosses 90% at X mode 9 and Y mode 13. Its 96-mode reference checks device response. The nonlinear building analysis uses direct integration. It captures {mass_pct[0]:.2f}% of X mass and {mass_pct[1]:.2f}% of Y mass. Nonlinear dampers act on that linear modal basis. Both schedules ran for 40.94 s in XY and YX at 85%, 100% and 115% of nominal damping. Halving the internal step from 2.5 to 1.25 ms changed the largest individual peak-force comparison by less than 0.006%."
     ),
     "M6 modal basis, Plan, Baseline and Selected link trials. For the influence of building stiffness and outrigger location, see “Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads.” The M6 dimensions and coefficients are project inputs.",
     "Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads",
