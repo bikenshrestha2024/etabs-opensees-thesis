@@ -20,6 +20,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [file_hashing.py](file_hashing.py)
 - [gravity_transient_handoff.py](gravity_transient_handoff.py)
 - [legacy_solver_stack.py](legacy_solver_stack.py)
+- [member_actions.py](member_actions.py)
 - [response_recorders.py](response_recorders.py)
 - [repository_paths.py](repository_paths.py)
 - [runtime_utilities.py](runtime_utilities.py)

@@ -403,9 +403,12 @@ def run_model_spectrum(folder,config,output_dir):
         # Convert fixed source masses only at the first floor-shear evaluation.
         floor_shear_masses = None
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
+        # Frame axial, shear, torsion and moment per mode (SFD/BMD stations). [REF components/shared/member_actions.py]
+        from components.shared import member_actions as member_actions_module
+        frame_set=member_actions_module.frame_members(data);frame_lengths=[m['length_m'] for m in frame_set]
         for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
-            modal_u=[];modal_f=[];modal_d=[];modal_edge=[];modal_shear=[];modal_V=[];modal_reactions=[];force_checks=[]
+            modal_u=[];modal_f=[];modal_d=[];modal_edge=[];modal_shear=[];modal_V=[];modal_reactions=[];force_checks=[];modal_member=[];member_residual=None
             print('[MRSM CASE START]',state,axis+'_'+('E0' if ecc_sign==0 else 'Eplus' if ecc_sign==1 else 'Eminus'),flush=True)
             with operation_timing(out, f"MRSM {case_axis} modal response and force recovery"):
                 for row in rows:
@@ -426,12 +429,17 @@ def run_model_spectrum(folder,config,output_dir):
                     # Exact ordinate at the mode period; the two equal values avoid interpolation error.
                     ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',row['mode'])
                     baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
+                    baseline_local=member_actions_module.capture_local_end_forces(ops,frame_set)
                     ops.reactions();baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
                     response_sign=1. if input_sa>=0 else -1.
                     ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',abs(input_sa),abs(input_sa),'-mode',row['mode'])
                     ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign;modal_reactions.append(reactions)
                     u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
                     modal_u.append(u*response_sign);modal_f.append(np.concatenate(forces)*response_sign)
+                    local=(member_actions_module.capture_local_end_forces(ops,frame_set)-baseline_local)*response_sign
+                    modal_member.append(member_actions_module.section_actions(local,frame_lengths))
+                    residual=member_actions_module.end_residuals(local,frame_lengths)
+                    member_residual=residual if member_residual is None else np.fmax(member_residual,residual)
                     floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups]);modal_d.append(np.diff(np.r_[0.,floor])/h*response_sign)
                     if floor_edge_properties is None:
                         floor_edge_properties = _prepare_floor_edges(data, groups, axis)
@@ -464,6 +472,14 @@ def run_model_spectrum(folder,config,output_dir):
                     for j,value in enumerate(f[offset:offset+size]):force_rows.append(dict(element_tag=tag,global_component_index=j+1,scaled_modal_force=float(value),unit='kN for translational components; kN m for rotational components',note='CQC seismic envelope only; combine gravity separately and preserve action correlations for member design.'))
                     offset+=size
                 write_csv(out/(state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv'),force_rows)
+                member_envelope=member_actions_module.cqc_envelope(modal_member,rho)*scale
+                member_paths=member_actions_module.write_member_actions(
+                    out,state+'_'+case_axis,frame_set,member_envelope,case=case_axis,state=state,method='MRSM',
+                    basis='CQC_ENVELOPE_SCALED_NBC_7_5',model_sha256=model_signature,residuals=member_residual,
+                    missing=[m['solver_tag'] for m,row in zip(frame_set,member_envelope) if not np.isfinite(row).all()],
+                    notes=['Each station and component is an independent positive CQC envelope; not a simultaneous state. '
+                           'The NBC 7.5 force scale is applied. Combine with gravity separately for design.',
+                           'end_equilibrium_residual is the largest modal residual of the member.'])
                 profile_path=out/(state+'_'+case_axis+'_CQC_Story_Response_Profile.csv')
                 write_csv(profile_path,[
                     dict(story_number=r["story_number"],height_m=r["height_m"],
@@ -495,6 +511,7 @@ def run_model_spectrum(folder,config,output_dir):
                 }
                 result['deformation_sha256']=deformation_digest
                 result['nbc105_design_combination_schedule']=combination_path.name
+                result['member_actions_index']=member_paths[2].name
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows
                 relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
@@ -512,6 +529,10 @@ def run_model_spectrum(folder,config,output_dir):
                             "component-wise CQC support reaction envelope"]),
                         (state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv', [
                             "component-wise CQC element force envelope"]),
+                        (member_paths[0].name, [
+                            "frame N, Vy, Vz, T, My, Mz CQC envelope at five stations (SFD/BMD)"]),
+                        (member_paths[1].name, [
+                            "per-member peak axial, shear, torsion and moment"]),
                         ('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json', [
                             "component-wise CQC nodal displacement envelope"]),
                         ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [

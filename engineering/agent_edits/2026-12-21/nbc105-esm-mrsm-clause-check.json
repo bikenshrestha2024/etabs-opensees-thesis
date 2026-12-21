@@ -1,0 +1,66 @@
+{
+  "task": "User request: focus on OpenSees operation; integrate both OpenSees Studio editions; complete NBC 105 ESM and MRSM in OpenSeesPy with reactions, SFD, BMD, axial, torsion, drift and displacement outputs; then: full NBC 105:2025 should be considered, properly check it",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "utc": "2026-12-21T18:10:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "2fabb5a",
+  "edited_paths": [
+    "components/shared/member_actions.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/shared/README.md",
+    "tests/test_member_actions.py",
+    "tests/test_esm_rayleigh_period_record.py",
+    "docs/source/components/shared/member_actions.py.md",
+    "docs/source/components/response_spectrum/model_analysis.py.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/programs/12_EQUIVALENT_STATIC.md",
+    "docs/programs/13_RESPONSE_SPECTRUM.md",
+    "docs/validation/20261221_NBC105_ESM_MRSM_CLAUSE_CHECK.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "engineering/agent_edits/2026-12-21/nbc105-esm-mrsm-run-scripts/mrsm_run.py",
+    "engineering/agent_edits/2026-12-21/nbc105-esm-mrsm-run-scripts/esm_gen.py",
+    "engineering/agent_edits/2026-12-21/nbc105-esm-mrsm-clause-check.json"
+  ],
+  "change": "New components/shared/member_actions.py: frame N, Vy, Vz, T, My, Mz at five stations from OpenSees localForce, end-equilibrium residual, CQC envelope. MRSM writes per-case member actions (CQC envelope x NBC 7.5 scale). ESM runner writes signed member actions over the gravity baseline and the NBC 5.1.1 Rayleigh period of its own case; both registered for the OpenSees Studio run lists. No design input, period or stiffness was changed.",
+  "evidence": {
+    "mrsm_V156_ULS_X_E0": {
+      "modes": 30,
+      "UX_mass_percent": 92.56,
+      "V_raw_kN": 22770.71,
+      "V_esm_kN": 24940.05,
+      "scale": 1.0953,
+      "frames": 3862,
+      "max_end_residual": 3.4e-13,
+      "elapsed_s": 239
+    },
+    "esm_V156_ULS_X+_E0": {
+      "initial_pdelta_cases": 4,
+      "base_reaction_error_percent": 2.9e-12,
+      "frames": 3862,
+      "max_end_residual": 6e-13,
+      "max_design_drift": 0.00544
+    },
+    "nbc_5_1_X": {
+      "amplified_empirical_s": 2.0386,
+      "rayleigh_s": 1.7051,
+      "used_s": 2.0386,
+      "V_at_rayleigh_kN": 29818.7
+    },
+    "nbc_3_4_walls": "gross shell (LEGACY_GROSS_SHELL); Table 3-1 wall factor not applied",
+    "source_pages_read_as_images": [
+      "printed 19-20 (3.6)",
+      "printed 23 (Eq. 4.1(2))",
+      "printed 28-29 (Eq. 5.1(1), 5.1(2))"
+    ],
+    "native_acceptance": "NOT CLAIMED"
+  },
+  "open_decisions": [
+    "wall effective stiffness per NBC Table 3-1",
+    "adopted design periods X and Y per NBC 5.1",
+    "beam torsion 10% per NBC 3.4",
+    "switch Saved_Project_V156 to 1 m wall mesh (earlier question)"
+  ],
+  "tests": "Full suite: 6974 passed after README fix; 5 failures predate this change (opensees_studio launcher, visual_workbench corrupt_last_case, expanded_workbench wall_tab, exploratory_options panel, review_ledger baseline)."
+}

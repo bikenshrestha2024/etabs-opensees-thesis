@@ -55,3 +55,24 @@ Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `re
 ## 2026-12-05 — linked Excel source-state preflight
 
 The linked ESM action uses the existing source-state guard before source/workbook/engine selection and refuses a busy action before showing dialogs. Recheck the state after file selection before the Aw lookup and worker start. Known incompatible ULS/SLS sources and combined Both selection are blocked; the existing guard's behavior for an unknown source state is unchanged. Explicit research-reference workflows, original workbook copies, physical model, period arithmetic and response-spectrum settings remain unchanged. Isolated Python replay of the transcribed prefix: baseline 1/3 passed, proposed 3/3 passed. Production regression extracts the actual callback with mocked source selection. Native ETABS/Windows execution not verified. This completes the identified missing source-state guard from historical #15/#20, not native ESM acceptance.
+
+## 2026-12-21 — member axial, shear, torsion and moment (SFD/BMD) per ESM case
+
+Each ESM case now also writes `NBC105_ESM_<case>_Member_Actions.csv` (N, Vy, Vz, T, My, Mz at five stations of every
+frame member), `NBC105_ESM_<case>_Member_Action_Peaks.csv` and `NBC105_ESM_<case>_Member_Actions_Index.json`, beside
+the existing reactions, storey response, drift and all-node displacement tables. The values are the signed NBC design-force
+increment over the frozen gravity state; gravity is combined separately. These files, the node displacements and the
+storey response are now registered with the run, so both OpenSees Studio editions list them in their Results viewers.
+The runner loads the module from this repository, so older exports run without a refreshed runtime copy.
+Method, sign convention and limits: [member actions guide](../source/components/shared/member_actions.py.md). Solver
+output only; member design and native ETABS comparison remain separate.
+
+## 2026-12-21 — §5.1 Rayleigh period written by each ESM case
+
+Each generated ESM runner now writes `NBC105_ESM_Rayleigh_Period_<case>.json`. It applies
+NBC 105:2025 Eq. 5.1(1) to the case's floor forces, Table 5-1 storey weights and the
+diaphragm-master displacement increments, and reports the status
+`REVIEW_DESIGN_PERIOD_EXCEEDS_RAYLEIGH_5_1_ADOPTS_LESSER` when the period used is above it
+(§5.1 adopts the lesser of the Rayleigh and 1.25 × empirical periods). It does not change the
+period or the loads. The file is registered for both OpenSees Studio editions.
+V156 result and the full clause check: `docs/validation/20261221_NBC105_ESM_MRSM_CLAUSE_CHECK.md`.

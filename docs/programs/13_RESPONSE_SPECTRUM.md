@@ -33,3 +33,12 @@ The six-case saved-output gate now recomputes the required force scale from its 
 ## 2026-12-05 — explicit adopted-period evidence refresh
 
 The MRSM window displays the last source lookup note through a Tk StringVar and provides a period-only refresh action. Both state changes and explicit refresh use the existing source-state guard, import and `mrsm_period_defaults` owner. Explicit refresh retains other manual inputs; a failed lookup clears the stale T1 fields and reports the cause. The lookup label does not certify manual period edits. No change to the NBC period equation, source eligibility, allowable fallback reference, solver or mass/support settings. Native GUI interaction remains unverified. Local Python 3.13 isolated replay of the transcribed exact callback: baseline four tests, one pass, one failure, two errors; proposed four passed. The production tests extract the actual callback and add a source-state mismatch check. CI pending at creation.
+
+## 2026-12-21 — member axial, shear, torsion and moment (SFD/BMD) per MRSM case
+
+Each MRSM case now writes `<state>_<case>_Member_Actions.csv`, `<state>_<case>_Member_Action_Peaks.csv` and
+`<state>_<case>_Member_Actions_Index.json` in `02_RESULTS`, where both OpenSees Studio editions already list them. The
+local end forces are recovered mode by mode, turned into N, Vy, Vz, T, My, Mz at five stations, combined by CQC and
+multiplied by the NBC §7.5 force scale. Each value is an independent positive envelope. The existing global
+`Element_Force_Envelopes_V132.csv` is unchanged. Measured on the V156 scratch copy (ULS X, centred): 3,862 frames,
+largest end-equilibrium residual 3.4e-13. [Member actions guide](../source/components/shared/member_actions.py.md)

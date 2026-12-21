@@ -56,6 +56,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/shared/file_hashing.py](../../components/shared/file_hashing.py) | [Guide](components/shared/file_hashing.py.md) | Provenance utilities | P2 |
 | [components/shared/legacy_solver_stack.py](../../components/shared/legacy_solver_stack.py) | [Guide](components/shared/legacy_solver_stack.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
+| [components/shared/member_actions.py](../../components/shared/member_actions.py) | [Guide](components/shared/member_actions.py.md) | Frame axial, shear, torsion and moment (SFD/BMD) for ESM and MRSM | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/timing.py](../../components/shared/timing.py) | [Guide](components/shared/timing.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/transient_runtime.py](../../components/shared/transient_runtime.py) | [Guide](components/shared/transient_runtime.py.md) | Solver, logging and response numerical utilities | P1 |
