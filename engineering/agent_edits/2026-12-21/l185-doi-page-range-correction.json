@@ -1,0 +1,20 @@
+{
+  "task": "Check L185's DOI (10.7764/RDLC.19.3.224, 404 on Crossref and DataCite) against the journal",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T06:26:38Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "c9282a1dc35962371c655870d1f7f726466d31ab",
+  "parent_commit": "c9282a1dc35962371c655870d1f7f726466d31ab",
+  "edited_paths": [
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/THESIS_READING_REGISTER.csv",
+    "docs/validation/20261212_LITERATURE_BATCH_L182_L186.md",
+    "docs/validation/20261221_DOI_CATALOGUE/README.md",
+    "regenerated: LITERATURE/.doi_check_cache.json, LITERATURE/CODE_CITATION_OCCURRENCES.csv, LITERATURE/*/CODE_REFERENCES.md, LITERATURE/REMAINING_VERIFICATION_LIST.*, docs/validation/LITERATURE_CODE_MAP.*, docs/json",
+    "engineering/agent_edits/2026-12-21/l185-doi-page-range-correction.json"
+  ],
+  "existing_code_search": "No code change; byte-level edits of the two registers keep their quoting and line endings.",
+  "tests": "Literature and register tests 262 passed, 3 skipped; audit_source_citations --check rc 0; audit_literature_code_map --check rc 0; uncatalogued DOIs 0.",
+  "scope": "The journal site (revistadelaconstruccion.uc.cl), SciELO Chile and doi.org are not reachable from this environment. A Crossref title search and the record api.crossref.org/works/10.7764/RDLC.19.3.224-232 (2026-12-21) give Alves de Souza and Brena, Revista de la Construccion 19(3), 224-232, issued 2020-12-25, landing page revistadelaconstruccion.uc.cl/index.php/RDLC/article/view/rdlc.19.3.224. DOI corrected from the form without page range; page range added. Read status of L185 unchanged (READ_PARTIAL)."
+}

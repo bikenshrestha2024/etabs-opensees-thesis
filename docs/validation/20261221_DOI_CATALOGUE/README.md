@@ -25,8 +25,12 @@ The table is `DOI_VERIFICATION.csv` (opens in Excel; one row per DOI, with the c
 `PDF_inventory = "Full reading pending."` and `Thesis_relevance = "REFERENCE_ONLY | …"`. No value from them is
 used in a model. A registry match confirms the citation, not the content.
 
-**Open item.** L185 (10.7764/RDLC.19.3.224, existing row) is found in neither Crossref nor DataCite (HTTP 404 on
-both, 2026-12-21). It needs a check against the journal's own page (Revista de la Construcción).
+**L185 resolved (follow-up, 2026-12-21).** The register gave L185's DOI without its page range, which resolves
+nowhere (HTTP 404 on Crossref and DataCite). A Crossref title search found the article: Alves de Souza and Brena,
+*Revista de la Construcción* 19(3), pp. 224–232, DOI **10.7764/RDLC.19.3.224-232**. The DOI and page range were
+corrected in the master index, `LITERATURE/THESIS_READING_REGISTER.csv` and
+`docs/validation/20261212_LITERATURE_BATCH_L182_L186.md`. The journal's own page (revistadelaconstruccion.uc.cl,
+scielo.cl) and doi.org could not be opened from this environment, so the check rests on the Crossref record.
 
 **Scanner fixes in the same change.** `LITERATURE/tools/audit_source_citations.py` now reads a Wiley SICI DOI (one `<n::id>` segment) whole, and `tools/audit_literature_code_map.py` no longer splits a DOI cell at `;`. Without these, L205's DOI appeared cut short as a false uncatalogued DOI.
 
