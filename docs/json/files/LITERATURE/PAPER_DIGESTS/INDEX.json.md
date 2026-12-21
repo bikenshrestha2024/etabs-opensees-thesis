@@ -2,8 +2,8 @@
 
 **Source:** [LITERATURE/PAPER_DIGESTS/INDEX.json](../../../../../LITERATURE/PAPER_DIGESTS/INDEX.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** 2671dc7d93f5db3e07e3a86659faf6e16684cf1b5d12f220fa84e39f7277c411
-**Size:** 12505 bytes
+**SHA-256 (source bytes):** ab5ad720f61c866ab3fc85d5d84312dd96d694276d99e61205b5414ce982a6b2
+**Size:** 12518 bytes
 **Root JSON type:** array
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 

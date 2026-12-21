@@ -1,5 +1,5 @@
 ID: L181
-DOI: 
+DOI: 10.14359/9633
 Title: Seismic Behavior of Short Coupling Beams with Different Reinforcement Layouts
 Authors: Luciano Galano; Andrea Vignoli
 Journal: ACI Structural Journal 97(6), 876-885 (Title no. 97-S89)

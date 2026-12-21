@@ -36,7 +36,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L199 | INDEXED | Real-valued modal response history analysis for asymmetric-plan buildings with nonlinear viscous dampers | `reduced_fvd_reference` (2) |
 | L204 | INDEXED | Guidelines for Nonlinear Structural Analysis for Design of Buildings, Part IIb – Reinforced Concrete Moment Frames | `core_wall_history` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
-| Liu et al. 2022 | CITED_NOT_INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
+| Liu et al. 2022 | INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (3), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (4) |
 | Newmark 1959 | CITED_NOT_INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94 | `outrigger_rom` (2), `runner_and_gui` (2) |
@@ -58,7 +58,6 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 - Chopra textbook
 - Christopoulos & Filiatrault 2006
 - LATBSDC 2020
-- Liu et al. 2022
 - Newmark 1959
 - Uang & Bertero 1990
 - Zareian & Medina 2010

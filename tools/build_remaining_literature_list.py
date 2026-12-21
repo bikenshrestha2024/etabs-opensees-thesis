@@ -30,6 +30,10 @@ _EQUATION_ONLY = re.compile(r"\bread\s+\d{4}-\d{2}-\d{2}\s+for\s+eq\.")
 _CATALOG_ALIAS = re.compile(r"Alias of (L[0-9]{3})")
 # DOIs that Crossref does not hold but whose publisher page prints the same DOI (checked 2026-12-02).
 PUBLISHER_CONFIRMED = {"10.2495/FSI050111": "PUBLISHER_PAGE_CONFIRMED (witpress.com/elibrary/wit-transactions-on-engineering-sciences/84/15718; not held by Crossref)"}
+# DataCite-registered DOIs (datasets, theses, repositories) are absent from Crossref by design;
+# metadata checked on api.datacite.org 2026-12-21 against the citing text.
+DATACITE_CONFIRMED = {doi: "DATACITE_RECORD_CONFIRMED (api.datacite.org; not a Crossref DOI)"
+                      for doi in ("10.17603/ds22951", "10.17603/ds2sq2k", "10.26021/16632", "10.5281/zenodo.6795612")}
 FIELDS = ["ID", "Authors", "Title", "DOI", "DOI_check", "Read_status", "Needed_for"]
 RECORDED_READING_EVIDENCE = frozenset({"RECORDED_FULL_TEXT", "RECORDED_LEGACY_MARKER"})
 
@@ -104,6 +108,8 @@ def doi_check(row: dict, cache: dict) -> str:
     doi = row["DOI"].strip()
     if doi in PUBLISHER_CONFIRMED:
         return PUBLISHER_CONFIRMED[doi]
+    if doi in DATACITE_CONFIRMED:
+        return DATACITE_CONFIRMED[doi]
     if not doi:
         return "NO_DOI_IN_INDEX"
     got = crossref_title(doi, cache)
@@ -134,7 +140,7 @@ def build(offline: bool = False) -> list:
         for row in pending_sources(csv.DictReader(stream)):
             doi = row["DOI"].strip()
             # Offline classification needs no network for empty or known DOI keys.
-            if offline and doi and doi not in cache and doi not in PUBLISHER_CONFIRMED:
+            if offline and doi and doi not in cache and doi not in PUBLISHER_CONFIRMED and doi not in DATACITE_CONFIRMED:
                 check = "NOT_CHECKED_OFFLINE"
             else:
                 check = doi_check(row, cache)

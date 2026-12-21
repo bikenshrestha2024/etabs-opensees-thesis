@@ -2,8 +2,8 @@
 
 **Source:** [LITERATURE/ELSEVIER_READING_LIST.json](../../../../LITERATURE/ELSEVIER_READING_LIST.json)
 **Classification:** PROJECT_DATA_OR_REPORT
-**SHA-256 (source bytes):** 4a5acf37eb76af37bbc3427c3631bf7c15cd3f7c8d887a2f7e993b7eae78ab32
-**Size:** 35988 bytes
+**SHA-256 (source bytes):** c868e1d18083fa69db112890103955a3f83389186d651cefdc4f08251c2e20da
+**Size:** 56990 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
