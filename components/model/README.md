@@ -30,6 +30,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [id_audit.py](id_audit.py)
 - [input_identity.py](input_identity.py)
 - [outrigger_layout.py](outrigger_layout.py)
+- [wall_effective_stiffness.py](wall_effective_stiffness.py)
 - [wall_sets.py](wall_sets.py)
 - [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)

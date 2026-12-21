@@ -12,6 +12,13 @@ page images: §3.6.1–3.6.2 (printed pp. 19–20), Eq. 4.1(2) (printed p. 23), 
 
 This is a check of the analysis chain against the code. It is not engineering acceptance.
 
+**Update (same day):** the open items below are resolved in
+[the wall stiffness, mesh and torsion report](20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md):
+walls now use Table 3-1 cracked stiffness (0.50 ULS / 0.70 SLS, default for new exports); the
+periods are X 2.0386 s (with cracked walls Rayleigh X ≈ 2.04 s, so the §5.1 lesser value is
+2.0386 s) and Y 1.922 s (replaces 1.702 s); the 10% beam torsional stiffness is not applied
+because no beam reaches cracking torque. The tables below record the state before that update.
+
 ## Result in short
 
 | Item | Status |

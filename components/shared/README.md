@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [legacy_solver_stack.py](legacy_solver_stack.py)
 - [member_actions.py](member_actions.py)
 - [response_recorders.py](response_recorders.py)
+- [shell_actions.py](shell_actions.py)
 - [repository_paths.py](repository_paths.py)
 - [runtime_utilities.py](runtime_utilities.py)
 - [timing.py](timing.py)

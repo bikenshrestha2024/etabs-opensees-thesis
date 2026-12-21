@@ -58,3 +58,18 @@ python 17_GRAVITY.py --recover-inputs-only --project-root "<owning ETABS export>
 ```
 
 Recovery checks all file hashes, mesh identities, source topology and the original EDB reference before publishing the three archives and reference locally. It does not build a mesh, reconstruct missing native equations, or certify ETABS equivalence. If the original reviewed inputs cannot be recovered, obtain the source-reviewed static preparation data and repeat the engineering qualification; ordinary gravity evidence ZIPs or formula-only workbooks are not substitutes.
+
+## 2026-12-21 — member forces and wall/slab shell forces from every gravity run
+
+The generated gravity runner now also writes, next to `Gravity_Result_V110.json`:
+
+- `Gravity_<profile>_Member_Actions.csv`, `..._Member_Action_Peaks.csv`, `..._Member_Actions_Index.json`: frame axial,
+  shear, torsion and moment at five stations (SFD/BMD), from `components/shared/member_actions.py`;
+- `Gravity_<profile>_Shell_Actions.csv`, `..._Shell_Actions_Index.json`: wall and slab resultants Nxx, Nyy, Nxy, Mxx,
+  Myy, Mxy, Vxz, Vyz per shell, from `components/shared/shell_actions.py`.
+
+The result JSON lists them in `response_files` (and any failure in `response_output_errors`; a failure there does not
+fail the gravity solve). The GUI's Studio link (`gravity_result_files`) registers them, so both OpenSees Studio editions
+list them with the run. Frame span loads are applied as equivalent nodal forces at element ends, so stations inside an
+element interpolate the end forces. No earthquake load is applied in the `GRAVITY_1.0D_1.0L` profile.
+V156 run: `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.

@@ -57,6 +57,8 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/shared/legacy_solver_stack.py](../../components/shared/legacy_solver_stack.py) | [Guide](components/shared/legacy_solver_stack.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/member_actions.py](../../components/shared/member_actions.py) | [Guide](components/shared/member_actions.py.md) | Frame axial, shear, torsion and moment (SFD/BMD) for ESM and MRSM | P1 |
+| [components/shared/shell_actions.py](../../components/shared/shell_actions.py) | [Guide](components/shared/shell_actions.py.md) | wall and slab shell resultants (Nxx..Vyz) for gravity, ESM and MRSM | P1 |
+| [components/model/wall_effective_stiffness.py](../../components/model/wall_effective_stiffness.py) | [Guide](components/model/wall_effective_stiffness.py.md) | NBC 105:2025 Table 3-1 wall EI factor for the elastic model | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/timing.py](../../components/shared/timing.py) | [Guide](components/shared/timing.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/transient_runtime.py](../../components/shared/transient_runtime.py) | [Guide](components/shared/transient_runtime.py.md) | Solver, logging and response numerical utilities | P1 |

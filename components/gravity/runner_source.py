@@ -7,6 +7,9 @@ ETABS-comparison or GUI module. The generated script reads only the assembled Op
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 
 def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
                    profile="GRAVITY_1.0D_1.0L", *, native_edges=False):
@@ -25,6 +28,7 @@ def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
         f"NSTEPS = {int(nsteps)!r}",
         f"GRAVITY_PROFILE = {str(profile)!r}",
         f"NATIVE_EDGES = {native_edges!r}",
+        f"REPO_ROOT = {str(Path(__file__).resolve().parents[2])!r}",
         "sys.path.insert(0, str(MODEL_SCRIPT.parent))",
         "try:",
         "    if not MODEL_SCRIPT.is_file(): raise FileNotFoundError(MODEL_SCRIPT)",
@@ -100,11 +104,49 @@ def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
         "        except Exception: continue",
         "        if len(values) == 12:",
         "            local_forces.append({'tag':int(e), 'N_i_kN':values[0], 'Vy_i_kN':values[1], 'Vz_i_kN':values[2], 'T_i_kNm':values[3], 'My_i_kNm':values[4], 'Mz_i_kNm':values[5], 'N_j_kN':values[6], 'Vy_j_kN':values[7], 'Vz_j_kN':values[8], 'T_j_kNm':values[9], 'My_j_kNm':values[10], 'Mz_j_kNm':values[11]})",
+        # Frame SFD/BMD stations and wall/slab shell resultants (components/shared, loaded by path).
+        "    import importlib.util as _ilu",
+        "    def _load(name):",
+        "        spec=_ilu.spec_from_file_location('gravity_'+name, os.path.join(REPO_ROOT,'components','shared',name+'.py'))",
+        "        module=_ilu.module_from_spec(spec); spec.loader.exec_module(module); return module",
+        "    RESPONSE_FILES=[]; RESPONSE_ERRORS=[]",
+        "    try:",
+        "        _ma=_load('member_actions')",
+        "        _data=json.loads((MODEL_SCRIPT.parent/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))",
+        "        _frames=_ma.frame_members(_data); _lengths=[m['length_m'] for m in _frames]",
+        "        _local=_ma.capture_local_end_forces(ops,_frames)",
+        "        _paths=_ma.write_member_actions(RESULT_PATH.parent,'Gravity_'+GRAVITY_PROFILE,_frames,_ma.section_actions(_local,_lengths),case=GRAVITY_PROFILE,state='SERVICE_UNFACTORED' if GRAVITY_PROFILE=='GRAVITY_1.0D_1.0L' else GRAVITY_PROFILE,method='GRAVITY',basis='TOTAL_GRAVITY_STATE',model_sha256=MODEL_SHA256,residuals=_ma.end_residuals(_local,_lengths),missing=[m['solver_tag'] for m,row in zip(_frames,_local) if not all(map(math.isfinite,row))],notes=['Frame span loads are applied as equivalent nodal forces at member ends; stations interpolate the end forces and omit moment from load inside a member.','No earthquake load.'])",
+        "        RESPONSE_FILES += [p.name for p in _paths]",
+        "    except Exception as _exc: RESPONSE_ERRORS.append('member_actions: '+repr(_exc))",
+        "    try:",
+        "        _sa=_load('shell_actions'); _shells=_sa.shell_elements(ops)",
+        "        _paths=_sa.write_shell_actions(RESULT_PATH.parent,'Gravity_'+GRAVITY_PROFILE,_shells,_sa.capture_resultants(ops,_shells),case=GRAVITY_PROFILE,state='SERVICE_UNFACTORED' if GRAVITY_PROFILE=='GRAVITY_1.0D_1.0L' else GRAVITY_PROFILE,method='GRAVITY',basis='TOTAL_GRAVITY_STATE',model_sha256=MODEL_SHA256,notes=['No earthquake load.'])",
+        "        RESPONSE_FILES += [p.name for p in _paths]",
+        "    except Exception as _exc: RESPONSE_ERRORS.append('shell_actions: '+repr(_exc))",
+        "    for _e in RESPONSE_ERRORS: print('[GRAVITY RESPONSE OUTPUT ERROR]',_e,flush=True)",
         "    if input_fingerprints() != MODEL_INPUT_SHA256: raise RuntimeError('Model input files changed during gravity analysis; results cannot be registered')",
-        "    RESULT_PATH.write_text(json.dumps({'ok':True,'model_script':str(MODEL_SCRIPT),'model_sha256':MODEL_SHA256,'model_input_sha256':MODEL_INPUT_SHA256,'report':report,'gravity_profile':GRAVITY_PROFILE,'wall_support_strategy':WALL_SUPPORT_STRATEGY,'added_wall_support_tags':ADDED_WALL_SUPPORTS,'support_node_tags':SUPPORT_NODES,'nodes':nodes,'reactions':reactions,'elements':elements,'local_forces':local_forces,'global_end_forces':global_end_forces,'missing_global_forces':missing_global_forces}, indent=2), encoding='utf-8')",
+        "    RESULT_PATH.write_text(json.dumps({'ok':True,'response_files':RESPONSE_FILES,'response_output_errors':RESPONSE_ERRORS,'model_script':str(MODEL_SCRIPT),'model_sha256':MODEL_SHA256,'model_input_sha256':MODEL_INPUT_SHA256,'report':report,'gravity_profile':GRAVITY_PROFILE,'wall_support_strategy':WALL_SUPPORT_STRATEGY,'added_wall_support_tags':ADDED_WALL_SUPPORTS,'support_node_tags':SUPPORT_NODES,'nodes':nodes,'reactions':reactions,'elements':elements,'local_forces':local_forces,'global_end_forces':global_end_forces,'missing_global_forces':missing_global_forces}, indent=2), encoding='utf-8')",
         "except Exception as exc:",
         "    RESULT_PATH.write_text(json.dumps({'ok':False,'error':str(exc),'traceback':traceback.format_exc()}, indent=2), encoding='utf-8')",
         "    traceback.print_exc(); sys.exit(1)",
     ]) + "\n"
 
 _runner_source = runner_source
+
+
+def gravity_result_files(files):
+    """Add the member and shell action files a gravity result lists (``response_files``) to files.
+
+    [REF docs/source/components/gravity/runner_source.py.md]
+    """
+    out = [Path(f) for f in files]
+    for path in list(out):
+        if path.name != "Gravity_Result_V110.json" or not path.is_file():
+            continue
+        try:
+            names = json.loads(path.read_text(encoding="utf-8")).get("response_files", [])
+        except (OSError, ValueError):
+            continue
+        out += [path.parent / n for n in names if (path.parent / n).is_file()]
+    return tuple(dict.fromkeys(out))
+
