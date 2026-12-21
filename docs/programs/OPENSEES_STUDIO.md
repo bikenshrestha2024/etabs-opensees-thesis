@@ -29,6 +29,13 @@ For the ongoing direct OpenSeesPy Kobe study, open **Direct Kobe pilots** on
 direct monitor. It reads the staged research results produced by the isolated
 OpenSeesPy worker. See the [direct Kobe workflow](../../tools/kobe_recovery/README.md#current-direct-openseespy-kobe-study).
 
+In installed Studio, **Structure → Damper → Numerical method** selects the
+local `ViscousDamper` integrator. Both generated M6 Studio projects and the
+direct OpenSeesPy worker use **Dormand–Prince 5(4) (1)**. The wizard's example
+stiffness, damping coefficient and exponent belong to the blank project.
+Use the saved device properties when reviewing M6.
+[Kobe material integration comparison](../../tools/kobe_recovery/m6_fvd_clock.py.md#numerical-method-in-the-studio-damper-editor)
+
 Open **ETABS grid plan** from the main GUI or Module 37 to compare the source
 grid with the OpenSees base in global metres. Once an ETABS grid capture is
 linked, newly generated projects show the same grid in both linked Studio
