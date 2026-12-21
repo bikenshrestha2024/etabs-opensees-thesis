@@ -108,3 +108,11 @@ class DoiNormalisationTests(unittest.TestCase):
                 + "%3C295::AID-TAL153%3E3.0.CO;2-9)")
         self.assertEqual(self._uncatalogued({"notes.md": line}, "10." + "9999/other"),
                          [sici.lower() + "<295::aid-tal153>3.0.co;2-9"])
+
+    def test_plain_text_sici_doi_is_read_whole_and_html_breaks_are_not(self):
+        sici = "10." + "1002/1099-1794(200009)9:4<295::aid-tal153>3.0.co;2-9"
+        self.assertEqual(self._uncatalogued({"notes.md": "| L1 | " + sici + " |"}, "10." + "9999/other"),
+                         [sici])
+        broken = "10." + "5555/abc<br>next"
+        self.assertEqual(self._uncatalogued({"notes.md": broken}, "10." + "9999/other"),
+                         ["10." + "5555/abc"])

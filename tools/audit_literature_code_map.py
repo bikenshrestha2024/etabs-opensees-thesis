@@ -521,6 +521,11 @@ def _cell(value):
     return (value or "-").replace("|", "\\|").replace(";", "<br>") if value else "-"
 
 
+def _doi_cell(value):
+    """A DOI may contain ';' (SICI DOIs), so it is never split onto two lines."""
+    return value.replace("|", "\\|") if value else "-"
+
+
 def render_markdown(rows):
     """Deterministic Markdown map (no timestamps, no counts that depend on order)."""
     totals = {}
@@ -560,7 +565,7 @@ def render_markdown(rows):
         for row in rows:
             if row["series"] == series:
                 lines.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
-                    row["reference_id"], _cell(row["doi"]), row["status"],
+                    row["reference_id"], _doi_cell(row["doi"]), row["status"],
                     _cell(row["citing_code_files"]), _cell(row["citing_test_files"]),
                     _cell(row["match_kinds"]), _cell(row["also_listed_as"]), row["link_basis"]))
     lines += ["", "Titles are in the CSV beside this file.", ""]

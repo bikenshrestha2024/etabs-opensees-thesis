@@ -32,7 +32,9 @@ URL_RE = re.compile(r"https?://[^\s\"'<>\\\[\]]+", re.I)
 # prefix; 10.0000 and 10.1234 are placeholders). Ignored only under tests/.
 TEST_PLACEHOLDER_DOI_PREFIXES = ("10.0000/", "10.1000/", "10.1234/")
 PRIVATE_SESSION_RE = re.compile(r"https?://(?:www\.)?(?:claude\.ai/code/session_|chatgpt\.com/c/)", re.I)
-DOI_RE = re.compile(r"10\.\d{4,9}/[A-Za-z0-9._;()/:+%-]+", re.I)
+# A Wiley SICI DOI holds one "<start::id>" segment, e.g. "...(200009)9:4<295::aid-tal153>3.0.co;2-9"
+# (ANSI/NISO Z39.56 SICI); the "::" keeps HTML such as <br> out of the match.
+DOI_RE = re.compile(r"10\.\d{4,9}/[A-Za-z0-9._;()/:+%-]+(?:<\d+::[A-Za-z0-9-]+>[A-Za-z0-9._;()/:+%-]+)?", re.I)
 COPY_METADATA_RE = re.compile(
     r"\b[0-9a-f]{64}\b|\b(?:sha(?:-?256)?|fingerprint)[\s:=-]+[0-9a-f]{12,}\b"
     r"|\b[a-z]:[/\\](?!/)|file://|appdata[/\\]|\b[\w.-]+\.(?:pdf|docx|xlsx|xlsm)\b",

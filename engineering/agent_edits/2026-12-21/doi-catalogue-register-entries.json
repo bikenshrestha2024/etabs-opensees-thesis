@@ -1,5 +1,5 @@
 {
-  "task": "DOI catalogue, step 2: add the 76 uncatalogued DOIs to the literature register after checking each on Crossref or DataCite",
+  "task": "DOI catalogue, step 2: add every uncatalogued DOI to the literature register after checking each on Crossref or DataCite",
   "editor": "Claude Code",
   "model": "claude-opus-5-5",
   "utc": "2026-12-21T05:53:40Z",
@@ -11,6 +11,9 @@
     "LITERATURE/NLTHA_SOURCE_KEYS.csv",
     "LITERATURE/PAPER_DIGESTS/L181_digest.md",
     "docs/validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md",
+    "LITERATURE/tools/audit_source_citations.py",
+    "tests/test_source_citation_categories.py",
+    "tools/audit_literature_code_map.py",
     "tools/build_remaining_literature_list.py",
     "docs/validation/20261221_DOI_CATALOGUE/README.md",
     "docs/validation/20261221_DOI_CATALOGUE/DOI_VERIFICATION.csv",
@@ -19,5 +22,5 @@
   ],
   "existing_code_search": "Used the existing register, scanner, remaining-list, Elsevier-list, digest-index and NLTHA-map tools. Only change to a tool: build_remaining_literature_list.py gains DATACITE_CONFIRMED for 4 DataCite DOIs, next to the existing PUBLISHER_CONFIRMED.",
   "tests": "Literature tests 177 passed, 3 skipped; full suite 40 failures, all in the pre-existing baseline (missing scipy/openseespy/tkinter/numba/psutil), none new. audit_active_repository strict rc 0; load-purpose firewall rc 0; module boundaries rc 0; build_json_documentation --check clean.",
-  "scope": "75 new rows L205-L279, L181 DOI filled, one cited DOI typo corrected (10.31224/700110 -> 10.31224/7001). Uncatalogued DOIs 76 -> 0. No paper marked read; no model value, NBC value, mass, mesh, support, EDB or workbook changed. Open: L185 DOI not found in Crossref or DataCite."
+  "scope": "87 new rows: L205-L279 (75) and, after merging main, L280-L291 (12 DOIs from new tools/kobe_recovery notes). L181 DOI filled, one cited DOI typo corrected (10.31224/7001 had a stray trailing '10'), NLTHA key 'Liu et al. 2022' -> L210. Scanner reads Wiley SICI DOIs whole; map no longer splits DOI cells at ';'. Uncatalogued DOIs 0. No paper marked read; no model value, NBC value, mass, mesh, support, EDB or workbook changed. Open: L185 DOI not found in Crossref or DataCite."
 }
