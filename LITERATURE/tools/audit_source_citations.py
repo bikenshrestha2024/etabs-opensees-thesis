@@ -85,7 +85,9 @@ def tracked():
         if any(p.startswith(prefix) for prefix in EXCLUDE) or "/__pycache__/" in p:
             continue
         result.append(f)
-    return sorted(set(result)), method
+    # Compare path parts as strings so Windows and Linux emit the same
+    # case-sensitive source order and the same first eight citation locations.
+    return sorted(set(result), key=lambda path: path.relative_to(ROOT).parts), method
 
 
 def canonical(raw):

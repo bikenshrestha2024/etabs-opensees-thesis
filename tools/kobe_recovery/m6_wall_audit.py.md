@@ -1,5 +1,11 @@
 # M6 Direct wall material audit
 
+At e0f7eb95 the NBC constants file also exports the central factor tables.
+The material register imports only GRAVITY_M_S2 from it. That definition is
+unchanged. The reader recognises this one pair of reviewed LF-normalized hashes
+in addition to exact equality. The aggregate worker and archive lock still
+applies. Any further difference requires another review.
+
 Run from the portable checkout using Python 3.11 or newer. Set `M6_OPENING_ROOT` to the case directory named `M6_Edge_Kobe` and `KOBE_WORKER_REPO` to the pinned source checkout used by Direct. Keep the original relative layout of One_Metre, RevisionDriver and the Export 5 detailing files.
 
 ```powershell

@@ -468,6 +468,23 @@ def test_all_numbered_operations_have_a_studio_route():
     assert studio_workflow.ROUTES["direct_existing_nltha"].context == "assembly"
 
 
+def test_studio_stiffness_and_wall_commands_preserve_input_modes(tmp_path):
+    from components.ui import studio_workflow as wf
+
+    for key, option in (
+        ("stiffness_conditioning", "--matrix"), ("nodal_transfer", "--snapshot"),
+        ("storey_stiffness", "--table"), ("stiffness_change", "--results"),
+        ("fvd_layout_study", "--device-set"), ("coupled_wall_check", "--exports"),
+    ):
+        assert wf.ROUTES[key].kind == "command"
+        assert wf.command_arguments(key, None, option + "\na path") == (option, "a path")
+    key = "stiffness_sensitivity"
+    assert wf.command_arguments(key, tmp_path, "--mode\nelastic") == (
+        "--export", str(tmp_path), "--mode", "elastic")
+    with pytest.raises(ValueError):
+        wf.command_arguments(key, tmp_path, "--exp=other")
+
+
 def test_studio_command_locks_the_verified_model_and_preserves_windows_paths(tmp_path):
     from components.ui import studio_workflow
 

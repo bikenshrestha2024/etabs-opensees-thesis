@@ -1,5 +1,17 @@
 # Live stress checks in the current desktop monitor
 
+Select **4860 and stiffness** to open [the interface review](interface_review.py.md).
+MotionRepeat reproduces MotionBoth with the published driver. Both move the storey boundaries, leaving the apex free vertically.
+Corrected is the fixed-base control. The tower table reads independent
+native pilot progress. Type 4860, 1204 or 1208 to identify the two legs.
+
+The live comparison uses the Adaptive_700 pilot and the matching model
+and schedule. It checks the signed vertical force against both leg forces,
+then shows the direct and local results at the latest common 10 ms knot.
+Uncommitted trailing rows never advance this clock. Each axis advances
+independently. The two tower columns for scans and stress jump include
+gravity. They do not certify the motion history.
+
 The monitor displays the coefficient when the pilot has a recorded value. It marks preceding coefficients as Earlier. Once Corrected is present, use that group for the seven-second opening checks. All older cuts have been superseded. See [the preload correction](m6_joint_trial.py.md).
 
 From the private One_Metre directory with the checkout on PYTHONPATH, run `python -B -m tools.kobe_recovery.m6_direct_view`. [Live stress checks](stress_tab.py) opens first when the research build receipt and layout study exist. All three tables refresh every five seconds. A dash marks absent evidence.
