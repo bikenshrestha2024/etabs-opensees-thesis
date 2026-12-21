@@ -17,6 +17,9 @@ else:
     from m6_direct_queue import DEST, FIELDS, REF, digest, read, write
 
 
+CURRENT_STUDIO = "Current_Inverted_Studio.json"
+
+
 def material_file(dest):
     return review.local_report(dest / "Materials.html")
 
@@ -338,6 +341,40 @@ def link():
     print(page)
 
 
+def studio_paths():
+    """Open the checked inverted V review when published for this assembly."""
+    receipt = REF / CURRENT_STUDIO
+    if not receipt.exists():
+        return review_paths()
+    if receipt.resolve() != receipt.absolute():
+        raise ValueError("Redirected Studio selection receipt")
+    doc = read(receipt)
+    page = Path(doc["page"])
+    root = (REF / "StudioLinks").resolve()
+    model = read(REF / "Studio.json")["model"]
+    if not (
+        doc["model"] == model
+        and page.parent.parent == root
+        and page.resolve() == page
+        and page.is_file()
+        and set(doc["projects"]) == {".ospj", ".osmodel"}
+    ):
+        raise ValueError("Invalid current Studio review receipt")
+    for ext, item in doc["projects"].items():
+        p = Path(item["file"])
+        material = p.with_suffix(".materials.json")
+        if (
+            p.parent != page.parent
+            or p.resolve() != p
+            or p.suffix != ext
+            or material.resolve() != material
+            or digest(p) != item["sha256"]
+            or digest(material) != item["materials_sha256"]
+        ):
+            raise ValueError("Current Studio project changed")
+    return page, doc["projects"]
+
+
 def studio_executable(configured, suffix):
     """A sandbox can redirect LOCALAPPDATA away from the per-user installation."""
     if configured.is_file():
@@ -578,7 +615,7 @@ def window():
 
     def launch(ext=None):
         try:
-            page, copies = review_paths()
+            page, copies = studio_paths()
             if ext is None:
                 os.startfile(page)
                 return

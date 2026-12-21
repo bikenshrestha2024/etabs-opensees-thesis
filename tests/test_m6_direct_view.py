@@ -6,6 +6,7 @@ import pytest
 
 from tools.kobe_recovery import m6_direct_view as view
 from tools.kobe_recovery import m6_response_watch as watch
+from tools.kobe_recovery import m6_studio_inverted as inverted
 
 
 def test_studio_trial_link_is_verified_and_idempotent(tmp_path, monkeypatch):
@@ -99,6 +100,81 @@ def test_default_preserves_short_verified_page(monkeypatch):
     original = Path("Layouts/M6") / ("a" * 64) / "Linked_Analysis_Results.html", {}
     monkeypatch.setattr(view, "verify", lambda: original)
     assert view.review_paths() == original
+
+
+def test_direct_dashboard_opens_current_pair_and_rejects_an_edited_project(
+    tmp_path, monkeypatch
+):
+    studio(tmp_path, monkeypatch)
+    page, projects = view.review_paths(short=True)
+    for row in projects.values():
+        row["materials_sha256"] = view.digest(
+            Path(row["file"]).with_suffix(".materials.json")
+        )
+    model = view.read(view.REF / "Studio.json")["model"]
+    receipt = view.REF / view.CURRENT_STUDIO
+    receipt.write_text(
+        json.dumps({"page": str(page), "model": model, "projects": projects})
+    )
+    assert view.studio_paths() == (page, projects)
+    Path(projects[".osmodel"]["file"]).write_text("edited")
+    with pytest.raises(ValueError, match="Current Studio project changed"):
+        view.studio_paths()
+
+
+@pytest.mark.parametrize("portable", [True, False])
+def test_current_fvd_card_and_endpoints_are_saved_in_each_studio_format(portable):
+    tag, foot, parent, apex = 10, 1, 2, 3
+    key = "id" if portable else "tag"
+    element = {key: tag, "nodes": [foot, parent]}
+    coords = {foot: (0, 0, 0), parent: (4, 0, 3), apex: (2, 0, 3)}
+    if portable:
+        element.update(type="TwoNodeLink", material_ids=[11])
+        nodes = [{key: n, "coords": p} for n, p in coords.items()]
+        materials = [{key: 11, "type": "ViscousDamper", "Cd": 5471, "NM": 1}]
+    else:
+        element.update(kind="damper", device={"cd": 345.197, "nm": 1})
+        nodes = [
+            {key: n, **dict(zip("xyz", (1000 * x for x in p), strict=True))}
+            for n, p in coords.items()
+        ]
+        materials = []
+    project = {
+        "elements": [element],
+        "nodes": nodes,
+        "materials": materials,
+        "meta": {"description": "Linked analysis"},
+    }
+    reference = {
+        "studio_element": tag,
+        "nodes": [foot, parent],
+        "source_frame": "42",
+        "portable_material_tag": 11,
+    }
+    evidence = {
+        "fvd_reference_materials": [reference],
+        "fvd_placement_locations": [{"solver_tag": tag, "nodes": [foot, parent]}],
+    }
+    legs = {
+        tag: {
+            "nodes": [foot, apex],
+            "node_i": foot,
+            "node_j": apex,
+            "parent_nodes": [foot, parent],
+            "source_frame": "42",
+            "length_m": 13**0.5,
+            "parameters": {"K": 350000, "Cd": 5200, "alpha": 0.4},
+        }
+    }
+    inverted.adapt(project, evidence, legs, "verified", portable=portable)
+    assert element["nodes"] == reference["nodes"] == [foot, apex]
+    assert reference["Cd_kN_s_m_alpha"] == 5200
+    assert evidence["native_device_assignment_sha256"] == "verified"
+    if portable:
+        assert materials[0]["Cd"] == 5200 and materials[0]["NM"] == 1
+    else:
+        assert element["device"]["cd"] == pytest.approx(5200 / 1000**0.4)
+        assert element["device"]["nm"] == 1
 
 
 def test_long_path_switches_automatically_only_on_windows(tmp_path, monkeypatch):

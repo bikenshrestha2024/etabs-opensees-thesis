@@ -37,6 +37,7 @@ On a prepared study, publish the report with the
 ```powershell
 $py = 'D:\condaenvs\etabs_env312\python.exe'
 & $py -B -m tools.kobe_recovery.m6_direct_view --material-links --short-links
+& $py -B -m tools.kobe_recovery.m6_studio_inverted $nativeRunFolder
 & $py -B -m tools.kobe_recovery.m6_direct_view
 ```
 
@@ -46,6 +47,14 @@ from either verified Studio project. Use **Installed Studio** to open the
 the `.osmodel` project path. Both resolve the same published evidence,
 including opening forces, wall stress repeatability, stiffness and coverage.
 Refresh the results page to see a newly published snapshot.
+
+`$nativeRunFolder` is the M6 inverted V case directory containing
+`Native_Device_Assignment.json`, `Native_Assembly_And_Gravity.json` and
+`Trial.json`. The publisher checks the assignment against the assembled
+run and generates separate Studio geometry review projects. The new
+projects display all 40 native device endpoints and their current cards.
+Their frame and wall preview comes from the registered base Studio model.
+The linked OpenSeesPy results supply the native nonlinear element response.
 
 ## Operating the prepared Windows study
 
