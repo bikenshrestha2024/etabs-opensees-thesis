@@ -1,6 +1,10 @@
 """Frozen M6 preload sensitivity to upper middle arm bending. [REF phase_release.py.md]"""
 
+import csv
+from contextlib import contextmanager
+from os.path import relpath
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from scipy.sparse import coo_matrix, diags, load_npz
@@ -13,6 +17,122 @@ from .inverted_design import check, read, sha, write
 
 PHASES = Path("Joint_Review/Consistency/NodePhases")
 IN_PLANE = [0, 4, 6, 10]
+
+
+@contextmanager
+def release_upper_arms(ops, ties):
+    """Release local y bending at both ends of each verified vertical X-wall arm."""
+    targets = {r["tag"]: (r["node_i"], r["node_j"]) for r in ties.values()}
+    check(len(targets) == len(ties) == 100, "Incomplete upper arm inventory")
+    element = ops.element
+    seen = set()
+
+    def selected(kind, tag, *args):
+        if tag in targets:
+            check(
+                kind == "elasticBeamColumn"
+                and tag not in seen
+                and len(args) == 9
+                and args[:2] == targets[tag],
+                f"Unexpected midpoint arm command at {tag}",
+            )
+            # For the +Z arm, vecxz is global X and the bending rotation is about Y.
+            ops_i, ops_j = (ops.nodeCoord(n) for n in targets[tag])
+            check(
+                ops_i[:2] == ops_j[:2] and ops_j[2] > ops_i[2],
+                f"Unexpected midpoint arm orientation at {tag}",
+            )
+            args += ("-releasey", 3)
+            seen.add(tag)
+        return element(kind, tag, *args)
+
+    with patch.object(ops, "element", selected):
+        yield
+    check(seen == targets.keys(), "Missing midpoint arm in rebuilt tower")
+
+
+def terminal_evidence(folder, root, model, schedule):
+    """Verify one bounded run and diagnose the terminal K by node group."""
+    from . import m6_gauge_records
+    from .m6_building_records import read_building
+    from .phase_pilot import balance, reactions
+
+    terminal = folder / "Terminal"
+    trial = read(folder / "Trial.json")
+    progress = read(folder / "Progress.json")
+    result = read(terminal / "Report.json")
+    preload = root / "InvertedCommon"
+    check(
+        trial["scope"] == "M6"
+        and trial["trial_type"] == "INVERTED_V_RESEARCH"
+        and trial["model_sha256"] == model
+        and trial["selection_sha256"] == schedule
+        and trial["midpoint"]["preload_capture_sha256"] == sha(preload / "Capture.json")
+        and trial["midpoint"]["released"] is result["released"]
+        and result["trial_sha256"] == sha(folder / "Trial.json")
+        and progress["status"] == "BOUNDED SOLVER COMPLETE"
+        and progress["full_record"] is False
+        and abs(progress["accepted_s"] - result["time_s"]) < 1e-9
+        and abs(trial["bounded_intervals"] / 100 - result["time_s"]) < 1e-9
+        and result["refresh"]["time_s"] == result["time_s"]
+        and result["nodes"] == 20755
+        and result["equations"] == 74100
+        and len(result["arm_actions"]) == 100
+        and set(result["files"]) == {"K.npz", "Equations.csv", "Nodes.csv"}
+        and all(
+            sha(terminal / name) == value for name, value in result["files"].items()
+        ),
+        "Terminal evidence differs from the selected M6 case",
+    )
+    state = read_building(folder, result["time_s"])
+    times = state["time_s"]
+    check(len(times) == progress["accepted_states"], "Terminal state count")
+    gauges = m6_gauge_records.read_gauges(folder, times)
+    mixed = balance(gauges[m6_gauge_records.EQUILIBRIUM]["0"], trial["mixed_rhs_limit"])
+    equilibria = reactions(folder, times)
+    k = load_npz(terminal / "K.npz").tocsr()
+    with (terminal / "Equations.csv").open(newline="", encoding="utf-8") as stream:
+        equations = [
+            (int(row["equation"]), int(row["node"]), row["dof"])
+            for row in csv.DictReader(stream)
+        ]
+    owners = [(node, dof) for _, node, dof in equations]
+    check(
+        [i for i, _, _ in equations] == list(range(74100))
+        and len(set(owners)) == 74100
+        and k.shape == (74100, 74100),
+        "Invalid terminal equation map",
+    )
+    phases = []
+    for phase in read(preload / "Report.json")["phases"]:
+        node_path = preload / phase["csv"]
+        check(sha(node_path) == phase["csv_sha256"], "Changed phase node map")
+        with node_path.open(newline="", encoding="utf-8-sig") as stream:
+            tags = {int(row["node"]) for row in csv.DictReader(stream)}
+        ids = [i for i, tag, _ in equations if tag in tags]
+        check(len(ids) == phase["equations"], "Terminal phase equation coverage")
+        block = k[ids, :][:, ids]
+        if np.any(block.diagonal() <= 0):
+            diagnostic = {"energy": {"status": "nonpositive diagonal"}}
+        else:
+            try:
+                diagnostic = phase_tangent.diagnose(block)
+            except RuntimeError as error:
+                diagnostic = {
+                    "energy": {"status": "factorization failed"},
+                    "error": str(error),
+                }
+        phases.append(dict(name=phase["name"], **diagnostic))
+    return {
+        "axis": progress["orientation"],
+        "max_mixed": mixed,
+        "equilibrium": equilibria,
+        "drift_pct": 100
+        * max(abs(progress["building"]["max_drift_" + a]) for a in "XY"),
+        "phases": phases,
+        "nodes_csv": Path(relpath(terminal / "Nodes.csv", root)).as_posix(),
+        **result,
+    }
 
 
 def bending(ei, h):

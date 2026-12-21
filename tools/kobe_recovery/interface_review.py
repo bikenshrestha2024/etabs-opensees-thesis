@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import math
+from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -236,7 +237,7 @@ def phase_evidence(root, rig, trace):
     return html, hashes
 
 
-def build(home, pilot_pair=None):
+def build(home, pilot_pair=None, terminal_runs=()):
     root = home / "Joint_Review/Consistency/NodePhases"
     rig, k, features, ritz = [
         read(root / (key + ".json"))
@@ -320,7 +321,56 @@ def build(home, pilot_pair=None):
         data["pilot_phases"] = snapshot(
             root, pilot_pair, ritz["inputs"], data["gravity_arms"]
         )
+    if terminal_runs:
+        from .phase_release import terminal_evidence
+
+        data["terminal_runs"] = [
+            terminal_evidence(case, root, rig["model"], rig["schedule"])
+            for case in terminal_runs
+        ]
     return data, k, features, ritz
+
+
+def terminal_table(runs):
+    rows = []
+    for run in runs:
+        case = f"{run['axis']} · {'Released' if run['released'] else 'Control'}"
+        phases = [
+            [
+                phase["name"],
+                phase["energy"]["status"],
+                f"{phase['scaled']['condition_1_lower']:.3g}"
+                if "scaled" in phase
+                else "Unavailable",
+            ]
+            for phase in run["phases"]
+        ]
+        channels = [
+            [name, metric["nodes"], f"{metric['max']:.3g}"]
+            for name, metric in run["refresh"]["channels"].items()
+        ]
+        arms = [
+            [
+                tag,
+                f"{end['Fx_kN']:+.3f}",
+                f"{end['Fz_kN']:+.3f}",
+                f"{end['My_kNm']:+.3f}",
+            ]
+            for tag in ("462", "710")
+            for end in [run["arm_actions"][tag]]
+        ]
+        rows.append(f"""<details><summary>{case} · {run["time_s"]:.4f} s · {run["drift_pct"]:.4g}% centre drift</summary>
+        {table("Phase|Strain-energy screen|Scaled condition estimate", phases)}
+        {table("Incident response|Nodes|Maximum same-state change", channels)}
+        {table("Opening|Upper arm Fx kN|Upper arm Fz kN|Upper arm My kN·m", arms)}
+        <p>Maximum FVD force refresh change {run["device_change_kN"]:.3g} kN.
+        Maximum mixed free-equation residual norm through this time {run["max_mixed"]:.3g}.
+        <a href="{escape(run["nodes_csv"], quote=True)}">Node-by-node CSV</a></p></details>""")
+    return """<h3>Rebuilt M6 terminal checks</h3>
+    <p>Each row comes from a fresh seismic gravity preload and a bounded Kobe run. The matrix is the
+    current structural tangent at the stated time. Stress changes measure same-state re-evaluation
+    on incident elements. Compare cases at matching times and use the reported drift to judge
+    which motion range the cases cover.</p>""" + "".join(rows)
 
 
 def release_table(record):
@@ -483,13 +533,16 @@ def render(data, k, features, ritz):
         sections["pilot_phases"] = pilot_table(
             data["pilot_phases"], data["gravity_arms"]
         )
+    sections["terminal_runs"] = (
+        terminal_table(data["terminal_runs"]) if data.get("terminal_runs") else ""
+    )
     for key, value in sections.items():
         template = template.replace("<!--" + key + "-->", value)
     return template
 
 
-def publish(home, pilot_pair=None):
-    values = build(home, pilot_pair)
+def publish(home, pilot_pair=None, terminal_runs=()):
+    values = build(home, pilot_pair, terminal_runs)
     html = render(*values)
     root = home / "Joint_Review/Consistency/NodePhases"
     for name, content in (
@@ -508,4 +561,6 @@ if __name__ == "__main__":
         type=Path,
         help="Explicit Adaptive_700/Cube folder containing both orientations",
     )
-    publish(Path.cwd(), parser.parse_args().pilot_pair)
+    parser.add_argument("--terminal-run", action="append", type=Path, default=[])
+    args = parser.parse_args()
+    publish(Path.cwd(), args.pilot_pair, args.terminal_run)

@@ -568,9 +568,9 @@ def save(path, data):
         )
 
 
-def snapshot(op):
-    """Freeze the actual six-component static residual, end actions and constraints."""
-    op.reactions()
+def snapshot(op, *, dynamic=False):
+    """Freeze six-component residuals, end actions and constraints."""
+    op.reactions(*(["-dynamic"] if dynamic else []))
     constrained = set(op.getConstrainedNodes())
     fixed = set(op.getFixedNodes())
     nodes, elements = {}, {}

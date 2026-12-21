@@ -1,0 +1,28 @@
+{
+  "date_utc": "2026-12-21T15:01:46Z",
+  "task": "Add a fresh M6 midpoint release comparison and terminal whole-building stress and tangent checks.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6.2-sol",
+  "branch": "fix/m6-terminal-midpoint-audit",
+  "base_sha": "881c5cfca0d5eba1259ff81389930e6c725d44f8",
+  "edited_paths": [
+    "tests/test_phase_release.py",
+    "tools/kobe_recovery/interface_plot.html",
+    "tools/kobe_recovery/interface_review.py",
+    "tools/kobe_recovery/interface_review.py.md",
+    "tools/kobe_recovery/layout_native.py",
+    "tools/kobe_recovery/layout_native.py.md",
+    "tools/kobe_recovery/nodal_phases.py",
+    "tools/kobe_recovery/nodal_refresh.py",
+    "tools/kobe_recovery/nodal_refresh.py.md",
+    "tools/kobe_recovery/phase_release.py",
+    "tools/kobe_recovery/phase_release.py.md"
+  ],
+  "existing_code": "Extend the main three-phase reader, the bounded native M6 driver and the existing all-node refresh inventory. The upper arm hypothesis in #796 uses a different assembly and is under separate review.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research comparison. Preserve the 32 physical supports, current 23 transfer stations, registered component motions and common M2/M4/M6 device inputs. The 1.0D+1.0L comparison is separate from the NBC Table 5-1 preload. A bounded audit records one terminal whole-building stress check. Physical connection details and full higher-drift verification are open.",
+  "tests": [
+    "75 focused tests passed and five optional inputs skipped. Private gravity and both original higher-drift pilot prefixes were checked. Native sparse GimmeMCK small model with rigid diaphragm returned six unique independent equations. Released XY tower gravity and the first four dynamic steps passed. The terminal equation-owner reader was corrected after the initial export reported shared diaphragm equation IDs."
+  ],
+  "handoff": "See the existing 4860 and stiffness GUI and the phase_release.py.md guide. Confirm both higher-drift orientations and project connection details before using a revised connection in all layouts."
+}
