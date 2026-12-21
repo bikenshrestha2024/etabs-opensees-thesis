@@ -116,6 +116,48 @@ On the old builder it gives 501 instead of 1,000 kN·m.
 
 Launcher 44 TBI results and any TBI or NAISH lintel NLTHA results from before this commit are superseded and must be rerun. The rerun of launcher 44 is recorded in the edit record.
 
+## Follow-up: grid-header links and top-edge stations (checked 2026-12-21, builder not changed)
+
+**Grid headers cannot be built from V156.** Its X source joints lie on a 0.4 m pitch (6.0, 6.4, …, 8.0). A compatible `regular_grid_m` therefore gives 5 or 10 header columns across the 2 m opening. `lintel_beam_hinge_plan` accepts only 2 (a 1 m grid) or 4. Both scratch attempts stopped at assembly with "Off-grid source joint … requires a compatible regular grid".
+
+The grid path was instead checked on a synthetic guided storey ([script](../../engineering/agent_edits/2026-12-21/lintel-grid-header-restraint-diag.py)). Set-up:
+
+- E 30 GPa, ln 2.0 m, h 1.5 m, tw 0.6 m.
+- A rigid diaphragm on a fixed master holds every top-row node, and slab bending holds the in-plane rotation of the interior top nodes.
+- The left jamb is fixed; the right jamb is guided; P = 1,000 kN at the right jamb.
+
+| Header | Builder | Spring V | End moment (guided 1,000 kN·m) | P/(k·δ) |
+|---|---|---:|---:|---:|
+| 2×2 (1 m grid; centre station = mid_top) | current (with the fix) | 1,000 | 1,000 | 0.994 |
+| 4×2 (interior stations at ln/4 and 3ln/4) | current (with the fix) | 1,000 | 252 | **3.82** |
+| 4×2 | interior-station top links also released (`-releasey 3`, test only) | 1,000 | 1,000 | 0.994 |
+
+The 4×2 interior-station links to the held top row restrain the beam by the same mechanism. The same release fixes them. The synthetic floor is an upper bound: fully rigid, with full rotational restraint.
+
+**Top-edge stations** (`lintel_top_edge_fractions`, `ASDEmbeddedNodeElement`) were checked on the real V156 TBI model, ESM X, fractions [0.25, 0.75] ([script](../../engineering/agent_edits/2026-12-21/lintel-top-edge-restraint-diag.py)):
+
+| Storey 14, W21 | V spring | Ratio | Each top-edge link at the beam end: Fx / Fz / My |
+|---|---:|---:|---|
+| No top-edge stations (reference, fixed builder) | 2,342 kN | 0.984 | — |
+| Top-edge stations as built | 1,896 kN | **2.47** | ≈ 2.13 MN / ≈ 1.1–1.24 MN / ≈ 1.6 MN·m |
+| Top-edge links' in-plane moment released at the beam end (test only) | 913 kN | **0.47** | 0 / ≈ 2.9 MN / 0 |
+
+Storeys 1 and 25 give 0.47–0.51 with the release.
+
+The top-edge stations have **two** problems:
+
+1. The moment-rigid link reproduces the along-axis restraint (ratio 2.47).
+2. The embedding ties each upper node *vertically* to the straight floor-shell edge between the jamb top and mid_top. That is a kinematic constraint from the slab element's linear shape function, not a physical slab stiffness. Once the moment is released, most of the beam shear bypasses the mid-span spring through the slab edge: the spring carries about 39 % of the beam shear at storey 14.
+
+The moment release alone is therefore **not** a fix for the top-edge option. Releasing the vertical tie as well would leave only out-of-plane coupling, which defeats the option's purpose (slab load transfer at the top edge).
+
+**Options for the user (none applied):**
+
+- (a) Extend the current rule to interior-station top links whose top node is held. Small; tested above on the synthetic storey.
+- (b) For top-edge stations, refuse the combination with the beam-hinge model, or keep only the out-of-plane tie, until a slab-to-lintel transfer that does not bypass the hinge is defined and tested.
+
+The top-edge option is opt-in (default off) and is used by `tools/kobe_recovery/m6_opening_trial.py`. Its earlier results carry this restraint.
+
 ## Literature basis for the modelling choice
 
 - Naish, Fry, Klemencic & Wallace (2013), *Reinforced Concrete Coupling Beams—Part II: Modeling*, ACI Structural Journal 110(6), 1067–1076, [doi:10.14359/51686161](https://doi.org/10.14359/51686161) (L112; DOI checked on Crossref this session).
