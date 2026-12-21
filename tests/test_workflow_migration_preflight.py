@@ -21,8 +21,8 @@ class MigrationPreflightTests(unittest.TestCase):
         mapping = registry.proposed_migration()
         self.assertEqual(len(mapping), 56)
         targets = {op.proposed_launcher for op in registry.OPERATIONS}
-        self.assertEqual(len(targets), 42)
-        self.assertEqual(sorted(int(name[:2]) for name in targets), list(range(1, 43)))
+        self.assertEqual(len(targets), 43)
+        self.assertEqual(sorted(int(name[:2]) for name in targets), list(range(1, 44)))
         self.assertNotIn('35_VERIFICATION_STUDIO.py', mapping)
         self.assertNotIn('36_GROUND_MOTION_PROVENANCE.py', mapping)
         self.assertNotIn('37_OPENSEES_STUDIO.py', mapping)
