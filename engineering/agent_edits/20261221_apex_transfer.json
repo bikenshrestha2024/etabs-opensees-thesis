@@ -1,11 +1,13 @@
 {
-  "date_utc": "2026-12-21T11:43:22Z",
+  "date_utc": "2026-12-21T11:48:27Z",
   "task": "Check the M6 inverted V beam node 4860 vertical action, diagnose tower conditioning, compare moving boundaries and launch bounded direct Kobe XY and YX verification.",
   "editor": "OpenAI Codex desktop",
   "model": "GPT-6",
   "branch": "feat/verify-apex-transfer",
   "base_sha": "dc351008c0a9c0cbf70d610881384cfe4ccbe3bc",
   "edited_paths": [
+    ".github/workflows/windows-output-contracts.yml",
+    ".github/workflows/windows-source-contract.yml",
     "LITERATURE/CODE_CITATION_OCCURRENCES.csv",
     "LITERATURE/CODE_CITATION_SCAN_SCOPE.json",
     "LITERATURE/Codes_Standards/CODE_REFERENCES.md",
@@ -58,7 +60,7 @@
     "tools/kobe_recovery/wall_runtime.py",
     "tools/kobe_recovery/wall_runtime.py.md"
   ],
-  "existing_code": "Reviewed the current contract, fitted runtime, nodal phases, joint controls, native and reduced histories, all six new main branch launchers 38 to 43 plus the new coupled-wall launcher 44 and existing Studio links. Wired 38 to 44 into numbered operations and checked each help command. Added an independent analytical chain comparison to the sparse conditioning regression. Reused the condition, transfer, storey and cycle checks. Refreshed the literature index and standardized citation ordering across Windows and Linux. Kept overrides for stiffness modifiers and brace roles inactive. Pinned the additive NBC constants file by its exact digest. No change to the physical support or member assignments.",
+  "existing_code": "Reviewed the current contract, fitted runtime, nodal phases, joint controls, native and reduced histories, all six new main branch launchers 38 to 43 plus the new coupled-wall launcher 44 and existing Studio links. Wired 38 to 44 into numbered operations and checked each help command. Added an independent analytical chain comparison to the sparse conditioning regression. Reused the condition, transfer, storey and cycle checks. Enabled long filenames only in the two Windows checkout steps so the archived mesh fixture remains intact. Refreshed the literature index and standardized citation ordering across Windows and Linux. Kept overrides for stiffness modifiers and brace roles inactive. Pinned the additive NBC constants file by its exact digest. No change to the physical support or member assignments.",
   "read_first_contract": "CHECKED",
   "engineering_status": "Research only. The full gravity benchmark 1D+1L remains separate from the NBC Table 5-1 seismic weight. Preserve 32 physical supports and 23 generated transfers. M45 cube with a research assumption of 36 MPa cylinder. The common C5200 inverted V schedule stays fixed. The 96 preload modes capture 0.362% of the balanced vertical compliance. The two-block static solve recovers the original equations but the full scaled condition estimate remains high. The moving-boundary force gap is still 243.85 kN XY and 151.20 kN YX on the common grid. The coupled tower and connection capacities remain unverified.",
   "tests": [
