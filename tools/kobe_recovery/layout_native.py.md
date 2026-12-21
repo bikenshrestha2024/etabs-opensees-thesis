@@ -1,5 +1,20 @@
 # Native shared-joint Kobe workers for M0 through M6
 
+## Selected inverted V study
+
+For a new M2, M4 or M6 inverted V history use the [native attachment adapter](layout_native_inverted.py.md) and the [pinned isolated runtime](wall_runtime.py.md). The source model and coupling reference remain the registered parents. Each run installs the selected legs before the fresh gravity analysis. The original queue and commands without `--inverted` retain the earlier assignments for reproducibility.
+
+```powershell
+python @runtime layout_native --inverted --check-all
+python @runtime layout_native --inverted M2 XY --preflight
+python @runtime layout_native --inverted M2 XY --pilot-steps 3
+python @runtime layout_native --inverted M2 XY
+```
+
+The first command checks the three damped layouts and both assignments. The second runs gravity and the damping calibration. The third checks a short transient prefix. The final command requests the complete record. Use the corresponding layout and orientation for each run and the existing building slot controls. The separate output root is `Fitted_Kobe/Inverted`. Bounded pilots use `Verification/<runtime digest>/Adaptive_<intervals>` or `Half_<intervals>`. Preflights and complete runs use `Research/<runtime digest>`. Within those roots the existing layout paths apply. Each target must be new. Inspect the trial type `INVERTED_V_RESEARCH`, selection digest, native connectivity and recorded time coverage. Source checks and short prefixes cannot establish full-record response.
+
+## Earlier layout runs
+
 Use the [queue](layout_queue.py.md) to retain both existing M6 pilots and schedule the other twelve histories. For isolated checks the following examples start in the private `One_Metre` workspace using the same interpreter and environment. The first command reads all fourteen inputs and runs wall coupons. The optional second command assembles one model and solves gravity in a new preflight directory. It needs a free building slot. Do not start an extra building during a paired solve.
 
 ```powershell

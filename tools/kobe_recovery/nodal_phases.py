@@ -122,8 +122,25 @@ def geometry(folder, elems, observed, selection):
     demand = {head["object"]: head for head in data["Openings"]}
     model = direct.read(domain / joints.m6_member_history.MODEL)
     mapping = direct.read(domain / joints.m6_member_history.MAPPING)
+    active = {}
     if selection:
-        nodal_devices.remap(folder, expected, mapping, selection)
+        active = nodal_devices.remap(folder, expected, mapping, selection)
+        if selection["selected"] == "Inverted":
+            original = direct.read(domain / "Native_Device_Assignment.json")
+            paths = nodal_devices.beam_paths(
+                original["links"],
+                active,
+                {n: r["xyz"] for n, r in observed.items()},
+                {
+                    t: r["nodes"]
+                    for t, r in elems.items()
+                    if r["kind"] == "ForceBeamColumn3d"
+                },
+            )
+            require(
+                len(paths) == 20 and paths == selection["beam_paths"],
+                "Inverted beam path changed during gravity",
+            )
         steel = {t: r["nodes"] for t, r in elems.items() if r["kind"] == "CorotTruss"}
         pairs = nodal_devices.full_x(steel, {n: r["xyz"] for n, r in observed.items()})
         require(
@@ -183,14 +200,16 @@ def geometry(folder, elems, observed, selection):
         if area and item["object"] in demand:
             continue
         key = ("AREA:" if area else "FRAME:") + item["object"]
-        # The alternate schedule can leave a host empty or attach two parallel links.
+        # Preserve the source mapping for steel. Device hosts may use new ends.
         tags = (
             mapping[key] if item["category"] == "BRACE" else [mapping[key][offset[key]]]
         )
         offset[key] += 1
-        if any(elems[t]["nodes"] != ends for t in tags):
-            for n in ends:
-                faults[n].add("element orientation")
+        for t in tags:
+            work_points = active[t]["nodes"] if t in active else ends
+            if elems[t]["nodes"] != work_points:
+                for n in work_points:
+                    faults[n].add("element orientation")
     for n, row in expected.items():
         tags = {t for group in joints.TYPES for t in row[group]}
         if tags != incidence[n] or any(
@@ -435,13 +454,18 @@ def phase(folder, index, name, tags, check):
     return stats
 
 
-def audit(folder):
+def audit(folder, inverted=False):
     """Replay a frozen snapshot after digest checks. No native solver required."""
     from scipy.sparse import load_npz
 
     from . import nodal_refresh
 
     state = direct.read(folder / "Capture.json")
+    selection = state.get("selection")
+    require(
+        ((selection or {}).get("selected") == "Inverted") == inverted,
+        "Wrong capture for requested device study",
+    )
     require(
         "refresh" in state and set(state["files"]) == {"Native.json", "K.npz", "M.npz"},
         "Use a complete capture with same-state stress observations",
@@ -451,7 +475,6 @@ def audit(folder):
     raw = direct.read(folder / "Native.json")
     nodes = {int(k): v for k, v in raw["nodes"].items()}
     elems = {int(k): v for k, v in raw["elements"].items()}
-    selection = state.get("selection")
     source, refs, openings, walls, faults, model = geometry(
         folder, elems, nodes, selection
     )
@@ -578,7 +601,7 @@ def snapshot(op):
     return {"nodes": nodes, "elements": elements, "equations": op.systemSize()}
 
 
-def capture(folder, selected=False):
+def capture(folder, selected=False, inverted=False):
     """Use the same fitted M6 builder and frozen preload as the isolated tower pilot."""
     import psutil
 
@@ -616,7 +639,11 @@ def capture(folder, selected=False):
         direct.same_model(scope, proof, "XY")
         layout_native.verify_sections(out, proof["model_sha256"], coupons)
         require(len(expected["wall_mesh_points"]) == 23, "Base stations changed")
-        selection = nodal_devices.install(op, folder) if selected else None
+        selection = (
+            nodal_devices.install(op, folder, inverted=inverted)
+            if selected or inverted
+            else None
+        )
         if selection:
             scope = dict(
                 scope,
@@ -689,13 +716,23 @@ def capture(folder, selected=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task", choices=("capture", "audit"))
-    parser.add_argument("--name", default="Audit")
-    parser.add_argument(
+    parser.add_argument("--name")
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument(
         "--selected",
         action="store_true",
         help="Replace source FVDs before gravity using the selected M6 schedule",
     )
+    layout.add_argument(
+        "--inverted",
+        action="store_true",
+        help="Use the inverted-V schedule and a separate Inverted study",
+    )
     args = parser.parse_args()
+    if args.name is None:
+        args.name = "Inverted" if args.inverted else "Audit"
+    if args.name.casefold().startswith("inverted") != args.inverted:
+        parser.error("Use --inverted and a name starting with Inverted together")
     if args.selected and (args.task != "capture" or args.name == "Audit"):
         parser.error("--selected requires capture and a distinct --name")
     if args.task == "capture" and args.name == "Selected" and not args.selected:
@@ -708,12 +745,12 @@ def main():
     if args.task == "capture":
         folder.mkdir(parents=True)
         try:
-            capture(folder, args.selected)
+            capture(folder, args.selected, args.inverted)
         except Exception:
             save(folder / "CaptureFailure.json", {"traceback": traceback.format_exc()})
             raise
     else:
-        if audit(folder)["status"] != "SCREEN_COMPLETE":
+        if audit(folder, args.inverted)["status"] != "SCREEN_COMPLETE":
             raise SystemExit(1)
 
 

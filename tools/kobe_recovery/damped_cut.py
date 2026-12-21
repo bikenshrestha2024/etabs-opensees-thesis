@@ -82,7 +82,21 @@ def assign(op, cut, params):
     params["structural"] = sorted(STRUCTURE)
 
 
-def observe(original, args, cut, gravity, masses):
+def inverted_balance(row, damping, inertia):
+    """Vertical leg actions and transferred force on beam 379, in kN."""
+    z = 3.8 / math.hypot(3.0, 3.8)
+    a, b = (z * row[f"link{t}_kN"] for t in (105009, 105010))
+    for n, force in ((1204, -a), (1208, -b), (4860, a + b)):
+        require(abs(row[f"n{n}_link_kN"] - force) < 1e-8, f"Wrong leg force at {n}")
+        row[f"n{n}_damping_kN"] = damping[n][2]
+        row[f"n{n}_inertia_kN"] = inertia[n]
+        row[f"n{n}_error_kN"] += damping[n][2] + inertia[n]
+    # Element resisting forces have the opposite sign to load on the beam.
+    row["apex_Fz_kN"] = -row["n4860_link_kN"]
+    row["apex_H_kN"] = abs(a - b) * 3.0 / 3.8
+
+
+def observe(original, args, cut, gravity, masses, *, inverted=False):
     op = args[0]
     op.reactions("-rayleigh")
     damping = {n: tuple(op.nodeReaction(n)) for n in gravity}
@@ -91,6 +105,9 @@ def observe(original, args, cut, gravity, masses):
     # forces for geometry corrections, including the corotational braces.
     effective = {n: i.eq._diff(p, damping[n]) for n, p in gravity.items()}
     r = original(args, cut, effective, masses)
+    if inverted:
+        inertia = {n: masses[n] * op.nodeAccel(n, 3) for n in i.joint.INVERTED_JOINTS}
+        inverted_balance(r, damping, inertia)
     for n in i.joint.JOINTS:
         r[f"n{n}_error_kN"] += damping[n][2]
     for k in (0, 2):
@@ -140,11 +157,74 @@ def install(data, doc):
     data["device"] = props
 
 
+def install_inverted(data, doc):
+    """Replace the two diagonal links in 3-BC using the actual beam midpoint."""
+    from .apex_projection import axes
+
+    tags = (105009, 105010)
+    legs = [u for u in doc["links"] if u["bay"] == "3-BC" and u["storey"] == 13]
+    active = {r["tag"]: r for r in legs}
+    require(
+        doc["selected"] == "Inverted"
+        and doc["nominal"] == 6200
+        and len(legs) == 2
+        and set(active) == set(data["links"]) == set(tags),
+        "Wrong inverted trial or tags",
+    )
+    original = [data["links"][tag] for tag in tags]
+    pairs = axes(data["m"], original)["Inverted"]
+    require(pairs == [[1204, 4860], [1208, 4860]], "Changed inverted beam node")
+    frames = {}
+    props = {"K": data["device"]["K"], "Cd": doc["nominal"], "alpha": 0.4}
+    for tag, pair, old in zip(tags, pairs, original, strict=True):
+        r = active[tag]
+        source = data["frames"][tag]
+        require(
+            old["nodes"] == source["nodes"]
+            and r["source_frame"] == old["source_frame"] == source["object"]
+            and r["axis"] == old["axis"] == "X"
+            and r["nodes"] == [r["node_i"], r["node_j"]] == pair
+            and math.isclose(r["length_m"], math.hypot(3, 3.8), abs_tol=1e-9)
+            and r["parameters"] == props,
+            "Wrong inverted leg or Maxwell card",
+        )
+        # Only category and endpoints are consumed for a twoNodeLink.
+        frames[tag] = {
+            "category": "BRACE",
+            "nodes": pair,
+            "object": source["object"],
+            "length": r["length_m"],
+        }
+    data["frames"].update(frames)
+    data["links"] = {t: dict(r, group="C") for t, r in active.items()}
+    data["device"] = props
+    data["inverted"] = True
+
+
+def inverted_case(data, home, model):
+    from .inverted_design import schedule
+
+    root = home / "Layouts_Study"
+    selection = root / "Inverted/Selected/M6.json"
+    doc = json.loads(selection.read_bytes())
+    require(
+        doc == schedule("M6", home=home)
+        and doc["layout"] == "M6"
+        and doc["folder"] == "Apex/M6/Inverted_6200"
+        and doc["model_sha256"] == model,
+        "Wrong inverted selection",
+    )
+    install_inverted(data, doc)
+    return selection, doc, root / "Inverted/M6"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("direct", "worker-repo", "out", "receipt"):
         p.add_argument("--" + name, type=Path, required=True)
-    p.add_argument("--selected", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--selected", action="store_true")
+    mode.add_argument("--inverted", action="store_true")
     p.add_argument("--method", choices=study.METHODS, default="average")
     p.add_argument("--fraction", type=float, default=0.0)
     p.add_argument("--through", type=float, default=3.6)
@@ -159,9 +239,8 @@ def main():
     )
     op = i.joint.walls.native()
     data = i.eq.cube_inputs(i.joint.source(a.direct, a.worker_repo))
-    params = controls(
-        a.receipt, digest(a.direct / "XY/model/OpenSees_Complete_Model_Data_V118.json")
-    )
+    model = digest(a.direct / "XY/model/OpenSees_Complete_Model_Data_V118.json")
+    params = controls(a.receipt, model)
     motion_source = study.motion.source
     if a.selected:
         from .diagonal_screen import ROOT
@@ -172,11 +251,18 @@ def main():
         require(
             folder.resolve().is_relative_to((ROOT / "Check/M6").resolve())
             and doc["layout"] == "M6"
-            and doc["model_sha256"]
-            == digest(a.direct / "XY/model/OpenSees_Complete_Model_Data_V118.json"),
+            and doc["model_sha256"] == model,
             "Wrong selected case",
         )
         install(data, doc)
+    elif a.inverted:
+        schedule, doc, folder = inverted_case(data, Path.cwd(), model)
+        params.update(
+            apex=4860,
+            endpoints={t: r["nodes"] for t, r in data["links"].items()},
+            joint_module=digest(Path(i.joint.__file__)),
+        )
+    if a.selected or a.inverted:
         params.update(selection=digest(schedule), active_fvd_tags=sorted(data["links"]))
 
         def source(one, axis):
@@ -188,6 +274,19 @@ def main():
                 and check["cd"] == data["device"]["Cd"],
                 "Wrong motion",
             )
+            if a.inverted:
+                original = (
+                    one
+                    / "Layouts_Study/Diagonal"
+                    / doc["folder"]
+                    / axis
+                    / "Response.csv"
+                )
+                require(
+                    check["identity"]["basis"] == doc["basis"]
+                    and check["artifacts"]["Response.csv"] == digest(original),
+                    "Inverted response mismatch",
+                )
             return motion_source(one, axis, selected=folder)
     else:
         source = motion_source
@@ -203,10 +302,14 @@ def main():
         return result
 
     def checked(*args):
-        return observe(sample, *args)
+        return observe(sample, *args, inverted=a.inverted)
 
+    checks = i.eq.CHECKS
+    if a.inverted:
+        checks += tuple(f"n{n}_error_kN" for n in i.joint.INVERTED_JOINTS)
     try:
         with (
+            patch.object(i.eq, "CHECKS", checks),
             patch.object(i, "assemble", assemble),
             patch.object(i, "sample", checked),
             patch.object(study.motion, "source", source),

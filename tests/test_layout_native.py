@@ -389,6 +389,20 @@ def test_pilot_isolation():
             n.run_plan(*args, stamp)
 
 
+def test_inverted_uses_isolated_roots_and_keeps_steel_controls_unchanged():
+    runtime = {"pyd_sha256": "b" * 64}
+    for layout in ("M2", "M4", "M6"):
+        pilot, count = n.run_plan(layout, False, 3, False, runtime, inverted=True)
+        full, steps = n.run_plan(layout, False, None, False, runtime, inverted=True)
+        assert count == 3 and steps == 4094 and full != pilot
+        assert all(p.is_relative_to(n.base.ROOT / "Inverted") for p in (full, pilot))
+        with pytest.raises(ValueError):
+            n.run_plan(layout, False, None, False, None, inverted=True)
+    for layout in ("M0", "M1", "M3", "M5"):
+        with pytest.raises(ValueError):
+            n.run_plan(layout, False, None, False, runtime, inverted=True)
+
+
 def test_m6_trace_rejects_changed_stresses_and_unsynchronized_observations():
     trace = n.JunctionTrace()
     ops = SimpleNamespace(

@@ -273,6 +273,35 @@ JOINTS = {
     17031: {"arm", "wall", "coupling"},
 }
 
+INVERTED_JOINTS = {
+    1204: {"column", "brace", "link"},
+    1208: {"wall", "link"},
+    4860: {"beam", "slab", "link"},
+}
+
+
+def check_inverted_ends(op, d, ends):
+    """Require both original leg tags at the shared, two-sided beam node."""
+    require(
+        {k: tuple(v["nodes"]) for k, v in d["links"].items()}
+        == {105009: (1204, 4860), 105010: (1208, 4860)},
+        "Unexpected inverted leg assignment",
+    )
+    elements = {
+        **d["frames"],
+        **d["shells"],
+        **dict(enumerate(d["slab"], 200001)),
+    }
+    for node in INVERTED_JOINTS:
+        expected = {
+            t: tuple(f["nodes"]) for t, f in elements.items() if node in f["nodes"]
+        }
+        actual = {t: tuple(op.eleNodes(t)) for _, t, _ in ends[node]}
+        require(
+            actual == expected and len(actual) == len(ends[node]),
+            f"Changed inverted joint membership at {node}",
+        )
+
 
 def interfaces(op, d):
     """Resolve each vertical end force index on both transfer joints and the two jambs."""
@@ -285,7 +314,8 @@ def interfaces(op, d):
         "ElasticTimoshenkoBeam3d": "coupling",
     }
     require(d.get("links"), "Joint membership requires a damper schedule")
-    ends = {n: [] for n in JOINTS}
+    joints = JOINTS | INVERTED_JOINTS if d.get("inverted") else JOINTS
+    ends = {n: [] for n in joints}
     for tag in op.getEleTags():
         for pos, n in enumerate(op.eleNodes(tag)):
             if n in ends:
@@ -296,7 +326,9 @@ def interfaces(op, d):
                     else types[kind]
                 )
                 ends[n].append((group, tag, 6 * pos + 2))
-    for n, groups in JOINTS.items():
+    if d.get("inverted"):
+        check_inverted_ends(op, d, ends)
+    for n, groups in joints.items():
         expected = {tag for tag, item in d["links"].items() if n in item["nodes"]}
         actual = {tag for group, tag, _ in ends[n] if group == "link"}
         require(actual == expected, "Joint membership changed at " + str(n))
@@ -305,7 +337,11 @@ def interfaces(op, d):
         require(
             {e[0] for e in ends[n]} == groups, "Joint membership changed at " + str(n)
         )
-    return {n: (entries, gravity(d, n)[2]) for n, entries in ends.items()}
+    # Base nodes have restraints and no applied gravity in assemble().
+    return {
+        n: (entries, 0.0 if n in (1204, 1208) else gravity(d, n)[2])
+        for n, entries in ends.items()
+    }
 
 
 def sample(op, base, top, hinges, total, ends):
@@ -335,6 +371,9 @@ def sample(op, base, top, hinges, total, ends):
             forces[group] = forces.get(group, 0.0) + op.eleForce(tag)[i]
         row.update({f"n{n}_{group}_kN": f for group, f in forces.items()})
         row[f"n{n}_error_kN"] = math.fsum(forces.values()) - gravity_z
+        if n in base:
+            row[f"n{n}_reaction_kN"] = reaction[n][2]
+            row[f"n{n}_error_kN"] -= reaction[n][2]
     for area, tag in zip(OPENINGS, hinges, strict=True):
         i, j = op.eleNodes(tag)
         row[f"h{area}_kN"] = op.eleForce(tag)[8]

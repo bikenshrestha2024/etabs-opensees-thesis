@@ -1,5 +1,9 @@
 # Kobe M0–M6 native recorders
 
+The [inverted V worker](layout_native_inverted.py.md) calls `recorder` for M2, M4 and M6. It checks the installed assignment digest against the gravity receipt and the selection digest against the trial. The original brace identifies the bay, axis and lower foot. The recorded upper end is the installed beam midpoint. It must match both the calculated upper midpoint and the native solver node. Each pair has one foot on a wall and one on a column. Only the wall foot is labeled `core_end = i`. The other leg has no direct core endpoint. The original source frame remains a reference to the removed diagonal. Use the recorded end coordinates for forces and work.
+
+## Original assignments
+
 The [recorder](layout_native_record.py) extends `RevisionDriver/history.py::GridRecorder` after [assembly](layout_native_build.py) and gravity. M6 inherits its [40-device direct recorder](m6_direct_trial.py.md). All seven layouts check the same spring responses at every accepted time.
 
 ## Calling the recorder

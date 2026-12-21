@@ -273,3 +273,191 @@ def test_private_runs_match_fitted_tower_eigenvalues_and_receipts(axis):
                 assert record["selection"] == dc.digest(
                     one / "Layouts_Study/Diagonal/Selected/M6.json"
                 )
+
+
+def inverted_fixture():
+    nodes = {
+        "1204": [0, 6, 45.6],
+        "1208": [6, 6, 45.6],
+        "1304": [0, 6, 49.4],
+        "1308": [6, 6, 49.4],
+        "4860": [3, 6, 49.4],
+        "4905": [3, 6, 45.6],
+    }
+    model = {
+        "nodes": nodes,
+        "frames": [
+            {"category": "BEAM", "nodes": pair}
+            for pair in ([1204, 4905], [4905, 1208], [1304, 4860], [4860, 1308])
+        ],
+    }
+    frames = {
+        105009: {"nodes": [1204, 1308], "object": "858", "category": "BRACE"},
+        105010: {"nodes": [1208, 1304], "object": "929", "category": "BRACE"},
+    }
+    old = {
+        tag: {"axis": "X", "nodes": f["nodes"], "source_frame": f["object"]}
+        for tag, f in frames.items()
+    }
+    data = {"m": model, "links": old, "frames": {105007: {}, 105008: {}, **frames}}
+    data["device"] = {"K": ds.s.K}
+    doc = {
+        "links": [
+            {
+                "tag": tag,
+                "source_frame": f["object"],
+                "axis": "X",
+                "bay": "3-BC",
+                "node_i": f["nodes"][0],
+                "node_j": 4860,
+                "storey": 13,
+                "nodes": [f["nodes"][0], 4860],
+                "length_m": math.hypot(3, 3.8),
+                "parameters": {"K": ds.s.K, "Cd": 6200, "alpha": 0.4},
+            }
+            for tag, f in frames.items()
+        ],
+        "selected": "Inverted",
+        "nominal": 6200,
+    }
+    return data, doc
+
+
+def test_inverted_replaces_both_legs_at_real_beam_keeps_steel():
+    data, doc = inverted_fixture()
+    old = data["frames"].copy()
+    dc.install_inverted(data, doc)
+    assert [data["frames"][t]["nodes"] for t in (105009, 105010)] == [
+        [1204, 4860],
+        [1208, 4860],
+    ]
+    assert set(data["frames"]) == set(old)
+    assert all(old[t] is data["frames"][t] for t in (105007, 105008))
+    assert data["device"]["Cd"] == 6200
+    assert old[105009]["nodes"] == [1204, 1308]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("tag", 105010),
+        ("nodes", [1204, 1308]),
+        ("node_j", 1308),
+        ("source_frame", "929"),
+        ("axis", "Y"),
+        ("bay", "3-FG"),
+        ("length_m", 7.1),
+        ("parameters", {"K": ds.s.K, "Cd": 5471, "alpha": 0.4}),
+    ],
+)
+def test_inverted_rejects_changed_legs_and_cards(field, value):
+    data, doc = inverted_fixture()
+    doc["links"][0][field] = value
+    with pytest.raises(ValueError):
+        dc.install_inverted(data, doc)
+
+
+def test_inverted_apex_and_support_terms_are_simultaneous():
+    x = 3.8 / math.hypot(3, 3.8)
+    row = {"link105009_kN": 40, "link105010_kN": -20}
+    nodes = (1204, 1208, 4860)
+    inertia = {1204: 0, 1208: 0, 4860: 6}
+    damping = {n: (0, 0, -3) for n in nodes}
+    for n, f in zip(nodes, (-40 * x, 20 * x, 20 * x), strict=True):
+        row[f"n{n}_error_kN"] = 3 - inertia[n]
+        row[f"n{n}_link_kN"] = f
+    dc.inverted_balance(row, damping, inertia)
+    assert all(row[f"n{n}_error_kN"] == 0 for n in nodes)
+    assert row["apex_Fz_kN"] == pytest.approx(-20 * x)
+    row["n1204_link_kN"] += 1
+    with pytest.raises(ValueError, match="leg force"):
+        dc.inverted_balance(row, damping, inertia)
+
+
+def test_inverted_exact_incidence_and_support_reaction(monkeypatch):
+    data, doc = inverted_fixture()
+    dc.install_inverted(data, doc)
+    data["frames"].update(
+        {
+            105007: {"nodes": [1201, 1304]},
+            105008: {"nodes": [1204, 1301]},
+            100009: {"category": "COLUMN", "nodes": [1204, 1304]},
+            101021: {"category": "BEAM", "nodes": [4853, 4860]},
+            101022: {"category": "BEAM", "nodes": [4860, 4867]},
+        }
+    )
+    data["shells"] = {301: {"nodes": [1208, 3, 4, 5]}}
+    data["slab"] = [{"nodes": [4860, 4, 5, 6]}]
+    data["m"]["gravity"] = {
+        "Wall": {str(n): [0, 0, -10, 0, 0, 0] for n in (1204, 1208, 4860)}
+    }
+    tags = {**data["frames"], **data["shells"], 200001: data["slab"][0]}
+    groups = {
+        105007: "CorotTruss",
+        105008: "CorotTruss",
+        105009: "TwoNodeLink",
+        105010: "TwoNodeLink",
+        301: "ShellMITC4",
+        200001: "ShellDKGQ",
+    }
+    nodes = (1204, 1208, 4860)
+
+    def vector(z):
+        return [0, 0, z, 0, 0, 0]
+
+    f = {105009: vector(8) + vector(-8), 105010: vector(2) + vector(-2)}
+    op = SimpleNamespace(
+        getEleTags=lambda: list(tags),
+        eleNodes=lambda t: tags[t]["nodes"],
+        eleType=lambda t: groups.get(t, "ForceBeamColumn3d"),
+        getNodeTags=lambda: nodes,
+        nodeReaction=lambda n: vector({1204: 8, 1208: 2, 4860: 0}[n]),
+        reactions=lambda *a: None,
+        getTime=lambda: 0.0,
+        nodeDisp=lambda *a: 0.0,
+        eleResponse=lambda *a: [0],
+        eleForce=lambda t: f.get(t, [0] * 24),
+    )
+    joint = dc.i.joint
+    monkeypatch.setattr(joint, "JOINTS", {})
+    monkeypatch.setattr(joint, "OPENINGS", ())
+    ends = joint.interfaces(op, data)
+    assert [ends[n][1] for n in nodes] == [0, 0, -10]
+    row = joint.sample(op, {1204, 1208}, {4860}, (), -10, ends)
+    assert row["n1204_reaction_kN"] == 8 and row["n1208_reaction_kN"] == 2
+    assert all(row[f"n{n}_error_kN"] == 0 for n in nodes)
+    del tags[101022]
+    with pytest.raises(ValueError, match="inverted joint membership"):
+        joint.interfaces(op, data)
+
+
+@pytest.mark.skipif(
+    not os.getenv("M6_INVERTED_HOME"), reason="Private M6 inverted schedules"
+)
+def test_private_inverted_device_and_kobe_sources():
+    home = Path(os.environ["M6_INVERTED_HOME"])
+    root = home / "M6_Edge_Kobe/Load_Path/Step_Trials/Direct/XY"
+    path = root / "model/OpenSees_Complete_Model_Data_V118.json"
+    model = json.loads(path.read_bytes())
+    devices = json.loads((root / "Native_Device_Assignment.json").read_bytes())
+    links = {
+        r["solver_tag"]: r
+        for r in devices["links"]
+        if r["level"] == 13 and r["bay"] == "3-BC"
+    }
+    frames = {tag: f for tag, f in enumerate(model["frames"], 100001) if tag in links}
+    data = {
+        "m": model,
+        "frames": frames,
+        "links": links,
+        "device": devices["selected"]["C"],
+    }
+    _, doc, folder = dc.inverted_case(data, home, dc.digest(path))
+    assert data["frames"][105009]["nodes"] == [1204, 4860]
+    assert data["frames"][105010]["nodes"] == [1208, 4860]
+    for axis in ("XY", "YX"):
+        x, y, stamp = dc.study.motion.source(home, axis, selected=folder)
+        assert len(x) == len(y) == 4095 and stamp["identity"]["basis"] == doc["basis"]
+        assert stamp["response_sha256"] == dc.digest(
+            home / "Layouts_Study/Diagonal" / doc["folder"] / axis / "Response.csv"
+        )

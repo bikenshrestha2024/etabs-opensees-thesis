@@ -57,7 +57,7 @@ def references(folder, report):
         }
 
 
-def run(axis, receipt, out):
+def run(axis, receipt, out, *, inverted=False):
     import psutil
 
     from .layout_native import verify_sections
@@ -71,12 +71,14 @@ def run(axis, receipt, out):
         ),
         "Runtime or headroom",
     )
-    reference = ROOT / "Selected"
+    reference = ROOT / ("Inverted" if inverted else "Selected")
     proof = direct.read(reference / "Report.json")
+    schedule = nodal_devices.INVERTED if inverted else nodal_devices.SCHEDULE
     require(
         proof["status"] == "SCREEN_COMPLETE"
         and proof["runtime"] == wall_runtime.identity()
-        and proof["schedule_sha256"] == digest(nodal_devices.SCHEDULE)
+        and proof["schedule_sha256"] == digest(schedule)
+        and (proof["selection"]["selected"] == "Inverted") == inverted
         and receipt.parent.name == axis,
         "Incomplete selected preload",
     )
@@ -101,9 +103,10 @@ def run(axis, receipt, out):
         )
     direct.same_model(scope, base, axis)
     verify_sections(dest, proof["model_sha256"], coupons)
-    chosen = nodal_devices.install(op, out)
+    chosen = nodal_devices.install(op, out, inverted=inverted)
     require(
         chosen["schedule_sha256"] == proof["schedule_sha256"]
+        and (not inverted or chosen == proof["selection"])
         and total == 4094
         and set(refs) == set(op.getNodeTags()),
         "Changed selection",
@@ -262,10 +265,20 @@ def run(axis, receipt, out):
     require(not result["changed"], "Inspect same-state changes")
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("axis", choices=("XY", "YX"))
     p.add_argument("receipt", type=Path)
     p.add_argument("attempt", type=int, choices=range(1, 100))
+    p.add_argument(
+        "--inverted",
+        action="store_true",
+        help="Use the inverted-V preload and schedule",
+    )
     a = p.parse_args()
-    run(a.axis, a.receipt, ROOT / f"Dynamic{a.attempt}" / a.axis)
+    name = "InvertedDynamic" if a.inverted else "Dynamic"
+    run(a.axis, a.receipt, ROOT / f"{name}{a.attempt}" / a.axis, inverted=a.inverted)
+
+
+if __name__ == "__main__":
+    main()

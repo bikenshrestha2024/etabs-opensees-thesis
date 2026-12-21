@@ -1,0 +1,3 @@
+# Checking a coefficient trial
+
+The [shared functions](diagonal_rating.py) allow the [diagonal comparison](diagonal_select.py.md) and [inverted V reader](inverted_design.py.md) to use the same envelope and acceptance rule without loading a second numerical runtime during native startup. The case envelope requires 16 distinct event and orientation pairs and finite nonnegative peak values. The sizing envelope requires all three coefficient factors. The 3,000 kN, 125 mm and 10 mm assumptions match [layout sizing](layout_sizing.py.md). [Tests](../../tests/test_inverted_design.py) check agreement, ranking and rejection of edited eligibility flags. These are research thresholds.

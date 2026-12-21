@@ -37,3 +37,7 @@ python -B -m tools.kobe_recovery.stress_review Joint_Review/Consistency
 Open the stress review through either linked Studio project or the live monitor. Use **Nodes + FVDs** for tables and **3D layouts** to rotate the candidate bays. Review.html links the underlying private histories. Preserve raw outputs, runtime and driver digests with the research archive. The viewer does not install a solver or modify Studio binaries.
 
 Keep the 14 full Kobe histories conditional on connection checks, material and cyclic calibration, high-frequency damping sensitivity, tower-level refinement at significant demand, and matched checks of roof motion, edge drift, base reactions, work and residuals. Do not infer accuracy from zero retries or carry a short pilot rate over a 40.94 s record.
+
+## Earlier trials
+
+Keep the original parallel and crossed results as comparison cases. Use the [selected inverted V report](inverted_review.py.md) for new schedules, forces, opening shear and tower evidence. The archive links to that report when available.

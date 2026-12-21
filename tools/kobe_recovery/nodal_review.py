@@ -447,16 +447,21 @@ def render(root):
     phases, spread, proof = phase_data(root)
     tests = pilots(root, proof)
     diff, details, stress = cuts(root, proof)
+    active = (
+        link("Inverted.html", "Current inverted V sizing and results")
+        if (root / "Inverted.html").is_file()
+        else ""
+    )
     selected, trials, apex = layouts(ds.ROOT)
     require(
         digest(ds.ROOT / "Selected/M6.json") == proof["schedule_sha256"],
         "Changed selection",
     )
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M6 · Joint equilibrium and damper alternatives</title><style>{STYLE}</style>
-<header><small>M6 &nbsp; / &nbsp; RESEARCH TRIAL</small><h1>Joint equilibrium and damper alternatives</h1>
+<title>Archive · M6 joint equilibrium and damper alternatives</title><style>{STYLE}</style>
+<header><small>M6 &nbsp; / &nbsp; EARLIER RESEARCH TRIALS</small><h1>Joint equilibrium and damper alternatives</h1>
 <nav><a href="../Review.html">Stress checks</a><a href="Layouts.html">3D layouts</a><a href="#midpoint">V and inverted V</a><a href="#phases">Node checks</a><a href="#tower">Kobe tower</a><a href="#cut">462 and 710</a><a href="../Reversal/Review.html">Previous reversal</a><a href="{LINK}nodal_sources.md">Sources</a></nav></header>
-<main><section><h2>Which load path?</h2>
+<main><section><h2>Earlier diagonal trials</h2><p>{active}</p>
 <p><a class="cta" href="Layouts.html#M6-V">View V in 3D</a> <a class="cta" href="Layouts.html#M6-A">View inverted V</a> <a class="cta" href="Layouts.html#M6-TwinIn">View parallel pair</a></p>
 <p>For M6, two parallel cylinders with upper ends towards the core gave the lowest worst centre drift of the refined alternatives shown here. A shared work point can carry both forces. Check the pins, collector, anchorage and eccentricity before choosing that layout. The V spreads load to two corners but adds a concentrated load to the beam.</p>
 <aside><strong>Full nonlinear series on hold.</strong> The eight-record, two-orientation comparison uses 96 elastic tower modes and nonlinear Maxwell dampers. The full nonlinear tower reached only 0.03 s in each pilot below. The local high-drift test applies prescribed motion. None of these verifies full-record performance or connection capacity.</aside>
@@ -474,7 +479,7 @@ def render(root):
 <p>Open the CSVs for node IDs and residuals. The phases overlap. They cover all 100 openings, wall nodes and the complete model with 25 diaphragm masters. Gravity here uses dead load plus 30% live load, with zero roof live contribution. The separate full gravity case uses 1D + 1L.</p>
 {table("Schedule|Phase|Nodes|Equations|Max kN|Max kN·m|Flags", phases)}
 <p>Compare the <a href="Refresh/Report.json">crossed assembly</a> and <a href="Selected/Report.json">parallel assembly</a>. Reassembling at the same state checks wall integration points, frame fibres, steel stresses, slab resultants, end actions and reactions. Zero change means reproducible readings. Stress belongs to the adjoining material points. Slab resultants and joint equilibrium have different units and roles. The 300 internal coupling nodes and 25 masters do not supply continuum stresses.</p>
-<h3>Parallel trial · largest to smallest diagonal by free coordinate</h3>
+<h3>Earlier parallel trial · largest to smallest diagonal by free coordinate</h3>
 {table("Phase|UX|UY|UZ|RX|RY|RZ", spread)}
 <p>These stiffness ranges highlight contrasts for investigation. The global condition number has not been measured.</p></section>
 <section id="tower"><h2>Full tower · first three increments</h2>

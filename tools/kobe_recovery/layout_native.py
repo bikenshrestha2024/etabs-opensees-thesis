@@ -11,8 +11,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 # Import the reviewed adapters before the pinned runtime changes the Python path.
-from . import assembly_scan
+from . import apex_projection, assembly_scan
 from . import layout_native_build as builder
+from . import layout_native_inverted as apex
 from . import layout_native_record as records
 from . import layout_steps as steps
 from . import m6_direct_trial as direct
@@ -115,7 +116,7 @@ def prepare(h, proof, layout, axis, m6_demand, props):
     return case.model_sha256, modal.verify_inputs(Path.cwd(), layout)
 
 
-def check_all():
+def check_all(*, inverted=False):
     h, proof, demand = direct.load_runtime(Path.cwd())
     checked = {}
     for axis in AXES:
@@ -124,7 +125,7 @@ def check_all():
             len(coupons) == 16 and coupons[0]["target_mpa"] == 36,
             "Unexpected wall cards",
         )
-        for layout in LAYOUTS:
+        for layout in apex.COUNTS if inverted else LAYOUTS:
             model, path = prepare(h, proof, layout, axis, demand, props)
             checked[layout + axis] = {
                 "motion": proof["motion"],
@@ -133,6 +134,11 @@ def check_all():
                 "demand_sha256": direct.digest(path),
                 "links": LINKS[layout],
             }
+            if inverted:
+                doc, sha = apex.selection(Path.cwd(), layout, model)
+                checked[layout + axis].update(
+                    selection_sha256=sha, nominal=doc["nominal"]
+                )
     return checked
 
 
@@ -348,15 +354,18 @@ def pilot_motion(result, count):
     return (case, pair, tuple(s[: count + 1] for s in series), count, *rest)
 
 
-def run_plan(layout, preflight, pilot_steps, pilot_half, runtime):
+def run_plan(layout, preflight, pilot_steps, pilot_half, runtime, *, inverted=False):
     root = base.ROOT
+    if inverted:
+        require(layout in apex.COUNTS and runtime, "Use the isolated inverted V worker")
+        root = root / "Inverted"
     if pilot_steps is not None:
         require(
-            layout == "M6"
+            (layout == "M6" or inverted)
             and not preflight
             and type(pilot_steps) is int
             and 0 < pilot_steps < 4094,
-            "Invalid M6 pilot",
+            "Invalid bounded pilot",
         )
         group = "Half" if pilot_half else "Adaptive"
         tag = runtime["pyd_sha256"] if runtime else "Original"
@@ -368,7 +377,14 @@ def run_plan(layout, preflight, pilot_steps, pilot_half, runtime):
 
 
 def worker(
-    layout, axis, *, preflight=False, expected=None, pilot_steps=None, pilot_half=False
+    layout,
+    axis,
+    *,
+    preflight=False,
+    expected=None,
+    pilot_steps=None,
+    pilot_half=False,
+    inverted=False,
 ):
     import psutil
 
@@ -384,7 +400,9 @@ def worker(
     from . import wall_runtime
 
     runtime = wall_runtime.identity()
-    root, intervals = run_plan(layout, preflight, pilot_steps, pilot_half, runtime)
+    root, intervals = run_plan(
+        layout, preflight, pilot_steps, pilot_half, runtime, inverted=inverted
+    )
     folder = location(here / root, layout, axis)
     if preflight:
         folder = here / root / "NativePreflight" / layout / axis
@@ -442,8 +460,21 @@ def worker(
         },
         "software": h.ops.version(),
     }
+    if inverted:
+        selection, selection_sha = apex.selection(here, layout, model)
+        trial.update(
+            trial_type="INVERTED_V_RESEARCH",
+            device_layout="Inverted",
+            nominal=selection["nominal"],
+            selection_sha256=selection_sha,
+        )
+        for module in (apex, apex.design, apex.design.rating, apex_projection):
+            path = Path(module.__file__)
+            trial["source"][path.name] = direct.digest(path)
     recorder = (
-        records.m6_recorder(h, trial) if layout == "M6" else records.recorder(h, trial)
+        records.m6_recorder(h, trial)
+        if layout == "M6" and not inverted
+        else records.recorder(h, trial)
     )
     d = h.driver
     save = d.atomic_json
@@ -474,6 +505,8 @@ def worker(
             direct.same_model(scope, proof, axis)
         check_scope(scope, layout, axis, proof["motion"], model)
         verify_sections(out, model, evidence)
+        if inverted:
+            apex.install(h, out, result, selection, selection_sha)
         require(
             set(scope["physical_supports"]) == set(proof["physical_supports"])
             and len(result[6]["wall_mesh_points"]) == 23,
@@ -577,6 +610,11 @@ if __name__ == "__main__":
     parser.add_argument("layout", choices=LAYOUTS, nargs="?")
     parser.add_argument("axis", choices=AXES, nargs="?")
     parser.add_argument("--check-all", action="store_true")
+    parser.add_argument(
+        "--inverted",
+        action="store_true",
+        help="Use the selected inverted V geometry in a separate M2/M4/M6 study",
+    )
     parser.add_argument("--expected", nargs=2, metavar=("MODEL", "DEMAND"))
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--pilot-steps", type=int)
@@ -594,7 +632,9 @@ if __name__ == "__main__":
             ),
             "Only check all inputs",
         )
-        print("KOBE_INPUTS=" + json.dumps(check_all()), flush=True)
+        print(
+            "KOBE_INPUTS=" + json.dumps(check_all(inverted=args.inverted)), flush=True
+        )
     elif args.layout and args.axis:
         worker(
             args.layout,
@@ -603,6 +643,7 @@ if __name__ == "__main__":
             expected=args.expected,
             pilot_steps=args.pilot_steps,
             pilot_half=args.pilot_half,
+            inverted=args.inverted,
         )
     else:
         parser.error("Specify layout and orientation or --check-all")
