@@ -2,6 +2,14 @@
 
 ## Selected inverted V study
 
+Each new M6 inverted V run also writes `Apex4860.csv`. After the normal
+reaction evaluation, record X/Z translations (m) and velocities (m/s) at
+1204, 1208 and 4860. Columns ending in RZ_kN mean **vertical reaction**
+(DOF 3). Check the signed vertical component of each basic force against
+the upper end action. The net applied vertical load has opposite sign.
+The three dynamic reaction checks use the existing residual limit and never
+release a partial record. See [the comparison](interface_review.py.md).
+
 For a new M2, M4 or M6 inverted V history use the [native attachment adapter](layout_native_inverted.py.md) and the [pinned isolated runtime](wall_runtime.py.md). The source model and coupling reference remain the registered parents. Each run installs the selected legs before the fresh gravity analysis. The original queue and commands without `--inverted` retain the earlier assignments for reproducibility.
 
 ```powershell

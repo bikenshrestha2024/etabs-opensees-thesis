@@ -245,9 +245,11 @@ def reversal_rows(root):
         reverse=True,
     )
     for group in groups:
-        archived = (
-            root / "KobeReversal/Corrected"
-        ).is_dir() and group.name != "Corrected"
+        archived = (root / "KobeReversal/Corrected").is_dir() and group.name not in {
+            "Corrected",
+            "MotionBoth",
+            "MotionRepeat",
+        }
         for divisions in (64, 32, 16, 8, 4, 2, 1):
             for axis in ("XY", "YX"):
                 folder = group / f"{axis}_{divisions}"
@@ -361,6 +363,64 @@ def pilot(path, *, inverted=False, layout="M6"):
         f"{jump:.4g}" if jump is not None else "—",
         p.get("failed_attempts", "—"),
     )
+
+
+def apex_line(folder, report):
+    """Latest common 10 ms knot, excluding any rows beyond the accepted clock."""
+    trial = read(folder / "Trial.json")
+    progress = read(folder / "Progress.json")
+    axis = folder.name
+    if not (
+        trial["scope"] == "M6"
+        and trial["device_layout"] == "Inverted"
+        and trial["selection_sha256"] == report["schedule"]
+        and trial["model_sha256"] == report["model"]
+        and progress["orientation"] == axis
+    ):
+        raise ValueError("Different pilot")
+    clock = float(progress["accepted_s"])
+    if not 0 <= clock <= 7.00000001:
+        raise ValueError("Invalid pilot time")
+    idx = math.floor(clock * 100 + 1e-7)
+    t = idx / 100
+    matches = [
+        r for r in rows(folder / "Apex4860.csv") if abs(float(r["time_s"]) - t) < 1e-9
+    ]
+    if len(matches) != 1:
+        raise ValueError("Missing or duplicate apex knot")
+    row = matches[0]
+    force = float(row["apex_Fz_kN"])
+    vertical = (
+        -sum(float(row[f"{tag}_F_kN"]) for tag in (105009, 105010))
+        * 3.8
+        / math.hypot(3, 3.8)
+    )
+    local = float(report["cases"][axis]["signed_kN"][idx][2])
+    if not (abs(force - vertical) < 1e-7 and math.isfinite(local)):
+        raise ValueError("Unverified vertical action")
+    return f"{axis} {t:.2f} s   {force:+.2f} / {local:+.2f}"
+
+
+def apex_summary(trials, data):
+    path = data / "NodePhases/Interface.json"
+    if not path.is_file():
+        return ""
+    try:
+        report = read(path)
+        lines = [
+            apex_line(folder, report)
+            for _, folder in trials
+            if folder.parents[1].name == "Adaptive_700"
+            and folder.parents[4].name == "Inverted"
+            and (folder / "Apex4860.csv").is_file()
+        ]
+        return (
+            "4860   ·   Tower / moving cut (kN)      " + "      ".join(sorted(lines))
+            if lines
+            else ""
+        )
+    except (IndexError, KeyError, TypeError, ValueError, OSError, csv.Error):
+        return "4860   ·   Check pilot receipts and common times"
 
 
 def snapshot(fitted):
@@ -529,7 +589,7 @@ def stress_tab(tabs, fitted, resolve):
     )
     ttk.Label(
         frame,
-        text="Use Corrected for the common FVD study. Old cuts may include duplicate load factors. Worker activity unverified. Double-click a row for files.",
+        text="MotionRepeat repeats MotionBoth with moving cut boundaries. Corrected holds the feet fixed. Double-click a row for its files.",
     ).pack(anchor="w")
     tower = grid(
         (
@@ -546,8 +606,10 @@ def stress_tab(tabs, fitted, resolve):
     )
     ttk.Label(
         frame,
-        text="¹ Tower scans include gravity. A dash means no full scan yet. Pilots cover only the start of the record.",
+        text="¹ Tower scans include gravity. Check accepted time before comparing with a local model. Pilots cover only part of Kobe.",
     ).pack(anchor="w")
+    apex_display = ttk.Label(frame, foreground="#164863", font=("Segoe UI", 10, "bold"))
+    apex_display.pack(anchor="w")
     status = ttk.Label(frame, font=("Segoe UI", 11, "bold"))
     status.pack(anchor="w", pady=(4, 0))
     core = grid(
@@ -574,6 +636,11 @@ def stress_tab(tabs, fitted, resolve):
 
     def find(*_):
         result = "Outside the core inventory"
+        if node.get().strip() in {"4860", "1204", "1208"}:
+            details.config(
+                text="3–BC   ·   Feet 1204 and 1208   ·   Beam 4860   ·   FVDs 105009 / 105010"
+            )
+            return
         for r in rows(data / "Core/06_XY/Scan_Nodes.csv"):
             if r["node"] == node.get().strip():
                 result = f"Wall elements   {r['wall_elements'] or '—'}      Coupling openings   {r['opening_ids'] or '—'}"
@@ -609,6 +676,16 @@ def stress_tab(tabs, fitted, resolve):
         bar, text="Opening 462", command=open_reversal, state="disabled"
     )
     reversal.pack(side="left", padx=(6, 0))
+
+    def open_interface():
+        page = local_report(data / "NodePhases/Interface.html")
+        if page:
+            os.startfile(page)
+
+    interface = ttk.Button(
+        bar, text="4860 and stiffness", command=open_interface, state="disabled"
+    )
+    interface.pack(side="left", padx=(6, 0))
     ttk.Button(bar, text="All evidence", command=lambda: os.startfile(data)).pack(
         side="left", padx=6
     )
@@ -646,6 +723,11 @@ def stress_tab(tabs, fitted, resolve):
 
     def tick():
         nonlocal records
+        interface.config(
+            state="normal"
+            if local_report(data / "NodePhases/Interface.html")
+            else "disabled"
+        )
         layouts.config(
             state="normal"
             if local_report(data / "NodePhases/Layouts.html")
@@ -675,6 +757,7 @@ def stress_tab(tabs, fitted, resolve):
         show_local()
         try:
             trials, cases = snapshot(fitted)
+            apex_display.config(text=apex_summary(trials, data))
             render(tower, trials)
             render(core, cases)
             count = sum(r[2] == "Checked" for r, _ in cases)
@@ -684,6 +767,7 @@ def stress_tab(tabs, fitted, resolve):
             button.config(state="normal" if resolve() else "disabled")
             updated.config(text=time.strftime("Updated %H:%M:%S   ·   every 5 s"))
         except (OSError, KeyError, TypeError, ValueError, csv.Error):
+            apex_display.config(text="")
             updated.config(text="Waiting for complete evidence files")
         frame.after(5000, tick)
 

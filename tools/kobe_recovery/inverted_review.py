@@ -438,6 +438,7 @@ def main(home):
         for f, x in (
             ("Mirrored/index.html", "Mirrored singles"),
             ("Sensitivity.html", "Kobe sensitivity"),
+            ("Interface.html", "4860 and stiffness"),
             ("Device_check.html", "Device verification"),
             ("Common_cut.html", "7 s openings"),
             ("Attachments.html", "Load paths"),
