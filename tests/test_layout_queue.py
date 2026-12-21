@@ -108,6 +108,7 @@ def test_endpoint_needs_verified_energy_and_gauges(tmp_path, monkeypatch):
             "l2_force_kN",
             "l2_moment_kNm",
             "unclassified_equation_count",
+            "ambiguous_equation_count",
             "node_equation_query_failures",
         )
     }

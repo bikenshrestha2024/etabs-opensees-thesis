@@ -70,10 +70,13 @@ def test_equilibrium_is_required_even_after_success():
             "l2_force_kN",
             "l2_moment_kNm",
             "unclassified_equation_count",
+            "ambiguous_equation_count",
             "node_equation_query_failures",
         )
     }
     run.check_equilibrium(fields, 0.01)
+    with pytest.raises(ValueError):
+        run.check_equilibrium({**fields, prefix + "ambiguous_equation_count": 1}, 0.01)
     for key in fields:
         with pytest.raises(ValueError):
             run.check_equilibrium({**fields, key: math.nan}, 0.01)

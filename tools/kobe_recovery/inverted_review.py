@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -19,7 +20,10 @@ from .inverted_design import (
     sha,
     study,
 )
+from .nodal_refresh import CHANNELS
 from .nodal_review import LINK, STYLE, link, table, unchanged
+
+PHASES = ("Openings", "Walls", "Building")
 
 
 def sizes(home):
@@ -102,17 +106,22 @@ def tower(root, selected):
             and unchanged(r["refresh"]),
             "Check preload",
         )
-        for phase in r["phases"]:
+        for i, (name, phase) in enumerate(zip(PHASES, r["phases"], strict=True), 1):
             check(
-                phase["csv_sha256"] == sha(folder / phase["csv"])
-                and not phase["failures"],
+                phase["name"] == name
+                and phase["phase"] == i
+                and phase["csv"] == f"{i}_{name}.csv"
+                and phase["csv_sha256"] == sha(folder / phase["csv"])
+                and phase["failures"] == 0
+                and 0 <= phase["max_force_kN"] < r["limits"]["force_kN"]
+                and 0 <= phase["max_moment_kNm"] < r["limits"]["moment_kNm"],
                 "Check preload phase",
             )
             entries.append(
                 (
                     link("InvertedCommon/" + phase["csv"], phase["name"]),
                     f"{phase['nodes']:,}",
-                    "Gravity",
+                    "Seismic preload",
                     f"{phase['max_force_kN']:.3g}",
                     f"{phase['max_moment_kNm']:.3g}",
                     "Unchanged",
@@ -137,7 +146,10 @@ def tower(root, selected):
         entries.append(
             (
                 link(f"InvertedCommonDynamic1/{axis}/Report.json", axis),
-                link(f"InvertedCommonDynamic1/{axis}/Nodes.csv", "Nodes"),
+                link(
+                    f"InvertedCommonDynamic1/{axis}/Nodes.csv",
+                    f"{r['refresh']['channels']['reaction_kN']['nodes']:,}",
+                ),
                 f"{r['rows'][-1]['t']:.3f} s",
                 f"{max(x['force_kN'] for x in r['rows']):.3g}",
                 f"{max(x['moment_kNm'] for x in r['rows']):.3g}",
@@ -191,6 +203,80 @@ def joints(home, root):
     <details><summary>Missing capacity evidence</summary><ul>{needs}</ul><a href="{LINK}apex_capacity.py.md">Joint model and references</a></details>"""
 
 
+def phase_rows(estimates, receipts):
+    """Cross-check the restrained tangent blocks against the original phase summaries."""
+    rows = []
+    for index, (name, r, p) in enumerate(
+        zip(PHASES, estimates, receipts, strict=True), 1
+    ):
+        counts = r["coverage"]
+        check(
+            p["phase"] == index
+            and r["phase"] == p["name"] == name
+            and r["csv_sha256"] == p["csv_sha256"]
+            and r["nodes"]
+            == p["nodes"]
+            == counts["reaction_kN"]
+            == counts["reaction_kNm"]
+            > 0
+            and r["equations"] == p["equations"] > 0
+            and set(counts) == set(CHANNELS)
+            and all(type(n) is int and 0 <= n <= r["nodes"] for n in counts.values())
+            and p["refresh"]
+            == {
+                "delta_" + k: {"nodes": n, "changed": 0, "max": 0}
+                for k, n in counts.items()
+                if n
+            },
+            "Stale phase or channel coverage",
+        )
+        diag = p["diagonal"]
+        check(
+            set(r["spread"]) == set(diag) == {"UX", "UY", "UZ", "RX", "RY", "RZ"}
+            and all(
+                0 < diag[k]["min"][0] <= diag[k]["max"][0]
+                and math.isfinite(v)
+                and math.isclose(v, diag[k]["max_over_min"], rel_tol=1e-10)
+                and math.isclose(
+                    v, diag[k]["max"][0] / diag[k]["min"][0], rel_tol=1e-10
+                )
+                for k, v in r["spread"].items()
+            )
+            and all(
+                1 <= r[b]["condition_1_lower"] < math.inf for b in ("raw", "scaled")
+            )
+            and 0 <= r["scaled"]["backward_error_inf"] < math.inf,
+            "Invalid stiffness evidence",
+        )
+        key = max(r["spread"], key=r["spread"].get)
+        low, high = (int(diag[key][bound][1]) for bound in ("min", "max"))
+        pivot = defect = "—"
+        if "energy" in r:
+            energy = r["energy"]
+            check(
+                energy["status"] == "positive"
+                and 0 < energy["min_pivot"] < math.inf
+                and 0 <= energy["factor_defect_1"] < math.inf,
+                "Check the scaled preload factorization",
+            )
+            pivot = f"{energy['min_pivot']:.3g}"
+            defect = f"{energy['factor_defect_1']:.3g}"
+        rows.append(
+            (
+                name,
+                f"{r['equations']:,}",
+                f"{key} × {r['spread'][key]:,.1f}",
+                f"{low} → {high}",
+                f"{r['raw']['condition_1_lower']:.3g}",
+                f"{r['scaled']['condition_1_lower']:.3g}",
+                f"{r['scaled']['backward_error_inf']:.3g}",
+                pivot,
+                defect,
+            )
+        )
+    return rows
+
+
 def stiffness(root, selected):
     path = root / "Condition.json"
     if not path.exists():
@@ -198,36 +284,34 @@ def stiffness(root, selected):
     doc = read(path)
     receipt = read(root / "InvertedCommon/Report.json")
     check(
-        doc["selection"] == selected
-        and doc["capture_sha256"] == receipt["capture_sha256"]
+        doc["selection"] == selected == receipt["schedule_sha256"]
+        and doc["capture_sha256"]
+        == receipt["capture_sha256"]
+        == sha(root / "InvertedCommon/Capture.json")
         and doc["matrix_sha256"] == sha(root / "InvertedCommon/K.npz")
         and all(
-            doc["dynamic"][axis]["nodes_sha256"]
+            doc["dynamic"][axis]["through_s"] == 0.03
+            and doc["dynamic"][axis]["nodes_sha256"]
             == sha(root / "InvertedCommonDynamic1" / axis / "Nodes.csv")
             for axis in ("XY", "YX")
         ),
         "Rebuild phase diagnostics",
     )
-    rows = []
-    for r, p in zip(doc["phases"], receipt["phases"], strict=True):
-        check(
-            r["csv_sha256"] == p["csv_sha256"] and r["phase"] == p["name"],
-            "Stale phase",
-        )
-        key = max(r["spread"], key=r["spread"].get)
-        rows.append(
-            (
-                r["phase"],
-                f"{r['equations']:,}",
-                f"{key} × {r['spread'][key]:.3g}",
-                f"{r['raw']['condition_1_lower']:.3g}",
-                f"{r['scaled']['condition_1_lower']:.3g}",
-                f"{r['scaled']['backward_error_inf']:.3g}",
-            )
-        )
-    return f"""<h2>Gravity stiffness and conditioning</h2>
-    {table("Phase|Equations|Largest diagonal ratio|Raw κ₁ estimate|Scaled κ₁ estimate|Scaled solve error", rows)}
+    rows = phase_rows(doc["phases"], receipt["phases"])
+    return f"""<h2>Stiffness at seismic preload</h2>
+    {table("Phase|Equations|Largest diagonal ratio|Nodes, min → max|Raw κ₁ estimate|Scaled κ₁ estimate|Scaled solve error|Min shifted pivot|Factor defect (1-norm)", rows)}
+    <p>The minimum pivot and relative LDLᵀ reconstruction error are numerical diagnostics for a scaled matrix with a small negative diagonal shift. A dash means the saved check lacks those diagnostics.</p>
     <p>Each subset holds excluded equations fixed. The estimates are lower bounds. Diagonal scaling changes numerical units for this check only. A small backward error for one load vector cannot establish response accuracy or rule out softening during shaking. See the <a href="Condition.json">matrix and node checks</a> and <a href="{LINK}phase_tangent.py.md">method</a>.</p>"""
+
+
+def phase_section(root, selected):
+    """Share the same ordered preload and three-step tower tables across both views."""
+    checks = tower(root, selected)
+    return f"""<h2>Openings, walls and full building</h2>
+    <p>The three node groups overlap. Each row links to its source records. Force and moment columns give the largest absolute residuals on free equations. Refresh compares repeated readings at the same state.</p>
+    {table("Check|Nodes|Stage or end time|Max kN|Max kN·m|Refresh", checks)}
+    <p>The building has 20,755 reaction nodes, including 25 diaphragm masters, and 20,730 structural nodes with element end actions. Material stresses belong to attached elements. Slabs report section resultants. The short Kobe checks stop after three 10 ms increments. They cannot establish repeatability at high drift.</p>
+    {stiffness(root, selected)}"""
 
 
 def common_peaks(rows, modal):
@@ -463,10 +547,7 @@ def main(home):
 <p><a href="Grid_match.csv">All grids</a> use the same C, axial stiffness and exponent in M2, M4 and M6. Each coefficient must pass all three layouts. At 5,471, M2 exceeds the 3,000 kN trial rating under the additional piston-speed check. Raising only estimated speed by 30% is a sensitivity inspired by <a href="https://www.wbdg.org/FFC/DHS/fema_p_1051_pt1and2_2015.pdf#page=126">NEHRP §18.2.4.6</a>. Its redundancy conditions and hazard level have not been established for this project.</p>
 </section><section id="response">{kobe(home)}</section><section id="apex">{transfer_gap(home, root, selected)}{joints(home, root)}</section><section><h2>M6 opening and beam transfer</h2>
 <p>The <a href="Common_cut.html">opening study</a> imposes the M6 storey 13 Kobe deformation at bay 3–BC. Compare 462, 710 and both legs at upper node 4860 on matching clocks. The report separates incomplete steps and identifies changes under time refinement. The boundary motion comes from the reduced model.</p>
-</section><section id="tower"><h2>M6 full tower checks</h2>
-<p>Preload phases overlap. The final column checks for a change after reassembly at a fixed state. Residuals are unbalanced free-equation components. The initial three increments cannot establish high-drift accuracy.</p>
-{table("Check|Coverage|Through|Max kN|Max kN·m|Refresh", tower(root, selected))}
-<p>Checks cover all 20,755 nodes for reactions, including 25 diaphragm masters. Element stress samples belong to the attached elements. Slabs report section resultants. See the linked files for channel coverage.</p></section><section>{stiffness(root, selected)}</section></main></html>"""
+</section><section id="tower">{phase_section(root, selected)}</section></main></html>"""
     with NamedTemporaryFile("w", dir=root, encoding="utf8", delete=False) as out:
         out.write(html)
     Path(out.name).replace(root / "Inverted.html")

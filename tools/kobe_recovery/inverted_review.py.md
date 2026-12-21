@@ -1,5 +1,7 @@
 # Inverted V study in the GUI
 
+The sizing and joint reports use the same opening, wall and building tables. They check the recorded schedule, capture, phase files, per-channel counts and the original diagonal stiffness extrema. The [preload energy screen](phase_tangent.py.md) shows dimensionless shifted pivots and relative factor errors when available. Dashes indicate older evidence. See [the direct M6 pilot](phase_pilot.py.md) for the longer time histories and the scope of each measurement.
+
 Follow **4860 and stiffness** for the [boundary motion study](interface_review.py.md),
 including the signed difference that remains when the beam can deflect.
 

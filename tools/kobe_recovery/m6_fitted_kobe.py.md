@@ -1,5 +1,7 @@
 # Paired M6 Kobe research runs
 
+The equilibrium guard requires unambiguous equation ownership as well as complete classification and successful node queries. The [three-phase pilot reader](phase_pilot.py.md) checks all three counters for earlier recorded workers, whose running code remains fixed.
+
 Run the [native worker](m6_fitted_kobe.py) in the private One_Metre analysis directory, one interpreter per axis. Use the same pinned OpenSeesPy runtime and KOBE_WORKER_REPO setup as the [shared-node pilot](m6_direct_trial.py.md). Set PYTHONPATH to the reviewed checkout before starting the process. The driver needs the original model, motion, gravity and demand receipts.
 
 ```powershell

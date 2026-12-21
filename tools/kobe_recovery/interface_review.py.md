@@ -1,5 +1,7 @@
 # Node 4860 and the M6 Kobe stiffness check
 
+**Three phases** in the report links the opening, wall and whole-building inventories to the [preload conditioning and energy checks](phase_tangent.py.md). The optional [direct pilot snapshot](phase_pilot.py.md) verifies the two current inventories against those phases, reports every opening and identifies the floor arms with measured histories. Use `--pilot-pair` for that section. The plots at the top remain local and modal comparisons.
+
 [Analysis](interface_review.py) · [Tests](../../tests/test_interface_review.py) · [Desktop monitor](stress_tab.py.md) · [Plot](interface_plot.html) · [FVD selection](inverted_design.py.md)
 
 ## What the tower pilot needs to establish
@@ -22,6 +24,8 @@ The [conditioning analysis](condition_trace.py.md) and [transfer and stiffness c
 Use the current [native recorder](layout_native.py.md) for tower evidence. The 700-interval verification runs are bounded. A direct run must independently close every original interval and pass the recorded equilibrium, wall, coupling, support, energy and response checks. Review the force and movement of the three work points and the connection details at high drift. Neither a low static residual nor good local refinement qualifies a full record. Keep the 14 M0–M6 Kobe histories on hold until the coupled checks and model review support release.
 
 ## Reproduction
+
+Run [the upper arm sensitivity](phase_release.py.md) once against the same captured builder to include both unit-load responses. The report checks the matrix, capture, schedule, arm count and builder identity. Separate the verified original state from the matrix experiment, which changes the connection terms without recomputing gravity.
 
 1. From the private One_Metre directory, use the selected common study, original reference basis, corrected cut, seismic preload and registered research runtime. Follow [interface extraction](interface_shapes.py.md) and [moving cuts](interface_cut.py.md). The repeat group carries the checked-in driver identity. The earlier MotionBoth run has a different source digest and remains separate.
 2. Assemble Apex_compatibility, Condition_trace, Stiffness_review and Interface_ritz in Joint_Review/Consistency/NodePhases. Preserve the accompanying SHA256 receipts, mode archive, motion records and output files there. The same model, gravity basis, damping configuration, two solver tolerances and boundary nodes must match across the local cases.

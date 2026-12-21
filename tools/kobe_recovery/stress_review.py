@@ -29,7 +29,7 @@ def link(root, path, label):
     return f'<a href="{path}">{label}</a>'
 
 
-def checked_scans(folder, times, core=True, *, use_wall_limit=False):
+def checked_scans(folder, times, core=True, *, use_wall_limit=False, through=None):
     """Check simultaneous wall and beam observations, including preload."""
     from .wall_scan import LIMIT_KPA
 
@@ -48,7 +48,11 @@ def checked_scans(folder, times, core=True, *, use_wall_limit=False):
         (folder / "Wall_Scan.csv").open(newline="") as w,
         (folder / "Coupling_Scan.csv").open(newline="") as b,
     ):
-        for t, x, y in zip(times, csv.DictReader(w), csv.DictReader(b), strict=True):
+        walls, beam_rows = csv.DictReader(w), csv.DictReader(b)
+        if through is not None:
+            require(times[-1] == through, "Prefix clock")
+            walls, beam_rows = prefix(walls, through), prefix(beam_rows, through)
+        for t, x, y in zip(times, walls, beam_rows, strict=True):
             require(
                 abs(float(x["time_s"]) - t) < 1e-8 and x["time_s"] == y["time_s"],
                 "Scan clock",
@@ -83,6 +87,16 @@ def checked_scans(folder, times, core=True, *, use_wall_limit=False):
             )
             stress, force, moment = max(stress, a), max(force, f), max(moment, m)
     return stress, force, moment
+
+
+def prefix(reader, end):
+    """Read through a frozen committed time, ignoring a newer live step."""
+    for row in reader:
+        t = float(row["time_s"])
+        require(math.isfinite(t), "Nonfinite scan time")
+        if t > end + 1e-9:
+            break
+        yield row
 
 
 def cell(root, path, case):
