@@ -1,0 +1,27 @@
+{
+  "task": "Apply option (a): extend the floor-tie in-plane moment release to the interior-station top links of regular-grid lintel headers",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T16:00:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "a338a79",
+  "user_decision": "User chose 'Extend release to grid' (option a only); top-edge stations (option b) left unchanged and open.",
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "tests/test_lintel_top_edge_transfer.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md",
+    "engineering/agent_edits/2026-12-21/lintel-grid-station-floor-tie-release.json",
+    "regenerated: engineering/agent_edits/INDEX.*, docs/validation/LITERATURE_CODE_MAP.* if changed"
+  ],
+  "change": "build_lintel_beam_hinges: release condition generalised from (beam_node == m1 and pn == mid_top and held) to (beam_node not in (nl, nr) and the pier node is above the beam axis and held before the build). Covers mid_top and the top nodes of interior stations of 4x2 grid headers. Jamb links, mid_bottom and interior bottom links, and top-edge upper links (created by the builder, not held) unchanged.",
+  "verification": {
+    "regression_test": "tests/test_lintel_top_edge_transfer.py::test_regular_header_held_by_floor_stays_a_guided_beam[2,4]: fails for 4x2 on the previous builder (1 released link instead of 3), passes now; end moment P ln/2 within 0.1 %, mid-span moment < 0.1 %, P/(k d) within 1 %.",
+    "synthetic_guided_storey": "4x2 header: P/(k d) 3.82 -> 0.994, end moment 252 -> 1000 kN m; 2x2 header 0.994 unchanged.",
+    "assembled_V156": "Unchanged: storey 14 W21 ratio 0.984 without top-edge stations; 2.474 with top-edge fractions [0.25, 0.75] (top-edge links not released by design).",
+    "suite": "6923 passed, 188 skipped, 5 failed; the same 5 fail on base dc35100 (workbench GUI, review ledger), none added."
+  },
+  "open": "Top-edge (ASDEmbeddedNodeElement) stations still restrain the beam and would bypass the spring vertically if only the moment were released (option b). Grid headers cannot be built from V156 (0.4 m X joint pitch).",
+  "gates": "NUMERICALLY_CONVERGED linear static and regression tests only; no acceptance claimed; native Windows runs PENDING.",
+  "scope": "No NBC value, model value, support, mesh, mass, EDB, workbook or NLTHA runner changed. 32 physical supports; 44 shear-wall mesh points stay shell nodes."
+}

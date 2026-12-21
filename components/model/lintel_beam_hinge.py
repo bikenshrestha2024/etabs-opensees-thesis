@@ -560,10 +560,11 @@ def build_lintel_beam_hinges(ops, data, plan):
                 a, b = (pn, beam_node) if point[2] < zmid else (beam_node, pn)
                 release = ()
                 prop_text = "elasticBeamColumn rigid"
-                if beam_node == m1 and pn == r["mid_top"] and int(pn) in held_nodes:
-                    # mid_top is held by the floor (diaphragm slave or floor shell). A moment-rigid link (lever h/2) would let the
-                    # diaphragm hold the mid-span section rotation and remove the guided beam's mid-span inflection
-                    # point (assembled V156: beam 2.6 times too stiff). Pin both ends in the wall plane (local y of vt)
+                if beam_node not in (nl, nr) and point[2] > zmid and int(pn) in held_nodes:
+                    # A top node held by the floor (diaphragm slave or floor shell): mid_top, or the top of an
+                    # interior grid station. A moment-rigid link (lever h/2) would let the diaphragm hold the
+                    # section rotation there and remove the guided beam's mid-span inflection point (assembled V156:
+                    # 2.6 times too stiff; synthetic 4x2 header: 3.8). Pin both ends in the wall plane (local y of vt)
                     # so the link carries vertical and out-of-plane slab forces only, not along-axis shear.
                     # [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
                     release = ("-releasey", 3)

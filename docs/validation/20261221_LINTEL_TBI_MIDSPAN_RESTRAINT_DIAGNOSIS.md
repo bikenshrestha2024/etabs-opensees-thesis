@@ -116,7 +116,7 @@ On the old builder it gives 501 instead of 1,000 kN·m.
 
 Launcher 44 TBI results and any TBI or NAISH lintel NLTHA results from before this commit are superseded and must be rerun. The rerun of launcher 44 is recorded in the edit record.
 
-## Follow-up: grid-header links and top-edge stations (checked 2026-12-21, builder not changed)
+## Follow-up: grid-header links and top-edge stations (checked 2026-12-21; option (a) applied, (b) open)
 
 **Grid headers cannot be built from V156.** Its X source joints lie on a 0.4 m pitch (6.0, 6.4, …, 8.0). A compatible `regular_grid_m` therefore gives 5 or 10 header columns across the 2 m opening. `lintel_beam_hinge_plan` accepts only 2 (a 1 m grid) or 4. Both scratch attempts stopped at assembly with "Off-grid source joint … requires a compatible regular grid".
 
@@ -157,6 +157,14 @@ The moment release alone is therefore **not** a fix for the top-edge option. Rel
 - (b) For top-edge stations, refuse the combination with the beam-hinge model, or keep only the out-of-plane tie, until a slab-to-lintel transfer that does not bypass the hinge is defined and tested.
 
 The top-edge option is opt-in (default off) and is used by `tools/kobe_recovery/m6_opening_trial.py`. Its earlier results carry this restraint.
+
+**Option (a) applied (user approved).** The release rule now covers every link from a beam-axis station other than the two jamb ends to a floor-held node above the axis.
+
+- Builder 4×2 header on the synthetic storey: 0.994, end moment 1,000 kN·m, 3 links released. Before: 3.82 and 252 kN·m.
+- 2×2 header and V156 (2×1) are unchanged: 0.994 and 0.984.
+- Top-edge links are unchanged (V156 ratio 2.47), because their upper nodes are created by the builder and are not held beforehand.
+- Regression test: `tests/test_lintel_top_edge_transfer.py::test_regular_header_held_by_floor_stays_a_guided_beam` (2×2 and 4×2). The 4×2 case fails on the previous builder.
+- Option (b), the top-edge stations, remains open.
 
 ## Literature basis for the modelling choice
 
