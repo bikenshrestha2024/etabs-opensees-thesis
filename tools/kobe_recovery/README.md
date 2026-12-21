@@ -4,6 +4,49 @@ For the separate M6 edge-beam pair with 40 dampers, follow [the dedicated XY and
 
 Use OpenSeesPy in `D:\condaenvs\etabs_env312` for the solver. The GUI and both Studio editions read one set of results. An open Studio project does not start a second analysis. The Windows binaries live under `%LOCALAPPDATA%\Programs\OpenSees Studio` and `D:\IDM Downloads\Compressed\OpenSeesStudio-0.0.93-windows\OpenSeesStudio`.
 
+## Current direct OpenSeesPy Kobe study
+
+Use the [native shared-joint worker](layout_native.py.md) for the current
+inverted V study. Its Python process calls the pinned OpenSees extension
+through OpenSeesPy. For the verified Windows runtime and digest arguments,
+follow [the isolated solver setup](wall_runtime.py.md). The direct worker
+runs from the private `One_Metre` directory with the GitHub checkout on
+`PYTHONPATH` and the registered worker source on `KOBE_WORKER_REPO`.
+The launch commands below in “Operating the prepared Windows study” refer
+to the earlier queue.
+
+Start with the two input checks described in the native worker guide. Use
+the standard geometry for M0, M1, M3 and M5 and `--inverted` for M2, M4 and M6.
+For the midpoint-release experiment use `--pilot-steps 350 --terminal-audit
+--upper-arm-release` with M6 XY and then M6 YX, one at a time in fresh
+destinations. Check for `BOUNDED SOLVER COMPLETE`, the final committed
+clock and `Terminal/Report.json` in each pilot directory. Compare both
+orientations with their matching arm controls through the attained drift.
+The [midpoint review](phase_release.py.md) describes the evidence and
+physical connection assumptions to check before choosing a full-history model.
+
+The direct worker has its own registered inputs, convergence checks and
+research receipts. A bounded pilot covers only its simulated interval.
+The standard NLTHA runner separately requires readiness approval bound to
+the exact model. Keep its approval templates unchanged until that process
+has the required evidence.
+
+On a prepared study, publish the report with the
+[interface review](interface_review.py.md). From `One_Metre` run:
+
+```powershell
+$py = 'D:\condaenvs\etabs_env312\python.exe'
+& $py -B -m tools.kobe_recovery.m6_direct_view --material-links --short-links
+& $py -B -m tools.kobe_recovery.m6_direct_view
+```
+
+Select **Direct Kobe pilots** in the monitor or on **Linked Analysis Results**
+from either verified Studio project. Use **Installed Studio** to open the
+`.ospj` project. For **Portable Studio (copy path)**, press **Ctrl+O** and paste
+the `.osmodel` project path. Both resolve the same published evidence,
+including opening forces, wall stress repeatability, stiffness and coverage.
+Refresh the results page to see a newly published snapshot.
+
 ## Operating the prepared Windows study
 
 Run from this checkout. Set the study path to the existing trusted directory. The launcher checks the interpreter, registered layouts and Studio installations, then checks for missing processes. Omit `--check` to start missing services. Omit `--queue` to run only the displays. Never run the study with assertions disabled.

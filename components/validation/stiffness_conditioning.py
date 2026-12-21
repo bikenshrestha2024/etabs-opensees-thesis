@@ -285,7 +285,10 @@ def _state(ops):
 
 
 class SparseTangentCapture:
-    """Keep the CSR tangent supplied to the PythonSparse linear solve."""
+    """Keep the CSR tangent supplied to the PythonSparse linear solve.
+
+    [REF docs/source/components/validation/stiffness_conditioning.py.md]
+    """
 
     def __init__(self):
         self.matrix = None
