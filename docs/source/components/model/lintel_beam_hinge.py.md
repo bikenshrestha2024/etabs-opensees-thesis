@@ -62,6 +62,14 @@ For the Export 5 congestion study, test two or three separately closed hoop cell
 
 Compare the 3D distances from both diagonal anchorage groups to the longitudinal bars in the coplanar pier boundary zones at both ends. Subtract both bar radii and require the project trial surface clearance of 25 mm. A follow-up search targeted 30 mm. All 24 previously unresolved locations passed this scoped screen with a minimum of 30.5 mm. The analysis still uses a numerical shear hinge derived from the spandrel demand. The project detailing review needs the wall and beam tie closures, castability, congestion at orthogonal intersections and floor bars, continuous anchorage and concurrent axial force, shear and moment capacity. [NBC 105:2025, Annex A §4.3, Eq. 4.3.3 and Fig. 4-8, pp. 67–69](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=90) · [NBC 105:2025, Annex A Table 4.3, §5.5 and Fig. 5-1](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=97) · [NIST GCR 11-917-11REV-1, Fig. 5-14](https://nehrp.nist.gov/pdf/nistgcr11-917-11.pdf)
 
+## 2 × 2 headers from the wall mesh limit
+
+With `wall_max_cell_size_m = 1.0` and no `regular_grid_m`, each 2 m × 1.5 m lintel is meshed 2 × 2. The plan takes
+the header from the cell count: 2 cells use the original path, 4 cells use the three-station header path, checked by
+`_header_stations(columns=2)`. The two-metre opening rule applies only to the regular 1 m grid. The builder reuses the
+nine source joints and adds one duplicate at the mid-span spring. Measured on V156 (TBI, factor-10 links): V/(k·ln·θ)
+is 0.979 to 0.987. [REF docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md]
+
 ## Regular 4 × 2 headers
 
 The optional regular mesh replaces the entire eight-cell header with a single beam assembly only when coupling mode is selected. A planar, uniform, complete 4 × 2 grid with consistent properties is required. The two-cell path remains available on the original mesh. The five vertical stations reuse all 15 source joints including the loaded outer rows and the central beam line. Only one duplicate is needed on the second side of the zero-length shear spring. The quarter points connect directly via stiff arms. Reject an added embedded station at the same point. Additional interior stations, when requested, are sorted along each half-span before beam segmentation. Never leave the original shell cells in parallel.

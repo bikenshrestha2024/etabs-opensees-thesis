@@ -359,6 +359,9 @@ def analyse(ops, built, geo, plan, folder, cfg, nmodes):
         raise RuntimeError("Could not isolate the earthquake loads")
     z_of = {int(n): ops.nodeCoord(n)[2] for n in ops.getNodeTags()}
     result = dict(esm={}, rsa={})
+    # A sparse system first: the builder's default profile system overflows on finer wall meshes
+    # (wall_max_cell_size_m) when the eigen call sizes it.
+    _static_setup(ops)
     omegas = [math.sqrt(e) for e in solve_eigen(ops, nmodes)]
     periods = [2 * math.pi / w for w in omegas]
     if "MISSING_MASS_CORRECTION_NOT_VERIFIED" in modal_combination_readiness(

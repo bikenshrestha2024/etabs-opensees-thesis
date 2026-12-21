@@ -100,6 +100,33 @@ Recommendation for (a): adopt `wall_max_cell_size_m = 1.0` for the global respon
 Lintel demand would not change. Not applied: the lintel plan, the TBI builder and launcher 44 accept only 2-panel or
 4×2 lintels, and the 1 m mesh gives 2×2. Accepting it is a separate builder change that needs your approval.
 
+### Update, 2026-12-21: code support for the 1 m mesh (user-approved "Adopt 1 m wall mesh")
+
+- `lintel_beam_hinge_plan` now reads the header from the lintel cells when there is no `regular_grid_m`. Two panels
+  give the legacy 2×1 path. Four panels give a 2×2 header, verified by `_header_stations(columns=2)` (planar, uniform,
+  complete). The two-metre rule stays for the regular 1 m grid only. All 100 lintels of the 1 m export verify.
+- `coupled_wall.analyse` sets the sparse static system before the eigen call. The builder's default profile system
+  overflowed on 19,703 nodes ("too many entries for profileSPD"). Historical-mesh results are unchanged:
+  TBI X dc_base 0.8772 now vs 0.8773 before, and that run used 30 modes and the old arms.
+- TBI on the 1 m mesh (FE check): 85,926 equations, κ₂ 2.8e7, K verified to 2.6e-9. V/(k·ln·θ) over 100 lintels
+  is 0.979 to 0.987 (median 0.985); on the historical mesh it is 0.973 to 0.991.
+- Building response, TBI cracked on the 1 m mesh: T 2.480/2.025/1.893 s, roof X/Y 177.4/333.3 mm. Σ lintel shear
+  under ESM X is 214,059 kN (211,338 kN on the historical mesh).
+- Launcher 44 (12 modes, ULS spectrum file of this study):
+
+  | Mesh, lintel | dc_base X | Wall shear share at base X | RSA base shear X (kN) | Lintels needing diagonals |
+  |---|---|---|---|---|
+  | historical, SHELL | 0.936 | 0.809 | 22,834 | 96 |
+  | 1 m, SHELL | 0.953 | 0.697 | 22,141 | 96 |
+  | historical, TBI | 0.877 | 0.716 | 20,683 | 92 |
+  | 1 m, TBI | 0.906 | 0.585 | 20,178 | 92 |
+
+  With the finer mesh, the walls carry less of the base storey shear and the coupling degree rises. The diagonal
+  trigger count does not change.
+- Not changed: `Saved_Project_V156` (its config, mesh and model data, which tests and demand evidence are bound to), and
+  the ETABS comparison preset. ETABS leaves straight walls unmeshed (`Wall Auto Mesh` = Default), so the 1 m mesh is
+  an OpenSees refinement, not an ETABS match. See `docs/source/components/model/etabs_comparison_preset.py.md`.
+
 ## (d) Launcher 38 without sparse `printA` (not applied; feasibility)
 
 The element-by-element assembly reproduces the OpenSees ESM X solution as follows:

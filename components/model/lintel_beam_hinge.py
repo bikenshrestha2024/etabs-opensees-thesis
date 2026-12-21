@@ -338,9 +338,13 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
     plan, cache = {}, {}
     for oid, obj in by_id.items():
         grid = data.get("regular_grid_m")
-        count = (4 if tuple(grid[:2]) == (1., 1.) else 8) if grid else 2
-        if oid not in shells or len(shells[oid]) != count:
-            raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {len(shells.get(oid, []))}")
+        found = len(shells.get(oid, []))
+        # Without a regular grid the wall mesh (historical or wall_max_cell_size_m) sets the header:
+        # 2 panels = legacy 2x1, 4 panels = 2x2 header verified below.
+        count = (4 if tuple(grid[:2]) == (1., 1.) else 8) if grid else (4 if found == 4 else 2)
+        header = bool(grid) or count == 4
+        if oid not in shells or found != count:
+            raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {found}")
         node_ids = [n for s in shells[oid] for n in s["nodes"]]
         shared = sorted({n for n in node_ids if node_ids.count(n) == 2})
         coord = {n: data["nodes"][str(n)] for n in set(node_ids)}
@@ -349,9 +353,9 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         ax = 0 if xr >= yr else 1
         smin = min(c[ax] for c in coord.values()); smax = max(c[ax] for c in coord.values())
         ends = {"L": [n for n, c in coord.items() if abs(c[ax] - smin) < 1e-6], "R": [n for n, c in coord.items() if abs(c[ax] - smax) < 1e-6]}
-        if grid:
+        if header:
             stations = _header_stations(oid, shells[oid], coord, ax, columns=count//2)
-            if count == 4 and abs(max(xr, yr) - 2.) > 1.e-7:
+            if grid and count == 4 and abs(max(xr, yr) - 2.) > 1.e-7:
                 raise ValueError(f"lintel {oid} requires a two-metre opening on the one-metre grid")
             shared = stations[len(stations)//2]
         elif len(shared) != 2 or any(len(v) != 2 for v in ends.values()):
@@ -393,7 +397,7 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             nbc105_5_5=review, vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
             k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
             status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
-        if grid:
+        if header:
             plan[oid]["header_stations"] = stations
     return plan
 

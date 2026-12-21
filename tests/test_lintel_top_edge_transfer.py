@@ -194,3 +194,30 @@ def test_regular_header_held_by_floor_stays_a_guided_beam(monkeypatch, columns):
         assert p / (k * ops.nodeDisp(right[1], 3)) == pytest.approx(1., abs=.01)
     finally:
         ops.wipe()
+
+
+@pytest.mark.parametrize("span", [2., 2.4])
+def test_wall_mesh_two_by_two_header_without_regular_grid(monkeypatch, span):
+    """wall_max_cell_size_m = 1.0 splits each lintel 2 x 2 with no regular_grid_m.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    from components.model import lintel_beam_hinge as lintel
+
+    prop = dict(thickness=.6, E=30e6, nu=.2, material="test")
+    width, pitch = 3, span / 2
+    nodes = {str(n): [((n-1) % width)*pitch, 0., ((n-1)//width)*.75] for n in range(1, 3*width+1)}
+    shells = [dict(object="a", category="SHEAR WALL", nodes=[n, n+1, n+1+width, n+width], properties=prop)
+              for n in range(1, 2*width) if n % width]
+    data = dict(nodes=nodes, shells=shells, diaphragms=[])
+    monkeypatch.setattr(lintel, "lintel_objects", lambda: {"a": dict(story="1", bay="test")})
+    monkeypatch.setattr(lintel, "spandrel_bay_map", lambda: {"span": "test"})
+    row = lintel.lintel_beam_hinge_plan(data, "TBI", with_demand=False)["a"]
+    assert row["header_stations"] == [(1, 4, 7), (2, 5, 8), (3, 6, 9)]
+    assert (row["mid_bottom"], row["mid_top"]) == (2, 8)
+    assert row["ln_m"] == pytest.approx(span) and row["depth_m"] == pytest.approx(1.5)
+    broken = dict(data, shells=[shells[0], shells[0], shells[2], shells[3]])
+    with pytest.raises(ValueError, match="invalid regular|planar 2 by 2"):
+        lintel.lintel_beam_hinge_plan(broken, "TBI", with_demand=False)
+    with pytest.raises(ValueError, match="needs exactly 2 shell panels, found 3"):
+        lintel.lintel_beam_hinge_plan(dict(data, shells=shells[:3]), "TBI", with_demand=False)
