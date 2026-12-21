@@ -284,6 +284,7 @@ def interfaces(op, d):
         "ElasticBeam3d": "arm",
         "ElasticTimoshenkoBeam3d": "coupling",
     }
+    require(d.get("links"), "Joint membership requires a damper schedule")
     ends = {n: [] for n in JOINTS}
     for tag in op.getEleTags():
         for pos, n in enumerate(op.eleNodes(tag)):
@@ -296,7 +297,10 @@ def interfaces(op, d):
                 )
                 ends[n].append((group, tag, 6 * pos + 2))
     for n, groups in JOINTS.items():
-        if not any(n in item["nodes"] for item in d["links"].values()):
+        expected = {tag for tag, item in d["links"].items() if n in item["nodes"]}
+        actual = {tag for group, tag, _ in ends[n] if group == "link"}
+        require(actual == expected, "Joint membership changed at " + str(n))
+        if not expected:
             groups = groups - {"link"}
         require(
             {e[0] for e in ends[n]} == groups, "Joint membership changed at " + str(n)
