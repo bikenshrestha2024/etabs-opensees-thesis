@@ -84,6 +84,7 @@ _ADDED_LAUNCHERS = (
     ("stiffness_conditioning", "STIFFNESS_CONDITIONING", "H"),
     ("nodal_transfer", "NODAL_TRANSFER", "H"),
     ("stiffness_sensitivity", "STIFFNESS_SENSITIVITY", "H"),
+    ("storey_stiffness", "STOREY_STIFFNESS", "H"),
 )
 
 
