@@ -8,7 +8,7 @@ from tkinter import ttk
 
 
 def frame_action_figure(path, member):
-    """Plot the signed native actions of one source frame from one ULS combination.
+    """Plot native section actions or component envelopes for one source frame.
 
     [REF docs/source/components/nbc105/linear_foundation_combinations.py.md]
     """
@@ -24,8 +24,14 @@ def frame_action_figure(path, member):
         raise ValueError("Choose the signed actions for one load combination.")
     rows.sort(key=lambda row: (float(row["station_m"]), int(row["tag"]), row["cut"]))
     x = [float(row["station_m"]) for row in rows]
+    from components.shared.linear_member_actions import ENVELOPE_SCOPE
+
+    diagram_scope = (
+        "CQC component envelopes" if rows[0].get("scope") == ENVELOPE_SCOPE
+        else "Signed section actions"
+    )
     figure = Figure(figsize=(9.2, 6.4), layout="constrained")
-    figure.suptitle(f"OpenSees {rows[0]['category'].lower()} {member}  ·  {rows[0]['combination']}",
+    figure.suptitle(f"OpenSees {rows[0]['category'].lower()} {member} · {rows[0]['combination']}\n{diagram_scope}",
                     fontsize=11)
     panels = (
         ("P_kN", "Axial force (kN)"), ("T_kNm", "Torsion (kN·m)"),
@@ -38,7 +44,7 @@ def frame_action_figure(path, member):
         axis.set_ylabel(label)
         axis.grid(True, color="#CFD7DE", alpha=.7)
         axis.ticklabel_format(style="plain", axis="y", useOffset=False)
-    figure.supxlabel("Station from source frame I end (m)")
+    figure.supxlabel("Native segment-end stations measured from the source frame I end (m)")
     return figure
 
 

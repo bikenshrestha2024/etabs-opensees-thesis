@@ -1,0 +1,32 @@
+{
+  "date_utc": "2026-12-21T17:52:03Z",
+  "task": "Make source-bound NBC 105:2025 ESM and MRSM member responses available through both OpenSees Studio editions.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "feat/nbc105-linear-native-member-results",
+  "base_sha": "ac2ecc119f0973925d1e73c56116dcc518e17ec9",
+  "edited_paths": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/shared/linear_member_actions.py",
+    "components/nbc105/linear_foundation_combinations.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_runs.py",
+    "components/ui/plot_utilities.py",
+    "tools/kobe_recovery/phase_pilot.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/programs/12_EQUIVALENT_STATIC.md",
+    "docs/programs/13_RESPONSE_SPECTRUM.md",
+    "tests/test_linear_member_actions.py"
+  ],
+  "existing_code": "Use the existing generated ESM runner, native spectrum solve, foundation combination solver, result index and shared Qt viewer. Use coincident local section action signs and retain solver-state and runtime support identities.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "NBC 105:2025 §§3.2.1, 5.2, 5.7, 6 and 7 supply the static/spectrum basis. The selected tower's ULS ESM is comparison-only. Standard MRSM retains its gravity and modal policies, and the separate first-order combination action includes the native residual-rigid-mass check. The selected ULS export retains gross in-plane wall stiffness and unverified ETABS edge transfer. These results do not establish design acceptance or LTHA/NLTHA state transfer.",
+  "tests": [
+    "Native cantilever verified signed axial force, both shears, torsion and both ending moments in OpenSeesPy.",
+    "Six native MRSM cases executed on the Storey 13 export in OpenSeesPy 3.8.0. All had 7,500 local component ordinates across 3,750 RC frame segments and 32 support reaction rows. Modal mass was 92.36% X and 92.07% Y. Both linked Studio project formats resolved the same run and displayed member actions in a Qt smoke test.",
+    "112 focused tests passed, one optional private case was skipped and 45 subtests passed. The shared Qt combinations control was checked against the bound source command."
+  ],
+  "handoff": "The current standard ESM case series continues in its own worker. Two older Kobe controls were stopped with explicit approval and their accepted prefixes remain available; the released-arm Kobe pair continues. Local artifacts and source inputs stay on the workstation."
+}

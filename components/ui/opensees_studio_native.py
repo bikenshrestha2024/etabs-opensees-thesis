@@ -175,9 +175,12 @@ def _show_live_nltha(window, case, runs):
 
 
 def _show_linear_combinations(window, case):
+    from tempfile import mkdtemp
+    from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import (
         QDialog, QDialogButtonBox, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
     )
+    from components.inputs.project_workbooks import source_limit_state
 
     title = _ANALYSIS_ACTIONS[_NBC_COMBINATIONS]
     try:
@@ -218,6 +221,53 @@ def _show_linear_combinations(window, case):
     table.setSortingEnabled(True)
     layout.addWidget(table)
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+    solve = buttons.addButton("Run first-order ESM and MRSM combinations",
+                              QDialogButtonBox.ButtonRole.ActionRole)
+    state, _ = source_limit_state(current.root)
+    solve.setEnabled(current.can_launch_analyses and state != "SLS")
+    solve.setToolTip("OpenSeesPy ULS reactions and frame actions including the MRSM residual-mass check.")
+    timer = QTimer(dialog)
+    timer.setInterval(1500)
+
+    def start():
+        try:
+            case_now = load_case(current.root)
+            if case_fingerprints(case_now) != case_fingerprints(current):
+                raise ValueError("The converted model changed. Reopen the linked export.")
+            work = Path(mkdtemp(prefix="NBC105-linear-studio-"))
+            log = work / "OpenSees.log"
+            with log.open("xb") as stream:
+                worker = subprocess.Popen(
+                    [sys.executable, "-u", "-X", "utf8", "-m",
+                     "components.nbc105.linear_foundation_combinations", str(current.root),
+                     str(work / "Results"), "--publish", "--expected-source",
+                     *(value or "" for value in case_fingerprints(current))],
+                    cwd=Path(__file__).resolve().parents[2],
+                    stdout=stream, stderr=subprocess.STDOUT,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(dialog, title, str(error))
+            return
+        solve.setEnabled(False)
+        note.setText(f"OpenSeesPy ULS combinations running. Log at {log}")
+
+        def refresh():
+            result = worker.poll()
+            if result is None:
+                return
+            timer.stop()
+            timer.timeout.disconnect(refresh)
+            solve.setEnabled(True)
+            note.setText(
+                "Both sets of combinations are available in the linked Results viewer."
+                if result == 0 else f"OpenSeesPy stopped with exit code {result}. Check {log}"
+            )
+
+        timer.timeout.connect(refresh)
+        timer.start()
+
+    solve.clicked.connect(start)
     buttons.rejected.connect(dialog.reject)
     layout.addWidget(buttons)
     dialog.exec()
@@ -524,7 +574,7 @@ def _result_controls(tabs, case, runs):
         QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
         QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
     )
-    from components.nbc105.linear_foundation_combinations import MEMBER_ACTIONS
+    from components.shared.linear_member_actions import member_table_name
 
     page = QWidget(tabs)
     page.setObjectName("guiRunOutput")
@@ -577,7 +627,7 @@ def _result_controls(tabs, case, runs):
                 note.setPlainText("No verified result file is selected.")
                 return
             open_file.setEnabled(True)
-            diagrams.setVisible(path.name == MEMBER_ACTIONS)
+            diagrams.setVisible(member_table_name(path.name))
             if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
                 note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
                 return
@@ -671,7 +721,7 @@ def _result_controls(tabs, case, runs):
             return
         try:
             path = path_for_selection()
-            if path is None or path.name != MEMBER_ACTIONS:
+            if path is None or not member_table_name(path.name):
                 return
             figure = frame_action_figure(path, member.strip())
         except (OSError, ValueError, KeyError, TypeError) as error:

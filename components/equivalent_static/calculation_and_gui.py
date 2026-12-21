@@ -389,6 +389,9 @@ def write_outputs(template_path, rows, result, direction, polarity, accidental, 
         "BASE_REACTION_BEFORE_KN = sum(ops.nodeReaction(n, DOF) for n in ESM_SUPPORT_NODES)",
         "BASE_REACTIONS_BEFORE = {n:[float(ops.nodeReaction(n,j)) for j in range(1,7)] for n in ESM_SUPPORT_NODES}",
         "ALL_GRAVITY_U={n:list(ops.nodeDisp(n)) for n in ops.getNodeTags()}",
+        "from components.shared.linear_member_actions import MEMBER_ACTIONS, frame_targets, local_end_actions, member_rows",
+        "ESM_MEMBER_TARGETS = frame_targets(MODEL_DATA)",
+        "ESM_GRAVITY_MEMBER_ACTIONS = local_end_actions(ops, ESM_MEMBER_TARGETS) if ESM_MEMBER_TARGETS else None",
         "GRAVITY_BASELINE_U = {row['master_node_tag']: ops.nodeDisp(row['master_node_tag'], DOF) for row in ESM_LOADS}",
         "ops.timeSeries('Linear', ESM_TIME_SERIES_TAG)",
         "ops.pattern('Plain', ESM_LOAD_PATTERN_TAG, ESM_TIME_SERIES_TAG)",
@@ -458,6 +461,17 @@ def write_outputs(template_path, rows, result, direction, polarity, accidental, 
         "APPLIED_BASE_SHEAR_KN = sum(row['Fx_kN'] if ESM_DIRECTION == 'X' else row['Fy_kN'] for row in ESM_LOADS)",
         "BASE_SHEAR_ERROR_PCT = abs(BASE_REACTION_KN + APPLIED_BASE_SHEAR_KN)/max(abs(APPLIED_BASE_SHEAR_KN),1.0e-12)*100.0",
         "if not (BASE_SHEAR_ERROR_PCT <= 0.1): raise RuntimeError(f'Signed incremental base reaction fails independent lateral equilibrium check: {BASE_SHEAR_ERROR_PCT:.6g}%')",
+        "ESM_MEMBER_PATH = None",
+        "if ESM_MEMBER_TARGETS:",
+        "    from components.inputs.output_contract import write_table",
+        "    ESM_MEMBER_PATH = os.path.join(OUTPUT_DIR, MEMBER_ACTIONS.replace('.csv', '_'+ESM_CASE+'.csv'))",
+        "    increment = local_end_actions(ops, ESM_MEMBER_TARGETS) - ESM_GRAVITY_MEMBER_ACTIONS",
+        "    member_records = list(member_rows(ESM_CASE, ESM_MEMBER_TARGETS, increment))",
+        "    write_table(ESM_MEMBER_PATH, member_records, columns=tuple(member_records[0]))",
+        "for response in ESM_RESPONSE:",
+        "    n = response['master_node_tag']",
+        "    response['diaphragm_Rz_increment_rad'] = float(ops.nodeDisp(n, 6) - ALL_GRAVITY_U[n][5])",
+        "    response['applied_torque_about_global_Z_kNm'] = sum(float(ops.nodeCoord(r['master_node_tag'], 1)) * r['Fy_kN'] - float(ops.nodeCoord(r['master_node_tag'], 2)) * r['Fx_kN'] + r['Mz_kNm'] for r in ESM_LOADS if r['height_m'] >= response['height_m'])",
         "with open(os.path.join(OUTPUT_DIR,'NBC105_ESM_OpenSees_Response_'+ESM_CASE+'.json'),'w',encoding='utf-8') as f: json.dump(ESM_RESPONSE,f,indent=2)",
         "with open(os.path.join(OUTPUT_DIR,'NBC105_ESM_OpenSees_Response_'+ESM_CASE+'.csv'),'w',newline='',encoding='utf-8-sig') as f:",
         "    import csv; w=csv.DictWriter(f,fieldnames=list(ESM_RESPONSE[0]) if ESM_RESPONSE else []); w.writeheader(); w.writerows(ESM_RESPONSE)",
@@ -490,7 +504,10 @@ def write_outputs(template_path, rows, result, direction, polarity, accidental, 
         "    SUPPORT_REACTION_ROWS.append(dict(node_tag=n,Fx_kN=values[0],Fy_kN=values[1],Fz_kN=values[2],Mx_kNm=values[3],My_kNm=values[4],Mz_kNm=values[5]))",
         "with open(os.path.join(OUTPUT_DIR,'NBC105_ESM_Support_Reactions_'+ESM_CASE+'.csv'),'w',newline='',encoding='utf-8-sig') as f:",
         "    import csv; w=csv.DictWriter(f,fieldnames=list(SUPPORT_REACTION_ROWS[0]) if SUPPORT_REACTION_ROWS else ['node_tag']); w.writeheader(); w.writerows(SUPPORT_REACTION_ROWS)",
-        "with open(os.path.join(OUTPUT_DIR,'Response_Recorder_Index_'+ESM_CASE+'.json'),'w',encoding='utf-8') as f: json.dump({'analysis':'equivalent_static','files':[{'name':os.path.basename(ESM_BASE_CURVE_PATH),'channels':['accepted load factor','base shear','roof displacement']},{'name':'NBC105_ESM_OpenSees_Response_'+ESM_CASE+'.csv','channels':['story displacement','story drift','story shear','secant story stiffness']},{'name':'NBC105_ESM_Support_Reactions_'+ESM_CASE+'.csv','channels':['incremental support forces and moments']},{'name':'NBC105_ESM_All_Node_Displacements_'+ESM_CASE+'.csv','channels':['every node displacement increment and ETABS original source ID']},{'name':'NBC105_ESM_OpenSees_Response_META_'+ESM_CASE+'.json','channels':['model SHA256 and response provenance']}],'notes':['The base-shear/roof-displacement curve is the converged linear static load-control path, not a nonlinear pushover capacity curve.']},f,indent=2)",
+        "from components.shared.response_recorders import write_recorder_index",
+        "recorder_files = [(os.path.basename(ESM_BASE_CURVE_PATH), ['accepted load factor', 'base shear', 'roof displacement']), ('NBC105_ESM_OpenSees_Response_'+ESM_CASE+'.csv', ['story displacement', 'story drift', 'story shear', 'secant story stiffness', 'diaphragm rotation', 'applied global Z torque']), ('NBC105_ESM_Support_Reactions_'+ESM_CASE+'.csv', ['incremental support forces and moments']), ('NBC105_ESM_All_Node_Displacements_'+ESM_CASE+'.csv', ['every node displacement increment and ETABS source ID']), ('NBC105_ESM_OpenSees_Response_META_'+ESM_CASE+'.json', ['model SHA256 and response provenance'])]",
+        "if ESM_MEMBER_PATH: recorder_files.append((os.path.basename(ESM_MEMBER_PATH), ['signed gravity-relative axial, shear, torsion and bending at both RC frame ends']))",
+        "write_recorder_index(OUTPUT_DIR, 'equivalent_static', recorder_files, notes=['The roof curve follows the equivalent static load increments.', 'Local section actions use the positive cut face. The floor torque sums applied loads above each storey about the global Z axis.'], filename='Response_Recorder_Index_'+ESM_CASE+'.json')",
         "try:",
         "    if os.environ.get('OPENSEES_ESM_OPTIONAL_OUTPUTS', '1') != '1': raise ImportError('Optional ESM plotting deferred in fast I/O mode')",
         "    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt",
@@ -581,6 +598,16 @@ def verify_generated_esm_result(script_path, export_dir):
         raise ValueError("ESM saved story-response rows do not match calculated story weights")
     if index.get("analysis")!="equivalent_static" or not index.get("files"):
         raise ValueError("ESM response recorder index missing expected analysis/files")
+    from components.inputs.export_mirror import require_unlinked_export_path
+    recorded_files = []
+    current_recorder = "units" in index
+    for item in index["files"]:
+        name = item["name"]
+        if not name or Path(name).name != name:
+            raise ValueError("Invalid ESM recorder filename")
+        path = require_unlinked_export_path(output / name)
+        if current_recorder or path.is_file():
+            recorded_files.append(str(required(name)))
     with support.open(encoding="utf-8-sig",newline="") as stream:
         supports=list(csv.DictReader(stream))
     if not supports:
@@ -646,6 +673,7 @@ def verify_generated_esm_result(script_path, export_dir):
     return {"status":"COMPLETE_SAVED_RESPONSE_ONLY",
             "case":case,"state":state,"axis":axis,"model_sha256":digest,
             "stories":len(responses),"support_count":len(supports),
+            "recorder_files":recorded_files,
             "timing_status":timing_status,"timings":phase_times,
             "engineering_acceptance":"NOT_VERIFIED"}
 
@@ -2503,6 +2531,8 @@ class ESMGui:
                                         evidence_path, log_path,
                                         script.parent / f"NBC105_ESM_OpenSees_Response_{case}.json",
                                         script.parent / f"NBC105_ESM_Support_Reactions_{case}.csv",
+                                        script.parent / f"Response_Recorder_Index_{case}.json",
+                                        *map(Path, evidence["recorder_files"]),
                                     ]
                                     try:
                                         if state not in combination_paths:
@@ -2523,10 +2553,12 @@ class ESMGui:
                                         with log_path.open("a", encoding="utf-8") as sink:
                                             sink.write("\n[NBC105 COMBINATION SCHEDULE] " + str(schedule_error) + "\n")
                                     record_gui_analysis_outputs(
-                                        self.export_dir, "ESM", case, evidence["state"],
+                                        self.export_dir, "ESM",
+                                        case.replace("+", "_PLUS").replace("-", "_MINUS"),
+                                        evidence["state"],
                                         model_sha256=evidence["model_sha256"],
                                         status="COMPLETED_SOLVER_ONLY",
-                                        files=solver_outputs,
+                                        files=list(dict.fromkeys(solver_outputs)),
                                         snapshot=True,
                                     )
                                 except (OSError, ValueError, TypeError) as link_error:

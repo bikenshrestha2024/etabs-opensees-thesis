@@ -200,11 +200,16 @@ def snapshot(root, cube, inputs, ties):
         nodes = phase_incidence.audit(root, folder)
         p = read(folder / "Progress.json")
         trial = read(folder / "Trial.json")
+        stop = folder / "Runtime_Stop.json"
+        if stop.is_file():
+            check(
+                read(stop)["progress_sha256"] == sha(folder / "Progress.json"),
+                "Stopped comparison receipt does not match its accepted prefix",
+            )
         motion = p["scope"]["motion"]
         end = p["accepted_s"]
         check(
             p["status"] in ("DYNAMIC", "BOUNDED SOLVER COMPLETE")
-            and not (folder / "Runtime_Stop.json").exists()
             and trial["nominal"] == COMMON
             and trial["test"] == DUAL
             and trial["mixed_rhs_limit"]
@@ -241,6 +246,7 @@ def snapshot(root, cube, inputs, ties):
         )
         identity = current
         result[axis] = responses(folder, p, nodes, ties)
+        result[axis]["status"] = "Stopped · partial" if stop.is_file() else p["status"]
     return result
 
 
@@ -343,6 +349,7 @@ def render(data, ties):
         cases.append(
             [
                 axis,
+                row.get("status", "Audited prefix"),
                 f"{row['through_s']:.6f}",
                 f"{row['states']:,}",
                 f"{row['max_drift_pct']:.4f}",
@@ -387,7 +394,7 @@ def render(data, ties):
     moment = max(r["moment_error_kNm"] for r in ties.values())
     return f"""<h2>Direct M6 pilot snapshot</h2>
     <p>1. The {n["opening_nodes"]:,} opening nodes include {n["header_nodes"]:,} coupling nodes and {n["perimeter_only_nodes"]} other perimeter nodes. Counts below track springs reaching zero tangent at any time and at the same instant. A local plateau alone cannot diagnose a tower mechanism.</p>
-    {table("Kobe|Through s|States|Peak drift %|Ever zero|Most at once|At s|Ever negative|Wall Δ kPa|Wall kN|Wall kN·m|Mixed norm|4860 kN|4860 residual kN", cases)}
+    {table("Kobe|Status|Through s|States|Peak drift %|Ever zero|Most at once|At s|Ever negative|Wall Δ kPa|Wall kN|Wall kN·m|Mixed norm|4860 kN|4860 residual kN", cases)}
     <details><summary>Shear and tangent stiffness for all 100 openings in both orientations</summary>
     {table("Kobe|Opening|Peak shear kN|At s|Min kN/m|Max kN/m|First zero s", detail)}</details>
     <h3>Floor restraint at coupling beam midpoints</h3>

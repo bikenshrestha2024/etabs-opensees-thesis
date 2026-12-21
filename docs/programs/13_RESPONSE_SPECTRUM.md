@@ -17,6 +17,14 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 For a run in `05_MRSM/RUNS`, either the run folder or its `02_RESULTS` folder selects the same saved responses. Workbook and plot export writes to `02_RESULTS`. Full and organized review snapshots go under `06_REVIEW`, and their upload ZIPs go under `07_EXPORT_ZIP`. If the selected run has no response JSON, the report remains empty. A stage-level selection still browses saved runs. [Saved MRSM report guide](../source/components/response_spectrum/reports.py.md)
 
+The native member component CSVs contain the local axial force, both
+shears, torsion and both bending envelopes. OpenSeesPy recovers the
+local action for each mode before CQC. NBC §7.5 scales the member action,
+storey shear and support reaction envelopes. The displacement, drift and
+diaphragm rotation channels retain their own response basis. The shared
+Studio viewer labels the member plots as component envelopes.
+[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
+
 The historical V143 comparison figure has a read-only integrity audit and a managed copy route. Use Module 23's saved results action for new plots from a current, source-matched MRSM run. [Historical figure audit](../source/tools/audit_mrsm_reference_archive.py.md)
 
 The V132 worked example audit indexes the saved ULS and SLS modal caches and six MRSM cases per state. It can copy the historical artifacts into the standard diagnostics layout, including the ESM reference comparison and its applicability warning. [V132 worked example audit](../source/tools/audit_worked_example_archive.py.md)

@@ -37,13 +37,14 @@ from components.nonlinear_time_history.source_model_handoff import (
 from components.response_spectrum.model_analysis import combine, cqc_matrix, design_cd
 from components.shared.eigen_solver import solve_eigen
 from components.shared.file_hashing import sha256_file
+from components.shared.linear_member_actions import (
+    MEMBER_ACTIONS, MEMBER_ENVELOPES, frame_targets,
+    local_end_actions as _member_actions, member_rows as _member_rows,
+)
 from components.ui.opensees_studio_case import load_case
 
 
 COMPONENTS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
-MEMBER_COMPONENTS = ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
-MEMBER_ACTIONS = "Native_Member_Actions.csv"
-MEMBER_ENVELOPES = "Native_Member_Component_Envelopes.csv"
 AXES = ("X", "Y")
 ECCENTRICITY = {"Eplus": 1., "Eminus": -1.}
 SITE_KEYS = ("soil", "Z", "I", "rmu", "omegau", "omegas")
@@ -314,32 +315,6 @@ def _case_reactions(row, gravity, esm, mrsm, xyz):
     return result, total
 
 
-def _member_actions(ops, targets):
-    actions = np.asarray([ops.eleResponse(tag, "localForce") for tag, _ in targets], dtype=float)
-    if actions.shape != (len(targets), 12) or not np.isfinite(actions).all():
-        raise ValueError("OpenSees did not return finite local end actions for every RC frame segment.")
-    return actions
-
-
-def _member_rows(combination, targets, actions, envelopes=None):
-    # Reverse the I resisting action and keep the J action to express both
-    # cuts on the same positive face. Source lengths are from the ETABS I end.
-    # The ESM inputs in this module are applied at nodes.
-    for index, ((tag, frame), vector) in enumerate(zip(targets, actions, strict=True)):
-        section_values = np.concatenate((-vector[:6], vector[6:]))
-        scope = "CONCURRENT_SIGNED_STATIC_ACTIONS"
-        if envelopes is not None:
-            section_values += envelopes[index]
-            scope = "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT"
-        for end, station, section in (
-            ("I+", frame["start"], section_values[:6]), ("J-", frame["end"], section_values[6:]),
-        ):
-            yield dict(combination=combination, object=frame["object"], tag=tag,
-                       category=frame["category"], section=frame["properties"]["section"],
-                       station_m=station, cut=end, scope=scope,
-                       **dict(zip(MEMBER_COMPONENTS, section, strict=True)))
-
-
 def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm, publish,
                   *, targets=(), member_gravity=None, member_mrsm=None):
     xyz = np.asarray([coords[n] for n in supports])
@@ -391,7 +366,8 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
-def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False):
+def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
+        expected_source=None):
     """Recover source-bound first-order ULS reactions at the 32 physical supports.
 
     [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
@@ -399,6 +375,10 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     import openseespy.opensees as ops
 
     case = load_case(source)
+    if expected_source is not None and tuple(expected_source) != (
+        case.model_sha256, case.config_sha256 or "", case.source_edb_sha256 or ""
+    ):
+        raise ValueError("The linked source changed. Reopen the converted model before solving.")
     state = "ULS"
     require_source_state(case.root, state)
     out = require_unlinked_export_path(Path(output).expanduser().absolute())
@@ -444,8 +424,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
             support_positions = np.asarray([coords[n] for n in supports])
             gravity = {}
-            targets = [(tag, frame) for tag, frame in enumerate(case.payload["frames"], 100001)
-                       if frame["category"] in ("BEAM", "COLUMN")]
+            targets = frame_targets(case.payload)
             member_gravity = {}
             for r in rows:
                 if r["status"] in ("STATIC_LOADS_BOUND", "REQUIRES_RESPONSE_BASIS"):
@@ -524,12 +503,13 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--expected-source", nargs=3, metavar=("MODEL", "CONFIG", "EDB"))
     method = parser.add_mutually_exclusive_group()
     method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
     method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
     run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
-        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only)
+        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source)
 
 
 if __name__ == "__main__":

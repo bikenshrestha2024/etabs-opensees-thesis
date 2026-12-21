@@ -116,7 +116,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
     from tkinter import messagebox, simpledialog, ttk
 
-    from components.nbc105.linear_foundation_combinations import MEMBER_ACTIONS
+    from components.shared.linear_member_actions import member_table_name
 
     current = _same_case(case)
     paths = native_run_artifacts(current, run)
@@ -143,6 +143,14 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             raise ValueError("The saved reaction table could not be verified.")
         with files[default].open(encoding="utf-8-sig", newline="") as stream:
             scope = next(csv.DictReader(stream))["scope"]
+    elif run["stage"] in (canonical_stage_folder("ESM"), canonical_stage_folder("MRSM")):
+        equivalent_static = run["stage"] == canonical_stage_folder("ESM")
+        preferred = "NBC105_ESM_OpenSees_Response_" if equivalent_static else "_CQC_Story_Response_Profile"
+        default = next((name for name in files if preferred in name), next(iter(files), None))
+        scope = "Saved equivalent static analysis" if equivalent_static else "Saved modal response spectrum analysis"
+        if default is None:
+            open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title=scope)
+            return
     elif state == FIVE_SECOND_STATE:
         default = FIVE_SECOND_METRICS
         if default not in files:
@@ -195,7 +203,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
         ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
 
-    if MEMBER_ACTIONS in files:
+    if any(member_table_name(name) for name in files):
         def diagrams():
             from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
@@ -205,7 +213,9 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             if not member:
                 return
             try:
-                path = files[MEMBER_ACTIONS]
+                path = files[choice.get()]
+                if not member_table_name(path.name):
+                    raise ValueError("Select the member actions or component envelope CSV first.")
                 if path not in native_run_artifacts(current, run, verify=path):
                     raise ValueError("The saved member actions changed.")
                 figure = frame_action_figure(path, member.strip())
@@ -1260,7 +1270,8 @@ class StudioModule:
             if not selection:
                 return
             run = current[selection[0]]
-            if (run["stage"] == canonical_stage_folder("LTHA") or run["state"] in (
+            if (run["stage"] in (canonical_stage_folder("ESM"), canonical_stage_folder("MRSM"),
+                                 canonical_stage_folder("LTHA")) or run["state"] in (
                     FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
                     PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
                     coupled_wall_history.STATE, *MODEL_CHECK_PREVIEWS,

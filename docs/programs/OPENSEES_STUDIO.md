@@ -139,6 +139,26 @@ matched pairs. Both editions then use the same waveform files. Select a
 corresponding thesis form with the selected export. Existing runs still open
 in **Results**. [Load and motion adapter](../source/components/ui/opensees_studio_inputs.py.md)
 
+### NBC equivalent static and response spectrum
+
+Choose **Equivalent static (ESM)** or **Response spectrum (MRSM)** to open
+the source-bound OpenSeesPy analysis controls. The linked project supplies
+the converted case. Each run saves the source identity and calculated
+responses in the same export. Both Studio editions can open the saved
+tables, and the thesis workbench can open the full files.
+
+Select the member actions CSV for ESM or the component envelope CSV for
+MRSM and choose **Member diagrams…**. Enter the ETABS source frame ID to
+view axial force, both shears, torsion and both bending moments at the
+OpenSees segment ends. Signed ESM actions are gravity-relative. MRSM
+ordinates are component-wise CQC peaks.
+
+**NBC 105:2025 load combinations** also offers **Run first-order ESM and
+MRSM combinations** for the bound ULS export. OpenSeesPy recovers reactions
+and RC member actions using the 32 physical foundations. The first-order
+MRSM combination uses a residual-mass correction with its CQC actions.
+[Native linear combination verification](../source/components/nbc105/linear_foundation_combinations.py.md)
+
 ## Return to the numbered operations and results
 
 ### In-app Analysis and Results
