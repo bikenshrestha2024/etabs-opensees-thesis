@@ -1,5 +1,6 @@
 """Coverage of overlapping groups and positive committed states."""
 
+import json
 import os
 from pathlib import Path
 
@@ -90,6 +91,40 @@ def test_released_arm_readback_checks_in_plane_actions_and_retains_vertical_forc
     actions.write_text(actions.read_text().replace("0,40,0", "1,40,0"))
     with pytest.raises(ValueError, match="Unexpected released arm"):
         p.arm_peaks(tmp_path, [0, 0.01, 0.02], ties, released=True)
+
+
+def test_release_pair_retains_separate_terminal_export_fingerprints(tmp_path):
+    root = tmp_path / "phases"
+    capture = root / "InvertedCommon/Capture.json"
+    capture.parent.mkdir(parents=True)
+    capture.write_text('{"scope": {}}')
+    cube = tmp_path / "Adaptive_350_ReleasedUpperArm/Cube"
+    for axis in ("XY", "YX"):
+        folder = cube / axis
+        folder.mkdir(parents=True)
+        (folder / "Progress.json").write_text(
+            json.dumps({"orientation": axis, "status": "GRAVITY"})
+        )
+        trial = {
+            "midpoint": {"released": True, "preload_capture_sha256": p.sha(capture)},
+            "bounded_intervals": 350,
+            "tolerance": p.DISP,
+            "test": p.DUAL,
+            "mixed_rhs_limit": p.RHS,
+            "free_wall_reaction_component_limit": p.RHS,
+            "nominal": p.COMMON,
+            "source": {"layout_native.py": "same", "stiffness_conditioning.py": axis},
+        }
+        (folder / "Trial.json").write_text(json.dumps(trial))
+    result = p.released_snapshot(root, cube, {}, {})
+    assert [result[axis]["terminal_matrix_source_sha256"] for axis in result] == [
+        "XY",
+        "YX",
+    ]
+    trial["source"]["layout_native.py"] = "changed"
+    (folder / "Trial.json").write_text(json.dumps(trial))
+    with pytest.raises(ValueError, match="Mismatched released-arm trial"):
+        p.released_snapshot(root, cube, {}, {})
 
 
 @pytest.mark.skipif(

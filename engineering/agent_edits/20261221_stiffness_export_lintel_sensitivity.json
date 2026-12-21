@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-21T16:13:58Z",
+  "task": "Verify the existing lintel topology and TBI demand, screen intermediate midpoint stiffness and fix launcher 38 tangent extraction compatibility.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6.2-sol",
+  "branch": "fix/stiffness-export-and-lintel-sensitivity",
+  "base_sha": "e23b62d584e52ff7bbeab27b11a0fad041f914d8",
+  "edited_paths": [
+    "components/validation/stiffness_conditioning.py",
+    "docs/source/components/validation/stiffness_conditioning.py.md",
+    "tests/test_stiffness_conditioning.py",
+    "tools/kobe_recovery/interface_review.py",
+    "tools/kobe_recovery/phase_release.py.md",
+    "tests/test_phase_pilot.py",
+    "tools/kobe_recovery/phase_pilot.py",
+    "tools/kobe_recovery/interface_review.py.md"
+  ],
+  "existing_code": "Extend the existing stiffness-conditioning launcher backend and the Studio-linked interface report. Current 1 m and finer spandrel exports already pass the planner and launcher 44 geometry check. Current M6 TBI demand uses a 96-mode elastic steel reference.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research only. Preserve 32 physical supports and current transfer geometry. The full 1.0D+1.0L benchmark is separate from NBC Table 5-1 seismic preload. The midpoint sweep perturbs only in-plane bending in a copy of the frozen gravity tangent. Dynamic release trials and physical detailing are independent. No production model or live worker settings changed.",
+  "tests": [
+    "Native OpenSeesPy 3.8 mini-diaphragm exported the same tangent and equation map via UmfPack, PythonSparse and FullGeneral. Launcher 38 successfully screened the verified saved 74,100-equation M6 tangent. The five frozen gravity tangents passed the numerical strain-energy screen. Both staged mesh geometries reported 100 lintels.",
+    "50 focused local tests passed, including explicit separation of the terminal matrix utility fingerprint and the dynamic worker sources in the paired release reader."
+  ],
+  "handoff": "The current M6 higher-drift 3.5 s release pair still runs sequentially in a separate process. Terminal all-node and dynamic transfer evidence is required before reconsidering the full M0–M6 batch."
+}

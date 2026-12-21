@@ -32,6 +32,7 @@ if __package__:
     )
     from .m6_direct_view import (
         comparison_file,
+        direct_kobe_file,
         link_materials,
         material_file,
         mesh_file,
@@ -61,6 +62,7 @@ else:
     )
     from m6_direct_view import (
         comparison_file,
+        direct_kobe_file,
         link_materials,
         material_file,
         mesh_file,
@@ -184,6 +186,7 @@ def trial_links(data):
         (comparison_file(DEST), "M0–M6 screening"),
         (mesh_file(DEST), "Mesh check"),
         (stress_file(DEST), "Stress checks"),
+        (direct_kobe_file(DEST), "Direct Kobe pilots"),
     ):
         if path is not None:
             url = html.escape(
@@ -1211,7 +1214,9 @@ def link_studios():
     link_evidence()
     if any(
         resolve(DEST) is not None
-        for resolve in (material_file, comparison_file, mesh_file, stress_file)
+        for resolve in (
+            material_file, comparison_file, mesh_file, stress_file, direct_kobe_file
+        )
     ):
         link_materials()
 

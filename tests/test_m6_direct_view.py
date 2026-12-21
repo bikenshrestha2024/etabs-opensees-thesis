@@ -386,6 +386,12 @@ def test_unrecognized_layout_link_stops_both_additions(tmp_path, monkeypatch):
             "Stress checks",
             "Before_Stress_Link.html",
         ),
+        (
+            "Joint_Review/Consistency/NodePhases/Interface.html",
+            view.direct_kobe_file,
+            "Direct Kobe pilots",
+            "Before_Native_Kobe_Link.html",
+        ),
     ],
 )
 def test_study_link_reaches_both_edited_projects_once(
@@ -395,7 +401,7 @@ def test_study_link_reaches_both_edited_projects_once(
     page, originals = studio(tmp_path, monkeypatch, one_metre=True)
     monkeypatch.setattr(watch, "DEST", view.DEST)
     report = view.DEST.parents[3] / relative
-    report.parent.mkdir(parents=True)
+    report.parent.mkdir(parents=True, exist_ok=True)
     report.touch()
     assert resolve(view.DEST) is None
     assert relative not in watch.trial_links({})

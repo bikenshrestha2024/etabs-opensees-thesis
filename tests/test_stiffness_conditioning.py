@@ -123,6 +123,9 @@ class DomainMapping(unittest.TestCase):
         def getNodeTags(self):
             return [1, 2]
 
+        def getConstrainedNodes(self):
+            return []
+
         def nodeDOFs(self, node):
             return {1: [-1, -1, -1, -1, -1, -1], 2: [0, -1, 1, -1, -1, 2]}[node]
 
@@ -137,6 +140,11 @@ class DomainMapping(unittest.TestCase):
                 raise RuntimeError("printA - unknown flag: -sparse")
             return list(self.k.flatten(order="F"))
 
+        def system(self, name, *args):
+            self.calls.append(("system", (name, *args)))
+            if name == "PythonSparse":
+                raise RuntimeError("No callback system")
+
         def __getattr__(self, name):
             return lambda *a: self.calls.append((name, a))
 
@@ -148,6 +156,77 @@ class DomainMapping(unittest.TestCase):
         self.assertEqual(own, [(2, "UX"), (2, "UZ"), (2, "RZ")])
         self.assertIn("FullGeneral", info["route"])
         self.assertIn(("system", ("FullGeneral",)), ops.calls)
+        self.assertEqual(ops.calls.count(("analyze", (1, 0.0))), 2)
+
+    def test_dense_allocation_is_blocked_above_limit(self):
+        ops = self.FakeOps(np.eye(3))
+        with self.assertRaisesRegex(RuntimeError, "exceed the dense limit"):
+            sc.tangent_from_domain(ops, dense_limit=2)
+        self.assertNotIn(("system", ("FullGeneral",)), ops.calls)
+
+    def test_diaphragm_slave_owns_only_its_three_independent_equations(self):
+        class FloorOps(self.FakeOps):
+            def getNodeTags(self):
+                return [1, 2, 3]
+
+            def getConstrainedNodes(self):
+                return [3]
+
+            def getRetainedNodes(self, _node):
+                return [2]
+
+            def getConstrainedDOFs(self, _node):
+                return [1, 2, 6]
+
+            def getRetainedDOFs(self, _parent, _node):
+                return [1, 2, 6]
+
+            def nodeDisp(self, _node):
+                return [0.0] * 6
+
+            def nodeDOFs(self, node):
+                return {
+                    1: [-1] * 6,
+                    2: [3, 4, -1, -1, -1, 5],
+                    3: list(range(6)),
+                }[node]
+
+            def systemSize(self):
+                return 6
+
+        self.assertEqual(
+            sc.equation_owners(FloorOps(np.eye(6))),
+            [(3, "UZ"), (3, "RX"), (3, "RY"), (2, "UX"), (2, "UY"), (2, "RZ")],
+        )
+
+    @unittest.skipUnless(HAVE_SCIPY, "callback solve uses SciPy")
+    def test_callback_exports_the_tangent_without_print_a(self):
+        class CallbackOps(self.FakeOps):
+            def system(self, name, *args):
+                self.solver = args[0]["solver"] if name == "PythonSparse" else None
+
+            def analyze(self, _steps, _dt):
+                if self.solver:
+                    dense = self.k
+                    rhs = np.array([1.0, 2.0, 3.0])
+                    x = np.zeros(3)
+                    result = self.solver.solve(
+                        index_ptr=memoryview(np.arange(0, 10, 3, dtype=np.int32)),
+                        indices=memoryview(np.tile(np.arange(3, dtype=np.int32), 3)),
+                        values=memoryview(dense.ravel()),
+                        rhs=memoryview(rhs),
+                        x=memoryview(x),
+                        num_eqn=3,
+                        nnz=9,
+                    )
+                    np.testing.assert_allclose(dense @ x, rhs)
+                    return result
+                return 0
+
+        dense = np.array([[5.0, 1.0, 0.0], [0.0, 7.0, 2.0], [0.0, 0.0, 9.0]])
+        got, _, report = sc.tangent_from_domain(CallbackOps(dense), dense_limit=2)
+        np.testing.assert_array_equal(got.toarray(), dense)
+        self.assertIn("PythonSparse", report["route"])
 
     def test_coo_duplicates_are_summed(self):
         k = sc.from_coo([0, 0, 1], [0, 0, 1], [2.0, 3.0, 4.0], 2)
