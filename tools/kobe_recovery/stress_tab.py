@@ -1,6 +1,7 @@
 """Live, read-only stress and pilot monitor. [REF stress_tab.py.md]"""
 
 import csv
+import hashlib
 import json
 import math
 import os
@@ -14,6 +15,82 @@ else:
 
 def reversal_file(root):
     return local_report(root / "Reversal/Review.html")
+
+
+def nodal_file(root):
+    return local_report(root / "NodePhases/Review.html")
+
+
+def _phase_line(folder):
+    """Read small receipts only. Phase inventories overlap, so show separate counts."""
+    names = ("Openings", "Walls", "Building")
+    if (folder / "CaptureFailure.json").is_file():
+        return "Review capture"
+    report = folder / "Report.json"
+    final = report.is_file()
+    if final:
+        data = read(report)
+        stages = data["phases"]
+        if "active_fvds" in data:
+            devices = data["active_fvds"]
+        else:
+            # The first audit kept device tags in the digest-checked capture.
+            raw = (folder / "Capture.json").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != data["capture_sha256"]:
+                raise ValueError("Changed capture")
+            tags = json.loads(raw)["scope"]["active_fvd_tags"]
+            if len(set(tags)) != len(tags) or any(type(t) is not int for t in tags):
+                raise ValueError("Invalid FVD list")
+            devices = len(tags)
+        if len(stages) != len(names) or type(devices) is not int or devices <= 0:
+            raise ValueError("Invalid preload receipt")
+    else:
+        stages = []
+        for j, name in enumerate(names, 1):
+            path = folder / f"{j}_{name}.json"
+            if not path.is_file():
+                break
+            stages.append(read(path))
+    counts = []
+    for j, row in enumerate(stages, 1):
+        if (
+            row["phase"] != j
+            or row["name"] != names[j - 1]
+            or type(row["nodes"]) is not int
+            or row["nodes"] <= 0
+            or type(row["failures"]) is not int
+            or not 0 <= row["failures"] <= row["nodes"]
+        ):
+            raise ValueError("Invalid phase receipt")
+        label = ("opening nodes", "wall nodes", "building nodes")[j - 1]
+        counts.append(f"{row['nodes']:,} {label}")
+    if not counts:
+        return "Waiting for phases"
+    if any(row["failures"] for row in stages) or (
+        final and data["status"] != "SCREEN_COMPLETE"
+    ):
+        state = "Review"
+    else:
+        state = "Screened" if final else "Pending"
+    text = f"{state} {len(stages)}/3 · " + " · ".join(counts)
+    return text + (f" · {devices} FVDs" if final else "")
+
+
+def nodal_status(root):
+    """Report each preload study independently, even during a partial write."""
+    lines = []
+    for key in ("Audit", "Selected"):
+        path = root / "NodePhases" / key
+        try:
+            if not path.is_dir():
+                continue
+            if path.resolve() != path.absolute():
+                raise ValueError("Unexpected study path")
+            status = _phase_line(path)
+        except (OSError, KeyError, ValueError, TypeError, RuntimeError):
+            status = "Check files"
+        lines.append(f"{key} · {status}")
+    return "\n".join(lines) or "Waiting for nodal preload checks"
 
 
 def read(path):
@@ -294,6 +371,31 @@ def stress_tab(tabs, fitted, resolve):
     total.pack(side="right", padx=6)
     folders = {}
 
+    preload = ttk.Frame(frame)
+    preload.pack(fill="x", pady=(3, 2))
+
+    def open_nodes():
+        report = nodal_file(data)
+        if report:
+            os.startfile(report)
+
+    nodes = ttk.Button(
+        preload, text="Nodes + FVDs", command=open_nodes, state="disabled"
+    )
+    nodes.pack(side="left", padx=(0, 8))
+
+    def open_layouts():
+        page = local_report(data / "NodePhases/Layouts.html")
+        if page:
+            os.startfile(page)
+
+    layouts = ttk.Button(
+        preload, text="3D layouts", command=open_layouts, state="disabled"
+    )
+    layouts.pack(side="left", padx=(0, 8))
+    phases = ttk.Label(preload, foreground="#164863", justify="left")
+    phases.pack(side="left")
+
     def grid(head, widths, height):
         area = ttk.Frame(frame)
         area.pack(fill="x", pady=3)
@@ -390,12 +492,8 @@ def stress_tab(tabs, fitted, resolve):
     find()
     ttk.Label(
         frame,
-        text="Core windows cover four steps near peak acceleration. Wall jump is the change in layer stress at fixed strain.",
-    ).pack(anchor="w")
-    ttk.Label(
-        frame,
         foreground="#88410b",
-        text="Local checks alone cannot establish tower accuracy or authorize M0–M6 histories.",
+        text="Core checks cover four steps. Wall jump measures stress change at fixed strain. Tower accuracy remains unverified.",
     ).pack(anchor="w")
     bar = ttk.Frame(frame)
     bar.pack(fill="x", pady=6)
@@ -454,6 +552,13 @@ def stress_tab(tabs, fitted, resolve):
 
     def tick():
         nonlocal records
+        layouts.config(
+            state="normal"
+            if local_report(data / "NodePhases/Layouts.html")
+            else "disabled"
+        )
+        nodes.config(state="normal" if nodal_file(data) else "disabled")
+        phases.config(text=nodal_status(data))
         try:
             reversal.config(state="normal" if reversal_file(data) else "disabled")
             records = reversal_rows(data)

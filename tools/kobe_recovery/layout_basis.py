@@ -30,7 +30,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(root, layout):
+def run(root, layout, *, chevron=False):
     start = time.monotonic()
     configure()
     import edge_modal as m
@@ -101,6 +101,13 @@ def run(root, layout):
         assert list(op.eleNodes(l["tag"])) == l["nodes"]
         op.remove("element", l["tag"])
     m.atomic_json(root / "Plan.json", plan)
+    legs = {}
+    if chevron:
+        from .apex_projection import axes
+
+        legs = axes(case.payload, plan["links"])
+        m.atomic_json(root / "Midpoints.json", legs)
+    projections = {name: [] for name in legs}
 
     def support(n, dof=None):
         v = np.asarray(op.nodeReaction(n))
@@ -161,6 +168,12 @@ def run(root, layout):
             axis = np.array(op.nodeCoord(j)) - op.nodeCoord(i)
             projection.append((phi[ix[j]] - phi[ix[i]]) @ (axis / np.linalg.norm(axis)))
         ax.append(projection)
+        for name, pairs in legs.items():
+            work = []
+            for i, j in pairs:
+                axis = np.array(op.nodeCoord(j)) - op.nodeCoord(i)
+                work.append((phi[ix[j]] - phi[ix[i]]) @ (axis / np.linalg.norm(axis)))
+            projections[name].append(work)
     pct = 100 * np.sum(np.square(part), axis=0) / np.sum(masses, axis=0)[:2]
     print("participation", pct, flush=True)
     assert np.all((pct >= 90) & (pct <= 100.00001))
@@ -176,12 +189,15 @@ def run(root, layout):
         hinge_initial=initial,
         opening_id=[int(n) for n, _ in openings],
         structural_mass=masses.sum(axis=0)[:2],
+        **{k: np.array(v).T for k, v in projections.items()},
     )
     assert np.all(np.isfinite(floors)) and np.all(np.isfinite(ax))
     artifacts = {
         f: digest(root / f)
         for f in ("Modes.npz", "Gravity.json", "Base_Transfer.json", "Plan.json")
     }
+    if chevron:
+        artifacts["Midpoints.json"] = digest(root / "Midpoints.json")
     (root / "Basis.json").write_text(
         json.dumps(
             {
@@ -207,4 +223,8 @@ if __name__ == "__main__":
     layout = sys.argv[1]
     if layout not in {f"M{i}" for i in range(7)}:
         raise ValueError(layout)
-    run(Path(sys.argv[2]).resolve() / layout, layout)
+    run(
+        Path(sys.argv[2]).resolve() / layout,
+        layout,
+        chevron=sys.argv[3:] == ["--chevron"],
+    )

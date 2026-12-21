@@ -49,7 +49,7 @@ def control(data, fraction, method, monitor=True):
             err = centre_balance(
                 r[f"h{oid}_kN"],
                 r[f"opening{oid}_right_Fz_kN"],
-                gravity[node][2],
+                gravity[node][2] - r.get(f"n{node}_damping_kN", 0.0),
                 masses[node],
                 az,
             )
