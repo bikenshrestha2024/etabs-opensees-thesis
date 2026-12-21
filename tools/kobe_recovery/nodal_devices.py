@@ -9,11 +9,12 @@ from pathlib import Path
 from . import m6_direct_trial as direct
 
 SCHEDULE = Path("Layouts_Study/Diagonal/Selected/M6.json")
+INVERTED = Path("Layouts_Study/Inverted/Selected/M6.json")
 PAIR_OFFSET = 800000
 
 
 def check_bay(original, active, kind):
-    """Select one source diagonal with one or two independently tagged axial links."""
+    """Check each link against its source bay, tag, frame and ordered endpoints."""
     original_tags = {r["tag"] for r in original}
     tags = {r["tag"] for r in active}
     if len(original_tags) != 2 or len(active) != len(tags):
@@ -22,19 +23,75 @@ def check_bay(original, active, kind):
         valid = len(tags) == 1 and tags < original_tags
     elif kind == "Twin":
         valid = any(tags == {t, t + PAIR_OFFSET} for t in original_tags)
+    elif kind == "Inverted":
+        valid = (
+            tags == original_tags
+            and len({r["node_i"] for r in active}) == 2
+            and len({r["node_j"] for r in active}) == 1
+        )
     else:
         raise ValueError("Unknown selected diagonal scheme")
     if not valid:
         raise ValueError("Unexpected diagonal combination")
     for row in active:
-        (source,) = [
-            r for r in original if row["tag"] in (r["tag"], r["tag"] + PAIR_OFFSET)
-        ]
-        if any(
-            row[k] != source[k]
-            for k in ("storey", "bay", "axis", "source_frame", "nodes")
+        tag = row["tag"] if row["tag"] in original_tags else row["tag"] - PAIR_OFFSET
+        (source,) = [r for r in original if r["tag"] == tag]
+        ends = source["nodes"]
+        if kind == "Inverted":
+            if row["node_i"] != ends[0] or row["node_j"] in ends:
+                raise ValueError("Changed lower work point or invalid apex")
+            ends = [row["node_i"], row["node_j"]]
+        if row["nodes"] != ends or any(
+            row[k] != source[k] for k in ("storey", "bay", "axis", "source_frame")
         ):
             raise ValueError("Changed diagonal identity or end order")
+
+
+def beam_paths(original, active, xyz, beams):
+    """Trace each original upper span through its existing one-metre frame edges."""
+    adjacent = defaultdict(list)
+    for tag, (a, b) in beams.items():
+        adjacent[a].append((b, tag))
+        adjacent[b].append((a, tag))
+    tops = {r["tag"]: r["nodes"][1] for r in original}
+    pairs = defaultdict(list)
+    for tag, row in active.items():
+        i, apex = row["nodes"]
+        if not math.isclose(
+            math.dist(xyz[i], xyz[apex]), row["length_m"], abs_tol=1e-7
+        ):
+            raise ValueError(f"Incorrect inverted leg length {tag}")
+        pairs[apex].append(tag)
+    paths = []
+    for apex, tags in sorted(pairs.items()):
+        t, u = sorted(tags)
+        a, b = tops[t], tops[u]
+        axis = {"X": 0, "Y": 1}[active[t]["axis"]]
+        delta = [y - x for x, y in zip(xyz[a], xyz[b], strict=True)]
+        if abs(delta[axis]) != 6 or delta[1 - axis] or delta[2]:
+            raise ValueError(f"Invalid M6 upper beam span {apex}")
+        for tag, upper in ((t, b), (u, a)):
+            foot = xyz[active[tag]["node_i"]]
+            x, y, z = xyz[upper]
+            if not math.dist(foot, (x, y, z - 3.8)) < 1e-7:
+                raise ValueError(f"Invalid lower corner {tag}")
+        current = a
+        edges = []
+        for step in range(1, 7):
+            point = [x + d * step / 6 for x, d in zip(xyz[a], delta, strict=True)]
+            matches = [
+                (n, tag)
+                for n, tag in adjacent[current]
+                if math.dist(xyz[n], point) < 1e-7
+            ]
+            if len(matches) != 1:
+                raise ValueError(f"Missing or ambiguous beam edge at {current}")
+            ((current, edge),) = matches
+            if (step == 3 and current != apex) or (step == 6 and current != b):
+                raise ValueError(f"Disconnected upper midpoint or corner {apex}")
+            edges.append(edge)
+        paths.append({"apex": apex, "tags": [t, u], "beam_tags": edges})
+    return paths
 
 
 def full_x(steel, xyz):
@@ -63,6 +120,8 @@ def validate(plan, original):
         raise ValueError("Different M6 source")
     name = plan["selected"]
     kind = next((k for k in ("Single", "Twin") if name.startswith(k)), None)
+    if name == "Inverted":
+        kind = name
     if (
         not kind
         or type(plan["units_per_bay"]) is not int
@@ -94,6 +153,7 @@ def validate(plan, original):
                 for x in params.values()
             )
             or params["alpha"] > 1
+            or (kind == "Inverted" and params["Cd"] != plan["nominal"])
         ):
             raise ValueError(f"Invalid device or Maxwell parameters {tag}")
         active[tag] = r
@@ -135,18 +195,17 @@ def check_design(plan, xyz):
         raise ValueError("Candidate work points or parameters do not reproduce")
 
 
-def install(op, folder):
+def install(op, folder, *, inverted=False):
     """Replace the forty original links before gravity on a disposable domain."""
     from components.sections import devices
 
     original = direct.read(folder / "Domain/Native_Device_Assignment.json")
-    contents = SCHEDULE.read_bytes()
+    contents = (INVERTED if inverted else SCHEDULE).read_bytes()
     plan = json.loads(contents)
     active = validate(plan, original)
     tags = {r["tag"]: r["nodes"] for r in original["links"]}
-    check_design(
-        plan, {str(n): op.nodeCoord(n) for pair in tags.values() for n in pair}
-    )
+    if (plan["selected"] == "Inverted") != inverted:
+        raise ValueError("Wrong M6 schedule type")
 
     def inventory():
         return {t: (op.eleType(t), op.eleNodes(t)) for t in op.getEleTags()}
@@ -165,6 +224,22 @@ def install(op, folder):
     )
     if len(pairs) != 36:
         raise ValueError("Unexpected M6 steel X count")
+    details = {}
+    if inverted:
+        from .inverted_design import schedule
+
+        if plan != schedule("M6", home=Path.cwd()):
+            raise ValueError("Inverted design or source changed")
+        beams = {
+            t: ends for t, (kind, ends) in prior.items() if kind == "ForceBeamColumn3d"
+        }
+        points = {n: op.nodeCoord(n) for n in op.getNodeTags()}
+        paths = beam_paths(original["links"], active, points, beams)
+        details = {"beam_paths": paths, "nominal": plan["nominal"]}
+    else:
+        check_design(
+            plan, {str(n): op.nodeCoord(n) for pair in tags.values() for n in pair}
+        )
     with (folder / "Schedule.json").open("xb") as f:
         f.write(contents)
     for tag in tags:
@@ -182,6 +257,7 @@ def install(op, folder):
             "Changed retained elements or incorrect native device placement"
         )
     return {
+        **details,
         "selected": plan["selected"],
         "units_per_bay": plan["units_per_bay"],
         "schedule_sha256": sha256(contents).hexdigest(),
@@ -199,8 +275,12 @@ def remap(folder, expected, mapping, receipt):
     if direct.digest(schedule) != receipt["schedule_sha256"]:
         raise ValueError("Changed device schedule")
     original = direct.read(folder / "Domain/Native_Device_Assignment.json")
-    active = validate(direct.read(schedule), original)
-    if sorted(active) != receipt["active_fvd_tags"]:
+    plan = direct.read(schedule)
+    active = validate(plan, original)
+    if (
+        plan["selected"] != receipt["selected"]
+        or sorted(active) != receipt["active_fvd_tags"]
+    ):
         raise ValueError("Incomplete active device list")
     for n in expected.values():
         n["FVD"] = []
@@ -210,3 +290,4 @@ def remap(folder, expected, mapping, receipt):
         mapping["FRAME:" + row["source_frame"]].append(t)
         for n in row["nodes"]:
             expected[n]["FVD"].append(t)
+    return active

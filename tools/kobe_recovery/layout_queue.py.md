@@ -1,4 +1,6 @@
-# Full Kobe queue and research results
+# Archived full Kobe queue and research results
+
+**Earlier assignments only.** This queue retains the original diagonal devices for reproducibility. To install the selected M2, M4 or M6 inverted V legs, use the [isolated native worker](layout_native.py.md) with `--inverted`. Its dedicated output directory keeps the two studies separate.
 
 Open `One_Metre/Fitted_Kobe/Batch.html` for [all fourteen cases](layout_batch_view.py.md). The [desktop monitor and both Studio projects](m6_direct_view.py.md) can link this page. Each orientation starts with the already active M6 cube-grade run if present, followed by M0 through M5. This gives seven models in each orientation. Each history uses the full 40.94 s pair. The X and Y component maxima in a row need not occur at the same time. Keep the earlier elastic screen separate.
 

@@ -15,3 +15,5 @@ At each trial use the larger of peak force and 1.15 times nominal C times the ma
 In M2, TwinYX at 5,471 reached 2,941.6 kN in the property runs but the speed envelope gave 3,006.4 kN. In M6 a common pin could take 5,762.3 kN under the conservative sum. Crossed and inward-pair peak drifts are close. Selection does not establish superiority in a nonlinear tower. [Midpoint cases](chevron_screen.py.md) were evaluated separately.
 
 Check/ contains rankings, event envelopes, per-device files and the retained Kobe XY and YX time histories. Selected/ holds the candidate schedule, sources and ordered attempts. Partial attempts are disqualified. The [private review](nodal_review.py.md) rechecks the chosen pair and reports the bounds.
+
+The [shared envelope and rating functions](diagonal_rating.py.md) also verify the [selected inverted V study](inverted_design.py.md). The earlier noncrossing diagonal search remains available for comparison.

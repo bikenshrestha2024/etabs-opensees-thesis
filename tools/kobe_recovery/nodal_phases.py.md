@@ -1,6 +1,6 @@
 # M6 opening, wall and complete tower node checks
 
-[Implementation](nodal_phases.py) · [Tests](../../tests/test_nodal_phases.py) · [Diagonal selection](nodal_devices.py.md) · [Same-state stresses](nodal_refresh.py.md)
+[Implementation](nodal_phases.py) · [Tests](../../tests/test_nodal_phases.py) · [Device layouts](nodal_devices.py.md) · [Same-state stresses](nodal_refresh.py.md)
 
 ## Reproduce in a fresh worker
 
@@ -11,15 +11,17 @@ python @runtime nodal_phases capture --name Refresh
 python -B -m tools.kobe_recovery.nodal_phases audit --name Refresh
 python @runtime nodal_phases capture --name Selected --selected
 python -B -m tools.kobe_recovery.nodal_phases audit --name Selected
+python @runtime nodal_phases capture --inverted
+python -B -m tools.kobe_recovery.nodal_phases audit --inverted
 ```
 
-The first pair preserves the reference assignment. The second requires a [selected schedule](diagonal_select.py) in `Layouts_Study/Diagonal/Selected/M6.json`. The earlier private `Audit` run recorded the node balance and stiffness before the stress observer was added. Its results stay separate. Use a fresh capture for the current stress comparison.
+Run the pair for the desired study. The first pair preserves the reference assignment. The second requires a [diagonal schedule](diagonal_select.py) in `Layouts_Study/Diagonal/Selected/M6.json`. The third uses the [inverted-V schedule](inverted_design.py) in `Layouts_Study/Inverted/Selected/M6.json` and writes to `Inverted`. Use `--inverted` on both commands. A separate repeat can use `--name Inverted2` on both. The [bounded tower pilot](tower_steps.py.md) reads the original `Inverted` output. The earlier private `Audit` run recorded the node balance and stiffness before the stress observer was added. Its results stay separate.
 
 Each study writes to `Joint_Review/Consistency/NodePhases/<name>`. The [native builder](layout_native.py.md) assembles a fitted trial tower with shared coupling nodes. [Material checks](m6_fitted_sections.py.md) include 16 compression coupons and the M45 cube to 36 MPa unconfined cylinder assumption. The worker reads the registered XY motion only to verify the pinned input. It applies no earthquake, invokes no transient integrator and carries no dynamic history forward. It solves the configured seismic preload with five nominal steps and the existing adaptive Newton controls. `Capture.json` records the actual solver, model, source hashes, load factors, contacts, material and gravity results. The reference assignment uses dead loads at 1.0, applicable live at 0.3 and roof live at zero. The separate full 1D+1L ETABS gravity benchmark remains open.
 
 ## Read the evidence
 
-The audit checks the capture digests, then compares active tags, ordered endpoints, coordinates and incidence against the [reconstructed Direct pair](m6_joint_audit.py.md). It checks the [actual transfer and source files](m6_connectivity.py.md) before interpreting responses. The active schedule overrides only the declared FVD host entries.
+The audit checks the capture digests, then compares active tags, ordered endpoints, coordinates and incidence against the [reconstructed Direct pair](m6_joint_audit.py.md). It checks the [actual transfer and source files](m6_connectivity.py.md) before interpreting responses. The active schedule overrides only the declared FVD host entries. In the inverted-V study, the `FVD` column identifies two device tags at each of the 20 existing upper midpoints. The audit checks the complete upper beam spans and the distinct lower joints identified in [the adapter receipt](nodal_devices.py.md). Set `M6_INVERTED_ROOT` to the absolute private `Joint_Review/Consistency` directory and run `python -B -m pytest -q tests/test_nodal_phases.py` from the checkout to check the saved preload without launching a solver.
 
 1. `1_Openings.csv` covers each opening's ten header stations, including separate coincident spring nodes, plus the lower jambs and existing sill. It checks continuous shell edges along each lower jamb and elevated floor edge. It inserts no synthetic edge across the ground-level void. It checks the actual beam halves, six transfer arms, signed spring shear against both ends, slip against relative UZ and positive spring tangent at gravity.
 2. `2_Walls.csv` covers every corner of every retained wall panel, including shared floors, supports and all generated base stations. Each node appears once in a phase even if multiple panels share it.

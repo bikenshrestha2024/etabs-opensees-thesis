@@ -128,3 +128,53 @@ def test_published_report_appears_on_refresh(tmp_path, monkeypatch):
         assert opened == [path]
     finally:
         window.destroy()
+
+
+@pytest.mark.parametrize("layout", ["M2", "M4", "M6"])
+def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, layout):
+    import sys
+    from types import SimpleNamespace
+
+    fitted = tmp_path / "Fitted_Kobe"
+    data = tmp_path / "Joint_Review/Consistency"
+    data.mkdir(parents=True)
+    sha = "a" * 64
+    (data / "PatchedQuad.json").write_text(json.dumps({"native_module_sha256": sha}))
+    root = fitted / "Inverted/Verification" / sha / "Adaptive_3"
+    folder = root / ("Cube" if layout == "M6" else "Layouts/" + layout) / "YX"
+    folder.mkdir(parents=True)
+    trial = {"scope": layout, "device_layout": "Inverted", "bounded_intervals": 3}
+    (folder / "Trial.json").write_text(json.dumps(trial))
+    (folder / "Progress.json").write_text(
+        json.dumps(
+            {
+                "worker_pid": 9,
+                "orientation": "YX",
+                "accepted_s": 0.01,
+                "status": "DYNAMIC",
+            }
+        )
+    )
+    cmd = ["python", "layout_native", "--inverted", layout, "YX", "--pilot-steps", "3"]
+    processes = SimpleNamespace(
+        Process=lambda pid: SimpleNamespace(cmdline=lambda: cmd), Error=OSError
+    )
+    monkeypatch.setitem(sys.modules, "psutil", processes)
+
+    def row():
+        ((values, where),), _ = tab.snapshot(fitted)
+        assert where == folder
+        return values
+
+    assert row()[:3] == (layout + " YX", "Inverted V / Adaptive 3", "DYNAMIC")
+    cmd.remove("--inverted")
+    assert "Inactive" in row()[2]
+    cmd.append("--inverted")
+    assert row()[2] == "DYNAMIC"
+    cmd.append("--pilot-half")
+    assert "Inactive" in row()[2]
+    cmd.pop()
+    cmd[2] = "M0"
+    assert "Inactive" in row()[2]
+    (folder / "Trial.json").write_text(json.dumps(dict(trial, device_layout="TwinIn")))
+    assert row()[2] == "Check files"

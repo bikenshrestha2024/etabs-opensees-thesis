@@ -21,3 +21,5 @@ Run [the report tests](../../tests/test_stress_review.py) with `M6_SEQUENCE_RESU
 The shared page also reads bounded full tower receipts and the [opening stiffness diagnostic](m6_hinge_replay.py.md) when present. See [live monitor](stress_tab.py.md). The [OpenSeesPy Hysteretic description, §4.14.3.5](https://openseespydoc.readthedocs.io/en/latest/src/Hysteretic.html) distinguishes backbone points, pinching, damage and unloading stiffness. The chosen stiffness factors are numerical controls. The replay provides no experimental validation of the spring. The diagnostic holds the two observed slip paths fixed and does not re-equilibrate the tower.
 
 The [opening 462 review](reversal_review.py.md) compares time grids and independent replays for the high-drift local study. The viewer links to it only after publication. Existing core and short joint controls continue to require exact equality.
+
+The [inverted V results](inverted_review.py.md) appear when the private study has its own Inverted.html. The earlier nodal report retains its original data. The linked Studio projects use the same local review page.

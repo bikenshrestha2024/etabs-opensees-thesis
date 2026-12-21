@@ -6,36 +6,8 @@ from pathlib import Path
 
 from . import diagonal_screen as ds
 from . import layout_sizing
+from .diagonal_rating import eligible, envelope, rating
 from .diagonal_screen import require, s
-
-
-def envelope(rows):
-    keys = ("drift", "roof", "base", "accel", "force", "speed", "stroke", "balance_pct")
-    require(
-        len({(r["event"], r["axis"]) for r in rows}) == len(rows) == 16
-        and all(0 <= r[k] < float("inf") for r in rows for k in keys),
-        "Incomplete envelope",
-    )
-    return dict(
-        mean_drift=sum(r["drift"] for r in rows) / len(rows),
-        **{k: max(r[k] for r in rows) for k in keys},
-    )
-
-
-def eligible(record):
-    return record["force"] <= ds.LIMIT and record["stroke"] <= ds.STROKE
-
-
-def rating(rows, cd):
-    require(
-        len(rows) == 3 and {r["factor"] for r in rows} == {1.0, 0.85, 1.15},
-        "Missing coefficient extremes",
-    )
-    limit = max(
-        max(r["force"] for r in rows), 1.15 * cd * max(r["speed"] for r in rows) ** 0.4
-    )
-    stroke = max(r["stroke"] for r in rows) + layout_sizing.ALLOWANCE
-    return {"force": limit, "stroke": stroke}
 
 
 def ranking(folder, layout, plan, suite):

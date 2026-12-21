@@ -334,7 +334,14 @@ def render(root):
             if (root / "NodePhases/Layouts.html").is_file()
             else ""
         )
-        nodes = f"""<p><strong>{link(root, "NodePhases/Review.html", "Nodes + FVDs")}</strong> {viewer}
+        active = (root / "NodePhases/Inverted.html").is_file()
+        current = (
+            link(root, "NodePhases/Inverted.html", "Inverted V sizing and joint checks")
+            if active
+            else ""
+        )
+        earlier = "Earlier trials" if active else "Nodes + FVDs"
+        nodes = f"""<p><strong>{current} {viewer}</strong> {link(root, "NodePhases/Review.html", earlier)}
         · M6 preload checks and local damper forces.<br>{status}</p>"""
     reversal = ""
     if reversal_file(root):

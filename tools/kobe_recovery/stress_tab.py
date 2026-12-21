@@ -79,7 +79,8 @@ def _phase_line(folder):
 def nodal_status(root):
     """Report each preload study independently, even during a partial write."""
     lines = []
-    for key in ("Audit", "Selected"):
+    apex = (root / "NodePhases/Inverted").is_dir()
+    for key in ("Inverted",) if apex else ("Audit", "Selected"):
         path = root / "NodePhases" / key
         try:
             if not path.is_dir():
@@ -90,6 +91,33 @@ def nodal_status(root):
         except (OSError, KeyError, ValueError, TypeError, RuntimeError):
             status = "Check files"
         lines.append(f"{key} · {status}")
+    if apex:
+        clocks = []
+        for axis in ("XY", "YX"):
+            folder = root / "NodePhases/InvertedDynamic1" / axis
+            report = folder / "Report.json"
+            try:
+                if report.is_file():
+                    doc = read(report)
+                    if (
+                        doc["changed"]
+                        or doc["axis"] != axis
+                        or doc["selection"]["selected"] != "Inverted"
+                        or doc["full_record"]
+                        or len(doc["rows"]) != 3
+                    ):
+                        raise ValueError("Check pilot")
+                    state = f"{float(doc['rows'][-1]['t']):.3f} s"
+                else:
+                    state = "pending"
+            except (ValueError, KeyError, OSError, TypeError):
+                state = "review"
+            clocks.append(f"{axis} {state}")
+        lines.append(
+            "Inverted V tower pilots · "
+            + " · ".join(clocks)
+            + " · Full histories unverified"
+        )
     return "\n".join(lines) or "Waiting for nodal preload checks"
 
 
@@ -235,29 +263,51 @@ def reversal_rows(root):
     return records
 
 
-def active(pid, axis, count):
+def active(pid, axis, count, *, layout="M6", inverted=False, half=False):
     import psutil
 
     try:
         args = psutil.Process(int(pid)).cmdline()
         i = args.index("layout_native")
-        return args[i + 1 : i + 5] == ["M6", axis, "--pilot-steps", str(count)]
+        tail = args[i + 1 :]
+        if tail.count("--inverted") != int(inverted) or tail.count(
+            "--pilot-half"
+        ) != int(half):
+            return False
+        remaining = [arg for arg in tail if arg not in ("--inverted", "--pilot-half")]
+        return remaining == [layout, axis, "--pilot-steps", str(count)]
     except (psutil.Error, TypeError, ValueError):
         return False
 
 
-def pilot(path):
+def pilot(path, *, inverted=False, layout="M6"):
     p = read(path / "Progress.json")
     trial = read(path / "Trial.json")
     axis = p["orientation"]
     count = trial["bounded_intervals"]
+    plan = path.parents[1 if layout == "M6" else 2].name
+    if (
+        axis != path.name
+        or axis not in ("XY", "YX")
+        or trial.get("scope", "M6") != layout
+        or (trial.get("device_layout") == "Inverted") != inverted
+        or plan not in {f"Adaptive_{count}", f"Half_{count}"}
+    ):
+        raise ValueError("Mismatched tower pilot")
     state = p["status"]
     stopped = path / "Runtime_Stop.json"
     if stopped.is_file():
         state = read(stopped)["status"]
     elif state == "BOUNDED SOLVER COMPLETE":
         state = "Pilot complete"
-    elif state != "FAILED" and not active(p.get("worker_pid"), axis, count):
+    elif state != "FAILED" and not active(
+        p.get("worker_pid"),
+        axis,
+        count,
+        layout=layout,
+        inverted=inverted,
+        half=plan.startswith("Half_"),
+    ):
         state = "Inactive · check log"
     walls = rows(path / "Wall_Scan.csv")
     beams = rows(path / "Coupling_Scan.csv")
@@ -282,8 +332,8 @@ def pilot(path):
         state = "Incomplete scan"
     jump = max((float(w["max_stress_change_kPa"]) for w in walls), default=None)
     return (
-        axis,
-        path.parents[1].name.replace("_", " "),
+        f"{layout} {axis}" if inverted else axis,
+        ("Inverted V / " if inverted else "") + plan.replace("_", " "),
         state,
         f"{p['accepted_s']:.4f} / {count / 100:.3f}",
         scanned or "—",
@@ -297,16 +347,29 @@ def snapshot(fitted):
     sha = read(data / "PatchedQuad.json")["native_module_sha256"]
     if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
         raise ValueError("Invalid build")
-    pilots = sorted(
-        (fitted / "Verification" / sha).glob("*/Cube/*/Progress.json"),
-        key=lambda p: p.stat().st_mtime_ns,
-        reverse=True,
-    )
-    trials = [
-        (pilot(p.parent), p.parent)
-        for p in pilots
-        if (p.parent / "Trial.json").is_file()
-    ]
+    pilots = []
+    for inverted, group in ((True, fitted / "Inverted"), (False, fitted)):
+        root = group / "Verification" / sha
+        for layout in ("M2", "M4", "M6") if inverted else ("M6",):
+            kind = "Cube" if layout == "M6" else f"Layouts/{layout}"
+            for p in root.glob(f"*/{kind}/*/Progress.json"):
+                if (p.parent / "Trial.json").is_file() and p.resolve() == p.absolute():
+                    pilots.append((p.stat().st_mtime_ns, p.parent, layout, inverted))
+    trials = []
+    for _, folder, layout, inverted in sorted(pilots, reverse=True):
+        try:
+            result = pilot(folder, layout=layout, inverted=inverted)
+        except (OSError, KeyError, TypeError, ValueError, csv.Error):
+            result = (
+                f"{layout} {folder.name}",
+                "Inverted V" if inverted else "Earlier",
+                "Check files",
+                "-",
+                "-",
+                "-",
+                "-",
+            )
+        trials.append((result, folder))
     cases = []
     for p in sorted((data / "Core").glob("*/Report.json")):
         r = read(p)
@@ -393,6 +456,16 @@ def stress_tab(tabs, fitted, resolve):
         preload, text="3D layouts", command=open_layouts, state="disabled"
     )
     layouts.pack(side="left", padx=(0, 8))
+
+    def open_inverted():
+        report = local_report(data / "NodePhases/Inverted.html")
+        if report:
+            os.startfile(report)
+
+    inverted = ttk.Button(
+        preload, text="Inverted V sizing", command=open_inverted, state="disabled"
+    )
+    inverted.pack(side="left", padx=(0, 8))
     phases = ttk.Label(preload, foreground="#164863", justify="left")
     phases.pack(side="left")
 
@@ -441,13 +514,13 @@ def stress_tab(tabs, fitted, resolve):
         (
             "Case",
             "Step plan",
-            "Earlier tower pilot",
+            "Tower pilot",
             "Accepted / target s",
             "Scans¹",
             "Jump kPa",
             "Retries",
         ),
-        (56, 106, 205, 132, 70, 94, 62),
+        (75, 176, 175, 132, 70, 94, 62),
         3,
     )
     ttk.Label(
@@ -557,7 +630,17 @@ def stress_tab(tabs, fitted, resolve):
             if local_report(data / "NodePhases/Layouts.html")
             else "disabled"
         )
-        nodes.config(state="normal" if nodal_file(data) else "disabled")
+        inverted.config(
+            state="normal"
+            if local_report(data / "NodePhases/Inverted.html")
+            else "disabled"
+        )
+        nodes.config(
+            state="normal" if nodal_file(data) else "disabled",
+            text="Earlier trials"
+            if (data / "NodePhases/Inverted.html").is_file()
+            else "Nodes + FVDs",
+        )
         phases.config(text=nodal_status(data))
         try:
             reversal.config(state="normal" if reversal_file(data) else "disabled")

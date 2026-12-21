@@ -53,7 +53,7 @@ footer{padding:15px 0;color:#496272}
 </style>
 <main>
 <header><div><div class="eyebrow">Structural study &nbsp; / &nbsp; 3D geometry</div><h1>Outrigger layouts</h1></div>
-<a href="Review.html">← Nodes &amp; FVDs</a></header>
+<div class="row"><a href="Inverted.html">Inverted V sizing</a><a href="Review.html">Archive</a></div></header>
 <nav id="models" aria-label="Tower configuration"><span id="summary"></span></nav>
 <article>
 <figure>
@@ -66,7 +66,7 @@ footer{padding:15px 0;color:#496272}
 <figcaption>Drag to orbit · Wheel to zoom · Pick a diagonal to inspect its bay. Only the two storeys of interest are shown.</figcaption>
 </figure>
 <aside>
-<div class="top"><h2 id="heading">M6</h2><button id="trial">Show trial</button></div>
+<div class="top"><h2 id="heading">M6</h2><button id="trial">Selected layout</button></div>
 <div id="status" role="status"></div>
 <div class="row" id="choices">
 <label>Arrangement<select id="type">
@@ -80,7 +80,7 @@ footer{padding:15px 0;color:#496272}
 <canvas id="detail" aria-label="Rotatable bay detail. Double click to reset." tabindex="0"></canvas>
 <div id="coords"></div>
 <div id="note"></div>
-<div class="row"><button id="showV">V</button><button id="showA">Inverted V</button><a href="Review.html#midpoint">Beam forces</a></div>
+<div class="row"><button id="showV">V</button><button id="showA">Inverted V</button><a id="beamForces" href="Inverted.html#apex">Beam forces</a></div>
 </aside>
 </article>
 <footer>C in kN/(m/s)⁰·⁴ · Peaks are separate envelopes over the entire model. Midpoint Fz is sampled at record times. Work points in metres · White rings identify the focused bay. Drag its detail to see separation. Cylinder sizes, offsets and joint symbols illustrate arrangement only. Steel X members stay in steel bays. The concrete frame provides context. Wall and slab meshes are omitted. No connection, clearance or capacity approval is implied.</footer>
@@ -123,16 +123,16 @@ function choose(name){
   const entry=data[name];
   for(const b of $("models").querySelectorAll("button"))b.setAttribute("aria-pressed",b.textContent===name);
   const selected=entry.selected||"TwinIn";
-  type.value=selected.startsWith("Twin")?"Twin":"Single";
-  pattern.value=selected.slice(type.value.length);
+  type.value=selected==="A"?"A":"Twin";
+  pattern.value="In";
   $("choices").hidden=$("trial").hidden=!entry.selected;
   $("showV").parentElement.hidden=!entry.selected;
   selectLevel(13);
 }
 function updateStats(){
   const item=data[model].results[scheme].find(x=>x.cd===Number($("coeff").value));
-  const note=item.vertical===undefined?"":" · Fz "+item.vertical.toFixed(0)+" kN at node "+item.node;
-  $("stats").textContent="16 histories · peak drift "+item.drift.toFixed(3)+"% · "+item.force.toFixed(0)+" kN/unit"+note;
+  const note=item.vertical===undefined?"":" · Suite Fz "+item.vertical.toFixed(0)+" kN at node "+item.node;
+  $("stats").textContent="16 histories · peak drift "+item.drift.toFixed(3)+"% · "+item.force.toFixed(0)+" kN/unit"+note+(item.eligible===false?" · Over trial limit":"");
 }
 $("coeff").onchange=refresh;
 function refresh(){
@@ -144,8 +144,9 @@ function refresh(){
   $("summary").textContent=(level?"L"+level:"Both levels")+"   ·   "+n+" steel X bays   ·   "+(rows.length-n)+" damper bays   ·   "+rows.filter(r=>!r.steel).reduce((v,r)=>v+lines(r).length,0)+" FVDs";
   $("heading").textContent=model+" · "+(active?"Dampers":model==="M0"?"Bare frame":"Steel X");
   $("status").className=concept&&active?"concept":"";
-  $("status").textContent=!active?"Reference geometry":trial?"Selected trial · "+scheme:concept?"Modal trial · "+type.selectedOptions[0].text:"Screen geometry · "+scheme;
+  $("status").textContent=!active?"Reference geometry":trial?"Selected · Inverted V":concept?"Modal trial · "+type.selectedOptions[0].text:"Screen geometry · "+scheme;
   $("envelope").hidden=!active;
+  $("beamForces").hidden=!active||!concept;
   if(active){
     const options=entry.results[scheme],key=model+scheme,select=$("coeff");
     if(select.dataset.scheme!==key){
@@ -154,6 +155,12 @@ function refresh(){
       select.value=trial?entry.cd:5471;
     }
     updateStats();
+    if(concept){
+      const family=scheme==="A"?"Inverted":"V", c=Number(select.value);
+      const source=family+(c===5471?"":"_"+c);
+      $("beamForces").href="../../../Layouts_Study/Diagonal/Apex/"+model+"/"+source+"/Cases_"+c+".csv";
+      $("beamForces").textContent="Beam forces · "+model+" · C "+c;
+    }
     if(trial&&Number(select.value)!==entry.cd)$("status").textContent="Trial geometry · alternate coefficient";
   }
   const r=focused;
@@ -165,7 +172,7 @@ function refresh(){
   }
   $("bayLabel").hidden=detail.hidden=!r;
   $("coords").textContent=r?("Span 6 m · Rise 3.8 m · "+r.axis+" axis · "+(r.steel?"Steel frames ":"FVD tags ")+lines(r).map(x=>x.tag).filter(Boolean).join(", ")):"No bracing at the displayed level.";
-  if(r&&!r.steel&&concept)$("coords").textContent=(scheme==="V"?"Lower":"Upper")+" beam midpoint · ("+r.mid[scheme==="V"?0:1].join(", ")+") m";
+  if(r&&!r.steel&&concept)$("coords").textContent=(scheme==="V"?"Lower":"Upper")+" beam midpoint · ("+r.mid[scheme==="V"?0:1].join(", ")+") m"+(scheme==="A"?" · node "+r.apex+" · FVDs "+r.units.join(", "):"");
   $("note").textContent=!active?"The source model has no fluid viscous dampers.":concept?"Two legs meet at the "+(scheme==="V"?"lower":"upper")+" beam midpoint. Verify the collector, unbalanced vertical force, beam flexure, shear and connection before nonlinear use. The linked screen includes signed midpoint forces.":scheme==="Crossed"?"Opposing diagonals are drawn in separate planes. Verify full stroke clearance, eccentricity and end connections. There is no central joint.":(type.value==="Twin"?"Two axial units share the same work points. Check the combined pin load and eccentricity. ":"One double-acting damper spans each host bay. ")+"Inward means the upper end is closer to the plan centre along its axis.";
   draw();
 }

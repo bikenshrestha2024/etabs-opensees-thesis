@@ -3,11 +3,32 @@
 import csv
 import math
 import os
+import sys
 from pathlib import Path
 
 import pytest
 
 from tools.kobe_recovery import tower_steps as tower
+
+
+@pytest.mark.parametrize("inverted", [False, True])
+def test_inverted_pilot_uses_its_own_destination(monkeypatch, inverted):
+    called = []
+    receipt = Path("XY/Native_Assembly_And_Gravity.json")
+    args = ["tower_steps", "XY", str(receipt), "1"]
+    if inverted:
+        args.append("--inverted")
+    monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setattr(
+        tower,
+        "run",
+        lambda axis, receipt, out, *, inverted: called.append(
+            (axis, receipt, out, inverted)
+        ),
+    )
+    tower.main()
+    expected = "InvertedDynamic1" if inverted else "Dynamic1"
+    assert called == [("XY", receipt, tower.ROOT / expected / "XY", inverted)]
 
 
 def test_rigid_floor_residual_counts_only_owned_components():
@@ -121,15 +142,14 @@ def verify_pilot(folder, saved, preload, refs):
         }
 
 
-@pytest.mark.skipif(not os.getenv("M6_NODAL_ROOT"), reason="Private M6 tower pilots")
-def test_private_selected_pilots():
-    root = Path(os.environ["M6_NODAL_ROOT"]) / "NodePhases"
-    preload = tower.direct.read(root / "Selected/Report.json")
-    refs = tower.references(root / "Selected", preload)
+def verify_pair(root, reference, attempt):
+    preload = tower.direct.read(root / reference / "Report.json")
+    refs = tower.references(root / reference, preload)
+    assert preload["status"] == "SCREEN_COMPLETE"
     assert len(refs) == 20755 and sum(len(v["owned"]) for v in refs.values()) == 74100
     reports = []
     for axis in ("XY", "YX"):
-        folder = root / "Dynamic1" / axis
+        folder = root / attempt / axis
         pilot = tower.direct.read(folder / "Report.json")
         receipt = (
             root.parents[2]
@@ -154,3 +174,21 @@ def test_private_selected_pilots():
     assert xy["motion"] == yx["motion"] and xy["driver"] == yx["driver"]
     assert xy["damping"]["receipt"] != yx["damping"]["receipt"]
     assert xy["rows"][-1]["roof_X_mm"] != yx["rows"][-1]["roof_X_mm"]
+    return preload["selection"]
+
+
+@pytest.mark.skipif(not os.getenv("M6_NODAL_ROOT"), reason="Private M6 tower pilots")
+def test_private_selected_pilots():
+    root = Path(os.environ["M6_NODAL_ROOT"]) / "NodePhases"
+    selected = verify_pair(root, "Selected", "Dynamic1")
+    assert selected["selected"] == "TwinIn"
+
+
+@pytest.mark.skipif(
+    not os.getenv("M6_INVERTED_ROOT"), reason="Private M6 inverted-V pilots"
+)
+def test_private_inverted_pilots():
+    root = Path(os.environ["M6_INVERTED_ROOT"]) / "NodePhases"
+    selected = verify_pair(root, "Inverted", "InvertedDynamic1")
+    assert selected["selected"] == "Inverted"
+    assert len(selected["beam_paths"]) == 20

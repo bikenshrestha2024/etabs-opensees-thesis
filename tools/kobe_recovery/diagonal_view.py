@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import diagonal_screen as ds
+from . import inverted_design as design
 from .diagonal_screen import require, s
 
 TARGET = Path("Joint_Review/Consistency/NodePhases")
@@ -159,35 +160,52 @@ def layout(home, name):
     data = {"bays": rows, "frame": framing(doc), "hash": plan["model_sha256"]}
     if not links:
         return data
-    path = home / "Layouts_Study/Diagonal/Selected" / f"{name}.json"
-    pick = s.read(path)
+    path = home / "Layouts_Study/Inverted/Selected" / f"{name}.json"
+    pick = design.schedule(name, home)
     require(
         pick["layout"] == name
         and all(pick[k] == plan[k] for k in ("model_sha256", "workbook_sha256")),
         "Selection source",
     )
-    choice = pick["selected"]
+    choice = "A"
     cd = pick["links"][0]["parameters"]["Cd"]
     schemes = {}
     for kind in ds.TYPES:
         _, units = ds.schedule(links, doc["nodes"], kind, cd)
-        if kind == choice:
-            require(units == pick["links"], "Changed schedule")
         group = defaultdict(list)
         for u in units:
             group[u["source_frame"]].append(u["tag"])
         schemes[kind] = group
-    require(
-        choice in schemes and (name != "M6" or choice == "TwinIn"),
-        "Review trial identity",
-    )
+    reviewed = screened(home / "Layouts_Study/Diagonal", name)
+    reviewed["A"] = [
+        {
+            "cd": item["nominal"],
+            "drift": item["checks"][0]["drift"],
+            "force": item["checks"][0]["force"],
+            "vertical": item["checks"][0]["apex"]["Fz_kN"],
+            "node": item["checks"][0]["apex"]["apex"],
+            "eligible": item["eligible"],
+        }
+        for item in pick["trials"]
+    ]
+    sources = {u["source_frame"]: u for u in pick["links"]}
+    for row in rows:
+        if row["steel"]:
+            continue
+        actual = [sources[f] for f in row["frames"]]
+        row["apex"] = actual[0]["node_j"]
+        row["units"] = [u["tag"] for u in actual]
+        require(
+            all(point(doc, u["node_j"]) == row["mid"][1] for u in actual),
+            "Wrong beam midpoint",
+        )
     return dict(
         data,
         selected=choice,
         schemes=schemes,
         schedule=s.sha(path),
         cd=cd,
-        results=screened(path.parent.parent, name),
+        results=reviewed,
     )
 
 

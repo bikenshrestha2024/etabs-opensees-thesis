@@ -40,7 +40,7 @@ def _digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _member(op, model, mapping, links, e, frame, wall, columns):
+def _member(op, model, mapping, links, e, frame, wall, columns, *, inverted=False):
     story, kind, obj, nodes = (
         e["storey_number"],
         e["category"],
@@ -74,15 +74,27 @@ def _member(op, model, mapping, links, e, frame, wall, columns):
             _require(set(nodes) <= columns, "Invalid perimeter endpoints")
         if obj in links:
             link = links[obj]
+            group = ("CD" if story == 13 else "EF")["XY".index(axis)]
             _require(
-                role == "CO"
+                core
+                and (role == "CO" or (inverted and role == "CT"))
                 and link["level"] == story
-                and link["nodes"] == nodes
+                and link["parent_nodes" if inverted else "nodes"] == nodes
                 and link["tag"] == link["solver_tag"] == tag
-                and (link["axis"], link["bay"], link["group"])
-                == (axis, bay, "C" if axis == "X" else "D"),
+                and (link["axis"], link["bay"], link["group"]) == (axis, bay, group),
                 f"Changed native FVD {obj}",
             )
+            if inverted:
+                apex = model["nodes"][str(link["node_j"])]
+                _require(
+                    link["nodes"] == [nodes[0], link["node_j"]]
+                    and link["node_i"] == nodes[0]
+                    and math.dist(apex, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2]])
+                    < 1e-7,
+                    f"Changed beam midpoint at {tag}",
+                )
+                nodes, b = link["nodes"], apex
+                core_end = "i" if nodes[0] in wall else None
             kind = "FVD"
     if op is not None:
         _require(
@@ -111,15 +123,28 @@ def _member(op, model, mapping, links, e, frame, wall, columns):
 def inventory(folder, mapping, scope, devices, op=None):
     """Resolve every native brace and FVD, plus the same 36 columns in every case."""
     layout = scope["layout"]
+    inverted = scope.get("device_layout") == "Inverted"
+    _require(
+        inverted == (devices.get("configuration") == "Inverted"),
+        "Inconsistent device geometry",
+    )
+    if inverted:
+        _require(
+            layout in ("M2", "M4", "M6")
+            and scope["selection_sha256"] == devices["selection_sha256"]
+            and _digest(folder / "Native_Device_Assignment.json")
+            == scope["device_assignment_sha256"],
+            "Changed inverted V assignment",
+        )
     links = {e["source_frame"]: e for e in devices["links"]}
     _require(
-        layout in CORE
+        (layout in CORE or (layout == "M6" and inverted))
         and devices["layout"] == layout
         and scope["model_sha256"] == devices["model_sha256"]
         and len(links)
         == len(devices["links"])
         == devices["active"]
-        == (20 if layout in DAMPED else 0)
+        == (40 if layout == "M6" else 20 if layout in DAMPED else 0)
         and sorted(e["solver_tag"] for e in links.values())
         == sorted(scope["active_fvd_tags"]),
         "Wrong layout or native device assignment",
@@ -144,17 +169,36 @@ def inventory(folder, mapping, scope, devices, op=None):
         )
         current = [
             _member(
-                op, model, mapping, links, e, frames[e["etabs_object"]], wall, columns
+                op,
+                model,
+                mapping,
+                links,
+                e,
+                frames[e["etabs_object"]],
+                wall,
+                columns,
+                inverted=inverted,
             )
             for e in level
             if e["category"] in ("COLUMN", "BRACE")
         ]
-        core = CORE[layout] if story == 13 else (20 if layout == "M5" else 0)
-        belt = 36 if (layout in BELT if story == 13 else layout == "M5") else 0
+        core = (
+            20
+            if layout == "M6"
+            else CORE[layout]
+            if story == 13
+            else (20 if layout == "M5" else 0)
+        )
+        belt = (
+            36
+            if layout == "M6" or (layout in BELT if story == 13 else layout == "M5")
+            else 0
+        )
         _require(
             len(current) == 18 + core + belt
             and sum(e["role"] == "COLUMN" for e in current) == 18
-            and sum(e["core_end"] is not None for e in current) == core,
+            and sum(e["core_end"] is not None or e["kind"] == "FVD" for e in current)
+            == core,
             f"Incomplete {layout} level {story}",
         )
         rows.extend(current)
@@ -166,7 +210,12 @@ def inventory(folder, mapping, scope, devices, op=None):
         == {obj for obj, e in frames.items() if e["category"] == "BRACE"}
         and {m["source_frame"] for m in rows if m["kind"] == "FVD"} == links.keys()
         and (
-            not links or Counter(r["axis"] for r in links.values()) == {"X": 8, "Y": 12}
+            not links
+            or all(
+                Counter(r["axis"] for r in links.values() if r["level"] == story)
+                == {"X": 8, "Y": 12}
+                for story in ((13, 25) if layout == "M6" else (13,))
+            )
         ),
         "Duplicate or missing mapped members",
     )
@@ -332,7 +381,11 @@ def recorder(h, trial):
     """Return a subclass for driver.run with gauge_start_s=0.0."""
     layout = trial["scope"]
     _require(
-        layout in CORE and Path(members.MAPPING).name == h.MAP_FILE,
+        (
+            layout in CORE
+            or (layout == "M6" and trial.get("device_layout") == "Inverted")
+        )
+        and Path(members.MAPPING).name == h.MAP_FILE,
         "Unexpected native recorder scope",
     )
     sources = {
@@ -367,6 +420,8 @@ def recorder(h, trial):
             scope = assembly["scope"]
             _require(
                 scope["layout"] == layout
+                and scope.get("device_layout") == trial.get("device_layout")
+                and scope.get("selection_sha256") == trial.get("selection_sha256")
                 and scope["orientation"] in ("XY", "YX")
                 and assembly["gravity"]["gravity_frozen"] is True
                 and scope["header_attachment"] == "SHARED_NODES"
