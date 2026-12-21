@@ -82,6 +82,7 @@ _ADDED_LAUNCHERS = (
     ("ground_motion_provenance", "GROUND_MOTION_PROVENANCE", "H"),
     ("opensees_studio", "OPENSEES_STUDIO", "I"),
     ("stiffness_conditioning", "STIFFNESS_CONDITIONING", "H"),
+    ("nodal_transfer", "NODAL_TRANSFER", "H"),
 )
 
 

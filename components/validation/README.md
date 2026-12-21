@@ -46,6 +46,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [material_benchmarks.py](material_benchmarks.py)
 - [material_catalog.py](material_catalog.py)
 - [material_sensitivity.py](material_sensitivity.py)
+- [nodal_transfer.py](nodal_transfer.py)
+- [nodal_transfer_report.py](nodal_transfer_report.py)
 - [nonlinear_performance.py](nonlinear_performance.py)
 - [parameter_gui.py](parameter_gui.py)
 - [parameter_studies.py](parameter_studies.py)
