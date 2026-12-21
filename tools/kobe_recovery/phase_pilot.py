@@ -262,6 +262,14 @@ def released_snapshot(root, cube, inputs, ties):
             continue
         p = read(folder / "Progress.json")
         trial = read(folder / "Trial.json")
+        # Launcher 38's matrix utility participates only in the terminal
+        # export. Retain its individual identity without equating it to the
+        # source modules that produce the accepted dynamic history.
+        dynamic_source = {
+            key: value
+            for key, value in trial["source"].items()
+            if key != "stiffness_conditioning.py"
+        }
         check(
             p["orientation"] == axis
             and trial["midpoint"]
@@ -273,14 +281,20 @@ def released_snapshot(root, cube, inputs, ties):
             == trial["free_wall_reaction_component_limit"]
             == RHS
             and trial["nominal"] == COMMON
-            and (source is None or source == trial["source"]),
+            and (source is None or source == dynamic_source),
             "Mismatched released-arm trial settings",
         )
-        source = trial["source"]
+        source = dynamic_source
         status = p["status"]
         if (folder / "Runtime_Stop.json").is_file():
             status = "Stopped"
-        result[axis] = {"status": status, "target_s": 3.5}
+        result[axis] = {
+            "status": status,
+            "target_s": 3.5,
+            "terminal_matrix_source_sha256": trial["source"][
+                "stiffness_conditioning.py"
+            ],
+        }
         if status not in ("DYNAMIC", "BOUNDED SOLVER COMPLETE"):
             continue
         scope = p["scope"]

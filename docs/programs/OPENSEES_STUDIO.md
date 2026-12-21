@@ -24,6 +24,11 @@ Use **Set executable…** in each edition's row to select its own
 account. Use the individual rows to choose an edition or **Start blank** for
 an independent project. **Open saved Studio project…** routes by file extension.
 
+For the ongoing direct OpenSeesPy Kobe study, open **Direct Kobe pilots** on
+**Linked Analysis Results** in either edition. The same report opens from the
+direct monitor. It reads the staged research results produced by the isolated
+OpenSeesPy worker. See the [direct Kobe workflow](../../tools/kobe_recovery/README.md#current-direct-openseespy-kobe-study).
+
 Open **ETABS grid plan** from the main GUI or Module 37 to compare the source
 grid with the OpenSees base in global metres. Once an ETABS grid capture is
 linked, newly generated projects show the same grid in both linked Studio

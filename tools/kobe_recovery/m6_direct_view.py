@@ -60,6 +60,15 @@ def stress_file(dest):
     return review.stress_file(location) if location else None
 
 
+def direct_kobe_file(dest):
+    location = fitted_root(dest)
+    if location:
+        return review.local_report(
+            location.parent / "Joint_Review/Consistency/NodePhases/Interface.html"
+        )
+    return None
+
+
 def comparison_file(dest):
     return _layout_file(dest, "Comparison.html")
 
@@ -99,7 +108,8 @@ def link_materials():
     batch = batch_file(DEST)
     earlier = sensitivity_file(DEST)
     fitted = fitted_file(DEST)
-    if not any((register, comparison, mesh, stress, fitted, batch)):
+    kobe = direct_kobe_file(DEST)
+    if not any((register, comparison, mesh, stress, fitted, batch, kobe)):
         raise ValueError(
             "Expected a local report such as Direct/Materials.html, Layouts_Study/Mesh.html or Joint_Review/Consistency/Review.html"
         )
@@ -136,6 +146,7 @@ def link_materials():
         ("m6-comparison", comparison, "M0–M6 screening", "Before_Comparison_Link.html"),
         ("m6-batch", batch, "M0–M6 nonlinear Kobe", "Before_Batch_Link.html"),
         ("m6-stress", stress, "Stress checks", "Before_Stress_Link.html"),
+        ("m6-native-kobe", kobe, "Direct Kobe pilots", "Before_Native_Kobe_Link.html"),
         ("m6-mesh", mesh, "Mesh check", "Before_Mesh_Link.html"),
         ("m6-fitted", earlier, "Fitted M6 trials", "Before_Fitted_Link.html"),
         (
@@ -241,6 +252,7 @@ def review_paths(*, short=False):
         fitted_file(DEST),
         sensitivity_file(DEST),
         batch_file(DEST),
+        direct_kobe_file(DEST),
     }
 
     def rebase(match):
@@ -634,6 +646,7 @@ def window():
         ("M0–M6 comparison", comparison_file),
         ("Mesh check", mesh_file),
         ("Stress checks", stress_file),
+        ("Direct Kobe pilots", direct_kobe_file),
         ("Fitted M6 trials", fitted_file),
         ("Material register", material_file),
     ):
@@ -726,7 +739,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--material-links",
         action="store_true",
-        help="Link the published stress checks, mesh check, material register and M0–M6 screening from the registered Studio evidence page",
+        help="Link the published Kobe and thesis reports from the registered Studio evidence page",
     )
     parser.add_argument(
         "--short-links",
