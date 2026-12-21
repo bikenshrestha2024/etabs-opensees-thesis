@@ -1,0 +1,42 @@
+<h2>Kobe response across M0–M6</h2>
+<p>Full 40.94 s reduced histories with elastic structural modes. Only the fluid links are nonlinear. The table gives the larger absolute X or Y peak for each measure at 10 ms sampling. Choose a record for the history CSV or a drift for the storey profile.</p>
+<!--table-->
+<div id="control">
+<label>Model <select id="layout"><option>M0</option><option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option><option selected>M6</option></select></label>
+<label>Assignment <select id="order"><option>XY</option><option>YX</option></select></label>
+<label>Response axis <select id="direction"><option>X</option><option>Y</option></select></label>
+</div>
+<div id="plots"></div>
+<style>
+#control{display:flex;flex-wrap:wrap;gap:16px;margin:20px 0 10px}
+#control select{padding:6px;font:inherit;color:inherit;border-radius:5px;border:1px solid #8299aa;background:white}
+#plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+#plots svg{background:#f4f8fa;width:100%;font:13px system-ui;fill:#1e3952}
+</style>
+<p>Global cycles include inertia, damping and higher modes. Their enclosed area cannot identify material yielding or individual damper work.</p>
+<script>
+(()=>{
+ const curves=/*curves*/;
+ function plot(x,y,title,signed){
+   const lo=signed?Math.min(...x):0,hi=Math.max(...x),bot=Math.min(0,...y),top=Math.max(...y);
+   const X=v=>67+384*(v-lo)/(hi-lo||1),Y=v=>192-148*(v-bot)/(top-bot||1);
+   const fmt=n=>Number(n.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:5});
+   const pairs=x.map((v,i)=>X(v).toFixed(2)+','+Y(y[i]).toFixed(2)).join(' ');
+   return `<svg viewBox="0 0 480 230" role="img" aria-label="${title}">
+   <text x="15" y="23" font-size="15" font-weight="600">${title}</text>
+   <path d="M67 44H451V192H67Z M67 ${Y(0)}H451 M${X(0)} 44V192" fill="none" stroke="#a1b8c6"/>
+   <text x="60" y="48" text-anchor="end">${fmt(top)}</text><text x="60" y="196" text-anchor="end">${fmt(bot)}</text>
+   <text x="67" y="214">${fmt(lo)}</text><text x="451" y="214" text-anchor="end">${fmt(hi)}</text>
+   <polyline fill="none" stroke="${signed?'#a44812':'#087161'}" stroke-width="1.4" points="${pairs}"/></svg>`;
+ }
+ function draw(){
+   const key=Array.from(document.querySelectorAll('#control select'),s=>s.value).join('');
+   const [roof,base,drift,story]=curves[key],time=roof.map((_,i)=>i/100);
+   document.getElementById('plots').innerHTML=plot(time,roof,'Roof displacement (mm) by time (s)')+
+     plot(time,base,'Base shear (kN) by time (s)')+plot(time,drift,'Largest centre drift (%) by time (s)')+
+     plot(time,story,'Storey 13 deformation (mm) by time (s)')+plot(roof,base,'Base shear (kN) vs roof displacement (mm)',true)+
+     plot(story,base,'Base shear (kN) vs storey 13 deformation (mm)',true);
+ }
+ document.getElementById('control').addEventListener('change',draw);draw();
+})();
+</script>

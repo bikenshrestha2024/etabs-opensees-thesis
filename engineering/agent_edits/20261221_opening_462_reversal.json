@@ -1,0 +1,41 @@
+{
+  "date_utc": "2026-12-21T00:48:52Z",
+  "task": "Explain the 643 kN opening 462 discrepancy. Compare higher drift M6 Kobe XY and YX before proceeding with full M0 through M6. Update the live monitor and linked Studio review.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "fix/opening-462-reversal",
+  "base_sha": "b57b6674dce6dc430fef736e9fc74463c4860b4d",
+  "edited_paths": [
+    "engineering/agent_edits/20261221_opening_462_reversal.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_kobe_joint_motion.py",
+    "tests/test_opening_reversal.py",
+    "tests/test_reversal_view.py",
+    "tests/test_shear_partition.py",
+    "tools/kobe_recovery/kobe_joint_motion.py",
+    "tools/kobe_recovery/kobe_joint_motion.py.md",
+    "tools/kobe_recovery/m6_joint_inertia.py.md",
+    "tools/kobe_recovery/opening_462_sources.md",
+    "tools/kobe_recovery/opening_reversal.py",
+    "tools/kobe_recovery/opening_reversal.py.md",
+    "tools/kobe_recovery/reversal_review.py",
+    "tools/kobe_recovery/reversal_review.py.md",
+    "tools/kobe_recovery/shear_partition.py",
+    "tools/kobe_recovery/shear_partition.py.md",
+    "tools/kobe_recovery/stress_review.py",
+    "tools/kobe_recovery/stress_review.py.md",
+    "tools/kobe_recovery/stress_tab.py",
+    "tools/kobe_recovery/stress_tab.py.md",
+    "tools/kobe_recovery/wall_runtime.py",
+    "tools/kobe_recovery/wall_runtime.py.md"
+  ],
+  "existing_code": "Checked the contract, source handoff, wall research runtime, series hinge, TBI stiffness model, native joint checks, screening receipts, wall and coupling scanners and live Studio links. Kept the generated mesh and production solver unchanged. Original EDB and workbook equivalence, end offsets and reinforcement remain unverified.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research only. The generated mesh retains 23 transfers and 32 physical supports. Full 1D+1L remains separate from NBC Table 5-1 seismic weight. The 643.33 kN difference in spring shear combines +661.41 kN vertical inertia and -18.08 kN at the right end. No tower parameters were promoted. The final fixed-motion reversal pair differs by at most 8.60 kN at 462 after earlier refinement, a 90 percent redistribution of elastic shear compliance and additional Newmark damping. The local prescribed M6 Kobe 0.625 and 0.3125 ms tests finished with zero retries but differ by 496.35 kN XY and 361.29 kN YX. Full M0 through M6 histories remain on hold. At or above 0.30 percent drift the 462 differences remain 179.80 kN XY and 137.62 kN YX.",
+  "tests": [
+    "337 tests and three subtests passed. Ruff and both literature audits passed. Verified both Studio project links and 174 links across the local review pages. Headless Chrome opened the report on desktop and checked page width on mobile.",
+    "Repeated the 0.30% local reversal, redistributed the elastic shear contribution in series, checked acceleration at the lower spring assembly, and compared prescribed M6 Kobe cuts through 3.60 s. Kept stopped histories and original and modified replay results. No full NLTHA."
+  ],
+  "handoff": "Follow-up to #790. See tools/kobe_recovery/opening_reversal.py.md and reversal_review.py.md. Keep the private native histories and runtime separate. Review actual cyclic calibration, joint transfer, mesh sensitivity and matched full-tower tests before considering the 14 Kobe histories."
+}
