@@ -37,13 +37,23 @@ tolerance of `numpy.linalg.matrix_rank`.
 
 ## Reading K from OpenSees
 
-`tangent_from_domain(ops)` replaces the current analysis objects with a static Linear analysis
-(Transformation constraints, RCM numberer, UmfPack) and calls `printA('-ret', '-sparse', 0)`. In OpenSees
-[`OPS_printA`](https://github.com/OpenSees/OpenSees/blob/7c26b36b711664930be16e585a7daa82d6a5a918/SRC/interpreter/OpenSeesCommands.cpp#L2288-L2445)
-forms the tangent first and returns `rowIndices`, `colIndices` and `values`. The UmfPack and SparseGen systems
-implement `getSparseA`. An older OpenSeesPy without `-sparse` falls back to FullGeneral and dense `printA`, which
-returns column-major storage. It is reshaped with `order="F"`, as `joint_condition.py.md` explains. Each equation
-is mapped to its node and DOF with `nodeDOFs`. The call fails if nodal displacements change.
+`tangent_from_domain(ops)` uses a separate diagnostic domain. It initializes
+Transformation constraints, RCM numbering and a `GimmeMCK(0,0,1)` integrator.
+The zero-increment assembly supplies the current structural K. See
+[Scott (2020), GimmeMCK coefficients and zero-step example](https://openseesdigital.com/2020/05/17/gimme-all-your-damping-all-your-mass-and-stiffness-too/)
+and the [OpenSeesPy printA analysis requirement](https://openseespydoc.readthedocs.io/en/latest/src/printA.html).
+
+1. Try `UmfPack` and sparse `printA`.
+2. If the build omits sparse `printA`, try the [OpenSeesPy PythonSparse solver callback](https://openseespydoc.readthedocs.io/en/latest/src/PythonSparse.html) and copy the CSR matrix passed to the solve.
+3. If both sparse routes are unavailable, use FullGeneral and column-major `printA` below the existing dense size limit. For larger models use a sparse-capable build or launcher 38 with a verified saved matrix.
+
+Check clock, displacements, velocities and accelerations against the original
+committed state. Transformation can append retained equations to each floor
+slave's local equation list. The diagnostic reconciles that ordering and assigns
+each independent equation once to its physical DOF. Multi-point constraints
+with chained or multiple retained nodes require a separate equation map.
+The report records the route and assembly return code. A singular solve may
+still supply a matrix for diagnosis.
 
 Use it in any domain, including the M6 research cuts:
 

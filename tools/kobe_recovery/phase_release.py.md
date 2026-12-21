@@ -32,7 +32,52 @@ for separating numerical convergence from modeling and deformation limits.
 
 The sources justify sensitivity analysis and a detail-specific load path. The approximately 9% lower scaled condition estimate, 93–94 kN·m original arm moments and roughly 37 kN retained vertical arm forces came from the matched short Kobe histories. A local-y end release imposes zero in-plane bending resistance at the arm ends. The vertical force results from axial compatibility, applied load and the surrounding assembly. A lower condition estimate supplies numerical evidence. Physical selection requires the actual slab connectivity, reinforcement and force transfer around the opening, including the load redistribution to the supports.
 
+### Mesh and design demand
+
+The current 1 m M6 staged model already plans all 100 lintels as coupling
+beams with three header stations each. The registered finer M6 export has
+five header stations and also passes the launcher 44 geometry check for all
+100 lintels. The finite element compatibility tests cover 2-by-2 and
+4-by-2 regular header panels. A mesh accuracy claim requires comparable
+signed forces, rotations, local slip and drift with the same load case.
+
+The active M6 demand receipt uses a TBI elastic coupling-beam model,
+96 modes and the steel-braced reference before FVD substitution. For
+openings 462 and 710, that receipt gives about 620.76 kN. The research
+hinge was parameterized from that demand, which gives an envelope near
+713.52 kN under the adopted demand-to-strength ratio. The plateau reflects
+the hinge input. Reinforcement and connection checks require independently
+verified project detailing and a governing demand with its load combination,
+device assignment and model provenance.
+
 ## Reproduce the calculation
+
+### Intermediate bending stiffness
+
+On the same frozen 1 m M6 gravity tangent, scale only the upper arms'
+in-plane bending terms. This test retains the axial and other arm terms.
+Neither the stiffness factors nor the numerical condition estimates supply
+connection properties. Fresh equilibrium and signed joint forces are needed
+for any proposed setting. For example, applying half stiffness while keeping
+the original gravity displacements would introduce up to 72.90 kN and
+54.65 kN·m of unbalanced equation components.
+
+| Upper-arm in-plane bending factor | Scaled condition estimate | Roof X flexibility, mm/kN |
+|---:|---:|---:|
+| 1.00 | 2.842e9 | 0.00702645 |
+| 0.50 | 2.813e9 | 0.00702708 |
+| 0.25 | 2.768e9 | 0.00702833 |
+| 0.10 | 2.710e9 | 0.00703205 |
+| 0.00 | 2.591e9 | 0.00775931 |
+
+All five sampled tangents passed the numerical strain-energy check. The
+complete release changed roof flexibility by appreciably more than the
+intermediate factors. An exact MP rigid link represents a different limit on
+kinematics. These slab nodes already participate in rigid diaphragms.
+The [OpenSees Transformation handler](https://openseespydoc.readthedocs.io/en/latest/src/TransformationMethod.html)
+requires particular care with constrained retained nodes and overlapping
+constraints. Review the complete constraint graph and force recovery before
+testing an MP alternative.
 
 Run `python -B -m tools.kobe_recovery.phase_release` from the private One_Metre directory with the matching checkout on PYTHONPATH and single-thread BLAS. It creates `Joint_Review/Consistency/NodePhases/UpperArmSensitivity.json` once. To repeat without publishing, call `audit(root)` with the NodePhases path. Set M6_INTERFACE_HOME to One_Metre for the private regression test. Preserve the original builder file including its line endings because this test checks its digest.
 

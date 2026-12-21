@@ -228,64 +228,162 @@ def analyse(k, owners, *, dense_limit=DENSE_LIMIT, top=4):
     return result
 
 
-def equation_owners(ops):
+def equation_owners(ops, *, constraints="Transformation"):
     """Map each free equation of the current analysis to (node, DOF name). [REF docs/source/components/validation/stiffness_conditioning.py.md]"""
-    ndm = int(ops.getNDM()[0]) if isinstance(ops.getNDM(), (list, tuple)) else int(ops.getNDM())
+    ndm = (
+        int(ops.getNDM()[0])
+        if isinstance(ops.getNDM(), (list, tuple))
+        else int(ops.getNDM())
+    )
+    constrained = set(ops.getConstrainedNodes())
+    if constrained and constraints != "Transformation":
+        raise ValueError(
+            "The independent equation map requires Transformation for multipoint constraints"
+        )
     owners = {}
     for node in ops.getNodeTags():
-        dofs = ops.nodeDOFs(node)
-        for k, eq in enumerate(dofs, 1):
+        dofs = list(ops.nodeDOFs(node))
+        width = len(ops.nodeDisp(node))
+        physical = list(range(1, width + 1))
+        if node in constrained:
+            parents = ops.getRetainedNodes(node)
+            if len(parents) != 1 or parents[0] in constrained:
+                raise ValueError(
+                    f"Cannot establish unique retained equation ownership at node {node}"
+                )
+            parent = parents[0]
+            local = set(ops.getConstrainedDOFs(node))
+            retained = ops.getRetainedDOFs(parent, node)
+            parent_eqs = ops.nodeDOFs(parent)
+            if not local or not retained or not local <= set(physical):
+                raise ValueError(f"Invalid multipoint constraint at node {node}")
+            physical = [k for k in physical if k not in local]
+            if dofs[len(physical) :] != [parent_eqs[j - 1] for j in retained]:
+                raise ValueError(f"Retained equation order differs at node {node}")
+            dofs = dofs[: len(physical)]
+        for k, eq in zip(physical, dofs, strict=True):
             if eq >= 0:
                 if eq in owners:
                     raise ValueError(f"Equation {eq} owned twice")
-                owners[eq] = (int(node), dof_name(ndm, len(dofs), k))
+                owners[eq] = (int(node), dof_name(ndm, width, k))
     n = int(ops.systemSize())
     if sorted(owners) != list(range(n)):
-        raise ValueError(f"Equations do not map one-to-one onto nodes ({len(owners)} of {n})")
+        raise ValueError(
+            f"Equations do not map one-to-one onto nodes ({len(owners)} of {n})"
+        )
     return [owners[i] for i in range(n)]
 
 
 def _state(ops):
-    return [v for node in ops.getNodeTags() for v in ops.nodeDisp(node)]
+    return (
+        ops.getTime(),
+        [
+            (ops.nodeDisp(node), ops.nodeVel(node), ops.nodeAccel(node))
+            for node in ops.getNodeTags()
+        ],
+    )
+
+
+class SparseTangentCapture:
+    """Keep the CSR tangent supplied to the PythonSparse linear solve."""
+
+    def __init__(self):
+        self.matrix = None
+
+    def solve(self, **data):
+        from scipy.sparse import csr_matrix
+        from scipy.sparse.linalg import splu
+
+        np = _np()
+        size, count = data["num_eqn"], data["nnz"]
+        self.matrix = csr_matrix(
+            (
+                np.frombuffer(data["values"], dtype=np.float64, count=count),
+                np.frombuffer(data["indices"], dtype=np.int32, count=count),
+                np.frombuffer(data["index_ptr"], dtype=np.int32, count=size + 1),
+            ),
+            shape=(size, size),
+            copy=True,
+        )
+        try:
+            rhs = np.frombuffer(data["rhs"], dtype=np.float64, count=size)
+            np.frombuffer(data["x"], dtype=np.float64, count=size)[:] = splu(
+                self.matrix.tocsc()
+            ).solve(rhs)
+        except RuntimeError:
+            return -1  # Retain the assembled tangent when factorization fails.
+        return 0
 
 
 def tangent_from_domain(ops, *, dense_limit=DENSE_LIMIT, constraints="Transformation"):
     """Form the static tangent at the committed state and return (K, owners, info).
 
-    Replaces the current analysis objects with a static Linear analysis on
-    UmfPack and reads K with printA('-ret', '-sparse', 0). OpenSees builds
-    without sparse printA fall back to FullGeneral dense printA up to
-    dense_limit equations. Nodal displacements must be unchanged afterwards.
+    Assemble K using a zero-increment GimmeMCK step. Try the UmfPack
+    sparse export, PythonSparse callback, then the size-limited dense route.
+    Call on a standalone diagnostic domain. The analysis objects are replaced.
     [REF docs/source/components/validation/stiffness_conditioning.py.md]
     """
     np = _np()
     before = _state(ops)
 
-    def setup(system):
+    def setup(system, *options):
         ops.wipeAnalysis()
         ops.constraints(constraints)
         ops.numberer("RCM")
-        ops.system(system)
+        ops.system(system, *options)
         ops.test("NormDispIncr", 1.0e-8, 1)
         ops.algorithm("Linear")
-        ops.integrator("LoadControl", 0.0)
-        ops.analysis("Static")
+        ops.integrator("GimmeMCK", 0.0, 0.0, 1.0)
+        ops.analysis("Transient")
+        ops.initialize()
 
     setup("UmfPack")
     n = int(ops.systemSize())
+    if n <= 0:
+        raise ValueError("No active equations in the diagnostic domain")
+    status = ops.analyze(1, 0.0)
     try:
         coo = ops.printA("-ret", "-sparse", 0)
         k = from_coo(coo["rowIndices"], coo["colIndices"], coo["values"], n)
         route = "UmfPack printA -sparse"
-    except Exception as exc:  # older OpenSees: no sparse printA
-        if n > dense_limit:
-            raise RuntimeError(f"This OpenSees build has no sparse printA ({exc}); {n} equations exceed "
-                               f"the dense limit {dense_limit}") from exc
-        setup("FullGeneral")
-        # OPS_printA returns Matrix::data, column-major (see joint_condition.py.md).
-        k = np.array(ops.printA("-ret")).reshape(n, n, order="F")
-        route = "FullGeneral printA (column-major)"
-    owners = equation_owners(ops)
+    except Exception:  # noqa: BLE001 - OpenSees uses its own exception for unsupported options.
+        if _state(ops) != before:
+            raise RuntimeError("Sparse extraction changed the diagnostic state")
+        try:
+            capture = SparseTangentCapture()
+            setup("PythonSparse", {"solver": capture, "scheme": "CSR"})
+            status = ops.analyze(1, 0.0)
+            k = capture.matrix
+            if k is None or k.shape != (n, n):
+                raise RuntimeError("PythonSparse did not export the expected tangent")
+            route = "PythonSparse CSR callback"
+        except Exception as exc:  # optional solver capability check
+            if _state(ops) != before:
+                raise RuntimeError(
+                    "PythonSparse extraction changed the diagnostic state"
+                ) from exc
+            if n > dense_limit:
+                raise RuntimeError(
+                    f"No usable sparse matrix export. {n} equations exceed the dense limit {dense_limit}. "
+                    "Use launcher 38 with a verified saved matrix or a sparse-capable OpenSees build."
+                ) from exc
+            setup("FullGeneral")
+            status = ops.analyze(1, 0.0)
+            # OPS_printA returns Matrix::data in column-major order.
+            k = np.array(ops.printA("-ret")).reshape(n, n, order="F")
+            route = "FullGeneral printA (column-major)"
+    owners = equation_owners(ops, constraints=constraints)
     if _state(ops) != before:
-        raise RuntimeError("Forming the tangent changed nodal displacements")
-    return k, owners, dict(route=route, constraints=constraints, numberer="RCM")
+        raise RuntimeError(
+            "Forming the tangent changed the committed clock or nodal state"
+        )
+    return (
+        k,
+        owners,
+        {
+            "route": route,
+            "constraints": constraints,
+            "numberer": "RCM",
+            "assembly_code": status,
+        },
+    )

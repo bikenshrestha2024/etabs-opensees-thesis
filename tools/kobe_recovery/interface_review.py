@@ -313,6 +313,19 @@ def build(home, pilot_pair=None, terminal_runs=(), release_pair=None):
         )
         data["checks"][experiment.name] = sha(experiment)
         features["release_html"] = release_table(sensitivity)
+    sweep_file = root / "Interface/Midpoint_Frozen_Bending_Sweep.json"
+    if sweep_file.is_file():
+        sweep = read(sweep_file)
+        csv_file = sweep_file.with_suffix(".csv")
+        check(
+            sweep["matrix_sha256"] == k["matrix_sha256"]
+            and sweep["capture_sha256"] == k["capture_sha256"]
+            and sweep["csv_sha256"] == sha(csv_file),
+            "Changed midpoint stiffness sweep",
+        )
+        with csv_file.open(newline="", encoding="utf-8") as stream:
+            data["midpoint_sweep"] = list(csv.DictReader(stream))
+        data["checks"][str(sweep_file.relative_to(root))] = sha(sweep_file)
     if pilot_pair is not None:
         from .phase_incidence import ties
         from .phase_pilot import snapshot
@@ -405,6 +418,31 @@ def release_progress(pilots):
             if springs
             else ""
         )
+    )
+
+
+def stiffness_sweep(rows):
+    """Show frozen-tangent sensitivity apart from the fresh equilibrium trials."""
+    values = [
+        [
+            f"{float(r['midpoint_in_plane_bending_factor']):.2f}",
+            f"{float(r['scaled_condition_lower']):.3g}",
+            f"{float(r['roof_X_mm_per_kN']):.8f}",
+            f"{float(r['relative_4860_mm_per_kN']):.8f}",
+            f"{float(r['max_unbalanced_at_original_preload_kN']):.2f}",
+        ]
+        for r in rows
+    ]
+    return (
+        "<h3>Intermediate upper-arm stiffness</h3>"
+        "<p>Each sample changes only in-plane bending on the saved M6 gravity tangent. "
+        "The last column gives the imbalance that would result if the original gravity "
+        "displacements were kept. Any candidate used in a time history needs fresh gravity equilibrium.</p>"
+        + table(
+            "Retained bending fraction|Scaled condition estimate|Roof X mm/kN|4860 mm/kN|Imbalance kN",
+            values,
+        )
+        + '<p><a href="Interface/Midpoint_Frozen_Bending_Sweep.csv">Download the stiffness sweep</a></p>'
     )
 
 
@@ -554,7 +592,12 @@ def render(data, k, features, ritz):
     sections = {
         "phases": features["phase_html"],
         "pilot_phases": "",
-        "release": features.get("release_html", ""),
+        "release": features.get("release_html", "")
+        + (
+            stiffness_sweep(data["midpoint_sweep"])
+            if data.get("midpoint_sweep")
+            else ""
+        ),
         "flexibility": f"{k['compliance']['full_mm_per_kN']:.8f}",
         "fraction": f"{k['compliance']['preload96_fraction']:.3%}",
         "pairs": table(
