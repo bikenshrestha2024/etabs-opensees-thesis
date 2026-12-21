@@ -157,7 +157,7 @@ def install(data, doc):
     data["device"] = props
 
 
-def install_inverted(data, doc):
+def install_inverted(data, doc, *, nominal=6200):
     """Replace the two diagonal links in 3-BC using the actual beam midpoint."""
     from .apex_projection import axes
 
@@ -166,7 +166,7 @@ def install_inverted(data, doc):
     active = {r["tag"]: r for r in legs}
     require(
         doc["selected"] == "Inverted"
-        and doc["nominal"] == 6200
+        and doc["nominal"] == nominal
         and len(legs) == 2
         and set(active) == set(data["links"]) == set(tags),
         "Wrong inverted trial or tags",
@@ -201,21 +201,41 @@ def install_inverted(data, doc):
     data["inverted"] = True
 
 
-def inverted_case(data, home, model):
-    from .inverted_design import schedule
+def inverted_selection(home, model, *, common):
+    """Keep the archived M6-specific coefficient separate from the shared schedule."""
+    from . import inverted_design as design
 
-    root = home / "Layouts_Study"
-    selection = root / "Inverted/Selected/M6.json"
+    nominal = design.COMMON if common else 6200
+    root = home / "Layouts_Study" / ("Common" if common else "Inverted")
+    selection = root / "Selected/M6.json"
     doc = json.loads(selection.read_bytes())
     require(
-        doc == schedule("M6", home=home)
-        and doc["layout"] == "M6"
-        and doc["folder"] == "Apex/M6/Inverted_6200"
+        doc["layout"] == "M6"
+        and doc["selected"] == "Inverted"
+        and doc["nominal"] == nominal
+        and doc["units_per_bay"] == 2
+        and doc["folder"] == "Apex/M6/" + design.folder(nominal)
         and doc["model_sha256"] == model,
         "Wrong inverted selection",
     )
-    install_inverted(data, doc)
-    return selection, doc, root / "Inverted/M6"
+    if common:
+        require(doc == design.schedule("M6", home=home), "Wrong common schedule")
+    else:
+        plan, points, basis = design.inventory("M6", home)
+        require(
+            doc["basis"] == basis
+            and doc["workbook_sha256"] == plan["workbook_sha256"]
+            and doc["links"] == design.legs(plan["links"], points, nominal)
+            and doc["model_sha256"] == plan["model_sha256"],
+            "Wrong archived M6 inputs",
+        )
+    return selection, doc, root / "M6"
+
+
+def inverted_case(data, home, model, *, common=False):
+    selection, doc, folder = inverted_selection(home, model, common=common)
+    install_inverted(data, doc, nominal=doc["nominal"])
+    return selection, doc, folder
 
 
 def main():
@@ -225,12 +245,14 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--selected", action="store_true")
     mode.add_argument("--inverted", action="store_true")
+    mode.add_argument("--common", action="store_true")
     p.add_argument("--method", choices=study.METHODS, default="average")
     p.add_argument("--fraction", type=float, default=0.0)
     p.add_argument("--through", type=float, default=3.6)
     p.add_argument("axis", choices=("XY", "YX"))
     p.add_argument("divisions", type=int)
     a = p.parse_args()
+    inverted = a.inverted or a.common
     require(
         i.wall_runtime.identity()
         and a.receipt.parent.name == a.axis
@@ -255,14 +277,14 @@ def main():
             "Wrong selected case",
         )
         install(data, doc)
-    elif a.inverted:
-        schedule, doc, folder = inverted_case(data, Path.cwd(), model)
+    elif inverted:
+        schedule, doc, folder = inverted_case(data, Path.cwd(), model, common=a.common)
         params.update(
             apex=4860,
             endpoints={t: r["nodes"] for t, r in data["links"].items()},
             joint_module=digest(Path(i.joint.__file__)),
         )
-    if a.selected or a.inverted:
+    if a.selected or inverted:
         params.update(selection=digest(schedule), active_fvd_tags=sorted(data["links"]))
 
         def source(one, axis):
@@ -274,7 +296,7 @@ def main():
                 and check["cd"] == data["device"]["Cd"],
                 "Wrong motion",
             )
-            if a.inverted:
+            if inverted:
                 original = (
                     one
                     / "Layouts_Study/Diagonal"
@@ -293,19 +315,24 @@ def main():
     params.update(
         device={k: data["device"][k] for k in ("K", "Cd", "alpha")},
         module=digest(Path(__file__)),
+        preload_basis=i.joint.GRAVITY_BASIS,
+        preload_model=model,
+        preload_apex_kN=i.joint.gravity(data, 4860)[2],
+        preload_module=digest(Path(i.joint.__file__)),
     )
     build, sample = i.assemble, i.sample
 
     def assemble(*args):
         result = build(*args)
+        params["preload_total_kN"] = math.fsum(v[2] for v in result[2].values())
         assign(op, result[1], params)
         return result
 
     def checked(*args):
-        return observe(sample, *args, inverted=a.inverted)
+        return observe(sample, *args, inverted=inverted)
 
     checks = i.eq.CHECKS
-    if a.inverted:
+    if inverted:
         checks += tuple(f"n{n}_error_kN" for n in i.joint.INVERTED_JOINTS)
     try:
         with (

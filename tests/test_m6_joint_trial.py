@@ -30,12 +30,19 @@ def test_gravity_keeps_moments_and_live_fraction():
         "m": {
             "gravity": {
                 "Wall": {"1": [0, 0, -40, 5, 6, 0]},
+                "Live": {"1": [0, 0, -3, 0.6, 0.9, 0]},
+            },
+            "unfactored_patterns": {
+                "Wall": {"1": [0, 0, -40, 5, 6, 0]},
                 "Live": {"1": [0, 0, -10, 2, 3, 0]},
-            }
+            },
         }
     }
     assert j.gravity(data, 1) == pytest.approx((0, 0, -43, 5.6, 6.9, 0))
     assert j.gravity(data, 2) == (0,) * 6
+    data["m"]["gravity"]["Live"]["1"][2] = -0.9
+    with pytest.raises(ValueError, match="preload"):
+        j.gravity(data, 1)
 
 
 def test_variant_order_keeps_identical_inputs():

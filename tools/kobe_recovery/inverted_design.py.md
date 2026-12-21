@@ -4,31 +4,27 @@ The thesis study uses two inclined fluid viscous dampers in each existing damper
 
 M0, M1, M3 and M5 have no FVDs. M2 and M4 have 10 pairs each at storey 13. M6 has 10 pairs at each of storeys 13 and 25. The steel X braces in separate bays remain, including all 36 such bays in M6. These layouts are alternatives. Their 80 leg records span three different models.
 
-## Selection evidence
+## Common device comparison
 
-The requested geometry is fixed. The [selection](inverted_design.py) minimizes the worst nominal absolute centre interstorey drift across eight horizontal record pairs in both XY and YX, among tested coefficients passing the separate force and travel checks. A tie favors the smaller force bound. The 96-mode elastic structure has nonlinear Maxwell links. This comparison gives no general optimum across geometries or a full nonlinear building result.
+Use the same properties at every matching location. This experiment uses one uniform device. Reconcile the storey, axis, named bay, lower node and upper midpoint. Element numbers can differ. At storey 13 all 20 work lines must agree between M2, M4 and M6. The 20 additional lines at storey 25 occur only in M6. Blank cells in Grid_match.csv indicate absent devices. Each symmetric pair has identical properties.
 
-| Model | Tested C per leg in kN/(m/s)^0.4 | Chosen C | Peak drift (%) | Force bound (kN) | Travel (mm) | Next larger trial (kN) |
-|---|---|---:|---:|---:|---:|---:|
-| M2 | 5471, 5800, 6000 | 5800 | 0.9942 | 2936.42 | 41.32 | 3032.99 |
-| M4 | 5471, 6000, 6200, 6400, 6600 | 6400 | 0.9688 | 2979.99 | 38.48 | 3070.51 |
-| M6 | 5471, 6000, 6200, 6400 | 6200 | 0.8609 | 2970.53 | 36.25 | 3062.45 |
+Test nominal coefficients of 4800, 5000, 5200 and 5471 kN/(m/s)^0.4 on all three layouts, using the same record assignments. At each nominal C run the three factors 0.85, 1.00 and 1.15 on eight pairs in XY and YX. That gives 576 reduced nonlinear-device histories using 96 elastic structural modes. Minimize the worst nominal centre drift across the three layouts among coefficients eligible for **all three**. Resolve a tie by the smaller coefficient. Choose 5200 for the present study. A different grid, target, physical property limit or calibration can change this answer.
 
-For each value of C, solve 16 motions at 1.00, 0.85 and 1.15 times that value. Across these 48 trials use the larger of the maximum simulated absolute leg force and 1.15 C times the maximum absolute piston speed raised to 0.4. Add 10 mm to maximum absolute piston motion. Apply provisional limits of 3,000 kN and 125 mm per leg. M4 has only 20.01 kN of headroom. A demand below this assumed limit supplies no reserve for unexamined effects. The [device tables](inverted_demands.py.md) repeat the checks by tag and include simultaneous connection actions.
+| Model | Legs | Governing drift % | Per-leg force bound kN | Travel mm | Supplemental kN | Remaining kN |
+|---|---:|---:|---:|---:|---:|---:|
+| M2 | 20 | 1.00875 | 2645.10 | 41.75 | 2937.78 | 62.22 |
+| M4 | 20 | 1.00602 | 2432.34 | 39.68 | 2701.48 | 298.52 |
+| M6 | 40 | 0.87462 | 2505.72 | 37.50 | 2782.98 | 217.02 |
+
+Use the greater of the internal force peak and 1.15 C times maximum piston speed to the power 0.4, enveloping all three property sets. For the supplementary comparison multiply the envelope speed by 1.30 before taking the power. This post-process keeps the original accelerograms and response unchanged. It combines adverse properties and a higher speed without assuming their peaks coincide. The assumed limits are 3000 kN and 125 mm, with 10 mm allowance added to absolute travel. M2 controls. At 5471 its supplemental demand is 3084.25 kN. Keep the previous per-layout sizing in the archive.
+
+The speed scenario draws on [BSSC for FEMA, 2015 NEHRP Recommended Seismic Provisions, P-1050-1, §18.2.4.6, p. 126](https://www.wbdg.org/FFC/DHS/fema_p_1051_pt1and2_2015.pdf#page=126). That US provision addresses particular redundancy and hazard conditions, including displacement. Here the multiplier is a research sensitivity only. Its application to this building, MCER equivalence, force qualification and displacement compliance have not been established. [Ö. F. Özkaya and M. Gürbüz (2026), Efficacy of fluid viscous damper placement strategies on the seismic response of an irregular high-rise composite building](https://doi.org/10.1007/s10518-026-02428-6), Bulletin of Earthquake Engineering 24, 4377–4407, Eq. 1, Fig. 3 and §2.3, illustrate placement comparisons and a velocity exponent of 0.4. That building has a different structural system. Neither paper supplies this project's coefficient or joint resistance.
 
 The 0.4 exponent, 362,478.46 kN/m axial stiffness per leg, 2.5% modal damping, coefficient grid, tolerances, travel allowance and limits come from the [study setup](chevron_screen.py.md) and [sizing assumptions](layout_sizing.py.md). They are project inputs and search choices. Verify purchased-device bounds, temperature, speed, stroke, energy, fatigue, pins, anchors, clearances, connection stiffness and added mass independently. The shorter extensions can change effective stiffness and the vertical reaction at the upper beam. Check local bending, shear, collector forces, stability and out-of-plane rotation.
 
-## Reproduce
+## Reproduction
 
-From the private One_Metre directory, prepare the verified [chevron bases](chevron_screen.py.md). Use the research environment and the reviewed checkout on PYTHONPATH. Keep earlier results separate. For each model, run the first line for every C in its row, then publish once and build the demand tables. Existing completed trials can be reused.
-
-```powershell
-python -B -m tools.kobe_recovery.chevron_screen M6 Inverted --nominal 6200
-python -B -m tools.kobe_recovery.inverted_design M6
-python -B -m tools.kobe_recovery.inverted_demands M6
-```
-
-The selected schedules under `Layouts_Study/Inverted/Selected` are separate from the earlier diagonal trials. The reader checks the source model, modes, midpoint assignment, plan and trial receipts. It reconstructs the tabulated envelopes, eligible candidates and all endpoints before use. Published Kobe CSVs contain 4,095 sample times per orientation through 40.94 s. Follow the [report steps](inverted_review.py.md) and [new native entry point](layout_native.py.md). Use `--inverted` for each new damped research run. Commands for reproducing earlier studies and the archived queue still use their own original inputs. Never pool the two sets as the same configuration.
+In a fresh private output tree with the verified bases, run `python -B -m tools.kobe_recovery.chevron_screen M2 Inverted --nominal 5200` for each of the twelve model / coefficient combinations. Reuse completed folders only after checking source identities. Run `python -B -m tools.kobe_recovery.inverted_design M2`, then `python -B -m tools.kobe_recovery.inverted_demands M2`. Repeat for M4 and M6. Output goes to Layouts_Study/Common. See [sizing and joints](inverted_review.py.md), [alternative layouts](mirror_compare.py.md), [independent replay](suite_devices.py.md), [time refinement](modal_sensitivity.py.md), [joint capacity](apex_capacity.py.md), [joint paths](attachment_path.py.md) and [stiffness](phase_tangent.py.md). The native --inverted worker rechecks the chosen value before replacing the legs.
 
 ## Sources and scope
 

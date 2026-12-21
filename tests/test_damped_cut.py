@@ -337,6 +337,19 @@ def test_inverted_replaces_both_legs_at_real_beam_keeps_steel():
     assert old[105009]["nodes"] == [1204, 1308]
 
 
+def test_inverted_shared_coefficient_must_match_both_legs():
+    from tools.kobe_recovery.inverted_design import COMMON
+
+    data, doc = inverted_fixture()
+    doc["nominal"] = COMMON
+    doc["links"][0]["parameters"]["Cd"] = COMMON
+    with pytest.raises(ValueError, match="Maxwell card"):
+        dc.install_inverted(data, doc, nominal=COMMON)
+    doc["links"][1]["parameters"]["Cd"] = COMMON
+    dc.install_inverted(data, doc, nominal=COMMON)
+    assert data["device"]["Cd"] == COMMON
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -434,7 +447,10 @@ def test_inverted_exact_incidence_and_support_reaction(monkeypatch):
 @pytest.mark.skipif(
     not os.getenv("M6_INVERTED_HOME"), reason="Private M6 inverted schedules"
 )
-def test_private_inverted_device_and_kobe_sources():
+@pytest.mark.parametrize("common", [False, True])
+def test_private_inverted_device_and_kobe_sources(common):
+    from tools.kobe_recovery.inverted_design import COMMON
+
     home = Path(os.environ["M6_INVERTED_HOME"])
     root = home / "M6_Edge_Kobe/Load_Path/Step_Trials/Direct/XY"
     path = root / "model/OpenSees_Complete_Model_Data_V118.json"
@@ -452,7 +468,9 @@ def test_private_inverted_device_and_kobe_sources():
         "links": links,
         "device": devices["selected"]["C"],
     }
-    _, doc, folder = dc.inverted_case(data, home, dc.digest(path))
+    _, doc, folder = dc.inverted_case(data, home, dc.digest(path), common=common)
+    assert data["device"]["Cd"] == (COMMON if common else 6200)
+    assert folder.parent.name == ("Common" if common else "Inverted")
     assert data["frames"][105009]["nodes"] == [1204, 4860]
     assert data["frames"][105010]["nodes"] == [1208, 4860]
     for axis in ("XY", "YX"):

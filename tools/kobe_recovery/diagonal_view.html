@@ -132,7 +132,7 @@ function choose(name){
 function updateStats(){
   const item=data[model].results[scheme].find(x=>x.cd===Number($("coeff").value));
   const note=item.vertical===undefined?"":" · Suite Fz "+item.vertical.toFixed(0)+" kN at node "+item.node;
-  $("stats").textContent="16 histories · peak drift "+item.drift.toFixed(3)+"% · "+item.force.toFixed(0)+" kN/unit"+note+(item.eligible===false?" · Over trial limit":"");
+  $("stats").textContent="16 histories · peak drift "+item.drift.toFixed(3)+"% · "+item.force.toFixed(0)+" kN/unit"+note+(item.eligible===false?" · Over trial limit":item.reserve_short?" · Short of common reserve":"");
 }
 $("coeff").onchange=refresh;
 function refresh(){

@@ -227,8 +227,8 @@ def test_inverted_capture_and_audit_are_isolated(monkeypatch, tmp_path):
         monkeypatch.setattr(sys, "argv", ["nodal_phases", task, "--inverted"])
         audit.main()
     assert invoked == [
-        (tmp_path / "Inverted", False, True),
-        (tmp_path / "Inverted", True),
+        (tmp_path / "InvertedCommon", False, True),
+        (tmp_path / "InvertedCommon", True),
     ]
     for flags in (
         ["--inverted", "--selected"],
@@ -247,7 +247,7 @@ def test_private_inverted_preload_has_two_real_legs_and_six_beam_edges_per_apex(
     from tools.kobe_recovery import inverted_design
     from tools.kobe_recovery import nodal_devices as devices
 
-    root = Path(os.environ["M6_INVERTED_ROOT"]) / "NodePhases/Inverted"
+    root = Path(os.environ["M6_INVERTED_ROOT"]) / "NodePhases/InvertedCommon"
     proof = audit.direct.read(root / "Report.json")
     assert proof["status"] == "SCREEN_COMPLETE"
     assert proof["engineering_acceptance"] == "NOT_VERIFIED"
@@ -255,7 +255,7 @@ def test_private_inverted_preload_has_two_real_legs_and_six_beam_edges_per_apex(
     assert all(p["failures"] == 0 for p in proof["phases"])
     selected = proof["selection"]
     assert selected["selected"] == "Inverted"
-    assert selected["nominal"] == 6200
+    assert selected["nominal"] == inverted_design.COMMON
     assert len(selected["steel_x_pairs"]) == 36
     assert len(selected["beam_paths"]) == 20
     assert len({t for p in selected["beam_paths"] for t in p["beam_tags"]}) == 120

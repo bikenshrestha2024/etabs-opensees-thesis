@@ -104,7 +104,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--nominal",
         type=int,
-        choices=(5471, 5800, 6000, 6200, 6400, 6600),
+        choices=(4800, 5000, 5200, 5471, 5800, 6000, 6200, 6400, 6600),
         default=5471,
     )
     args = p.parse_args()

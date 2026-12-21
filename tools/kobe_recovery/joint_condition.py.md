@@ -14,7 +14,7 @@ python @runtime joint_condition --direct $direct --worker-repo $env:KOBE_WORKER_
 
 The [driver](joint_condition.py) creates a fresh domain for each measurement. Each case JSON contains the final accepted station, equation and matrix digests, checks and diagnostics. The aggregate Report.json appears only after all requested cases finish. The [tests](../../tests/test_joint_condition.py) optionally read those eight cases with M6_NODAL_ROOT set to the absolute consistency directory.
 
-This experiment uses the [storey 13 cut](m6_joint_equilibrium.py.md), with 210 nodes and 186 elements in kN, m and s. It restores the source translational masses. It keeps the two original Maxwell devices and omits Rayleigh damping. The D + 0.30L local preload uses five increments. A 0.300% prescribed sine-cubed X drift follows, sampled every 2.5 ms. The upper and lower cut restraints are artificial boundaries. The results apply to this local reversal only.
+This experiment uses the [storey 13 cut](m6_joint_equilibrium.py.md), with 210 nodes and 186 elements in kN, m and s. It restores the source translational masses. It keeps the two original Maxwell devices and omits Rayleigh damping. The five preload increments in the archived results used D + 0.09L because the [former live factor was applied twice](m6_joint_trial.py.md). Recompute before relying on these condition estimates for the corrected D + 0.30L model. A 0.300% prescribed sine-cubed X drift follows, sampled every 2.5 ms. The upper and lower cut restraints are artificial boundaries. The results apply to this local reversal only.
 
 | Case | Shear transfer η | Newmark γ, β | Refine from s |
 |---|---:|---|---:|

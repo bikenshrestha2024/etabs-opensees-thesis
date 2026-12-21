@@ -1,5 +1,7 @@
 # Native inverted V attachment before gravity
 
+Read the [shared schedule](inverted_design.py.md) under Layouts_Study/Common. Verify the common grid and all properties against M2, M4 and M6 before gravity. Reassigning the old independent schedule by changing a folder name fails the checks.
+
 The [Kobe worker](layout_native.py.md) calls [this adapter](layout_native_inverted.py) only for the separate inverted V study. Read the [selected schedule](inverted_design.py.md) from the private One_Metre study. M2 and M4 use 20 devices each at storey 13. M6 uses 40 at storeys 13 and 25. One pair spans each 6 m bay. The lower ends retain their original nodes and the common upper node is the midpoint of the existing beam. Each chord spans 3 m horizontally and 3.8 m vertically.
 
 1. The parent builders first verify the original shared-node model, steel mapping, native device tags, coupling demand and workbook assignment. The unmodified study remains available. No parent history or source model is edited.

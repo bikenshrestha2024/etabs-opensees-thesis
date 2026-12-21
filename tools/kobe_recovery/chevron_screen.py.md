@@ -1,5 +1,7 @@
 # V and inverted-V force screen
 
+The grid also accepts 4800, 5000 and 5200. The [shared selection](inverted_design.py.md) compares those three and 5471. Earlier results below retain their original trial properties.
+
 [Driver](chevron_screen.py) · [Beam work points and installation precedents](apex_projection.py.md) · [Modal equations](layout_kernel.py.md) · [Connection and sizing references](nodal_sources.md)
 
 Use this study to compare two inclined fluid viscous dampers meeting at a beam midpoint. A V meets the **lower** beam. An inverted V meets the **upper** beam. For M6 each option uses 40 legs at 20 apices, with the 36 separate steel X bays retained. This is a research comparison on an elastic structural basis with nonlinear Maxwell devices. The screen neither selects hardware nor demonstrates beam or joint capacity.

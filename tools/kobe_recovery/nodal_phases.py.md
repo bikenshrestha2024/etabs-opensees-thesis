@@ -1,5 +1,7 @@
 # M6 opening, wall and complete tower node checks
 
+The new --inverted default is InvertedCommon. The [three-stage condition check](phase_tangent.py.md) reads these exact saved matrices after the common XY and YX tower tests.
+
 [Implementation](nodal_phases.py) · [Tests](../../tests/test_nodal_phases.py) · [Device layouts](nodal_devices.py.md) · [Same-state stresses](nodal_refresh.py.md)
 
 ## Reproduce in a fresh worker
@@ -15,7 +17,7 @@ python @runtime nodal_phases capture --inverted
 python -B -m tools.kobe_recovery.nodal_phases audit --inverted
 ```
 
-Run the pair for the desired study. The first pair preserves the reference assignment. The second requires a [diagonal schedule](diagonal_select.py) in `Layouts_Study/Diagonal/Selected/M6.json`. The third uses the [inverted-V schedule](inverted_design.py) in `Layouts_Study/Inverted/Selected/M6.json` and writes to `Inverted`. Use `--inverted` on both commands. A separate repeat can use `--name Inverted2` on both. The [bounded tower pilot](tower_steps.py.md) reads the original `Inverted` output. The earlier private `Audit` run recorded the node balance and stiffness before the stress observer was added. Its results stay separate.
+Run the pair for the desired study. The first pair preserves the reference assignment. The second requires a [diagonal schedule](diagonal_select.py) in `Layouts_Study/Diagonal/Selected/M6.json`. The third uses the [inverted-V schedule](inverted_design.py) in `Layouts_Study/Common/Selected/M6.json` and writes to `Inverted`. Use `--inverted` on both commands. A separate repeat can use `--name Inverted2` on both. The [bounded tower pilot](tower_steps.py.md) reads the original `Inverted` output. The earlier private `Audit` run recorded the node balance and stiffness before the stress observer was added. Its results stay separate.
 
 Each study writes to `Joint_Review/Consistency/NodePhases/<name>`. The [native builder](layout_native.py.md) assembles a fitted trial tower with shared coupling nodes. [Material checks](m6_fitted_sections.py.md) include 16 compression coupons and the M45 cube to 36 MPa unconfined cylinder assumption. The worker reads the registered XY motion only to verify the pinned input. It applies no earthquake, invokes no transient integrator and carries no dynamic history forward. It solves the configured seismic preload with five nominal steps and the existing adaptive Newton controls. `Capture.json` records the actual solver, model, source hashes, load factors, contacts, material and gravity results. The reference assignment uses dead loads at 1.0, applicable live at 0.3 and roof live at zero. The separate full 1D+1L ETABS gravity benchmark remains open.
 

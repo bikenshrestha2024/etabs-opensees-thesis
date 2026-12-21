@@ -4,15 +4,17 @@
 
 ## Selected inverted V at storey 13
 
-Use `--inverted` for the new M6 trial. The older `--selected` switch identifies the archived same-slope comparison. The switches are mutually exclusive. Use the [pinned research runtime](wall_runtime.py.md) from One_Metre. The example assumes the original Direct and worker paths, the XY damping receipt and an unused output path.
+Use `--common` for the shared M2, M4 and M6 coefficient. The two archived options are `--inverted` for the earlier M6-only 6,200 coefficient and `--selected` for the same-slope comparison. The switches are mutually exclusive. Use the [pinned research runtime](wall_runtime.py.md) from One_Metre. Supply the Direct and worker paths and the XY damping receipt. Always pick a fresh output path.
 
 ```powershell
-python @runtime damped_cut --inverted --direct $direct --worker-repo $env:KOBE_WORKER_REPO --receipt $xyReceipt --out $freshXY --through 3.60 XY 4
+python @runtime damped_cut --common --direct $direct --worker-repo $env:KOBE_WORKER_REPO --receipt $xyReceipt --out Joint_Review/Consistency/KobeReversal/Corrected/XY_4 --through 7 XY 4
 ```
 
 For YX, change the component order, receipt and destination together. Four divisions give 2.5 ms nominal steps with the existing adaptive procedure. An accepted prefix remains a local diagnostic. The cut receives imposed storey deformation and inherited fitted tower damping. It cannot establish full-building response, device qualification or beam capacity.
 
-The [inverted selection](inverted_design.py) checks the M6 model, 40-leg schedule, modal basis, selected coefficient and sizing evidence. The [Kobe motion reader](kobe_joint_motion.py) verifies each component pair and the response checksum in `Layouts_Study/Inverted/M6/M6_Kobe_XY` or its YX counterpart. The driver also checks the schedule's basis and the original `Apex/M6/Inverted_6200` response. The cut contains the two legs in 3-BC, with tags 105009 and 105010. Each has Cd = 6,200 kN/(m/s)^0.4, α = 0.4 and the original comparison stiffness. See the [beam endpoints](apex_projection.py.md) and [modal screen](chevron_screen.py.md).
+The [inverted selection](inverted_design.py.md) checks M2, M4 and M6 together before loading the M6 40-leg schedule. The [Kobe motion reader](kobe_joint_motion.py) verifies each component pair and the response checksum in `Layouts_Study/Common/M6/M6_Kobe_XY` or its YX counterpart. The driver also checks the schedule's basis and the original `Apex/M6/Inverted_5200` response. The cut contains the two legs in 3-BC, with tags 105009 and 105010. Each uses the shared Cd = 5,200 kN/(m/s)^0.4, α = 0.4 and the original comparison stiffness. See the [beam endpoints](apex_projection.py.md), [modal screen](chevron_screen.py.md) and [time-step comparison](refined_inverted.py.md). The archived configuration uses separate inputs and solver outputs.
+
+Earlier local runs in Common, Inverted and Beyond used a [duplicate live-load factor](m6_joint_trial.py.md). Keep them out of the corrected comparison. Damping.json now identifies the model, preload helper, load basis, signed vertical preload and apex load. A fresh run in Corrected starts at gravity. Compare the applied load at 4860 with the [preloaded joint results](attachment_path.py.md).
 
 ### Vertical balance in History.csv
 

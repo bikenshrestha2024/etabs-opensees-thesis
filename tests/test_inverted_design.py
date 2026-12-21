@@ -112,8 +112,11 @@ def test_schedule_does_not_trust_saved_eligibility(monkeypatch):
     def one(_root, _name, c, _basis):
         return {
             "nominal": c,
-            "eligible": c < 6000,
-            "checks": [{"drift": 1 / c}],
+            "eligible": c < 5471,
+            "checks": [
+                {"drift": 1 / c, "factor": factor, "speed": 0.06, "force": 2500}
+                for factor in (1.0, 0.85, 1.15)
+            ],
             "bound": {"force": c * 0.5, "stroke": 110},
         }
 
@@ -122,11 +125,21 @@ def test_schedule_does_not_trust_saved_eligibility(monkeypatch):
         selected="Inverted",
         units_per_bay=2,
         basis="basis",
-        nominal=5800,
-        links=design.legs(base["links"], points, 5800),
+        nominal=design.COMMON,
+        folder=f"Apex/M2/Inverted_{design.COMMON}",
+        check_force_kN=design.reserve_force(one(None, None, design.COMMON, None)),
+        piston_speed_check=1.30,
+        links=design.legs(base["links"], points, design.COMMON),
         trials=[one(None, None, c, None) for c in design.GRID["M2"]],
     )
-    monkeypatch.setattr(design, "inventory", lambda *_args: (base, points, "basis"))
+    monkeypatch.setattr(
+        design,
+        "shared",
+        lambda home: (
+            {"M2": (base, points, "basis")},
+            {"M2": [one(None, None, c, None) for c in design.GRID["M2"]]},
+        ),
+    )
     monkeypatch.setattr(design, "trial", one)
     monkeypatch.setattr(design, "read", lambda _path: doc)
     assert design.schedule("M2") == doc
@@ -142,13 +155,23 @@ def test_schedule_does_not_trust_saved_eligibility(monkeypatch):
 def test_verified_study():
     root = Path(os.environ["M6_INVERTED_ROOT"])
     home = root.parent.parent
+    plots = review.kobe(home)
+    assert "/*curves*/" not in plots and "M0XYX" in plots and "M6YXY" in plots
+    assert plots.count("Response.csv") == 14
     plans, tests = review.sizes(home)
-    assert [p[2] for p in plans] == [5800, 6400, 6200]
+    assert [p[2] for p in plans] == [5200, 5200, 5200]
     assert len(tests) == 12
     assert sum(t[-1] == "Selected" for t in tests) == 3
-    assert sum(t[-1] == "Over limit" for t in tests) == 3
-    selected = design.sha(home / "Layouts_Study/Inverted/Selected/M6.json")
+    assert sum(t[-1] == "Reserve short" for t in tests) == 1
+    assert all(t[-1] != "Over limit" for t in tests)
+    selected = design.sha(home / "Layouts_Study/Common/Selected/M6.json")
     pilots = review.tower(root / "NodePhases", selected)
     assert len(pilots) == 5 and all(r[-1] == "Unchanged" for r in pilots)
-    checks = review.cuts(root / "NodePhases", selected)
-    assert len(checks) >= 4 and all(float(x[3]) >= 0.30 for x in checks)
+    assert (
+        len(
+            design.match_grids(
+                {m: design.schedule(m, home)["links"] for m in design.GRID}
+            )
+        )
+        == 40
+    )

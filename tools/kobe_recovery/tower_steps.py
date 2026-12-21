@@ -71,7 +71,7 @@ def run(axis, receipt, out, *, inverted=False):
         ),
         "Runtime or headroom",
     )
-    reference = ROOT / ("Inverted" if inverted else "Selected")
+    reference = ROOT / ("InvertedCommon" if inverted else "Selected")
     proof = direct.read(reference / "Report.json")
     schedule = nodal_devices.INVERTED if inverted else nodal_devices.SCHEDULE
     require(
@@ -276,7 +276,7 @@ def main():
         help="Use the inverted-V preload and schedule",
     )
     a = p.parse_args()
-    name = "InvertedDynamic" if a.inverted else "Dynamic"
+    name = "InvertedCommonDynamic" if a.inverted else "Dynamic"
     run(a.axis, a.receipt, ROOT / f"{name}{a.attempt}" / a.axis, inverted=a.inverted)
 
 

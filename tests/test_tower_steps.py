@@ -27,7 +27,7 @@ def test_inverted_pilot_uses_its_own_destination(monkeypatch, inverted):
         ),
     )
     tower.main()
-    expected = "InvertedDynamic1" if inverted else "Dynamic1"
+    expected = "InvertedCommonDynamic1" if inverted else "Dynamic1"
     assert called == [("XY", receipt, tower.ROOT / expected / "XY", inverted)]
 
 
@@ -189,6 +189,6 @@ def test_private_selected_pilots():
 )
 def test_private_inverted_pilots():
     root = Path(os.environ["M6_INVERTED_ROOT"]) / "NodePhases"
-    selected = verify_pair(root, "Inverted", "InvertedDynamic1")
+    selected = verify_pair(root, "InvertedCommon", "InvertedCommonDynamic1")
     assert selected["selected"] == "Inverted"
     assert len(selected["beam_paths"]) == 20
