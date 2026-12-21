@@ -47,3 +47,5 @@ python @runtime @study @series --out "$base/KobeReversal/Series90Replay/XY_2" ko
 ```
 
 The corner prefix comes from SelectiveTail. Its parent completion flag covers a longer history. A corner window ends at 0.42 s with no failure and verified balance. The [Kobe driver](kobe_joint_motion.py.md) uses screened, imposed storey motions in both directions, with a different physical scope. [Review the paired histories and limitations](reversal_review.py.md) before considering any tower study.
+
+When available, the separate [damping observer](damped_cut.py.md) includes the summed Rayleigh action at the two split nodes of each centre assembly in its vertical equilibrium equation. The original undamped control still uses zero.

@@ -17,7 +17,7 @@ DT = 0.01
 HEIGHT = i.joint.HIGH - i.joint.LOW
 
 
-def source(one, axis):
+def source(one, axis, *, selected=None):
     """Check both actual records and the M6 reduced-order response artifact before use."""
     require(axis in ("XY", "YX"), "Unknown orientation")
     motion = next(
@@ -25,7 +25,7 @@ def source(one, axis):
         for c in sequence_inputs.load_cases()
         if c.event == "Kobe" and c.orientation == axis
     )
-    folder = one / "Layouts_Study" / "Runs" / ("M6_Kobe_" + axis)
+    folder = (selected or one / "Layouts_Study" / "Runs") / ("M6_Kobe_" + axis)
     report = json.loads((folder / "Complete.json").read_bytes())
     identity = report["identity"]
     path = folder / "Response.csv"

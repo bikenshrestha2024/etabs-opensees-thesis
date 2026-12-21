@@ -1,0 +1,235 @@
+"""Compare recorded tower damping on a prescribed subassembly. [REF damped_cut.py.md]"""
+
+import argparse
+import json
+import math
+from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
+
+from . import opening_reversal as study
+from .m6_wall_audit import digest, require
+
+i = study.i
+STRUCTURE = {"ElasticTimoshenkoBeam3d", "ForceBeamColumn3d", "ShellDKGQ", "ShellMITC4"}
+EXCLUDED = {"TwoNodeLink", "ZeroLength", "CorotTruss", "ElasticBeam3d"}
+
+
+def project(vector, relative):
+    length = math.hypot(*vector)
+    require(length > 0 and len(vector) == 3, "Invalid link")
+    return math.sumprod(vector, relative) / length
+
+
+def controls(receipt, model_sha256):
+    doc = json.loads(receipt.read_bytes())
+    scope = doc["scope"]
+    require(
+        scope["layout"] == "M6"
+        and scope["orientation"] == receipt.parent.name
+        and scope["model_sha256"] == model_sha256
+        and scope.get("wall_control") == "FITTED_WALL_RESEARCH"
+        and bool(scope.get("fitted_trial_sha256")),
+        "Damping receipt does not match assembly",
+    )
+    d = doc["damping"]
+    eigenvalue = min(d["gravity_loaded_eigenvalues_rad2_s2"])
+    require(eigenvalue > 0 and math.isfinite(eigenvalue), "Damping eigenvalue")
+    period = math.tau / math.sqrt(eigenvalue)
+    a, b = d["alpha_mass_per_s"], d["beta_initial_stiffness_s"]
+    require(
+        d["method"] == "INITIAL_STIFFNESS_STRUCTURAL_REGIONS"
+        and set(d["excluded_element_types"]) == EXCLUDED
+        and set(d["element_types"]) == STRUCTURE | EXCLUDED
+        and d["target_damping_ratio"] == 0.025
+        and a > 0
+        and b > 0
+        and len(d["anchor_periods_s"]) == 2
+        and math.isclose(d["fundamental_period_s"], period)
+        and all(
+            math.isclose(t, period * f)
+            for t, f in zip(d["anchor_periods_s"], (1.5, 0.25), strict=True)
+        )
+        and all(
+            abs((a * t / math.tau + b * math.tau / t) / 2 - 0.025) < 1e-10
+            for t in d["anchor_periods_s"]
+        ),
+        "Damping basis changed",
+    )
+    return {
+        "alpha": a,
+        "beta": b,
+        "periods": d["anchor_periods_s"],
+        "receipt": digest(receipt),
+    }
+
+
+def assign(op, cut, params):
+    kinds = {e: op.eleType(e) for e in cut.members}
+    require(set(kinds.values()) == STRUCTURE | EXCLUDED, str(Counter(kinds.values())))
+    tags = [e for e, k in kinds.items() if k in STRUCTURE]
+    nodes = {n for e in tags for n in cut.members[e]}
+    orphan = sorted(n for n in set(cut.xyz) - nodes if any(op.nodeMass(n)))
+    params["mass_only"] = orphan
+    if orphan:
+        op.region(
+            9402, "-nodeOnly", *orphan, "-rayleigh", params["alpha"], 0.0, 0.0, 0.0
+        )
+    op.region(
+        9401, "-ele", *tags, "-rayleigh", params["alpha"], 0.0, params["beta"], 0.0
+    )
+    params["counts"] = dict(Counter(kinds.values()))
+    params["structural"] = sorted(STRUCTURE)
+
+
+def observe(original, args, cut, gravity, masses):
+    op = args[0]
+    op.reactions("-rayleigh")
+    damping = {n: tuple(op.nodeReaction(n)) for n in gravity}
+    v = {n: tuple(op.nodeVel(n)) for n in gravity}
+    # The original sampler restores dynamic reactions. Preserve static member
+    # forces for geometry corrections, including the corotational braces.
+    effective = {n: i.eq._diff(p, damping[n]) for n, p in gravity.items()}
+    r = original(args, cut, effective, masses)
+    for n in i.joint.JOINTS:
+        r[f"n{n}_error_kN"] += damping[n][2]
+    for k in (0, 2):
+        r[f"balance_{'xyz'[k]}_kN"] -= math.fsum(f[k] for f in damping.values())
+    for n, tag in zip((16822, 17029), args[3], strict=True):
+        duplicate = cut.members[tag][1]
+        r[f"n{n}_damping_kN"] = damping[n][2] + damping[duplicate][2]
+    r["damping_kW"] = math.fsum(math.sumprod(v[n], f) for n, f in damping.items())
+    for tag in sorted(e for e in cut.members if f"link{e}_mm" in r):
+        a, b = cut.members[tag]
+        vector = i.eq._diff(cut.xyz[b], cut.xyz[a])
+        u = project(vector, i.eq._diff(op.nodeDisp(b)[:3], op.nodeDisp(a)[:3]))
+        require(abs(1000 * u - r[f"link{tag}_mm"]) < 1e-8, "FVD projection mismatch")
+        r[f"link{tag}_mps"] = project(vector, i.eq._diff(v[b][:3], v[a][:3]))
+    require(
+        all(map(math.isfinite, r.values())) and r["damping_kW"] >= -1e-8,
+        "Invalid state or negative damping power",
+    )
+    return r
+
+
+def install(data, doc):
+    """Use only the active 3-BC work line, leaving the steel X unaffected."""
+    from .diagonal_screen import inputs, schedule
+
+    _, links, nodes, plan = inputs("M6")
+    props = doc["links"][0]["parameters"]
+    _, expected = schedule(links, nodes, doc["selected"], props["Cd"])
+    require(
+        doc["selected"] != "Crossed"
+        and expected == doc["links"]
+        and plan["model_sha256"] == doc["model_sha256"],
+        "Incorrect selection",
+    )
+    active = {u["tag"]: u for u in expected if u["bay"] == "3-BC" and u["storey"] == 13}
+    require(
+        len(active) == doc["units_per_bay"]
+        and len({tuple(r["nodes"]) for r in active.values()}) == 1,
+        "Crossed or missing unit",
+    )
+    original = {t: data["frames"].pop(t) for t in data["links"]}
+    for tag, r in active.items():
+        base = original[tag % 800000]
+        require(base["nodes"] == r["nodes"], "Changed cut work point")
+        data["frames"][tag] = base
+    data["links"] = {t: dict(r, group="C") for t, r in active.items()}
+    data["device"] = props
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("direct", "worker-repo", "out", "receipt"):
+        p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument("--selected", action="store_true")
+    p.add_argument("--method", choices=study.METHODS, default="average")
+    p.add_argument("--fraction", type=float, default=0.0)
+    p.add_argument("--through", type=float, default=3.6)
+    p.add_argument("axis", choices=("XY", "YX"))
+    p.add_argument("divisions", type=int)
+    a = p.parse_args()
+    require(
+        i.wall_runtime.identity()
+        and a.receipt.parent.name == a.axis
+        and not a.out.exists(),
+        "Wrong solver, axis or directory",
+    )
+    op = i.joint.walls.native()
+    data = i.eq.cube_inputs(i.joint.source(a.direct, a.worker_repo))
+    params = controls(
+        a.receipt, digest(a.direct / "XY/model/OpenSees_Complete_Model_Data_V118.json")
+    )
+    motion_source = study.motion.source
+    if a.selected:
+        from .diagonal_screen import ROOT
+
+        schedule = ROOT / "Selected/M6.json"
+        doc = json.loads(schedule.read_bytes())
+        folder = ROOT / doc["folder"]
+        require(
+            folder.resolve().is_relative_to((ROOT / "Check/M6").resolve())
+            and doc["layout"] == "M6"
+            and doc["model_sha256"]
+            == digest(a.direct / "XY/model/OpenSees_Complete_Model_Data_V118.json"),
+            "Wrong selected case",
+        )
+        install(data, doc)
+        params.update(selection=digest(schedule), active_fvd_tags=sorted(data["links"]))
+
+        def source(one, axis):
+            check = json.loads(
+                (folder / ("M6_Kobe_" + axis) / "Complete.json").read_bytes()
+            )
+            require(
+                check["candidate"] == doc["selected"]
+                and check["cd"] == data["device"]["Cd"],
+                "Wrong motion",
+            )
+            return motion_source(one, axis, selected=folder)
+    else:
+        source = motion_source
+    params.update(
+        device={k: data["device"][k] for k in ("K", "Cd", "alpha")},
+        module=digest(Path(__file__)),
+    )
+    build, sample = i.assemble, i.sample
+
+    def assemble(*args):
+        result = build(*args)
+        assign(op, result[1], params)
+        return result
+
+    def checked(*args):
+        return observe(sample, *args)
+
+    try:
+        with (
+            patch.object(i, "assemble", assemble),
+            patch.object(i, "sample", checked),
+            patch.object(study.motion, "source", source),
+        ):
+            r = study.kobe(
+                op,
+                data,
+                Path.cwd(),
+                a.out,
+                a.axis,
+                a.divisions,
+                a.through,
+                a.fraction,
+                a.method,
+                smooth=True,
+            )
+    finally:
+        if a.out.is_dir():
+            with (a.out / "Damping.json").open("x") as f:
+                json.dump(params, f, indent=2, allow_nan=False)
+    require(r["complete"] and r["balanced"], "Review failed run")
+    print(a.out, r["elapsed_s"], r["retries"])
+
+
+if __name__ == "__main__":
+    main()

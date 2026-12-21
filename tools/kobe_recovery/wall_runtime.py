@@ -21,6 +21,10 @@ MODULES = (
     "sequence_probe",
     "core_probe",
     "opening_reversal",
+    "damped_cut",
+    "tower_steps",
+    "joint_condition",
+    "nodal_phases",
 )
 KEY = "openseespywin.opensees"
 

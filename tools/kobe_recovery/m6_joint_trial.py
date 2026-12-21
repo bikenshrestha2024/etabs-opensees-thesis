@@ -216,7 +216,7 @@ def assemble(op, d, variant, stiffness):
     require(
         len(hinges) == 2
         and len(labels) == 18
-        and len(op.getEleTags()) == 136 + len(d["slab"]),
+        and len(op.getEleTags()) == 134 + len(d["links"]) + len(d["slab"]),
         "Unexpected element count",
     )
     op.timeSeries("Linear", 1)
@@ -284,6 +284,7 @@ def interfaces(op, d):
         "ElasticBeam3d": "arm",
         "ElasticTimoshenkoBeam3d": "coupling",
     }
+    require(d.get("links"), "Joint membership requires a damper schedule")
     ends = {n: [] for n in JOINTS}
     for tag in op.getEleTags():
         for pos, n in enumerate(op.eleNodes(tag)):
@@ -296,6 +297,11 @@ def interfaces(op, d):
                 )
                 ends[n].append((group, tag, 6 * pos + 2))
     for n, groups in JOINTS.items():
+        expected = {tag for tag, item in d["links"].items() if n in item["nodes"]}
+        actual = {tag for group, tag, _ in ends[n] if group == "link"}
+        require(actual == expected, "Joint membership changed at " + str(n))
+        if not expected:
+            groups = groups - {"link"}
         require(
             {e[0] for e in ends[n]} == groups, "Joint membership changed at " + str(n)
         )
@@ -335,7 +341,9 @@ def sample(op, base, top, hinges, total, ends):
         row[f"h{area}_mm"] = 1000 * (op.nodeDisp(j, 3) - op.nodeDisp(i, 3))
     for k in (105007, 105008):
         row[f"brace{k}_kN"] = op.eleResponse(k, "axialForce")[0]
-    for k in (105009, 105010):
+    for k in sorted(
+        {tag for rows, _ in ends.values() for group, tag, _ in rows if group == "link"}
+    ):
         row[f"link{k}_kN"] = op.eleResponse(k, "basicForce")[0]
         row[f"link{k}_mm"] = 1000 * op.eleResponse(k, "basicDisplacement")[0]
     require(

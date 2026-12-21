@@ -2,7 +2,11 @@
 
 From the private One_Metre directory with the checkout on PYTHONPATH, run `python -B -m tools.kobe_recovery.m6_direct_view`. [Live stress checks](stress_tab.py) opens first when the research build receipt and layout study exist. All three tables refresh every five seconds. A dash marks absent evidence.
 
+**Nodes + FVDs** opens `Joint_Review/Consistency/NodePhases/Review.html` once a nonempty local page exists. The monitor checks the original Audit and the Selected device schedule separately. Until each final report appears, it counts the ordered phase receipts for openings, walls and the building. The three node sets overlap. The building count includes the other two sets. A flagged node or a capture failure prompts review. A malformed file in either study leaves the other study visible. The summary reads only the small JSON files and reports the recorded preload status. It does not repeat the equilibrium or time integration checks.
+
 The first table reads `Joint_Review/Consistency/KobeReversal/<group>/<axis>_<n>`. Choose **All groups** or filter to one group such as Series90, Smooth90 or its separate replay. Newer groups appear first. The four visible rows prioritize the finest XY and YX pairs. Scroll for coarser cases. The maximum step is 10 ms divided by the suffix n, a power of two from 1 through 64. For example, XY_8 shows 1.25 ms and XY_4 shows 2.5 ms. Adaptive retries may take shorter steps.
+
+TowerRegions, TowerSeries and TowerSelected use the same local-case table and filter. Their names refer to settings brought into the storey 13 cut. Keep these separate from the earlier full-building pilot table. See the [Maxwell checks](force_replay.py.md) and [tangent diagnostic](joint_condition.py.md).
 
 These [local tests](kobe_joint_motion.py) prescribe both components of screened M6 storey 13 deformation at the wall cut. Peak drift is the largest simultaneous resultant of the two imposed deformations divided by storey height, in percent.
 

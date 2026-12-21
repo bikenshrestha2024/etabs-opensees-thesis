@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import core_probe, sequence_inputs, sequence_probe, wall_runtime
 from .m6_wall_audit import digest, require
-from .stress_tab import reversal_file
+from .stress_tab import nodal_file, nodal_status, reversal_file
 
 ERRORS = (
     OSError,
@@ -326,6 +326,16 @@ def render(root):
         detail = (
             '<p class="warn">Review needed for the reference or reversal evidence.</p>'
         )
+    nodes = ""
+    if nodal_file(root):
+        status = escape(nodal_status(root)).replace("\n", "<br>")
+        viewer = (
+            link(root, "NodePhases/Layouts.html", "3D layouts")
+            if (root / "NodePhases/Layouts.html").is_file()
+            else ""
+        )
+        nodes = f"""<p><strong>{link(root, "NodePhases/Review.html", "Nodes + FVDs")}</strong> {viewer}
+        · M6 preload checks and local damper forces.<br>{status}</p>"""
     reversal = ""
     if reversal_file(root):
         reversal = f"""<p><strong>{link(root, "Reversal/Review.html", "Opening 462")}</strong>
@@ -340,7 +350,7 @@ def render(root):
     th,td{{padding:10px 14px;text-align:left;border-bottom:1px solid #d9e4ec}}thead th,table>tbody>tr:first-child:has(th+th){{background:#183d57;color:white}}
     small{{display:block;color:#496476}}tr:hover{{background:#e4f5f2}}section{{overflow:auto}}.warn{{background:#fff0d6;color:#8c3507}}
     </style><main><strong>M6 · RESEARCH DIAGNOSTICS</strong><h1>Wall stress and coupling checks</h1>
-    {reversal}
+    {nodes}{reversal}
     <p>Local cases passing all listed checks &nbsp; <strong>Patch {counts[0]}/16 · Joint {counts[1]}/16 · Core {counts[2]}/16</strong></p>
     <p>The four-panel patch covers the common record near node 3967. The connected cut includes 100 wall panels and two openings around the strongest horizontal acceleration. The isolated 25-storey core checks gravity and four peak-window steps. Both windows start from rest and omit earlier damage. Full-building histories remain separate.</p>
     <p>The core covers 4,250 panels at 4,662 wall nodes and 900 elements at 1,000 coupling nodes. Shared nodes overlap. Each refresh compares 119,000 wall layer vectors and all beam connections. {link(root, "Core/06_XY/Scan_Nodes.csv", "Kobe XY node map")}</p>

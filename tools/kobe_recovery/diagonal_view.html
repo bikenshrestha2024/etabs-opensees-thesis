@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outrigger layouts · M0–M6</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f5;color:#132d40;font:15px/1.46 "Segoe UI",sans-serif}
+main{max-width:1580px;margin:auto;padding:22px 3vw}
+header,.row,nav,.key,.top{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+header,.top{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.4vw,36px);letter-spacing:-1px}
+h2{font-size:20px;letter-spacing:-.4px}
+small,.eyebrow,label{font-size:12px;font-weight:650;letter-spacing:.045em}
+.eyebrow{color:#146c70;text-transform:uppercase;letter-spacing:.14em}
+a{color:#13686a;text-underline-offset:4px;font-weight:600}
+button,select{font:600 14px "Segoe UI",sans-serif;cursor:pointer;color:inherit;background:white;border:1px solid #c7d3da;border-radius:6px;padding:8px 11px;max-width:100%}
+button:hover{border-color:#248889}
+button[aria-pressed=true]{color:white;background:#116d70;border-color:#116d70}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #efa939;outline-offset:3px}
+nav{margin:15px 0}
+nav button{min-width:52px}
+#summary{font-size:14px;margin-left:6px}
+article{display:grid;grid-template-columns:minmax(0,1fr) 340px;box-shadow:0 6px 25px #2841530c;border-radius:15px;overflow:hidden}
+aside{background:white;padding:18px;min-width:0;display:flex;flex-direction:column;gap:12px}
+aside select{width:100%;margin-top:4px}
+aside .row>*{flex:1;min-width:0}
+#status{font-size:13px;font-weight:650;color:#096965;background:#e2f4ee;padding:7px 10px;border-radius:6px}
+#envelope{font-size:13px;background:#f1f6f9;padding:9px 11px;border-radius:7px}
+#envelope select{padding:3px;width:auto;margin:0 0 5px 6px}
+#stats{font-variant-numeric:tabular-nums}
+#status.concept{background:#fff1da;color:#8c4b03}
+figure{margin:0;min-width:0;display:flex;flex-direction:column;gap:8px;color:#e5f1f6;background:radial-gradient(ellipse at 45% 40%,#1c3c51,#0c2131);padding:16px}
+figure button{background:#173547;color:#e4f2f7;border-color:#506977;font-size:13px;padding:6px 10px}
+figure label{display:flex;align-items:center;gap:4px}
+input{accent-color:#40ceb7}
+#scene{flex:1;position:relative;min-height:360px}
+canvas{width:100%;display:block;touch-action:none;cursor:grab}
+#world{position:absolute;height:100%;inset:0}
+canvas:active{cursor:grabbing}
+#detail{height:168px;background:#edf3f6;border-radius:8px}
+.key,figcaption,#note,#coords,footer{font-size:13px}
+.key{gap:14px}
+.key span:before{display:inline-block;content:'';width:18px;height:4px;border-radius:4px;margin:0 6px 3px 0;background:var(--c)}
+figcaption{color:#bcd3df}
+#coords{font-variant-numeric:tabular-nums;color:#455f70}
+#note{line-height:1.5}
+footer{padding:15px 0;color:#496272}
+[hidden]{display:none!important}
+@media(max-width:910px){article{grid-template-columns:1fr}#scene{min-height:clamp(300px,56vw,520px)}aside{display:grid;grid-template-columns:1fr 1fr}#note,#coords,#status{grid-column:1/-1}#detail{grid-column:1/-1;height:202px}}
+@media(max-width:570px){main{padding:12px}nav button{min-width:0;flex:1;padding:8px 5px}#summary{flex-basis:100%;margin:5px 0 0}aside{display:flex}figure{padding:12px}.key{gap:9px}#scene{min-height:255px}}
+</style>
+<main>
+<header><div><div class="eyebrow">Structural study &nbsp; / &nbsp; 3D geometry</div><h1>Outrigger layouts</h1></div>
+<a href="Review.html">← Nodes &amp; FVDs</a></header>
+<nav id="models" aria-label="Tower configuration"><span id="summary"></span></nav>
+<article>
+<figure>
+<div class="top"><div id="levels" class="row"><button data-l="13">L13</button><button data-l="25">L25</button><button data-l="0">Both</button></div>
+<div class="row"><button id="plan">Plan</button><button id="front">X–Z</button><button id="side">Y–Z</button><button id="reset">Reset 3D</button></div></div>
+<div id="scene"><canvas tabindex="0" aria-label="Rotating storey geometry. Arrow keys rotate, plus and minus zoom." id="world"></canvas></div>
+<div class="top"><div class="key"><span style="--c:#ffb45b">FVD</span><span style="--c:#66dad1">Steel X</span><span style="--c:#fff">Focus</span></div>
+<div class="row"><label><input type="checkbox" id="deck" checked>Frame</label><label><input type="checkbox" id="steel" checked>Steel</label>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
+<figcaption>Drag to orbit · Wheel to zoom · Pick a diagonal to inspect its bay. Only the two storeys of interest are shown.</figcaption>
+</figure>
+<aside>
+<div class="top"><h2 id="heading">M6</h2><button id="trial">Show trial</button></div>
+<div id="status" role="status"></div>
+<div class="row" id="choices">
+<label>Arrangement<select id="type">
+<option value="Twin">Parallel pair</option><option value="Single">Single</option><option value="Crossed">Offset X</option>
+<option value="V">V</option><option value="A">Inverted V</option>
+</select></label>
+<label>Upper ends<select id="pattern"><option value="In">Inward</option><option value="Out">Outward</option>
+<option value="XY">X in · Y out</option><option value="YX">Y in · X out</option></select></label></div>
+<div id="envelope"><label>Modal screen · C per unit<select id="coeff"></select></label><div id="stats"></div></div>
+<label id="bayLabel">Bay detail<select id="bay"></select></label>
+<canvas id="detail" aria-label="Rotatable bay detail. Double click to reset." tabindex="0"></canvas>
+<div id="coords"></div>
+<div id="note"></div>
+<div class="row"><button id="showV">V</button><button id="showA">Inverted V</button><a href="Review.html#midpoint">Beam forces</a></div>
+</aside>
+</article>
+<footer>C in kN/(m/s)⁰·⁴ · Peaks are separate envelopes over the entire model. Midpoint Fz is sampled at record times. Work points in metres · White rings identify the focused bay. Drag its detail to see separation. Cylinder sizes, offsets and joint symbols illustrate arrangement only. Steel X members stay in steel bays. The concrete frame provides context. Wall and slab meshes are omitted. No connection, clearance or capacity approval is implied.</footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const world=$("world"), detail=$("detail"), type=$("type"), pattern=$("pattern"), bay=$("bay");
+let model, level, rows, focused, scheme, hits=[];
+const camera={a:.57,b:.48,z:1}, closeup={a:.38,b:.17,z:1};
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const shift=(p,k,v)=>p.map((x,i)=>i===k?x+v:x);
+function lines(row){
+  const {lo,hi,mid,axis,frames}=row,k=axis==="X"?0:1;
+  const left=shift(hi,k,-6),right=shift(lo,k,6);
+  const pair=[[lo,hi],[right,left]];
+  if(row.steel)return pair.map(([a,b],j)=>({a,b,tag:frames[j],offset:0}));
+  if(scheme==="V")return [left,hi].map(b=>({a:mid[0],b,offset:0}));
+  if(scheme==="A")return [lo,right].map(a=>({a,b:mid[1],offset:0}));
+  const tags=data[model].schemes[scheme];
+  const units=pair.flatMap(([a,b],j)=>(tags[frames[j]]||[]).map(tag=>({a,b,tag})));
+  return units.map((line,i)=>({...line,offset:units.length===2?(i?1:-1):0}));
+}
+function resetBay(){
+  focused=rows[Number(bay.value)];
+  refresh();
+}
+function reset(){Object.assign(camera,{a:.57,b:.48,z:1});resetBay()}
+function selectLevel(l){
+  level=l;
+  rows=data[model].bays.filter(r=>!l||r.level===l);
+  bay.replaceChildren(...rows.map((r,i)=>new Option("L"+r.level+"  ·  "+r.axis+"  ·  "+(r.steel?"Steel ":"FVD ")+r.label,i)));
+  for(const b of $("levels").children)b.setAttribute("aria-pressed",Number(b.dataset.l)===l);
+  reset();
+}
+function choose(name){
+  model=name;
+  $("coeff").dataset.scheme="";
+  const entry=data[name];
+  for(const b of $("models").querySelectorAll("button"))b.setAttribute("aria-pressed",b.textContent===name);
+  const selected=entry.selected||"TwinIn";
+  type.value=selected.startsWith("Twin")?"Twin":"Single";
+  pattern.value=selected.slice(type.value.length);
+  $("choices").hidden=$("trial").hidden=!entry.selected;
+  $("showV").parentElement.hidden=!entry.selected;
+  selectLevel(13);
+}
+function updateStats(){
+  const item=data[model].results[scheme].find(x=>x.cd===Number($("coeff").value));
+  const note=item.vertical===undefined?"":" · Fz "+item.vertical.toFixed(0)+" kN at node "+item.node;
+  $("stats").textContent="16 histories · peak drift "+item.drift.toFixed(3)+"% · "+item.force.toFixed(0)+" kN/unit"+note;
+}
+$("coeff").onchange=refresh;
+function refresh(){
+  const entry=data[model], active=!!entry.selected;
+  pattern.disabled=!["Twin","Single"].includes(type.value);
+  scheme=type.value+(pattern.disabled?"":pattern.value);
+  const concept=scheme==="V"||scheme==="A", trial=scheme===entry.selected;
+  const n=rows.filter(r=>r.steel).length;
+  $("summary").textContent=(level?"L"+level:"Both levels")+"   ·   "+n+" steel X bays   ·   "+(rows.length-n)+" damper bays   ·   "+rows.filter(r=>!r.steel).reduce((v,r)=>v+lines(r).length,0)+" FVDs";
+  $("heading").textContent=model+" · "+(active?"Dampers":model==="M0"?"Bare frame":"Steel X");
+  $("status").className=concept&&active?"concept":"";
+  $("status").textContent=!active?"Reference geometry":trial?"Selected trial · "+scheme:concept?"Modal trial · "+type.selectedOptions[0].text:"Screen geometry · "+scheme;
+  $("envelope").hidden=!active;
+  if(active){
+    const options=entry.results[scheme],key=model+scheme,select=$("coeff");
+    if(select.dataset.scheme!==key){
+      select.dataset.scheme=key;
+      select.replaceChildren(...options.map(x=>new Option(x.cd,x.cd)));
+      select.value=trial?entry.cd:5471;
+    }
+    updateStats();
+    if(trial&&Number(select.value)!==entry.cd)$("status").textContent="Trial geometry · alternate coefficient";
+  }
+  const r=focused;
+  if(r){
+    const first=lines(r)[0];
+    const k=r.axis==="X"?0:1;
+    closeup.a=k*Math.PI/2+(first.b[k]>first.a[k]?-.55:.55);
+    closeup.b=.29;
+  }
+  $("bayLabel").hidden=detail.hidden=!r;
+  $("coords").textContent=r?("Span 6 m · Rise 3.8 m · "+r.axis+" axis · "+(r.steel?"Steel frames ":"FVD tags ")+lines(r).map(x=>x.tag).filter(Boolean).join(", ")):"No bracing at the displayed level.";
+  if(r&&!r.steel&&concept)$("coords").textContent=(scheme==="V"?"Lower":"Upper")+" beam midpoint · ("+r.mid[scheme==="V"?0:1].join(", ")+") m";
+  $("note").textContent=!active?"The source model has no fluid viscous dampers.":concept?"Two legs meet at the "+(scheme==="V"?"lower":"upper")+" beam midpoint. Verify the collector, unbalanced vertical force, beam flexure, shear and connection before nonlinear use. The linked screen includes signed midpoint forces.":scheme==="Crossed"?"Opposing diagonals are drawn in separate planes. Verify full stroke clearance, eccentricity and end connections. There is no central joint.":(type.value==="Twin"?"Two axial units share the same work points. Check the combined pin load and eccentricity. ":"One double-acting damper spans each host bay. ")+"Inward means the upper end is closer to the plan centre along its axis.";
+  draw();
+}
+
+function paint(canvas,cam,small){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const c=canvas.getContext("2d");
+  c.scale(dpr,dpr);
+  const ca=Math.cos(cam.a),sa=Math.sin(cam.a),cb=Math.cos(cam.b),sb=Math.sin(cam.b);
+  const center=small?mix(focused.lo,focused.hi,.5):[12,9,level?level*3.8-1.9:70.3];
+  const factor=cam.z*.87*Math.min(w/(small?7:Math.abs(36*ca)+Math.abs(18*sa)),
+      h/(small?4.7:Math.abs(sb)*(Math.abs(36*sa)+Math.abs(18*ca))+Math.abs(cb)*(level?3.8:49.4)));
+  function project(point){
+    const [x,y,z]=point.map((v,i)=>v-center[i]);
+    const depth=-sa*x+ca*y;
+    return [w/2+factor*(ca*x+sa*y),h/2-factor*(sb*depth+cb*z),depth*cb-z*sb];
+  }
+  function path(a,b,color,size){
+    c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.strokeStyle=color;
+    c.lineWidth=size;c.lineCap="round";c.stroke();
+  }
+  function pin(p,r,color){
+    c.beginPath();c.arc(p[0],p[1],r,0,2*Math.PI);c.fillStyle=small?"#edf3f6":"#0f2738";c.fill();
+    c.lineWidth=small?2:1.6;c.strokeStyle=color;c.stroke();
+  }
+  if(!small){
+    hits=[];
+    if($("deck").checked)for(const l of level?[level]:[13,25]){
+      for(const [a,b] of data[model].frame[l])path(project(a),project(b),"#aacae15c",1.2);
+      const label=project([12,9,3.8*l-1.9]);
+      c.fillStyle="#d6e7f2";c.font="600 12px Segoe UI";c.fillText("L"+l,3,label[1]-8);
+    }
+    const o=[34,h-34];c.font="600 11px Segoe UI";
+    for(const [i,color] of ["#ffb98a","#77dbcf","#b5cfff"].entries()){
+      const v=project(shift(center,i,21/factor));
+      const end=[v[0]-w/2+o[0],v[1]-h/2+o[1]];
+      path(o,end,color,2);c.fillStyle=color;c.fillText("XYZ"[i],end[0]+3,end[1]-2);
+    }
+  }else{
+    const {lo,hi,axis}=focused,k=axis==="X"?0:1;
+    const corners=[lo,shift(lo,k,6),hi,shift(hi,k,-6)].map(project);
+    corners.forEach((p,i)=>path(p,corners[(i+1)%4],"#93aabc",6));
+  }
+  const segments=[];
+  for(const r of small?[focused]:rows){
+    if(!small&&r.steel&&!$("steel").checked)continue;
+    const k=r.axis==="X"?1:0;
+    for(const unit of lines(r)){
+      const shiftBy=unit.offset*(small?.57:.38);
+      const a=project(shift(unit.a,k,shiftBy)),b=project(shift(unit.b,k,shiftBy));
+      segments.push({r,a,b,unit,depth:(a[2]+b[2])/2});
+    }
+  }
+  segments.sort((a,b)=>b.depth-a.depth);
+  for(const {r,a,b,unit} of segments){
+    const steel=r.steel;
+    const color=steel?(small?"#09797b":"#66dad1"):(small?"#bc570b":"#ffb45b");
+    const width=small?5:Math.min(3.8,Math.max(1.6,factor*.15));
+    if(small&&unit.offset){
+      path(project(unit.a),a,"#61788a",3);path(project(unit.b),b,"#61788a",3)
+    }
+    path(a,b,small?"#edf3f6":"#102b3c",width+2);
+    path(a,b,color,width);
+    if(!steel){
+      const start=mix(a,b,.25),end=mix(a,b,.61);
+      path(start,end,small?"#762f09":"#442f28",width*2.6+1);
+      path(start,end,color,width*2.5);
+      path(mix(a,b,.29),mix(a,b,.57),small?"#ffa850":"#ffe2b2",width*.72);
+    }
+    if(small||r===focused){
+      for(const p of [a,b])pin(p,small?5:3.5,small?color:"white");
+    }
+    if(!small)hits.push({a,b,r});
+  }
+}
+function draw(){paint(world,camera,false);if(focused)paint(detail,closeup,true)}
+function zoom(f){camera.z=Math.max(.5,Math.min(4,camera.z*f));draw()}
+function interact(canvas,cam){
+  let down;
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);
+    down={x:e.clientX,y:e.clientY,...cam};
+  };
+  canvas.onpointermove=e=>{
+    if(!down)return;
+    cam.a=down.a+(e.clientX-down.x)*.009;
+    cam.b=Math.max(-1.5,Math.min(Math.PI/2,down.b+(e.clientY-down.y)*.009));
+    draw();
+  };
+  canvas.onpointercancel=()=>down=null;
+  canvas.onpointerup=e=>{
+    if(!down)return;
+    const pick=canvas===world&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5;
+    down=null;
+    if(!pick)return;
+    let best=12,index=-1;
+    for(const {a,b,r} of hits){
+      const x=e.offsetX-a[0],y=e.offsetY-a[1],u=b[0]-a[0],v=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,(x*u+y*v)/(u*u+v*v||1)));
+      const distance=Math.hypot(x-t*u,y-t*v);
+      if(distance<=best){index=rows.indexOf(r);best=distance}
+    }
+    if(index>=0){bay.value=index;resetBay()}
+  };
+  canvas.onkeydown=e=>{
+    const d={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];
+    if(d){e.preventDefault();cam.a+=d[0];cam.b+=d[1];draw()}
+    if(canvas===world&&["-","+"].includes(e.key))zoom(e.key==="+"?1.2:1/1.2);
+  };
+}
+for(const key of Object.keys(data)){
+  const button=document.createElement("button");button.textContent=key;
+  button.onclick=()=>choose(key);$("models").insertBefore(button,$("summary"));
+}
+for(const b of $("levels").children)b.onclick=()=>selectLevel(Number(b.dataset.l));
+for(const [key,a,b] of [["plan",0,Math.PI/2],["front",0,0],["side",Math.PI/2,0]]){
+  $(key).onclick=()=>{Object.assign(camera,{a,b,z:1});draw()};
+}
+$("plus").onclick=()=>zoom(1.2);$("minus").onclick=()=>zoom(1/1.2);
+$("reset").onclick=reset;$("trial").onclick=()=>choose(model);
+$("steel").onchange=$("deck").onchange=draw;
+bay.onchange=detail.ondblclick=resetBay;
+type.onchange=pattern.onchange=refresh;
+for(const kind of ["V","A"]) $("show"+kind).onclick=()=>{
+  type.value=kind;
+  if(focused?.steel)bay.selectedIndex=rows.findIndex(r=>!r.steel);
+  resetBay();
+};
+world.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))};
+interact(world,camera);interact(detail,closeup);
+function fromLink(){
+  const match=/^#(M[246])-(V|A|Crossed|(Twin|Single)(In|Out|XY|YX))$/.exec(location.hash);
+  if(!match){choose("M6");return}
+  choose(match[1]);
+  type.value=match[3]||match[2];
+  if(match[4])pattern.value=match[4];
+  refresh();
+}
+window.addEventListener("hashchange",fromLink);
+fromLink();
+new ResizeObserver(draw).observe($("scene"));
+</script>
+</html>
