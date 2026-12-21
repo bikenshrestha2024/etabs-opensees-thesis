@@ -67,3 +67,21 @@ def test_grid_matching_ignores_element_number_but_rejects_property_differences(k
     plans["M4"][0]["parameters"][key] += 1
     with pytest.raises(ValueError, match="Different properties"):
         d.match_grids(plans)
+
+
+def test_apex_peaks_require_matched_times_and_signed_sum():
+    import math
+
+    from tools.kobe_recovery.inverted_review import common_peaks
+
+    z = 3.8 / math.hypot(3.0, 3.8)
+    x = [
+        {"t": i / 100, "link105009_kN": 2.0, "link105010_kN": -1.0, "apex_Fz_kN": -z}
+        for i in range(701)
+    ]
+    assert common_peaks(x, [z] * 701) == pytest.approx((z, z, 2 * z))
+    with pytest.raises(ValueError, match="Missing"):
+        common_peaks(x[:-1], [0.0] * 701)
+    x[8]["apex_Fz_kN"] = z
+    with pytest.raises(ValueError, match="sign"):
+        common_peaks(x, [0.0] * 701)

@@ -230,6 +230,97 @@ def stiffness(root, selected):
     <p>Each subset holds excluded equations fixed. The estimates are lower bounds. Diagonal scaling changes numerical units for this check only. A small backward error for one load vector cannot establish response accuracy or rule out softening during shaking. See the <a href="Condition.json">matrix and node checks</a> and <a href="{LINK}phase_tangent.py.md">method</a>.</p>"""
 
 
+def common_peaks(rows, modal):
+    """Compare vertical pair forces at the same 701 recorder times in absolute kN."""
+    import math
+
+    clock = {}
+    for row in rows:
+        t = float(row["t"])
+        i = round(t * 100)
+        if abs(t - i / 100) > 1e-8:
+            continue
+        f = float(row["apex_Fz_kN"])
+        expected = (
+            -3.8
+            / math.hypot(3, 3.8)
+            * (float(row["link105009_kN"]) + float(row["link105010_kN"]))
+        )
+        check(
+            i not in clock
+            and math.isfinite(f)
+            and math.isclose(f, expected, abs_tol=1.0e-6),
+            "Check apex sign or time",
+        )
+        clock[i] = f
+    check(
+        set(clock) == set(range(701))
+        and len(modal) == 701
+        and all(map(math.isfinite, modal)),
+        "Missing matched recorder times",
+    )
+    return (
+        max(map(abs, modal)),
+        max(map(abs, clock.values())),
+        max(abs(clock[i] - f) for i, f in enumerate(modal)),
+    )
+
+
+def transfer_gap(home, root, selected):
+    report = root / "Common_cut.json"
+    if not report.is_file():
+        return ""
+    import numpy as np
+
+    doc = read(report)
+    check(
+        doc["schedule"] == selected
+        and doc["group"] == "Corrected"
+        and doc["live_factor"] == 0.3,
+        "Superseded cut",
+    )
+    folder = study(home, "M6")
+    legs = read(folder / "Selected/M6.json")["links"]
+    idx = [i for i, r in enumerate(legs) if r["node_j"] == 4860]
+    check(
+        sorted(legs[i]["tag"] for i in idx) == [105009, 105010],
+        "Expected pair at node 4860",
+    )
+    rows = []
+    for axis in ("XY", "YX"):
+        n = max(
+            (n for n in (2, 4, 8, 16, 32) if f"{axis}_{n}" in doc["cases"]),
+            default=None,
+        )
+        if n is None:
+            continue
+        key = f"{axis}_{n}"
+        sub = root.parent / "KobeReversal/Corrected" / key / "History.csv"
+        case = folder / "M6" / f"M6_Kobe_{axis}"
+        file = case / "History.npz"
+        check(
+            sha(file) == read(case / "Complete.json")["artifacts"]["History.npz"]
+            and sha(sub) == doc["cases"][key]["hashes"]["History.csv"],
+            "Changed pair history",
+        )
+        with np.load(file, allow_pickle=False) as history:
+            check(
+                np.allclose(
+                    history["time_s"][:701], np.arange(701) / 100, atol=1e-8, rtol=0
+                ),
+                "Wrong screen clock",
+            )
+            modal = -3.8 / np.hypot(3, 3.8) * history["force_kN"][:701, idx].sum(axis=1)
+        with sub.open(newline="") as stream:
+            result = common_peaks(csv.DictReader(stream), modal)
+        rows.append((axis, 10 / n, *(f"{x:.2f}" for x in result)))
+    if not rows:
+        return ""
+    return f"""<aside><strong>Open issue at node 4860.</strong> Compare the local and modal vertical demands before relying on the screening envelope. Both legs act together. Force cancellation changes when the local beam, slab and wall move differently. Keep both demands visible and verify full-tower response before selecting connection capacity.</aside>
+    {table("Kobe|Local step ms|Modal peak kN|Local peak kN|Largest signed-history gap kN", rows)}
+    <p>Both peaks use the same 701 times from 0 to 7 s at C = 5,200. The last column is the largest absolute difference of simultaneous signed actions. Internal step peaks in the opening report can be larger. <a href="Attachments.html">Trace joint and member forces</a>.</p>"""
+
+
 def kobe(home):
     curves = {}
     rows = []
@@ -351,6 +442,7 @@ def main(home):
             ("Common_cut.html", "7 s openings"),
             ("Attachments.html", "Load paths"),
             ("Joint_Kobe.xlsx", "Excel"),
+            ("Attachment_Nodes.xlsx", "Joints and nodes"),
             ("Joint_Kobe.docx", "Word"),
         )
         if (root / f).is_file()
@@ -368,7 +460,7 @@ def main(home):
 <p>C is in kN/(m/s)⁰·⁴ per leg. Choose one common setting with the lowest worst centre drift across the three layouts among tested sizes meeting the provisional 3,000 kN and 125 mm limits. The force bound uses the greater of peak force and 1.15 C times peak piston speed raised to 0.4. The checks cover ±15% in C and an extra 10 mm of travel. Axial stiffness remains an assumed 362,478 kN/m per leg.</p>
 {table("Model|C|Drift %|Roof mm|Base kN|Nominal kN/leg|Bound kN/leg|1.30× speed kN|Trial", tests)}
 <p><a href="Grid_match.csv">All grids</a> use the same C, axial stiffness and exponent in M2, M4 and M6. Each coefficient must pass all three layouts. At 5,471, M2 exceeds the 3,000 kN trial rating under the additional piston-speed check. Raising only estimated speed by 30% is a sensitivity inspired by <a href="https://www.wbdg.org/FFC/DHS/fema_p_1051_pt1and2_2015.pdf#page=126">NEHRP §18.2.4.6</a>. Its redundancy conditions and hazard level have not been established for this project.</p>
-</section><section id="response">{kobe(home)}</section><section id="apex">{joints(home, root)}</section><section><h2>M6 opening and beam transfer</h2>
+</section><section id="response">{kobe(home)}</section><section id="apex">{transfer_gap(home, root, selected)}{joints(home, root)}</section><section><h2>M6 opening and beam transfer</h2>
 <p>The <a href="Common_cut.html">opening study</a> imposes the M6 storey 13 Kobe deformation at bay 3–BC. Compare 462, 710 and both legs at upper node 4860 on matching clocks. The report separates incomplete steps and identifies changes under time refinement. The boundary motion comes from the reduced model.</p>
 </section><section id="tower"><h2>M6 full tower checks</h2>
 <p>Preload phases overlap. The final column checks for a change after reassembly at a fixed state. Residuals are unbalanced free-equation components. The initial three increments cannot establish high-drift accuracy.</p>
