@@ -52,7 +52,7 @@ def solve(nx, nz):
 
 k_tbi = beam_shear_stiffness(e_kpa=E, nu=NU, ln_m=LN, depth_m=H, tw_m=TW, bending_factor=1.0, shear_factor=None)
 rows = [dict(mesh=f"{nx}x{nz}", nx=nx, nz=nz, k=solve(nx, nz)) for nx, nz in
-        ((2, 1), (4, 2), (4, 3), (8, 6), (16, 12), (32, 24), (64, 48))]
+        ((2, 1), (2, 2), (4, 2), (4, 3), (8, 6), (16, 12), (32, 24), (64, 48))]
 ref = rows[-1]["k"]
 for r in rows:
     r["k_over_finest"] = r["k"] / ref

@@ -34,8 +34,9 @@ RIGID_LINK_TAG_END = 9_800_000
 TRANSF_TAG_BASE = RIGID_LINK_TAG_END
 FY_MPA_DEFAULT = 500.0               # user-confirmed Fe500
 ALPHA_DEG_DEFAULT = 33.0             # atan((1.5 - 0.2) / 2.0), the assumed diagonal angle
-RIGID_AREA_M2 = 10.0
+RIGID_AREA_M2 = 10.0                 # fixed arm section kept for coupling_beam_probe; the builder uses rigid_link_section
 RIGID_INERTIA_M4 = 10.0
+RIGID_LINK_SECTION_FACTOR = 10.0     # builder link section = factor x the lintel's gross section (A, Iy, Iz, J)
 HINGE_RIGID_STIFFNESS = 1.0e8        # kN/m and kN m/rad for the non-shear hinge components
 
 
@@ -454,6 +455,21 @@ def plan_lintel_top_edges(data, plan, fractions):
         beam["top_edge"] = stations
 
 
+def rigid_link_section(tw_m, depth_m, factor=None):
+    """Section of a lintel rigid link: factor x the lintel's gross section, so the link stays stiff relative to the beam
+    it serves without the fixed 10 m2 / 10 m4 arm that put the link nodes ~4000 times stiffer than the adjacent shells.
+
+    Returns area, torsion J, in-plane Iy (about local y of the vertical-link transformation) and out-of-plane Iz.
+    [REF docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md]
+    """
+    f = RIGID_LINK_SECTION_FACTOR if factor is None else float(factor)
+    if not math.isfinite(f) or f <= 0:
+        raise ValueError("Rigid-link section factor must be a finite positive number")
+    iy = tw_m * depth_m ** 3 / 12.0
+    iz = depth_m * tw_m ** 3 / 12.0
+    return dict(area=f * tw_m * depth_m, j=f * (iy + iz), iy=f * iy, iz=f * iz)
+
+
 def build_lintel_beam_hinges(ops, data, plan):
     """Create nodes, elements and materials in the open domain; returns {object id: [element tags]} and a label dict per element tag.
 
@@ -506,6 +522,7 @@ def build_lintel_beam_hinges(ops, data, plan):
         g = e / (2 * (1 + nu)); area = tw * h
         iy = tw * h ** 3 / 12.0 * bf; iz = h * tw ** 3 / 12.0
         av = ((sf * e * area) if sf is not None else 5.0 / 6.0 * g * area) / g
+        arm = rigid_link_section(tw, h)
         tags = []
         connections = [(nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                        (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))]
@@ -569,8 +586,9 @@ def build_lintel_beam_hinges(ops, data, plan):
                     # [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
                     release = ("-releasey", 3)
                     prop_text = "elasticBeamColumn rigid, in-plane moment released at both ends (floor tie)"
-                ops.element("elasticBeamColumn", link, a, b, RIGID_AREA_M2, e, g, RIGID_INERTIA_M4, RIGID_INERTIA_M4, RIGID_INERTIA_M4, vt(ax), *release)
-                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property=prop_text, nodes=[a, b], lintel_beam_hinge=True)
+                ops.element("elasticBeamColumn", link, a, b, arm["area"], e, g, arm["j"], arm["iy"], arm["iz"], vt(ax), *release)
+                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property=prop_text, nodes=[a, b],
+                                    section=arm, lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
 

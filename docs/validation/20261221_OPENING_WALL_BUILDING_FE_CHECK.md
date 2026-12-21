@@ -130,7 +130,10 @@ of a principal block never exceeds that of the whole K.
    multiple (about 10²–10³) of the connected element stiffness, or replace the links with `rigidLink beam` MP
    constraints under the Transformation handler.
 
-## Proposals for your decision (none applied)
+## Proposals for your decision
+
+Follow-up sensitivity of all four: [20261221_TBI_RIGID_LINK_STIFFNESS.md](20261221_TBI_RIGID_LINK_STIFFNESS.md). (c) was applied there (rigid-link section factor 10); (a), (b) and (d) were measured, not applied.
+
 
 - (a) Set `wall_max_cell_size_m = 1.0` (the ETABS wall mesh) for the thesis model. This requires the lintel plan and
   the TBI builder to accept the 2×2 (or 4×4) spandrel mesh it produces, and launcher 44 to accept more than

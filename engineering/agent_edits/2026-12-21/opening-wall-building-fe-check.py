@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 os.chdir(REPO)
 SCR, MODE = Path(sys.argv[1]), sys.argv[2].upper()
-work = SCR / "V156_copy"  # assembled copy of Saved_Project_V156 (see lintel-midspan-restraint-diag.py)
+work = SCR / os.environ.get("FE_CHECK_FOLDER", "V156_copy")  # assembled copy of Saved_Project_V156 (optional mesh variant)
 os.environ["OPENSEES_LINTEL_BEAM_HINGE"] = "TBI" if MODE == "TBI" else ""
 
 import numpy as np
@@ -42,9 +42,18 @@ from components.shared.file_hashing import sha256_file
 T0 = time.time()
 log = lambda *a: print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
 data = json.loads((work / "OpenSees_Complete_Model_Data_V118.json").read_bytes())
-plan = lintel_beam_hinge_plan(data, "TBI", with_demand=False)
+# lintel geometry from the historical 2x1 export (mesh-independent ids, axes and spans)
+plan = lintel_beam_hinge_plan(json.loads((SCR / "V156_copy" / "OpenSees_Complete_Model_Data_V118.json").read_bytes()),
+                              "TBI", with_demand=False)
 sets = wall_sets(data)
 mp_file = SCR / f"emap_{MODE}.json"
+LINK_FACTOR = os.environ.get("LINTEL_LINK_FACTOR", "").strip()  # optional sweep of the TBI rigid-link section factor
+if LINK_FACTOR:
+    import components.model.lintel_beam_hinge as LBH
+    LBH.RIGID_LINK_SECTION_FACTOR = float(LINK_FACTOR)
+    MODE = f"{MODE}_f{LINK_FACTOR}"
+if os.environ.get("FE_CHECK_FOLDER"):
+    MODE = f"{MODE}_{os.environ['FE_CHECK_FOLDER']}"
 built = build_complete_model(work, mode="elastic", preload=False, limit_state="ULS", element_map_output=mp_file)
 emap = json.loads(mp_file.read_text())
 log("built", MODE, len(ops.getNodeTags()), "nodes", len(ops.getEleTags()), "elements")
@@ -291,6 +300,24 @@ for axis in ("X", "Y"):
                       relative=float(np.abs(u_mine - u_ops).max() / np.abs(u_ops).max()),
                       residual_K_u_ops_minus_F=float(np.abs(K @ u_ops - F).max() / np.abs(F).max()))
         log("K verification", verify)
+        lintel_ratio = None
+        if built.get("lintel_hinge_tags"):
+            from components.sections.coupling_beam_hinge import beam_shear_stiffness, stiffness_factors
+            geo = CW.geometry(data)
+            ptags = {t for o in geo["piers"].values() for obj in o for t in emap.get("AREA:" + obj, ())}
+            cplan = CW.cut_plan(geo, emap, {t: ops.eleNodes(t) for t in ptags}, shell_lintels=False)
+            state = CW.measure(ops, geo, cplan, built["lintel_hinge_tags"])
+            ratios = []
+            for oid, r in plan.items():
+                bf, sf = stiffness_factors(r["ln_m"] / r["depth_m"], "TBI")
+                k = beam_shear_stiffness(e_kpa=r["e_kpa"], nu=r["nu"], ln_m=r["ln_m"], depth_m=r["depth_m"],
+                                         tw_m=r["tw_m"], bending_factor=bf, shear_factor=sf)
+                st = state["lintels"][oid]
+                if st["rotation_rad"]:
+                    ratios.append(abs(st["shear_kN"]) / (k * r["ln_m"]) / abs(st["rotation_rad"]))
+            lintel_ratio = dict(count=len(ratios), min=float(min(ratios)), median=float(np.median(ratios)),
+                                max=float(max(ratios)))
+            log("lintel V/(k ln theta)", lintel_ratio)
     CW._clear_pattern(ops, 9100 + dof)
 log("static cases done")
 soft = screen({("ESM", ax): rows for ax, rows in storey.items()})
@@ -340,7 +367,7 @@ report = dict(mode=MODE, source_sha256=sha256_file(REPO / "Saved_Project_V156" /
                                                           for k in set(etype.values())}).items())),
               tangent=kinfo, spectral=spectral, asymmetry_Kfull=float(sym), asymmetry=sc.asymmetry(K), phases={},
               storey_stiffness={ax: rows for ax, rows in storey.items()}, soft_storey=soft,
-              K_verification_esm_x=verify,
+              K_verification_esm_x=verify, lintel_shear_over_formula=lintel_ratio,
               transfer=dict(status=transfer["status"], counts=transfer["counts"],
                             support_reaction_total=transfer["support_reaction_total"]))
 for name, S in PHASES.items():

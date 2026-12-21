@@ -145,5 +145,42 @@ class T(unittest.TestCase):
         self.assertLess(LB.RIGID_LINK_TAG_BASE + 10000, LB.TRANSF_TAG_BASE + 10 ** 6)
 
 
+
+class RigidLinkSectionTests(unittest.TestCase):
+    """Lintel rigid links are sized from the lintel's own gross section.
+
+    [REF docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md]
+    """
+
+    def test_section_is_factor_times_gross_lintel_section(self):
+        s = LB.rigid_link_section(0.6, 1.5, factor=10.0)
+        self.assertAlmostEqual(s["area"], 10.0 * 0.6 * 1.5)
+        self.assertAlmostEqual(s["iy"], 10.0 * 0.6 * 1.5 ** 3 / 12.0)   # in-plane (local y of the vertical link)
+        self.assertAlmostEqual(s["iz"], 10.0 * 1.5 * 0.6 ** 3 / 12.0)   # out-of-plane
+        self.assertAlmostEqual(s["j"], s["iy"] + s["iz"])
+        self.assertEqual(LB.rigid_link_section(0.6, 1.5), LB.rigid_link_section(0.6, 1.5, LB.RIGID_LINK_SECTION_FACTOR))
+
+    def test_rejects_non_positive_factor(self):
+        for bad in (0.0, -1.0, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                LB.rigid_link_section(0.6, 1.5, factor=bad)
+
+    @unittest.skipUnless(DATA.is_file(), "model data JSON not present")
+    def test_builder_links_carry_the_scaled_section(self):
+        import openseespy.opensees as ops
+        data = json.loads(DATA.read_text(encoding="utf-8"))
+        r = LB.lintel_beam_hinge_plan(data, "TBI", with_demand=False)["351"]
+        ops.wipe(); ops.model("basic", "-ndm", 3, "-ndf", 6)
+        for k in ("left_bottom", "left_top", "right_bottom", "right_top", "mid_bottom", "mid_top"):
+            ops.node(r[k], *data["nodes"][str(r[k])])
+        _, labels = LB.build_lintel_beam_hinges(ops, data, {"351": r})
+        links = [v for v in labels.values() if v["category"] == "LINTEL_RIGID_LINK"]
+        self.assertEqual(len(links), 6)
+        expected = LB.rigid_link_section(r["tw_m"], r["depth_m"])
+        for v in links:
+            self.assertEqual(v["section"], expected)
+        ops.wipe()
+
+
 if __name__ == "__main__":
     unittest.main()
