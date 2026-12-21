@@ -14,18 +14,72 @@
   "source": "Saved_Project_V156 model data SHA-256 e2afded883d157f522520990cfd9530660b886bac86a84c54ddb93f68d08aebb (read only); scratch re-assembly SHA-256 87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c",
   "measured": {
     "case": "TBI elastic, NBC ESM X, V_base 24940 kN, no gravity",
-    "storey14_W21_as_built": {"V_spring_kN": 1836.3, "Vz_left_right_kN": [1862.5, 1836.3], "M_ends_kNm": [973.2, 968.8], "M_midspan_kNm": [889.3, 867.5], "N_halves_kN": [-1767.5, 1494.0], "ratio_formula_over_measured": 2.62,
-                               "mid_top_link_at_m1": {"axial_along_beam_kN": 3261.5, "moment_m1_kNm": 1756.7, "moment_mid_top_kNm": 689.4, "vertical_kN": 26.2}, "mid_bottom_link": "zero"},
-    "ratio_as_built_storeys_1_14_25": [2.62, 2.62, 2.62],
-    "variants_storey14_W21": {"pin_rotations_free": {"V_kN": 2489.4, "M_mid_kNm": 1199.3, "ratio": 2.60},
-                              "release_along_axis_and_rotations": {"V_kN": 2342.1, "M_ends_kNm": [2365.7, 2350.5], "M_mid_kNm": 8.4, "N_halves_kN": [14.9, 14.9], "ratio": 0.984},
-                              "vertical_only": {"V_kN": 2342.1, "ratio": 0.984},
-                              "link_removed": {"V_kN": 2358.1, "M_mid_kNm": 0.4, "ratio": 0.991}}
+    "storey14_W21_as_built": {
+      "V_spring_kN": 1836.3,
+      "Vz_left_right_kN": [
+        1862.5,
+        1836.3
+      ],
+      "M_ends_kNm": [
+        973.2,
+        968.8
+      ],
+      "M_midspan_kNm": [
+        889.3,
+        867.5
+      ],
+      "N_halves_kN": [
+        -1767.5,
+        1494.0
+      ],
+      "ratio_formula_over_measured": 2.62,
+      "mid_top_link_at_m1": {
+        "axial_along_beam_kN": 3261.5,
+        "moment_m1_kNm": 1756.7,
+        "moment_mid_top_kNm": 689.4,
+        "vertical_kN": 26.2
+      },
+      "mid_bottom_link": "zero"
+    },
+    "ratio_as_built_storeys_1_14_25": [
+      2.62,
+      2.62,
+      2.62
+    ],
+    "variants_storey14_W21": {
+      "pin_rotations_free": {
+        "V_kN": 2489.4,
+        "M_mid_kNm": 1199.3,
+        "ratio": 2.6
+      },
+      "release_along_axis_and_rotations": {
+        "V_kN": 2342.1,
+        "M_ends_kNm": [
+          2365.7,
+          2350.5
+        ],
+        "M_mid_kNm": 8.4,
+        "N_halves_kN": [
+          14.9,
+          14.9
+        ],
+        "ratio": 0.984
+      },
+      "vertical_only": {
+        "V_kN": 2342.1,
+        "ratio": 0.984
+      },
+      "link_removed": {
+        "V_kN": 2358.1,
+        "M_mid_kNm": 0.4,
+        "ratio": 0.991
+      }
+    }
   },
   "cause": "The rigid floor diaphragm ties mid_top's along-axis translation to the jamb tops; the rigid vertical link (lever h/2 = 0.75 m) and the axially stiff beam then lock the mid-span section rotation, injecting ~1757 kN m at mid-span. Slab rotation is secondary (pin variant still 2.60).",
   "proposal_not_applied": "Replace the m1->mid_top 6-DOF rigid link by rigid link m1->c plus zeroLength c-mid_top tying only vertical and out-of-plane translation. Same mechanism likely in regular-grid interior-station links and ASDEmbeddedNode top-edge stations (untested; V156 has neither).",
   "literature": "L112 Naish et al. 2013 doi:10.14359/51686161 (Crossref checked) mid-span shear-hinge / chord-rotation basis as implemented in coupling_beam_hinge (guided beam); Cheng et al. 2025 doi:10.14359/51744395 (Crossref checked, abstract only) axial restraint changes response, so model it deliberately. PEER/ATC-72-1 and TBI 2017 diaphragm guidance PENDING (host blocked, not read).",
-  "tests": "Diagnostic runs: as built and four variants at storeys 1, 14, 25 (openseespy 3.8.0, about 20 s each). Repository suite run after adding files (see commit).",
+  "tests": "Diagnostic runs: as built and four variants at storeys 1, 14, 25 (openseespy 3.8.0, about 20 s each). Suite (requirements-ci.txt installed): 6894 passed, 186 skipped, 5 failed; the same 5 fail on base dc35100 (GUI/workbench and review-ledger tests), none added.",
   "gates": "SOURCE_CHECKED for the export hash only; NUMERICALLY_CONVERGED linear static; ETABS_OPENSEES_MATCHED not claimed; CODE_ACCEPTED not claimed.",
   "scope": "No builder, runner, model value, NBC value, support, mesh, mass, EDB or workbook changed. Awaiting user decision on the proposed fix."
 }
