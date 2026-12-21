@@ -49,6 +49,7 @@ In the workbench, select an export and choose **Export operation timings**. Open
 | 37 | [`37_OPENSEES_STUDIO.py`](../../37_OPENSEES_STUDIO.py) | [Guide](OPENSEES_STUDIO.md) | Inspect converted models in Studio and open the case's existing analysis and results tools |
 | 38 | [`38_STIFFNESS_CONDITIONING.py`](../../38_STIFFNESS_CONDITIONING.py) | [Guide](STIFFNESS_CONDITIONING.md) | Check the stiffness matrix for ill-conditioning: zero or negative diagonals, stiffness contrast, condition number and the nodes that control it; diagnostic, not acceptance |
 | 39 | [`39_NODAL_TRANSFER.py`](../../39_NODAL_TRANSFER.py) | [Guide](NODAL_TRANSFER.md) | Check node-to-node and element-to-element force transfer: node balance, diaphragm transfer to the master, and the force each element family (wall, coupling beam, column, FVD) delivers at shared nodes and supports; diagnostic, not acceptance |
+| 40 | [`40_STIFFNESS_SENSITIVITY.py`](../../40_STIFFNESS_SENSITIVITY.py) | [Guide](STIFFNESS_SENSITIVITY.md) | Vary wall, column, beam and slab stiffness to NBC 105:2025 Table 3-1 and IS 16700:2023 Table 5 targets (or user variants such as coupling beams or FVD stiffness) and report the change in periods, drifts, storey stiffness and base-shear shares; diagnostic, not acceptance |
 
 The [workflow registry](../../components/shared/workflow_registry.py) owns the live numbering. See the [engineering dependency map](../review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) and [repository audit](../../tools/audit_active_repository.py). Native engineering acceptance is separate.
 

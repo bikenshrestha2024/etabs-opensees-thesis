@@ -83,6 +83,7 @@ _ADDED_LAUNCHERS = (
     ("opensees_studio", "OPENSEES_STUDIO", "I"),
     ("stiffness_conditioning", "STIFFNESS_CONDITIONING", "H"),
     ("nodal_transfer", "NODAL_TRANSFER", "H"),
+    ("stiffness_sensitivity", "STIFFNESS_SENSITIVITY", "H"),
 )
 
 
