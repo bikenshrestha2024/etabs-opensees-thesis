@@ -1,10 +1,5 @@
 DOI,Occurrences,Example_source_locations
-10.0000/different-paper,1,tests/test_nltha_direct_available_values_20261123.py:116
-10.1000/abc.2,3,tests/test_literature_code_map.py:31; tests/test_literature_code_map.py:36; tests/test_literature_code_map.py:52
-10.1000/abc.3,1,tests/test_literature_code_map.py:32
-10.1000/zzz.6,1,tests/test_literature_code_map.py:216
-10.1002/1099-1794(200009)9:4,1,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md:11
-10.1002/1099-1794(200009)9:4%3c295::aid-tal153%3e3.0.co;2-9,1,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md:11
+10.1002/1099-1794(200009)9:4<295::aid-tal153>3.0.co;2-9,1,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md:11
 10.1002/eqe.4290090207,6,components/response_spectrum/model_analysis.py:36; components/response_spectrum/model_analysis.py:487; components/response_spectrum/reports.py:261; components/response_spectrum/reports.py:263; docs/validation/MODAL_ESM_MRSM_REVIEW_EXPORTS.md:21; docs/validation/MODAL_ESM_MRSM_REVIEW_EXPORTS.md:23
 10.1002/tal.2077,1,docs/review/20261107_RESEARCH_IMPLEMENTATION_PRIORITIES.md:40
 10.1007/978-3-030-80312-4_99,1,Calibration_References_V152/Source_Cards.json:7
@@ -39,18 +34,12 @@ DOI,Occurrences,Example_source_locations
 10.1016/s0045-7825(97)00216-8,1,docs/review/ledger/20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md:28
 10.1016/s0141-0296(03)00041-5,1,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md:15
 10.1038/s41598-025-94328-z,1,REVIEW_MAIN/00_MODEL/20261114_DEEPSEEK_ARCHITECTURE_LITERATURE_REVIEW.md:31
-10.1061/%28asce%290733-9445%281988%29114%3a8%281804%29,5,docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:28; docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md:11; tools/kobe_recovery/M6_FRAME_WALL_REVIEW.md:50; tools/kobe_recovery/m6_register_frame.py:1095; tools/kobe_recovery/m6_register_walls.py:103
-10.1061/%28asce%290733-9445%281988%29114%3a8%281827%29,1,docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:29
-10.1061/%28asce%290733-9445%281993%29119%3a7%282258%29,1,AXIAL_SHORTENING_LITERATURE_V124.md:80
-10.1061/%28asce%290733-9445%282006%29132%3a2%28244%29,1,tools/kobe_recovery/M6_FRAME_WALL_REVIEW.md:52
-10.1061/%28asce%29st.1943-541x.0001028,1,tools/kobe_recovery/M6_CORE_JOINT_EVIDENCE.md:46
-10.1061/%28asce%29st.1943-541x.0001083,2,docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md:59; docs/validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md:83
-10.1061/%28asce%29st.1943-541x.0001345,3,docs/validation/20261207_NLTHA_OPEN_PARAMETER_MAPPING.md:8; docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:12; docs/validation/20261207_STOREY3_LITERATURE_KOBE.md:10
-10.1061/%28asce%29st.1943-541x.0002122,4,docs/validation/20261207_NLTHA_OPEN_PARAMETER_MAPPING.md:10; docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:16; docs/validation/20261207_STOREY3_LITERATURE_KOBE.md:16; docs/validation/20261207_STOREY3_LITERATURE_KOBE.md:37
-10.1061/%28asce%29st.1943-541x.0003237,1,docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:20
+10.1061/(asce)0733-9445(1993)119:7(2258),1,AXIAL_SHORTENING_LITERATURE_V124.md:80
 10.1061/(asce)0733-9445(1998)124:4(426),4,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md:80; REVIEW_MAIN/02_ESM/Aw_Validation/SOURCE_REGISTER.md:10; components/inputs/opensees_nbc_sync.py:746; docs/validation/20261118_RAYLEIGH_RETAINED_DOF_CORRECTION.md:70
+10.1061/(asce)0733-9445(2006)132:2(244),1,tools/kobe_recovery/M6_FRAME_WALL_REVIEW.md:52
 10.1061/(asce)be.1943-5592.0000702,4,Calibration_References_V152/Source_Cards.json:31; Calibration_Steel02/Material_Register.json:19; Calibration_Steel02/README.md:13; components/validation/grade_cards.py:97
 10.1061/(asce)sc.1943-5576.0000210,1,REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md:14
+10.1061/(asce)st.1943-541x.0001028,1,tools/kobe_recovery/M6_CORE_JOINT_EVIDENCE.md:46
 10.1061/(asce)st.1943-541x.0001492,1,REVIEW_MAIN/06_NONLINEAR_TH/20261112_MATERIALS_TN90_AND_ONE_STOREY_TRIAGE.md:40
 10.1061/(asce)st.1943-541x.0003237,1,docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:20
 10.1061/jsdeag.0004279,1,tools/kobe_recovery/m6_opening_study.md:44
@@ -63,7 +52,6 @@ DOI,Occurrences,Example_source_locations
 10.1177/87552930251378247,1,tools/kobe_recovery/M6_CORE_JOINT_EVIDENCE.md:24
 10.1186/s40069-019-0352-1,1,MATERIAL_VALIDATION_GUIDE.md:70
 10.1193/051816eqs082m,2,components/validation/reference_library.py:165; docs/OUTRIGGER_MATERIAL_SENSITIVITY_AND_VALIDATION.md:155
-10.1234/paper,3,tests/test_m6_material_register.py:20; tests/test_m6_material_register.py:21; tests/test_m6_material_register.py:28
 10.14359/51686160,2,docs/validation/20261207_NLTHA_OPEN_PARAMETER_MAPPING.md:12; docs/validation/20261207_NLTHA_PARAMETER_SOURCE_SHORTLIST.md:18
 10.14359/51732991,1,tools/kobe_recovery/M6_FRAME_WALL_REVIEW.md:60
 10.14359/51734139,1,docs/validation/20261216_COUPLING_TRUSS_RECORDER_REPLAY.md:15

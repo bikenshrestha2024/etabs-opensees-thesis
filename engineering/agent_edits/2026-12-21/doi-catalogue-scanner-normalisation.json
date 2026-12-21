@@ -1,0 +1,20 @@
+{
+  "task": "DOI catalogue, step 1 (offline): make the citation scanner treat percent-encoded and plain DOIs as one, ignore made-up test DOIs, and keep the whole DOI when the text form is cut at '<'",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T04:39:20Z",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "528f9817fe4baedc853d88a120e6b42025d0aaf2",
+  "parent_commit": "528f9817fe4baedc853d88a120e6b42025d0aaf2",
+  "edited_paths": [
+    "LITERATURE/tools/audit_source_citations.py",
+    "tests/test_source_citation_categories.py",
+    "LITERATURE/UNCATALOGUED_DOIS.csv",
+    "LITERATURE/CODE_CITATION_OCCURRENCES.csv",
+    "LITERATURE/*/CODE_REFERENCES.md",
+    "engineering/agent_edits/2026-12-21/doi-catalogue-scanner-normalisation.json"
+  ],
+  "existing_code_search": "Extended the existing scanner's canonical() and match loop; no new tool. The 2026-12-03 DOI intake review (LITERATURE/DOI_INTAKE_REVIEW_20261203.md) already noted that URL-encoding and case variants must be reconciled.",
+  "tests": "3 new tests in tests/test_source_citation_categories.py (5 passed). audit_source_citations --check rc 0; audit_literature_code_map --check rc 0.",
+  "scope": "Uncatalogued DOIs 88 -> 76: 5 were register entries written percent-encoded (L031, L032, L107, L108, L111), 5 were made-up test fixtures, 2 were split spellings of one DOI each. No register row, NBC value, mass, mesh, support, EDB or workbook changed. The 76 remaining need Crossref/DataCite metadata checks, blocked: api.crossref.org and doi.org are not allowed by this environment's network."
+}

@@ -816,3 +816,4 @@ Date,Editor,Model,Title,Path
 2026-12-20,OpenAI Codex desktop,GPT-6,"M6 Kobe retry attribution, native header controls and live Studio recovery monitor",engineering/agent_edits/20261220_m6_retry_monitor.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Diagnose M6 XY 32–42 and YX runtime, benchmark opening cutbacks, expose linear failures and add a separate matched step-size trial",engineering/agent_edits/20261220_m6_retry_runtime.json
 2026-12-20,OpenAI Codex desktop,GPT-6,"Reduce wasted M6 Kobe iterations and verify native demand, X bays and retry locations in the GUI and Studio evidence",engineering/agent_edits/20261220_m6_roof_jambs.json
+2026-12-21,Claude Code,claude-opus-5-5,"DOI catalogue, step 1 (offline): make the citation scanner treat percent-encoded and plain DOIs as one, ignore made-up test DOIs, and keep t",engineering/agent_edits/2026-12-21/doi-catalogue-scanner-normalisation.json

@@ -15,6 +15,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -27,6 +28,9 @@ EXCLUDE = (
     "excel/historical/", "Worked_Example_", "Verification_V",
 )
 URL_RE = re.compile(r"https?://[^\s\"'<>\\\[\]]+", re.I)
+# Made-up DOIs used as fixtures in tests (10.1000 is the DOI Handbook example
+# prefix; 10.0000 and 10.1234 are placeholders). Ignored only under tests/.
+TEST_PLACEHOLDER_DOI_PREFIXES = ("10.0000/", "10.1000/", "10.1234/")
 PRIVATE_SESSION_RE = re.compile(r"https?://(?:www\.)?(?:claude\.ai/code/session_|chatgpt\.com/c/)", re.I)
 DOI_RE = re.compile(r"10\.\d{4,9}/[A-Za-z0-9._;()/:+%-]+", re.I)
 COPY_METADATA_RE = re.compile(
@@ -84,6 +88,9 @@ def tracked():
 
 def canonical(raw):
     value = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", raw.strip(), flags=re.I)
+    # Percent-encoded and plain spellings are one DOI, e.g. 10.1061/%28ASCE%29...
+    # and 10.1061/(ASCE)... (DOI Handbook 2.5.2.4: the same name, URL-encoded).
+    value = urllib.parse.unquote(value)
     value = value.rstrip(".,;:]}")
     # Drop only unmatched trailing parentheses; preserve actual ASCE DOI syntax.
     while value.endswith(")") and value.count(")") > value.count("("):
@@ -124,8 +131,16 @@ def generate():
             continue
         for no, line in enumerate(lines, 1):
             items = set()
+            refs = set()
             for match in DOI_RE.findall(line):
-                items.add(("DOI", canonical(match)))
+                ref = canonical(match)
+                if p.startswith("tests/") and ref.startswith(TEST_PLACEHOLDER_DOI_PREFIXES):
+                    continue
+                refs.add(ref)
+            # DOI_RE stops at '<', so a Wiley SICI DOI written as text is cut short
+            # while its %3C-encoded link is whole: keep the whole one.
+            items.update(("DOI", ref) for ref in refs
+                         if not any(other != ref and other.startswith(ref) for other in refs))
             for match in URL_RE.findall(line):
                 url = match.rstrip(".,;:)]}")
                 if "doi.org/" not in url.lower() and not PRIVATE_SESSION_RE.match(url):

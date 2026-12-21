@@ -65,3 +65,46 @@ class CitationCategoryTests(unittest.TestCase):
             self.assertEqual(manifest["distinct_reference_strings"], 3)
             self.assertEqual(manifest["unmatched_doi_count"], 0)
             self.assertEqual(manifest["errors"], [])
+
+
+class DoiNormalisationTests(unittest.TestCase):
+    """Phase 3 DOI catalogue clean-up (2026-12-21)."""
+
+    def _uncatalogued(self, files, register_doi):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lib = root / "LITERATURE"
+            lib.mkdir()
+            (lib / "MASTER_LITERATURE_INDEX.csv").write_text(
+                "ID,DOI,Title\nL999," + register_doi + ",Fixture\n", encoding="utf-8")
+            sources = []
+            for rel, text in files.items():
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+                sources.append(path)
+            with patch.object(audit, "ROOT", root), patch.object(audit, "LIB", lib), \
+                 patch.object(audit, "tracked", return_value=(sources, "fixture")):
+                outputs, _ = audit.generate()
+        rows = list(csv.DictReader(io.StringIO(outputs["LITERATURE/UNCATALOGUED_DOIS.csv"])))
+        return [r["DOI"] for r in rows]
+
+    def test_percent_encoded_doi_matches_plain_register_entry(self):
+        self.assertEqual(audit.canonical("10." + "1061/%28ASCE%29ST.1943-541X.0001083"),
+                         "10." + "1061/(asce)st.1943-541x.0001083")
+        self.assertEqual(self._uncatalogued(
+            {"notes.md": "see https://doi.org/10." + "1061/%28ASCE%29ST.1943-541X.0001083"},
+            "10." + "1061/(ASCE)ST.1943-541X.0001083"), [])
+
+    def test_placeholder_dois_ignored_only_under_tests(self):
+        placeholder = "10." + "1234/paper"
+        found = self._uncatalogued({"tests/test_x.py": placeholder,
+                                    "notes.md": placeholder}, "10." + "9999/other")
+        self.assertEqual(found, [placeholder])
+
+    def test_text_doi_cut_at_angle_bracket_yields_to_encoded_link(self):
+        sici = "10." + "1002/1099-1794(200009)9:4"
+        line = ("[" + sici + "<295::AID-TAL153>3.0.CO;2-9](https://doi.org/" + sici
+                + "%3C295::AID-TAL153%3E3.0.CO;2-9)")
+        self.assertEqual(self._uncatalogued({"notes.md": line}, "10." + "9999/other"),
+                         [sici.lower() + "<295::aid-tal153>3.0.co;2-9"])
