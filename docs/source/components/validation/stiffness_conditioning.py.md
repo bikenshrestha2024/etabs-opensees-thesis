@@ -69,6 +69,6 @@ publish(analyse(k, owners), dict(label="M6 storey 13", state="gravity", **info),
 * The static tangent at the analysed state only. It is not the transient matrix A = K + γC/(βh) + M/(βh²);
   see `joint_condition.py.md` for that comparison on the M6 cut.
 * Zero-stiffness Maxwell (ViscousDamper) links add nothing to K although they carry force.
-* The sparse κ₁ is an estimate (a lower bound). Iterated directions can be inexact when singular values are close.
-* Not verified on the full building in this repository: openseespy and scipy are not installed in the environment
-  where the module was written. Run it on Windows/Spyder and review the outputs.
+* The sparse κ₁ estimate is a lower bound in exact arithmetic. Numerical errors in the solves can affect that ordering. Iterated directions can be inexact when singular values are close.
+* The fixed-free chain regression uses the sum of the shared spring flexibilities to compute each inverse entry. For the scaled matrix multiply that entry by the square roots of the two original diagonal stiffnesses. Compare both numerical methods against this independent reference using κ₁ times binary64 epsilon as the relative test scale. This affects only the synthetic test.
+* See the [M6 seismic preload check](../../../../tools/kobe_recovery/condition_trace.py.md) for a full-building application. That static test leaves high-drift response open.

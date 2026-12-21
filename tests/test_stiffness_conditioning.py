@@ -196,10 +196,22 @@ class SparseRoute(unittest.TestCase):
     def test_sparse_estimate_agrees_with_dense_one_norm(self):
         a = chain(60, soft=30, weak=1.0e-2)
         r = sc.analyse(sc.from_coo(*np.nonzero(a), a[np.nonzero(a)], 60), owners(60), dense_limit=10)
-        exact = np.linalg.cond(sc.scaled(a), 1)
+        # Unit load at j elongates the springs below both i and j. This gives
+        # the inverse in closed form, independent of either LU implementation.
+        springs = np.full(60, 1.0e5)
+        springs[30] = 1.0e-2
+        flexibility = np.cumsum(1.0 / springs)
+        scale = np.sqrt(np.diag(a))
+        inverse = np.minimum.outer(flexibility, flexibility) * np.outer(scale, scale)
+        reference = np.linalg.norm(sc.scaled(a), 1) * np.linalg.norm(inverse, 1)
+        # For this positive inverse the uniform starting vector identifies
+        # the maximizing column. Compare both estimates to the analytic value
+        # with a condition-aware binary64 forward-error scale.
+        rel = reference * np.finfo(float).eps
+        self.assertLess(rel, 1e-6)
         self.assertEqual(r["condition"]["method"], "SPARSE_LU_ONENORMEST")
-        self.assertLessEqual(r["condition"]["scaled"], exact * (1 + 1e-9))
-        self.assertGreater(r["condition"]["scaled"], exact / 3)  # estimator lower bound, usually exact
+        for value in (np.linalg.cond(sc.scaled(a), 1), r["condition"]["scaled"]):
+            self.assertAlmostEqual(value, reference, delta=reference * rel)
         self.assertTrue({d["node"] for d in r["condition"]["weakest_direction"]}
                         <= {100 + i for i in range(30, 60)})
 

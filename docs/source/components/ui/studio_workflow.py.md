@@ -17,6 +17,15 @@ Regression coverage checks all registry routes, Windows path handling, model
 binding, launcher dispatch, logs, and packaged standalone dependencies. No
 launcher or process exit confirms an engineering result.
 
+## Stiffness and load transfer
+
+Use **Numbered operations** for 38–44. Commands 38, 39 and 41 take an
+explicit export or a matrix, snapshot or table respectively. Command 40
+binds the selected export. Supply the results folder for 42, the device set
+and exports for 43, or the exports and spectrum for 44. Enter one argument
+per line. The elastic [coupled-wall check](../../../programs/COUPLED_WALL_CHECK.md)
+does not evaluate a nonlinear dynamic joint balance.
+
 ## Continue a saved operation
 
 Open **Continue saved workflow** from the converter OpenSees Studio menu,

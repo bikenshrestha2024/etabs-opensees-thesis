@@ -16,6 +16,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [case_review.py](case_review.py)
 - [component_baselines.py](component_baselines.py)
+- [coupled_wall.py](coupled_wall.py)
+- [coupled_wall_report.py](coupled_wall_report.py)
 - [design_checks.py](design_checks.py)
 - [eq_pdelta_case_contract.py](eq_pdelta_case_contract.py)
 - [eq_pdelta_comparison.py](eq_pdelta_comparison.py)

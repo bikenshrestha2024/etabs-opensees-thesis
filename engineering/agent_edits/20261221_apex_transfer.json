@@ -1,10 +1,10 @@
 {
-  "date_utc": "2026-12-21T11:30:58Z",
+  "date_utc": "2026-12-21T11:43:22Z",
   "task": "Check the M6 inverted V beam node 4860 vertical action, diagnose tower conditioning, compare moving boundaries and launch bounded direct Kobe XY and YX verification.",
   "editor": "OpenAI Codex desktop",
   "model": "GPT-6",
   "branch": "feat/verify-apex-transfer",
-  "base_sha": "e0f7eb95168d385a841ff0199bea85ad4b72d713",
+  "base_sha": "dc351008c0a9c0cbf70d610881384cfe4ccbe3bc",
   "edited_paths": [
     "LITERATURE/CODE_CITATION_OCCURRENCES.csv",
     "LITERATURE/CODE_CITATION_SCAN_SCOPE.json",
@@ -17,6 +17,9 @@
     "LITERATURE/REMAINING_VERIFICATION_LIST.md",
     "LITERATURE/Reinforcing_Steel/CODE_REFERENCES.md",
     "LITERATURE/tools/audit_source_citations.py",
+    "components/ui/studio_workflow.py",
+    "docs/source/components/ui/studio_workflow.py.md",
+    "docs/source/components/validation/stiffness_conditioning.py.md",
     "docs/validation/LITERATURE_CODE_MAP.csv",
     "docs/validation/LITERATURE_CODE_MAP.md",
     "engineering/agent_edits/20261221_apex_transfer.json",
@@ -26,6 +29,8 @@
     "tests/test_condition_trace.py",
     "tests/test_interface_review.py",
     "tests/test_layout_native.py",
+    "tests/test_opensees_studio_module.py",
+    "tests/test_stiffness_conditioning.py",
     "tests/test_stiffness_review.py",
     "tools/kobe_recovery/apex_compatibility.py",
     "tools/kobe_recovery/apex_compatibility.py.md",
@@ -53,12 +58,12 @@
     "tools/kobe_recovery/wall_runtime.py",
     "tools/kobe_recovery/wall_runtime.py.md"
   ],
-  "existing_code": "Reviewed the current contract, fitted runtime, nodal phases, joint controls, native and reduced histories, all six new main branch launchers 38 to 43 and the existing Studio links. Reused the condition, transfer, storey and cycle checks. Refreshed the literature index and standardized citation ordering across Windows and Linux. Kept overrides for stiffness modifiers and brace roles inactive. Pinned the additive NBC constants file by its exact digest. No change to the physical support or member assignments.",
+  "existing_code": "Reviewed the current contract, fitted runtime, nodal phases, joint controls, native and reduced histories, all six new main branch launchers 38 to 43 plus the new coupled-wall launcher 44 and existing Studio links. Wired 38 to 44 into numbered operations and checked each help command. Added an independent analytical chain comparison to the sparse conditioning regression. Reused the condition, transfer, storey and cycle checks. Refreshed the literature index and standardized citation ordering across Windows and Linux. Kept overrides for stiffness modifiers and brace roles inactive. Pinned the additive NBC constants file by its exact digest. No change to the physical support or member assignments.",
   "read_first_contract": "CHECKED",
   "engineering_status": "Research only. The full gravity benchmark 1D+1L remains separate from the NBC Table 5-1 seismic weight. Preserve 32 physical supports and 23 generated transfers. M45 cube with a research assumption of 36 MPa cylinder. The common C5200 inverted V schedule stays fixed. The 96 preload modes capture 0.362% of the balanced vertical compliance. The two-block static solve recovers the original equations but the full scaled condition estimate remains high. The moving-boundary force gap is still 243.85 kN XY and 151.20 kN YX on the common grid. The coupled tower and connection capacities remain unverified.",
   "tests": [
     "350 targeted tests passed. Three additional private native ledger and controller tests passed when enabled.",
-    "Six prescribed rigs, 46 full matrix probes and twelve reduced 40.94 s Kobe histories. Both seven-second local step sizes and both orientations reproduced the original signed histories byte for byte. The 45 interface and literature tests and 35 subtests passed. Verified both Studio routes and interactive Chrome at desktop and mobile widths."
+    "Six prescribed rigs, 46 full matrix probes and twelve reduced 40.94 s Kobe histories. Both seven-second local step sizes and both orientations reproduced the original signed histories byte for byte. The 45 interface and literature tests and 35 subtests passed. Additional Windows Studio, workflow, wall and conditioning checks passed (117 tests, 10 subtests, one POSIX-only skip). Verified both Studio routes and interactive Chrome at desktop and mobile widths."
   ],
   "handoff": "Follow-up to #794. See tools/kobe_recovery/interface_review.py.md and condition_trace.py.md. Do not mix imposed histories or frozen tangent studies with direct nonlinear tower results. The 700-interval M6 tower pilots require independent review. Hold the fourteen full records pending coupled high-drift verification and connection review."
 }
