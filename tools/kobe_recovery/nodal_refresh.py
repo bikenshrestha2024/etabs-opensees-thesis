@@ -1,5 +1,6 @@
 """Measure same-state response changes on every M6 node. [REF nodal_refresh.py.md]"""
 
+import csv
 import math
 
 import numpy as np
@@ -142,3 +143,135 @@ def compare(op, raw, folder):
         "end_actions": sum(len(e["nodes"]) for e in elements.values()),
         "channels": summary(rows),
     }
+
+
+def terminal_tangent(op, nodes, refs):
+    """Extract the current stiffness on the terminal domain with no time increment."""
+    from components.validation.stiffness_conditioning import from_coo
+
+    from . import nodal_phases
+
+    def state():
+        return {
+            tag: (op.nodeDisp(tag), op.nodeVel(tag), op.nodeAccel(tag)) for tag in nodes
+        }
+
+    before = state()
+    clock = op.getTime()
+    op.wipeAnalysis()
+    op.constraints("Transformation")
+    op.numberer("RCM")
+    op.system("UmfPack")
+    op.algorithm("Linear")
+    op.integrator("GimmeMCK", 0.0, 0.0, 1.0)
+    op.analysis("Transient")
+    result = op.analyze(1, 0.0)
+    # An indefinite or singular tangent is itself evidence. Read the assembled
+    # sparse matrix even when its factorization failed.
+    renumbered = {tag: dict(row, eq=op.nodeDOFs(tag)) for tag, row in nodes.items()}
+    owners = {}
+    for tag, node in renumbered.items():
+        local, gap = nodal_phases.mask(node, refs[tag], renumbered)
+        if gap > 1e-10:
+            raise ValueError(f"Changed constraint kinematics at {tag}")
+        for axis, equation in zip(nodal_phases.AXES, local, strict=True):
+            if equation is not None:
+                if equation in owners:
+                    raise ValueError(f"Equation {equation} has two independent owners")
+                owners[equation] = (tag, axis)
+    if sorted(owners) != list(range(op.systemSize())):
+        raise ValueError("Incomplete independent terminal equation map")
+    raw = op.printA("-ret", "-sparse", 0)
+    tangent = from_coo(raw["rowIndices"], raw["colIndices"], raw["values"], len(owners))
+    if (
+        op.getTime() != clock
+        or state() != before
+        or not np.isfinite(tangent.data).all()
+    ):
+        raise ValueError("Terminal tangent changed state or returned nonfinite values")
+    return (
+        tangent,
+        [owners[index] for index in range(len(owners))],
+        {"route": "GimmeMCK K, UmfPack sparse", "solver_code": result},
+    )
+
+
+def terminal(op, folder, time_s, arms, released, refs):
+    """Capture the final committed state before the dedicated solver wipes the domain."""
+    from scipy.sparse import save_npz
+
+    from . import nodal_phases, phase_incidence
+    from .m6_wall_audit import digest
+    from .tower_steps import residual
+
+    if not math.isclose(op.getTime(), time_s, abs_tol=1e-9, rel_tol=0):
+        raise ValueError("Terminal clock differs from accepted history")
+    path = folder / "Terminal"
+    path.mkdir()
+    raw = nodal_phases.snapshot(op, dynamic=True)
+    nodes, elements = raw["nodes"], raw["elements"]
+    if len(nodes) != 20755 or set(nodes) != set(refs):
+        raise ValueError("Incomplete terminal node inventory")
+    count, (force_residual, moment_residual) = residual(nodes, refs)
+    if count != 74100:
+        raise ValueError("Incomplete terminal residual")
+    devices = {
+        tag: op.eleResponse(tag, "basicForce")
+        for tag, element in elements.items()
+        if element["kind"] == "TwoNodeLink"
+    }
+    if len(devices) != 40 or any(
+        len(q) != 1 or not math.isfinite(q[0]) for q in devices.values()
+    ):
+        raise ValueError("Invalid terminal device force inventory")
+    refresh = compare(op, raw, path)
+    device_change = max(
+        abs(op.eleResponse(tag, "basicForce")[0] - q[0]) for tag, q in devices.items()
+    )
+    arm_rows = {}
+    for obj, arm in arms.items():
+        element = elements[arm["tag"]]
+        actions = element["actions"]
+        if element["nodes"] != [arm["node_i"], arm["node_j"]]:
+            raise ValueError(f"Changed terminal arm at {obj}")
+        force, moment = phase_incidence._errors((0, 0, arm["height_m"]), actions)
+        if max(force, moment) > 1e-7:
+            raise ValueError(f"Arm end equilibrium at {obj}")
+        arm_rows[obj] = {"Fx_kN": actions[0], "Fz_kN": actions[2], "My_kNm": actions[4]}
+        if released and max(abs(actions[k]) for k in (0, 4, 6, 10)) > 1e-7:
+            raise ValueError(f"Unexpected released arm bending action at {obj}")
+    with (path / "Nodes.csv").open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["node", *CHANNELS])
+        for tag, node in nodes.items():
+            writer.writerow([tag, *(node["refresh"][key] for key in CHANNELS)])
+    tangent, owners, metadata = terminal_tangent(op, nodes, refs)
+    if len(owners) != 74100 or not math.isclose(
+        op.getTime(), time_s, abs_tol=1e-9, rel_tol=0
+    ):
+        raise ValueError("Terminal tangent changed the clock or equation coverage")
+    save_npz(path / "K.npz", tangent)
+    with (path / "Equations.csv").open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["equation", "node", "dof"])
+        writer.writerows((idx, node, dof) for idx, (node, dof) in enumerate(owners))
+    nodal_phases.save(
+        path / "Report.json",
+        {
+            "time_s": time_s,
+            "nodes": len(nodes),
+            "equations": len(owners),
+            "arm_actions": arm_rows,
+            "released": released,
+            "refresh": refresh,
+            "device_change_kN": device_change,
+            "free_residual_kN": force_residual,
+            "free_residual_kNm": moment_residual,
+            "tangent": metadata,
+            "trial_sha256": digest(folder / "Trial.json"),
+            "files": {
+                name: digest(path / name)
+                for name in ("Nodes.csv", "K.npz", "Equations.csv")
+            },
+        },
+    )

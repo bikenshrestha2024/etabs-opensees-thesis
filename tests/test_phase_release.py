@@ -2,11 +2,48 @@
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from tools.kobe_recovery import phase_release as p
+
+
+def test_upper_arm_release_is_scoped_to_verified_elements():
+    ties = {
+        str(tag): {"tag": tag, "node_i": 1000 + tag, "node_j": 2000 + tag}
+        for tag in range(1, 101)
+    }
+    calls = []
+
+    def element(*args):
+        calls.append(args)
+
+    def coord(tag):
+        return (float(tag % 1000), 0.0, 0.75 if tag > 2000 else 0.0)
+
+    ops = SimpleNamespace(element=element, nodeCoord=coord)
+    with p.release_upper_arms(ops, ties):
+        for tag in range(1, 101):
+            ops.element("elasticBeamColumn", tag, tag + 1000, tag + 2000, *range(7))
+        ops.element("elasticBeamColumn", 101, 1101, 2101, *range(7))
+    assert all(row[-2:] == ("-releasey", 3) for row in calls[:100])
+    assert calls[-1] == ("elasticBeamColumn", 101, 1101, 2101, *range(7))
+    assert ops.element is element
+
+    with (
+        pytest.raises(ValueError, match="arm command"),
+        p.release_upper_arms(ops, ties),
+    ):
+        ops.element("elasticBeamColumn", 1, 2001, 1001, *range(7))
+    assert ops.element is element
+
+    with (
+        pytest.raises(ValueError, match="Missing midpoint arm"),
+        p.release_upper_arms(ops, ties),
+    ):
+        pass
 
 
 def test_bending_signs_and_offsets():

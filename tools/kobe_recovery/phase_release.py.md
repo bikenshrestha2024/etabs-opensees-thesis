@@ -4,6 +4,26 @@
 
 **Retain the existing arms for this comparison.** Removing their in-plane bending increases roof flexibility by 10.43% while changing the local 4860 flexibility by 0.032%. That is a material change to the load path. This study compares perturbations on one frozen M6 seismic preload. It cannot predict a new gravity equilibrium, a high-drift tangent, device demand or physical connection performance.
 
+## Rebuilt release sensitivity
+
+The isolated [M6 Kobe worker](layout_native.py.md) offers a fresh gravity and
+bounded transient comparison of the same 100 upper arms. The documented
+vertical transform maps local y bending to global bending about Y. Release
+code 3 acts at both ends of each arm. The command verifies each native tag,
+both ordered endpoints and the vertical member axis before changing the
+element call. The run checks axial force and equilibrium at the arms and the
+absence of their released in-plane end actions. Axial transfer, transverse
+bending, torsion and the coupling beam shear hinge remain active in the
+candidate. See [OpenSees 3D elasticBeamColumn, release flags](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/elasticBeamColumn.html).
+
+The corresponding control uses the same registered inputs and settings.
+Both use an independent seismic gravity solve. The test examines a potential
+restraint artifact. Physical release selection requires the slab-to-header
+load path in the actual detailing and the comparison of higher-drift
+responses. Use [Naish, Fry, Klemencic and Wallace (2013), Part II, pp. 1067–1076](https://doi.org/10.14359/51686161)
+for the coupling-beam calibration and [NIST GCR 17-917-46v1, §5.2.2](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=89)
+for separating numerical convergence from modeling and deformation limits.
+
 ## Reproduce the calculation
 
 Run `python -B -m tools.kobe_recovery.phase_release` from the private One_Metre directory with the matching checkout on PYTHONPATH and single-thread BLAS. It creates `Joint_Review/Consistency/NodePhases/UpperArmSensitivity.json` once. To repeat without publishing, call `audit(root)` with the NodePhases path. Set M6_INTERFACE_HOME to One_Metre for the private regression test. Preserve the original builder file including its line endings because this test checks its digest.

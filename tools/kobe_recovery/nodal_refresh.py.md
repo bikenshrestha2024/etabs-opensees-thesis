@@ -16,3 +16,22 @@ The isolated M6 worker freezes the converged seismic preload at zero time. It qu
 Material stresses live at integration points. Each endpoint or corner inherits the largest absolute component change of any incident element for that channel. These are incident material changes, with no interpolation or averaging into fictitious nodal stress. Element ends use their own six-component block. A blank means no attached channel. In particular, the diaphragm masters carry constraint equations without elements, and a spring or Maxwell force alone supplies no continuum stress. The counts in a channel refer to distinct nodes with that observation. One integration point may affect several rows.
 
 Any nonzero difference is retained for review in this repeatability diagnostic. Its magnitude matters separately. The count of changes is neither a strength limit nor evidence of a failed member. The worker writes no production history and installs no global recorder.
+
+## Terminal transient evidence
+
+The bounded M6 audit reads the same channels at the last committed step using
+dynamic reactions both times. It records 40 device axial forces separately
+and checks the six transferred force and moment resultants of each unloaded
+upper arm about a common origin. `Terminal/Nodes.csv` contains all 20,755
+nodes, including the 25 diaphragm masters. The RC fiber checks include
+columns, beams and core edge frame segments represented by force-based elements.
+Coupling beam halves and hinge arms contribute end actions.
+
+After the response readings, `GimmeMCK(0, 0, 1)` with a zero time increment
+forms the current structural stiffness. UmfPack exports the sparse matrix
+with `printA`. The worker verifies identical time, translation, rotation,
+velocity and acceleration before and after extraction. The tangent comes
+from a terminal diagnostic. The run ends there. The matrix and equation map
+have individual hashes. An assembly failure leaves an incomplete audit for
+review. See [Scott (2020), GimmeMCK coefficients and zero-step example](https://openseesdigital.com/2020/05/17/gimme-all-your-damping-all-your-mass-and-stiffness-too/)
+and [NIST GCR 17-917-46v1, §5.2.2](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=89).

@@ -32,3 +32,13 @@ Run [the upper arm sensitivity](phase_release.py.md) once against the same captu
 3. Run `python -B -m tools.kobe_recovery.interface_review` to write Interface.json and Interface.html. Inspect **4860 and stiffness** under **Live stress checks**. The HTML remains an offline comparison. The live label reads the latest accepted common knot separately. Double-click a pilot for its raw histories.
 
 The engineering review uses the available model records. Source EDB equivalence and as-built capacities still need independent confirmation.
+# Terminal node and tangent snapshot
+
+Append `--terminal-run <bounded M6 case folder>` for each completed control
+or released case to include it in the existing **4860 and stiffness** GUI.
+The reader checks the model, schedule, preload, accepted clock and each
+terminal file hash. It uses the opening, wall and building node sets in
+that order and matches their equation counts to the terminal matrix.
+Each row links the node CSV and shows its drift, measured stress changes,
+scaled condition estimate and strain-energy screen. See
+[terminal recorder](nodal_refresh.py.md) and [fresh release sensitivity](phase_release.py.md).

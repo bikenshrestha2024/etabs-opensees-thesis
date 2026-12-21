@@ -6,7 +6,9 @@ import argparse
 import csv
 import json
 import math
+import traceback
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
 
@@ -425,8 +427,14 @@ def worker(
     pilot_steps=None,
     pilot_half=False,
     inverted=False,
+    terminal_audit=False,
+    upper_arm_release=False,
 ):
     import psutil
+
+    if terminal_audit:
+        # Load the diagnostic from this checkout before opening the pinned worker path.
+        from components.validation import stiffness_conditioning
 
     here = Path.cwd().resolve()
     h, proof, original = direct.load_runtime(here)
@@ -443,6 +451,14 @@ def worker(
     root, intervals = run_plan(
         layout, preflight, pilot_steps, pilot_half, runtime, inverted=inverted
     )
+    require(
+        not terminal_audit or (inverted and layout == "M6" and pilot_steps is not None),
+        "Terminal audit requires a fresh bounded inverted M6 pilot",
+    )
+    require(not upper_arm_release or terminal_audit, "Release requires terminal audit")
+    if terminal_audit:
+        suffix = "_ReleasedUpperArm" if upper_arm_release else "_UpperArmControl"
+        root = root.with_name(root.name + suffix)
     folder = location(here / root, layout, axis)
     if preflight:
         folder = here / root / "NativePreflight" / layout / axis
@@ -511,6 +527,28 @@ def worker(
         for module in (apex, apex.design, apex.design.rating, apex_projection):
             path = Path(module.__file__)
             trial["source"][path.name] = direct.digest(path)
+    if terminal_audit:
+        from . import nodal_refresh, phase_incidence, phase_release, tower_steps
+
+        reference = here / phase_release.PHASES
+        arms = phase_incidence.ties(reference)
+        preload = reference / "InvertedCommon"
+        refs = tower_steps.references(preload, direct.read(preload / "Report.json"))
+        trial["midpoint"] = {
+            "released": upper_arm_release,
+            "preload_capture_sha256": direct.digest(
+                reference / "InvertedCommon/Capture.json"
+            ),
+        }
+        for module in (
+            nodal_refresh,
+            phase_incidence,
+            phase_release,
+            stiffness_conditioning,
+            tower_steps,
+        ):
+            path = Path(module.__file__)
+            trial["source"][path.name] = direct.digest(path)
     recorder = (
         records.m6_recorder(h, trial)
         if layout == "M6" and not inverted
@@ -531,7 +569,12 @@ def worker(
         if pilot_steps is not None:
             require(kwargs["target"] == intervals / 100, "Changed pilot target")
             kwargs["target"] = direct.TARGET
-        with sections.fitted(h, props, materials, evidence):
+        restraint = (
+            phase_release.release_upper_arms(h.ops, arms)
+            if upper_arm_release
+            else nullcontext()
+        )
+        with sections.fitted(h, props, materials, evidence), restraint:
             result = (
                 h.build(out, orientation, edge=True, **kwargs)
                 if layout == "M6"
@@ -609,6 +652,24 @@ def worker(
                     verify_wall_balance(folder, data)
                 except (OSError, ValueError) as error:
                     data.update(status="FAILED", full_record=False, failure=str(error))
+                else:
+                    if terminal_audit:
+                        try:
+                            nodal_refresh.terminal(
+                                h.ops,
+                                folder,
+                                data["accepted_s"],
+                                arms,
+                                upper_arm_release,
+                                refs,
+                            )
+                        except Exception as error:  # noqa: BLE001 - native case boundary
+                            (folder / "Terminal_Error.log").write_text(
+                                traceback.format_exc(), encoding="utf-8"
+                            )
+                            data.update(
+                                status="FAILED", full_record=False, failure=str(error)
+                            )
         return save(file, data, **kwargs)
 
     parent = folder.parent
@@ -665,6 +726,8 @@ if __name__ == "__main__":
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--pilot-steps", type=int)
     parser.add_argument("--pilot-half", action="store_true")
+    parser.add_argument("--terminal-audit", action="store_true")
+    parser.add_argument("--upper-arm-release", action="store_true")
     args = parser.parse_args()
     if args.check_all:
         require(
@@ -675,6 +738,8 @@ if __name__ == "__main__":
                 or args.expected
                 or args.pilot_steps is not None
                 or args.pilot_half
+                or args.terminal_audit
+                or args.upper_arm_release
             ),
             "Only check all inputs",
         )
@@ -690,6 +755,8 @@ if __name__ == "__main__":
             pilot_steps=args.pilot_steps,
             pilot_half=args.pilot_half,
             inverted=args.inverted,
+            terminal_audit=args.terminal_audit,
+            upper_arm_release=args.upper_arm_release,
         )
     else:
         parser.error("Specify layout and orientation or --check-all")
