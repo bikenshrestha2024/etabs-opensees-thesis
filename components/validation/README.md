@@ -62,6 +62,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [sfi_worker.py](sfi_worker.py)
 - [steel_calibration_gui.py](steel_calibration_gui.py)
 - [steel_calibration_results.py](steel_calibration_results.py)
+- [stiffness_conditioning.py](stiffness_conditioning.py)
+- [stiffness_conditioning_report.py](stiffness_conditioning_report.py)
 - [thesis_evidence_dashboard.py](thesis_evidence_dashboard.py)
 - [torsion_check.py](torsion_check.py)
 - [visual_materials.py](visual_materials.py)
