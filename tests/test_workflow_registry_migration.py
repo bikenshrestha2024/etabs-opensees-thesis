@@ -10,9 +10,9 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
     def test_registry_has_unique_semantic_ids_and_contiguous_display_order(self):
         from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, resolve_launcher
 
-        self.assertEqual(len(OPERATIONS), 41)
+        self.assertEqual(len(OPERATIONS), 42)
         self.assertEqual(len({op.module_id for op in OPERATIONS}), len(OPERATIONS))
-        self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 42)))
+        self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 43)))
         self.assertEqual(audit.CANONICAL, {op.display_number: op.launcher for op in OPERATIONS})
         self.assertEqual(LEGACY_CANONICAL[17], "17_BUILDING_FULL_NONLINEAR.py")
         self.assertEqual(resolve_launcher("17_BUILDING_FULL_NONLINEAR.py"), "27_BUILDING_NONLINEAR_TRIAL.py")

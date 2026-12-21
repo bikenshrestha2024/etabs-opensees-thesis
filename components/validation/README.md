@@ -66,6 +66,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [steel_calibration_results.py](steel_calibration_results.py)
 - [stiffness_conditioning.py](stiffness_conditioning.py)
 - [stiffness_conditioning_report.py](stiffness_conditioning_report.py)
+- [stiffness_history.py](stiffness_history.py)
+- [stiffness_history_report.py](stiffness_history_report.py)
 - [stiffness_sensitivity.py](stiffness_sensitivity.py)
 - [stiffness_sensitivity_report.py](stiffness_sensitivity_report.py)
 - [storey_stiffness_profile.py](storey_stiffness_profile.py)
