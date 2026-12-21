@@ -24,6 +24,14 @@ responses. Use [Naish, Fry, Klemencic and Wallace (2013), Part II, pp. 1067–10
 for the coupling-beam calibration and [NIST GCR 17-917-46v1, §5.2.2](https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf#page=89)
 for separating numerical convergence from modeling and deformation limits.
 
+### Literature and the project-specific result
+
+* David Naish, Andy Fry, Ron Klemencic and John Wallace (2013), [*Reinforced Concrete Coupling Beams—Part I: Testing*](https://doi.org/10.14359/51686160), *ACI Structural Journal* 110(6), pp. 1057–1066, report modest changes from including slab specimens in their half-scale test program. Part II calibrates beam response to the associated force–deformation tests.
+* PEER TBI Working Group (2017), [*Guidelines for Performance-Based Seismic Design of Tall Buildings*](https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf#page=79), PEER Report 2017/06, §4.6.5.7, printed p. 4-30, calls for including the slab cast monolithically with a coupling beam in its moment strength.
+* Negin Aryaee Tauberg (2019), [*Collapse Assessment of Reinforced Concrete Coupled Walls*](https://escholarship.org/content/qt83p027sr/qt83p027sr.pdf#page=77), UCLA dissertation, §3.2.1.1, printed p. 51, discusses excessive axial restraint from perfectly rigid diaphragms and the effects of slab continuity and beam aspect ratio.
+
+The sources justify sensitivity analysis and a detail-specific load path. The approximately 9% lower scaled condition estimate, 93–94 kN·m original arm moments and roughly 37 kN retained vertical arm forces came from the matched short Kobe histories. A local-y end release imposes zero in-plane bending resistance at the arm ends. The vertical force results from axial compatibility, applied load and the surrounding assembly. A lower condition estimate supplies numerical evidence. Physical selection requires the actual slab connectivity, reinforcement and force transfer around the opening, including the load redistribution to the supports.
+
 ## Reproduce the calculation
 
 Run `python -B -m tools.kobe_recovery.phase_release` from the private One_Metre directory with the matching checkout on PYTHONPATH and single-thread BLAS. It creates `Joint_Review/Consistency/NodePhases/UpperArmSensitivity.json` once. To repeat without publishing, call `audit(root)` with the NodePhases path. Set M6_INTERFACE_HOME to One_Metre for the private regression test. Preserve the original builder file including its line endings because this test checks its digest.

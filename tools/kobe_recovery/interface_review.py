@@ -237,7 +237,7 @@ def phase_evidence(root, rig, trace):
     return html, hashes
 
 
-def build(home, pilot_pair=None, terminal_runs=()):
+def build(home, pilot_pair=None, terminal_runs=(), release_pair=None):
     root = home / "Joint_Review/Consistency/NodePhases"
     rig, k, features, ritz = [
         read(root / (key + ".json"))
@@ -328,7 +328,84 @@ def build(home, pilot_pair=None, terminal_runs=()):
             terminal_evidence(case, root, rig["model"], rig["schedule"])
             for case in terminal_runs
         ]
+    if release_pair is not None:
+        from .phase_incidence import ties
+        from .phase_pilot import released_snapshot
+
+        arms = data.get("gravity_arms") or ties(root)
+        data["released_pilots"] = released_snapshot(
+            root, release_pair, ritz["inputs"], arms
+        )
     return data, k, features, ritz
+
+
+def release_progress(pilots):
+    rows, forces, springs = [], [], []
+    for axis, case in pilots.items():
+        row = [axis, escape(case["status"])]
+        if "through_s" not in case:
+            rows.append([*row, "—", "—", "—", "—", "—"])
+            continue
+        rows.append(
+            [
+                *row,
+                f"{case['through_s']:.4f}",
+                case["states"],
+                f"{case['max_drift_pct']:.4f}",
+                f"{case['stress_change_kPa']:.3g}",
+                f"{case['max_mixed']:.3g}",
+            ]
+        )
+        for tag, arm in case["arm_peaks"].items():
+            forces.append(
+                [
+                    axis,
+                    tag,
+                    f"{arm['time_s']:.5f}",
+                    f"{arm['Fx_kN']:+.3f}",
+                    f"{arm['Fz_kN']:+.3f}",
+                    f"{arm['My_kNm']:+.3f}",
+                ]
+            )
+        for tag, spring in case["springs"].items():
+            springs.append(
+                [
+                    axis,
+                    tag,
+                    f"{spring['signed_peak_kN']:+.2f}",
+                    f"{spring['peak_s']:.5f}",
+                    f"{spring['min_kN_m']:.3g}",
+                    f"{spring['max_kN_m']:.3g}",
+                ]
+            )
+    return (
+        "<h3>Released arms in the 3.50 s Kobe pilots</h3>"
+        + table(
+            "Case|Solver status|Verified through s|States|Peak centre drift %|Wall Δ kPa|Mixed residual norm",
+            rows,
+        )
+        + "<p>Committed rows check 100 opening spring histories, wall layer stress "
+        "at unchanged strain and the independent dynamic equations. The terminal "
+        "audit measures attached stresses and actions across all building nodes and "
+        "extracts the current tangent. Look for its separate result below after capture.</p>"
+        + (
+            table(
+                "Case|Instrumented opening|Time of peak absolute Fz s|Fx kN|Signed Fz kN|My kN·m",
+                forces,
+            )
+            if forces
+            else ""
+        )
+        + (
+            "<details><summary>Shear and tangent at all 100 openings per case</summary>"
+            + table(
+                "Case|Opening|Signed peak shear kN|Time s|Min kN/m|Max kN/m", springs
+            )
+            + "</details>"
+            if springs
+            else ""
+        )
+    )
 
 
 def terminal_table(runs):
@@ -536,13 +613,16 @@ def render(data, k, features, ritz):
     sections["terminal_runs"] = (
         terminal_table(data["terminal_runs"]) if data.get("terminal_runs") else ""
     )
+    sections["release_progress"] = (
+        release_progress(data["released_pilots"]) if data.get("released_pilots") else ""
+    )
     for key, value in sections.items():
         template = template.replace("<!--" + key + "-->", value)
     return template
 
 
-def publish(home, pilot_pair=None, terminal_runs=()):
-    values = build(home, pilot_pair, terminal_runs)
+def publish(home, pilot_pair=None, terminal_runs=(), release_pair=None):
+    values = build(home, pilot_pair, terminal_runs, release_pair)
     html = render(*values)
     root = home / "Joint_Review/Consistency/NodePhases"
     for name, content in (
@@ -562,5 +642,6 @@ if __name__ == "__main__":
         help="Explicit Adaptive_700/Cube folder containing both orientations",
     )
     parser.add_argument("--terminal-run", action="append", type=Path, default=[])
+    parser.add_argument("--release-pair", type=Path)
     args = parser.parse_args()
-    publish(Path.cwd(), args.pilot_pair, args.terminal_run)
+    publish(Path.cwd(), args.pilot_pair, args.terminal_run, args.release_pair)
