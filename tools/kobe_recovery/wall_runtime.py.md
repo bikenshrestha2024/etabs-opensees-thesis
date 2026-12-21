@@ -16,3 +16,5 @@ Use separate empty destinations for every test. The two query orders must reach 
 ## OpenMP initialization
 
 The first full inventory XY pilot stopped at OpenMP error 15 after gravity and before the first accepted transient step. The research launcher selects sequential MKL before NumPy loads, leaving the verified Intel OpenMP runtime with OpenSees. Do not enable the duplicate-library override. The launcher rejects that workaround and already imported NumPy. Fresh XY and YX processes completed three 10 ms steps with exact agreement at all 18 recorded control channels. This environment change is confined to the research process.
+
+The same verified launcher accepts the [opening reversal study](opening_reversal.py.md) for local diagnostics. It never installs the adapter into a tower worker.

@@ -20,6 +20,7 @@ MODULES = (
     "wall_replay",
     "sequence_probe",
     "core_probe",
+    "opening_reversal",
 )
 KEY = "openseespywin.opensees"
 
