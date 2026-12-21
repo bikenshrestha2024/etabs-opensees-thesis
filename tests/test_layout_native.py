@@ -13,6 +13,23 @@ from tools.kobe_recovery import layout_native as n
 from tools.kobe_recovery import layout_steps as s
 
 
+def test_signed_midpoint_action():
+    op = SimpleNamespace(
+        getTime=lambda: 0.1,
+        nodeDisp=lambda n, k: 0.0,
+        nodeVel=lambda n, k: 0.0,
+        nodeReaction=lambda n, k: 0.0,
+        nodeCoord=lambda n: {1204: (0, 0, 0), 1208: (6, 0, 0), 4860: (3, 0, 4)}[n],
+        eleNodes=lambda t: [1204 if t == 105009 else 1208, 4860],
+        eleResponse=lambda t, *_: [10 if t == 105009 else -6],
+        eleForce=lambda t: [0] * 8 + [8 if t == 105009 else -4.8],
+    )
+    assert n.apex_record(op, 0.1)["apex_Fz_kN"] == pytest.approx(-3.2)
+    op.eleNodes = lambda t: [4860, 1204]
+    with pytest.raises(ValueError):
+        n.apex_record(op, 0.1)
+
+
 def control():
     calls = []
     clock = SimpleNamespace(t=0.0)

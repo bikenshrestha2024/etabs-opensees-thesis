@@ -234,7 +234,32 @@ def check_trace(row):
     )
 
 
-def audit_history(history, folder, trace=None, scan=None):
+def apex_record(ops, time_s):
+    """Signed actions at all three work points after the normal reaction assembly."""
+    require(abs(ops.getTime() - time_s) < 1e-9, "Midpoint clock")
+    values = {"time_s": time_s}
+    for node in (1204, 1208, 4860):
+        for label, query in (("u", ops.nodeDisp), ("v", ops.nodeVel)):
+            for j, axis in ((1, "X"), (3, "Z")):
+                values[f"{node}_{label}{axis}"] = query(node, j)
+        values[f"{node}_RZ_kN"] = ops.nodeReaction(node, 3)
+    total = 0.0
+    for tag, foot in ((105009, 1204), (105010, 1208)):
+        require(tuple(ops.eleNodes(tag)) == (foot, 4860), "Midpoint endpoints")
+        x, y, z = (
+            b - a for a, b in zip(ops.nodeCoord(foot), ops.nodeCoord(4860), strict=True)
+        )
+        force = ops.eleResponse(tag, "basicForce")[0]
+        values[f"{tag}_F_kN"] = force
+        action = force * z / math.hypot(x, y, z)
+        require(abs(action - ops.eleForce(tag)[8]) < 1e-7, "Leg action mismatch")
+        total -= action
+    values["apex_Fz_kN"] = total
+    require(all(map(math.isfinite, values.values())), "Nonfinite interface response")
+    return values
+
+
+def audit_history(history, folder, trace=None, scan=None, *, midpoint=False):
     class CheckedHistory(history):
         def record(self, ops, time_s, **kwargs):
             if scan is not None and time_s == 0.0:
@@ -243,6 +268,21 @@ def audit_history(history, folder, trace=None, scan=None):
             row = super().record(ops, time_s, **kwargs)
             if scan is not None:
                 scan.verify(ops)
+            if midpoint:
+                point = apex_record(ops, time_s)
+                with (folder / "Apex4860.csv").open(
+                    "x" if time_s == 0 else "a", newline=""
+                ) as stream:
+                    table = csv.DictWriter(stream, fieldnames=list(point))
+                    if time_s == 0:
+                        table.writeheader()
+                    table.writerow(point)
+                if time_s > 0:
+                    require(
+                        max(abs(point[f"{n}_RZ_kN"]) for n in (1204, 1208, 4860))
+                        <= base.RHS,
+                        "Vertical interface equilibrium",
+                    )
             if time_s == 0.0:
                 self.wall_nodes = free_wall_nodes(ops)
                 if trace is not None:
@@ -582,7 +622,13 @@ def worker(
         patch.object(
             d.rec,
             "LayoutHistory",
-            audit_history(d.rec.LayoutHistory, folder, trace, scan),
+            audit_history(
+                d.rec.LayoutHistory,
+                folder,
+                trace,
+                scan,
+                midpoint=inverted and layout == "M6",
+            ),
         ),
         patch.object(d, "atomic_json", persist),
     ):

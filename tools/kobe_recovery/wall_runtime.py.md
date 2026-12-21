@@ -1,5 +1,9 @@
 # Isolated native solver experiments
 
+The [tower interface test](interface_cut.py.md) runs as `interface_cut` under
+the same isolated binary and two digest checks. Its prescribed motions are
+for the storey 13 subassembly only.
+
 Start in the private `One_Metre` directory with the pinned [worker environment](layout_native.py.md). Verify the ZIP digest against the GitHub artifact receipt. Extract into a new directory. Retain COPYRIGHT and REVISION. Read the two individual hashes from the trusted [build log](wall_source.py.md) separately. The first argument is the directory containing REVISION and bin. Each command uses a new Windows Python 3.12 process. The extension uses the stable Python ABI. The worker loads only the specified module and accompanying OpenMP library after digest checks. It verifies that OpenSeesPy is calling that module. Nothing is installed.
 
 ```powershell

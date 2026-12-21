@@ -1,5 +1,8 @@
 # Inverted V study in the GUI
 
+Follow **4860 and stiffness** for the [boundary motion study](interface_review.py.md),
+including the signed difference that remains when the beam can deflect.
+
 After [selection](inverted_design.py.md) and [individual demand checks](inverted_demands.py.md), run from One_Metre with the reviewed checkout on PYTHONPATH.
 
 ```powershell

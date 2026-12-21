@@ -70,6 +70,13 @@ ROUTES = {
     "verification_studio": _Route("Independent Verification Studio"),
     "ground_motion_provenance": _Route("Ground-motion provenance", "explicit", "command"),
     "opensees_studio": _Route("OpenSees Studio model and results", "independent", "local"),
+    "stiffness_conditioning": _Route("Stiffness conditioning and weak directions", "explicit", "command"),
+    "nodal_transfer": _Route("Node and element load transfer", "explicit", "command"),
+    "stiffness_sensitivity": _Route("Stiffness modifier sensitivity", "export", "command"),
+    "storey_stiffness": _Route("Storey stiffness and soft-storey review", "explicit", "command"),
+    "stiffness_change": _Route("Stiffness change in completed histories", "explicit", "command"),
+    "fvd_layout_study": _Route("FVD layout study", "explicit", "command"),
+    "coupled_wall_check": _Route("Coupled wall piers and coupling beams", "explicit", "command"),
 }
 
 _CONTEXT = {
@@ -156,6 +163,7 @@ def command_arguments(module_id, folder, arguments):
         return (str(folder), *entered)
     locked = {
         "nbc105_input_sync": ("--export", ()),
+        "stiffness_sensitivity": ("--export", ()),
         "direct_existing_nltha": ("--model-folder", ("--matrix-config", "--verify-package-results", "--package-results")),
     }.get(module_id)
     if locked is not None:

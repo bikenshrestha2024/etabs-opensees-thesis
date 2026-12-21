@@ -22,6 +22,7 @@ MODULES = (
     "core_probe",
     "opening_reversal",
     "damped_cut",
+    "interface_cut",
     "tower_steps",
     "joint_condition",
     "nodal_phases",

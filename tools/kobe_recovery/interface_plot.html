@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4860 · Kobe transfer and stiffness</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#17324a;font:16px/1.55 "Segoe UI",sans-serif}
+header{background:#142f44;color:white;padding:28px max(4%,(100% - 1180px)/2)}
+main{width:min(1180px,94%);margin:auto;padding:14px 0}h1,h2,p{margin:.4em 0}
+h1{font-size:clamp(25px,4vw,39px)}h2{font-size:23px}header small{letter-spacing:.13em;font-weight:650;color:#8edacf}
+header a{color:#b4f0e6}a{color:#03665f;margin-right:13px}section{background:white;border:1px solid #d2dee4;border-radius:12px;padding:clamp(14px,2vw,28px);margin-bottom:16px}
+aside{border-left:4px solid #bd560a;background:#fff4e7;padding:12px 16px;margin:12px 0}
+.controls,.legend{display:flex;align-items:center;gap:15px;flex-wrap:wrap}select,button{padding:7px 12px;color:#133348;background:white;border:1px solid #99afc0;font:inherit;border-radius:6px;cursor:pointer}
+input{flex:1;min-width:105px;accent-color:#006b64}.legend b{font-variant-numeric:tabular-nums}.scroll{overflow:auto;margin:13px 0}
+table{white-space:nowrap;width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}tr:nth-child(odd){background:#eff6f6}
+th,td{padding:7px 10px}th{background:#234159;color:white}th:first-child,td:first-child{text-align:left}
+canvas{display:block;width:100%;height:300px;touch-action:pan-y}small{font-size:14px}output{font-weight:700;min-width:60px}
+</style>
+<header><small>STOREY 13 &nbsp; / &nbsp; 3–BC &nbsp; / &nbsp; M6 KOBE</small>
+<h1>Vertical force at beam node 4860</h1>
+<a href="Inverted.html">M0–M6 and sizing</a><a href="#resolution">Time step</a><a href="#matrix">Conditioning</a><a href="#modes">Modal flexibility</a><a href="#sources">Evidence</a></header>
+<main><section><h2>What changes when the tower moves?</h2>
+<p>Both dampers connect to 4860. When their vertical components reinforce each other, the beam takes a larger load. The fixed cut holds both feet still. The moving cut drives 24 wall and column nodes on each floor in vertical translation and two rotations. The beam midpoint can deflect in both cuts.</p>
+<aside><strong>Research comparison.</strong> The remaining difference needs a direct tower check. Use the live monitor for current pilot times. These curves exclude the ongoing tower runs.</aside>
+<div class="controls"><select aria-label="Kobe orientation" id="axis"><option>XY</option><option>YX</option></select>
+<input id="pos" aria-label="Time in hundredths of a second" type="range" min="0" max="700" value="470">
+<output id="clock"></output><button id="largest">Largest remaining gap</button></div>
+<canvas id="chart" aria-label="Applied vertical forces in kilonewtons over seven seconds"></canvas>
+<div class="legend" id="legend" aria-live="polite"></div>
+<p>Applied vertical force in kN, positive upward. Peaks are absolute values. Each gap is the maximum absolute difference at the same instant. The time column refers to the moving cut.</p>
+<!--pairs-->
+<small>First six numerical columns use 701 common samples at 10 ms. The final rig column uses 22,401 samples at 0.3125 ms. That diagnostic imposes vertical motion at both feet and the midpoint while retaining the local horizontal histories. It isolates the influence of motion and cannot predict the beam response independently.</small>
+</section>
+<section id="resolution"><h2>Does a shorter step change the result?</h2>
+<p>Moving cut at 2.5 and 1.25 ms. Δ values compare simultaneous signed forces on the 2.5 ms grid when both storey drift magnitudes reach 0.30%. This filter identifies higher demand within this study. Retries show coarse / fine. The last two columns cover all accepted fine states.</p>
+<!--steps-->
+<p>Repeated stress readings check the same state before and after evaluating reactions. Physical stresses vary as the building moves. The local model retains a prescribed horizontal storey translation and omits two-way feedback from the rest of the tower.</p>
+<a href="../KobeReversal/MotionRepeat/XY_8/History.csv">XY local CSV</a><a href="../KobeReversal/MotionRepeat/YX_8/History.csv">YX local CSV</a><a href="Common_cut.html">Fixed control</a></section>
+<section id="matrix"><h2>Conditioning and load transfer</h2>
+<p><!--counts--></p><!--stiffness-->
+<p>The largest stiffness contrast involves upper diaphragm translations and coupling arms. Eliminating the interior equations and recovering all 74,100 coordinates divides the numerical work into two systems. Each block has its own condition measure. The original tower tangent retains its full condition number. This is an independent static check. The native transient solver remains unchanged.</p>
+<h2>Storey stiffness</h2><!--profiles-->
+<p>Distributed loading includes mass away from the floor masters. The stiffness ratios refer to static profiles. A negative slope in the YX global force–roof loop includes out-of-phase higher modes and cannot by itself establish material softening.</p></section>
+<section id="modes"><h2>Why the original modes miss local beam flexibility</h2>
+<p>A balanced vertical load acts at the midpoint with half the opposite load at each foot. The full preload flexibility is <!--flexibility--> mm/kN. The first 96 modes capture <!--fraction-->. Adding force patterns at the 40 devices and two horizontal inertia loads recovers this local static response. A second set checks sensitivity.</p>
+<!--modes-->
+<p>Separate 40.94 s tests with a frozen gravity tangent, modal damping and nonlinear dampers. The 96-vector model here uses the same tangent as the enriched tests. The earlier chart uses the original elastic basis. Step Δ compares signed apex force after halving the time step. Basis Δ compares the finer histories with the preceding basis at common output times. The full nonlinear wall and frame response remains unverified.</p></section>
+<section id="sources"><h2>Evidence and methods</h2>
+<a href="Interface.json">Matched histories</a><a href="Apex_compatibility.json">Three-point rigs</a><a href="Condition_trace.json">Equation checks</a><a href="Stiffness_review.json">Stiffness profiles</a><a href="Interface_ritz.json">Modal tests</a>
+<p><a href="https://doi.org/10.1016/j.compstruc.2013.11.014">Kannan et al. (2014)</a>
+<a href="https://doi.org/10.1002/eqe.4290100606">Wilson et al. (1982)</a>
+<a href="https://docs.software.vt.edu/abaqusv2026/English/SIMACAEANLRefMap/simaanl-c-submodeloverview.htm">Submodel boundaries</a>
+<a href="https://openseespydoc.readthedocs.io/en/latest/src/twoNodeLink.html">OpenSees twoNodeLink</a></p>
+</section></main>
+<script>
+const series=<!--traces-->,el=id=>document.getElementById(id),c=el("chart"),ctx=c.getContext("2d"),t=el("pos"),axis=el("axis");
+const colors=["#2856a2","#bd560a","#007367"],names=["Modal","Fixed","Moving"];
+function draw(){
+ const a=series[axis.value],j=+t.value,w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
+ c.width=w*d;c.height=h*d;ctx.scale(d,d);const lim=Math.ceil(Math.max(...a.flat().map(Math.abs))/200)*200;
+ const x=i=>50+(w-64)*i/700,y=v=>h/2-8-(h-58)*v/(2*lim);
+ ctx.font="13px Segoe UI";ctx.fillStyle="#456079";ctx.strokeStyle="#d6e1e8";ctx.lineWidth=1;
+ for(const v of [-lim,-lim/2,0,lim/2,lim]){ctx.fillText(v,1,y(v)+4);ctx.beginPath();ctx.moveTo(x(0),y(v));ctx.lineTo(x(700),y(v));ctx.stroke()}
+ for(let i=0;i<=7;i++)ctx.fillText(i,x(i*100)-4,h-9);
+ ctx.strokeStyle="#475968";ctx.beginPath();ctx.moveTo(x(j),15);ctx.lineTo(x(j),h-31);ctx.stroke();
+ colors.forEach((color,k)=>{ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();
+ a.forEach((row,i)=>ctx.lineTo(x(i),y(row[k])));ctx.stroke();ctx.beginPath();ctx.arc(x(j),y(a[j][k]),4,0,Math.PI*2);ctx.fill()});
+ el("clock").textContent=(j/100).toFixed(2)+" s";
+ el("legend").innerHTML=names.map((n,k)=>'<b style="color:'+colors[k]+'">'+n+' '+a[j][k].toFixed(2)+' kN</b>').join("")}
+el("largest").onclick=()=>{const gaps=series[axis.value].map(a=>Math.abs(a[0]-a[2]));t.value=gaps.indexOf(Math.max(...gaps));draw()};
+c.onpointerdown=e=>{t.value=Math.round((e.offsetX-50)*700/(c.clientWidth-64));draw()};
+axis.onchange=t.oninput=window.onresize=draw;draw();
+</script></html>
