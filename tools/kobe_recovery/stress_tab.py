@@ -2,8 +2,18 @@
 
 import csv
 import json
+import math
 import os
 import time
+
+if __package__:
+    from .m6_fitted_review import local_report
+else:
+    from m6_fitted_review import local_report
+
+
+def reversal_file(root):
+    return local_report(root / "Reversal/Review.html")
 
 
 def read(path):
@@ -15,6 +25,137 @@ def rows(path):
         return []
     with path.open(newline="") as stream:
         return list(csv.DictReader(stream))
+
+
+def last_scan(path):
+    """Read the last newline-terminated wall station, even during a partial append."""
+    if not path.is_file():
+        return None
+    with path.open("rb") as stream:
+        header = stream.readline()
+        start = stream.tell()
+        end = stream.seek(0, os.SEEK_END)
+        stream.seek(max(start, end - 4096))
+        tail = stream.read().rsplit(b"\n", 1)
+    if len(tail) < 2 or not tail[0]:
+        return None
+    line = tail[0].splitlines()[-1]
+    scan = next(csv.DictReader([header.decode(), line.decode()]))
+    t = float(scan["time_s"])
+    if t < 0 or not math.isfinite(t):
+        raise ValueError("Invalid scan clock")
+    return t, scan["passed"] == "True"
+
+
+def final_status(r, group):
+    replay = group.endswith("Replay") or "replay_identical" in r
+    if r["complete"] is not True or r.get("failure"):
+        return "Replay stopped" if replay else "Review"
+    if r["balanced"] is not True or abs(r["accepted_s"] - r["through_s"]) >= 1e-9:
+        return "Review"
+    if not replay:
+        return "Local complete"
+    source = r.get("replay_source_sha256")
+    if (
+        not source
+        or len(source) != 64
+        or not r.get("sha256")
+        or "replay_identical" not in r
+    ):
+        return "Review"
+    if r["replay_identical"] is True and source == r.get("sha256"):
+        return "Hash matches"
+    return "Hash differs"
+
+
+def reversal_case(folder, axis, divisions):
+    report = folder / "Report.json"
+    progress = folder / "Progress.json"
+    final = report.is_file()
+    if not final and not progress.is_file():
+        scan = last_scan(folder / "Wall_Scan.csv")
+        if not scan:
+            return ("Waiting", "—", "—", "—", "—")
+        return (
+            "Scan only" if scan[1] else "Review",
+            f"{scan[0]:.8g} / —",
+            "—",
+            "—",
+            "—",
+        )
+    r = read(report if final else progress)
+    if (
+        r["axis"] != axis
+        or r["divisions"] != divisions
+        or r.get("dt_s", 0.01 / divisions) != 0.01 / divisions
+    ):
+        raise ValueError("Mismatched case")
+    t, target = r["accepted_s"], r["through_s"]
+    if final:
+        state = final_status(r, folder.parent.name)
+    else:
+        state = {"DYNAMIC": "Dynamic", "GRAVITY": "Gravity", "STOPPED": "Review"}.get(
+            r["status"], "Check files"
+        )
+        scan = last_scan(folder / "Wall_Scan.csv")
+        if scan:
+            t = max(t, scan[0])
+            if not scan[1]:
+                state = "Review"
+        # The last writer may have exited before it could publish a final report.
+        updated = progress.stat().st_mtime
+        if scan:
+            updated = max(updated, (folder / "Wall_Scan.csv").stat().st_mtime)
+        if state in ("Dynamic", "Gravity") and time.time() - updated > 120:
+            state = "No update >2 min"
+    if not (
+        target > 0
+        and t <= target + 1e-9
+        and all(
+            math.isfinite(v) and v >= 0
+            for v in (t, target, r["peak_drift_pct"], r["elapsed_s"], r["retries"])
+        )
+    ):
+        raise ValueError("Invalid local results")
+    return (
+        state,
+        f"{t:.8g} / {target:g}",
+        f"{r['peak_drift_pct']:.4f}",
+        r["retries"],
+        f"{r['elapsed_s']:.1f}",
+    )
+
+
+def reversal_rows(root):
+    """Latest group first. A missing or malformed receipt cannot hide other cases."""
+    records = []
+    groups = sorted(
+        (root / "KobeReversal").glob("*/"),
+        key=lambda p: p.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for group in groups:
+        for divisions in (64, 32, 16, 8, 4, 2, 1):
+            for axis in ("XY", "YX"):
+                folder = group / f"{axis}_{divisions}"
+                if not folder.is_dir() or folder.resolve() != folder.absolute():
+                    continue
+                try:
+                    result = reversal_case(folder, axis, divisions)
+                except (
+                    OSError,
+                    KeyError,
+                    IndexError,
+                    TypeError,
+                    ValueError,
+                    csv.Error,
+                    StopIteration,
+                ):
+                    result = ("Check files", "—", "—", "—", "—")
+                records.append(
+                    ((group.name, f"{axis} · {10 / divisions:g}", *result), folder)
+                )
+    return records
 
 
 def active(pid, axis, count):
@@ -137,40 +278,82 @@ def stress_tab(tabs, fitted, resolve):
     frame = ttk.Frame(tabs, padding=10)
     tabs.add(frame, text="  Live stress checks  ")
     tabs.select(frame)
-    title = ttk.Label(frame, font=("Segoe UI", 12, "bold"), foreground="#164863")
-    title.pack(anchor="w")
+    heading = ttk.Frame(frame)
+    heading.pack(fill="x")
+    ttk.Label(
+        heading,
+        text="M6 Kobe   ·   Prescribed storey 13 drift   ·   Local wall and beams",
+        font=("Segoe UI", 12, "bold"),
+        foreground="#164863",
+    ).pack(side="left")
+    group = ttk.Combobox(heading, width=20, state="readonly")
+    group.pack(side="right")
+    groups_all = "All groups"
+    group.set(groups_all)
+    total = ttk.Label(heading)
+    total.pack(side="right", padx=6)
+    folders = {}
 
     def grid(head, widths, height):
+        area = ttk.Frame(frame)
+        area.pack(fill="x", pady=3)
         table = ttk.Treeview(
-            frame, columns=head, show="headings", height=height, selectmode="browse"
+            area, columns=head, show="headings", height=height, selectmode="browse"
         )
         for c, w in zip(head, widths, strict=True):
             table.heading(c, text=c)
             table.column(c, width=w, anchor="center")
         table.tag_configure("ok", background="#e1f5f1")
         table.tag_configure("review", background="#fff1dc")
-        table.pack(fill="x", pady=4)
+        scroll = ttk.Scrollbar(area, orient="vertical", command=table.yview)
+        table.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        table.pack(side="left", fill="x", expand=True)
+
+        def open_row(event):
+            iid = table.identify_row(event.y)
+            if iid:
+                os.startfile(folders[table][table.index(iid)])
+
+        table.bind("<Double-1>", open_row)
         return table
 
+    local = grid(
+        (
+            "Group",
+            "Axis · max ms",
+            "Last report",
+            "Last / target s",
+            "Peak drift %",
+            "Retries",
+            "Elapsed s",
+        ),
+        (135, 106, 132, 148, 110, 68, 88),
+        4,
+    )
+    ttk.Label(
+        frame,
+        text="Worker activity unverified. Pending times use the latest wall scan. Other values can lag. Double-click a row for files.",
+    ).pack(anchor="w")
     tower = grid(
         (
             "Case",
             "Step plan",
-            "Full tower pilot",
+            "Earlier tower pilot",
             "Accepted / target s",
             "Scans¹",
             "Jump kPa",
             "Retries",
         ),
         (56, 106, 205, 132, 70, 94, 62),
-        7,
+        3,
     )
     ttk.Label(
         frame,
-        text="¹ Includes gravity. A dash means no full scan yet. Earlier pilots monitored only the junction. Double-click any row for files.",
+        text="¹ Tower scans include gravity. A dash means no full scan yet. Pilots cover only the start of the record.",
     ).pack(anchor="w")
     status = ttk.Label(frame, font=("Segoe UI", 11, "bold"))
-    status.pack(anchor="w", pady=(9, 0))
+    status.pack(anchor="w", pady=(4, 0))
     core = grid(
         (
             "Event",
@@ -183,11 +366,8 @@ def stress_tab(tabs, fitted, resolve):
             "Run s",
         ),
         (138, 60, 105, 83, 54, 94, 100, 60),
-        6,
+        4,
     )
-    scroll = ttk.Scrollbar(frame, orient="vertical", command=core.yview)
-    core.configure(yscrollcommand=scroll.set)
-    scroll.place(in_=core, relx=1, rely=0, relheight=1, anchor="ne")
     lookup = ttk.Frame(frame)
     lookup.pack(fill="x", pady=4)
     ttk.Label(lookup, text="Node").pack(side="left")
@@ -215,7 +395,7 @@ def stress_tab(tabs, fitted, resolve):
     ttk.Label(
         frame,
         foreground="#88410b",
-        text="M0–M6 full histories on hold. Opening forces at high drift remain sensitive to time step.",
+        text="Local checks alone cannot establish tower accuracy or authorize M0–M6 histories.",
     ).pack(anchor="w")
     bar = ttk.Frame(frame)
     bar.pack(fill="x", pady=6)
@@ -227,6 +407,16 @@ def stress_tab(tabs, fitted, resolve):
 
     button = ttk.Button(bar, text="Stress report", command=open_report)
     button.pack(side="left")
+
+    def open_reversal():
+        opening = reversal_file(data)
+        if opening:
+            os.startfile(opening)
+
+    reversal = ttk.Button(
+        bar, text="Opening 462", command=open_reversal, state="disabled"
+    )
+    reversal.pack(side="left", padx=(6, 0))
     ttk.Button(bar, text="All evidence", command=lambda: os.startfile(data)).pack(
         side="left", padx=6
     )
@@ -236,24 +426,46 @@ def stress_tab(tabs, fitted, resolve):
     def render(table, records):
         view = table.yview()[0]
         table.delete(*table.get_children())
+        folders[table] = [path for _, path in records]
         for row, _ in records:
-            tag = "ok" if row[2] in {"Checked", "Pilot complete"} else "review"
+            tag = (
+                "ok"
+                if row[2]
+                in {"Checked", "Pilot complete", "Local complete", "Hash matches"}
+                else "review"
+            )
             table.insert("", "end", values=row, tags=(tag,))
         table.yview_moveto(view)
 
-        def open_row(event):
-            iid = table.identify_row(event.y)
-            if iid:
-                os.startfile(records[table.index(iid)][1])
+    def show_local(event=None):
+        selected = group.get()
+        visible = [
+            (row, path)
+            for row, path in records
+            if selected == groups_all or row[0] == selected
+        ]
+        total.config(text=f"{len(visible)} cases")
+        render(local, visible)
+        if event:
+            local.yview_moveto(0)
 
-        table.bind("<Double-1>", open_row)
+    records = []
+    group.bind("<<ComboboxSelected>>", show_local)
 
     def tick():
+        nonlocal records
+        try:
+            reversal.config(state="normal" if reversal_file(data) else "disabled")
+            records = reversal_rows(data)
+        except OSError:
+            records = []
+        choices = tuple(dict.fromkeys([groups_all, *(row[0] for row, _ in records)]))
+        if group.get() not in choices:
+            group.set(groups_all)
+        group.config(values=choices)
+        show_local()
         try:
             trials, cases = snapshot(fitted)
-            title.config(
-                text="M6 Kobe   ·   Research solver   ·   Full tower verification"
-            )
             render(tower, trials)
             render(core, cases)
             count = sum(r[2] == "Checked" for r, _ in cases)

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import core_probe, sequence_inputs, sequence_probe, wall_runtime
 from .m6_wall_audit import digest, require
+from .stress_tab import reversal_file
 
 ERRORS = (
     OSError,
@@ -28,8 +29,10 @@ def link(root, path, label):
     return f'<a href="{path}">{label}</a>'
 
 
-def checked_scans(folder, times, core=True):
+def checked_scans(folder, times, core=True, *, use_wall_limit=False):
     """Check simultaneous wall and beam observations, including preload."""
+    from .wall_scan import LIMIT_KPA
+
     panels, nodes, beams, ends = (4250, 4662, 100, 1000) if core else (100, 132, 2, 20)
     if core:
         with (folder / "Scan_Nodes.csv").open(newline="") as f:
@@ -65,8 +68,9 @@ def checked_scans(folder, times, core=True):
             require(
                 x["passed"] == y["balanced"] == "True"
                 and float(x["max_strain_change"]) == 0
-                and a == 0
-                and int(x["changed_vectors"]) == 0
+                and 0 <= a <= (LIMIT_KPA if use_wall_limit else 0)
+                and 0 <= int(x["changed_vectors"]) <= 28 * panels
+                and (a == 0) == (int(x["changed_vectors"]) == 0)
                 and y["events"] in ("0", "[]")
                 and int(y["changed"]) == 0
                 and f
@@ -273,7 +277,7 @@ def tower(root):
         )
     if not entries:
         return ""
-    return f"""<h2>M6 Kobe · full tower pilots</h2>
+    return f"""<h2>M6 Kobe · earlier full tower pilots</h2>
     <p>These short runs start at gravity and use the full assembly. Scans include gravity. A stopped process does not provide a completed earthquake history. The desktop tab checks live progress every five seconds.</p>
     <table><tr><th>Case</th><th>Worker</th><th>Accepted / target · s</th><th>Scans</th><th>Wall jump · kPa</th><th>Retries</th></tr>{"".join(entries)}</table>"""
 
@@ -322,6 +326,12 @@ def render(root):
         detail = (
             '<p class="warn">Review needed for the reference or reversal evidence.</p>'
         )
+    reversal = ""
+    if reversal_file(root):
+        reversal = f"""<p><strong>{link(root, "Reversal/Review.html", "Opening 462")}</strong>
+        · Compare the local shear at reversal and the paired Kobe checks.
+        The local model uses prescribed storey 13 drift from the M6 screening runs.
+        The earlier full tower pilots appear below.</p>"""
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>M6 · Stress and connection checks</title><style>
     body{{font:16px/1.5 system-ui;color:#17344c;background:#f3f7f9;margin:auto;padding:3% 4%;max-width:1280px}}
@@ -330,6 +340,7 @@ def render(root):
     th,td{{padding:10px 14px;text-align:left;border-bottom:1px solid #d9e4ec}}thead th,table>tbody>tr:first-child:has(th+th){{background:#183d57;color:white}}
     small{{display:block;color:#496476}}tr:hover{{background:#e4f5f2}}section{{overflow:auto}}.warn{{background:#fff0d6;color:#8c3507}}
     </style><main><strong>M6 · RESEARCH DIAGNOSTICS</strong><h1>Wall stress and coupling checks</h1>
+    {reversal}
     <p>Local cases passing all listed checks &nbsp; <strong>Patch {counts[0]}/16 · Joint {counts[1]}/16 · Core {counts[2]}/16</strong></p>
     <p>The four-panel patch covers the common record near node 3967. The connected cut includes 100 wall panels and two openings around the strongest horizontal acceleration. The isolated 25-storey core checks gravity and four peak-window steps. Both windows start from rest and omit earlier damage. Full-building histories remain separate.</p>
     <p>The core covers 4,250 panels at 4,662 wall nodes and 900 elements at 1,000 coupling nodes. Shared nodes overlap. Each refresh compares 119,000 wall layer vectors and all beam connections. {link(root, "Core/06_XY/Scan_Nodes.csv", "Kobe XY node map")}</p>
