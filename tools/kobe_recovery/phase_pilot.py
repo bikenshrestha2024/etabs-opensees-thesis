@@ -100,7 +100,7 @@ def reactions(folder, times):
     }
 
 
-def arm_peaks(folder, times, ties):
+def arm_peaks(folder, times, ties, *, released=False):
     """Retain concurrent upper arm actions at the two instrumented midpoints."""
     series = {"463": [], "474": []}
     tags = {ties[obj]["tag"]: obj for obj in series}
@@ -120,9 +120,18 @@ def arm_peaks(folder, times, ties):
                 and math.isfinite(my),
                 "Incorrect tie, end, action or clock",
             )
-            series[obj].append({"time_s": t, "Fx_kN": fx, "My_kNm": my})
+            sample = {"time_s": t, "Fx_kN": fx, "My_kNm": my}
+            if released:
+                fz = float(r["Fz_kN"])
+                check(
+                    math.isfinite(fz) and max(abs(fx), abs(my)) <= 1e-7,
+                    "Unexpected released arm action",
+                )
+                sample["Fz_kN"] = fz
+            series[obj].append(sample)
     check(all(len(s) == len(times) - 1 for s in series.values()), "Missing arm samples")
-    return {obj: max(s, key=lambda r: abs(r["My_kNm"])) for obj, s in series.items()}
+    key = "Fz_kN" if released else "My_kNm"
+    return {obj: max(s, key=lambda r: abs(r[key])) for obj, s in series.items()}
 
 
 def check_preload(channels, ties):
@@ -141,6 +150,44 @@ def check_preload(channels, ties):
             ),
             f"Unmatched preload at opening {h['object']}",
         )
+
+
+def responses(folder, progress, nodes, ties, *, released=False):
+    """Audit only the clock committed in the progress receipt."""
+    end = progress["accepted_s"]
+    state = read_building(folder, end)
+    times = state["time_s"]
+    check(len(times) == progress["accepted_states"], "Incomplete state count")
+    channels = read_headers(folder, times)
+    check(
+        {r["object"]: (r["node_i"], r["tag"]) for r in channels}
+        == {obj: (r["node_i"], r["spring_tag"]) for obj, r in ties.items()}
+        and len(channels) == nodes["openings"],
+        "Unmatched opening histories",
+    )
+    if not released:
+        check_preload(channels, ties)
+    stress, _, _ = checked_scans(folder, times, through=end, use_wall_limit=True)
+    iterations = gauges.read_iterations(folder, times)
+    data = gauges.read_gauges(folder, times)
+    check(
+        all(x == DISP for x in iterations["tolerance"][1:])
+        and max(data["SOLVER_TEST"]["0"]["displacement_increment_norm"][1:]) <= DISP,
+        "Displacement convergence",
+    )
+    return dict(
+        through_s=end,
+        states=len(times),
+        nodes=nodes,
+        max_mixed=balance(data[gauges.EQUILIBRIUM]["0"], RHS),
+        stress_change_kPa=stress,
+        max_drift_pct=100
+        * max(abs(d) for a in "XY" for d in state["building"]["max_drift_" + a]),
+        arm_peaks=arm_peaks(folder, times, ties, released=released),
+        trial_sha256=sha(folder / "Trial.json"),
+        **openings(times, channels),
+        **reactions(folder, times),
+    )
 
 
 def snapshot(root, cube, inputs, ties):
@@ -193,37 +240,72 @@ def snapshot(root, cube, inputs, ties):
             "Different XY/YX workers or inventories",
         )
         identity = current
-        state = read_building(folder, end)
-        times = state["time_s"]
-        check(len(times) == p["accepted_states"], "Incomplete state count")
-        channels = read_headers(folder, times)
-        check(len(channels) == nodes["openings"], "Missing opening histories")
-        check_preload(channels, ties)
-        opening_data = openings(times, channels)
-        stress, _, _ = checked_scans(folder, times, through=end, use_wall_limit=True)
-        summary = reactions(folder, times)
-        iterations = gauges.read_iterations(folder, times)
-        data = gauges.read_gauges(folder, times)
+        result[axis] = responses(folder, p, nodes, ties)
+    return result
+
+
+def released_snapshot(root, cube, inputs, ties):
+    """Audit the independently rebuilt release pilots as each orientation starts."""
+    capture_path = root / "InvertedCommon/Capture.json"
+    capture_hash = sha(capture_path)
+    capture = read(capture_path)["scope"]
+    check(
+        cube.name == "Cube" and cube.parent.name == "Adaptive_350_ReleasedUpperArm",
+        "Unexpected release comparison directory",
+    )
+    result = {}
+    source = None
+    for axis in ("XY", "YX"):
+        folder = cube / axis
+        if not (folder / "Progress.json").is_file():
+            result[axis] = {"status": "Awaiting first progress receipt"}
+            continue
+        p = read(folder / "Progress.json")
+        trial = read(folder / "Trial.json")
         check(
-            all(x == DISP for x in iterations["tolerance"][1:])
-            and max(data["SOLVER_TEST"]["0"]["displacement_increment_norm"][1:])
-            <= DISP,
-            "Displacement convergence",
+            p["orientation"] == axis
+            and trial["midpoint"]
+            == {"released": True, "preload_capture_sha256": capture_hash}
+            and trial["bounded_intervals"] == 350
+            and trial["tolerance"] == DISP
+            and trial["test"] == DUAL
+            and trial["mixed_rhs_limit"]
+            == trial["free_wall_reaction_component_limit"]
+            == RHS
+            and trial["nominal"] == COMMON
+            and (source is None or source == trial["source"]),
+            "Mismatched released-arm trial settings",
         )
-        mixed = balance(data[gauges.EQUILIBRIUM]["0"], RHS)
-        result[axis] = dict(
-            through_s=end,
-            states=len(times),
-            nodes=nodes,
-            max_mixed=mixed,
-            stress_change_kPa=stress,
-            max_drift_pct=100
-            * max(abs(d) for a in "XY" for d in state["building"]["max_drift_" + a]),
-            arm_peaks=arm_peaks(folder, times, ties),
-            trial_sha256=sha(folder / "Trial.json"),
-            **opening_data,
-            **summary,
+        source = trial["source"]
+        status = p["status"]
+        if (folder / "Runtime_Stop.json").is_file():
+            status = "Stopped"
+        result[axis] = {"status": status, "target_s": 3.5}
+        if status not in ("DYNAMIC", "BOUNDED SOLVER COMPLETE"):
+            continue
+        scope = p["scope"]
+        check(
+            p["target_s"] == 3.5
+            and 0 < p["accepted_s"] <= 3.5 + 1e-9
+            and all(
+                capture[k] == scope[k]
+                for k in (
+                    "model_sha256",
+                    "input_sha256",
+                    "builder_sha256",
+                    "driver_sha256",
+                    "recovery_sha256",
+                )
+            )
+            and [
+                scope["motion"]["source_sha256_" + s]
+                for s in ("AB" if axis == "XY" else "BA")
+            ]
+            == inputs[axis],
+            "Mismatched released-arm motion or assembly",
         )
+        nodes = phase_incidence.audit(root, folder)
+        result[axis].update(responses(folder, p, nodes, ties, released=True))
     return result
 
 

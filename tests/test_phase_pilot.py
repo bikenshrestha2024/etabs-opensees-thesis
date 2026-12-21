@@ -73,6 +73,25 @@ def test_arm_actions_must_belong_to_the_same_instant(tmp_path):
         p.arm_peaks(tmp_path, [0, 0.01, 0.02], ties)
 
 
+def test_released_arm_readback_checks_in_plane_actions_and_retains_vertical_force(
+    tmp_path,
+):
+    ties = {
+        obj: {"node_i": tag + 1, "tag": tag} for obj, tag in (("463", 10), ("474", 20))
+    }
+    actions = tmp_path / "Joint_Actions.csv"
+    actions.write_text(
+        "time_s,node,element,source,Fx_kN,Fz_kN,My_kNm\n"
+        "0.01,11,10,AREA:463,0,33,0\n0.01,21,20,AREA:474,0,39,0\n"
+        "0.02,11,10,AREA:463,0,40,0\n0.02,21,20,AREA:474,0,37,0\n"
+    )
+    result = p.arm_peaks(tmp_path, [0, 0.01, 0.02], ties, released=True)
+    assert result["463"] == {"time_s": 0.02, "Fx_kN": 0, "Fz_kN": 40, "My_kNm": 0}
+    actions.write_text(actions.read_text().replace("0,40,0", "1,40,0"))
+    with pytest.raises(ValueError, match="Unexpected released arm"):
+        p.arm_peaks(tmp_path, [0, 0.01, 0.02], ties, released=True)
+
+
 @pytest.mark.skipif(
     not os.environ.get("M6_PHASE_CUBE"), reason="Private inverted pilots"
 )

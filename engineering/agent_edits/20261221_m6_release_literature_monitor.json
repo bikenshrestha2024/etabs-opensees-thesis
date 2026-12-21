@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-21T15:51:36Z",
+  "task": "Review literature for the slab connection and surface audited released-arm Kobe prefixes in the GUI.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6.2-sol",
+  "branch": "fix/m6-release-literature-monitor",
+  "base_sha": "6c052345679ddc5a314e9ee212be9ab135dfcf03",
+  "edited_paths": [
+    "tests/test_nodal_view.py",
+    "tests/test_phase_pilot.py",
+    "tools/kobe_recovery/interface_plot.html",
+    "tools/kobe_recovery/interface_review.py",
+    "tools/kobe_recovery/interface_review.py.md",
+    "tools/kobe_recovery/phase_pilot.py",
+    "tools/kobe_recovery/phase_release.py.md",
+    "tools/kobe_recovery/stress_tab.py",
+    "tools/kobe_recovery/stress_tab.py.md"
+  ],
+  "existing_code": "Extend the phase pilot readers and the existing desktop and Studio-linked reports. Check matching process flags and distinguish a bounded prefix from the separate all-node and stiffness capture.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Research only. No physical parameters or solver settings changed. Keep the existing 32 support tags and source mesh transfer, the separate 1.0D+1.0L benchmark and NBC Table 5-1 seismic preload. The 9% condition decrease and the reported arm forces belong to short M6 simulations. Higher-drift physical consistency and full-record comparison remain open.",
+  "tests": [
+    "30 focused tests passed with private original-pilot and gravity snapshots. The released XY GUI accepted a live private prefix with 135 committed states through 1.34 s. The paired reader kept YX pending and presented the separate early terminal audits."
+  ],
+  "handoff": "Review phase_release.py.md for Naish Part I and II, PEER TBI and Tauberg. For the long pilot use --release-pair Adaptive_350_ReleasedUpperArm/Cube and add only completed terminal runs. The new display reads evidence without scheduling new cases or accepting the connection."
+}

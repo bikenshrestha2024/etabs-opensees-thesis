@@ -280,18 +280,22 @@ def reversal_rows(root):
     return records
 
 
-def active(pid, axis, count, *, layout="M6", inverted=False, half=False):
+def active(pid, axis, count, *, layout="M6", inverted=False, half=False, midpoint=None):
     import psutil
 
     try:
         args = psutil.Process(int(pid)).cmdline()
         i = args.index("layout_native")
         tail = args[i + 1 :]
-        if tail.count("--inverted") != int(inverted) or tail.count(
-            "--pilot-half"
-        ) != int(half):
+        flags = {
+            "--inverted": inverted,
+            "--pilot-half": half,
+            "--terminal-audit": midpoint is not None,
+            "--upper-arm-release": midpoint is True,
+        }
+        if any(tail.count(flag) != int(present) for flag, present in flags.items()):
             return False
-        remaining = [arg for arg in tail if arg not in ("--inverted", "--pilot-half")]
+        remaining = [arg for arg in tail if arg not in flags]
         return remaining == [layout, axis, "--pilot-steps", str(count)]
     except (psutil.Error, TypeError, ValueError):
         return False
@@ -303,12 +307,19 @@ def pilot(path, *, inverted=False, layout="M6"):
     axis = p["orientation"]
     count = trial["bounded_intervals"]
     plan = path.parents[1 if layout == "M6" else 2].name
+    suffix = ""
+    midpoint = None
+    if "midpoint" in trial:
+        midpoint = trial["midpoint"]["released"]
+        if type(midpoint) is not bool or not inverted or layout != "M6":
+            raise ValueError("Invalid midpoint pilot")
+        suffix = "_ReleasedUpperArm" if midpoint else "_UpperArmControl"
     if (
         axis != path.name
         or axis not in ("XY", "YX")
         or trial.get("scope", "M6") != layout
         or (trial.get("device_layout") == "Inverted") != inverted
-        or plan not in {f"Adaptive_{count}", f"Half_{count}"}
+        or plan not in {f"Adaptive_{count}{suffix}", f"Half_{count}{suffix}"}
     ):
         raise ValueError("Mismatched tower pilot")
     state = p["status"]
@@ -317,6 +328,17 @@ def pilot(path, *, inverted=False, layout="M6"):
         state = read(stopped)["status"]
     elif state == "BOUNDED SOLVER COMPLETE":
         state = "Pilot complete"
+        if midpoint is not None:
+            result = read(path / "Terminal/Report.json")
+            if (
+                result["released"] is not midpoint
+                or result["nodes"] != 20755
+                or result["equations"] != 74100
+                or not math.isclose(
+                    result["time_s"], p["accepted_s"], rel_tol=0, abs_tol=1e-9
+                )
+            ):
+                raise ValueError("Unmatched terminal audit")
     elif state != "FAILED" and not active(
         p.get("worker_pid"),
         axis,
@@ -324,6 +346,7 @@ def pilot(path, *, inverted=False, layout="M6"):
         layout=layout,
         inverted=inverted,
         half=plan.startswith("Half_"),
+        midpoint=midpoint,
     ):
         state = "Inactive · check log"
     walls = rows(path / "Wall_Scan.csv")

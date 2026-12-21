@@ -42,3 +42,5 @@ that order and matches their equation counts to the terminal matrix.
 Each row links the node CSV and shows its drift, measured stress changes,
 scaled condition estimate and strain-energy screen. See
 [terminal recorder](nodal_refresh.py.md) and [fresh release sensitivity](phase_release.py.md).
+
+Use `--release-pair <Adaptive_350_ReleasedUpperArm/Cube>` for the higher-drift pilot snapshot. It reads each orientation independently and verifies the accepted clock, opening identities, wall and joint repeatability and dynamic equations. It reports simultaneous recorded upper-arm actions at the peak absolute vertical force for 463 and 474. Use `--terminal-run` for each finished case to add full-node terminal stress and tangent evidence, including arms 462 and 710.
