@@ -1,0 +1,25 @@
+{
+  "date_utc": "2026-12-21T17:10:43Z",
+  "task": "Verify the Studio damper numerical methods and bind the current M6 inverted V device geometry and cards to both Studio review formats.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "docs/kobe-damper-integration-methods",
+  "base_sha": "fafb692d66d2d52d2524d75e17995dfb367d824f",
+  "edited_paths": [
+    "tools/kobe_recovery/m6_studio_inverted.py",
+    "tools/kobe_recovery/m6_direct_view.py",
+    "tools/kobe_recovery/m6_fvd_clock.py.md",
+    "tools/kobe_recovery/README.md",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "tests/test_m6_direct_view.py"
+  ],
+  "existing_code": "Reuse the native assignment and assembly receipts, existing hashed Studio short-path review, established damping unit conversion and atomic output writers.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "The geometry reviews show the current native damper links and their device cards. They retain the base Studio preview for frame and wall members. The direct solver and standard readiness remain independent.",
+  "tests": [
+    "Replayed both 3.50 s control histories and the current XY release prefix through 2.60 s at their accepted device clocks against a 16-to-32-subdivision independent Maxwell RK4 reference.",
+    "Verified both generated Studio files preserve the base nodes and non-device elements and carry all 40 native links at 20 apices with the correct force and stiffness units. Both link to the shared evidence.",
+    "35 focused tests passed with one private archived-receipt test skipped."
+  ],
+  "handoff": "PR #802 publishes the implementation and aggregate replay findings. The native archive and current worker stay local. The higher-drift pair remains in progress."
+}
