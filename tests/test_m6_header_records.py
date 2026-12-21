@@ -107,6 +107,24 @@ def case(tmp_path):
 TIMES = [0, 0.005, 0.01]
 
 
+def test_fitted_declaration_uses_gravity_digest_and_actual_clock(case):
+    progress, assembly = [
+        case / name for name in ("Progress.json", "Native_Assembly_And_Gravity.json")
+    ]
+    trial = h._read(progress)["step_trial"]
+    source = case / "Trial.json"
+    save(source, trial)
+    for path in (progress, assembly):
+        doc = h._read(path)
+        del doc["step_trial"]
+        doc["scope"]["fitted_trial_sha256"] = h.digest(source)
+        save(path, doc)
+    assert len(h.read_headers(case, TIMES)) == 100
+    save(source, {**trial, "tolerance": 1e-6})
+    with pytest.raises(ValueError, match="fitted trial"):
+        h.read_headers(case, TIMES)
+
+
 def test_native_columns_and_gravity_slip(case):
     all_rows = h.read_headers(case, TIMES)
     assert len(all_rows) == len({d["tag"] for d in all_rows}) == 100

@@ -7,13 +7,20 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 from scipy.sparse import diags, load_npz
-from scipy.sparse.linalg import LinearOperator, norm, onenormest, splu
+from scipy.sparse.linalg import (
+    LinearOperator,
+    norm,
+    onenormest,
+    splu,
+    spsolve_triangular,
+)
 
 from .inverted_design import check, read, sha
 from .nodal_refresh import CHANNELS
 from .nodal_review import unchanged
 
 AXES = ("UX", "UY", "UZ", "RX", "RY", "RZ")
+SHIFT_RATIO = 1e-11  # Numerical margin for a separate factorization only.
 
 
 def estimate(matrix, lu, weights):
@@ -44,6 +51,68 @@ def estimate(matrix, lu, weights):
     return {"condition_1_lower": lower, "backward_error_inf": error}
 
 
+def energy_screen(a):
+    """Test positive strain energy on a scaled block. See phase_tangent.py.md."""
+    asymmetry = float(norm(a - a.T, 1) / norm(a, 1))
+    result = {
+        "status": "inconclusive",
+        "scaled_asymmetry_1": asymmetry,
+        "min_pivot": None,
+        "factor_defect_1": None,
+    }
+    if not asymmetry < SHIFT_RATIO / 10:
+        return result
+    symmetric = ((a + a.T) * 0.5).tocsc()
+    size = float(norm(symmetric, 1))
+    shift = SHIFT_RATIO * size
+    result["shift"] = shift
+    shifted = symmetric.copy()
+    shifted.setdiag(shifted.diagonal() - shift)
+    try:
+        lu = splu(
+            shifted,
+            permc_spec="MMD_AT_PLUS_A",
+            diag_pivot_thresh=0.0,
+            options={"SymmetricMode": True, "Equil": False},
+        )
+    except RuntimeError:
+        return result
+    if not np.array_equal(lu.perm_r, lu.perm_c):
+        return result
+    order = np.argsort(lu.perm_r)
+    pivots = lu.U.diagonal()
+    if not np.isfinite(pivots).all():
+        return result
+    result["min_pivot"] = float(pivots.min())
+    if pivots.min() <= 0:
+        # The negative shift can make a weak but stable direction look negative.
+        # Require a negative Rayleigh quotient on the unshifted block itself.
+        rhs = np.zeros(len(order))
+        rhs[pivots.argmin()] = 1
+        x = spsolve_triangular(lu.L.T, rhs, lower=False, unit_diagonal=True)
+        v = x[lu.perm_r]
+        value = float(v @ (a @ v) / (v @ v))
+        if np.isfinite(value):
+            result["rayleigh"] = value
+            if value < -shift:
+                result["status"] = "indefinite"
+        return result
+    # Check all columns against L diag(U) Lᵀ without a dense tower matrix.
+    target = shifted[order, :][:, order].tocsc()
+    right = (diags(pivots) @ lu.L.T).tocsc()
+    defect = 0.0
+    for offset in range(0, len(order), 512):
+        cols = slice(offset, offset + 512)
+        delta = float(norm(target[:, cols] - lu.L @ right[:, cols], 1))
+        if not np.isfinite(delta):
+            return result
+        defect = max(defect, delta)
+    result["factor_defect_1"] = defect / size
+    if defect < shift / 10:
+        result["status"] = "positive"
+    return result
+
+
 def diagnose(matrix):
     matrix = matrix.astype(float).tocsc()
     d = matrix.diagonal()
@@ -61,6 +130,7 @@ def diagnose(matrix):
         "relative_asymmetry_1": float(norm(matrix - matrix.T, 1) / norm(matrix, 1)),
         "raw": estimate(matrix, lu, 1 / np.sqrt(d)),
         "scaled": estimate(a, lu, np.ones_like(d)),
+        "energy": energy_screen(a),
     }
 
 
@@ -138,6 +208,12 @@ def audit(root, selected):
         ids, spread = owners(path, mat.diagonal())
         check(len(ids) == p["equations"], "Equation count")
         print("Factorizing", name, len(ids), flush=True)
+        result_block = diagnose(mat[ids, :][:, ids])
+        energy = result_block["energy"]
+        check(
+            energy["status"] == "positive",
+            f"{name} gravity stiffness energy screen requires review: {energy}",
+        )
         result["phases"].append(
             {
                 "phase": name,
@@ -146,7 +222,7 @@ def audit(root, selected):
                 "coverage": {k: len(s) for k, s in current.items()},
                 "spread": spread,
                 "csv_sha256": p["csv_sha256"],
-                **diagnose(mat[ids, :][:, ids]),
+                **result_block,
             }
         )
     check(

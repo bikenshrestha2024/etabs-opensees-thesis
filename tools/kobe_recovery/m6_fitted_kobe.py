@@ -98,7 +98,11 @@ def check_equilibrium(gauge, rhs):
         totals.append(value)
     if math.hypot(*totals) > rhs * (1 + 1e-9) or any(
         gauge["ASSEMBLED_EQUILIBRIUM/0/" + key] != 0
-        for key in ("unclassified_equation_count", "node_equation_query_failures")
+        for key in (
+            "unclassified_equation_count",
+            "ambiguous_equation_count",
+            "node_equation_query_failures",
+        )
     ):
         raise ValueError("Incomplete or unbalanced free equations")
 

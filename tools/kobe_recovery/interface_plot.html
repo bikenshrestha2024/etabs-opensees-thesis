@@ -16,10 +16,10 @@ canvas{display:block;width:100%;height:300px;touch-action:pan-y}small{font-size:
 </style>
 <header><small>STOREY 13 &nbsp; / &nbsp; 3–BC &nbsp; / &nbsp; M6 KOBE</small>
 <h1>Vertical force at beam node 4860</h1>
-<a href="Inverted.html">M0–M6 and sizing</a><a href="#resolution">Time step</a><a href="#matrix">Conditioning</a><a href="#modes">Modal flexibility</a><a href="#sources">Evidence</a></header>
+<a href="Inverted.html">M0–M6 and sizing</a><a href="#resolution">Time step</a><a href="#phases">Three phases</a><a href="#matrix">Conditioning</a><a href="#modes">Modal flexibility</a><a href="#sources">Evidence</a></header>
 <main><section><h2>What changes when the tower moves?</h2>
 <p>Both dampers connect to 4860. When their vertical components reinforce each other, the beam takes a larger load. The fixed cut holds both feet still. The moving cut drives 24 wall and column nodes on each floor in vertical translation and two rotations. The beam midpoint can deflect in both cuts.</p>
-<aside><strong>Research comparison.</strong> The remaining difference needs a direct tower check. Use the live monitor for current pilot times. These curves exclude the ongoing tower runs.</aside>
+<aside><strong>Research comparison.</strong> These curves exclude the direct tower runs. See <a href="#phases">the three phases</a> for the scope of the node checks and the live monitor for current pilot times.</aside>
 <div class="controls"><select aria-label="Kobe orientation" id="axis"><option>XY</option><option>YX</option></select>
 <input id="pos" aria-label="Time in hundredths of a second" type="range" min="0" max="700" value="470">
 <output id="clock"></output><button id="largest">Largest remaining gap</button></div>
@@ -34,9 +34,14 @@ canvas{display:block;width:100%;height:300px;touch-action:pan-y}small{font-size:
 <!--steps-->
 <p>Repeated stress readings check the same state before and after evaluating reactions. Physical stresses vary as the building moves. The local model retains a prescribed horizontal storey translation and omits two-way feedback from the rest of the tower.</p>
 <a href="../KobeReversal/MotionRepeat/XY_8/History.csv">XY local CSV</a><a href="../KobeReversal/MotionRepeat/YX_8/History.csv">YX local CSV</a><a href="Common_cut.html">Fixed control</a></section>
+<section id="phases">
+<!--phases-->
+<!--pilot_phases-->
+</section>
 <section id="matrix"><h2>Conditioning and load transfer</h2>
 <p><!--counts--></p><!--stiffness-->
 <p>The largest stiffness contrast involves upper diaphragm translations and coupling arms. Eliminating the interior equations and recovering all 74,100 coordinates divides the numerical work into two systems. Each block has its own condition measure. The original tower tangent retains its full condition number. This is an independent static check. The native transient solver remains unchanged.</p>
+<!--release-->
 <h2>Storey stiffness</h2><!--profiles-->
 <p>Distributed loading includes mass away from the floor masters. The stiffness ratios refer to static profiles. A negative slope in the YX global force–roof loop includes out-of-phase higher modes and cannot by itself establish material softening.</p></section>
 <section id="modes"><h2>Why the original modes miss local beam flexibility</h2>
