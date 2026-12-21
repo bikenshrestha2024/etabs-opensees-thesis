@@ -1,5 +1,7 @@
 # Node 4860 and the M6 Kobe stiffness check
 
+**Three phases** in the report links the opening, wall and whole-building inventories to the [preload conditioning and energy checks](phase_tangent.py.md). The optional [direct pilot snapshot](phase_pilot.py.md) verifies the two current inventories against those phases, reports every opening and identifies the floor arms with measured histories. Use `--pilot-pair` for that section. The plots at the top remain local and modal comparisons.
+
 [Analysis](interface_review.py) · [Tests](../../tests/test_interface_review.py) · [Desktop monitor](stress_tab.py.md) · [Plot](interface_plot.html) · [FVD selection](inverted_design.py.md)
 
 ## What the tower pilot needs to establish
@@ -23,8 +25,22 @@ Use the current [native recorder](layout_native.py.md) for tower evidence. The 7
 
 ## Reproduction
 
+Run [the upper arm sensitivity](phase_release.py.md) once against the same captured builder to include both unit-load responses. The report checks the matrix, capture, schedule, arm count and builder identity. Separate the verified original state from the matrix experiment, which changes the connection terms without recomputing gravity.
+
 1. From the private One_Metre directory, use the selected common study, original reference basis, corrected cut, seismic preload and registered research runtime. Follow [interface extraction](interface_shapes.py.md) and [moving cuts](interface_cut.py.md). The repeat group carries the checked-in driver identity. The earlier MotionBoth run has a different source digest and remains separate.
 2. Assemble Apex_compatibility, Condition_trace, Stiffness_review and Interface_ritz in Joint_Review/Consistency/NodePhases. Preserve the accompanying SHA256 receipts, mode archive, motion records and output files there. The same model, gravity basis, damping configuration, two solver tolerances and boundary nodes must match across the local cases.
 3. Run `python -B -m tools.kobe_recovery.interface_review` to write Interface.json and Interface.html. Inspect **4860 and stiffness** under **Live stress checks**. The HTML remains an offline comparison. The live label reads the latest accepted common knot separately. Double-click a pilot for its raw histories.
 
 The engineering review uses the available model records. Source EDB equivalence and as-built capacities still need independent confirmation.
+# Terminal node and tangent snapshot
+
+Append `--terminal-run <bounded M6 case folder>` for each completed control
+or released case to include it in the existing **4860 and stiffness** GUI.
+The reader checks the model, schedule, preload, accepted clock and each
+terminal file hash. It uses the opening, wall and building node sets in
+that order and matches their equation counts to the terminal matrix.
+Each row links the node CSV and shows its drift, measured stress changes,
+scaled condition estimate and strain-energy screen. See
+[terminal recorder](nodal_refresh.py.md) and [fresh release sensitivity](phase_release.py.md).
+
+Use `--release-pair <Adaptive_350_ReleasedUpperArm/Cube>` for the higher-drift pilot snapshot. It reads each orientation independently and verifies the accepted clock, opening identities, wall and joint repeatability and dynamic equations. It reports simultaneous recorded upper-arm actions at the peak absolute vertical force for 463 and 474. Use `--terminal-run` for each finished case to add full-node terminal stress and tangent evidence, including arms 462 and 710.

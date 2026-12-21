@@ -1,5 +1,7 @@
 # Offline stress review
 
+The [direct pilot review](phase_pilot.py.md) supplies `through` to restrict both wall and coupling files to the same committed clock while workers append later rows. The default still compares entire histories. Missing steps, duplicate samples within the requested interval and mismatched scans stop the review.
+
 Run the [report writer](stress_review.py) with the private consistency directory as its only argument. It reads the [registered pairs](sequence_inputs.py.md) in the checkout and existing results. It does not start a solver.
 
 ```powershell

@@ -127,6 +127,23 @@ def read_headers(folder: Path, times: list[float]) -> list[dict]:
     assembly = _read(folder / "Native_Assembly_And_Gravity.json")
     trial = p.get("step_trial") or {}
     original = assembly.get("step_trial") or {}
+    # Fitted runs bind the recorder by file digest in both scopes.
+    fitted = assembly["scope"].get("fitted_trial_sha256")
+    if fitted or p["scope"].get("fitted_trial_sha256"):
+        path = folder / "Trial.json"
+        require(
+            fitted == p["scope"].get("fitted_trial_sha256")
+            and path.is_file()
+            and fitted == digest(path),
+            "Changed or missing fitted trial receipt",
+        )
+        settings = _read(path)
+        require(
+            all(not entry or entry == settings for entry in (trial, original)),
+            "Conflicting fitted trial settings",
+        )
+        trial = original = settings
+        p = {**p, "step_trial": settings}
     if not any(k in trial or k in original for k in DECLARATION):
         return []
     scope = assembly["scope"]

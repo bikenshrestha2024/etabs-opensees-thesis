@@ -1,15 +1,18 @@
 """Reconcile signed force histories and numerical stiffness evidence. [REF interface_review.py.md]"""
 
+import argparse
 import csv
 import hashlib
 import json
 import math
+from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import numpy as np
 
 from .inverted_design import check, read, sha, study
+from .inverted_review import phase_section
 from .nodal_review import table
 from .stress_review import checked_scans
 
@@ -186,7 +189,55 @@ def compare(home, root, rig, axis, idx):
     }
 
 
-def build(home):
+def check_motion(axis, motion, identity):
+    """Match the original A/B files to the axes used by the signed force study."""
+    check(
+        axis in AXES
+        and motion["event"] == "Kobe"
+        and [motion["source_sha256_" + key] for key in ("AB" if axis == "XY" else "BA")]
+        == [identity["x_sha256"], identity["y_sha256"]],
+        "Kobe phase input mismatch",
+    )
+
+
+def phase_evidence(root, rig, trace):
+    """Require complete tower evidence even though the sizing view allows pending data."""
+    files = [
+        "Condition.json",
+        "InvertedCommon/Report.json",
+        "InvertedCommon/Capture.json",
+        *(f"InvertedCommonDynamic1/{axis}/Report.json" for axis in AXES),
+    ]
+    hashes = {name: sha(root / name) for name in files}
+    matrix, receipt, capture = (read(root / f) for f in files[:3])
+    check(
+        capture["scope"]["layout"] == "M6"
+        and capture["scope"]["model_sha256"] == receipt["model_sha256"] == rig["model"]
+        and capture["selection"]["schedule_sha256"]
+        == rig["schedule"]
+        == sha(root / "InvertedCommon/Schedule.json")
+        and receipt["openings"] == 100
+        and receipt["active_fvds"] == 40
+        and matrix["capture_sha256"] == trace["capture_sha256"]
+        and matrix["matrix_sha256"]
+        == trace["matrix_sha256"]
+        == capture["files"]["K.npz"]
+        and matrix["phases"][-1]["csv_sha256"] == trace["node_map_sha256"]
+        and matrix["phases"][-1]["equations"] == trace["launcher38"]["equations"],
+        "Unmatched phase capture",
+    )
+    for axis in AXES:
+        pilot = read(root / f"InvertedCommonDynamic1/{axis}/Report.json")
+        check_motion(axis, pilot["motion"], rig["cases"][axis]["identity"])
+    html = phase_section(root, rig["schedule"])
+    check(
+        all(sha(root / name) == digest for name, digest in hashes.items()),
+        "Phase receipts changed during review",
+    )
+    return html, hashes
+
+
+def build(home, pilot_pair=None, terminal_runs=(), release_pair=None):
     root = home / "Joint_Review/Consistency/NodePhases"
     rig, k, features, ritz = [
         read(root / (key + ".json"))
@@ -220,6 +271,7 @@ def build(home):
             ritz["inputs"][axis] == [identity["x_sha256"], identity["y_sha256"]],
             "Record mismatch",
         )
+    features["phase_html"], phase_hashes = phase_evidence(root, rig, k)
     series = {axis: compare(home, root, rig, axis, idx) for axis in AXES}
     check(
         series["XY"]["fine"]["driver"] == series["YX"]["fine"]["driver"],
@@ -243,7 +295,187 @@ def build(home):
             ]
         },
     }
+    data["checks"].update(phase_hashes)
+    experiment = root / "UpperArmSensitivity.json"
+    if experiment.is_file():
+        sensitivity = read(experiment)
+        check(
+            all(
+                sensitivity[name] == k[name]
+                for name in ("capture_sha256", "matrix_sha256", "selection")
+            )
+            and sensitivity["builder_sha256"]
+            == read(root / "InvertedCommon/Report.json")["inputs_sha256"][
+                "header_builder_checked"
+            ]
+            and len(sensitivity["arms"]) == 100,
+            "Unmatched floor tie experiment",
+        )
+        data["checks"][experiment.name] = sha(experiment)
+        features["release_html"] = release_table(sensitivity)
+    if pilot_pair is not None:
+        from .phase_incidence import ties
+        from .phase_pilot import snapshot
+
+        data["gravity_arms"] = ties(root)
+        data["pilot_phases"] = snapshot(
+            root, pilot_pair, ritz["inputs"], data["gravity_arms"]
+        )
+    if terminal_runs:
+        from .phase_release import terminal_evidence
+
+        data["terminal_runs"] = [
+            terminal_evidence(case, root, rig["model"], rig["schedule"])
+            for case in terminal_runs
+        ]
+    if release_pair is not None:
+        from .phase_incidence import ties
+        from .phase_pilot import released_snapshot
+
+        arms = data.get("gravity_arms") or ties(root)
+        data["released_pilots"] = released_snapshot(
+            root, release_pair, ritz["inputs"], arms
+        )
     return data, k, features, ritz
+
+
+def release_progress(pilots):
+    rows, forces, springs = [], [], []
+    for axis, case in pilots.items():
+        row = [axis, escape(case["status"])]
+        if "through_s" not in case:
+            rows.append([*row, "—", "—", "—", "—", "—"])
+            continue
+        rows.append(
+            [
+                *row,
+                f"{case['through_s']:.4f}",
+                case["states"],
+                f"{case['max_drift_pct']:.4f}",
+                f"{case['stress_change_kPa']:.3g}",
+                f"{case['max_mixed']:.3g}",
+            ]
+        )
+        for tag, arm in case["arm_peaks"].items():
+            forces.append(
+                [
+                    axis,
+                    tag,
+                    f"{arm['time_s']:.5f}",
+                    f"{arm['Fx_kN']:+.3f}",
+                    f"{arm['Fz_kN']:+.3f}",
+                    f"{arm['My_kNm']:+.3f}",
+                ]
+            )
+        for tag, spring in case["springs"].items():
+            springs.append(
+                [
+                    axis,
+                    tag,
+                    f"{spring['signed_peak_kN']:+.2f}",
+                    f"{spring['peak_s']:.5f}",
+                    f"{spring['min_kN_m']:.3g}",
+                    f"{spring['max_kN_m']:.3g}",
+                ]
+            )
+    return (
+        "<h3>Released arms in the 3.50 s Kobe pilots</h3>"
+        + table(
+            "Case|Solver status|Verified through s|States|Peak centre drift %|Wall Δ kPa|Mixed residual norm",
+            rows,
+        )
+        + "<p>Committed rows check 100 opening spring histories, wall layer stress "
+        "at unchanged strain and the independent dynamic equations. The terminal "
+        "audit measures attached stresses and actions across all building nodes and "
+        "extracts the current tangent. Look for its separate result below after capture.</p>"
+        + (
+            table(
+                "Case|Instrumented opening|Time of peak absolute Fz s|Fx kN|Signed Fz kN|My kN·m",
+                forces,
+            )
+            if forces
+            else ""
+        )
+        + (
+            "<details><summary>Shear and tangent at all 100 openings per case</summary>"
+            + table(
+                "Case|Opening|Signed peak shear kN|Time s|Min kN/m|Max kN/m", springs
+            )
+            + "</details>"
+            if springs
+            else ""
+        )
+    )
+
+
+def terminal_table(runs):
+    rows = []
+    for run in runs:
+        case = f"{run['axis']} · {'Released' if run['released'] else 'Control'}"
+        phases = [
+            [
+                phase["name"],
+                phase["energy"]["status"],
+                f"{phase['scaled']['condition_1_lower']:.3g}"
+                if "scaled" in phase
+                else "Unavailable",
+            ]
+            for phase in run["phases"]
+        ]
+        channels = [
+            [name, metric["nodes"], f"{metric['max']:.3g}"]
+            for name, metric in run["refresh"]["channels"].items()
+        ]
+        arms = [
+            [
+                tag,
+                f"{end['Fx_kN']:+.3f}",
+                f"{end['Fz_kN']:+.3f}",
+                f"{end['My_kNm']:+.3f}",
+            ]
+            for tag in ("462", "710")
+            for end in [run["arm_actions"][tag]]
+        ]
+        rows.append(f"""<details><summary>{case} · {run["time_s"]:.4f} s · {run["drift_pct"]:.4g}% centre drift</summary>
+        {table("Phase|Strain-energy screen|Scaled condition estimate", phases)}
+        {table("Incident response|Nodes|Maximum same-state change", channels)}
+        {table("Opening|Upper arm Fx kN|Upper arm Fz kN|Upper arm My kN·m", arms)}
+        <p>Maximum FVD force refresh change {run["device_change_kN"]:.3g} kN.
+        Maximum mixed free-equation residual norm through this time {run["max_mixed"]:.3g}.
+        <a href="{escape(run["nodes_csv"], quote=True)}">Node-by-node CSV</a></p></details>""")
+    return """<h3>Rebuilt M6 terminal checks</h3>
+    <p>Each row comes from a fresh seismic gravity preload and a bounded Kobe run. The matrix is the
+    current structural tangent at the stated time. Stress changes measure same-state re-evaluation
+    on incident elements. Compare cases at matching times and use the reported drift to judge
+    which motion range the cases cover.</p>""" + "".join(rows)
+
+
+def release_table(record):
+    """Keep the frozen-matrix sensitivity distinct from re-equilibrated histories."""
+    rows = []
+    for key, title in (
+        ("control", "As captured"),
+        ("released", "Bending terms removed"),
+    ):
+        r = record[key]
+        values = [
+            r["roof_X_mm_per_kN"],
+            r["balanced_4860_mm_per_kN"],
+            r["scaled"]["condition_1_lower"],
+        ]
+        check(
+            r["energy"]["status"] == "positive"
+            and all(0 < x < math.inf for x in values),
+            "Invalid arm sensitivity",
+        )
+        rows.append([title, f"{values[0]:.9f}", f"{values[1]:.9f}", f"{values[2]:.4g}"])
+    return (
+        """<h2>How much does floor restraint matter?</h2>
+    <p>In a copy of the preload matrix, remove the in-plane bending contribution of all 100 vertical upper arms. Apply a horizontal unit load at the roof, then a separate balanced vertical load at 4860 and its two feet. Larger flexibility means greater movement per unit load.</p>"""
+        + table("Frozen matrix|Roof X mm/kN|4860 mm/kN|Scaled κ₁ estimate", rows)
+        + """
+    <aside>The alternative matrix is evaluated at the original displacements. A change to the physical connection requires fresh gravity equilibrium, damping checks and new dynamic histories. No pilot used this modification. <a href="UpperArmSensitivity.json">Arm checks and unit loads</a></aside>"""
+    )
 
 
 def render(data, k, features, ritz):
@@ -320,6 +552,9 @@ def render(data, k, features, ritz):
         Path(__file__).with_name("interface_plot.html").read_text(encoding="utf8")
     )
     sections = {
+        "phases": features["phase_html"],
+        "pilot_phases": "",
+        "release": features.get("release_html", ""),
         "flexibility": f"{k['compliance']['full_mm_per_kN']:.8f}",
         "fraction": f"{k['compliance']['preload96_fraction']:.3%}",
         "pairs": table(
@@ -369,13 +604,25 @@ def render(data, k, features, ritz):
             {a: c["signed_kN"] for a, c in data["cases"].items()}, allow_nan=False
         ),
     }
+    if "pilot_phases" in data:
+        from .phase_pilot import render as pilot_table
+
+        sections["pilot_phases"] = pilot_table(
+            data["pilot_phases"], data["gravity_arms"]
+        )
+    sections["terminal_runs"] = (
+        terminal_table(data["terminal_runs"]) if data.get("terminal_runs") else ""
+    )
+    sections["release_progress"] = (
+        release_progress(data["released_pilots"]) if data.get("released_pilots") else ""
+    )
     for key, value in sections.items():
         template = template.replace("<!--" + key + "-->", value)
     return template
 
 
-def publish(home):
-    values = build(home)
+def publish(home, pilot_pair=None, terminal_runs=(), release_pair=None):
+    values = build(home, pilot_pair, terminal_runs, release_pair)
     html = render(*values)
     root = home / "Joint_Review/Consistency/NodePhases"
     for name, content in (
@@ -388,4 +635,13 @@ def publish(home):
 
 
 if __name__ == "__main__":
-    publish(Path.cwd())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--pilot-pair",
+        type=Path,
+        help="Explicit Adaptive_700/Cube folder containing both orientations",
+    )
+    parser.add_argument("--terminal-run", action="append", type=Path, default=[])
+    parser.add_argument("--release-pair", type=Path)
+    args = parser.parse_args()
+    publish(Path.cwd(), args.pilot_pair, args.terminal_run, args.release_pair)

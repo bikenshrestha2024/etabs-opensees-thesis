@@ -24,6 +24,22 @@ def test_shapes_allow_mode_signs_only():
         interface_shapes.sign_match(phi, phi * 1.1)
 
 
+def test_frozen_release_cannot_hide_bad_energy_or_missing_compliance():
+    item = {
+        "roof_X_mm_per_kN": 0.007,
+        "balanced_4860_mm_per_kN": 0.002,
+        "scaled": {"condition_1_lower": 1e8},
+        "energy": {"status": "positive"},
+    }
+    assert "Frozen matrix" in review.release_table({"control": item, "released": item})
+    for change in (
+        {"energy": {"status": "inconclusive"}},
+        {"roof_X_mm_per_kN": float("nan")},
+    ):
+        with pytest.raises(ValueError):
+            review.release_table({"control": item, "released": {**item, **change}})
+
+
 def test_gravity_source_match_is_narrow():
     same = m6_wall_audit.same_card_source
     assert same("abc", b"a\r\nb", b"a\nb")
@@ -96,6 +112,19 @@ def test_live_apex_uses_only_committed_common_times(tmp_path):
         stress_tab.apex_line(p, dict(report, schedule="other"))
 
 
+def test_4860_requires_all_phase_receipts(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        review.phase_evidence(tmp_path, {}, {})
+
+
+def test_tower_checks_bind_kobe_orientation():
+    motion = {"event": "Kobe", "source_sha256_A": "a", "source_sha256_B": "b"}
+    identity = {"x_sha256": "b", "y_sha256": "a"}
+    review.check_motion("YX", motion, identity)
+    with pytest.raises(ValueError):
+        review.check_motion("XY", motion, identity)
+
+
 def test_monitor_keeps_moving_boundary_case(tmp_path):
     (tmp_path / "KobeReversal/Corrected").mkdir(parents=True)
     folder = tmp_path / "KobeReversal/MotionBoth/XY_8"
@@ -134,3 +163,11 @@ def test_independent_cut_checks():
         assert case["refinement_kN"]["apex_Fz_kN"] < 0.10
     html = review.render(*values)
     assert "4860" in html and "<!--" not in html
+    checks = values[0]["checks"]
+    assert {"Condition.json", "InvertedCommon/Report.json"} <= checks.keys()
+    for phase in ("1_Openings", "2_Walls", "3_Building"):
+        assert f"InvertedCommon/{phase}.csv" in html
+    for axis in ("XY", "YX"):
+        assert f"InvertedCommonDynamic1/{axis}/Report.json" in checks
+        assert f"InvertedCommonDynamic1/{axis}/Nodes.csv" in html
+    assert "20,730" in html and "0.030 s" in html and "Scaled solve error" in html

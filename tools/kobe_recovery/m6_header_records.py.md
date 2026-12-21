@@ -1,5 +1,7 @@
 # M6 opening records for the live display
 
+New fitted runs identify Trial.json through `scope.fitted_trial_sha256` in both the gravity and progress receipts. The reader verifies both and checks the file before using its declared opening recorder and iteration limits. Conflicting embedded settings stop the check. This restores the 100 recorded series in the [phase report](phase_pilot.py.md) while retaining the legacy embedded format.
+
 Pass the common accepted clock from the [device reader](m6_device_records.py.md) to [read_headers](m6_header_records.py). It reads files only and leaves all analysis and recorder settings unchanged.
 
 ```python

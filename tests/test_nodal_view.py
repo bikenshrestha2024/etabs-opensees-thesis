@@ -130,8 +130,13 @@ def test_published_report_appears_on_refresh(tmp_path, monkeypatch):
         window.destroy()
 
 
-@pytest.mark.parametrize("layout", ["M2", "M4", "M6"])
-def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, layout):
+@pytest.mark.parametrize(
+    ("layout", "midpoint"),
+    [("M2", None), ("M4", None), ("M6", None), ("M6", True), ("M6", False)],
+)
+def test_monitor_inverted_pilot_and_reject_wrong_workers(
+    tmp_path, monkeypatch, layout, midpoint
+):
     import sys
     from types import SimpleNamespace
 
@@ -140,10 +145,15 @@ def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, 
     data.mkdir(parents=True)
     sha = "a" * 64
     (data / "PatchedQuad.json").write_text(json.dumps({"native_module_sha256": sha}))
-    root = fitted / "Inverted/Verification" / sha / "Adaptive_3"
+    plan = "Adaptive_3"
+    if midpoint is not None:
+        plan += "_ReleasedUpperArm" if midpoint else "_UpperArmControl"
+    root = fitted / "Inverted/Verification" / sha / plan
     folder = root / ("Cube" if layout == "M6" else "Layouts/" + layout) / "YX"
     folder.mkdir(parents=True)
     trial = {"scope": layout, "device_layout": "Inverted", "bounded_intervals": 3}
+    if midpoint is not None:
+        trial["midpoint"] = {"released": midpoint}
     (folder / "Trial.json").write_text(json.dumps(trial))
     (folder / "Progress.json").write_text(
         json.dumps(
@@ -156,6 +166,10 @@ def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, 
         )
     )
     cmd = ["python", "layout_native", "--inverted", layout, "YX", "--pilot-steps", "3"]
+    if midpoint is not None:
+        cmd.append("--terminal-audit")
+        if midpoint:
+            cmd.append("--upper-arm-release")
     processes = SimpleNamespace(
         Process=lambda pid: SimpleNamespace(cmdline=lambda: cmd), Error=OSError
     )
@@ -166,7 +180,15 @@ def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, 
         assert where == folder
         return values
 
-    assert row()[:3] == (layout + " YX", "Inverted V / Adaptive 3", "DYNAMIC")
+    assert row()[:3] == (
+        layout + " YX",
+        "Inverted V / " + plan.replace("_", " "),
+        "DYNAMIC",
+    )
+    if midpoint is not None:
+        cmd.remove("--terminal-audit")
+        assert "Inactive" in row()[2]
+        cmd.append("--terminal-audit")
     cmd.remove("--inverted")
     assert "Inactive" in row()[2]
     cmd.append("--inverted")
@@ -176,5 +198,23 @@ def test_monitor_inverted_pilot_and_reject_wrong_workers(tmp_path, monkeypatch, 
     cmd.pop()
     cmd[2] = "M0"
     assert "Inactive" in row()[2]
+    if midpoint is not None:
+        progress_path = folder / "Progress.json"
+        progress = json.loads(progress_path.read_bytes())
+        progress["status"] = "BOUNDED SOLVER COMPLETE"
+        progress_path.write_text(json.dumps(progress))
+        assert row()[2] == "Check files"
+        (folder / "Terminal").mkdir()
+        (folder / "Terminal/Report.json").write_text(
+            json.dumps(
+                {
+                    "released": midpoint,
+                    "nodes": 20755,
+                    "equations": 74100,
+                    "time_s": 0.01,
+                }
+            )
+        )
+        assert row()[2] == "Pilot complete"
     (folder / "Trial.json").write_text(json.dumps(dict(trial, device_layout="TwinIn")))
     assert row()[2] == "Check files"

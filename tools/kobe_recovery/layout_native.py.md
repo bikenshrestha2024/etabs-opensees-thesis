@@ -2,6 +2,14 @@
 
 ## Selected inverted V study
 
+A bounded M6 run can capture all-node response repeatability and its
+terminal structural tangent. Add `--terminal-audit` to the control. Add
+`--terminal-audit --upper-arm-release` to rebuild the release sensitivity.
+Choose the same interval count and orientation for both. The output roots
+end in `_UpperArmControl` or `_ReleasedUpperArm`. Start both from their own
+gravity states. See [the midpoint experiment](phase_release.py.md) and the
+[all-node channels](nodal_refresh.py.md).
+
 Each new M6 inverted V run also writes `Apex4860.csv`. After the normal
 reaction evaluation, record X/Z translations (m) and velocities (m/s) at
 1204, 1208 and 4860. Columns ending in RZ_kN mean **vertical reaction**

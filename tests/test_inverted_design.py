@@ -11,6 +11,70 @@ from tools.kobe_recovery import diagonal_screen, layout_sizing
 from tools.kobe_recovery import inverted_design as design
 from tools.kobe_recovery import inverted_review as review
 from tools.kobe_recovery.inverted_demands import tips
+from tools.kobe_recovery.nodal_refresh import CHANNELS
+
+
+def test_phase_table_verifies_order_coverage_and_diagonal():
+    receipt, estimates = [], []
+    for i, name in enumerate(("Openings", "Walls", "Building"), 1):
+        coverage = {key: 2 for key in CHANNELS}
+        coverage["steel_kPa"] = 0
+        spread = dict.fromkeys(("UX", "UY", "UZ", "RX", "RY", "RZ"), 2.0)
+        spread["RY"] = 3.0
+        receipt.append(
+            {
+                "name": name,
+                "phase": i,
+                "csv_sha256": str(i),
+                "nodes": 2,
+                "equations": 8,
+                "refresh": {
+                    "delta_" + key: {"nodes": n, "changed": 0, "max": 0}
+                    for key, n in coverage.items()
+                    if n
+                },
+                "diagonal": {
+                    key: {"min": [2.0, 31], "max": [2 * v, 81], "max_over_min": v}
+                    for key, v in spread.items()
+                },
+            }
+        )
+        estimates.append(
+            {
+                "phase": name,
+                "csv_sha256": str(i),
+                "nodes": 2,
+                "equations": 8,
+                "coverage": coverage,
+                "spread": spread,
+                "raw": {"condition_1_lower": 6.0},
+                "scaled": {"condition_1_lower": 2.0, "backward_error_inf": 1e-16},
+            }
+        )
+    rows = review.phase_rows(estimates, receipt)
+    assert [r[0] for r in rows] == ["Openings", "Walls", "Building"]
+    assert "RY" in str(rows[0]) and "31" in str(rows[0]) and "81" in str(rows[0])
+    assert all(row[-2:] == ("—", "—") for row in rows)
+    energy = {"status": "positive", "min_pivot": 0.125, "factor_defect_1": 1e-15}
+    enhanced = [dict(r, energy=energy) for r in estimates]
+    assert review.phase_rows(enhanced, receipt)[0][-2:] == ("0.125", "1e-15")
+    for a, b in ((estimates[::-1], receipt[::-1]), (estimates[:2], receipt[:2])):
+        with pytest.raises(ValueError):
+            review.phase_rows(a, b)
+    for key, bad in (
+        ("nodes", 1),
+        ("equations", 6),
+        ("csv_sha256", "stale"),
+        ("coverage", dict(coverage, wall_kPa=1)),
+        ("spread", dict(spread, RY=2.5)),
+        ("raw", {"condition_1_lower": float("nan")}),
+        ("energy", dict(energy, status="indefinite")),
+        ("energy", dict(energy, min_pivot=0)),
+        ("energy", dict(energy, factor_defect_1=float("nan"))),
+    ):
+        changed = [dict(estimates[0], **{key: bad}), *estimates[1:]]
+        with pytest.raises(ValueError):
+            review.phase_rows(changed, receipt)
 
 
 def sources():
