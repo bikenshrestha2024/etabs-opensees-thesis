@@ -74,6 +74,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [stiffness_sensitivity_report.py](stiffness_sensitivity_report.py)
 - [storey_stiffness_profile.py](storey_stiffness_profile.py)
 - [storey_stiffness_report.py](storey_stiffness_report.py)
+- [stress_change.py](stress_change.py)
+- [stress_change_report.py](stress_change_report.py)
 - [thesis_evidence_dashboard.py](thesis_evidence_dashboard.py)
 - [torsion_check.py](torsion_check.py)
 - [visual_materials.py](visual_materials.py)

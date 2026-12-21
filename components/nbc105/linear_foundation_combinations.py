@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -391,6 +392,47 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
+@contextmanager
+def first_order_model(case, state, fingerprint, element_map_output=None):
+    """Build the staged, unloaded first-order elastic model on the 32 physical supports.
+
+    Yields (assembled, supports, wall_mesh_points, coords); coords include the diaphragm masters. The 44
+    shear-wall mesh points must stay unrestrained shell nodes. Restores the environment and wipes the model.
+    [REF NBC105-2025 §§3.2, 3.6 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
+    import openseespy.opensees as ops
+    overrides = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
+                     OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
+    before = {key: os.environ.get(key) for key in overrides}
+    groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
+    try:
+        with TemporaryDirectory(prefix="nbc-first-order-") as tmp:
+            local = Path(tmp) / "model"
+            stage_existing_model_sources(case.root, local, expected_fingerprints=fingerprint)
+            os.environ.update(overrides)
+            assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
+                                             first_order=True, element_map_output=element_map_output)
+            require_seismic_build_report(assembled)
+            require_runtime_support_case("PHYSICAL_32", assembled)
+            supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
+            mesh = assembled["support_case_evidence"]["excluded_mesh_point_tags"]
+            wall_nodes = {int(n) for shell in case.payload["shells"] if shell["category"] == "SHEAR WALL"
+                          for n in shell["nodes"]}
+            if (len(mesh) != 44 or not set(mesh) <= set(ops.getNodeTags()) & wall_nodes
+                    or set(mesh) & set(ops.getFixedNodes())):
+                raise ValueError("The 44 wall mesh nodes must exist outside the physical support restraints.")
+            coords = {int(n): v for n, v in case.payload["nodes"].items()}
+            coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
+            yield assembled, supports, mesh, coords
+    finally:
+        ops.wipe()
+        for key, value in before.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False):
     """Recover source-bound first-order ULS reactions at the 32 physical supports.
 
@@ -421,27 +463,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     if [int(r["master_node_tag"]) for r in stories] != [int(g["master_tag"]) for g in groups]:
         raise ValueError("The seismic weight ledger does not match the ordered diaphragm masters.")
     widths = _floor_geometry(case.payload, groups)
-    overrides = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
-                     OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
-    before = {key: os.environ.get(key) for key in overrides}
     try:
-        with TemporaryDirectory(prefix="nbc-first-order-") as tmp:
-            local = Path(tmp) / "model"
-            stage_existing_model_sources(case.root, local, expected_fingerprints=fingerprint)
-            os.environ.update(overrides)
-            assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
-                                             first_order=True)
-            require_seismic_build_report(assembled)
-            require_runtime_support_case("PHYSICAL_32", assembled)
-            supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
-            mesh = assembled["support_case_evidence"]["excluded_mesh_point_tags"]
-            wall_nodes = {int(n) for shell in case.payload["shells"] if shell["category"] == "SHEAR WALL"
-                          for n in shell["nodes"]}
-            if (len(mesh) != 44 or not set(mesh) <= set(ops.getNodeTags()) & wall_nodes
-                    or set(mesh) & set(ops.getFixedNodes())):
-                raise ValueError("The 44 wall mesh nodes must exist outside the physical support restraints.")
-            coords = {int(n): v for n, v in case.payload["nodes"].items()}
-            coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
+        with first_order_model(case, state, fingerprint) as (assembled, supports, mesh, coords):
             support_positions = np.asarray([coords[n] for n in supports])
             gravity = {}
             targets = [(tag, frame) for tag, frame in enumerate(case.payload["frames"], 100001)
@@ -507,11 +530,6 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                           targets=targets, member_gravity=member_gravity, member_mrsm=member_mrsm)
     finally:
         ops.wipe()
-        for key, value in before.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
 
 
 def main():

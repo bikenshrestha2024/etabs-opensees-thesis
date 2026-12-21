@@ -1,0 +1,54 @@
+{
+  "task": "Launcher 45 stress change check, stages 1 (between variants) and 2 (full gravity to gravity + earthquake). Stage 3 (NLTHA histories) is a later step.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T12:07:28+00:00",
+  "branch": "claude/sweet-johnson-1k4z6x",
+  "base_sha": "dc351008c0a9c0cbf70d610881384cfe4ccbe3bc",
+  "parent_commit": "dc351008c0a9c0cbf70d610881384cfe4ccbe3bc",
+  "user_decisions": [
+    "Stress change means high stress change at nodes; all three stages, staged (variants, gravity to gravity+EQ, NLTHA later).",
+    "All elements: shear walls, floors, columns, beams and lintels, outrigger and braces.",
+    "Load basis: NBC 105:2025 combinations (ESM and MRSM rows of the existing schedule) plus full gravity 1.0D+1.0L.",
+    "Output: tables and height plots, and contour maps (both)."
+  ],
+  "edited_paths": [
+    "45_STRESS_CHANGE.py",
+    "README.md",
+    "components/nbc105/linear_foundation_combinations.py",
+    "components/shared/workflow_registry.py",
+    "components/validation/README.md",
+    "components/validation/stress_change.py",
+    "components/validation/stress_change_report.py",
+    "docs/programs/00_PROGRAM_INDEX.md",
+    "docs/programs/STRESS_CHANGE.md",
+    "docs/source/45_STRESS_CHANGE.py.md",
+    "docs/source/components/nbc105/linear_foundation_combinations.py.md",
+    "docs/source/components/validation/stress_change.py.md",
+    "docs/source/components/validation/stress_change_report.py.md",
+    "tests/stress_change_fixture.py",
+    "tests/test_stress_change.py",
+    "tests/test_workflow_migration_preflight.py",
+    "tests/test_workflow_registry_migration.py",
+    "tests/verify_active_repository_audit.py",
+    "engineering/agent_edits/2026-12-21/stress-change-launcher-45.json"
+  ],
+  "existing_code_search": "Reused components.nbc105.linear_foundation_combinations (_vectors, _solve_static, _esm_basis, _mrsm_basis, _site_inputs, _floor_geometry), linear_combination_schedule.build_schedule, coupled_wall.geometry/cut_plan/_resultant, annex_a_rc_detailing.rc_wall_boundary_element_requirement, output_contract.write_table/atomic_json. The model set-up in linear_foundation_combinations.run() was extracted unchanged into the context manager first_order_model() so both launchers share it (pure refactor). No existing stress-change module existed.",
+  "external_checks": "None new. NBC 105:2025 3.6 (combinations), 5.2 Table 5-1 (seismic weight, not full gravity), 6 and 7 (ESM, MRSM, 7.5 scaling), Annex A 5.3 (0.2 fck boundary-element trigger, p.77) are already registered. OpenSees ShellMITC4 stress output layout and basis checked against the OpenSees source (32 values, 4 Gauss points x 8 resultants; basis v1 = 0.5(x2+x3-x1-x4)).",
+  "tests": "tests/test_stress_change.py: 13 passed with openseespy. Gauss extrapolation; wall axes independent of node order; cut section rectangle and L shape; frame extents; sampler against hand values (wall -P/(2t), floor F/(b t), column P/A +- M c/I); node mean and jump; combine_states envelopes; classify; storey numbering from diaphragm levels ignores intermediate wall-mesh nodes; full gravity factors 1.0 on dead and live; run metrics, variant comparison and report publish; launcher argument errors. tests/test_nbc105_clause3_load_combinations.py 8/8 after the refactor. Workflow count tests updated to 45. Without scipy/openseespy: 10 passed, 3 skipped (scipy and openseespy are environment dependencies). Full suite: 52 failures, all in the environmental baseline, none new.",
+  "real_building_verification": "Scratch copy of Saved_Project_V156 (tracked copy untouched): linear_foundation_combinations --esm-only exit 0 after the refactor, same ESM periods and base shears (X T=1.70014 s V=29905.0 kN; Y T=1.92198 s V=26453.3 kN). Launcher engine full run 146 s, MRSM 30 modes, mass X 92.6 %, Y 92.4 %; 25 storeys from the diaphragm levels.",
+  "findings_for_user": [
+    "Wall compression under full gravity reaches -12.98 MPa; the NBC envelope spans -45.85 to +25.35 MPa (storey 1).",
+    "Largest earthquake-only change: wall 31.6 MPa, floor 2.0 MPa, column 11.5 MPa, beam 15.7 MPa, brace 98.6 MPa (outrigger storey 23).",
+    "2638 elements go from compression under full gravity to tension in the envelope (2158 wall, 416 column, 64 brace).",
+    "29 pier cuts exceed the Annex A 5.3 trigger 0.2 fck = 9 MPa and 75 cuts reach tension; boundary elements are flagged from the base up to about level 9.",
+    "Largest stress jumps between adjacent wall elements sit at the opening corners at storey 1 (9.4 MPa gravity, 32.1 MPa ESM); they depend on mesh size and locate concentrations, they are not design stresses."
+  ],
+  "not_verified": [
+    "Stage 3 NLTHA stress and strain histories not implemented.",
+    "No second variant export was available, so the variant comparison was checked on the fixture only.",
+    "Gross-section elastic stresses; no cracking, no reinforcement, no native ETABS stress comparison.",
+    "Floor membrane stress is zero under the rigid diaphragms; floor values are bending face stresses only."
+  ],
+  "scope": "Elastic research screen only, not acceptance. No model value, NBC 105 value, support, mesh, mass, EDB, workbook, builder or NLTHA runner changed. 32 physical supports; the 44 shear-wall mesh points stay shell nodes. Full gravity is 1.0D+1.0L, separate from the Table 5-1 seismic weight."
+}

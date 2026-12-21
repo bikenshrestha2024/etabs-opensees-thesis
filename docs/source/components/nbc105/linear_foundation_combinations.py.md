@@ -69,3 +69,12 @@ site classification and separate P-Delta checks remain design review items.
 
 **Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
 
+
+## Shared model set-up
+
+`first_order_model(case, state, fingerprint, element_map_output=None)` is the model set-up of `run`, split out
+so that the [stress-change check](../validation/stress_change.py.md) uses the same model. It stages a copy of
+the export, builds the unloaded first-order elastic model with the seismic-source gravity profile, the
+`PHYSICAL_32` support case and source-distributed seismic mass, checks that the 44 shear-wall mesh points
+are unrestrained shell nodes, and yields `(assembled, supports, wall_mesh_points, coords)`. On exit it wipes
+the model and restores the environment. `run` behaves as before.
