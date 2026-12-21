@@ -39,3 +39,45 @@ python -B -m pytest -p no:cacheprovider -q tests/test_m6_fvd_clock.py
 ```
 
 The four CSVs contain per-link comparisons. Each JSON contains the aggregate measures, source digests, prescribed-path errors and CSV digest. The tests verify the work sign, common times and, when the private study is available, the saved receipts.
+
+## Numerical method in the Studio damper editor
+
+OpenSees identifies the material integrator with `NM`. Method 1 is
+Dormand–Prince 5(4). Method 2 is sixth-order Adams–Bashforth–Moulton.
+Method 3 is the modified Rosenbrock triple. The native M6 worker uses
+OpenSees defaults. Both reviewed M6 Studio project files contain 40 device
+definitions with method 1 selected. The internal settings for these runs
+were zero gap, relative tolerance 10⁻⁶, absolute tolerance 10⁻¹⁰ and a
+maximum of 15 internal halvings. The building's Newmark integrator and
+adaptive step recovery are configured separately.
+[OpenSees ViscousDamper parameters](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/ViscousDamper.html)
+
+The later inverted V benchmark kept the 40 common devices and the recorded
+accepted time grid in each replay. It includes the XY and YX arm controls
+through 3.50 s and the released-arm XY prefix through 2.60 s. The
+independent reference integrated the Maxwell force equation with classical
+RK4 and linearly interpolated axial velocity. Splitting each accepted step
+into 16 and 32 RK4 increments changed the reference by at most
+4.15 × 10⁻⁸ kN. A second comparison checked that method 1 reproduced the
+recorded native forces.
+
+| Method | Largest force error against refined RK4 | Range of per-history median replay times |
+|---|---:|---:|
+| 1 · Dormand–Prince 5(4) | 0.000022 kN | 0.032–0.057 s |
+| 2 · Adams–Bashforth–Moulton | 0.6341 kN | 0.034–0.060 s |
+| 3 · Modified Rosenbrock triple | 0.2588 kN | 0.438–0.488 s |
+
+Retain method 1 for the current Kobe comparison. It had the smallest
+constitutive integration error and the shortest median replay in all three
+histories. Three timed replays per method and history include assembly and
+reading the device output. These timings describe the isolated devices.
+The replay holds building motion fixed and gives no measure of
+tower runtime or wall-junction convergence. Per-device results and source
+fingerprints are retained in the private study's
+`FVD_Integration_Method_Accuracy.json`.
+
+Sarven Akcelyan, Dimitrios G. Lignos and Tsuyoshi Hikino (2018),
+“Adaptive numerical method algorithms for nonlinear viscous and bilinear
+oil damper models subjected to dynamic loading,” *Soil Dynamics and
+Earthquake Engineering*, 113, pp. 488–502, report component and shake-table
+validation of the material integration approach. [DOI 10.1016/j.soildyn.2018.06.021](https://doi.org/10.1016/j.soildyn.2018.06.021)
