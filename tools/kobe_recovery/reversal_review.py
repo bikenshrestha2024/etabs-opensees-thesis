@@ -348,8 +348,29 @@ def compare_plot(axis, step, a, b):
     {curve(a, "#00766b")}{curve(b, "#bb520d")}</svg></figure>"""
 
 
+def high_drift(a, b):
+    """Use the harmonic amplitude as a diagnostic slice of the imposed motion."""
+    times = sorted(a.keys() & b.keys())
+    require(
+        all(abs(a[t]["drift_pct"] - b[t]["drift_pct"]) < 1e-8 for t in times),
+        "Different prescribed drift at common times",
+    )
+    high = [t for t in times if min(a[t]["drift_pct"], b[t]["drift_pct"]) >= 0.30]
+    if not high:
+        return [0, None, None, None, None]
+    delta = [abs(a[t][FORCE] - b[t][FORCE]) for t in high]
+    return [
+        len(high),
+        max(delta),
+        math.sqrt(math.fsum(x * x for x in delta) / len(delta)),
+        max(abs(a[t]["h710_kN"] - b[t]["h710_kN"]) for t in high),
+        max(abs(a[t][RIGHT] - b[t][RIGHT]) for t in high),
+    ]
+
+
 def kobe(root, solver):
     plots = []
+    high = []
     timing = []
     diffs = []
     repeats = []
@@ -400,6 +421,14 @@ def kobe(root, solver):
                 if last and last[0]["complete"] and doc["complete"]:
                     if group == "Series90" and n == steps[-1]:
                         plots.append(compare_plot(axis, step, last[1], values))
+                        high.append(
+                            [
+                                axis,
+                                f"{2 * step:g} / {step:g}",
+                                doc["peak_drift_pct"],
+                                *high_drift(last[1], values),
+                            ]
+                        )
                     diffs.append(
                         [
                             group,
@@ -440,7 +469,10 @@ def kobe(root, solver):
     <p>XY and YX drive both horizontal directions from gravity through 3.60 s. Inputs are storey 13 relative displacements from an elastic M6 tower with nonlinear dampers. The isolated cut contains 100 wall panels, two openings and adjoining members. Its imposed vector drift is an input. The cut forces cannot predict roof displacement or base shear.</p>
     <p>Original uses the 200× spring. DampingOnly changes Newmark. Series90 also moves 90% of the shear compliance to the spring. Smooth90 additionally uses quintic support paths through identical 10 ms samples. Compare adjacent maximum steps within each group. Partial pairs are excluded.</p>
     {table("Trial|Case|Steps ms|" + HEAD, diffs)}
-    <h3>Opening 462 · where the finest two Series90 histories disagree most</h3>
+    <h3>At and above 0.30% imposed drift</h3>
+    <p>The two finest Series90 grids are compared where both vector drifts reach the amplitude of the separate reversal test. This threshold selects samples for study. It has no code acceptance meaning. RMS gives equal weight to each common station in this subset. All differences are in kN.</p>
+    {table("Case|Steps ms|Peak drift %|Times|Max Δ462|RMS Δ462|Max Δ710|Max Δright 462", high)}
+    <h3>Opening 462 · largest difference over the entire 3.60 s</h3>
     {"".join(plots)}
     <h2>Independent replays</h2>
     <p>Each replay starts at gravity and repeats accepted durations in order, skipping rejected attempts. CSV hashes include every recorded digit. The force difference covers the common prefix only.</p>

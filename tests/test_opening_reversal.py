@@ -1,6 +1,7 @@
 """Regression tests for opening 462 and its local evidence viewer."""
 
 import csv
+import math
 import os
 from pathlib import Path
 from unittest.mock import patch
@@ -124,3 +125,20 @@ def test_quarter_nanoseconds_do_not_drop_half_of_nested_grid():
     assert coarse == fine[::2]
     assert coarse[0] == v.WINDOW and coarse[-1] == 420000000
     assert fine[1] - fine[0] == 19531.25
+
+
+def test_high_drift_uses_only_paired_stations_at_or_above_target():
+    def row(drift, force):
+        return {
+            "drift_pct": drift,
+            v.FORCE: force,
+            "h710_kN": force * 2,
+            v.RIGHT: -force,
+        }
+
+    a = {0: row(0.2999, 700), 1: row(0.30, 2), 3: row(0.31, -5)}
+    b = {0: row(0.2999, 0), 1: row(0.30, -1), 2: row(0.32, 500), 3: row(0.31, -1)}
+    assert v.high_drift(a, b) == pytest.approx([2, 4, math.sqrt(12.5), 8, 4])
+    b[1]["drift_pct"] = 0.31
+    with pytest.raises(ValueError, match="Different prescribed drift"):
+        v.high_drift(a, b)
