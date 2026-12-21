@@ -12,6 +12,12 @@ The nonlinear time-history GUI has a "Lintel model" dropdown (shell panels defau
 
 ## Wiring choices
 - Rigid links are elastic beams, not `rigidLink` MP constraints, because floor-level nodes may already be diaphragm slaves. Their tags (9,500,000+) are excluded from Rayleigh damping in `damping_regions.classify_elements`; the hinge is a `ZeroLength` and already excluded.
+- Floor tie at mid-span (2026-12-21). When `mid_top` is already held in the open domain, the link from the spring node m1 to `mid_top` has its in-plane moment released at both ends (`-releasey 3`). Held means an element built before the lintels uses the node, or it is MP-constrained, as floor shells and rigid-diaphragm slaves are. The link then carries vertical and out-of-plane slab forces only, with no along-axis shear and no in-plane moment.
+  - Without the release, the rigid diaphragm acted through the h/2 lever and locked the mid-span section rotation. On the assembled V156 building under NBC ESM X this pushed about 3.26 MN along the axis, put about 1.76 MN·m into mid-span, and made the beam 2.62 times stiffer than V/(k·ln).
+  - With the release the ratio is 0.98–0.99 and the mid-span moment is about zero: the guided-beam basis of `coupling_beam_hinge.beam_shear_stiffness` and the L112 mid-span shear hinge.
+  - Isolated fixtures where `mid_top` has nothing else attached keep the moment-rigid link.
+  - The regular-grid interior-station links and the `ASDEmbeddedNodeElement` top-edge stations are unchanged and not yet tested for the same restraint.
+  - See [the diagnosis](../../../validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md).
 - The six original lintel nodes keep their mass and gravity: the mid-top node is tied to one side of the hinge and the mid-bottom node to the other, so these loads enter opposite halves. Read element tags from the current build report and element map.
 - `element_map['AREA:<id>']` points at the nine new elements; `element_labels` carry categories LINTEL_BEAM, LINTEL_SHEAR_HINGE and LINTEL_RIGID_LINK.
 

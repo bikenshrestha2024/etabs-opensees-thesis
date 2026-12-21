@@ -161,6 +161,10 @@ def replace_mid_top(mode):
         ops.remove("element", t)
         if mode == "remove":
             continue
+        if mode == "release_y":
+            ops.element("elasticBeamColumn", t, *nodes, 10.0, r["e_kpa"], r["e_kpa"] / 2.4, 10.0, 10.0, 10.0,
+                        _vt(r["axis"]), "-releasey", 3)
+            continue
         # rigid link m1 -> new coincident node c, then zeroLength c - mid_top with selected translations only
         c = next_node; next_node += 1
         ops.node(c, *ops.nodeCoord(r["mid_top"]))

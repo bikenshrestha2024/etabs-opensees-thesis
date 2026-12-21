@@ -466,6 +466,9 @@ def build_lintel_beam_hinges(ops, data, plan):
     element_map, labels, mats = {}, {}, {}
     ops.uniaxialMaterial("Elastic", mat, HINGE_RIGID_STIFFNESS); k_rigid = mat; mat += 1
     transf_h = {}
+    # Nodes already held by the structure in the open domain (elements built before the lintels, or MP-constrained,
+    # e.g. rigid-diaphragm slaves). Only there can a moment-rigid floor tie restrain the beam.
+    held_nodes = {int(n) for t in ops.getEleTags() for n in ops.eleNodes(t)} | {int(n) for n in ops.getConstrainedNodes()}
 
     def hz(ax):
         nonlocal tr
@@ -555,8 +558,18 @@ def build_lintel_beam_hinges(ops, data, plan):
                 link += 1; tags.append(link)
                 point = upper_xyz[pn] if pn in upper_xyz else data["nodes"][str(pn)]
                 a, b = (pn, beam_node) if point[2] < zmid else (beam_node, pn)
-                ops.element("elasticBeamColumn", link, a, b, RIGID_AREA_M2, e, g, RIGID_INERTIA_M4, RIGID_INERTIA_M4, RIGID_INERTIA_M4, vt(ax))
-                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property="elasticBeamColumn rigid", nodes=[a, b], lintel_beam_hinge=True)
+                release = ()
+                prop_text = "elasticBeamColumn rigid"
+                if beam_node == m1 and pn == r["mid_top"] and int(pn) in held_nodes:
+                    # mid_top is held by the floor (diaphragm slave or floor shell). A moment-rigid link (lever h/2) would let the
+                    # diaphragm hold the mid-span section rotation and remove the guided beam's mid-span inflection
+                    # point (assembled V156: beam 2.6 times too stiff). Pin both ends in the wall plane (local y of vt)
+                    # so the link carries vertical and out-of-plane slab forces only, not along-axis shear.
+                    # [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
+                    release = ("-releasey", 3)
+                    prop_text = "elasticBeamColumn rigid, in-plane moment released at both ends (floor tie)"
+                ops.element("elasticBeamColumn", link, a, b, RIGID_AREA_M2, e, g, RIGID_INERTIA_M4, RIGID_INERTIA_M4, RIGID_INERTIA_M4, vt(ax), *release)
+                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property=prop_text, nodes=[a, b], lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
 

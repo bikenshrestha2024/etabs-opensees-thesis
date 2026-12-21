@@ -78,6 +78,51 @@ class T(unittest.TestCase):
         self.assertLess(w, 0.0); self.assertGreater(abs(w), 1e-4); self.assertLess(abs(w), 1e-2)
         ops.wipe()
 
+    def test_floor_tie_leaves_guided_beam_with_zero_midspan_moment(self):
+        """A rigid floor holding mid_top along the beam axis must not lock the mid-span section rotation.
+
+        Guided beam (L112 mid-span shear hinge, coupling_beam_hinge.beam_shear_stiffness): ends V ln/2, mid-span 0.
+        [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
+        """
+        import openseespy.opensees as ops
+        r = self.plan["351"]
+        ax = r["axis"]
+        ops.wipe(); ops.model("basic", "-ndm", 3, "-ndf", 6)
+        for k in ("left_bottom", "left_top", "right_bottom", "right_top", "mid_bottom", "mid_top"):
+            ops.node(r[k], *self.data["nodes"][str(r[k])])
+        # Floor as in the assembly: a rigid diaphragm defined before the lintel (fixed master) holds mid_top in plan.
+        master = 10 ** 7
+        ops.node(master, *self.data["nodes"][str(r["mid_top"])])
+        ops.fix(master, 1, 1, 1, 1, 1, 1)
+        ops.rigidDiaphragm(3, master, r["mid_top"])
+        emap, labels = LB.build_lintel_beam_hinges(ops, self.data, {"351": r})
+        tie = [t for t, v in labels.items() if v["category"] == "LINTEL_RIGID_LINK" and r["mid_top"] in v["nodes"]]
+        self.assertEqual(len(tie), 1)
+        self.assertIn("in-plane moment released", labels[tie[0]]["property"])
+        for k in ("left_bottom", "left_top"):
+            ops.fix(r[k], 1, 1, 1, 1, 1, 1)
+        for k in ("right_bottom", "right_top"):
+            ops.fix(r[k], 1, 1, 0, 1, 1, 1)
+        ops.fix(r["mid_top"], *[1 if d == 4 - ax else 0 for d in range(6)])   # slab bending: in-plane rotation
+        p = 1000.0
+        ops.timeSeries("Linear", 1); ops.pattern("Plain", 1, 1)
+        ops.load(r["right_top"], 0, 0, p, 0, 0, 0)
+        ops.system("BandGeneral"); ops.numberer("RCM"); ops.constraints("Transformation")
+        ops.algorithm("Linear"); ops.integrator("LoadControl", 1); ops.analysis("Static")
+        self.assertEqual(ops.analyze(1), 0)
+        ops.reactions()
+        halves = sorted((t for t, v in labels.items() if v["category"] == "LINTEL_BEAM"),
+                        key=lambda t: ops.nodeCoord(ops.eleNodes(t)[0])[ax])
+        left, right = (ops.eleResponse(t, "localForce") for t in halves)
+        moment_end = p * r["ln_m"] / 2
+        self.assertAlmostEqual(abs(left[4]), moment_end, delta=1e-3 * moment_end)
+        self.assertLess(abs(left[10]), 1e-3 * moment_end)          # mid-span moment, left half
+        self.assertLess(abs(right[4]), 1e-3 * moment_end)          # mid-span moment, right half
+        self.assertLess(abs(ops.nodeReaction(master, ax + 1)), 1e-3 * p)   # no along-axis force into the floor
+        hinge = next(t for t, v in labels.items() if v["category"] == "LINTEL_SHEAR_HINGE")
+        self.assertAlmostEqual(abs(ops.eleResponse(hinge, "force")[2]), p, delta=1e-6 * p)
+        ops.wipe()
+
     def test_gui_choice_and_preview(self):
         from components.nonlinear_time_history import runner_and_gui as G
         ch = G.LINTEL_MODEL_CHOICES

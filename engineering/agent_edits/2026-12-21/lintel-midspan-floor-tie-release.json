@@ -1,0 +1,29 @@
+{
+  "task": "Apply the user-approved fix: release the spurious mid-span restraint of the TBI/NAISH lintel beam caused by the moment-rigid m1->mid_top link to the rigid floor diaphragm",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T14:30:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "016e5d8",
+  "user_decision": "User chose 'Apply the release fix' after the diagnosis (lintel-tbi-midspan-restraint-diagnosis.json).",
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "tests/test_lintel_beam_hinge_20261213.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md",
+    "engineering/agent_edits/2026-12-21/lintel-midspan-restraint-diag.py",
+    "regenerated: docs/validation/LITERATURE_CODE_MAP.*, engineering/agent_edits/INDEX.*"
+  ],
+  "change": "build_lintel_beam_hinges: the m1->mid_top elasticBeamColumn gets '-releasey 3' (in-plane moment released at both ends) when mid_top is already held in the open domain (used by an earlier element or MP-constrained, e.g. floor shell / rigid-diaphragm slave). The link then transmits vertical and out-of-plane force only. Same element count, tags, types and nodes, so damping_regions, tools/kobe_recovery/coupling_scan.py and m6_opening_trial.py are unaffected. Label property text records the release. Unchanged: jamb links, mid_bottom link, regular-grid interior-station links, ASDEmbeddedNode top-edge stations (same mechanism suspected, untested).",
+  "existing_code_search": "Consumers of link labels and tag arithmetic: assembly.py (lintel_hinge_tags, lintel_top_edge_tags), damping_regions.classify_elements (ElasticBeam3d in link range excluded), coupling_beam_probe.py, tools/kobe_recovery/coupling_scan.py and m6_opening_trial.py (exact six-link topology). A node+zeroLength variant was rejected because it would break these.",
+  "verification": {
+    "regression_test": "tests/test_lintel_beam_hinge_20261213.py::test_floor_tie_leaves_guided_beam_with_zero_midspan_moment: one lintel, rigid diaphragm holding mid_top before the build; end moment = P ln/2 within 0.1 %, mid-span moment and along-axis floor force < 0.1 %; old builder gives 501 vs 1000 kN m (fails), new passes.",
+    "assembled_V156_ESM_X": "Fixed builder, no monkeypatch, storeys 1/14/25: ratio V/(k ln) / measured rotation 0.982-0.989 (was 2.62); mid-span moment 3-20 kN m (was 800-930); mid_top link along-axis force and in-plane moment 0 (was ~2.9-3.4 MN and ~1.6-1.8 MN m); slab vertical force in link 7-33 kN. Storey 14 W21: V 2341.9 kN, end moments 2365.1/2350.1 kN m vs V ln/2 2341.9.",
+    "suite": "requirements-ci.txt + threadpoolctl installed: 6920 passed, 188 skipped, 5 failed after map regeneration; the same 5 fail on base dc35100 (GUI/workbench and review-ledger), none added.",
+    "launcher_44_rerun": "Scratch V156 copy, TBI only, same spectrum as the launcher-44 record, 30 modes, exit 0. X: V_RSA 20,704 kN (was 22,453), force scale 1.205 (was 1.111), modal mass 0.946 (was 0.929), DC at base 0.877 (was 0.923), walls carry 72 % of base shear (was 78 %) and 46 % of base overturning (was 49 %); diagonals required 92 of 100 (unchanged); lintel design shear 413-2991 kN; T1 2.397 s, T2 1.954 s (OpenSees, verification only). Y: DC 0. Earlier figures from coupled-wall-check-launcher-44.json. SHELL model not rerun (unaffected by this change)."
+  },
+  "literature": "Guided-beam / mid-span shear-hinge basis: L112 Naish et al. 2013 doi:10.14359/51686161 (Crossref checked), as implemented in coupling_beam_hinge.beam_shear_stiffness. Axial restraint to be modelled deliberately if wanted: Cheng et al. 2025 doi:10.14359/51744395 (Crossref checked, abstract only). PEER/ATC-72-1 and TBI 2017 diaphragm guidance PENDING (host blocked).",
+  "superseded": "Launcher 44 TBI/NAISH outputs and every lintel beam-hinge NLTHA result produced before this commit must be rerun.",
+  "gates": "NUMERICALLY_CONVERGED linear static and regression test only. ETABS_OPENSEES_MATCHED, EXPERIMENT_VALIDATED and CODE_ACCEPTED not claimed. Native Windows runs PENDING.",
+  "scope": "No NBC value, model value, support, mesh, mass, EDB, workbook or NLTHA runner changed. 32 physical supports; 44 shear-wall mesh points stay shell nodes."
+}

@@ -1,6 +1,6 @@
-# TBI lintel beam: spurious mid-span restraint from the mid_top rigid link (diagnosis, nothing changed)
+# TBI lintel beam: spurious mid-span restraint from the mid_top rigid link (diagnosis; fix applied 2026-12-21)
 
-Follow-up to finding 1 of launcher 44 ([edit record](../../engineering/agent_edits/2026-12-21/coupled-wall-check-launcher-44.json)). Research diagnostic only, not acceptance. No builder, runner, model value, support or mesh was changed. 32 physical supports; the 44 shear-wall mesh points stay shell nodes. No gravity was applied: this is an earthquake-only static load case.
+Follow-up to finding 1 of launcher 44 ([edit record](../../engineering/agent_edits/2026-12-21/coupled-wall-check-launcher-44.json)). Research diagnostic, not acceptance. The diagnosis changed nothing. The fix was applied afterwards at the user's request; see **Applied fix** below. No runner, model value, support or mesh was changed. 32 physical supports; the 44 shear-wall mesh points stay shell nodes. No gravity was applied: this is an earthquake-only static load case.
 
 ## Set-up
 
@@ -57,7 +57,7 @@ Consequences in the as-built model:
 - About 3.3 MN per lintel per storey travels axially through the beam into the diaphragm, which changes the pier axial forces and the degree of coupling.
 - In the nonlinear stage, the link keeps carrying moment after the spring reaches Vn. The mechanism then no longer matches the chord-rotation basis of Naish Table 5.
 
-## Proposed change (not applied; needs your decision)
+## Proposed change (as first proposed)
 
 In `build_lintel_beam_hinges`, replace the 6-DOF rigid link m1 → mid_top with:
 
@@ -86,6 +86,35 @@ Acceptance test for the change:
 After that, rerun launcher 44 and every lintel NLTHA result built with the TBI or NAISH option. Those results are affected and stay PROVISIONAL.
 
 Alternative: removing the link gives the same beam behaviour but loses the slab's vertical support at mid-span. It is not recommended.
+
+## Applied fix (2026-12-21, user approved)
+
+The builder applies an equivalent and leaner form of the release. It does not add a node and a zeroLength element. Instead, the same m1 → mid_top `elasticBeamColumn` gets its in-plane moment released at both ends (`-releasey 3`, local y of the vertical-link transformation). A member pinned at both ends in the wall plane carries no along-axis shear, but still carries vertical and out-of-plane force.
+
+Why this form:
+
+- Element count, tags, element types and node count stay unchanged. `damping_regions`, `tools/kobe_recovery/coupling_scan.py` and `m6_opening_trial.py` rely on that topology.
+- The release is applied only when mid_top is already held in the open domain: used by an element built earlier, or MP-constrained (floor shells and diaphragm slaves are built before the lintels in `assembly.py`). Isolated fixtures keep the old link, because there a pinned link would leave mid_top unrestrained.
+
+On the assembled V156 building, the fixed builder (no monkeypatching) gives:
+
+| | Storey 1 | Storey 14 | Storey 25 |
+|---|---:|---:|---:|
+| Ratio V/(k·ln) ÷ measured rotation | 0.982–0.989 | 0.984–0.987 | 0.984–0.987 |
+| Mid-span moment | 10–20 kN·m | 4–8 kN·m | 3–4 kN·m |
+| Link along-axis force and in-plane moment | 0 | 0 | 0 |
+| Slab vertical force in the link | 7–33 kN | 21–31 kN | 12–19 kN |
+
+At storey 14, V = 2,342 kN with end moments 2,365 / 2,350 kN·m, against V ln/2 = 2,342 kN·m.
+
+Regression test: `tests/test_lintel_beam_hinge_20261213.py::test_floor_tie_leaves_guided_beam_with_zero_midspan_moment`. It builds one lintel with a rigid diaphragm holding mid_top in plan and checks:
+
+- end moment = P ln/2 within 0.1 %;
+- mid-span moment and along-axis floor force below 0.1 %.
+
+On the old builder it gives 501 instead of 1,000 kN·m.
+
+Launcher 44 TBI results and any TBI or NAISH lintel NLTHA results from before this commit are superseded and must be rerun. The rerun of launcher 44 is recorded in the edit record.
 
 ## Literature basis for the modelling choice
 
