@@ -1,12 +1,14 @@
 # M6 device layouts in the gravity worker
 
+The common [comparison](inverted_design.py.md) uses C = 5200 throughout. Preload and dynamic tests have dedicated directories to avoid mixing them with the previous assignments.
+
 [Implementation](nodal_devices.py) · [Nodal audit](nodal_phases.py.md) · [Selection](diagonal_select.py) · [Tests](../../tests/test_nodal_phases.py)
 
 The worker first builds the complete fitted research tower. The parent model and staged `Domain/Native_Device_Assignment.json` describe the original 40 diagonal links. When a study replaces them, `Schedule.json` preserves the exact selected bytes. The selection receipt and schedule digest in `Capture.json` and `Report.json` identify the active alternative. The adapter checks the model and Taylor workbook digests, original tag and frame identities, ordered endpoints, Maxwell cards and retained steel. The 72 conventional steel diagonals must form 36 full X pairs at the four distinct corners of their vertical bays.
 
 ## Inverted V
 
-`capture --inverted` uses the [inverted-V design](inverted_design.py) in `Layouts_Study/Inverted/Selected/M6.json`. At levels 13 and 25, each of 20 bays retains both lower corners. The two legs keep distinct original tags and source frames, and meet at a common existing upper beam node. Each leg spans 3 m horizontally and 3.8 m vertically, giving a 4.84149 m work-point distance. The selected M6 study uses Cd = 6200 kN·(s/m)^0.4 for each leg. The schedule carries the individual K and α values.
+`capture --inverted` uses the [inverted-V design](inverted_design.py) in `Layouts_Study/Common/Selected/M6.json`. At levels 13 and 25, each of 20 bays retains both lower corners. The two legs keep distinct original tags and source frames, and meet at a common existing upper beam node. Each leg spans 3 m horizontally and 3.8 m vertically, giving a 4.84149 m work-point distance. The selected M6 study uses Cd = 6200 kN·(s/m)^0.4 for each leg. The schedule carries the individual K and α values.
 
 The adapter traces each 6 m upper beam from one original column joint to the other across six unique one-metre force-based frame elements. The third segment must terminate at the exact shared apex node. A coincident disconnected point fails this check. The receipt stores each apex, its two device tags and the ordered six beam tags in `beam_paths`. The audit retraces the beams from the post-gravity inventory, verifies the active link ends and rebuilds the per-node FVD lists from the copied schedule. The earlier source chords remain traceable in the staged files.
 

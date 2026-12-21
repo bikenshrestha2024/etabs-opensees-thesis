@@ -160,7 +160,7 @@ def layout(home, name):
     data = {"bays": rows, "frame": framing(doc), "hash": plan["model_sha256"]}
     if not links:
         return data
-    path = home / "Layouts_Study/Inverted/Selected" / f"{name}.json"
+    path = design.study(home, name) / "Selected" / f"{name}.json"
     pick = design.schedule(name, home)
     require(
         pick["layout"] == name
@@ -185,6 +185,7 @@ def layout(home, name):
             "vertical": item["checks"][0]["apex"]["Fz_kN"],
             "node": item["checks"][0]["apex"]["apex"],
             "eligible": item["eligible"],
+            "reserve_short": design.reserve_force(item) > design.rating.FORCE_LIMIT,
         }
         for item in pick["trials"]
     ]

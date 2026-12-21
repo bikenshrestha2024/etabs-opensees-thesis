@@ -730,7 +730,7 @@ def main():
     )
     args = parser.parse_args()
     if args.name is None:
-        args.name = "Inverted" if args.inverted else "Audit"
+        args.name = "InvertedCommon" if args.inverted else "Audit"
     if args.name.casefold().startswith("inverted") != args.inverted:
         parser.error("Use --inverted and a name starting with Inverted together")
     if args.selected and (args.task != "capture" or args.name == "Audit"):

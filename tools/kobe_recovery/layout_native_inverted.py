@@ -13,7 +13,7 @@ SIZING = "FVD_Sizing.json"
 
 def selection(home, layout, model):
     """Load the published geometry and pin the exact input used for this run."""
-    path = home / "Layouts_Study/Inverted/Selected" / f"{layout}.json"
+    path = design.study(home, layout) / "Selected" / f"{layout}.json"
     digest = design.sha(path)
     doc = design.schedule(layout, home=home)
     require(

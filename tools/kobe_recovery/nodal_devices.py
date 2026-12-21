@@ -9,7 +9,7 @@ from pathlib import Path
 from . import m6_direct_trial as direct
 
 SCHEDULE = Path("Layouts_Study/Diagonal/Selected/M6.json")
-INVERTED = Path("Layouts_Study/Inverted/Selected/M6.json")
+INVERTED = Path("Layouts_Study/Common/Selected/M6.json")
 PAIR_OFFSET = 800000
 
 

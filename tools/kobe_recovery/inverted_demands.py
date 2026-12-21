@@ -8,6 +8,7 @@ import numpy as np
 
 from . import diagonal_screen as ds
 from .inverted_design import GRID, check, choose, read, schedule, sha, write
+from .inverted_design import study as active_study
 from .layout_sizing import ALLOWANCE
 
 s = ds.s
@@ -45,7 +46,7 @@ def run(layout):
     doc = schedule(layout, home)
     nominal = doc["nominal"]
     links = doc["links"]
-    study = s.ROOT / "Inverted"
+    study = active_study(home, layout)
     folder = study / layout
     models = ds.ROOT / "Apex"
     modes, _ = s.basis(models, layout)
@@ -56,7 +57,7 @@ def run(layout):
     suite = s.load_suite(s.DEFAULT_RECORDS)
     states = []
     ends = []
-    for config in choose(doc["trials"])["checks"]:
+    for config in choose(doc["trials"], layout=layout)["checks"]:
         factor = config["factor"]
         cd = nominal * factor
         events = []

@@ -12,11 +12,8 @@ from pathlib import Path
 from . import diagonal_rating as rating
 from .apex_projection import axes
 
-GRID = {
-    "M2": (5471, 5800, 6000),
-    "M4": (5471, 6000, 6200, 6400, 6600),
-    "M6": (5471, 6000, 6200, 6400),
-}
+COMMON = 5200
+GRID = {layout: (4800, 5000, COMMON, 5471) for layout in ("M2", "M4", "M6")}
 LENGTH = math.hypot(3.0, 3.8)
 
 
@@ -153,30 +150,131 @@ def trial(root, layout, cd, basis):
     }
 
 
-def choose(tests):
-    clean = [x for x in tests if x["eligible"]]
+# A sensitivity applied only to the estimated piston speed after the history.
+# No factor is applied to the ground motions or material parameters.
+SPEED_SCENARIO = 1.30
+
+
+def study(home, layout):
+    check(layout in GRID, "Expected a damped layout")
+    return Path(home) / "Layouts_Study" / "Common"
+
+
+def reserve_force(test):
+    """Supplemental screening demand in kN, independent of the nominal time history."""
+    cases = test["checks"]
+    check(
+        len(cases) == 3
+        and {p["factor"] for p in cases} == {1, 0.85, 1.15}
+        and all(0 <= p[k] < math.inf for p in cases for k in ("speed", "force")),
+        "Missing property envelope",
+    )
+    speed = max(p["speed"] for p in cases)
+    return max(
+        max(p["force"] for p in cases),
+        1.15 * test["nominal"] * (SPEED_SCENARIO * speed) ** 0.4,
+    )
+
+
+def choose(tests, *, layout=None):
+    """An individual optimum is for diagnostics only. The common study fixes the coefficient."""
+    clean = [
+        x
+        for x in tests
+        if x["eligible"]
+        and (
+            layout is None
+            or (x["nominal"] == COMMON and reserve_force(x) <= rating.FORCE_LIMIT)
+        )
+    ]
     check(bool(clean), "No eligible inverted V")
     return min(clean, key=lambda x: (x["checks"][0]["drift"], x["bound"]["force"]))
+
+
+def comparison(tests):
+    """Choose once over all three layouts, bounding the worst centre drift."""
+    check(tests.keys() == GRID.keys(), "Missing layout")
+    levels = []
+    for c in GRID["M2"]:
+        cases = []
+        for m, rows in tests.items():
+            check(tuple(p["nominal"] for p in rows) == GRID[m], "Changed common grid")
+            cases.append(next(p for p in rows if p["nominal"] == c))
+        if all(p["eligible"] and reserve_force(p) <= rating.FORCE_LIMIT for p in cases):
+            levels.append((max(p["checks"][0]["drift"] for p in cases), c))
+    check(bool(levels), "No common property set")
+    return min(levels)[1]
+
+
+def match_grids(sets):
+    """Compare physical work points, independent of the assigned element tags."""
+    check(sets.keys() == GRID.keys(), "Missing layout")
+    records = {}
+    for m, links in sets.items():
+        for r in links:
+            key = (r["storey"], r["axis"], r["bay"], r["node_i"], r["node_j"])
+            group = records.setdefault(key, {})
+            check(m not in group, "Repeated work point")
+            group[m] = r["parameters"]
+    for key, group in records.items():
+        check(
+            (key[0] == 13 and set(group) == set(GRID))
+            or (key[0] == 25 and set(group) == {"M6"}),
+            "Missing work point",
+        )
+        check(
+            all(p == group["M6"] for p in group.values()),
+            "Different properties at same grid",
+        )
+    return records
+
+
+def shared(home):
+    source = home / "Layouts_Study/Diagonal/Apex"
+    data = {}
+    tests = {}
+    sets = {}
+    for m, values in GRID.items():
+        plan, points, basis = inventory(m, home)
+        data[m] = (plan, points, basis)
+        tests[m] = [trial(source, m, c, basis) for c in values]
+        sets[m] = legs(plan["links"], points, COMMON)
+    check(comparison(tests) == COMMON, "Reassess common selection")
+    match_grids(sets)
+    check(
+        all(
+            r["parameters"] == sets["M2"][0]["parameters"]
+            for rows in sets.values()
+            for r in rows
+        ),
+        "Inconsistent device cards",
+    )
+    return data, tests
 
 
 def schedule(layout, home=None):
     """Read a selected study in a fresh solver process without importing a numerical runtime."""
     home = Path.cwd() if home is None else Path(home)
     check(layout in GRID, "Expected a damped layout")
-    doc = read(home / "Layouts_Study/Inverted/Selected" / (layout + ".json"))
-    plan, points, basis = inventory(layout, home)
+    doc = read(study(home, layout) / "Selected" / (layout + ".json"))
+    data, tests = shared(home)
+    plan, points, basis = data[layout]
     cd = doc["nominal"]
-    source = home / "Layouts_Study/Diagonal/Apex"
-    verified = [trial(source, layout, c, basis) for c in GRID[layout]]
+    verified = tests[layout]
     check(
         doc["layout"] == layout
         and doc["selected"] == "Inverted"
         and doc["units_per_bay"] == 2
         and doc["basis"] == basis
         and all(plan[k] == doc[k] for k in ("model_sha256", "workbook_sha256"))
-        and cd in GRID[layout]
+        and cd == COMMON
+        and doc["folder"] == f"Apex/{layout}/{folder(cd)}"
         and doc["trials"] == verified
-        and cd == choose(verified)["nominal"]
+        and (
+            doc["piston_speed_check"] == SPEED_SCENARIO
+            and doc["check_force_kN"] == reserve_force(choose(verified, layout=layout))
+        )
+        and cd == choose(verified, layout=layout)["nominal"]
         and doc["links"] == legs(plan["links"], points, cd),
         "Schedule mismatch",
     )
@@ -187,13 +285,14 @@ def publish(layout, home):
     from . import layout_screen as s
 
     root = home / "Layouts_Study"
-    dest = root / "Inverted"
+    dest = study(home, layout)
     source = root / "Diagonal/Apex"
-    plan, points, basis = inventory(layout, home)
+    data, tests = shared(home)
+    plan, points, basis = data[layout]
     suite = s.load_suite(s.DEFAULT_RECORDS)
     signatures = [s.identity(source, layout, m) for m in suite.values()]
-    trials = [trial(source, layout, c, basis) for c in GRID[layout]]
-    selected = choose(trials)
+    trials = tests[layout]
+    selected = choose(trials, layout=layout)
     cd = selected["nominal"]
     target = source / layout / folder(cd)
     check(
@@ -215,6 +314,9 @@ def publish(layout, home):
         links=links,
         trials=trials,
         scope="Research only. Check actual flexibility, weight and connections.",
+    )
+    doc.update(
+        piston_speed_check=SPEED_SCENARIO, check_force_kN=reserve_force(selected)
     )
     for axis in ("XY", "YX"):
         identity = next(

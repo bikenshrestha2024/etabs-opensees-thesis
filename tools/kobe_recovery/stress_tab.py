@@ -79,8 +79,13 @@ def _phase_line(folder):
 def nodal_status(root):
     """Report each preload study independently, even during a partial write."""
     lines = []
-    apex = (root / "NodePhases/Inverted").is_dir()
-    for key in ("Inverted",) if apex else ("Audit", "Selected"):
+    key_active = (
+        "InvertedCommon"
+        if (root / "NodePhases/InvertedCommon").is_dir()
+        else "Inverted"
+    )
+    apex = (root / "NodePhases" / key_active).is_dir()
+    for key in (key_active,) if apex else ("Audit", "Selected"):
         path = root / "NodePhases" / key
         try:
             if not path.is_dir():
@@ -94,7 +99,7 @@ def nodal_status(root):
     if apex:
         clocks = []
         for axis in ("XY", "YX"):
-            folder = root / "NodePhases/InvertedDynamic1" / axis
+            folder = root / "NodePhases" / (key_active + "Dynamic1") / axis
             report = folder / "Report.json"
             try:
                 if report.is_file():
@@ -240,6 +245,9 @@ def reversal_rows(root):
         reverse=True,
     )
     for group in groups:
+        archived = (
+            root / "KobeReversal/Corrected"
+        ).is_dir() and group.name != "Corrected"
         for divisions in (64, 32, 16, 8, 4, 2, 1):
             for axis in ("XY", "YX"):
                 folder = group / f"{axis}_{divisions}"
@@ -258,7 +266,14 @@ def reversal_rows(root):
                 ):
                     result = ("Check files", "—", "—", "—", "—")
                 records.append(
-                    ((group.name, f"{axis} · {10 / divisions:g}", *result), folder)
+                    (
+                        (
+                            ("Old · " if archived else "") + group.name,
+                            f"{axis} · {10 / divisions:g}",
+                            *result,
+                        ),
+                        folder,
+                    )
                 )
     return records
 
@@ -331,9 +346,15 @@ def pilot(path, *, inverted=False, layout="M6"):
     ):
         state = "Incomplete scan"
     jump = max((float(w["max_stress_change_kPa"]) for w in walls), default=None)
+    label = "Inverted V / " if inverted else ""
+    if inverted and trial.get("nominal"):
+        cd = trial["nominal"]
+        from .inverted_design import COMMON
+
+        label = f"{'Earlier' if cd != COMMON else 'IV'} C{cd} / "
     return (
         f"{layout} {axis}" if inverted else axis,
-        ("Inverted V / " if inverted else "") + plan.replace("_", " "),
+        label + plan.replace("_", " "),
         state,
         f"{p['accepted_s']:.4f} / {count / 100:.3f}",
         scanned or "—",
@@ -463,7 +484,7 @@ def stress_tab(tabs, fitted, resolve):
             os.startfile(report)
 
     inverted = ttk.Button(
-        preload, text="Inverted V sizing", command=open_inverted, state="disabled"
+        preload, text="FVD sizing and joints", command=open_inverted, state="disabled"
     )
     inverted.pack(side="left", padx=(0, 8))
     phases = ttk.Label(preload, foreground="#164863", justify="left")
@@ -508,7 +529,7 @@ def stress_tab(tabs, fitted, resolve):
     )
     ttk.Label(
         frame,
-        text="Worker activity unverified. Pending times use the latest wall scan. Other values can lag. Double-click a row for files.",
+        text="Use Corrected for the common FVD study. Old cuts may include duplicate load factors. Worker activity unverified. Double-click a row for files.",
     ).pack(anchor="w")
     tower = grid(
         (

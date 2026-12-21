@@ -165,13 +165,32 @@ def frame_elements(op, d, stiffness):
             )
 
 
+GRAVITY_BASIS = "M6_SOURCE_FACTORED_ONCE_V2"
+
+
 def gravity(d, n):
+    """Use the same factored six-vector as the tower. [REF m6_joint_trial.py.md]"""
+    model = d["m"]
+    key = str(n)
+    zero = (0.0,) * 6
+    patterns = model["gravity"]
+    raw = model.get("unfactored_patterns")
+    if "Live" in patterns or raw is not None:
+        require(raw and set(raw) == set(patterns), "Missing M6 preload patterns")
+        for name, vectors in patterns.items():
+            factor = {"Live": 0.30, "Roof Live": 0.0}.get(name, 1.0)
+            factored = vectors.get(key, zero)
+            original = raw[name].get(key, zero)
+            require(
+                len(factored) == len(original) == 6
+                and all(
+                    abs(x - factor * y) < 1e-9
+                    for x, y in zip(factored, original, strict=True)
+                ),
+                f"Wrong M6 preload at node {n}, pattern {name}",
+            )
     return tuple(
-        math.fsum(
-            (0.30 if name == "Live" else 1.0) * v.get(str(n), [0] * 6)[k]
-            for name, v in d["m"]["gravity"].items()
-        )
-        for k in range(6)
+        math.fsum(v.get(key, zero)[k] for v in patterns.values()) for k in range(6)
     )
 
 
