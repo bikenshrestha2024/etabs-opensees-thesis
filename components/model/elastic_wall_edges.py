@@ -11,6 +11,60 @@ from math import isfinite
 from components.model.input_identity import geometry_sha256
 
 
+def layout_edge_plan(model, config):
+    """Resolve the parent's elastic shell tags after a brace-only layout change.
+
+    [REF docs/source/components/model/elastic_wall_edges.py.md]
+    """
+    from copy import deepcopy
+    from pathlib import Path
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    plan = config["elastic_wall_edge_plan"]
+    layout = config.get("outrigger_layout")
+    digest = geometry_sha256(model)
+    if not layout or plan["geometry_sha256"] == digest:
+        return plan
+
+    source = Path(layout["source_export"])
+    if not source.is_absolute() or source.drive.startswith("\\\\"):
+        raise ValueError("An absolute local parent export is required for wall-edge replay.")
+
+    def parent_file(kind):
+        name = f"OpenSees_Complete_Model_{kind}_V118.json"
+        raw = require_unlinked_export_path(source / name).read_bytes()
+        if sha256(raw).hexdigest() != layout["source_sha256"][name]:
+            raise ValueError(f"Layout parent changed. Check {name}.")
+        return json.loads(raw)
+
+    def structure(data):
+        return [row for row in data["frames"] if row["category"] != "BRACE"]
+
+    base = parent_file("Data")
+    if (parent_file("Config").get("elastic_wall_edge_plan") != plan
+            or geometry_sha256(base) != plan["geometry_sha256"]
+            or any(model[k] != base[k] for k in ("nodes", "shells", "supports", "diaphragms"))
+            or structure(base) != structure(model)):
+        raise ValueError("Wall-edge replay requires identical parent plan and non-brace structure.")
+
+    # build_complete_model emits frame segments first, then shells, starting at 100001.
+    offset = 100000 + len(base["frames"])
+    delta = len(model["frames"]) - len(base["frames"])
+    result = deepcopy(plan)
+    for split in result["splits"]:
+        idx = split["parent"] - offset - 1
+        if (not 0 <= idx < len(base["shells"]) or base["shells"][idx]["category"] != "SHEAR WALL"
+                or base["shells"][idx]["nodes"] != split["parent_nodes"]):
+            raise ValueError("Wall split does not identify the original parent shell.")
+        split["parent"] += delta
+        for child in split["children"]:
+            child[0] += delta
+    for connector in result["connectors"]:
+        connector["tag"] += delta
+    result["geometry_sha256"] = digest
+    return result
+
+
 def apply_elastic_wall_edges(ops, model, plan, wall_sections, element_map):
     """Reuse each parent wall section and replay reviewed translation links.
 

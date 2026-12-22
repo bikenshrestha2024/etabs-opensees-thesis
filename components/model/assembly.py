@@ -1676,6 +1676,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     elastic_edge_plan = cfg.get("elastic_wall_edge_plan") if mode == "elastic" else None
     from components.model.input_identity import verify_assembly_identity
     identity = verify_assembly_identity(data, report)
+    if elastic_edge_plan is not None and cfg.get("outrigger_layout"):
+        from components.model.elastic_wall_edges import layout_edge_plan
+        elastic_edge_plan = layout_edge_plan(data, cfg)
     floor_trial = (_thin_floor_trial(data["shells"], thin_floor_audit, cfg, limit_state)
                    if thin_floor_audit is not None else None)
     print('[INPUT IDENTITY] ' + identity['label'] + ' | cap ' + str(identity['cap_truss_storeys']), flush=True)

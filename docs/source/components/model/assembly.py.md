@@ -1,5 +1,9 @@
 # assembly.py — source-model assembly and E-SFI node orientation
 
+For a derived elastic layout, the assembly resolves the [wall-edge plan](elastic_wall_edges.py.md)
+after identity verification and before creating elements. The nonlinear
+wall formulation has separate geometry and material requirements.
+
 **Implementation:** [assembly.py](../../../../components/model/assembly.py), notably `_wall_panel_nodes`, `_mesh_areas` and `build_complete_model`.
 
 `build_complete_model` writes the generated solver element map to `element_map_output` when the caller supplies one. Stage 38 directs it to the orientation result folder. Other callers still receive `OpenSees_Complete_Element_Map_V118.json` in the existing model folder.

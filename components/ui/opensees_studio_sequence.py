@@ -74,6 +74,7 @@ def _kobe_panel(win, case):
     worker, timer = None, None
     event = tk.StringVar(win, value="XY")
     settings = {"Newton 0.10 s": ("Newton", "0.1"), "Krylov 0.10 s": ("KrylovNewton", "0.1"),
+                "Newton 9.00 s": ("Newton", "9"), "Krylov 9.00 s": ("KrylovNewton", "9"),
                 "Newton 40.94 s": ("Newton", "40.94")}
     setting = tk.StringVar(win, value="Newton 0.10 s")
     status = tk.StringVar(win, value="Replay starts a new process. Original histories remain separate.")
@@ -81,7 +82,10 @@ def _kobe_panel(win, case):
     def refresh():
         nonlocal timer, worker
         try:
-            info.set(kobe.progress(case, link))
+            lines = [kobe.progress(case, link)]
+            for (key, method), (_, row) in sorted(kobe.drift_runs(case).items()):
+                lines.append(f"{key}   {method}   {row.get('accepted_s', 0):.2f} / 9.00 s   {row['status']}")
+            info.set("\n".join(lines))
         except (OSError, ValueError, KeyError, TypeError) as exc:
             info.set(f"Study status unavailable · {exc}")
         if worker is not None and worker.poll() is not None:
@@ -93,6 +97,16 @@ def _kobe_panel(win, case):
     def start():
         nonlocal worker
         method, duration = settings[setting.get()]
+        if duration == "9":
+            try:
+                previous = kobe.drift_runs(case).get((event.get(), method))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                messagebox.showerror("Kobe replay", str(exc), parent=win)
+                return
+            if previous and previous[1]["status"] in ("BUILDING", "RUNNING"):
+                if not messagebox.askyesno("Possible duplicate",
+                        "An unfinished replay exists for this direction and method. Start another anyway?", parent=win):
+                    return
         if not messagebox.askyesno("Replay Kobe", f"Start a separate {setting.get()} {event.get()} analysis? "
                                    "A full record may take hours.", parent=win):
             return

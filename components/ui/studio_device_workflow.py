@@ -53,6 +53,63 @@ def _link_cases(case, folder):
     return choices
 
 
+def _layout_for_review(name, entry):
+    from components.ui.opensees_studio_case import load_case
+
+    variant = load_case(Path(entry["root"]))
+    if inputs._identity(variant) != entry["identity"]:
+        raise ValueError(f"{name} changed. Relink the study folder.")
+    cfg = json.loads(variant.config_path.read_bytes())["outrigger_layout"]
+    if cfg["variant"] != name:
+        raise ValueError(f"Incorrect layout for {name}.")
+    return variant
+
+
+def _readiness_rows(choices):
+    """Read seven independent input checks. Never infer sign-off from available files."""
+    from components.model.readiness import diagnose_nonlinear_readiness, readiness_manifest_for_run
+    from components.ui.opensees_studio_case import load_case
+
+    owner = choices["Source study"]
+    if inputs._identity(load_case(Path(owner["root"]))) != owner["identity"]:
+        raise ValueError("Source study changed. Relink the study folder.")
+    rows = {}
+    for i in range(7):
+        name = f"M{i}"
+        variant = _layout_for_review(name, choices[name])
+        cfg = json.loads(variant.config_path.read_bytes())["outrigger_layout"]
+        hashes = cfg["source_sha256"]
+        if (Path(cfg["source_export"]).resolve() != Path(owner["root"]).resolve()
+                or hashes["OpenSees_Complete_Model_Data_V118.json"] != owner["identity"]["model_sha256"]
+                or hashes["OpenSees_Complete_Model_Config_V118.json"] != owner["identity"]["config_sha256"]):
+            raise ValueError(f"{name} belongs to another source study.")
+        model = variant.root / "OpenSees_Complete_Nonlinear_Model.py"
+        check = diagnose_nonlinear_readiness(dict(model_script=str(model), analysis_intent="THESIS_NLTHA"))
+        path = require_unlinked_export_path(readiness_manifest_for_run(model))
+        snapshot = json.loads(path.read_bytes()).get("available_project_values", {}) if path.is_file() else {}
+        evidence = None
+        if (snapshot.get("model_data_sha256") == variant.model_sha256
+                and snapshot.get("source_files", {}).get(variant.config_path.name, {}).get("sha256")
+                == variant.config_sha256):
+            evidence = sum(bool(v["evidence_files"]) for v in snapshot["checklist_candidates"].values())
+        codes = [item["code"] for item in check["blockers"]]
+        preload = _preload_result(variant)
+        rows[name] = dict(identity=inputs._identity(variant), candidate_checks=evidence, preload=preload,
+                          unchecked=sum(c.startswith("check_false:") for c in codes),
+                          blockers=check["blockers"], ready=check["ready"])
+    return rows
+
+
+def _preload_result(case):
+    folder = require_unlinked_export_path(case.root / "02_GRAVITY" / "SLS_Edge_Check")
+    for path in sorted(folder.glob("*/Check.json"), reverse=True):
+        row = json.loads(require_unlinked_export_path(path).read_bytes())
+        if (row.get("model_sha256") == case.model_sha256 and row.get("config_sha256") == case.config_sha256
+                and row.get("scope") == "ELASTIC_SLS_SEISMIC_PRELOAD_ONLY"):
+            return row
+    return {}
+
+
 def _check_suite(report, motions, layout, basis):
     expected = {(a["event"], orientation): order
                 for a, b in zip(motions[::2], motions[1::2], strict=True)
@@ -275,6 +332,8 @@ def open_workflow(parent, case):
     for panel, title in ((sizing_tab, "1   Inverted-V sizing"), (motion_tab, "2   Ground motions"),
                          (solver_tab, "3   Kobe · Newton vs Krylov")):
         tabs.add(panel, text=title)
+    readiness_tab = ttk.Frame(tabs, padding=8)
+    tabs.add(readiness_tab, text="4   NLTHA readiness")
 
     job = None
     def background(work, finish):
@@ -454,6 +513,105 @@ def open_workflow(parent, case):
     except (OSError, ValueError, KeyError, TypeError) as exc:
         chosen.set(f"Check the registered records. {exc}")
 
+    checks = {}
+    notice = tk.StringVar(win, value="Check the seven linked layouts. Evidence counts indicate saved candidates only.")
+    ttk.Label(readiness_tab, textvariable=notice, wraplength=930).pack(anchor="w")
+    matrix = table(readiness_tab, {"Layout":65, "Model":125, "Evidence candidates":140,
+                                   "Unchecked":95, "Input blockers":110, "Readiness":110, "SLS preload":160}, 7)
+    matrix.tag_configure("blocked", foreground="#9c2c24")
+    detail = tk.Text(readiness_tab, height=9, wrap="word", state="disabled")
+    detail.pack(fill="both", expand=True)
+    def selected():
+        if not matrix.selection():
+            raise ValueError("Check M0–M6 and select a layout first.")
+        return matrix.selection()[0]
+    def explain(_event):
+        if matrix.selection():
+            name = selected()
+            detail.configure(state="normal")
+            detail.delete("1.0", "end")
+            detail.insert("end", f"{name} · input review only. A solver run still needs independent engineering checks.\n")
+            preload = checks[name]["preload"]
+            if preload.get("status") == "SOLVED_PRELOAD_ONLY":
+                cover = preload["coverage"]
+                g = preload["gravity"]
+                detail.insert("end", f"Connected nodes · {cover['opening_nodes']} opening, {cover['wall_nodes']} wall, "
+                              f"{cover['structural_nodes']} structural. {cover['linked_stations']} elastic links.\n"
+                              f"32 supports · seismic weight {g['applied_vertical_load_kN']:,.2f} kN · "
+                              f"global Fz error {g['equilibrium_error_percent']:.3g}%.\n")
+            detail.insert("end", "Elastic wall returns and links apply only to the SLS check here. "
+                          "Verify nonlinear boundary regions, spandrel transfer and device assignments separately.\n")
+            for item in checks[name]["blockers"]:
+                detail.insert("end", f"• {item['message']}  {item['fix']}\n")
+            detail.configure(state="disabled")
+    matrix.bind("<<TreeviewSelect>>", explain)
+    def populate(rows):
+        checks.clear()
+        checks.update(rows)
+        matrix.delete(*matrix.get_children())
+        for name, item in rows.items():
+            count = item["candidate_checks"]
+            matrix.insert("", "end", iid=name, values=(name, item["identity"]["model_sha256"][:12],
+                          "No snapshot" if count is None else count, item["unchecked"], len(item["blockers"]),
+                          "Inputs only" if item["ready"] else "Blocked",
+                          item["preload"].get("status", "No result").replace("SOLVED_PRELOAD_ONLY","Solved · elastic")),
+                          tags=() if item["ready"] else ("blocked",))
+        matrix.selection_set("M6")
+        notice.set("Select a layout to inspect its blockers. Evidence candidates are saved references without approval.")
+    def audit():
+        list_cases()
+        if not destinations:
+            raise ValueError("Link the M0–M6 folder first.")
+        saved = dict(destinations)
+        notice.set("Checking model identities and nonlinear prerequisites…")
+        background(lambda: _readiness_rows(saved), populate)
+    def open_review(stage):
+        from components.model import readiness_gui
+        name = selected()
+        other = _layout_for_review(name, destinations[name])
+        if checks[name]["identity"] != inputs._identity(other):
+            raise ValueError("Recheck the linked cases.")
+        if stage:
+            return _launch_analysis(win, other, stage)
+        readiness_gui.launch(win, other.root / "OpenSees_Complete_Nonlinear_Model.py", tk.StringVar(win))
+    actions = ttk.Frame(readiness_tab)
+    actions.pack(fill="x", pady=6)
+    def preload():
+        import subprocess, sys, time
+        from components.nonlinear_time_history.batch_execution import _native_worker_environment
+
+        name = selected()
+        other = _layout_for_review(name, destinations[name])
+        if checks[name]["identity"] != inputs._identity(other) or not other.can_launch_analyses:
+            raise ValueError("Recheck the linked cases.")
+        if not messagebox.askyesno("Elastic check", f"Run {name} elastic SLS seismic preload with the exported braces? "
+                                   "This excludes proposed dampers. Results go to 02_GRAVITY.", parent=win):
+            return
+        log = require_unlinked_export_path(other.root / "02_GRAVITY" / "SLS_Edge_Check" / f"{time.time_ns()}.log")
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("xb") as stream:
+            p = subprocess.Popen([sys.executable, "-u", "-m", "tools.kobe_recovery.layout_preload",
+                                  str(other.root), other.model_sha256], cwd=Path(__file__).resolve().parents[2],
+                                 env=_native_worker_environment(), stdout=stream, stderr=subprocess.STDOUT,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        notice.set(f"{name} elastic preload · PID {p.pid} · recheck M0–M6 for results.")
+        def poll():
+            if p.poll() is None:
+                win.after(2000, poll)
+            else:
+                notice.set(f"{name} worker exited with code {p.returncode}. Check M0–M6 again. Log {log.name}")
+        poll()
+
+    def preload_folder():
+        other = _layout_for_review(selected(), destinations[selected()])
+        open_folder(other.root / "02_GRAVITY" / "SLS_Edge_Check", parent=win, title="Elastic checks")
+
+    for text, fn in (("Check M0–M6", audit), ("Review evidence", lambda:open_review(None)),
+                     ("Inspect wall sets", lambda:open_review("WALL_SET_MODES")),
+                     ("SLS preload", preload), ("Preload files", preload_folder),
+                     ("Open NLTHA form", lambda:open_review("NLTHA"))):
+        ttk.Button(actions, text=text, command=guarded(fn)).pack(side="left", padx=4)
+
     results = tk.StringVar(win)
     def compare():
         results.set("\n".join(_benchmarks(case)))
@@ -461,6 +619,36 @@ def open_workflow(parent, case):
               font=("Segoe UI",10,"bold")).grid(row=0,column=0,sticky="w",pady=8)
     ttk.Label(solver_tab,textvariable=results,wraplength=920).grid(row=1,column=0,sticky="w")
     ttk.Button(solver_tab,text="Compare latest prefixes", command=guarded(compare)).grid(row=2,column=0,sticky="w",pady=8)
+    details9 = tk.StringVar(win, value="Compare from zero through the latest shared step. Speed requires 900 steps for both methods.")
+    def compare_drift():
+        current = kobe.drift_runs(case)
+        summaries = []
+        for key in ("XY", "YX"):
+            if (key, "KrylovNewton") not in current:
+                summaries.append(f"{key}   Start a Krylov 9.00 s replay first.")
+                continue
+            try:
+                report = kobe.drift_comparison(case, key, current)
+            except (ValueError, OSError, TypeError, KeyError) as exc:
+                summaries.append(f"{key}   {exc}")
+                continue
+            metrics, timing = report["metrics"], report["timing"]
+            label = "Partial · speed pending" if report["steps"] < 900 else "No matched solver time"
+            if timing:
+                label = f"Newton / Krylov {timing['newton_s']:.1f} / {timing['krylov_s']:.1f} s · {timing['speedup']:.2f}×"
+            summaries.append(
+                f"{key}   {report['steps']}/900   {label}   Y peaks {metrics['Y']['reference_peak']:.5%} / "
+                f"{metrics['Y']['candidate_peak']:.5%}\n"
+                f"Max |Δ|   drift {max(metrics[d]['max_delta'] for d in 'XY'):.3g}   "
+                f"roof {1000*metrics['roof_m']['max_delta']:.4g} mm   base shear {metrics['shear_kN']['max_delta']:.4g} kN   "
+                f"force {metrics['force_kN']['max_delta']:.4g} kN   stroke {metrics['stroke_m']['max_delta']*1000:.4g} mm")
+            if report["steps"] == 900:
+                atomic_json(require_unlinked_export_path(current[key, "KrylovNewton"][0] / "Comparison.json"), report)
+        return "\n".join(summaries)
+    ttk.Button(solver_tab,text="Compare up to 9.00 s",
+               command=guarded(lambda:background(compare_drift, details9.set))).grid(row=3,column=0,sticky="w",pady=5)
+    ttk.Label(solver_tab,textvariable=details9,wraplength=925).grid(row=4,column=0,sticky="w")
+
     if kobe.link_path(case).is_file():
         _kobe_panel(solver_tab,case)
         guarded(compare)()

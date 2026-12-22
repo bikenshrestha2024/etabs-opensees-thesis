@@ -21,6 +21,7 @@ from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_inputs import _linked_motions
 
 STATE = "KOBE_SLS_FVD_REPLAY"
+DRIFT_PREFIX = 9.0
 
 
 def screen(row, orientation, model):
@@ -35,7 +36,7 @@ def screen(row, orientation, model):
     if not math.isfinite(ratio) or ratio < 0:
         raise ValueError("Invalid Y drift.")
     if row["status"] != "COMPLETE_RESEARCH_HISTORY":
-        return "PARTIAL", ratio
+        return ("PARTIAL · AT OR ABOVE" if ratio >= DRIFT_LIMITS["SLS"] else "PARTIAL"), ratio
     if (row.get("model_sha256") != model or row["accepted_steps"] != 4094 or row["dt_s"] != .01
             or not math.isclose(row["accepted_s"], 40.94, abs_tol=1e-8)):
         raise ValueError("Incomplete Kobe clock or inconsistent receipt.")
@@ -128,7 +129,7 @@ def progress(case, link):
         folder = Path(link[key]["path"]).parent
         row = _read(folder / "Progress.json")
         state, drift = screen(row, key, case.model_sha256)
-        if state != "PARTIAL":
+        if not state.startswith("PARTIAL"):
             if row != _read(folder / "Completed.json"):
                 raise ValueError("Kobe completion and progress receipts disagree.")
             if _recorded_y(folder / "Kobe_Story_and_Base_History.csv") != drift:
@@ -137,12 +138,145 @@ def progress(case, link):
     return "\n".join(lines)
 
 
+def _differences(reference, candidate, groups, steps):
+    """Compare the committed common prefix only. A live reference may have later rows."""
+    if steps < 1:
+        raise ValueError("No committed steps to compare.")
+    results = {key: dict(reference_peak=0., candidate_peak=0., max_delta=0.,
+                         channel=None, step=None) for key in groups}
+    required = {"time_s", *(c for cols in groups.values() for c in cols)}
+    with require_unlinked_export_path(reference).open(encoding="utf-8-sig", newline="") as a, \
+            require_unlinked_export_path(candidate).open(encoding="utf-8-sig", newline="") as b:
+        readers = csv.DictReader(a), csv.DictReader(b)
+        for reader in readers:
+            fields = reader.fieldnames or []
+            if len(set(fields)) != len(fields) or not required.issubset(fields):
+                raise ValueError("Missing or duplicate recorder channels.")
+        for n in range(1, steps + 1):
+            x, y = (next(reader, None) for reader in readers)
+            for row in (x, y):
+                if (not row or None in row or any(row[c] is None for c in required)
+                        or not math.isclose(float(row["time_s"]), n * .01, abs_tol=1e-8, rel_tol=0)):
+                    raise ValueError(f"Incomplete or discontinuous recorder at step {n}.")
+            for key, cols in groups.items():
+                result = results[key]
+                for c in cols:
+                    old, new = float(x[c]), float(y[c])
+                    error = abs(new - old)
+                    if not math.isfinite(error):
+                        raise ValueError(f"Nonfinite {c} at step {n}.")
+                    result["reference_peak"] = max(result["reference_peak"], abs(old))
+                    result["candidate_peak"] = max(result["candidate_peak"], abs(new))
+                    if error > result["max_delta"]:
+                        result.update(max_delta=error, channel=c, step=n)
+    return results
+
+
+def drift_runs(case):
+    """Return the newest matching 9 s run for each direction and method, including failures."""
+    digest = sha256_file(link_path(case))
+    folder = case.root / "07_NONLINEAR_TIME_HISTORY" / STATE
+    runs = {}
+    for path in sorted(folder.glob("*/Progress.json"), reverse=True):
+        row = _read(path)
+        if (row.get("study_sha256") != digest or row.get("model_sha256") != case.model_sha256
+                or row.get("dt_s") != .01 or row.get("duration_s", row.get("accepted_s")) is None
+                or not math.isclose(row.get("duration_s", row.get("accepted_s")), DRIFT_PREFIX)):
+            continue
+        algorithm = row["algorithm"]
+        if tuple(algorithm) != _algorithm(algorithm[0], DRIFT_PREFIX):
+            raise ValueError("Inconsistent algorithm.")
+        if (path.parent / "Failure.log").exists():
+            row["status"] = "FAILED"
+        runs.setdefault((row["orientation"], algorithm[0]), (path.parent, row))
+    return runs
+
+
+def _matched_reference(case, key, runs, link):
+    """Prefer a fresh equal-length Newton run. Never extrapolate elapsed time."""
+    if (key, "Newton") in runs:
+        folder, row = runs[key, "Newton"]
+        if row["status"] != "COMPLETE_PREFIX_ONLY" or _read(folder / "Completed.json") != row:
+            raise ValueError(f"{key} Newton reference is still incomplete.")
+        return folder, row
+    folder = Path(link[key]["path"]).parent
+    timing = link_path(case).with_name(f"Newton_{key}_900.json")
+    if timing.is_file():
+        snapshot = _read(timing)
+        if (snapshot["study_sha256"] != sha256_file(link_path(case))
+                or snapshot["inputs_sha256"] != link[key]["sha256"]):
+            raise ValueError("Newton timing belongs to another study.")
+        return folder, snapshot["progress"]
+    return folder, _read(folder / "Progress.json")
+
+
+def drift_comparison(case, key, runs=None):
+    """Compare signed responses from zero, with timing only at identical accepted clocks.
+
+    [REF docs/source/components/ui/studio_kobe_replay.py.md]
+    """
+    link, data = study(case)
+    if runs is None:
+        runs = drift_runs(case)
+    alt, row = runs[key, "KrylovNewton"]
+    if row["status"] not in ("RUNNING", "COMPLETE_PREFIX_ONLY"):
+        raise ValueError(f"{key} Krylov status {row['status']}. Check the worker log.")
+    ref, baseline = _matched_reference(case, key, runs, link)
+    for folder, receipt, method in ((ref, baseline, "Newton"), (alt, row, "KrylovNewton")):
+        card = _read(folder / "Inputs.json")
+        expected = dict(data[key])
+        expected.pop("algorithm", None)
+        duration = card.pop("duration_s")
+        expected.pop("duration_s")
+        is_original = folder == Path(link[key]["path"]).parent
+        if (duration != (40.94 if is_original else DRIFT_PREFIX)
+                or tuple(card.pop("algorithm", ["Newton"])) != _algorithm(method, DRIFT_PREFIX)
+                or card != expected or receipt["orientation"] != key
+                or receipt["status"] not in ("RUNNING", "COMPLETE_PREFIX_ONLY", "COMPLETE_RESEARCH_HISTORY")
+                or not 0 < receipt["accepted_steps"] <= round(duration * 100)
+                or not math.isclose(receipt["accepted_s"], receipt["accepted_steps"] * .01, abs_tol=1e-8)
+                or (receipt["status"] != "RUNNING" and
+                    (receipt["accepted_steps"] != round(duration * 100) or _read(folder / "Completed.json") != receipt))):
+            raise ValueError("Inconsistent Kobe inputs, method or committed clock.")
+    n = min(row["accepted_steps"], baseline["accepted_steps"])
+    ids = [v["solver_id"] for v in data[key]["devices"]]
+    if len(set(ids)) != 48:
+        raise ValueError("Expected 48 distinct device tags.")
+    groups = {
+        "Device": {"force_kN": [f"{i}_force_kN" for i in ids],
+                   "stroke_m": [f"{i}_piston_stroke_m" for i in ids]},
+        "Story_and_Base": {
+            "roof_m": ["roof_UX_m", "roof_UY_m"],
+            "shear_kN": ["base_shear_X_kN", "base_shear_Y_kN"],
+            "floor_m": [f"S{i}_{d}_disp_m" for i in range(1, 26) for d in "XY"],
+            "relative_accel_m_s2": [f"S{i}_{d}_relative_accel_m_s2" for i in range(1, 26) for d in "XY"],
+            **{d: [f"S{i}_{d}_edge{j}_drift" for i in range(1, 26) for j in (1, 2)] for d in "XY"}}}
+    metrics = {}
+    for suffix, channels in groups.items():
+        name = f"Kobe_{suffix}_History.csv"
+        metrics.update(_differences(ref / name, alt / name, channels, n))
+    for receipt, field in ((baseline, "reference_peak"), (row, "candidate_peak")):
+        if n == receipt["accepted_steps"]:
+            peak = receipt["peak_edge"]
+            for i, d in enumerate("XY"):
+                if metrics[d][field] != (peak[i] if isinstance(peak, list) else peak[d])["drift_ratio"]:
+                    raise ValueError(f"Recorder and {d} drift peak disagree.")
+    timing = None
+    if n == 900 and baseline["accepted_steps"] == n and row["status"] == "COMPLETE_PREFIX_ONLY":
+        old, new = (float(x["solver_seconds"]) for x in (baseline, row))
+        if not (0 < old < math.inf and 0 < new < math.inf):
+            raise ValueError("Invalid matched solver timings.")
+        timing = dict(newton_s=old, krylov_s=new, speedup=old / new)
+    return dict(orientation=key, steps=n, metrics=metrics, timing=timing,
+                study_sha256=sha256_file(link_path(case)), newton=ref.name, krylov=alt.name)
+
+
 def _algorithm(method, duration):
     if method == "Newton":
         return ("Newton",)
-    if method == "KrylovNewton" and duration == .1:
+    if method == "KrylovNewton" and duration in (.1, DRIFT_PREFIX):
         return ("KrylovNewton", "-maxDim", 5)
-    raise ValueError("KrylovNewton is limited to the 0.10 s benchmark.")
+    raise ValueError("KrylovNewton is limited to the 0.10 and 9.00 s research prefixes.")
 
 
 def _solve(case, inputs, periods, out, duration, method="Newton"):
@@ -178,7 +312,9 @@ def _solve(case, inputs, periods, out, duration, method="Newton"):
         raise ValueError("This study requires the 25-storey clear-beam SLS export.")
     os.environ.update(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                       OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE")
-    atomic_json(status, dict(status="BUILDING", orientation=orientation, duration_s=duration))
+    identity = dict(algorithm=algorithm, model_sha256=case.model_sha256, dt_s=dt,
+                    study_sha256=sha256_file(link_path(case)))
+    atomic_json(status, dict(status="BUILDING", orientation=orientation, duration_s=duration, **identity))
     wall_clock = time.perf_counter()
     native = build_complete_model(case.root, limit_state="SLS", preload=False,
                                   element_map_output=out / "Native_Element_Map.json")
@@ -257,7 +393,7 @@ def _solve(case, inputs, periods, out, duration, method="Newton"):
             solver_seconds += time.perf_counter() - tick
             if code != 0:
                 atomic_json(status, dict(status="FAILED_STEP", orientation=orientation, accepted_steps=step-1,
-                            accepted_s=before, analysis_return=code, duration_s=duration))
+                            accepted_s=before, analysis_return=code, duration_s=duration, **identity))
                 raise RuntimeError(f"OpenSees return {code} at target {step*dt:g} s")
             t = verify_committed_transient_increment(before, ops.getTime(), dt)["end_time_s"]
             iterations += ops.testIter()
@@ -313,10 +449,10 @@ def _solve(case, inputs, periods, out, duration, method="Newton"):
                 d.flush()
                 atomic_json(status, dict(status="RUNNING", orientation=orientation, accepted_steps=step,
                             accepted_s=t, duration_s=duration, peak_edge=point, iterations=iterations,
-                            solver_seconds=solver_seconds, elapsed_s=time.perf_counter()-started))
+                            solver_seconds=solver_seconds, elapsed_s=time.perf_counter()-started, **identity))
                 print(orientation, f"{t:.3f} / {duration:g} s", point, flush=True)
     verdict = dict(status="COMPLETE_RESEARCH_HISTORY" if duration == 40.94 else "COMPLETE_PREFIX_ONLY",
-                   algorithm=algorithm,
+                   algorithm=algorithm, study_sha256=identity["study_sha256"],
                    orientation=orientation, accepted_s=float(ops.getTime()), accepted_steps=nsteps,
                    dt_s=dt, model_sha256=case.model_sha256, peak_edge=dict(zip("XY", point)), drift_by_storey=drift.tolist(),
                    peak_force_kN=float(max(force_peak)), peak_piston_stroke_mm=float(1000*max(stroke_peak)),
@@ -336,7 +472,7 @@ def main(argv=None):
     parser.add_argument("export", type=Path)
     parser.add_argument("study_sha256")
     parser.add_argument("orientation", choices=["XY", "YX"])
-    parser.add_argument("--duration", type=float, choices=[.1, 40.94], default=.1)
+    parser.add_argument("--duration", type=float, choices=[.1, DRIFT_PREFIX, 40.94], default=.1)
     parser.add_argument("--method", choices=["Newton", "KrylovNewton"], default="Newton")
     args = parser.parse_args(argv)
     _algorithm(args.method, args.duration)

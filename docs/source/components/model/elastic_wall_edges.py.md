@@ -1,5 +1,20 @@
 # Elastic wall-edge replay
 
+## Derived outrigger layouts
+
+The 25-storey parent and its M0–M4 layouts have different frame counts.
+The original elastic replay failed its geometry check on M0. A shell's
+element tag is 100000 plus the frame count plus its one-based position in
+the ordered shell list. For brace changes only, `layout_edge_plan` checks
+the parent data and config hashes, original plan, all nodes, supports,
+diaphragms, ordered shells and non-brace frames. Each split must identify
+the original wall and ordered nodes. A private copy shifts parent, child
+and connector element tags by the frame count difference. Node tags,
+interpolation nodes and penalties stay fixed. The original runtime checks
+still verify element ownership, uniqueness and installed connectivity.
+A moved or edited parent requires re-establishing the source evidence.
+Never reuse elastic shells as calibrated nonlinear wall regions.
+
 `apply_elastic_wall_edges` installs a reviewed connector and wall-return mesh inventory in a fresh elastic OpenSees domain. The config embeds the inventory, so changing it changes the assembled config and model fingerprints. `geometry_sha256` binds the plan to the same structural coordinates and connectivity. The assembly requires the 32 physical foundations when the plan is enabled.
 
 The plan contains `new_nodes` in metres, `splits` identifying the original shell connectivity and two ordered child shells, and `connectors` with ordered nodes, host modulus input `penalty_kPa`, and a `wall-slab` or `wall-corner` type. Child shells reuse the original parent section and its selected limit-state stiffness. The assembly assigns the original model's distributed mass and gravity loads. New wall-return nodes have zero added mass.

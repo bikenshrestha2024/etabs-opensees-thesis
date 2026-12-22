@@ -100,3 +100,28 @@ def test_benchmark_rejects_mismatched_model_inputs(case):
         (folder/"Inputs.json").write_text(json.dumps(dict(record, duration_s=.1, devices=[method])))
     with pytest.raises(ValueError, match="cards differ"):
         flow._benchmarks(case)
+
+
+def test_readiness_rejects_layout_substitution(case, monkeypatch):
+    from components.ui import opensees_studio_case as cases
+    other = SimpleNamespace(**{**vars(case), "config_path":case.root/"cfg.json"})
+    other.config_path.write_text(json.dumps({"outrigger_layout":{"variant":"M3"}}))
+    monkeypatch.setattr(cases,"load_case",lambda _:other)
+    link = dict(root=str(case.root),identity=flow.inputs._identity(case))
+    with pytest.raises(ValueError,match="layout"):
+        flow._layout_for_review("M6",link)
+    other.model_sha256 = "f"*64
+    with pytest.raises(ValueError,match="changed"):
+        flow._layout_for_review("M3",link)
+
+
+def test_preload_is_bound_to_layout_and_config(case):
+    p = case.root/"02_GRAVITY"/"SLS_Edge_Check"/"100"/"Check.json"
+    p.parent.mkdir(parents=True)
+    row = dict(scope="ELASTIC_SLS_SEISMIC_PRELOAD_ONLY", model_sha256=case.model_sha256,
+               config_sha256=case.config_sha256, status="FAILED")
+    p.write_text(json.dumps(row))
+    assert flow._preload_result(case) == row
+    for k in ("scope","model_sha256","config_sha256"):
+        p.write_text(json.dumps({**row,k:"changed"}))
+        assert not flow._preload_result(case)

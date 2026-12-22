@@ -21,6 +21,17 @@ Module 37 or either linked Studio dock. Reopen the updated app after upgrading.
    Only the separate linked 48-device case has this replay. **Full workflow**
    opens the shared readiness controls and **Module 37 · both Studios** returns
    to the project launchers.
+4. To compare at higher drift, run **Krylov 9.00 s** in XY and YX and choose
+   **Compare up to 9.00 s**. The panel shows the latest shared step. Run
+   **Newton 9.00 s** for a repeatable reference when an equal-clock Newton
+   timing is unavailable. The 9 s runs start from gravity and sample the
+   original time series from zero. They cannot pass the 40.94 s drift check.
+5. On **NLTHA readiness**, choose **Check M0–M6**. Select a row to read the
+   remaining checks. **Review evidence** opens its bound checklist. **Inspect
+   wall sets** shows pier and spandrel groups. **SLS preload** checks the
+   exported elastic layout with the retained braces. **Preload files** opens
+   the result folders. Recheck after the worker exits. The **Open NLTHA form**
+   button keeps the selected layout's own independent readiness checks.
 
 See the [sizing evidence, assumptions and measured differences](../source/components/ui/studio_device_workflow.py.md).
 

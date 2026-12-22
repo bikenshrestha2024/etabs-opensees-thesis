@@ -1,5 +1,9 @@
 # Full analysis sequence form
 
+The Kobe panel lists live 9 s Newton and Krylov replays by direction and
+warns before starting another unfinished replay. The launch uses the same
+saved study and isolated environment in both Studio editions.
+
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
 
 Model review lists the assembly, load and motion counts, beam policy, wall-edge status and nonlinear blockers. The supplemental Kobe panel monitors the saved pair and launches an independent replay. See the [study worker](studio_kobe_replay.py.md).
