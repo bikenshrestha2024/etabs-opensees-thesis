@@ -1,5 +1,37 @@
 # 37 — OpenSees Studio
 
+## Daily workflow
+
+1. Start Module 37 from the main GUI with the intended export. Check the state,
+   assembly fingerprint and beam policy under **Analysis & readiness**. A fresh
+   gross-length ULS export cannot inherit a clear-length SLS quantity or wall-edge audit.
+2. Use **Link registered ground motions** for the eight matched pairs. If you have
+   an existing supplemental Kobe study, use **Link Kobe SLS study** and select the
+   XY and YX Inputs.json files in order and then Corrected_Modal_Verification.json.
+3. Use **Open linked case** for either edition or the saved Windows launcher below.
+   Rebuild old projects with missing shell sections. Opening an old model through
+   a vendor file association bypasses the linked controls.
+4. In **Direct OpenSeesPy**, choose **Model & readiness** and **Cases & combinations**.
+   The vendor tree shows static review profiles. The dock and main GUI share
+   the source assembly and stage forms for gravity, modal, ESM, MRSM, LTHA and NLTHA.
+   Changes made only to the review copy do not edit the solver assembly.
+5. On the linked SLS case, read the original Kobe clocks, or replay one direction
+   for 0.10 or 40.94 s. Check **Logs** and **Linked analysis and results**.
+   The [supplemental study](../source/components/ui/studio_kobe_replay.py.md)
+   does not release M0–M6. Check wall assignments, confinement, brace response,
+   damper schedule and joint capacity separately on each nonlinear layout.
+
+### Reproduction findings
+
+The checked SLS and ULS exports shared panel geometry but had different source
+fingerprints. Gross beam lengths increased the model preload by 8,652.44 kN
+relative to the corrected clear-beam case. Audit each source independently.
+The linked Tcl check recognised 25 retained diaphragm masters and 10,400 shell
+panels. Portable review excluded the stability solve. For both Kobe orientations,
+ten 10 ms steps matched the original 211 story/base and 97 device columns exactly.
+The earlier control peaks of 0.6583% and 0.7186% exceeded the SLS target.
+These measurements establish short-run reproducibility only.
+
 After conversion, use **Open converted model in Studio** on Module 01's
 **Import** tab or **OpenSees Studio** menu. It opens Module 37 with the
 selected export and sends the converted project to the Tcl-capable edition

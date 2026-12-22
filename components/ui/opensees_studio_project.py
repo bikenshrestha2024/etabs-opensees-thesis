@@ -108,7 +108,14 @@ def _review_model(case, peer, brb):
                     element["vecxz"] = record["basis"][2]
             else:
                 thickness = _number(p.get("thickness"), f"{role} {owner} thickness", positive=True)
-                element.update(kind="shell", sec=0, shell_type="ShellMITC4", thickness=thickness * 1000.0)
+                # Studio validates sec on shells, then builds PlateFiber from
+                # the element material and thickness. Keep the two in sync.
+                mm = thickness * 1000.0
+                key = ("plate", material, mm)
+                if key not in sections:
+                    sections[key] = dict(tag=len(sections) + 1, name=f"Shell {mm:g} mm",
+                                         shape="Custom", catalog="Custom", h=mm, t=mm)
+                element.update(kind="shell", sec=sections[key]["tag"], shell_type="ShellMITC4", thickness=mm)
             elements.append(element)
             assignments.append(dict(studio_element=tag, source_object=owner, source_role=role,
                                     studio_material=element["mat"], studio_section=element["sec"],
@@ -227,7 +234,9 @@ def _apply_fvd_preview(project, lines, evidence, case):
         device_rows.clear()
     for row in device_rows:
         tag = row["studio_element"]
-        elements[tag].update(kind="damper", group="FVD", mat=0, sec=0, vecxz=None, device=row["studio_device"])
+        # Keep valid source references for Studio's generic check. The
+        # device branch exclusively uses the Maxwell card for its response.
+        elements[tag].update(kind="damper", group="FVD", vecxz=None, device=row["studio_device"])
         trace[tag].update(studio_kind="damper", studio_material=None, studio_section=None)
         command = ("ViscousDamper", row["native_material_tag"], row["K_kN_m"], row["Cd_kN_s_m_alpha"], row["alpha"])
         lines.append(f"ops.uniaxialMaterial{command!r}")

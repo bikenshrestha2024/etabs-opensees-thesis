@@ -1,5 +1,7 @@
 # Installed OpenSees Studio project adapter
 
+Shells receive nonzero review section IDs grouped by thickness. The shell thickness and material still define their properties. Regenerate old projects containing section 0. The review representation cannot supply nonlinear calibration.
+
 [Source](../../../../components/ui/opensees_studio_project.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
 
 `write_case_project` takes a verified assembled-case snapshot and publishes
