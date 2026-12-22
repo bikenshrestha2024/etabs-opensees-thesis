@@ -727,6 +727,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         cfg.setdefault('etabs_beam_weight_policy','GROSS_SECTION_LENGTH')
         cfg.setdefault('etabs_clear_beam_weight_confirmed',False)
         cfg.setdefault('wall_base_restraint_policy','SOURCE_ONLY')
+        from components.model.wall_effective_stiffness import DEFAULT_NEW_EXPORT_BASIS
+        cfg.setdefault('wall_flexural_stiffness_basis',DEFAULT_NEW_EXPORT_BASIS)  # NBC 105:2025 Table 3-1
         cfg.setdefault('etabs_wall_auto_mesh_restraints_confirmed',False)
         cfg['slab_bending_factor']=.25
         cfg['slab_bending_factor_sls']=.35
@@ -1892,6 +1894,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     # uniformly scaled membrane/bending terms. The OpenSees section couples
     # transverse shear to plate modulus, so v13=v23=1 with m=0.1 is NOT exact.
     linear_shell_policy=cfg.get("linear_shell_stiffness_policy","LEGACY_GROSS_SHELL")
+    from components.model.wall_effective_stiffness import wall_stiffness_factor as _wall_factor
+    wall_stiffness_basis=cfg.get("wall_flexural_stiffness_basis","GROSS")
+    wall_stiffness_factor=_wall_factor(wall_stiffness_basis,limit_state)
+    print('[WALL FLEXURAL STIFFNESS BASIS]',limit_state,wall_stiffness_basis,wall_stiffness_factor,flush=True)
     if linear_shell_policy not in ("LEGACY_GROSS_SHELL","TABULATED_REVIEWED_THIN_SHELL"):
         raise ValueError("Unknown linear_shell_stiffness_policy: "+str(linear_shell_policy))
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
@@ -2046,6 +2052,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                     shell_audit[key]=result
                     section_command(ops,sec,result)
                     print("[LINEAR_SHELL_STIFFNESS]",json.dumps(result),flush=True)
+                elif mode=='elastic' and e['category']=='SHEAR WALL' and not research_elastic_walls and wall_stiffness_factor!=1.:
+                    # NBC 105:2025 §3.4 Table 3-1 wall EI: E scaled, so in-plane (membrane)
+                    # and out-of-plane stiffness both take the factor; thickness and mass unchanged.
+                    ops.section('ElasticMembranePlateSection',sec,p['E']*wall_stiffness_factor,p['nu'],p['thickness'],0.)
                 else:
                     factor=float(cfg.get('slab_bending_factor_sls',.35) if limit_state=='SLS' else cfg['slab_bending_factor']) if e['category']=='FLOOR' else (.7 if limit_state=='SLS' else .5) if research_elastic_walls and e['category']=='SHEAR WALL' else 1.
                     root=math.sqrt(_positive(factor,'slab bending factor'))
@@ -2221,6 +2231,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 support_case_evidence=({k:v for k,v in (support_case_evidence or {}).items() if k!='supports'}),
                 gravity_added_support_nodes=added_gravity_supports,
                 stiffness_basis=stiffness_basis,
+                wall_flexural_stiffness_basis=wall_stiffness_basis,wall_stiffness_factor=wall_stiffness_factor,
                 seismic_mass_policy=mass_policy,
                 load_case_purpose_audit=purpose_audit,
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},

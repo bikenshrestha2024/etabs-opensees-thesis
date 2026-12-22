@@ -210,3 +210,10 @@ signed difference as internal N, Vy, Vz, T, My, Mz at five stations, and writes 
 scale through `components/shared/member_actions.py`. The recorder index lists the two CSV files and the case result
 names the JSON index (`member_actions_index`). The largest modal end-equilibrium residual of each member is reported.
 [Member actions guide](../shared/member_actions.py.md)
+
+## 2026-12-21 — shell resultants per case and the wall stiffness basis
+
+`run_model_spectrum` captures every shell's eight resultants per mode (`components/shared/shell_actions.py`), combines
+them by CQC with the same correlation matrix as the member actions, applies the §7.5 scale and writes
+`<prefix>_Shell_Actions.csv` / `_Index.json` (listed in the recorder index). The result records the model's
+`wall_flexural_stiffness_basis` and `wall_stiffness_factor`.

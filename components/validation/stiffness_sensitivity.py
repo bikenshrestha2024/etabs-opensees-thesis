@@ -100,7 +100,8 @@ def as_built_from_config(cfg, limit_state="ULS", mode="elastic", research_profil
 
     Mirrors, without changing, components/model/assembly.py: frames 0.7/0.35 Ig ULS and
     0.9/0.7 SLS (equal to NBC Table 3-1); FLOOR shells cfg slab_bending_factor(_sls);
-    SHEAR WALL shells gross unless research profile LITERATURE_FRAME_NL_ELASTIC_WALL_V138;
+    SHEAR WALL shells: cfg wall_flexural_stiffness_basis (NBC Table 3-1; GROSS when absent), or 0.5/0.7
+    for research profile LITERATURE_FRAME_NL_ELASTIC_WALL_V138;
     tabulated shells (TABULATED_REVIEWED_THIN_SHELL) carry ETABS vectors, so walls and slabs
     are unknown. Nonlinear mode: no defaults. [REF docs/source/components/validation/stiffness_sensitivity.py.md]"""
     from components.nbc105.constants import NBC105_TABLE_3_1_FLEXURAL as T31
@@ -112,7 +113,10 @@ def as_built_from_config(cfg, limit_state="ULS", mode="elastic", research_profil
         key = "slab_bending_factor_sls" if i else "slab_bending_factor"
         if cfg.get(key) is not None:
             out["slab"] = float(cfg[key])
-        out["wall"] = T31["wall_cracked"][i] if research_profile == "LITERATURE_FRAME_NL_ELASTIC_WALL_V138" else 1.0
+        from components.model.wall_effective_stiffness import wall_stiffness_factor
+        out["wall"] = (T31["wall_cracked"][i] if research_profile == "LITERATURE_FRAME_NL_ELASTIC_WALL_V138"
+                       else wall_stiffness_factor(cfg.get("wall_flexural_stiffness_basis", "GROSS"),
+                                                  "SLS" if i else "ULS"))
     return out
 
 

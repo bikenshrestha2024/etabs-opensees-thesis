@@ -78,3 +78,14 @@ diaphragm-master displacement increments, and reports the status
 (§5.1 adopts the lesser of the Rayleigh and 1.25 × empirical periods). It does not change the
 period or the loads. The file is registered for both OpenSees Studio editions.
 V156 result and the full clause check: `docs/validation/20261221_NBC105_ESM_MRSM_CLAUSE_CHECK.md`.
+
+## 2026-12-21 — wall and slab shell forces per ESM case
+
+Each ESM case also writes `NBC105_ESM_<case>_Shell_Actions.csv` and `..._Shell_Actions_Index.json`: the signed
+increment, over the frozen gravity state, of each wall and slab shell's resultants (Nxx, Nyy, Nxy, Mxx, Myy, Mxy, Vxz,
+Vyz), from `components/shared/shell_actions.py`. Both files are registered for the OpenSees Studio run lists.
+Walls use the NBC 105:2025 Table 3-1 factor of the export (`wall_flexural_stiffness_basis`, cracked by default after a
+rebuild; see `docs/source/components/model/wall_effective_stiffness.py.md`).
+
+Wall stiffness (Table 3-1 cracked), corrected Y period (1.922 s), mesh and beam torsion checks:
+`docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.

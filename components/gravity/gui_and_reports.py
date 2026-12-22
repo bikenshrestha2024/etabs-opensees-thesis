@@ -2335,6 +2335,8 @@ class GravityAnalysisGUI:
         try:
             if self._gravity_studio_binding(model) != binding:
                 raise ValueError("Gravity builder or assembly changed during the solver run")
+            from components.gravity.runner_source import gravity_result_files
+            files = gravity_result_files(files)
             record_gui_analysis_outputs(
                 model.parent, "GRAVITY", f"{profile}_{strategy}", "AS_CONFIGURED",
                 model_sha256=binding["model_sha256"],
@@ -2961,3 +2963,4 @@ def launch(parent=None):
 
 
 if __name__ == "__main__": launch()
+

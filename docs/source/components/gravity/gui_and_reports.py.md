@@ -81,3 +81,8 @@ Multi-select retains complementary analysis and separate beam files. Build combi
 ## Elapsed operation time
 
 The gravity worker measures the native process and reads its outcome before recording completion. The same log includes per-scenario solver time, the verified wall-edge batch, source-load reconciliation, and direct native ETABS comparison. Workbook and figure export retain their separate timing. A nonzero exit or unavailable solver result records failure.
+
+## 2026-12-21 — gravity response files linked for Studio
+
+Before a gravity result is linked for OpenSees Studio, `runner_source.gravity_result_files` adds the member- and shell-action files
+that `Gravity_Result_V110.json` lists in `response_files`.

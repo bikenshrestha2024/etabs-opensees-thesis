@@ -15,3 +15,8 @@ The converted model folder: model script, `OpenSees_Complete_Model_Data_V118.jso
 `prepare_direct_gravity` validates the folder and derives the load total from the model's own unfactored ledger (`apply_gravity_profile`). `run_direct_gravity` writes the shared runner (`runner_source.py`) into a new immutable folder `SOLVER_DIRECT_OPENSEES/<case>/<profile>/<time>` under the model workspace, runs it with the chosen Python, and saves `Direct_OpenSees_Gravity_Summary.json` with status `DIRECT_OPENSEES_NUMERICAL_SOLVE_NOT_COMPARED_WITH_ETABS`, the outrigger-storey identity, applied load, total vertical reaction and global residual. `--expect-outrigger-storey N` refuses a model folder with other outrigger storeys.
 
 ETABS environment variables of the comparison workflow are removed from the child process. A balanced total reaction is not per-joint ETABS equivalence and not engineering acceptance. Comparison with ETABS stays in the ETABS-comparison modules.
+
+## 2026-12-21 — absolute case folder
+
+`run_direct_gravity` resolves `output_root` to an absolute path. The runner starts with its case folder as working
+directory, so a relative root was applied twice and the runner script was not found.

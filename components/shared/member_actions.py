@@ -260,7 +260,7 @@ def write_member_actions(output_dir, prefix, members, actions, *, case, state, m
         max_end_equilibrium_residual=max(finite) if finite else None,
         category_peaks=category_peaks(peaks),
         files=[station_path.name, peak_path.name],
-        scope=("Frame members only; wall shells via support reactions and launcher 44 pier cuts. "
+        scope=("Frame members only; wall and slab shells in the matching Shell_Actions files (shell_actions.py). "
                "Solver output for later LTHA/NLTHA comparison; not member design or code acceptance."),
         notes=list(notes))
     index_path = out / f"{prefix}_Member_Actions_Index.json"

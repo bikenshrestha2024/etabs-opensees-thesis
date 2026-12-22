@@ -94,7 +94,8 @@ def run_direct_gravity(model_script, *, python_exe=None, support_case: str = "PH
         from components.gravity.output_ownership import model_workspace
         output_root = model_workspace(model)
     token = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    case = Path(output_root) / "SOLVER_DIRECT_OPENSEES" / support_case / profile / token
+    # Absolute: the runner is started with cwd=case, so a relative root would resolve twice.
+    case = Path(output_root).resolve() / "SOLVER_DIRECT_OPENSEES" / support_case / profile / token
     case.mkdir(parents=True, exist_ok=False)
     result_path, runner, log = case / "Gravity_Result_V110.json", case / "Gravity_Run_V110.py", case / "Gravity_Run_V110.log"
     runner.write_text(runner_source(model, result_path, plan["supports"], plan["total_kN"], steps, profile), encoding="utf-8")

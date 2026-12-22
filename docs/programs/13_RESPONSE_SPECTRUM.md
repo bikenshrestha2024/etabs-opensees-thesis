@@ -46,3 +46,13 @@ diaphragm rotation retain their own response basis. Each member value is an inde
  The existing global
 `Element_Force_Envelopes_V132.csv` is unchanged. Measured on the V156 scratch copy (ULS X, centred): 3,862 frames,
 largest end-equilibrium residual 3.4e-13. [Member actions guide](../source/components/shared/member_actions.py.md)
+
+## 2026-12-21 — wall and slab shell forces; wall stiffness basis in the result
+
+Each MRSM case also writes `<state>_<axis>_<E0|Eplus|Eminus>_Shell_Actions.csv` and `..._Shell_Actions_Index.json`:
+the CQC envelope of each shell resultant (Nxx, Nyy, Nxy, Mxx, Myy, Mxy, Vxz, Vyz), with the NBC 105:2025 §7.5 force
+scale. `MRSM_Results` now records `wall_flexural_stiffness_basis` and `wall_stiffness_factor`, and its
+`stiffness_review` names the Table 3-1 wall basis used (or says gross).
+
+Cracked-wall MRSM results (X and Y, ±5% eccentricity) and the beam torsion check:
+`docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
