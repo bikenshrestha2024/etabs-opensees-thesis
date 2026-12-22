@@ -242,7 +242,9 @@ def main(argv=None):
         rows.append(dict({k: row[k] for k in ("set", "kind", "storey", "cut", "z_m", "area_m2", "cx_m", "cy_m", "axis", "length_m", "thickness_m", "inertia_m4")}, **flat(value)))
     write(out / "Walls.csv", rows)
     rows = []
-    for row, value in results.table("Coupling_Beam_Actions", ("V_left_kN", "V_mid_kN", "V_right_kN", "M_left_kNm", "M_mid_kNm", "M_right_kNm", "N_mid_kN", "rotation_rad")):
+    axial = lintel_axial_force(results, suite["pairs"])
+    for i, (row, value) in enumerate(results.table("Coupling_Beam_Actions", ("V_left_kN", "V_mid_kN", "V_right_kN", "M_left_kNm", "M_mid_kNm", "M_right_kNm", "rotation_rad"))):
+        value["N_axial_kN"] = {load: float(axial[load][i]) for load in LOADS}
         rows.append(dict({k: row[k] for k in ("spandrel", "bay", "storey", "axis", "left_pier", "right_pier", "ln_m", "depth_m", "tw_m")}, **flat(value, digits=8)))
     write(out / "Coupling_Beams.csv", rows)
     rows = []
@@ -292,6 +294,54 @@ def write_supports(out, results, data):
             row.update({f"{name}_{load}": max(abs(float(cases[k][node][spectrum_name])) for k in group) for load, group in CASES.items()})
         rows.append(row)
     write(out / "Supports.csv", rows)
+
+
+def lintel_axial_force(results, pairs):
+    """{load: values} axial force of every lintel, tension positive: the mean of its two faces.
+
+    The rigid floor holds the top edge of a lintel, also at mid-span, so the shell elements left and right of mid-span carry
+    axial forces that differ by the force which the floor takes. Only their mean passes from pier to pier. The spectrum value
+    combines the signed modal means (CQC, scaled per NBC 105:2025 7.5). The time-history value acts at the instant of the
+    largest shear (mean of the pairs, larger orientation and sense).
+    """
+    name, faces = "Coupling_Beam_Actions", ("N_left_kN", "N_right_kN")
+
+    def mean(row, suffix=""):
+        return 0.5 * sum(float(row[f + suffix]) for f in faces)
+    full = np.array([mean(r) for r in read(one(results.gravity, f"*{GRAVITY}_{name}.csv"))])
+    seismic = np.array([mean(r, "_gravity") for r in read(results.suite / f"{results.event}_XY_{name}_Signed_Peaks.csv")])
+    live = (full - seismic) / (1.0 - SEISMIC_LIVE)
+    out = {"D": full - live, "L": live}
+    for load, group in CASES.items():
+        largest = []
+        for case in group:
+            keys = list(read(results.mrsm / f"ULS_{case}_{name}.csv")[0])
+            left, right = (keys.index(f) - keys.index("V_left_kN") for f in faces)                      # channel order of the archive
+            with np.load(results.mrsm / f"ULS_{case}_Modal_Component_Values.npz") as archive:
+                modal, rho, scale = archive["coupling_beam"], archive["cqc_correlation"], float(archive["force_scale"])
+            check = np.sqrt((rho @ modal[..., left] * modal[..., left]).sum(axis=0)) * scale
+            written = np.array([float(r[faces[0]]) for r in read(results.mrsm / f"ULS_{case}_{name}.csv")])
+            if not np.allclose(check, np.abs(written), rtol=1e-4, atol=0.01):
+                raise ValueError(f"{case}: the modal archive does not reproduce {faces[0]}")
+            value = 0.5 * (modal[..., left] + modal[..., right])
+            largest.append(np.sqrt((rho @ value * value).sum(axis=0)) * scale)
+        out[load] = np.max(largest, axis=0)
+    order = {(r["spandrel"], r["storey"]): i for i, r in enumerate(read(one(results.gravity, f"*{GRAVITY}_{name}.csv")))}
+    chosen = [{} for _ in order]
+    for pair in pairs:
+        stem = "ULS_" + "".join(c if c.isalnum() else "_" for c in pair)
+        for orientation in ("XY", "YX"):
+            for row in read(results.suite / f"{stem}_{orientation}_{name}_Simultaneous.csv"):
+                if row["governing"] != "V_mid_kN":
+                    continue
+                i = order[row["spandrel"], row["storey"]]
+                shear = abs(float(row["V_mid_kN"]))
+                if pair not in chosen[i] or shear > chosen[i][pair][0]:
+                    chosen[i][pair] = shear, abs(mean(row) - seismic[i])
+    if any(len(c) != len(pairs) for c in chosen):
+        raise ValueError("Not every pair holds the lintel states")
+    out["ETH"] = np.array([np.mean([v[1] for v in c.values()]) for c in chosen])
+    return out
 
 
 def write_wall_states(out, results, pairs):

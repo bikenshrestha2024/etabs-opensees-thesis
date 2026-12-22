@@ -192,7 +192,7 @@ def storeys(b, d):
               dict(key=f"Vd{a}", head=f"Design shear {a}", unit="kN", formula=f"=MAX([mrsm_shear_scaled_kN_{a}],[ltha_shear_kN_{a}])")]
     for a in "XY":
         c += [dict(key=f"mrsm_design_drift_{a}", head=f"MRSM drift {a}", fmt="0.00%"), dict(key=f"ltha_drift_{a}", head=f"LTHA drift {a}", fmt="0.00%"),
-              dict(key=f"uls{a}", head=f"ULS drift {a}", fmt='"OK"', kind="check", check=f"ULS drift {a} within 2.5 %", source=f"{N} 5.5.3, p. 37", formula=f'=IF(MAX([mrsm_design_drift_{a}],[ltha_drift_{a}])<=0.025,"OK","CHECK")'),
+              dict(key=f"uls{a}", head=f"ULS drift {a}", kind="check", check=f"ULS drift {a} within 2.5 %", source=f"{N} 5.5.3, p. 37", formula=f'=IF(MAX([mrsm_design_drift_{a}],[ltha_drift_{a}])<=0.025,"OK","CHECK")'),
               dict(key=f"sls{a}", head=f"SLS drift {a} (estimate)", fmt="0.00%", formula=f"=[mrsm_design_drift_{a}]*(0.2/{{Os}})/(1/{{Ou}})"),
               dict(key=f"slsok{a}", head=f"SLS check {a}", kind="check", check=f"SLS drift {a} within 0.6 % (estimate)", source=f"{N} 5.5.3, p. 37", formula=f'=IF([sls{a}]<=0.006,"OK","CHECK")')]
     c += [dict(key="P", head="Gravity above", unit="kN", fmt="#,##0", formula="=SUM([W:])")]
@@ -277,7 +277,7 @@ def beam_needs(d):
 
 
 def beam_schedule(b, d):
-    ws = b.sheet("Beam_Design", "6b  Beam design: flexure, torsion, shear and ductile detailing", "One line for every beam group and storey (100 beams marks for 750 spans). Yellow: bars and links.", columns=[("", 9)] * 52, tab="00B894")
+    ws = b.sheet("Beam_Design", "6b  Beam design: flexure, torsion, shear and ductile detailing", "One line for every beam group and storey (100 beam marks for 750 spans). Yellow: bars and links.", columns=[("", 9)] * 52, tab="00B894")
     need = beam_needs(d)
     rows = []
     for g in GROUPS:
@@ -446,7 +446,6 @@ def column_curves(b, d):
     row = b.next_row[sheet] + 1
     for j, (size, t) in enumerate(SIZES.items()):
         _, let, f, l_ = b.tables[f"Curve{t}"]
-        _, cl, cf, cl_ = (sheet, dict(N=None), 0, 0) if False else (sheet, let, f, l_)
         b.scatter(ws, f"{'A' if j == 0 else 'F'}{row}", f"Column {size}: design curve", "Moment (kN m)", "Axial force (kN, compression +)", [("Design strength", (sheet, let["M"], f, l_), (sheet, let["N"], f, l_), "line")])
 
 
@@ -664,13 +663,11 @@ def wall_bars(b, d):
 
 def wall_lines(b, d):
     ws = b.sheet("Wall_Lines", "8b  Walls: shear and construction joints, 9 wall lines, 25 storeys, two cuts", "In-plane shear of every wall line with the concrete share, horizontal steel and the vertical steel that crosses a construction joint.", columns=[("", 9)] * 60, tab="6A4CE2")
-    rows = [dict(r, storey=int(r["storey"]), type=WALL_TYPES[r["set"]]) for r in d["Walls"] if r["set"] in WALL_TYPES]
-    zone = 'INDEX(IF(LEFT([type],1)="1",<WallBars.z1>,<WallBars.z2>),[storey])'
+    rows = [dict(r, storey=int(r["storey"]), type=WALL_TYPES[r["set"]], mark=f"{r['set']}|{int(r['storey'])}|{r['cut'][0]}") for r in d["Walls"] if r["set"] in WALL_TYPES]
     zone = 'IF(LEFT([type],1)="1",INDEX(<WallBars.z1>,[storey]),INDEX(<WallBars.z2>,[storey]))'
     by_zone = lambda name: ("IF(LEFT([type],1)=\"1\",CHOOSE(CODE([zone])-64,{" + name + "1A},{" + name + "1B},{" + name + "1C}),CHOOSE(CODE([zone])-64,{" + name + "2A},{" + name + "2B},{" + name + "2C}))")   # noqa: E731
-    bar = lambda k: "INDEX(CHOOSE(MATCH([type],{\"1W\",\"1F\",\"2W\",\"2F\"},0)," + ",".join(f"<WallBars.{k}{t}>" for t in ("1W", "1F", "2W", "2F")) + "),[storey])"   # noqa: E731
     bar = lambda k: 'IF([type]="1W",INDEX(<WallBars.' + k + '1W>,[storey]),IF([type]="1F",INDEX(<WallBars.' + k + '1F>,[storey]),IF([type]="2W",INDEX(<WallBars.' + k + '2W>,[storey]),INDEX(<WallBars.' + k + '2F>,[storey]))))'   # noqa: E731
-    c = [dict(key="set", head="Wall line"), dict(key="type", head="Type"), dict(key="storey", head="Storey", fmt="0"), dict(key="cut", head="Cut"), dict(key="axis", head="Along"), dict(key="length_m", head="Length", unit="m", fmt="0.0"), dict(key="thickness_m", head="Thickness", unit="m", fmt="0.0")]
+    c = [dict(key="mark", head="Line | storey | cut", width=12), dict(key="set", head="Wall line"), dict(key="type", head="Type"), dict(key="storey", head="Storey", fmt="0"), dict(key="cut", head="Cut"), dict(key="axis", head="Along"), dict(key="length_m", head="Length", unit="m", fmt="0.0"), dict(key="thickness_m", head="Thickness", unit="m", fmt="0.0")]
     c += raw("N_kN", "N", "kN", fmt="#,##0") + raw("V_inplane_kN", "V", "kN", fmt="#,##0")
     c += [dict(key="zone", head="Zone", formula="=" + zone), dict(key="hd", head="Horizontal bar", unit="mm", fmt="0", formula="=" + bar("d")), dict(key="hs", head="Spacing", unit="mm", fmt="0", formula="=" + bar("s")),
           dict(key="pv", head="Vertical ratio, middle", fmt="0.00%", formula=f'=IF(RIGHT([type],1)="W",{{rw}},{by_zone("rf")})'),
@@ -841,3 +838,202 @@ def openings(b, d):
     L("Development length", "Ld", "={fyd}*{o_e}/(4*{tbd})", "mm", "0.87 fy φ/(4 τbd)", f"{IS} 26.2.1; {AA} Table 4.3, p. 74 lists grades up to Fe 500 only", "Beyond both edges of the opening", name="o_Ld", fmt="#,##0")
     b.section(ws, "Critical sections")
     b.note(ws, "The horizontal planes through the openings are the critical shear planes (Annex A 5.6 (a), (b), p. 79). The wall lines of sheet Wall_Lines are cut exactly there: bottom and top of every storey, without the opening width. Their shear, horizontal steel and construction joints are checked in that sheet, the piers beside the openings in sheet Piers and the lintels above them in sheet Coupling_Beams.")
+
+
+def wall_example(b, d):
+    ws = b.sheet("Wall_Example", "8f  Wall design, worked example step by step", "Choose a wall line and a pier in the yellow cells. Every step shows the formula, the clause and the reason.", tab="6A4CE2")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Wall line and its actions")
+    L("Wall line, storey and cut", "", "P2.1|2|B", "", "line|storey|B(ottom) or T(op)", "Sheet Wall_Lines", "The proposed line has the largest shear in the building", name="wx_mark", kind="edit")
+    for name, sym, key, label, unit, fmt in (("wx_L", "L", "length_m", "Length between centrelines", "m", "0.0"), ("wx_t", "t", "thickness_m", "Thickness", "m", "0.0"), ("wx_VD", "VD", "V_inplane_kN_D", "Shear, dead load", "kN", "#,##0"), ("wx_VL", "VL", "V_inplane_kN_L", "Shear, live load", "kN", "#,##0"),
+                                             ("wx_VEX", "", "V_inplane_kN_EX", "Shear, response spectrum X", "kN", "#,##0"), ("wx_VEY", "", "V_inplane_kN_EY", "Shear, response spectrum Y", "kN", "#,##0"), ("wx_VET", "", "V_inplane_kN_ETH", "Shear, time history / Rμ", "kN", "#,##0"),
+                                             ("wx_N", "Pu", "NEY", "Least axial force with earthquake Y (compression positive)", "kN", "#,##0"), ("wx_pv", "pv", "pv", "Vertical steel ratio in the middle of the line", "-", "0.00%"), ("wx_pt", "pt", "pt", "Vertical steel ratio, whole line", "-", "0.00%"),
+                                             ("wx_hd", "φ", "hd", "Horizontal bar, two curtains", "mm", "0"), ("wx_hs", "s", "hs", "Spacing", "mm", "0")):
+        L(label, sym, lookup("WallLines", key, "wx_mark"), unit, "", "Sheet Wall_Lines", "", name=name, fmt=fmt)
+    b.section(ws, "Shear")
+    L("Design shear", "Vu", "=MAX({gD1}*ABS({wx_VD})+{gL1}*ABS({wx_VL}),ABS({wx_VD}+{lam}*{wx_VL})+MAX({wx_VEX},{wx_VEY},{wx_VET}))", "kN", "larger of 1.2 D + 1.5 L and D + λ L + E", f"{N} 3.6.1, p. 19", "", name="wx_V", fmt="#,##0")
+    L("Effective depth", "dw", "=0.8*{wx_L}*1000", "mm", "0.8 Lw", f"{AA} 5.2, p. 77", "Lever arm of a rectangular wall with steel spread over its length", name="wx_d", fmt="#,##0")
+    L("Shear stress", "τv", "={wx_V}*1000/({wx_t}*1000*{wx_d})", "MPa", "Vu/(tw dw)", f"{AA} Eq. 5.2.1, p. 77", "", name="wx_tv")
+    L("Largest stress allowed", "τc,max", "=0.62*SQRT({fck})", "MPa", "0.62 √fck", f"{AA} Eq. 5.2.3, p. 77", "The web must not crush before the bars yield", name="wx_tm")
+    L("Factor β", "β", "=MAX(1,0.8*{fck}/(6.89*100*{wx_pv}))", "-", "0.8 fck/(6.89 pt) ≥ 1", f"{AA} Eq. 5.2.2, p. 77", "pt in per cent", name="wx_be")
+    L("Concrete share", "τc", "=0.85*SQRT(0.8*{fck})*(SQRT(1+5*{wx_be})-1)/(6*{wx_be})", "MPa", "0.85 √(0.8 fck)(√(1+5β) - 1)/(6β)", f"{AA} Eq. 5.2.2, p. 77", "", name="wx_tc", fmt="0.000")
+    L("Concrete share counted", "", "=IF({wx_N}>0,{wx_tc},0)", "MPa", "0 when the wall line is in net tension", "Design judgement, on the safe side", "Tension opens the cracks and removes the aggregate interlock", name="wx_tu", fmt="0.000")
+    L("Horizontal steel needed", "Ah/s", "=MAX(0.0025*{wx_t}*10^6,({wx_tv}-{wx_tu})*{wx_t}*10^6/(0.87*{fyv}))", "mm²/m", "(τv - τc) t/(0.87 fyv), at least 0.25 %", f"{AA} Eq. 5.2.4, p. 77; 5.1, p. 76", "", name="wx_Ah", fmt="#,##0")
+    L("Horizontal steel provided", "", "=2*PI()/4*{wx_hd}^2*1000/{wx_hs}", "mm²/m", "two curtains", "", "", name="wx_Ap", fmt="#,##0")
+    L("Shear", "", '=IF(AND({wx_tv}<={wx_tm},{wx_Ap}>={wx_Ah}),"OK","CHECK")', kind="check", source=f"{AA} 5.2, p. 76-77")
+    b.section(ws, "Construction joint")
+    L("Vertical steel ratio needed", "Ast/Ag", "=MAX(0.0025,0.92/{fy}*({wx_tv}-{wx_N}/({wx_t}*{wx_L}*1000)))", "-", "0.92/fy (τv - Pu/Ag)", f"{AA} Eq. 5.7, p. 80", "Shear friction across the joint; compression helps", name="wx_J", fmt="0.00%")
+    L("Construction joint", "", '=IF({wx_pt}>={wx_J},"OK","CHECK")', kind="check", source=f"{AA} 5.7, p. 80")
+    b.section(ws, "Pier with bending in both directions")
+    L("Pier, storey and cut", "", "P2|1|B", "", "pier|storey|B or T", "Sheet Piers", "The proposed cut has the largest use", name="wp_mark", kind="edit")
+    get = lambda key: f"=INDEX(<Piers.{key}>,MATCH({{wp_mark}},<Piers.key>,0))"                                                # noqa: E731
+    for name, sym, key, label, unit, fmt in (("wp_N", "Pu", "NEYT", "Axial force, earthquake Y with least compression", "kN", "#,##0"), ("wp_A", "Mux", "AEYT", "Moment about X", "kN m", "#,##0"), ("wp_B", "Muy", "BEYT", "Moment about Y", "kN m", "#,##0"),
+                                             ("wp_P", "Mux1", "PEYT", "Capacity about X at this axial force", "kN m", "#,##0"), ("wp_Q", "Muy1", "QEYT", "Capacity about Y at this axial force", "kN m", "#,##0"), ("wp_U", "", "U", "Largest use of all combinations", "-", "0.00"),
+                                             ("wp_s", "σ", "sg", "Largest elastic compression, gross section", "MPa", "0.0"), ("wp_R", "", "Rb", "Strength of one boundary zone as a short column", "kN", "#,##0")):
+        L(label, sym, get(key), unit, "", "Sheets Piers and Pier_PM", "", name=name, fmt=fmt)
+    L("Use in this combination", "", "={wp_A}/{wp_P}+{wp_B}/{wp_Q}", "-", "Mux/Mux1 + Muy/Muy1 ≤ 1", f"{IS} 39.6 with αn = 1", "Lower limit of the exponent, on the safe side", name="wp_u", fmt="0.00")
+    L("Axial force and bending", "", '=IF({wp_U}<=1,"OK","CHECK")', kind="check", source=f"{IS} 39.6; {AA} 5.4, p. 78")
+    L("Boundary element needed", "", '=IF({wp_s}>0.2*{fck},"YES","NO")', "", "σ > 0.2 fck", f"{AA} 5.3 (a), p. 78", "Closed links must confine the compressed wall ends")
+    L("Force in the boundary zone", "", "={wp_s}*{Lc}*{tw}/1000", "kN", "σ × 1,400 × 600 mm", f"{AA} 5.3, p. 78", "", name="wp_F", fmt="#,##0")
+    L("Boundary zone", "", '=IF({wp_F}<={wp_R},"OK","CHECK")', kind="check", source=f"{AA} 5.3, p. 78")
+
+
+# =========================================================================== coupling beams
+
+LINTEL_BARS = ((4, 20), (4, 25), (4, 28), (6, 25), (4, 32), (6, 28), (8, 25), (6, 32), (8, 28), (10, 28), (8, 32), (10, 32), (12, 32), (14, 32))
+LINTEL_BANDS = ((1, 5), (6, 8), (9, 12), (13, 16), (17, 20), (21, 25))
+
+
+def lintel_actions(row):
+    """Magnitudes of V and M (larger of both faces), N at mid-span and the rotation for the five load effects."""
+    out = {}
+    for load in LOADS:
+        for p, unit in (("V", "kN"), ("M", "kNm")):
+            out[f"{p}_{unit}_{load}"] = max(abs(row[f"{p}_left_{unit}_{load}"]), abs(row[f"{p}_right_{unit}_{load}"]))
+        out[f"N_kN_{load}"], out[f"R_{load}"] = row[f"N_axial_kN_{load}"], abs(row[f"rotation_rad_{load}"])
+    return out
+
+
+def diagonal_force(a, angle_deg):
+    """Largest force (kN) of one diagonal: V/(2 sin) + |N|/(2 cos), shear and axial force of the same combination."""
+    sin, cos = math.sin(math.radians(angle_deg)), math.cos(math.radians(angle_deg))
+    pairs = [(1.2 * a["V_kN_D"] + 1.5 * a["V_kN_L"], abs(1.2 * a["N_kN_D"] + 1.5 * a["N_kN_L"]))]
+    pairs += [(a["V_kN_D"] + .3 * a["V_kN_L"] + a[f"V_kN_{e}"], abs(a["N_kN_D"] + .3 * a["N_kN_L"]) + a[f"N_kN_{e}"]) for e in ("EX", "EY", "ETH")]
+    return max(v / (2 * sin) + n / (2 * cos) for v, n in pairs)
+
+
+def lintel_bars(d, angle_deg, reserve=1.02):
+    """Bars of one diagonal for every storey; the largest diagonal force of a band of storeys governs."""
+    force = {}
+    for r in d["Coupling_Beams"]:
+        s = int(r["storey"])
+        force[s] = max(force.get(s, 0), diagonal_force(lintel_actions(r), angle_deg))
+    out = {}
+    for low, high in LINTEL_BANDS:
+        need = reserve * 1000 * max(force[s] for s in range(low, high + 1)) / (.87 * 550)
+        choice = next(x for x in LINTEL_BARS if rc.bar_area_mm2(*x) >= need)
+        out.update({s: choice for s in range(low, high + 1)})
+    return out
+
+
+def coupling_beams(b, d):
+    ws = b.sheet("Coupling_Beams", "9a  Coupling beams (wall lintels): diagonal reinforcement of all 100 lintels", "The lintels above the openings are the coupling beams of the core: 2.0 m clear span, 1.5 m deep, 0.6 m thick, four in every storey.", columns=[("", 10)] * 60, tab="6A4CE2")
+    from openpyxl.utils import get_column_letter
+    for i, width in enumerate((34, 10, 12, 10, 30, 34, 44), 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Geometry and limits")
+    L("Depth", "D", 1500, "mm", "", MODEL, "Storey height 3.8 m less the 2.3 m opening", name="lD")
+    L("Span to depth", "ln/D", "={ow}/{lD}", "-", "", "", "Deep beam: a sliding shear failure is likely with ordinary bars", name="lr", fmt="0.00")
+    L("Concrete edge to the centre of a diagonal at the wall face", "a", 190, "mm", "", CHOICE, "Room for cover, links, the edge bars and half of the bundle", name="cb_a", kind="edit")
+    L("Angle of the diagonals", "α", "=DEGREES(ATAN(({lD}-2*{cb_a})/{ow}))", "deg", "tan α = (D - 2a)/ln", f"Geometry; {AA} Fig. 5-1, p. 80", "", name="cb_al", fmt="0.00")
+    L("", "sin α", "=SIN(RADIANS({cb_al}))", "-", "", "", "", name="cb_sn", fmt="0.0000")
+    L("", "cos α", "=COS(RADIANS({cb_al}))", "-", "", "", "", name="cb_cs", fmt="0.0000")
+    L("Earthquake shear stress above which diagonals are required", "τve,lim", "=0.1*SQRT({fck})*{ow}/{lD}", "MPa", "0.1 √fck (Ls/D)", f"{AA} Eq. 5.5.2 (a), p. 78", "", name="cb_tr", fmt="0.000")
+    L("The same as a shear force", "", "={cb_tr}*{tw}*{lD}/1000", "kN", "stress × gross section t D", "Conversion of components/sections/lintel_diagonal_design.py", "", name="cb_Vt", fmt="#,##0")
+    b.section(ws, "Links around each diagonal bundle")
+    L("Outer width of the links", "b1", 340, "mm", "in the wall thickness", CHOICE, "", name="cb_b1", kind="edit")
+    L("Outer depth of the links", "b2", 190, "mm", "", CHOICE, "Up to three layers of four T32 bars, 32 mm clear", name="cb_b2", kind="edit")
+    L("Largest distance of held bars", "h", 170, "mm", "one cross tie in the middle", CHOICE, "", name="cb_h", kind="edit")
+    L("Link diameter", "φl", 12, "mm", "", CHOICE, "", name="cb_dl", kind="edit")
+    L("Link spacing", "s", 70, "mm", "not above 100 mm", CHOICE, f"{AA} 5.5 (2)(b), p. 79", name="cb_s", kind="edit")
+    L("Gross to core area", "Ag/Acc", "=({cb_b1}+2*{cov_w})*({cb_b2}+2*{cov_w})/({cb_b1}*{cb_b2})", "-", "core plus the wall cover on each side", f"{AA} 4.3, p. 68", "The bundle is treated as a small column", name="cb_g", fmt="0.00")
+    L("Leg area needed", "Ash", "=MAX(0.18*{cb_s}*{cb_h}*{fck}/{fy}*({cb_g}-1),0.05*{cb_s}*{cb_h}*{fck}/{fy})", "mm²", "max(0.18 s h fck/fy (Ag/Acc - 1), 0.05 s h fck/fy)", f"{AA} Eq. 4.3.3, p. 68-69", "", name="cb_Ash", fmt="0.0")
+    L("Links of the diagonals", "", '=IF(AND(PI()/4*{cb_dl}^2>={cb_Ash},{cb_s}<=100,{cb_h}<=300),"OK","CHECK")', kind="check", source=f"{AA} 5.5 (2)(b), p. 79; 4.3, p. 67-69")
+    L("Both bundles fit in the wall thickness", "", '=IF({cb_b1}+2*({cov_w}+20)<={tw},"OK","CHECK")', kind="check", source="Geometry", why="The bundles cross at mid-span: one bundle passes between the bars of the other")
+    b.section(ws, "Bars of one diagonal by storey (the same in all four lintels)")
+    angle = math.degrees(math.atan((1500 - 2 * 190) / 2000))
+    bars = lintel_bars(d, angle)
+    c = [dict(key="storey", head="Storey", fmt="0"), dict(key="n", head="Bars in one diagonal", fmt="0", kind="edit"), dict(key="dia", head="Diameter", unit="mm", fmt="0", kind="edit"),
+         dict(key="As", head="Area", unit="mm²", fmt="#,##0", formula="=[n]*PI()/4*[dia]^2"), dict(key="V", head="Largest Vu of the storey", unit="kN", fmt="#,##0", formula="=_xlfn.MAXIFS(<CouplingBeams.Vu>,<CouplingBeams.storey>,[storey])"),
+         dict(key="F", head="Largest diagonal force", unit="kN", fmt="#,##0", formula="=_xlfn.MAXIFS(<CouplingBeams.F>,<CouplingBeams.storey>,[storey])"),
+         dict(key="VR", head="Shear that the diagonals carry", unit="kN", fmt="#,##0", formula="=1.74*{fy}*{cb_sn}*[As]/1000"),
+         dict(key="la", head="Anchorage 1.5 Ld", unit="mm", fmt="#,##0", formula="=1.5*{fyd}*[dia]/(4*{tbd})"),
+         dict(key="ok", head="Bars and anchorage", kind="check", check="Diagonal bars: at least 4, anchorage within the 2.0 m flange", source=f"{AA} 5.5 (2)(b), (3), p. 79", formula='=IF(AND([n]>=4,[dia]>=8,[la]<=2000),"OK","CHECK")')]
+    b.table(ws, "LintelBars", c, [dict(storey=s, n=bars[s][0], dia=bars[s][1]) for s in range(1, 26)], filters=False)
+    sheet, let, f, l_ = b.tables["LintelBars"]
+    b.scatter(ws, f"J{f - 1}", "Lintel shear and diagonal strength", "Shear (kN)", "Storey", [("Largest Vu", (sheet, let["V"], f, l_), (sheet, let["storey"], f, l_), "line"), ("Strength of the diagonals", (sheet, let["VR"], f, l_), (sheet, let["storey"], f, l_), "line")])
+    rows = [dict(lintel_actions(r), mark=f"{r['spandrel']}-{int(r['storey']):02d}", bay=r["bay"], storey=int(r["storey"]), piers=f"{r['left_pier']}-{r['right_pier']}") for r in d["Coupling_Beams"]]
+    c = [dict(key="mark", head="Lintel"), dict(key="bay", head="Opening"), dict(key="storey", head="Storey", fmt="0"), dict(key="piers", head="Between")]
+    c += raw("V_kN", "V", "kN", fmt="#,##0") + raw("M_kNm", "M at the face", "kN m", fmt="#,##0") + raw("N_kN", "Axial force (tension +)", "kN", fmt="#,##0") + raw("R", "Chord rotation", "rad", fmt="0.00000")
+    c += [dict(key="VE", head="Largest earthquake shear", unit="kN", fmt="#,##0", formula="=" + quake("V_kN")), dict(key="tve", head="τve", unit="MPa", fmt="0.00", formula="=[VE]*1000/({tw}*{lD})"),
+          dict(key="dg", head="Diagonals required", formula='=IF([tve]>{cb_tr},"YES","NO")'),
+          dict(key="Vu", head="Vu", unit="kN", fmt="#,##0", formula=f"=MAX({magnitude('V_kN')})"), dict(key="Mu", head="Mu at the face", unit="kN m", fmt="#,##0", formula=f"=MAX({magnitude('M_kNm')})"),
+          dict(key="F", head="Largest force of one diagonal", unit="kN", fmt="#,##0", formula="=MAX(({gD1}*[V_kN_D]+{gL1}*[V_kN_L])/(2*{cb_sn})+ABS({gD1}*[N_kN_D]+{gL1}*[N_kN_L])/(2*{cb_cs})," + ",".join(f"([V_kN_D]+{{lam}}*[V_kN_L]+[V_kN_{e}])/(2*{{cb_sn}})+(ABS([N_kN_D]+{{lam}}*[N_kN_L])+[N_kN_{e}])/(2*{{cb_cs}})" for e in ("EX", "EY", "ETH")) + ")"),
+          dict(key="Av", head="Steel of one diagonal, shear only", unit="mm²", fmt="#,##0", formula="=[Vu]*1000/(1.74*{fy}*{cb_sn})"), dict(key="Ad", head="Shear and axial force", unit="mm²", fmt="#,##0", formula="=[F]*1000/{fyd}"), dict(key="Ap", head="Provided", unit="mm²", fmt="#,##0", formula="=INDEX(<LintelBars.As>,[storey])"),
+          dict(key="u", head="Use", fmt="0.00", formula="=MAX([Av],[Ad])/[Ap]"), dict(key="ok", head="Diagonals", kind="check", check="Coupling beam diagonal steel", source=f"{AA} 5.5 (2), Eq. 5.5.2 (b), p. 78-79", formula='=IF([u]<=1,"OK","CHECK")'),
+          dict(key="uM", head="End moment / moment of the diagonals", fmt="0.00", formula="=[Mu]/(0.87*{fy}*[Ap]*COS(RADIANS({cb_al}))*({lD}-2*{cb_a})/10^6)"),
+          dict(key="okM", head="End moment", kind="check", check="Coupling beam end moment on the diagonals", source=f"Couple of the two diagonals; {AA} 5.5 (2), p. 78-79", formula='=IF([uM]<=1,"OK","CHECK")'),
+          dict(key="uA", head="Vu / ACI limit", fmt="0.00", formula="=[Vu]*1000/(0.85*0.83*SQRT(0.8*{fck})*{tw}*{lD})"),
+          dict(key="rot", head="Chord rotation, design earthquake", unit="mrad", fmt="0.00", formula="=1000*MAX({Rmu}*[R_EX],{Rmu}*[R_EY],[R_ETH])")]
+    b.table(ws, "CouplingBeams", c, rows)
+    for text in ("V and M: larger value of the two faces. The response spectrum values are scaled to the ESM base shear and divided by Rμ Ωu; the rotations of the last column are at the level of the design earthquake (Rμ times the spectrum value, or the time history itself).",
+                 "Vu/(1.74 fy sin α) is the steel of each of the two diagonals (Annex A Eq. 5.5.2 (b), p. 79). The end moment follows from the same bars because M = V ln/2 for a lintel that is bent in double curvature; both are checked.",
+                 "Axial force: 5.5 (2) gives the axial compression to the diagonals as well but no formula for it. From the forces at a joint each diagonal carries V/(2 sin α) + |N|/(2 cos α), with V and N of the same earthquake; the steel alone resists it. For N = 0 this is Eq. 5.5.2 (b).",
+                 "N is the mean of both faces of the lintel. The rigid floor of the model holds the top edge of the lintel also at mid-span and makes N jump there; only the mean passes from pier to pier. The time-history value acts together with the largest shear.",
+                 "ACI limit: 0.85 × 0.83 √f'c Acw with f'c = 0.8 fck (ACI 318-19 18.10.7.4 (a)). NBC 105:2025 has no such limit; the column is a comparison, the ACI page was not checked for this workbook.",
+                 "Rotation: elastic, with the lintels at half of their gross stiffness like the walls. Naish et al. (2013), Table 5 (register L112), gives plastic rotations of 0.006-0.007 rad for immediate occupancy, 0.018-0.020 for life safety and 0.035-0.045 for collapse prevention for diagonally reinforced beams with ln/h below 2. "
+                 "The PEER TBI guidelines (register L046, Table 4-3, p. 4-24) would use a lower stiffness, 0.07 ln/h of the flexural stiffness, which reduces the shear and raises the rotation. A nonlinear history has to confirm the rotation."):
+        b.note(ws, text, width=24)
+
+
+def coupling_example(b, d):
+    ws = b.sheet("Coupling_Example", "9b  Coupling beam, worked example step by step", "Choose a lintel in the yellow cell.", tab="6A4CE2")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Lintel and its actions")
+    L("Lintel", "", "S1-02", "", "spandrel-storey", "Sheet Coupling_Beams", "Storey 2 has the largest shear", name="lx_mark", kind="edit")
+    for name, sym, key, label, unit, fmt in (("lx_VD", "VD", "V_kN_D", "Shear, dead load", "kN", "#,##0"), ("lx_VL", "VL", "V_kN_L", "Shear, live load", "kN", "#,##0"), ("lx_VE", "VE", "VE", "Largest earthquake shear", "kN", "#,##0"),
+                                             ("lx_M", "Mu", "Mu", "End moment", "kN m", "#,##0"), ("lx_ND", "ND", "N_kN_D", "Axial force, dead load (tension +)", "kN", "#,##0"), ("lx_NL", "NL", "N_kN_L", "Axial force, live load", "kN", "#,##0"), ("lx_VX", "", "V_kN_EX", "Shear, response spectrum X", "kN", "#,##0"), ("lx_NX", "NE", "N_kN_EX", "Axial force, response spectrum X", "kN", "#,##0"), ("lx_F", "F", "F", "Largest force of one diagonal, all combinations", "kN", "#,##0"), ("lx_s", "", "storey", "Storey", "", "0"), ("lx_r", "θ", "rot", "Chord rotation, design earthquake", "mrad", "0.00")):
+        L(label, sym, lookup("CouplingBeams", key, "lx_mark"), unit, "", "Sheet Coupling_Beams", "", name=name, fmt=fmt)
+    b.section(ws, "Are diagonals required?")
+    L("Earthquake shear stress", "τve", "={lx_VE}*1000/({tw}*{lD})", "MPa", "VE/(t D)", f"{AA} 5.5, p. 78", "", name="lx_t")
+    L("Limit", "", "={cb_tr}", "MPa", "0.1 √fck (Ls/D)", f"{AA} Eq. 5.5.2 (a), p. 78", "", fmt="0.00")
+    L("Result", "", '=IF({lx_t}>{cb_tr},"Diagonals must carry the whole earthquake action","Ordinary bars are allowed")', "", "", f"{AA} 5.5 (2), p. 78-79", "A short deep beam slides along a vertical crack when only ordinary bars are used")
+    b.section(ws, "Diagonal steel")
+    L("Design shear", "Vu", "=MAX({gD1}*{lx_VD}+{gL1}*{lx_VL},{lx_VD}+{lam}*{lx_VL}+{lx_VE})", "kN", "larger of 1.2 D + 1.5 L and D + λ L + E", f"{N} 3.6.1, p. 19", "", name="lx_V", fmt="#,##0")
+    L("Angle", "α", "={cb_al}", "deg", "tan α = (D - 2a)/ln", "Sheet Coupling_Beams", "", fmt="0.00")
+    L("Steel of each diagonal", "Asd", "={lx_V}*1000/(1.74*{fy}*{cb_sn})", "mm²", "Vu/(1.74 fy sin α)", f"{AA} Eq. 5.5.2 (b), p. 79", "1.74 = 2 × 0.87: one diagonal in tension and one in compression", name="lx_A", fmt="#,##0")
+    L("Force of one diagonal with the axial force, earthquake X", "F", "=({lx_VD}+{lam}*{lx_VL}+{lx_VX})/(2*{cb_sn})+(ABS({lx_ND}+{lam}*{lx_NL})+{lx_NX})/(2*{cb_cs})", "kN", "V/(2 sin α) + |N|/(2 cos α)", f"{AA} 5.5 (2), p. 78-79; forces at the joint", "The clause gives shear, moment and axial compression to the diagonals", name="lx_FX", fmt="#,##0")
+    L("Steel of each diagonal with the axial force", "Asd", "={lx_F}*1000/{fyd}", "mm²", "F/(0.87 fy), all combinations", "", "", name="lx_A2", fmt="#,##0")
+    L("Bars", "n", "=INDEX(<LintelBars.n>,{lx_s})", "-", "", "Sheet Coupling_Beams", "", name="lx_n", fmt="0")
+    L("Diameter", "φ", "=INDEX(<LintelBars.dia>,{lx_s})", "mm", "", "Sheet Coupling_Beams", "", name="lx_d", fmt="0")
+    L("Steel provided", "", "={lx_n}*PI()/4*{lx_d}^2", "mm²", "", "", "", name="lx_Ap", fmt="#,##0")
+    L("Shear strength", "VR", "=1.74*{fy}*{cb_sn}*{lx_Ap}/1000", "kN", "1.74 fy sin α Asd", f"{AA} Eq. 5.5.2 (b), p. 79", "", name="lx_R", fmt="#,##0")
+    L("Diagonal steel", "", '=IF({lx_Ap}>=MAX({lx_A},{lx_A2}),"OK","CHECK")', kind="check", source=f"{AA} 5.5, p. 79")
+    L("Moment that the same bars carry", "MR", "=0.87*{fy}*{lx_Ap}*COS(RADIANS({cb_al}))*({lD}-2*{cb_a})/10^6", "kN m", "0.87 fy Asd cos α (D - 2a)", "Couple at the wall face", "Equal to VR ln/2 by geometry", name="lx_MR", fmt="#,##0")
+    L("End moment", "", '=IF({lx_MR}>={lx_M},"OK","CHECK")', kind="check", source=f"{AA} 5.5 (2), p. 78-79")
+    b.section(ws, "Anchorage and links")
+    L("Development length", "Ld", "={fyd}*{lx_d}/(4*{tbd})", "mm", "0.87 fy φ/(4 τbd)", f"{IS} 26.2.1", "", name="lx_Ld", fmt="#,##0")
+    L("Anchorage in the wall", "", "=1.5*{lx_Ld}", "mm", "1.5 Ld", f"{AA} 5.5 (3), p. 79", "The diagonal yields in both senses", name="lx_la", fmt="#,##0")
+    L("Room in the flange", "", 2000, "mm", "", MODEL, "Flange length beside the opening", name="lx_room", fmt="#,##0")
+    L("Anchorage", "", '=IF({lx_la}<={lx_room},"OK","CHECK")', kind="check", source=f"{AA} 5.5 (3), p. 79")
+    L("Links around the bundle", "", '="T"&{cb_dl}&" at "&{cb_s}&" mm"', "", "", f"{AA} 5.5 (2)(b), p. 79", "Sheet Coupling_Beams checks them against 4.3")
+    L("Bars along the faces", "", "=2*PI()/4*{wv}^2/({ws_}*{tw})", "-", "wall bars T20 at 200 mm continue through the lintel", "Good practice for the cover concrete; not counted in the strength", "", fmt="0.00%")
+    b.section(ws, "What the lintels can push into the piers")
+    L("Probable shear strength", "Vo", "=1.25*2*{fy}*{cb_sn}*{lx_Ap}/1000", "kN", "1.25 fy instead of 0.87 fy", "Overstrength factor 1.25 fy of " + AA + " 4.4.1.1, p. 71, applied here by judgement", "", name="lx_Vo", fmt="#,##0")
+    L("Strength over demand in this lintel", "", "={lx_Vo}/{lx_V}", "-", "Vo/Vu", "", "", name="lx_o", fmt="0.00")
+    L("Sum over 25 storeys: probable strength over demand", "", "=1.25/0.87*SUM(<LintelBars.VR>)/SUM(<LintelBars.V>)", "-", "ΣVo/ΣVu", "", "", name="lx_so", fmt="0.00")
+    b.note(ws, "If all lintels reach their probable strength together, the earthquake axial force that they add to a pier is larger than the design value by about this ratio. NBC 105:2025 Annex A does not ask for this capacity design of the piers. It is an open engineering judgement for the final design and is listed in sheet Issues.")
+
+
+def spandrel_option(b, d):
+    ws = b.sheet("Spandrel_Option", "9c  Alternative: confined piers with ordinary spandrels", "The same lintels as spandrels with straight bars and closed links instead of diagonals. One line per storey, for the lintel with the largest action.", columns=[("", 11)] * 30, tab="6A4CE2")
+    b.note(ws, "Purpose: to show where Annex A allows the alternative and what it would cost in steel. The piers beside the openings are the same confined piers of sheets Pier_PM and Piers in both options.", width=16)
+    get = lambda key, fn="MAXIFS": f"=_xlfn.{fn}(<CouplingBeams.{key}>,<CouplingBeams.storey>,[storey])"                        # noqa: E731
+    c = [dict(key="storey", head="Storey", fmt="0"), dict(key="VE", head="Earthquake shear", unit="kN", fmt="#,##0", formula=get("VE")), dict(key="dg", head="Diagonals required", formula='=IF([VE]>{cb_Vt},"YES","NO")'),
+         dict(key="Vu", head="Vu", unit="kN", fmt="#,##0", formula=get("Vu")), dict(key="Mu", head="Mu", unit="kN m", fmt="#,##0", formula=get("Mu")),
+         dict(key="d", head="Effective depth", unit="mm", fmt="#,##0", formula="={lD}-60"),
+         dict(key="As", head="Straight bars, top = bottom, needed", unit="mm²", fmt="#,##0", formula="=MAX(0.24*SQRT({fck})/{fy}*{tw}*[d],[Mu]*10^6/({fyd}*([d]-60)))"),
+         dict(key="n", head="Bars T32, top = bottom", fmt="0", formula="=MAX(4,ROUNDUP([As]/(PI()/4*32^2),0))"),
+         dict(key="MR", head="Moment strength", unit="kN m", fmt="#,##0", formula="={fyd}*[n]*PI()/4*32^2*([d]-60)/10^6"),
+         dict(key="Vh", head="Shear when both ends yield", unit="kN", fmt="#,##0", formula="=1.4*2*[MR]/({ow}/1000)"), dict(key="Vd", head="Design shear", unit="kN", fmt="#,##0", formula="=MAX([Vu],[Vh])"),
+         dict(key="tv", head="τv", unit="MPa", fmt="0.00", formula="=[Vd]*1000/({tw}*[d])"), dict(key="lim", head="Limit τc,max", unit="MPa", fmt="0.00", formula="=IF({fck}>=40,4,0.62*SQRT({fck}))"),
+         dict(key="Av", head="Links needed", unit="mm²/m", fmt="#,##0", formula="=[Vd]*10^6/(0.87*{fyv}*[d])"),
+         dict(key="ok", head="Alternative allowed", formula='=IF([dg]="YES","NO: diagonals required",IF([tv]>[lim],"NO: stress above limit","YES"))', width=24),
+         dict(key="m1", head="Steel, straight bars and links", unit="kg", fmt="#,##0", formula="=7850*(2*[n]*PI()/4*0.032^2*({ow}/1000+2*{fyd}*32/(4*{tbd})/1000)+[Av]/10^6*({lD}+{tw}/2)/1000*{ow}/1000)"),
+         dict(key="m2", head="Steel, two diagonals and links", unit="kg", fmt="#,##0", formula="=7850*(2*INDEX(<LintelBars.As>,[storey])/10^6*({ow}/COS(RADIANS({cb_al}))+2*INDEX(<LintelBars.la>,[storey]))/1000+2*PI()/4*({cb_dl}/1000)^2*(2*{cb_b1}+3*{cb_b2})/1000*{ow}/COS(RADIANS({cb_al}))/{cb_s})")]
+    b.table(ws, "Spandrels", c, [dict(storey=s) for s in range(1, 26)], filters=False)
+    for text in ("Straight bars: Mu/(0.87 fy (d - d')), top equal to bottom because the moment reverses; least steel 0.24 √fck/fy (Annex A Eq. 4.1.2, p. 60). Shear with both ends yielding: 1.4 (M + M)/ln (Eq. 4.1.3.1-4, p. 62-63). Links without a concrete share (IS 456 40.4 (a)); limit 4.0 MPa (IS 456 Table 20).",
+                 "Result: ordinary spandrels are allowed only in the storeys marked YES. Everywhere else Annex A 5.5 (2), p. 78-79, asks for diagonals, and the shear at yielding comes close to or passes the stress limit of ordinary links. The design therefore keeps the diagonals in every storey, also where they are not required, so that all lintels have one detail.",
+                 "ETABS names: the piers P1 to P3 and spandrels S1 to S4 of this workbook are the pier and spandrel sets of the model, so both options start from the same forces."):
+        b.note(ws, text, width=16)

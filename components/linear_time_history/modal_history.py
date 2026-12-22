@@ -91,8 +91,9 @@ class UnitResponse:
         self.omega.append(float(omega))
         self.modes.append({name: (block * scale).astype(np.float32) for name, block in blocks.items()})
 
-    def write(self, path, *, axis, participation, effective_mass_t, total_mass_t, static=None, gravity=None, **labels):
-        """Write the archive. ``static`` is the response to the inertia of the truncated modes under 1 m/s2.
+    def write(self, path, *, axis, participation, effective_mass_t, total_mass_t, static=None, gravity=None, links=None, **labels):
+        """Write the archive. ``static`` is the response to the inertia of the truncated modes under 1 m/s2, ``links`` the
+        arrays of a project with damper positions (``modal_damper_history.link_arrays``).
 
         [REF docs/source/components/linear_time_history/modal_history.py.md]
         """
@@ -100,6 +101,7 @@ class UnitResponse:
         for label, blocks in (("static", static), ("gravity", gravity)):
             if blocks is not None:
                 arrays.update({f"{name}__{label}": np.asarray(blocks[name], np.float64) for name in self.layout})
+        arrays.update(links or {})
         np.savez_compressed(path, schema=SCHEMA, axis=axis, layout=json.dumps(self.layout), labels=json.dumps(labels),
                             omega_rad_s=self.omega, participation=np.asarray(participation, float),
                             effective_mass_t=np.asarray(effective_mass_t, float), total_mass_t=float(total_mass_t), **arrays)
@@ -118,10 +120,11 @@ def truncated_inertia(node_mass, eigenvectors, participation, dof):
 
 
 def truncated_and_gravity_states(ops, unit, frame_set, support_tags, load, *, first_tag=990101):
-    """Return the domain to its gravity equilibrium, then add the truncated inertia; both as blocks of ``unit``.
+    """Return the domain to its gravity equilibrium, then add the truncated inertia.
 
     Run it after the last modal recovery, which leaves modal displacements in the domain. The loads of the domain stay
-    constant; the added pattern is removed.
+    constant; the added pattern is removed. Returns ``static`` and ``gravity`` as blocks of ``unit``, the displacement of the
+    first and the state, member end forces and reactions of the second.
 
     [REF docs/source/components/linear_time_history/modal_history.py.md]
     [REF OpenSees 'loadConst', 'system SparseGeneral -piv' and 'algorithm Newton' commands]
@@ -160,16 +163,18 @@ def truncated_and_gravity_states(ops, unit, frame_set, support_tags, load, *, fi
                          reactions - gravity_reactions, unit=False)
     total = unit.blocks(gravity["element_force"], gravity["displacement"], gravity["applied"], gravity_ends,
                         gravity_reactions, unit=False)
-    return static, total
+    return dict(static=static, gravity=total, static_displacement=change["displacement"], gravity_state=gravity,
+                gravity_ends=gravity_ends, gravity_reactions=gravity_reactions)
 
 
-def finish_unit_response(ops, unit, path, *, axis, modes, properties, node_mass, frame_set, support_tags, **labels):
+def finish_unit_response(ops, unit, path, *, axis, modes, properties, node_mass, frame_set, support_tags, links=(), **labels):
     """Add the truncated-mode and gravity states to ``unit`` and write its archive; return the path.
 
     Args:
         modes: solver mode numbers in the order of ``add_mode``.
         properties: ``ops.modalProperties('-return')`` of the same eigen solution.
         node_mass: (nodes, 6) nodal mass in the node order of ``unit``.
+        links: damper positions of the project (``modal_damper_history.read_links``); their unit force pairs are solved too.
 
     The archive is written without the two extra states when the static step fails, so that a finished response spectrum
     run is never lost; the modal history then works without the static correction and says so.
@@ -183,7 +188,11 @@ def finish_unit_response(ops, unit, path, *, axis, modes, properties, node_mass,
     load = truncated_inertia(node_mass, vectors, participation, "XY".index(axis) + 1)
     extra = {}
     try:
-        extra["static"], extra["gravity"] = truncated_and_gravity_states(ops, unit, frame_set, support_tags, load)
+        states = truncated_and_gravity_states(ops, unit, frame_set, support_tags, load)
+        extra.update(static=states["static"], gravity=states["gravity"])
+        if links:
+            from components.nonlinear_time_history.modal_damper_history import link_arrays
+            extra["links"] = link_arrays(ops, unit, frame_set, support_tags, links, vectors, node_mass, states)
     except RuntimeError as error:
         print("[MODAL UNIT RESPONSE] written without the static correction:", error, flush=True)
     return unit.write(path, axis=axis, participation=participation,
@@ -255,6 +264,9 @@ class ModalModel:
     [REF docs/source/components/linear_time_history/modal_history.py.md]
     """
 
+    method = "LTHA_MODAL"
+    scope = "Linear elastic: no yielding, damper, uplift or strength loss. Not code acceptance."
+
     def __init__(self, folder, state="ULS", *, modes=None, static_correction=True):
         self.folder, self.state = Path(folder), state
         axes = []
@@ -298,6 +310,13 @@ class ModalModel:
         if table in history.RATES and channel == history.RATES[table][1]:
             return 1
         return 2 if table == "storey" and channel.startswith("total_accel") else 0
+
+    def motions(self, solved, ground, dt, zeta, *, label=()):
+        """What ``response`` needs for one case: here the oscillators alone. ``modal_damper_history`` adds the dampers.
+
+        [REF docs/source/components/linear_time_history/modal_history.py.md]
+        """
+        return solved
 
     def response(self, motions, ground):
         """(steps, channels) change from the gravity state.
@@ -377,7 +396,8 @@ HISTORY_COLUMNS = ("time_s", *(f"base_{c}" for c in history.SUPPORT_CHANNELS), "
 
 
 def run_suite(mrsm_dir, output_dir, *, state="ULS", damping=MAX_DAMPING, r_mu=1.0, events=None, max_step_s=MAX_STEP_S, modes=None,
-              static_correction=True, rayleigh_periods=None, records=None, case_tables=True, progress=print):
+              static_correction=True, rayleigh_periods=None, records=None, case_tables=True, progress=print, dampers=None, cd_factor=1.0,
+              amplitude=1.0):
     """Solve every registered pair in both orientations and write case and suite tables.
 
     Args:
@@ -386,28 +406,35 @@ def run_suite(mrsm_dir, output_dir, *, state="ULS", damping=MAX_DAMPING, r_mu=1.
             periods and Rayleigh values elsewhere.
         r_mu: ductility factor that divides the member actions of the tables (8.1.3.2, p. 43); displacements are not divided.
         max_step_s: largest output step (9.3.2.4, p. 47); a coarser record is interpolated linearly.
+        dampers: damper table (``modal_damper_history.read_links``) for a run whose archives hold the damper positions;
+            ``cd_factor`` multiplies their coefficients. amplitude: factor on every record.
 
     [REF docs/source/components/linear_time_history/modal_history.py.md]
     """
     if not 0 < damping <= MAX_DAMPING:
         raise ValueError("NBC 105:2025 8.1.1.5 limits linear viscous damping to 5 %")
     started = time.perf_counter()
-    model = ModalModel(mrsm_dir, state, modes=modes, static_correction=static_correction)
+    if dampers:
+        from components.nonlinear_time_history.modal_damper_history import DampedModel
+        model = DampedModel(mrsm_dir, dampers, state, cd_factor=cd_factor, modes=modes, static_correction=static_correction)
+    else:
+        model = ModalModel(mrsm_dir, state, modes=modes, static_correction=static_correction)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     zeta = damping if rayleigh_periods is None else rayleigh_ratios(model.omega, damping, *rayleigh_periods)
     records = registered_records(events=events) if records is None else records
-    sha, method = model.labels.get("model_sha256"), "LTHA_MODAL"
+    sha, method = model.labels.get("model_sha256"), model.method
     basis = "ELASTIC_CHANGE_FROM_GRAVITY" + ("" if r_mu == 1.0 else f"_FORCES_DIVIDED_BY_R_MU_{r_mu:g}")
     peaks, rows, paths = {}, [], []
     for record in records:
-        fine = [refine(a, record["dt"], max_step_s) for a in record["a"]]
+        fine = [refine(amplitude * a, record["dt"], max_step_s) for a in record["a"]]
         dt = fine[0][1]
         solved = [oscillators(model.omega, zeta, a, dt) for a, _ in fine]
         for orientation, order in (("XY", (0, 1)), ("YX", (1, 0))):
             tick = time.perf_counter()
             ground = np.column_stack([fine[order[0]][0], fine[order[1]][0]])
-            tracker, line = run_case(model, [solved[order[0]], solved[order[1]]], ground, dt)
+            motions = model.motions([solved[order[0]], solved[order[1]]], ground, dt, zeta, label=(record["event"], orientation))
+            tracker, line = run_case(model, motions, ground, dt)
             case = f"{record['event'].replace(' ', '_').replace('-', '_')}_{orientation}"
             peaks.setdefault(record["event"], []).append({n: t["value"].copy() for n, t in tracker.tables.items()})
             np.savez_compressed(out / f"{state}_{case}_Base_Roof_History.npz", columns=np.array(HISTORY_COLUMNS), history=line.astype(np.float32))
@@ -442,12 +469,15 @@ def run_suite(mrsm_dir, output_dir, *, state="ULS", damping=MAX_DAMPING, r_mu=1.
         clauses="NBC 105:2025 8.1.1.5, 8.1.3, 8.1.3.2 (pp. 42-43), 9.3.2.3, 9.3.2.4, 9.3.3 (p. 47)",
         orientation_rule="both orientations of a pair are solved and enveloped before the suite statistic",
         elapsed_s=time.perf_counter() - started,
-        scope="Linear elastic: no yielding, damper, uplift or strength loss. Not code acceptance.")
+        record_amplitude=amplitude, scope=model.scope)
+    if dampers:
+        info.update(dampers=len(dampers), cd_factor=cd_factor)
     index = out / f"{state}_Modal_LTHA_Suite.json"
     index.write_text(json.dumps(info, indent=2, allow_nan=False), encoding="utf-8")
+    demands = model.write_demands(out, state) if dampers else []
     suite_paths, chosen = history.write_suite(
         out, f"{state}_SUITE", model.layout, statistics, state=state, method=method, pairs=list(peaks), force_divisor=r_mu,
-        model_sha256=sha, extra_files=[summary, index])
+        model_sha256=sha, extra_files=[summary, index, *demands])
     return dict(rows=rows, statistics=statistics, chosen=chosen, layout=model.layout, info=info, paths=paths, suite_paths=suite_paths,
                 pairs={event: {name: np.maximum(np.abs(runs[0][name]).max(axis=0), np.abs(runs[1][name]).max(axis=0))
                                for name in ("storey_family", "storey")} for event, runs in peaks.items()})

@@ -1069,20 +1069,20 @@ def load_sources(data, state, factors):
     return out
 
 
-def load_source_paths(ops, plan, state, sources, *, first_tag=990001, tolerance=1.0e-8, max_iterations=20):
-    """Solve one increment per load source on top of the present state; return {source: channel vector}.
+def path_states(ops, state, loads, *, first_tag=990001, tolerance=1.0e-8, max_iterations=20):
+    """Yield the number of each nodal load array (nodes, 6) in turn, with the domain at its present loads plus that array.
 
-    Every source acts alone at its own load step (a triangular path series), so one factorisation of the present
+    Every array acts alone at its own load step (a triangular path series), so one factorisation of the present
     tangent serves all of them. The domain keeps its earlier loads; the added patterns are removed at the end and the
     committed state returns to the starting one, within the convergence tolerance.
 
     [REF docs/source/components/shared/component_transfer.py.md]
     [REF OpenSees 'timeSeries Path' and 'algorithm ModifiedNewton' commands]
     """
-    names, count = list(sources), len(sources)
+    count = len(loads)
     ops.loadConst("-time", 0.0)
-    for k, name in enumerate(names, 1):
-        tag, load = first_tag + k, sources[name]["applied"]
+    for k, load in enumerate(loads, 1):
+        tag = first_tag + k
         ops.timeSeries("Path", tag, "-time", *map(float, range(count + 2)), "-values",
                        *(1.0 if step == k else 0.0 for step in range(count + 2)))
         ops.pattern("Plain", tag, tag)
@@ -1096,15 +1096,12 @@ def load_source_paths(ops, plan, state, sources, *, first_tag=990001, tolerance=
     ops.algorithm("ModifiedNewton", "-factoronce")
     ops.integrator("LoadControl", 1.0)
     ops.analysis("Static")
-    nodes, out = state["node_tags"].tolist(), {}
     try:
-        for name in names:
+        for k in range(count):
             if ops.analyze(1) != 0:
-                raise RuntimeError(f"The load-path increment of {name} did not converge")
+                raise RuntimeError(f"Load increment {k + 1} of {count} did not converge")
             ops.reactions()
-            out[name] = evaluate(plan, _element_forces(ops, state) - state["element_force"],
-                                 np.array([_six(ops.nodeDisp(n)) for n in nodes]) - state["displacement"],
-                                 sources[name]["applied"])
+            yield k
         if ops.analyze(1) != 0:
             raise RuntimeError("The domain did not return to its starting state")
     finally:
@@ -1112,6 +1109,18 @@ def load_source_paths(ops, plan, state, sources, *, first_tag=990001, tolerance=
             ops.remove("loadPattern", first_tag + k)
             ops.remove("timeSeries", first_tag + k)
         ops.loadConst("-time", 0.0)
+
+
+def load_source_paths(ops, plan, state, sources, **options):
+    """Solve one increment per load source on top of the present state; return {source: channel vector}. See ``path_states``.
+
+    [REF docs/source/components/shared/component_transfer.py.md]
+    """
+    names, nodes, out = list(sources), state["node_tags"].tolist(), {}
+    for k in path_states(ops, state, [sources[name]["applied"] for name in names], **options):
+        out[names[k]] = evaluate(plan, _element_forces(ops, state) - state["element_force"],
+                                 np.array([_six(ops.nodeDisp(n)) for n in nodes]) - state["displacement"],
+                                 sources[names[k]]["applied"])
     return out
 
 

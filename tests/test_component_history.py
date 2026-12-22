@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from components.linear_time_history import modal_history as modal
+from components.nonlinear_time_history.modal_damper_history import link_arrays
 from components.shared import component_history as history
 from components.shared import component_transfer as ct
 from components.shared import member_actions
@@ -205,7 +206,7 @@ def test_oscillators_are_exact_for_a_straight_line_between_samples():
         modal.oscillators([1.0], 1.0, a, DT)
 
 
-def _archives(data, folder, modes, sha="0" * 64):
+def _archives(data, folder, modes, sha="0" * 64, links=()):
     """Unit-response archives of the small building, each mode recovered from its own inertia load."""
     _domain(data)
     eigenvalues = np.array(ops.eigen("-fullGenLapack", 6))
@@ -241,10 +242,11 @@ def _archives(data, folder, modes, sha="0" * 64):
         # the shapes of the archive and of the static correction must come from one eigen solution
         carried = [(shapes[m] * mass)[:, "XY".index(axis)].sum() / (shapes[m] ** 2 * mass).sum() for m in range(modes)]
         load = modal.truncated_inertia(mass, shapes[:modes], carried, "XY".index(axis) + 1)
-        static, total = modal.truncated_and_gravity_states(ops, unit, frames, supports, load)
+        states = modal.truncated_and_gravity_states(ops, unit, frames, supports, load)
+        dampers = link_arrays(ops, unit, frames, supports, links, shapes[:modes], mass, states) if links else None
         effective = [g ** 2 * (shapes[m] ** 2 * mass).sum() for m, g in enumerate(carried)]
         unit.write(folder / f"ULS_{axis}_{modal.UNIT_SUFFIX}", axis=axis, participation=carried, effective_mass_t=effective,
-                   total_mass_t=110.0, static=static, gravity=total, model_sha256=sha, limit_state="ULS")
+                   total_mass_t=110.0, static=states["static"], gravity=states["gravity"], links=dampers, model_sha256=sha, limit_state="ULS")
         assert properties["totalFreeMass"][0] == pytest.approx(110.0)
     return np.sqrt(eigenvalues)
 

@@ -477,9 +477,11 @@ def run_model_spectrum(folder,config,output_dir):
                         component_plan,element_force,component_u,component_inertia)))
             unit_path=None
             if unit_response is not None:
+                from components.nonlinear_time_history import modal_damper_history
                 unit_path=modal_history_module.finish_unit_response(
                     ops,unit_response,out/f"{state}_{axis}_{modal_history_module.UNIT_SUFFIX}",axis=axis,modes=[r['mode'] for r in rows],
                     properties=props,node_mass=component_mass,frame_set=frame_set,support_tags=support_tags,state=state,
+                    links=modal_damper_history.read_links(folder),
                     model_sha256=model_signature,wall_stiffness_basis=built.get('wall_flexural_stiffness_basis','GROSS'))
         for ecc_sign in eccentricity_signs:
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
