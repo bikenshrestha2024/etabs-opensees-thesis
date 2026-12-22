@@ -134,6 +134,59 @@ def test_tcl_time_history_offers_a_native_trial_from_run_controls(monkeypatch):
     assert native._stage_action(f"stage:{native.DIRECT_HISTORY}") == "Run trial"
 
 
+@pytest.mark.parametrize("action, stage", [
+    ("run", None), ("run_selected", None), ("run_all", studio.sequence_ui.ACTION),
+])
+def test_portable_studio_run_actions_use_the_bound_workflow(monkeypatch, action, stage):
+    from components.ui import opensees_studio_native as native
+
+    stock_run = Mock()
+
+    class Controller:
+        run = run_selected = run_all = stock_run
+
+    route = Mock(return_value=True)
+    monkeypatch.setattr(native, "_route_bound_run", route)
+    native._install_ogunc_run_routes(Controller)
+    controller = Controller()
+    controller._window = object()
+    getattr(controller, action)()
+    route.assert_called_once_with(controller._window, stage)
+    stock_run.assert_not_called()
+    route.return_value = False
+    getattr(controller, action)()
+    stock_run.assert_called_once()
+
+
+def test_studio_bound_run_never_uses_the_review_copy_as_a_solver_model(monkeypatch):
+    from components.ui import opensees_studio_native as native
+
+    window = SimpleNamespace(_gui_runs=SimpleNamespace(current=lambda: True),
+                             _gui_stages=native._ANALYSIS_ACTIONS, _open_gui_stage=Mock())
+    picker = Mock()
+    monkeypatch.setattr(native, "_linked_run_picker", picker)
+    assert native._route_bound_run(window)
+    picker.assert_called_once_with(window)
+    assert native._route_bound_run(window, "MODAL")
+    window._open_gui_stage.assert_called_once_with("MODAL")
+    window._gui_runs.current = lambda: False
+    assert not native._route_bound_run(window, "MODAL")
+    assert window._open_gui_stage.call_count == 1
+
+
+def test_main_gui_load_combinations_uses_the_same_bound_table(monkeypatch, tmp_path):
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64)
+    monkeypatch.setattr(studio, "_same_case", lambda candidate: candidate)
+    worker = Mock()
+    monkeypatch.setattr(studio.subprocess, "Popen", worker)
+    assert studio._launch_analysis(Mock(), case, studio.LINEAR_COMBINATIONS_ACTION) is worker.return_value
+    assert worker.call_args.args[0][2:] == [
+        "components.ui.opensees_studio_native", "--linear-combinations", str(tmp_path),
+        "--expected-source", case.model_sha256, case.config_sha256, case.source_edb_sha256,
+    ]
+
+
 @pytest.mark.parametrize("edition", ["openseespy", "tcl"])
 @pytest.mark.parametrize("solver_fails", [False, True])
 def test_studio_native_trial_publishes_to_the_shared_results(monkeypatch, tmp_path, edition, solver_fails):

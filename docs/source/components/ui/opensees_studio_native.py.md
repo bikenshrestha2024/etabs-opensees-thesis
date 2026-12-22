@@ -4,8 +4,16 @@
 
 The source launcher opens the upstream desktop window in a separate process.
 The adapter adds saved GUI runs to ogunc's Analysis Cases and Results case
-selectors, and to sumonrh's Run Analysis and Analysis Results dialogs. The
+selectors and to sumonrh's Analysis Results dialogs. The
 tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
+
+On a linked review, the ordinary **Run** and **Run Selected Cases** controls
+open the shared stage picker. **Run All Cases** opens the source-bound analysis
+sequence, where each stage has its saved inputs and prerequisites. The Tcl
+edition's **Run Analysis** and direct **Modal** action use the same workflow.
+These routes avoid solving the visualization mesh with missing preview shell
+sections or changing the retained diaphragm nodes. Standalone Studio projects
+retain their original run controls.
 
 Choose **Live nonlinear progress** in either linked analysis case selector
 to see accepted time, target, current status and estimated finish in Studio.
@@ -31,8 +39,8 @@ and analysis configuration with the original solver workflow. The model keeps
 its retained diaphragm nodes. [Uniform excitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html) ·
 [Rigid diaphragms](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/rigidDiaphragm.html)
 
-**NBC 105:2025 load combinations** is available in ogunc **Analyze → Cases…**
-and the Tcl edition's **Run Analysis** linked case selector. The table
+**NBC 105:2025 load cases and combinations** is available in Module 37 and
+both Studios' main **Run** picker. The table
 shows the signed ESM and directional MRSM load combinations and the
 source bindings. On a runnable linked Tcl project, **Dynamic → RS Case**
 and **Response Spectrum** use the thesis MRSM form. **RS Results** opens
@@ -51,10 +59,9 @@ solver statuses, bounded CSV and JSON/text previews, and links to the full
 recorders, reports, logs and workbooks.
 
 GUI case rows are read-only and open the recorded results in their original
-fields and units. Use Studio's own solver cases for native result overlays.
-Native model edits and successful solver outputs publish to the local
-[exchange](opensees_studio_exchange.py.md). Each native result retains its
-edition, solver input revision, and case settings.
+fields and units. Native model edits publish independent review revisions.
+Earlier [exchange results](opensees_studio_exchange.py.md) remain linked to
+their original edition and revision.
 
 In the Tcl-capable edition, **Materials → FVD · ViscousDamper** displays the
 element's Maxwell definitions. Each entry uses the linked bay label when

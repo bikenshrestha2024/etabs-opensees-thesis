@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
+from uuid import uuid4
 
 
 PROJECT_FILE_TYPES = [("OpenSees Studio projects", "*.osmodel *.ospj")]
@@ -125,6 +126,8 @@ def launch_native_review(project, case, edition):
     if interpreter.name.casefold() == "pythonw.exe":
         interpreter = interpreter.with_name("python.exe")
     log = project.with_suffix(".native-studio.log")
+    if log.exists():
+        log = project.with_suffix(f".native-studio-{uuid4().hex[:8]}.log")
     command = [str(interpreter), "-m", "components.ui.opensees_studio_native",
                "--edition", edition, "--source", str(source), "--project", str(project),
                "--export", str(case.root), "--model-sha256", case.model_sha256]
@@ -133,6 +136,65 @@ def launch_native_review(project, case, edition):
                                  stdout=stream, stderr=subprocess.STDOUT,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return child, log
+
+
+def reopen_linked_project(project, *, edition=None, export=None):
+    """Reopen a saved review through its bound assembly and configured Studio source.
+
+    [REF docs/source/components/ui/opensees_studio.py.md]
+    """
+    import json
+
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
+    from components.ui.opensees_studio_case import load_case
+
+    project = require_unlinked_export_path(_absolute_path(project))
+    trace = require_unlinked_export_path(project.with_suffix(".materials.json"))
+    if not trace.is_file() and export is None:
+        return None
+    if not trace.is_file():
+        raise ValueError("This project has no saved thesis assembly receipt.")
+    evidence = json.loads(trace.read_bytes())
+    if not isinstance(evidence, dict):
+        raise ValueError("The saved thesis assembly receipt is invalid.")
+    model_hash = evidence.get("model_sha256")
+    if not model_hash or sha256_file(project) != evidence.get("studio_project_sha256"):
+        raise ValueError("This Studio file changed since it was bound. Open a fresh review from Module 37.")
+    expected_edition = next((key for key, suffix in _PROJECT_SUFFIXES.items()
+                             if suffix == project.suffix.casefold()), None)
+    if expected_edition is None or (edition is not None and edition != expected_edition):
+        raise ValueError("The Studio edition does not match the saved file format.")
+    owner = export or evidence.get("linked_export")
+    if owner is None:
+        owner = next((p for p in project.parents
+                      if (p / "OpenSees_Complete_Model_Data_V118.json").is_file()), None)
+    if owner is None:
+        raise ValueError("Choose the saved assembly in Module 37 to recreate its linked Studio project.")
+    case = load_case(_absolute_path(owner))
+    if (case.model_sha256 != model_hash
+            or ("linked_config_sha256" in evidence and case.config_sha256 != evidence["linked_config_sha256"])
+            or ("linked_source_edb_sha256" in evidence and case.source_edb_sha256 != evidence["linked_source_edb_sha256"])):
+        raise ValueError("This Studio project belongs to a different assembly. Reopen the current export in Module 37.")
+    launched = launch_native_review(project, case, expected_edition)
+    if launched is None:
+        raise ValueError(f"Configure the linked {STUDIO_LABELS[expected_edition]} source in Module 37 first.")
+    return launched
+
+
+def _write_windows_case_launcher(path, project_name):
+    root = str(Path(__file__).resolve().parents[2]).replace("%", "%%")
+    python = str(Path(sys.executable).with_name("python.exe")).replace("%", "%%")
+    # The validated project name contains only safe filename characters.
+    path.write_text(
+        '@echo off\n'
+        'chcp 65001 >nul\n'
+        f'cd /d "{root}"\n'
+        'if errorlevel 1 (pause & exit /b 1)\n'
+        f'"{python}" -m components.ui.opensees_studio "%~dp0{project_name}" --detach\n'
+        'if errorlevel 1 pause\n',
+        encoding="utf-8",
+    )
 
 
 def _legacy_studio_command() -> tuple[list[str], Path] | None:
@@ -350,9 +412,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save-case-projects", type=Path, metavar="EXPORT",
                         help="Save both linked Studio project formats from a converted export")
     parser.add_argument("--project-name", help="Base name for the saved projects, for example Storey13_SLS")
+    parser.add_argument("--export", type=Path, help="Specify the owning export when reopening a linked project")
+    parser.add_argument("--detach", action="store_true", help="Return after starting the linked Studio")
     args = parser.parse_args(argv)
     if args.save_case_projects is not None:
-        if not args.project_name or args.project or args.edition or args.configure_native_source:
+        if (not args.project_name or args.project or args.edition or args.configure_native_source
+                or args.export or args.detach):
             parser.error("--save-case-projects requires --project-name and no other launch options")
         from components.inputs.output_contract import safe_component, stage_new_report_bundle
         from components.inputs.output_layout import export_root_for
@@ -367,13 +432,19 @@ def main(argv: list[str] | None = None) -> int:
             editions = [(f"{base_name}_Tcl", ".ospj"), (f"{base_name}_OpenSeesPy", ".osmodel")]
             filenames = [title + ext for title, suffix in editions
                          for ext in (".materials.py", ".materials.json", suffix)]
+            if os.name == "nt":
+                filenames += [title + ".cmd" for title, _ in editions]
             with stage_new_report_bundle(destination, filenames) as (folder, staging):
                 page = publish_results_page(case)
                 for title, suffix in editions:
                     write_case_project(case, suffix, output_dir=staging, linked_results=page,
                                        project_name=title)
+                    if os.name == "nt":
+                        _write_windows_case_launcher(staging / (title + ".cmd"), title + suffix)
             for title, suffix in editions:
                 print(folder / (title + suffix))
+                if os.name == "nt":
+                    print(folder / (title + ".cmd"))
         except (OSError, ValueError) as exc:
             print(f"Could not save Studio projects. {exc}", file=sys.stderr)
             return 1
@@ -381,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.project_name:
         parser.error("--project-name requires --save-case-projects")
     if args.configure_native_source:
-        if args.edition is None or args.project:
+        if args.edition is None or args.project or args.export or args.detach:
             parser.error("--configure-native-source requires --edition and no project")
         try:
             print(configure_native_source(args.configure_native_source, edition=args.edition))
@@ -390,13 +461,21 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
     try:
+        if args.export and args.project is None:
+            parser.error("--export requires a saved Studio project")
+        if args.project:
+            linked = reopen_linked_project(args.project, edition=args.edition, export=args.export)
+            if linked is not None:
+                child, log = linked
+                print(log, flush=True)
+                return 0 if args.detach else child.wait()
         child = launch(args.project, edition=args.edition)
     except (OSError, ValueError) as exc:
         print(f"OpenSees Studio could not start. {exc}", file=sys.stderr)
         return 1
     if args.project and args.project.suffix.casefold() == ".osmodel":
         print(f"Use File → Open in Studio and choose {args.project.absolute()}", flush=True)
-    return child.wait()
+    return 0 if args.detach else child.wait()
 
 
 if __name__ == "__main__":

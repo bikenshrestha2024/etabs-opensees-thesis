@@ -848,6 +848,7 @@ Date,Editor,Model,Title,Path
 2026-12-21,OpenAI Codex desktop,GPT-6,"Review all opening nodes, then all wall nodes, then building equilibrium, stiffness variation and conditioning for the inverted M6 pilot",engineering/agent_edits/20261221_three_phase_m6.json
 2026-12-22,Claude Code,UNKNOWN,"User request: recorders in gravity, ESM and MRSM for FVD sizing, confined beam/column/wall, braces, coupling beams, pier and spandrel, node-",engineering/agent_edits/2026-12-22/component-transfer-recorders-and-elastic-speed.json
 2026-12-22,Codex,GPT-6,Improve independent NLTHA batch throughput with the existing saved numerical settings,engineering/agent_edits/2026-12-22/nltha-batch-memory.json
+2026-12-22,Codex,GPT-6,"Route the ordinary Run controls in both linked Studio editions and the main GUI to the exact OpenSees thesis assembly, including NBC load co",engineering/agent_edits/2026-12-22/studio-bound-run-controls.json
 2026-12-22,Claude Code,UNKNOWN,User request: Rebuild V156 on 1 m mesh with cracked walls,engineering/agent_edits/2026-12-22/v156-1m-cracked-rebuild.json
 2026-12-22,OpenAI Codex desktop,GPT-6,"Reconcile native beam clear weight and replay the verified elastic wall-edge topology throughout SLS ESM, MRSM and paired Kobe linear time h",engineering/agent_edits/20261222_consistent_elastic_wall_edge_plan.json
 2026-12-22,OpenAI Codex desktop,GPT-6,Save an immutable named project bundle for both Studio editions and report the built wall stiffness in LTHA,engineering/agent_edits/20261222_sls_kobe_named_studio_projects.json

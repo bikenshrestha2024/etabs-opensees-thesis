@@ -39,3 +39,12 @@ existing `.ospj` projects, expected assembly fingerprints and configuration
 errors. Validate the packaged executable on Windows with a Studio project.
 Engineering interpretation requires independent source and numerical checks.
 [Thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+## Reopen a linked case
+
+Choose a saved project in Module 37 or run `python -m components.ui.opensees_studio PROJECT`
+with the thesis interpreter. The material receipt identifies the exact model,
+configuration and source export. The command opens the configured Studio adapter
+and retains the shared analysis and Results controls. Named project export on
+Windows writes a matching `.cmd` launcher for each edition. Use that launcher
+to open the thesis review from Explorer.

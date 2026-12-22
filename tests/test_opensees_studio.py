@@ -74,6 +74,39 @@ def test_native_source_launch_preserves_edition_and_case_binding(monkeypatch, tm
         "--model-sha256", case.model_sha256,
     ]
     assert "MPLBACKEND" not in popen.call_args.kwargs["env"]
+    with patch.object(studio.subprocess, "Popen"):
+        _, second_log = studio.launch_native_review(project, case, "tcl")
+    assert second_log != log and second_log.is_file()
+
+
+@pytest.mark.parametrize("suffix, edition", [(".osmodel", "openseespy"), (".ospj", "tcl")])
+def test_named_studio_project_cli_reopens_the_bound_source(
+    tmp_path, monkeypatch, suffix, edition,
+):
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    from components.ui import opensees_studio_case
+
+    project = tmp_path / ("Review" + suffix)
+    project.write_bytes(b"{}")
+    case = SimpleNamespace(root=tmp_path / "export", model_sha256="a" * 64,
+                           config_sha256="b" * 64, source_edb_sha256="c" * 64)
+    bind = dict(linked_export=str(case.root), model_sha256=case.model_sha256,
+                linked_config_sha256=case.config_sha256,
+                linked_source_edb_sha256=case.source_edb_sha256,
+                studio_project_sha256=sha256(project.read_bytes()).hexdigest())
+    project.with_suffix(".materials.json").write_text(json.dumps(bind), encoding="utf-8")
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda folder: case)
+    with patch.object(studio, "launch_native_review", return_value=(object(), tmp_path / "studio.log")) as linked, \
+         patch.object(studio, "launch") as stock:
+        assert studio.main([str(project), "--detach"]) == 0
+        linked.assert_called_once_with(project, case, edition)
+        stock.assert_not_called()
+        case.config_sha256 = "d" * 64
+        assert studio.main([str(project), "--detach"]) == 1
+        assert linked.call_count == 1
+        stock.assert_not_called()
 
 
 def test_native_panel_refuses_an_edited_project_copy(tmp_path, monkeypatch):

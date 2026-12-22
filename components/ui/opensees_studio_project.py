@@ -412,6 +412,9 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     if linked_results is not None:
         uri = linked_results.as_uri()
         evidence["linked_analysis_results"] = uri
+        evidence["linked_export"] = str(case.root)
+        evidence["linked_config_sha256"] = case.config_sha256
+        evidence["linked_source_edb_sha256"] = case.source_edb_sha256
         if suffix == ".osmodel":
             project["meta"]["description"] += f" Linked analysis and results: {uri}"
         else:

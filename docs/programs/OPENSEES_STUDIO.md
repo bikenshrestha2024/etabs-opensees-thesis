@@ -20,7 +20,19 @@ python -m components.ui.opensees_studio --save-case-projects 'D:\Thesis\Saved ex
 ```
 
 This writes separate Tcl and OpenSeesPy projects with their evidence files
-beside them. Use a new project name when saving a new revision.
+beside them. On Windows, open the matching `.cmd` file to start the linked
+analysis controls and results from Explorer. Use a new project name when
+saving a new revision.
+
+In either linked Studio, use the ordinary **Run** button to select gravity,
+modal, ESM, MRSM, LTHA, NLTHA, or NBC load cases and combinations. In OpenSeesPy
+Studio, **Run All Cases** opens the guided sequence and its prerequisites.
+The main GUI's Module 37 exposes the same stages and combination table.
+The source model and case inputs remain in their owning export, and new
+results appear in both Studio viewers. Open a named file via Module 37's
+**Open saved Studio project…** or its paired Windows launcher to use this
+workflow. A project opened directly in an unmodified Studio executable
+opens the geometry and material review.
 
 ## Choose a Studio edition
 

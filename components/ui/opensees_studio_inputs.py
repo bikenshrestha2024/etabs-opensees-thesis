@@ -22,6 +22,8 @@ from tools.verify_matched_waveforms import read_checked_matched
 
 SLAB_TRANSFER_ACTION = "SLAB_TRANSFER_REVIEW"
 SLAB_TRANSFER_LABEL = "Diaphragm and slab load transfer"
+LINEAR_COMBINATIONS_ACTION = "NBC105_LINEAR_COMBINATIONS"
+LINEAR_COMBINATIONS_LABEL = "NBC 105:2025 load cases and combinations"
 
 
 def _motion_folder(case):

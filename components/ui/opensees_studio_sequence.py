@@ -5,6 +5,7 @@
 
 from components.model import analysis_sequence as sequence
 from components.nbc105 import stage_checks
+from components.ui.opensees_studio_inputs import LINEAR_COMBINATIONS_ACTION, LINEAR_COMBINATIONS_LABEL
 
 ACTION = "ANALYSIS_SEQUENCE"
 LABEL = "Full analysis sequence (gravity → nonlinear time history)"
@@ -117,6 +118,7 @@ def open_sequence(parent, case):
     actions = ttk.Frame(win)
     actions.grid(row=2, column=0, columnspan=2, sticky="w", padx=10, pady=6)
     for text, command in (("Open selected stage", open_selected), ("Open next stage", open_next),
+                          (LINEAR_COMBINATIONS_LABEL, lambda: open_stage(LINEAR_COMBINATIONS_ACTION)),
                           (outrigger.LABEL, lambda: open_stage(outrigger.ACTION)),
                           (wall_sets_ui.LABEL, lambda: open_stage(wall_sets_ui.ACTION)),
                           (PILOT_LABEL, lambda: open_stage(PILOT_ACTION)),

@@ -8,6 +8,8 @@ import csv
 from importlib import import_module
 from pathlib import Path
 from queue import Empty, SimpleQueue
+import subprocess
+import sys
 from threading import Event, Thread
 import webbrowser
 
@@ -25,7 +27,8 @@ from components.ui.opensees_studio_case import StudioCase, load_case
 from components.ui.opensees_studio_exchange import exchange_revisions, write_revision_review
 from components.ui.opensees_studio_fvd import link_fvd_placement, link_fvd_review, link_taylor_fvd_review
 from components.ui.opensees_studio_inputs import (
-    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, link_registered_motions, linked_gui_pairs,
+    LINEAR_COMBINATIONS_ACTION, LINEAR_COMBINATIONS_LABEL, SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL,
+    link_registered_motions, linked_gui_pairs,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui import opensees_studio_outrigger as outrigger
@@ -431,6 +434,15 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
 
 
 def _launch_analysis(parent, case: StudioCase, stage):
+    if stage == LINEAR_COMBINATIONS_ACTION:
+        current = _same_case(case)
+        return subprocess.Popen(
+            [sys.executable, "-m", "components.ui.opensees_studio_native", "--linear-combinations",
+             str(current.root), "--expected-source", current.model_sha256, current.config_sha256,
+             current.source_edb_sha256 or ""],
+            cwd=Path(__file__).resolve().parents[2],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     if stage == etabs_grid_display.ACTION:
         return etabs_grid_display.open_grid_plan(parent, case)
     if stage == SLAB_TRANSFER_ACTION:
@@ -651,6 +663,10 @@ class StudioModule:
         self._analysis_buttons.append(full)
         nbc = ttk.Button(runs, text=nbc_coverage_ui.LABEL, command=lambda: self._open_analysis(nbc_coverage_ui.ACTION))
         nbc.grid(row=9, column=3, sticky="ne", padx=(8, 0))
+        combinations = ttk.Button(runs, text=LINEAR_COMBINATIONS_LABEL,
+                                  command=lambda: self._open_analysis(LINEAR_COMBINATIONS_ACTION))
+        combinations.grid(row=10, column=3, sticky="ne", padx=(8, 0))
+        self._case_buttons.append(combinations)
         ttk.Label(frame, textvariable=self._status, justify="left", wraplength=720).pack(anchor="w", pady=(6, 0))
 
     def _button(self, parent, title, action, *, case_button=False):
@@ -1017,7 +1033,16 @@ class StudioModule:
         project = filedialog.askopenfilename(parent=self.window, title="Open a Studio project",
                                               filetypes=opensees_studio.PROJECT_FILE_TYPES)
         if project:
-            self._start_studio(project)
+            def open_saved():
+                result = opensees_studio.reopen_linked_project(project)
+                if result is None:
+                    self._start_studio(project)
+                else:
+                    process, log = result
+                    self._track(process, "linked Studio review", log=log)
+                    self._status.set(f"Opened the saved Studio project with its linked analyses. {project}")
+
+            self._guard(open_saved)
 
     def _open_report(self):
         self._use_case(lambda case: self._open_file(case.report_path))
@@ -1069,7 +1094,8 @@ class StudioModule:
                 self._pages.select(self._operations_page)
                 self._status.set("No saved operation matches this model. Select an operation to begin.")
             elif saved["stage"]:
-                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
+                if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, LINEAR_COMBINATIONS_ACTION,
+                                          coupled_wall_history.ACTION,
                                           core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION,
                                           sequence_ui.ACTION, nbc_coverage_ui.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
@@ -1083,6 +1109,7 @@ class StudioModule:
         def start(case):
             _launch_analysis(self.window, case, stage)
             labels = {**_STAGES, PILOT_ACTION: PILOT_LABEL, SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL,
+                      LINEAR_COMBINATIONS_ACTION: LINEAR_COMBINATIONS_LABEL,
                       coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                       core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
                       wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
@@ -1371,6 +1398,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
+    parser.add_argument("--config-sha256")
+    parser.add_argument("--source-edb-sha256")
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
                                              outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION,
@@ -1381,6 +1410,9 @@ def main(argv=None):
     root.withdraw()
     try:
         case = _selected_case(args.export, args.model_sha256)
+        if ((args.config_sha256 is not None and args.config_sha256 != case.config_sha256)
+                or (args.source_edb_sha256 is not None and args.source_edb_sha256 != (case.source_edb_sha256 or ""))):
+            raise ValueError("The configuration or ETABS source changed. Reopen the current Studio case.")
         if args.stage == studio_workflow.CONTINUE_ACTION:
             launch(root, case.root, expected_model_sha256=case.model_sha256,
                    show_operations=True, continue_saved=True)

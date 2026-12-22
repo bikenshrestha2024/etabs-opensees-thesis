@@ -22,9 +22,10 @@ from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_direct_history import (
     DIRECT_HISTORY, DIRECT_HISTORY_LABEL, DIRECT_HISTORY_STATE, case_fingerprints,
 )
-from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision, publish_run
+from components.ui.opensees_studio_exchange import exchange_revisions, publish_revision
 from components.ui.opensees_studio_inputs import (
-    SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL, linked_gui_pairs, linked_linear_combinations,
+    LINEAR_COMBINATIONS_ACTION, LINEAR_COMBINATIONS_LABEL, SLAB_TRANSFER_ACTION, SLAB_TRANSFER_LABEL,
+    linked_gui_pairs, linked_linear_combinations,
 )
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
 from components.ui import etabs_grid_display
@@ -42,11 +43,11 @@ from components.inputs.output_layout import canonical_stage_folder
 
 _STAGE_LABELS = {canonical_stage_folder(stage): name for stage, name in RESULT_STAGES.items()}
 _STUDIO_NAMES = {"openseespy": "OpenSeesPy Studio", "tcl": "Tcl-capable Studio"}
-_NBC_COMBINATIONS = "NBC105_LINEAR_COMBINATIONS"
+_NBC_COMBINATIONS = LINEAR_COMBINATIONS_ACTION
 _LIVE_NLTHA = "LIVE_NLTHA_PROGRESS"
 _NBC_REFERENCE_MODULES = {module.ACTION: module for _, module in desktop_references()}
 _REFERENCE_ACTIONS = {action: module.TITLE for action, module in _NBC_REFERENCE_MODULES.items()}
-_ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMBINATIONS: "NBC 105:2025 load combinations",
+_ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMBINATIONS: LINEAR_COMBINATIONS_LABEL,
                      DIRECT_HISTORY: DIRECT_HISTORY_LABEL, PILOT_ACTION: PILOT_LABEL,
                      SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                      core_wall_history.ACTION: core_wall_history.LABEL,
@@ -57,6 +58,46 @@ _ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMB
 _HISTORY_STAGES = ("LTHA", "NLTHA")
 _HISTORY_FOLDERS = frozenset(canonical_stage_folder(stage) for stage in _HISTORY_STAGES)
 _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
+
+
+def _linked_run_picker(window):
+    from PySide6.QtWidgets import QInputDialog
+
+    stages = (*STAGES, _NBC_COMBINATIONS, sequence_ui.ACTION)
+    choices = {_ANALYSIS_ACTIONS[stage]: stage for stage in stages}
+    picked, accepted = QInputDialog.getItem(
+        window, "Run linked thesis analysis",
+        "Select an analysis for the saved OpenSees assembly.", list(choices), 0, False)
+    if accepted:
+        window._open_gui_stage(choices[picked])
+
+
+def _route_bound_run(window, stage=None):
+    runs = getattr(window, "_gui_runs", None)
+    if runs is None or not runs.current():
+        return False
+    if sequence_ui.ACTION not in window._gui_stages:
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.information(window, "Linked thesis analysis",
+                                "This export is view only. Open a complete export in Module 37.")
+    elif stage is None:
+        _linked_run_picker(window)
+    else:
+        window._open_gui_stage(stage)
+    return True
+
+
+def _install_ogunc_run_routes(controller):
+    def bind(original, stage):
+        def run(instance):
+            if not _route_bound_run(instance._window, stage):
+                return original(instance)
+        return run
+
+    controller.run = bind(controller.run, None)
+    controller.run_selected = bind(controller.run_selected, None)
+    controller.run_all = bind(controller.run_all, sequence_ui.ACTION)
 
 
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
@@ -81,7 +122,9 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
             raise ValueError("The export changed. Reopen the linked project from Module 37.")
         subprocess.Popen(
             [sys.executable, "-m", "components.ui.opensees_studio_module",
-             "--export", str(case.root), "--model-sha256", case.model_sha256, "--stage", stage],
+             "--export", str(case.root), "--config-sha256", case.config_sha256,
+             "--source-edb-sha256", case.source_edb_sha256 or "",
+             "--model-sha256", case.model_sha256, "--stage", stage],
             cwd=Path(__file__).resolve().parents[2],
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
@@ -407,6 +450,8 @@ def _load_link(args):
     evidence = json.loads(trace.read_bytes())
     case = load_case(args.export)
     if (case.model_sha256 != args.model_sha256 or evidence.get("model_sha256") != case.model_sha256
+            or ("linked_config_sha256" in evidence and evidence["linked_config_sha256"] != case.config_sha256)
+            or ("linked_source_edb_sha256" in evidence and evidence["linked_source_edb_sha256"] != case.source_edb_sha256)
             or evidence.get("studio_project_sha256") != sha256_file(project_path)):
         raise ValueError("The Studio project and selected thesis assembly do not match. Open a fresh case review.")
     return case, project_path
@@ -529,24 +574,6 @@ def _writer(window, case, edition, project_snapshot, belongs, log):
         except (ValueError, OSError, TypeError) as exc:
             log(f"Studio revision could not be shared: {exc}")
 
-    def capture():
-        try:
-            return snapshot()
-        except (ValueError, OSError, TypeError) as exc:
-            log(f"Studio run inputs could not be shared: {exc}")
-            return None
-
-    def result(project, kind, title, units, outputs, inputs):
-        if project is None:
-            return
-
-        def publish():
-            revision = publish_revision(case, edition, project)
-            return publish_run(case, edition, revision, kind, title, units, outputs, inputs)
-
-        pending.append(pool.submit(publish))
-        receipts.start()
-
     def complete():
         nonlocal last_snapshot
         for task in pending[:]:
@@ -564,7 +591,7 @@ def _writer(window, case, edition, project_snapshot, belongs, log):
     debounce.timeout.connect(save)
     receipts.timeout.connect(complete)
     window.destroyed.connect(lambda *_: pool.shutdown(wait=False, cancel_futures=False))
-    return debounce.start, capture, result
+    return debounce.start
 
 
 def _result_controls(tabs, case, runs):
@@ -925,56 +952,28 @@ def _ogunc_dialog_hooks(analysis, results_view):
     results_view.ResultsViewController.pick = pick
 
 
-def _tcl_case_picker(dialog, runs, *, open_run=None, show=None, selected=None, stages=None, open_stage=None):
-    from PySide6.QtCore import Slot
-    from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton
+def _tcl_case_picker(dialog, runs, *, show, selected=None):
+    from PySide6.QtCore import QObject, Slot
+    from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel
 
     box = QComboBox(dialog)
     box.setObjectName("guiAnalysisCase")
-    box.addItem("Select a linked analysis" if open_stage else "Select a saved GUI run", None)
-    for stage, title in (stages or {}).items():
-        box.addItem(_stage_title(stage, title), f"stage:{stage}")
+    box.addItem("Select a saved GUI run", None)
     box.setMinimumContentsLength(27)
     row = QHBoxLayout()
-    label = QLabel("Linked analysis case" if open_stage else "Saved analysis case", dialog)
+    label = QLabel("Saved analysis case", dialog)
     label.setBuddy(box)
     row.addWidget(label)
     row.addWidget(box, 1)
 
-    if open_run is not None:
-        view = QPushButton("View results", dialog)
-
-        def open_selected():
-            key = box.currentData()
-            if key and key.startswith("stage:") and runs.current():
-                open_stage(key.removeprefix("stage:"))
-            elif runs.get(key) is not None:
-                dialog.reject()
-                open_run(key)
-
-        view.clicked.connect(open_selected)
-        def update_button():
-            key = box.currentData()
-            view.setEnabled(bool(key) and runs.current())
-            view.setText(_stage_action(key))
-
-        box.currentIndexChanged.connect(lambda _: update_button())
-        update_button()
-        row.addWidget(view)
-        dialog.body.insertLayout(1, row)
-    else:
-        box.currentIndexChanged.connect(lambda _: show(box.currentData()))
-        dialog.layout().insertLayout(1, row)
+    box.currentIndexChanged.connect(lambda _: show(box.currentData()))
+    dialog.layout().insertLayout(1, row)
 
     def refresh():
         runs.fill(box)
         box.setEnabled(box.count() > 1 and runs.current())
-        if open_run is not None:
-            update_button()
 
     # Bind to a dialog-owned receiver so closed dialogs do not retain subscriptions.
-    from PySide6.QtCore import QObject
-
     class PickerUpdates(QObject):
         @Slot()
         def update(self):
@@ -997,6 +996,7 @@ def _ogunc(case, project, *, live_progress=False):
     if __version__ != "0.0.93":
         raise ValueError("The linked ogunc adapter requires OpenSees Studio v0.0.93.")
     _ogunc_dialog_hooks(analysis, results_view)
+    _install_ogunc_run_routes(analysis.AnalysisController)
     original = app._build_window
 
     def build(qapp, splash, stages):
@@ -1004,6 +1004,7 @@ def _ogunc(case, project, *, live_progress=False):
         etabs_grid_display.install_portable_origin(window._canvas._renderer, case)
         if not window.files.open_project(project):
             raise ValueError("Ogunc Studio did not load the linked project.")
+        window.setWindowTitle(f"OpenSees Studio · {project.name}")
 
         initial = window._vm.project
 
@@ -1018,8 +1019,8 @@ def _ogunc(case, project, *, live_progress=False):
         window._open_gui_stage = lambda stage: _open_gui_stage(
             window, case, window._gui_runs, stage, edition="openseespy")
         window._show_gui_run = _ogunc_controls(window, case, window._gui_runs)
-        save, capture, publish = _writer(window, case, "openseespy", snapshot, belongs,
-                                         window.results_view._shell.log)
+        save = _writer(window, case, "openseespy", snapshot, belongs,
+                       window.results_view._shell.log)
         window._vm.modelMutated.connect(save)
         original_save = window._vm.save
 
@@ -1029,30 +1030,14 @@ def _ogunc(case, project, *, live_progress=False):
             return saved
 
         window._vm.save = save_project
-        solver_project = None
-        run_cases = {}
         original_run = window._runner.run_cases
 
         def run(model, analyses, *args, **kwargs):
-            nonlocal solver_project, run_cases
-            if not window._runner.is_running:
-                solver_project = capture() if model is initial else None
-                run_cases = ({str(row.id): row.model_dump(mode="json", by_alias=True) for row in analyses}
-                             if solver_project is not None else {})
+            if model is initial and _route_bound_run(window):
+                return None
             return original_run(model, analyses, *args, **kwargs)
 
-        original_record = window.results_view._record
-
-        def recorded(result):
-            original_record(result)
-            if solver_project is not None:
-                publish(solver_project, type(result).__name__.removesuffix("Results"),
-                        getattr(result, "case_name", "") or "Studio analysis",
-                        solver_project["meta"]["units"], result,
-                        {"analysis_case": run_cases.get(str(getattr(result, "case_id", None)))})
-
         window._runner.run_cases = run
-        window.results_view._record = recorded
         if live_progress:
             QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
         return window
@@ -1113,7 +1098,7 @@ def _tcl_input_tree(tree, project):
 
 
 def _sumonrh(case, project, *, live_progress=False):
-    from app import icons, runcontrol, theme
+    from app import icons, theme
     from app.mainwindow import MainWindow
     from app.results import ResultsDialog
     from app.version import APP_VERSION
@@ -1133,25 +1118,41 @@ def _sumonrh(case, project, *, live_progress=False):
             super()._commit(label)
             writer = getattr(self, "_exchange_writer", None)
             if writer is not None:
-                writer[0]()
+                writer()
 
         def _adopt(self, project_state):
             super()._adopt(project_state)
             writer = getattr(self, "_exchange_writer", None)
             if writer is not None:
-                writer[0]()
+                writer()
 
         def file_save(self):
             super().file_save()
             writer = getattr(self, "_exchange_writer", None)
             if writer is not None:
-                writer[0]()
+                writer()
 
         def file_save_as(self):
             super().file_save_as()
             writer = getattr(self, "_exchange_writer", None)
             if writer is not None:
-                writer[0]()
+                writer()
+
+        def run_analysis_control(self):
+            if not _route_bound_run(self):
+                return super().run_analysis_control()
+
+        def run_static(self):
+            if not _route_bound_run(self):
+                return super().run_static()
+
+        def run_modal(self):
+            if not _route_bound_run(self, "MODAL"):
+                return super().run_modal()
+
+        def combinations(self, add_new=False):
+            if not _route_bound_run(self, _NBC_COMBINATIONS):
+                return super().combinations(add_new)
 
         def define_time_history(self):
             if not _open_tcl_gui_history(self, case, getattr(self, "_gui_runs", None)):
@@ -1205,17 +1206,9 @@ def _sumonrh(case, project, *, live_progress=False):
                 return
             if kind == "response_spectrum" and self._open_linked_spectrum():
                 return
-            writer = getattr(self, "_exchange_writer", None)
-            if writer is None:
-                return super()._run_analysis(kind, config, title, on_finished)
-            project_snapshot = writer[1]()
-
-            def completed(result):
-                on_finished(result)
-                name = getattr(result, "case_name", None) or getattr(result, "scenario", None) or title
-                writer[2](project_snapshot, kind, name, "kN-mm-s", result, config)
-
-            return super()._run_analysis(kind, config, title, completed)
+            if _route_bound_run(self, "MODAL" if kind == "modal" else None):
+                return
+            return super()._run_analysis(kind, config, title, on_finished)
 
         def _show_results_dialog(self, selected=None):
             runs = getattr(self, "_gui_runs", None)
@@ -1241,25 +1234,6 @@ def _sumonrh(case, project, *, live_progress=False):
             dlg.exec()
             dlg.deleteLater()
 
-    class RunControl(runcontrol.RunControlDialog):
-        def __init__(self, native_project, static_scenario="", parent=None):
-            super().__init__(native_project, static_scenario, parent)
-            runs = getattr(parent, "_gui_runs", None)
-            if runs is not None:
-                if runs.current():
-                    check, detail, _enabled = self.rows["time_history"]
-                    check.setChecked(False)
-                    check.setEnabled(False)
-                    detail.setText("Choose a linked time-history workflow above.")
-                    self.rows["time_history"] = (check, detail, False)
-                _tcl_case_picker(
-                    self, runs, open_run=parent._show_results_dialog,
-                    stages=(_ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS)
-                    if runs.current() else {},
-                    open_stage=lambda stage: _open_gui_stage(parent, case, runs, stage, edition="tcl"),
-                )
-
-    runcontrol.RunControlDialog = RunControl
     qt = QApplication([sys.argv[0]])
     qt.setApplicationName("OpenSees Studio")
     qt.setOrganizationName("OpenSees Studio")
@@ -1275,6 +1249,7 @@ def _sumonrh(case, project, *, live_progress=False):
     window.open_path(str(project))
     if window.project.title != json.loads(project.read_bytes())["title"]:
         raise ValueError("Tcl-capable Studio did not load the linked project.")
+    window.setWindowTitle(f"OpenSees Studio · {project.name}")
 
     initial = window.project
 
@@ -1282,6 +1257,8 @@ def _sumonrh(case, project, *, live_progress=False):
         return window.project is initial
 
     window._gui_runs = _linked_runs(window, case, belongs)
+    window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
+    window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage, edition="tcl")
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)
@@ -1296,6 +1273,22 @@ def main(argv=None):
 
     [REF docs/source/components/ui/opensees_studio_native.py.md]
     """
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments and arguments[0] == "--linear-combinations":
+        parser = argparse.ArgumentParser(description=LINEAR_COMBINATIONS_LABEL)
+        parser.add_argument("--linear-combinations", type=Path, required=True, metavar="EXPORT")
+        parser.add_argument("--expected-source", nargs=3, required=True)
+        args = parser.parse_args(arguments)
+        case = load_case(args.linear_combinations)
+        if tuple(args.expected_source) != tuple(value or "" for value in case_fingerprints(case)):
+            parser.error("The selected assembly changed. Reopen its current export.")
+        from PySide6.QtWidgets import QApplication
+
+        app = QApplication([sys.argv[0]])
+        app.setApplicationName(LINEAR_COMBINATIONS_LABEL)
+        _show_linear_combinations(None, case)
+        return 0
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edition", choices=("openseespy", "tcl"), required=True)
     parser.add_argument("--source", type=Path, required=True)
@@ -1303,7 +1296,7 @@ def main(argv=None):
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--model-sha256", required=True)
     parser.add_argument("--live-progress", action="store_true", help="Open the live nonlinear progress panel")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
     case, project = _load_link(args)
     _add_source_paths(args.source, args.edition)
     run = _ogunc if args.edition == "openseespy" else _sumonrh
