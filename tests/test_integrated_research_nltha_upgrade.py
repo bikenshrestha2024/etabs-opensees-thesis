@@ -104,3 +104,59 @@ def test_batch_rejects_invalid_tolerance_before_accessing_model_inputs(tmp_path)
 
     with pytest.raises(ValueError, match="invalid.json.*convergence_tolerance"):
         batch.prepare_jobs(plan, tmp_path / "runs")
+
+
+def test_batch_reserves_memory_for_an_active_worker_still_building():
+    gib = 2**30
+    assert not batch._can_start_parallel_worker(11*gib, [gib], 6*gib)
+    assert batch._can_start_parallel_worker(11*gib, [5*gib], 6*gib)
+    assert not batch._can_start_parallel_worker(None, [5*gib], 6*gib)
+    assert not batch._can_start_parallel_worker(11*gib, [None], 6*gib)
+
+
+def test_batch_sets_runtime_for_native_workers_only(monkeypatch):
+    monkeypatch.setenv("OMP_NUM_THREADS", "8")
+    monkeypatch.setenv("MKL_THREADING_LAYER", "INTEL")
+    env = batch._native_worker_environment()
+    assert env["MKL_THREADING_LAYER"] == "SEQUENTIAL"
+    assert env["MKL_NUM_THREADS"] == env["OMP_NUM_THREADS"] == env["OPENBLAS_NUM_THREADS"] == "1"
+    assert batch.os.environ["OMP_NUM_THREADS"] == "8"
+    assert batch.os.environ["MKL_THREADING_LAYER"] == "INTEL"
+
+
+def test_batch_reports_a_memory_hold_then_drains_pending_job(tmp_path, monkeypatch):
+    source = write_source(tmp_path / "model")
+    motion = tmp_path / "kobe.txt"
+    motion.write_text("0", encoding="utf-8")
+    for orientation in ("XY", "YX"):
+        config = dict(model_folder=str(source), x_path=str(motion), y_path=str(motion),
+                      orientations=[orientation], convergence_tolerance=1e-7)
+        (tmp_path / f"{orientation}.json").write_text(json.dumps(config), encoding="utf-8")
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"jobs": ["XY.json", "YX.json"]}), encoding="utf-8")
+    output = tmp_path / "outputs"
+    launches = []
+
+    class FinishedProbe:
+        def __init__(self, args, *, env, **kwargs):
+            config = json.loads(Path(args[-1]).read_bytes())
+            launches.append(config["orientations"][0])
+            self.pid = len(launches)
+            self.returncode = 0
+            assert env["MKL_THREADING_LAYER"] == "SEQUENTIAL"
+            assert config["convergence_tolerance"] == 1e-7
+            (Path(config["output_dir"]) / "Exploratory_Summary.json").write_text("{}", encoding="utf-8")
+
+        def poll(self):
+            if self.pid == 1:
+                status = json.loads((output / "Batch_Status.json").read_bytes())
+                assert "memory headroom" in status["queue_note"]
+                assert [row["status"] for row in status["jobs"]] == ["RUNNING", "QUEUED"]
+            return self.returncode
+
+    monkeypatch.setattr(batch, "_memory_sample", lambda pids: (2**30, [2**30]))
+    monkeypatch.setattr(batch.subprocess, "Popen", FinishedProbe)
+    jobs = batch.execute_batch(plan, output, workers=2)
+    assert launches == ["XY", "YX"]
+    assert all(j["status"] == "PROCESS_COMPLETED_REVIEW_REQUIRED" for j in jobs)
+    assert all(j["elapsed_s"] >= 0 for j in jobs)
