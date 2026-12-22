@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 GRAVITY = "GRAVITY_1.0D_1.0L"
 SEISMIC_LIVE = 0.3                      # [REF NBC 105:2025 Table 5-1, p. 30, other occupancies]
 CASES = {"EX": ("X_E0", "X_Eplus", "X_Eminus"), "EY": ("Y_E0", "Y_Eplus", "Y_Eminus")}   # scaled per 7.5, 5 % eccentricity per 5.6
+RUN_VALUES = ("base_shear_X_kN", "base_shear_Y_kN", "roof_ux_m", "roof_uy_m", "drift_X", "drift_Y", "floor_acceleration_X_g", "floor_acceleration_Y_g", "support_uplift_kN")
 LOADS = ("D", "L", "EX", "EY", "ETH")   # ETH: suite value of the time history divided by R_mu
 R_MU = 3.5                              # [REF NBC 105:2025 Table 5-2, p. 32, dual system with RC structural walls]
 
@@ -277,6 +278,7 @@ def main(argv=None):
     write_gravity_path(out, results)
     write_slabs(out, results, data)
     write_wall_states(out, results, suite["pairs"])
+    write(out / "Suite_Runs.csv", [{k: r[k] for k in ("event", "orientation", *RUN_VALUES)} for r in read(results.suite / "ULS_Modal_LTHA_Case_Summary.csv")])
     if options.floor_check_dir:
         for name in ("Rigid_Floor_Check.csv", "Rigid_Floor_Forces.csv"):
             write(out / name, read(Path(options.floor_check_dir) / name))
@@ -463,7 +465,7 @@ def suite_response(folder):
     cases = read(folder / "ULS_Modal_LTHA_Case_Summary.csv")
     events = sorted({r["event"] for r in cases})
     out = {}
-    for name in ("base_shear_X_kN", "base_shear_Y_kN", "roof_ux_m", "roof_uy_m", "drift_X", "drift_Y", "floor_acceleration_X_g", "floor_acceleration_Y_g", "support_uplift_kN"):
+    for name in RUN_VALUES:
         out[name] = float(np.mean([max(float(r[name]) for r in cases if r["event"] == e) for e in events]))
     largest = lambda table, channel, keep: max(float(r[f"{channel}_mean_abs"]) for r in read(folder / f"ULS_SUITE_{table}_Statistics.csv") if keep(r))     # noqa: E731
     out["lintel_shear_kN"] = largest("Coupling_Beam_Actions", "V_mid_kN", lambda r: True)

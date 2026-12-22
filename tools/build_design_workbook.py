@@ -128,7 +128,7 @@ def loads(b, d):
     b.section(ws, "Totals")
     L("Dead load", "D", "={hand0}+{hand1}+{hand2}+{hand3}+{hand4}+({wf}+{wp})*{Af}*{ns}+{Ww}*{ns}", "kN", "self-weight + finish + partitions + wall load", "", "", name="Dtot", fmt="#,##0")
     L("Live load", "L", "={wl}*{Af}*{ns}", "kN", "w_l Af n", "", "", name="Ltot", fmt="#,##0")
-    L("Full gravity 1.0 D + 1.0 L", "", "={Dtot}+{Ltot}", "kN", "", "docs/validation/gravity_mesh", "Column and wall base loads", name="Gtot", fmt="#,##0")
+    L("Full gravity 1.0 D + 1.0 L", "", "={Dtot}+{Ltot}", "kN", "", "Sum of the two totals above; load case GRAVITY_1.0D_1.0L", "Column and wall base loads", name="Gtot", fmt="#,##0")
     L("Reactions of the OpenSees gravity run", "ΣR", 320047.79, "kN", "", "Gravity run 1.0D + 1.0L, PHYSICAL_32 supports", "", name="Rtot", fmt="#,##0.0")
     L("Hand total against reactions", "", '=IF(ABS({Gtot}/{Rtot}-1)<=0.01,"OK","CHECK")', kind="check", source="Statics", why="Total balance alone does not prove the load path; see sheet Load_Path")
     L("Seismic weight, whole model", "D + λ L", "={Dtot}+{lam}*{Ltot}", "kN", "", f"{N} 5.2, Table 5-1, p. 30", "Model: 286,447.8 kN", name="Whand", fmt="#,##0")
@@ -570,7 +570,7 @@ def column_example(b, d):
         L(label, k.replace("_", ","), get(k), unit, "", "Sheet Columns (tension positive)", "", name=f"cx_{k}", fmt="#,##0.0")
     pick = lambda name: "IF({cx_B}=1100,{" + name + "A},{" + name + "B})"                                                 # noqa: E731
     b.section(ws, "Combination D + λ L + EY, largest compression")
-    L("Axial force", "Pu", "=-({cx_N_D}+{lam}*{cx_N_L})+{cx_N_EY}", "kN", "compression positive", f"{N} 3.6.1, p. 19", "", name="cx_P", fmt="#,##0")
+    L("Axial force", "Pu", "=-({cx_N_D}+{lam}*{cx_N_L})+{cx_N_EY}", "kN", "-(N,D + λ N,L) + N,EY", f"{N} 3.6.1, p. 19", "Compression positive", name="cx_P", fmt="#,##0")
     L("Moment, sway X", "Mux", "=ABS({cx_MX_D}+{lam}*{cx_MX_L})+{cx_MX_EY}", "kN m", "|D + λ L| + E", "", "", name="cx_Mx", fmt="#,##0")
     L("Moment, sway Y", "Muy", "=ABS({cx_MY_D}+{lam}*{cx_MY_L})+{cx_MY_EY}", "kN m", "|D + λ L| + E", "", "", name="cx_My", fmt="#,##0")
     L("Moment capacity at this axial force", "Mu1", f"=IF({{cx_B}}=1100,{interpolate('{cx_P}', 'CurveA')},{interpolate('{cx_P}', 'CurveB')})", "kN m", "interpolated on the curve", f"{IS} 39.1; sheet Column_PM", "Same in both directions", name="cx_R", fmt="#,##0")
@@ -817,7 +817,7 @@ def piers(b, d):
     b.table(ws, "Piers", c, rows, freeze=5)
     for note in ("Use = M about X / capacity + M about Y / capacity at the same axial force. The straight sum is the lower limit (αn = 1) of IS 456 39.6 and is on the safe side. For the channel the weaker sense of axis Y counts.",
                  "Time history: peaks of N and M of one record do not occur together. The table therefore uses four simultaneous states (largest tension, largest compression, largest moment about X, largest moment about Y), each the mean of the eight pairs, earthquake part divided by Rμ, with 1.0 D + 0.3 L.",
-                 "A boundary element is required where the elastic compression passes 0.2 fck and may stop below 0.15 fck (Annex A 5.3 (a), (b), p. 78). The table uses 0.15 fck for both."):
+                 "A boundary element is required where the elastic compression is above 0.2 fck and may stop below 0.15 fck (Annex A 5.3 (a), (b), p. 78). The table uses 0.15 fck for both."):
         b.note(ws, note, width=24)
 
 
@@ -990,7 +990,7 @@ def coupling_example(b, d):
     b.section(ws, "Lintel and its actions")
     L("Lintel", "", "S1-02", "", "spandrel-storey", "Sheet Coupling_Beams", "Storey 2 has the largest shear", name="lx_mark", kind="edit")
     for name, sym, key, label, unit, fmt in (("lx_VD", "VD", "V_kN_D", "Shear, dead load", "kN", "#,##0"), ("lx_VL", "VL", "V_kN_L", "Shear, live load", "kN", "#,##0"), ("lx_VE", "VE", "VE", "Largest earthquake shear", "kN", "#,##0"),
-                                             ("lx_M", "Mu", "Mu", "End moment", "kN m", "#,##0"), ("lx_ND", "ND", "N_kN_D", "Axial force, dead load (tension +)", "kN", "#,##0"), ("lx_NL", "NL", "N_kN_L", "Axial force, live load", "kN", "#,##0"), ("lx_VX", "", "V_kN_EX", "Shear, response spectrum X", "kN", "#,##0"), ("lx_NX", "NE", "N_kN_EX", "Axial force, response spectrum X", "kN", "#,##0"), ("lx_F", "F", "F", "Largest force of one diagonal, all combinations", "kN", "#,##0"), ("lx_s", "", "storey", "Storey", "", "0"), ("lx_r", "θ", "rot", "Chord rotation, design earthquake", "mrad", "0.00")):
+                                             ("lx_M", "Mu", "Mu", "End moment", "kN m", "#,##0"), ("lx_ND", "N,D", "N_kN_D", "Axial force, dead load (tension +)", "kN", "#,##0"), ("lx_NL", "N,L", "N_kN_L", "Axial force, live load", "kN", "#,##0"), ("lx_VX", "", "V_kN_EX", "Shear, response spectrum X", "kN", "#,##0"), ("lx_NX", "N,EX", "N_kN_EX", "Axial force, response spectrum X", "kN", "#,##0"), ("lx_F", "F", "F", "Largest force of one diagonal, all combinations", "kN", "#,##0"), ("lx_s", "", "storey", "Storey", "", "0"), ("lx_r", "θ", "rot", "Chord rotation, design earthquake", "mrad", "0.00")):
         L(label, sym, lookup("CouplingBeams", key, "lx_mark"), unit, "", "Sheet Coupling_Beams", "", name=name, fmt=fmt)
     b.section(ws, "Are diagonals required?")
     L("Earthquake shear stress", "τve", "={lx_VE}*1000/({tw}*{lD})", "MPa", "VE/(t D)", f"{AA} 5.5, p. 78", "", name="lx_t")
@@ -1041,7 +1041,7 @@ def spandrel_option(b, d):
          dict(key="m2", head="Steel, two diagonals and links", unit="kg", fmt="#,##0", formula="=7850*(2*INDEX(<LintelBars.As>,[storey])/10^6*({ow}/COS(RADIANS({cb_al}))+2*INDEX(<LintelBars.la>,[storey]))/1000+2*PI()/4*({cb_dl}/1000)^2*(2*{cb_b1}+3*{cb_b2})/1000*{ow}/COS(RADIANS({cb_al}))/{cb_s})")]
     b.table(ws, "Spandrels", c, [dict(storey=s) for s in range(1, 26)], filters=False)
     for text in ("Straight bars: Mu/(0.87 fy (d - d')), top equal to bottom because the moment reverses; least steel 0.24 √fck/fy (Annex A Eq. 4.1.2, p. 60). Shear with both ends yielding: 1.4 (M + M)/ln (Eq. 4.1.3.1-4, p. 62-63). Links without a concrete share (IS 456 40.4 (a)); limit 4.0 MPa (IS 456 Table 20).",
-                 "Result: ordinary spandrels are allowed only in the storeys marked YES. Everywhere else Annex A 5.5 (2), p. 78-79, asks for diagonals, and the shear at yielding comes close to or passes the stress limit of ordinary links. The design therefore keeps the diagonals in every storey, also where they are not required, so that all lintels have one detail.",
+                 "Result: ordinary spandrels are allowed only in the storeys marked YES. Everywhere else Annex A 5.5 (2), p. 78-79, asks for diagonals, and the shear at yielding is close to or above the stress limit of ordinary links. The design therefore keeps the diagonals in every storey, also where they are not required, so that all lintels have one detail.",
                  "ETABS names: the piers P1 to P3 and spandrels S1 to S4 of this workbook are the pier and spandrel sets of the model, so both options start from the same forces."):
         b.note(ws, text, width=16)
 
@@ -1260,6 +1260,13 @@ def slabs(b, d):
 WALL_CONTACT = {"X": 40.0, "Y": 24.0}
 
 
+def floor_relief(d, model="SLAB_1"):
+    """Share by which the change of the wall shear at floors 22 to 25 is smaller with the real slab than with the rigid floor."""
+    shear = {(r["floor_model"], r["direction"], int(r["floor"])): float(r["wall_storey_shear_kN"]) for r in d["Rigid_Floor_Forces"]}
+    change = lambda m, a, f: shear[m, a, f] - shear.get((m, a, f + 1), 0.0)                                                 # noqa: E731
+    return {(a, f): 1 - change(model, a, f) / change("RIGID", a, f) for a in "XY" for f in (22, 23, 24, 25)}
+
+
 def diaphragm(b, d):
     ws = b.sheet("Diaphragm", "13  Floors as diaphragms", "Is the rigid floor allowed, what force passes from the trusses through the floor to the core, and which slab and tie steel does it need.", columns=[("", 11)] * 30, tab="00B894")
     from openpyxl.utils import get_column_letter
@@ -1273,7 +1280,7 @@ def diaphragm(b, d):
         for a in "XY":
             name = f"rf_{'g' if m == 1 else 'h'}{a}"
             L(f"Largest ratio, {text}, {a}", "", big(m, a), "-", "displacement with the slab / with the rigid floor", "tools/check_rigid_floor.py", "", name=name, fmt="0.000")
-            L(f"Rigid floor allowed, {text}, {a}", "", f'=IF({{{name}}}<=1.1,"OK","REVIEW")', kind="check", source=f"{N} 2.2.4 D, p. 14", why="REVIEW: only floor 1 in X passes 1.10, at the core walls, by 0.3 mm; the forces at the truss floors are corrected below" if a == "X" else "")
+            L(f"Rigid floor allowed, {text}, {a}", "", f'=IF({{{name}}}<=1.1,"OK","REVIEW")', kind="check", source=f"{N} 2.2.4 D, p. 14", why="REVIEW: only floor 1 in X is above 1.10, at the core walls, by 0.3 mm; the forces at the truss floors are corrected below" if a == "X" else "")
     b.section(ws, "Force from the slab to the core walls at the floors where it is large")
     L("Slab reinforcement in each direction, both faces", "Ah", "={sl_Ab}+{sl_At}", "mm²/m", "bars of sheet Slab", "", "", name="df_A", fmt="0")
     L("Extra bars at floors 1 and 22 to 25: diameter", "φ", 12, "mm", "", CHOICE, "In each direction, beside the bars of sheet Slab, because bending uses those", name="df_b", kind="edit")
@@ -1309,7 +1316,8 @@ def diaphragm(b, d):
                                  dict(key="q", head="Shear ratio slab / rigid", fmt="0.00", formula=f"=MAX({ratio('X')},{ratio('Y')})"), dict(key="r", head="Raised use", unit="gravity part raised too", fmt="0.00", formula="=[u]*MAX(1,[q])"),
                                  dict(key="ok", head="Columns with the real floor", kind="check", check="Columns of the truss storeys with the real floor stiffness", source=f"{N} 2.2.4 C, p. 13; {IS} 39.6", formula='=IF([r]<=1,"OK","REVIEW")')],
             [dict(n=f"storey {k}", s=k) for k in (22, 23, 24, 25)], filters=False)
-    b.note(ws, "The final model of the thesis should use the slab stiffness at these floors: the walls get 24 to 39 % less force there than the rigid floor sends to them, the columns more.", width=12)
+    less = floor_relief(d).values()
+    b.note(ws, f"The final model of the thesis should use the slab stiffness at these floors: with the real slab the walls get {100 * min(less):.0f} to {100 * max(less):.0f} % less force there than with the rigid floor (change of the wall shear at the floor), the columns more.", width=12)
     b.section(ws, "Inertia force of each floor")
     top = max((r for r in d["Diaphragm"] if r["family"] == "APPLIED_AT_FLOOR"), key=lambda r: max(r["Fx_kN_EX"], r["Fy_kN_EY"]))
     L("Largest inertia force of a floor", "Fi", max(top["Fx_kN_EX"], top["Fy_kN_EY"]), "kN", f"floor {int(top['floor'])}", "Spectrum run, change of the storey shear", "", name="df_F", fmt="#,##0")
@@ -1563,9 +1571,9 @@ def buckling_restrained(b, d):
     L("Yield length", "Ly", "={bb_yl}*{br_L}", "mm", "", "", "", name="bb_ly", fmt="#,##0")
     L("Design deformation / elastic deformation", "", 2.0, "-", "", "AISC 341-16 K3 tests the brace at twice the design storey drift (page not checked). " + CHOICE, "Strain for the overstrength factors", name="bb_am", kind="edit", fmt="0.0")
     b.section(ws, "Strength factors as functions of the core strain")
-    L("Hardening", "ω", value("guerrero2025.omega.slope"), "-", "ω = 20.63 ε + 1.04", "Guerrero et al. (2025), doi:10.1016/j.soildyn.2025.109700 (register, key guerrero2025.omega)", "Slope", name="bb_w1", fmt="0.00")
+    L("Hardening", "ω", value("guerrero2025.omega.slope"), "-", "ω = 20.63 ε + 1.04", "Guerrero et al. (2025), doi:10.1016/j.soildyn.2025.109700, register L012 (key guerrero2025.omega)", "Slope", name="bb_w1", fmt="0.00")
     L("", "", value("guerrero2025.omega.intercept_min"), "-", "", "", "Constant (upper value 1.15 in the same source)", name="bb_w0", fmt="0.00")
-    L("Compression above tension", "β", value("guerrero2025.beta.slope_min"), "-", "β = 4.96 ε + 1.02", "Guerrero et al. (2025) (register, key guerrero2025.beta)", "Slope", name="bb_b1", fmt="0.00")
+    L("Compression above tension", "β", value("guerrero2025.beta.slope_min"), "-", "β = 4.96 ε + 1.02", "Guerrero et al. (2025), register L012 (key guerrero2025.beta)", "Slope", name="bb_b1", fmt="0.00")
     L("", "", value("guerrero2025.beta.intercept_min"), "-", "", "", "Constant", name="bb_b0", fmt="0.00")
     L("Restrainer strength / largest core force", "", 1.5, "-", "", "Watanabe et al. (1988) as usually quoted; not in the literature register. " + CHOICE, f"Specimen of Cao et al. (2024), register L013: {value('cao2024.design.restraining_ratio')}", name="bb_rr", kind="edit", fmt="0.0")
     L("Restrainer tube, side", "", 350, "mm", "", CHOICE, "Mortar-filled tube; the mortar is not counted", name="bb_D", kind="edit")
@@ -1592,8 +1600,8 @@ def buckling_restrained(b, d):
                  "Enter it in sheet Braces, line Amplification, to see the columns of sheet Truss_Neighbours with BRBs.",
                  "A core of lower strength (for example 225 MPa) yields earlier and dissipates more; the connection forces fall in the same ratio. The BRBs in the table have one third to one half of the stiffness of the steel tube, so the trusses get softer and the building model must be run again before a choice.",
                  f"Low-cycle capacity: cumulative ductility of at least {value('uriz2008.brb.aisc2005_min_cumulative'):.0f} yield displacements in the brace test (AISC 341-05 as quoted by Uriz and Mahin 2008, PEER 2008/08, p. 201, register L053); typical capacity 300 (same report, p. 124). The demand needs a nonlinear run with BRBs, which has not been made for V156.",
-                 f"Material card for OpenSees, Steel02: fye {value('guerrero2025.steel02.brb.fye'):.0f} MPa, Es {value('guerrero2025.steel02.brb.Es'):.0f} GPa, b {value('guerrero2025.steel02.brb.b')}, R0 {value('guerrero2025.steel02.brb.R0'):.0f}, cR1 {value('guerrero2025.steel02.brb.cR1')}, cR2 {value('guerrero2025.steel02.brb.cR2')} "
-                 "(Guerrero et al. 2025, Table 5). Values of one source must not be mixed with another source."):
+                 f"Material card for OpenSees, Steel02: fye {value('guerrero2025.steel02.brb.fye'):.0f} MPa, Es {value('guerrero2025.steel02.brb.Es'):,.0f} MPa, b {value('guerrero2025.steel02.brb.b')}, R0 {value('guerrero2025.steel02.brb.R0'):.0f}, cR1 {value('guerrero2025.steel02.brb.cR1')}, cR2 {value('guerrero2025.steel02.brb.cR2')} "
+                 "(Guerrero et al. 2025, register L012, Table 5). Values of one source must not be mixed with another source."):
         b.note(ws, text, width=12)
 
 
@@ -1810,7 +1818,7 @@ def sensitivity(b, d):
 # =========================================================================== sources, checks, open issues, cover
 
 STANDARDS = (
-    (r"NBC 105", "NBC 105:2025", "Seismic Design of Buildings in Nepal, second revision, DUDBC", "Loads, analysis, limits; Annex A (reinforced concrete), Annex B (steel)", "Read in the 138-page PDF. Printed pages; PDF page = printed page + 23"),
+    (r"NBC 105", "NBC 105:2025", "Seismic Design of Buildings in Nepal, second revision, DUDBC", "Loads, analysis, limits; Annex A (reinforced concrete), Annex B (steel)", "Read in the 138-page PDF. Printed pages; PDF page = printed page + 21 up to p. 26, + 23 from p. 27"),
     (r"IS 16700", "IS 16700:2023", "Criteria for Structural Safety of Tall Concrete Buildings", "Only 7.2 (d) and Table 5 (p. 7): slab stiffness in the model", "Read in the PDF supplied by the author of the thesis"),
     (r"IS 456", "IS 456:2000", "Plain and Reinforced Concrete, Code of Practice", "Flexure, axial force, shear, slab, raft", "Clause numbers; pages not checked for this workbook"),
     (r"SP[- ]?16\b", "SP 16:1980", "Design Aids for Reinforced Concrete to IS 456", "Coefficients of the interaction curve, moment coefficients", "Numbers follow from IS 456 and were recalculated"),
@@ -1879,7 +1887,7 @@ def open_issues(b, d):
         ("Support under the walls", "Roof displacement with a finer wall mesh on the same 32 supports", "={fo_wm}", "× adopted", "The 14 point supports of the walls soften the base when the mesh is refined. The 44 mesh points are not supports.", "Confirm from the foundation drawing whether the wall line is held along its length", "Sensitivity"),
         ("Nonlinear time history", "Computing time of the complete set", "={nl_days}", "days", "No complete record has been run with the nonlinear V156 model. Design forces come from the linear methods.", "Enter the designed bars and project materials, then run the eight pairs", "NLTHA"),
         ("Ground motions", "Pairs whose first scale factor is unknown", "={gr_n}", "pairs", "The limits 0.33 and 3 of 9.3.2.2 cannot be shown. Only Gorkha is a Himalayan event.", "Recover the SeismoMatch session or scale again; justify the choice of events", "Ground_Motions"),
-        ("Rigid floor", "Displacement with the real slab / rigid floor, X", '=SUMPRODUCT(MAX((<RigidFloor.a>="X")*(<RigidFloor.m>=1)*<RigidFloor.r>))', "limit 1.10", "2.2.4 D is not met at the first floor in X. At the truss floors the rigid floor gives the walls up to 39 % more transfer force.", "Keep the slab strengthening of sheet Diaphragm; use semi-rigid floors in the final model", "Diaphragm"),
+        ("Rigid floor", "Displacement with the real slab / rigid floor, X", '=SUMPRODUCT(MAX((<RigidFloor.a>="X")*(<RigidFloor.m>=1)*<RigidFloor.r>))', "limit 1.10", f"2.2.4 D is not met at the first floor in X. At the truss floors the rigid floor sends up to {1 / (1 - max(floor_relief(d).values())):.1f} times the real force into the walls.", "Keep the slab strengthening of sheet Diaphragm; use semi-rigid floors in the final model", "Diaphragm"),
         ("Columns beside the trusses", "Columns above their strength at 2.75 E", count("TrussColumns", "ok"), "of 36", "Annex B 6.2 asks for the amplified action.", "More bars in storeys 22 to 25, or BRBs or dampers that limit the force", "Truss_Neighbours"),
         ("Beams beside the trusses", "Beam spans above their strength at 2.75 E", count("TrussBeams", "ok"), "of 112 spans", "Same rule.", "Same decision", "Truss_Neighbours"),
         ("Slenderness of the X-braces", "KL/r", "={br_s}", '="lower limit "&TEXT({br_lo},"0.0")', "The diagonals are too stocky for the X-brace range of Annex B 6.1.1. They stay almost elastic.", "Declare the trusses as elastic outrigger elements, or change to BRBs", "Braces"),
