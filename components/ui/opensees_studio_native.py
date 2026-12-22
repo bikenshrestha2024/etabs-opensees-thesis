@@ -96,6 +96,85 @@ def _route_bound_run(window, stage=None):
     return True
 
 
+def _verified_masters(project, case):
+    """Return the full set of element-free nodes only for intact retained floors."""
+    from components.ui.opensees_studio_view import _MASTER_RESTRAINTS
+
+    used = {n for e in project.elements.values() for n in e.nodes}
+    attached = used.union(s.node for s in project.springs.values())
+    free = [tag for tag in project.nodes if tag not in attached]
+    floors = case.payload.get("diaphragms", ())
+    if not free or len(free) != len(floors) or len(floors) != len(project.constraints):
+        return []
+    expected = {int(f["master_tag"]): f for f in floors}
+    if set(free) != set(expected):
+        return []
+    seen = set()
+    for group in project.constraints.values():
+        floor = expected.pop(group.master, None)
+        if not floor or group.kind != "rigid_diaphragm" or group.perp != 3:
+            return []
+        node = project.nodes[group.master]
+        slaves = set(group.slaves)
+        if (list(node.support) != _MASTER_RESTRAINTS or not slaves or not slaves <= used
+                or len(slaves) != len(group.slaves) or seen.intersection(slaves)
+                or slaves != set(map(int, floor["slave_node_tags"]))
+                or [node.x, node.y, node.z] != [v * 1000 for v in floor["master_xyz"]]):
+            return []
+        seen.update(slaves)
+    return free
+
+
+def _tcl_check(project, case):
+    from app import opsgen
+
+    errors, warnings = opsgen.check_model(project)
+    masters = _verified_masters(project, case)
+    # Studio 1.0.34 counts elements and springs only in this specific check.
+    orphan = (f"{len(masters)} node(s) are not connected to any element "
+              f"(e.g. {masters[:6]}). Delete them or connect them.")
+    if masters and orphan in errors:
+        errors.remove(orphan)
+    return errors, warnings, masters
+
+
+def _analysis_dock(window, case):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QDockWidget, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+    from components.inputs.project_workbooks import source_limit_state
+
+    if not case.can_launch_analyses:
+        return
+    dock = QDockWidget("Direct OpenSeesPy", window)
+    dock.setObjectName("ThesisAnalysis")
+    scroll = QScrollArea(dock)
+    scroll.setWidgetResizable(True)
+    body = QWidget()
+    layout = QVBoxLayout(body)
+    state = source_limit_state(case.root)[0]
+    policy = case.payload.get("etabs_beam_weight_policy", "Unknown beam weight basis")
+    heading = QLabel(f"{state} · {case.model_sha256[:12]}\n{policy.replace('_', ' ').title()}\n"
+                     "Run the saved assembly here. The model tree shows the review copy.")
+    heading.setWordWrap(True)
+    heading.setToolTip(str(case.root))
+    layout.addWidget(heading)
+    for key, label in ((sequence_ui.ACTION, "Model & readiness"), (_NBC_COMBINATIONS, "Cases & combinations"),
+                       *STAGES.items(), (wall_sets_ui.ACTION, "Wall assignments"),
+                       (outrigger.ACTION, "Outrigger layouts"), (_LIVE_NLTHA, "Live NLTHA"),
+                       (CONTINUE_ACTION, "Module 37 · all tools")):
+        button = QPushButton(label)
+        button.setObjectName(f"Thesis_{key}")
+        button.clicked.connect(lambda checked=False, stage=key: _route_bound_run(window, stage))
+        layout.addWidget(button)
+    layout.addStretch()
+    scroll.setWidget(body)
+    scroll.setMinimumWidth(body.sizeHint().width() + 24)
+    dock.setWidget(scroll)
+    window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+    window._gui_runs.changed.connect(lambda: dock.setVisible(window._gui_runs.current()))
+    window._thesis_dock = dock
+
+
 def _install_ogunc_run_routes(controller):
     def bind(original, stage):
         def run(instance):
@@ -1048,6 +1127,7 @@ def _ogunc(case, project, *, live_progress=False):
             return original_run(model, analyses, *args, **kwargs)
 
         window._runner.run_cases = run
+        _analysis_dock(window, case)
         if live_progress:
             QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
         return window
@@ -1118,6 +1198,19 @@ def _sumonrh(case, project, *, live_progress=False):
         raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
 
     class LinkedWindow(MainWindow):
+        def check_model(self):
+            from PySide6.QtWidgets import QMessageBox
+            if not getattr(self, "_gui_runs", None) or not self._gui_runs.current():
+                return super().check_model()
+            errors, warnings, masters = _tcl_check(self.project, case)
+            for finding in errors + warnings:
+                self._log(finding)
+            message = (f"Studio geometry · {len(errors)} errors · {len(warnings)} warnings\n"
+                       f"{len(masters)} retained diaphragm nodes verified against the export.\n"
+                       "Use Direct OpenSeesPy → Model & readiness for solver inputs.\n")
+            show = QMessageBox.warning if errors or warnings else QMessageBox.information
+            show(self, "Model check", message + "\n".join((errors + warnings)[:8]))
+
         def _refresh_tree(self):
             super()._refresh_tree()
             _tcl_fvd_material_tree(self.tree, self.project)
@@ -1257,6 +1350,8 @@ def _sumonrh(case, project, *, live_progress=False):
     window.viewport.set_show(show_loads=False)
     window.show()
     window.open_path(str(project))
+    window.a_nodes_visible.setChecked(False)
+    window.viewport.set_show(show_nodes=False)
     if window.project.title != json.loads(project.read_bytes())["title"]:
         raise ValueError("Tcl-capable Studio did not load the linked project.")
     window.setWindowTitle(f"OpenSees Studio · {project.name}")
@@ -1271,6 +1366,7 @@ def _sumonrh(case, project, *, live_progress=False):
     window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
     window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage, edition="tcl")
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
+    _analysis_dock(window, case)
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)
     window._update_linked_results_actions()

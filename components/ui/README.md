@@ -64,6 +64,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [results.py](results.py)
 - [saved_view_refresh.py](saved_view_refresh.py)
 - [source_view_compaction.py](source_view_compaction.py)
+- [studio_kobe_replay.py](studio_kobe_replay.py) — Supplemental Kobe SLS replay and edge-drift verification.
 - [studio_workflow.py](studio_workflow.py)
 - [view_controls.py](view_controls.py)
 - [window_manager.py](window_manager.py)

@@ -15,3 +15,7 @@ Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json -text
 
 # Layout receipts hash the worker bytes, including line endings.
 /tools/kobe_recovery/layout_*.py text eol=lf
+
+# Historical test scratch files exceed Explorer's ZIP extraction limit.
+/archive/test_run_leftovers export-ignore
+/archive/test_run_leftovers/** export-ignore

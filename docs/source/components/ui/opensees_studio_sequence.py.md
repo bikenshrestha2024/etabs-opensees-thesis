@@ -1,5 +1,7 @@
 # Full analysis sequence form
 
+Model review lists the assembly, load and motion counts, beam policy, wall-edge status and nonlinear blockers. The supplemental Kobe panel monitors the saved pair and launches an independent replay. See the [study worker](studio_kobe_replay.py.md).
+
 [Source](../../../../components/ui/opensees_studio_sequence.py)
 
 Opens from the converter (Module 37), the OpenSeesPy Studio, the Tcl Studio and the main GUI

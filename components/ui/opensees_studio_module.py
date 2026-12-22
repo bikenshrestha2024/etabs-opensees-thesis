@@ -564,8 +564,27 @@ class StudioModule:
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))
-        self._model_page = ttk.Frame(self._pages, padding=8)
-        self._pages.add(self._model_page, text="Model and results")
+        self._model_tab = page = ttk.Frame(self._pages)
+        self._pages.add(page, text="Model and results")
+        page.columnconfigure(0, weight=1)
+        page.rowconfigure(0, weight=1)
+        from tkinter import Canvas
+        canvas = Canvas(page, highlightthickness=0)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        vertical = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
+        horizontal = ttk.Scrollbar(page, orient="horizontal", command=canvas.xview)
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        canvas.configure(xscrollcommand=horizontal.set, yscrollcommand=vertical.set)
+        self._model_page = ttk.Frame(canvas, padding=8)
+        canvas.create_window(0, 0, window=self._model_page, anchor="nw")
+        self._model_page.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
+
+        def wheel(event):
+            if str(event.widget).startswith(str(canvas)):
+                canvas.yview_scroll(-int(event.delta / 120), "units")
+
+        self.window.bind("<MouseWheel>", wheel, add="+")
         self._operations_page = ttk.Frame(self._pages, padding=8)
         self._pages.add(self._operations_page, text="Numbered operations")
         controls = studio_workflow.build_operation_browser(self._operations_page, self._open_operation)
@@ -582,6 +601,14 @@ class StudioModule:
         view.pack(fill="x", pady=4)
         builds = ttk.Frame(view)
         builds.pack(fill="x")
+        quick = ttk.Frame(view)
+        quick.pack(fill="x", pady=3)
+        for title, stage in (("Analysis & readiness", sequence_ui.ACTION),
+                             ("Cases & combinations", LINEAR_COMBINATIONS_ACTION),
+                             ("Direct NLTHA", "NLTHA")):
+            action = ttk.Button(quick, text=title, command=lambda key=stage: self._open_analysis(key))
+            action.pack(side="left", padx=3)
+            self._analysis_buttons.append(action)
         for row, (edition, label) in enumerate(opensees_studio.STUDIO_LABELS.items()):
             ttk.Label(builds, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
             try:
@@ -618,6 +645,7 @@ class StudioModule:
         self._button(evidence, "Link FVD locations…", self._choose_fvd_placement, case_button=True)
         self._button(evidence, "Link Taylor FVD assignments…", self._choose_taylor_fvd, case_button=True)
         self._button(evidence, "Link registered ground motions…", self._choose_motions, case_button=True)
+        self._button(evidence, "Link Kobe SLS study…", self._choose_kobe, case_button=True)
         self._button(evidence, "Link ETABS grid capture…", self._choose_etabs_grid, case_button=True)
 
         runs = ttk.LabelFrame(self._model_page, text="Thesis analysis and saved outputs", padding=8)
@@ -673,7 +701,8 @@ class StudioModule:
         from tkinter import ttk
 
         button = ttk.Button(parent, text=title, command=action)
-        button.pack(side="left", padx=(0, 5))
+        row, column = divmod(len(parent.winfo_children()) - 1, 4)
+        button.grid(row=row, column=column, sticky="ew", padx=(0, 5), pady=1)
         if case_button:
             self._case_buttons.append(button)
 
@@ -743,7 +772,8 @@ class StudioModule:
         frames = len(case.payload["frames"])
         shells = len(case.payload["shells"])
         edb = case.source_edb_sha256 or "Unavailable in this export"
-        self._identity.set(f"{nodes:,} nodes  ·  {frames:,} frame segments  ·  {shells:,} shell panels\n"
+        basis = case.payload.get("etabs_beam_weight_policy", "Beam basis unavailable")
+        self._identity.set(f"{nodes:,} nodes  ·  {frames:,} frame segments  ·  {shells:,} shell panels  ·  {basis}\n"
                            f"Assembled model SHA-256  {case.model_sha256}\n"
                            f"Assembly config SHA-256  {case.config_sha256}\n"
                            f"Source EDB SHA-256  {edb}")
@@ -907,6 +937,26 @@ class StudioModule:
                          lambda counts: self._status.set(
                              f"Linked {sum(counts)} Maxwell FVDs ({counts[0]} X, {counts[1]} Y) "
                              "for research review in the converter and both Studios."))
+
+    def _choose_kobe(self):
+        from tkinter import filedialog, messagebox
+        from components.ui import studio_kobe_replay as replay
+
+        case = self.case
+        if case is None:
+            return
+        paths = {}
+        for key, name in (("XY", "Inputs.json"), ("YX", "Inputs.json"), ("modal", "Corrected_Modal_Verification.json")):
+            selected = filedialog.askopenfilename(parent=self.window, title=f"Select {key} {name}",
+                                                  filetypes=[("Study receipt", name)])
+            if not selected:
+                return
+            paths[key] = selected
+        if replay.link_path(case).exists() and not messagebox.askyesno(
+                "Kobe SLS", "Replace the saved study link after checking all three files?", parent=self.window):
+            return
+        self._background("Checking Kobe SLS study…", lambda: replay.bind(_same_case(case), paths),
+                         lambda _: self._status.set("Kobe linked. Open Analysis & readiness to check or replay."))
 
     def _choose_motions(self):
         from tkinter import filedialog
@@ -1123,7 +1173,7 @@ class StudioModule:
         def dispatch():
             route = studio_workflow.ROUTES[module_id]
             if route.kind == "local":
-                self._pages.select(self._model_page)
+                self._pages.select(self._model_tab)
                 return
             if self._pending is not None:
                 self._status.set("Wait for the selected export check to finish.")

@@ -10,6 +10,26 @@ from components.inputs.output_contract import create_case_run
 from components.ui import opensees_studio_module as studio
 
 
+def test_master_check_requires_exact_saved_diaphragm_and_real_element_nodes():
+    from components.ui.opensees_studio_native import _verified_masters
+
+    floor = dict(master_tag=4, master_xyz=[0, 0, 3], slave_node_tags=[1, 2, 3])
+    case = SimpleNamespace(payload={"diaphragms": [floor]})
+    master = SimpleNamespace(x=0, y=0, z=3000, support=[0, 0, 1, 1, 1, 0])
+    group = SimpleNamespace(master=4, slaves=[1, 2, 3], kind="rigid_diaphragm", perp=3)
+    project = SimpleNamespace(nodes={1: None, 2: None, 3: None, 4: master},
+                              constraints={1: group}, springs={}, elements={1: SimpleNamespace(nodes=[1, 2, 3])})
+    assert _verified_masters(project, case) == [4]
+    group.slaves = [1, 2]
+    assert not _verified_masters(project, case)
+    group.slaves = [1, 2, 3]
+    project.nodes[5] = None
+    assert not _verified_masters(project, case)
+    del project.nodes[5]
+    master.support[5] = 1
+    assert not _verified_masters(project, case)
+
+
 @pytest.mark.parametrize(
     "stage, module, class_name, role, window_attr",
     [

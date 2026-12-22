@@ -357,6 +357,8 @@ def test_installed_studio_project_assigns_literature_materials_and_exports_fiber
     assert not any("M45" in mat["name"] for mat in materials.values())
     assert any(mat["name"].startswith("Guerrero") and mat["fy"] == .3 for mat in materials.values())
     assert shell["thickness"] == 150
+    section = {item["tag"]: item for item in project["sections"]}[shell["sec"]]
+    assert section["t"] == shell["thickness"] and shell["sec"] != frame["sec"]
     assert project["cases"] == []
     audit = json.loads(path.with_suffix(".materials.json").read_text(encoding="utf-8"))
     assert audit["model_sha256"] == case.model_sha256
