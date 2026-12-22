@@ -338,7 +338,6 @@ def run_model_spectrum(folder,config,output_dir):
     combination_path=write_schedule(out,schedule)
     from components.modal.analysis import modal_model_basis_report
     modal_basis=modal_model_basis_report(data,model_config,state)
-    print('[STIFFNESS REVIEW] Production elastic wall shells retain source gross in-plane stiffness. Review NBC Table 3-1 effective wall EI and match ETABS before design use.',flush=True)
     results={}
     for axis,dof in [('X',1),('Y',2)]:
         if axis not in config.get('axes',['X','Y']):continue

@@ -150,7 +150,7 @@ tables, and the thesis workbench can open the full files.
 Select the member actions CSV for ESM or the component envelope CSV for
 MRSM and choose **Member diagrams…**. Enter the ETABS source frame ID to
 view axial force, both shears, torsion and both bending moments at the
-OpenSees segment ends. Signed ESM actions are gravity-relative. MRSM
+OpenSees reporting stations. Signed ESM actions are gravity-relative. MRSM
 ordinates are component-wise CQC peaks.
 
 **NBC 105:2025 load combinations** also offers **Run first-order ESM and

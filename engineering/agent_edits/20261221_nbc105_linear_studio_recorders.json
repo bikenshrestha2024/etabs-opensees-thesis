@@ -29,5 +29,5 @@
     "112 focused tests passed, one optional private case was skipped and 45 subtests passed. The shared Qt combinations control was checked against the bound source command.",
     "After the reconciliation with main, 232 focused tests and 98 subtests passed, with one optional private skip. An independent cantilever and the older and current result-table formats were included."
   ],
-  "handoff": "The local ULS ESM completion ledger retains the accepted cases and resumes the remaining cases after interruption. Two older Kobe controls were stopped with explicit approval and their accepted prefixes remain available. Local artifacts and source inputs stay on the workstation."
+  "handoff": "The local ULS ESM completion ledger retains the accepted cases and resumes the remaining cases after interruption. Two older Kobe controls were stopped with explicit approval and their accepted prefixes remain available. Local artifacts and source inputs stay on the workstation. Follow-up uses the live builder's wall stiffness basis and factor in ESM provenance and removes a misleading generic gross-wall message from MRSM startup."
 }
