@@ -160,3 +160,18 @@ def test_batch_reports_a_memory_hold_then_drains_pending_job(tmp_path, monkeypat
     assert launches == ["XY", "YX"]
     assert all(j["status"] == "PROCESS_COMPLETED_REVIEW_REQUIRED" for j in jobs)
     assert all(j["elapsed_s"] >= 0 for j in jobs)
+
+
+def test_shared_nltha_gui_opens_batch_from_the_selected_model(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    pytest.importorskip("tkinter")
+    from components.nonlinear_time_history.runner_and_gui import NonlinearTimeHistoryGUI
+    from components.ui import nltha_batch_gui
+
+    model = tmp_path / "OpenSees_Complete_Nonlinear_Model.py"
+    model.touch()
+    window = object()
+    gui = SimpleNamespace(model=SimpleNamespace(get=lambda: str(model)), win=window)
+    monkeypatch.setattr(nltha_batch_gui, "launch", lambda parent, folder: (parent, folder))
+    assert NonlinearTimeHistoryGUI._open_research_batch(gui) == (window, tmp_path)

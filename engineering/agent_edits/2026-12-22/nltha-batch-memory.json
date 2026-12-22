@@ -8,16 +8,18 @@
   "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/7",
   "edited_paths": [
     "components/nonlinear_time_history/batch_execution.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
     "components/ui/nltha_batch_gui.py",
     "docs/source/components/nonlinear_time_history/batch_execution.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
     "docs/source/components/ui/nltha_batch_gui.py.md",
     "engineering/agent_edits/2026-12-22/nltha-batch-memory.json",
     "engineering/agent_edits/INDEX.csv",
     "engineering/agent_edits/INDEX.md",
     "tests/test_integrated_research_nltha_upgrade.py"
   ],
-  "change": "Reserve measured RAM headroom before adding independent workers. Run numerical libraries with one thread in each child. Show memory waits and elapsed time in the research batch GUI.",
-  "test_result": "11 focused tests passed. The scheduler regressions cover memory admission, deferred dispatch and the child-only runtime environment.",
+  "change": "Reserve RAM headroom before adding independent workers. Run numerical libraries with one thread per child. Show memory waits and elapsed time in the research batch GUI. Make the batch available through the shared NLTHA panel used by both Studio adapters.",
+  "test_result": "36 focused tests passed. Regressions cover memory admission, deferred dispatch, child-only runtime settings, the case-bound GUI route and the unchanged readiness gate. Ten native 0.01 s Kobe steps per orientation produced byte-identical shared response histories in the local serial and concurrent elastic-tower Maxwell-link trials.",
   "engineering_status": "The scheduling tests do not review materials, solver convergence, wall or device capacity, or full nonlinear building response.",
   "blocker": "Standard M0–M6 readiness preflight requires missing model-bound approvals, source-bound nonlinear material files and explicit wall FSAM assignments."
 }
