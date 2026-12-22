@@ -347,7 +347,39 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--edition", choices=STUDIO_LABELS, help="Choose a Studio edition by name")
     parser.add_argument("--configure-native-source", metavar="FOLDER",
                         help="Register a compatible source edition with in-app thesis results")
+    parser.add_argument("--save-case-projects", type=Path, metavar="EXPORT",
+                        help="Save both linked Studio project formats from a converted export")
+    parser.add_argument("--project-name", help="Base name for the saved projects, for example Storey13_SLS")
     args = parser.parse_args(argv)
+    if args.save_case_projects is not None:
+        if not args.project_name or args.project or args.edition or args.configure_native_source:
+            parser.error("--save-case-projects requires --project-name and no other launch options")
+        from components.inputs.output_contract import safe_component, stage_new_report_bundle
+        from components.inputs.output_layout import export_root_for
+        from components.ui.opensees_studio_case import load_case
+        from components.ui.opensees_studio_project import write_case_project
+        from components.ui.opensees_studio_runs import publish_results_page
+
+        try:
+            base_name = safe_component(args.project_name, max_length=80)
+            case = load_case(args.save_case_projects)
+            destination = export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
+            editions = [(f"{base_name}_Tcl", ".ospj"), (f"{base_name}_OpenSeesPy", ".osmodel")]
+            filenames = [title + ext for title, suffix in editions
+                         for ext in (".materials.py", ".materials.json", suffix)]
+            with stage_new_report_bundle(destination, filenames) as (folder, staging):
+                page = publish_results_page(case)
+                for title, suffix in editions:
+                    write_case_project(case, suffix, output_dir=staging, linked_results=page,
+                                       project_name=title)
+            for title, suffix in editions:
+                print(folder / (title + suffix))
+        except (OSError, ValueError) as exc:
+            print(f"Could not save Studio projects. {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if args.project_name:
+        parser.error("--project-name requires --save-case-projects")
     if args.configure_native_source:
         if args.edition is None or args.project:
             parser.error("--configure-native-source requires --edition and no project")

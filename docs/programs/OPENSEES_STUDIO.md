@@ -12,6 +12,16 @@ python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export'
 python 37_OPENSEES_STUDIO.py --export 'D:\Thesis\Saved export' --operations
 ```
 
+Save both named project files and their linked results from the configured
+OpenSeesPy environment.
+
+```powershell
+python -m components.ui.opensees_studio --save-case-projects 'D:\Thesis\Saved export' --project-name Storey13_SLS
+```
+
+This writes separate Tcl and OpenSeesPy projects with their evidence files
+beside them. Use a new project name when saving a new revision.
+
 ## Choose a Studio edition
 
 | Module 37 name | Native project | How to open the selected case |

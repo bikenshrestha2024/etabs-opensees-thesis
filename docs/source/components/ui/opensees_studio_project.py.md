@@ -4,6 +4,7 @@
 
 `write_case_project` takes a verified assembled-case snapshot and publishes
 the requested Studio project after its OpenSeesPy script and source trace.
+A supplied portable project name sets the display title and the project, script and evidence file stems.
 The Studio review keeps saved dimensions, connectivity and element tags.
 It converts metres to millimetres, m² to mm², and m⁴ to mm⁴. For the established
 thesis export it preserves the 32 physical supports and the additional 44

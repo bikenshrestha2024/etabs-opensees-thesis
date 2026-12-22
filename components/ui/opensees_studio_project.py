@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from components.ui import etabs_grid_display
 
-from components.inputs.output_contract import atomic_json, stage_new_report_bundle
+from components.inputs.output_contract import atomic_json, safe_component, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
 from components.nonlinear_time_history.material_source_sets import SINGLE_SOURCE_BASIS, peer_single_source
@@ -373,17 +373,22 @@ def _portable_project(review, evidence, peer, brb):
                 **({"groups": groups} if groups else {}))
 
 
-def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
+def write_case_project(case, suffix, *, output_dir=None, linked_results=None, project_name=None):
     """Publish one Studio edition's review and the shared OpenSeesPy material deck.
 
     [REF docs/source/components/ui/opensees_studio_project.py.md]
+    A supplied portable name sets the project title and its companion filenames.
     Existing cases and native solver inputs are read-only.
     """
     if suffix not in (".osmodel", ".ospj"):
         raise ValueError(f"Unsupported Studio project format {suffix!r}.")
+    title = safe_component(project_name, max_length=96) if project_name is not None else None
     peer = peer_single_source()
     brb = guerrero2025_brb_steel02()["steel02"]
     project, evidence = _review_model(case, peer, brb)
+    if title is not None:
+        project["title"] = title
+        evidence["studio_project_title"] = title
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
@@ -415,7 +420,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None):
     evidence["studio_project_sha256"] = sha256(project_bytes).hexdigest()
     destination = (export_root_for(case.root) / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
                    if output_dir is None else output_dir)
-    stem = f"Thesis_Materials_{case.model_sha256[:12]}_{uuid4().hex[:8]}"
+    stem = title or f"Thesis_Materials_{case.model_sha256[:12]}_{uuid4().hex[:8]}"
     project_name, script_name, report_name = (stem + extension for extension in (suffix, ".materials.py", ".materials.json"))
     with stage_new_report_bundle(destination, (script_name, report_name, project_name)) as (folder, staged):
         script = ["# Native research materials and RC fiber templates, kN-m-s.",

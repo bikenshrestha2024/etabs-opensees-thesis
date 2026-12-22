@@ -86,6 +86,18 @@ class V133Checks(unittest.TestCase):
         self.assertEqual(report["signed_case_detail"]["completed_cases"], 4)
         self.assertEqual(report["signed_pdelta_state_transfer"], "UNVERIFIED")
         self.assertEqual(report["elastic_wall_review"], "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED")
+    def test_explicit_cracked_wall_is_not_overridden_by_the_legacy_builder_label(self):
+        from components.model.analysis_basis import history_initial_state_evidence
+        scope = {"MODEL_REPORT": {
+            "stiffness_basis": "LEGACY_GROSS_SHELL",
+            "wall_flexural_stiffness_basis": "NBC_TABLE_3_1_CRACKED",
+            "wall_stiffness_factor": 0.7,
+        }}
+        evidence = history_initial_state_evidence(scope, linear=True)
+        self.assertEqual(evidence["wall_flexural_stiffness_basis"], "NBC_TABLE_3_1_CRACKED")
+        self.assertEqual(evidence["wall_stiffness_factor"], 0.7)
+        self.assertNotEqual(evidence["elastic_wall_review"], "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED")
+
     def test_signed_static_fingerprint_changes_when_model_config_changes(self):
         from components.model.analysis_basis import history_initial_state_evidence, initial_pdelta_combinations
         from components.model.initial_pdelta import _initial_pdelta_fingerprint

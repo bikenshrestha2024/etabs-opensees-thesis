@@ -124,8 +124,14 @@ def test_both_studio_project_formats_transfer_the_same_unfactored_loads(tmp_path
     }
     _write_json(tmp_path / MODEL, payload)
     case = _load(tmp_path)
-    tcl = json.loads(write_case_project(case, ".ospj").read_bytes())
-    py = json.loads(write_case_project(case, ".osmodel").read_bytes())
+    tcl_path = write_case_project(case, ".ospj", project_name="Storey13_SLS_Tcl")
+    py_path = write_case_project(case, ".osmodel", project_name="Storey13_SLS_OpenSeesPy")
+    assert tcl_path.name == "Storey13_SLS_Tcl.ospj"
+    assert py_path.name == "Storey13_SLS_OpenSeesPy.osmodel"
+    tcl = json.loads(tcl_path.read_bytes())
+    py = json.loads(py_path.read_bytes())
+    assert tcl["title"] == "Storey13_SLS_Tcl"
+    assert py["meta"]["name"] == "Storey13_SLS_OpenSeesPy"
 
     assert [row["name"] for row in tcl["cases"]] == ["Dead", "Live"]
     assert [row["name"] for row in py["load_patterns"]] == ["Dead", "Live"]
