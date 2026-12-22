@@ -55,6 +55,7 @@ _ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMB
                      outrigger.ACTION: outrigger.LABEL, wall_sets_ui.ACTION: wall_sets_ui.LABEL,
                      sequence_ui.ACTION: sequence_ui.LABEL,
                      devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
+                     devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL,
                      nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL, **_REFERENCE_ACTIONS,
                      CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")

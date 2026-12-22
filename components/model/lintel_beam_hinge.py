@@ -474,14 +474,16 @@ def rigid_link_section(tw_m, depth_m, factor=None):
     return dict(area=f * tw_m * depth_m, j=f * (iy + iz), iy=f * iy, iz=f * iz)
 
 
-def build_lintel_beam_hinges(ops, data, plan):
+def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
     """Create nodes, elements and materials in the open domain; returns {object id: [element tags]} and a label dict per element tag.
+
+    New node tags start above the source nodes and above reserved_nodes, the tags another plan adds later.
 
     [REF components/sections/coupling_beam_hinge.py stiffness_factors and shear_hinge_backbone]
     """
     from components.sections import coupling_beam_hinge as H
     node_tags = [int(n) for n in data["nodes"]] + [int(g["master_tag"]) for g in data["diaphragms"]]
-    next_node = max(node_tags) + 1
+    next_node = max(node_tags + [int(n) for n in reserved_nodes]) + 1
     elem = ELEMENT_TAG_BASE; link = RIGID_LINK_TAG_BASE; tr = TRANSF_TAG_BASE; mat = MATERIAL_TAG_BASE
     element_map, labels, mats = {}, {}, {}
     ops.uniaxialMaterial("Elastic", mat, HINGE_RIGID_STIFFNESS); k_rigid = mat; mat += 1

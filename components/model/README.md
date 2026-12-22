@@ -32,6 +32,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [id_audit.py](id_audit.py)
 - [input_identity.py](input_identity.py)
 - [outrigger_layout.py](outrigger_layout.py)
+- [outrigger_storey_sweep.py](outrigger_storey_sweep.py) — Best outrigger storey from 3 to 23, ESM and MRSM, ULS and SLS.
+- [outrigger_storey_extract.py](outrigger_storey_extract.py) — Unit responses of M0 used by the sweep.
 - [wall_effective_stiffness.py](wall_effective_stiffness.py)
 - [wall_sets.py](wall_sets.py)
 - [analysis_sequence.py](analysis_sequence.py)

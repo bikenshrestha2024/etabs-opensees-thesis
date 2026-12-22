@@ -40,6 +40,12 @@ METHODS = {
     "FACTOR_ONCE": ("ModifiedNewton", "-factorOnce"),
 }
 MAX_SUBDIVISION = 5
+# Choices of the nonlinear RC level. Confinement follows the NBC 105 Annex A 4.3 minimum hoops, an assumption.
+CORES = {"CONFINED": dict(column_core_confinement="LITERATURE_CONSISTENT", column_core_model="Concrete04"),
+         "UNCONFINED": dict(column_core_confinement="UNCONFINED")}
+COUPLING = ("HINGE", "WALL_ELEMENTS")
+BOUNDARIES = ("WEB", "END_ZONES")
+HINGE_BASIS = "TBI"
 
 
 def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
@@ -375,6 +381,33 @@ def run_elastic_tower(case, plan, devices, records, out):
     return result
 
 
+def coupling_demand(case, limit_state):
+    """Elastic coupling-beam shear of this exact model, solved once and reused. Sizes the hinges only.
+
+    [REF docs/source/components/model/lintel_demand_opensees.py.md]
+    """
+    from components.model.lintel_beam_hinge import validate_modal_demand
+    from components.model.lintel_demand_opensees import run_lintel_demand
+
+    spectrum = dict(limit_state=limit_state, soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
+    folder = runs_folder(case.root) / "Coupling_Beam_Demand"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{limit_state}_{HINGE_BASIS}_{case.model_sha256[:12]}_{case.config_sha256[:12]}.json"
+    if path.is_file():
+        try:
+            validate_modal_demand(json.loads(path.read_bytes()), model_dir=case.root, basis=HINGE_BASIS, limit_state=limit_state,
+                                  support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED")
+            return path
+        except ValueError:
+            pass
+    print("[COUPLING BEAMS] Solving elastic shear for hinge sizing", flush=True)
+    result = run_lintel_demand(case.root, spectrum, HINGE_BASIS, nmodes=40)
+    validate_modal_demand(result, model_dir=case.root, basis=HINGE_BASIS, limit_state=limit_state,
+                          support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED")
+    atomic_json(path, result)
+    return path
+
+
 def run_nonlinear_rc(case, plan, devices, records, out):
     """Send the same devices to the confined-frame and nonlinear-wall research runner.
 
@@ -395,25 +428,53 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         recovery_strategy="KRYLOV_FIRST", convergence_tolerance=plan["tolerance"], final_relaxed_tolerance=None,
         pair_id=plan["event"], expected_model_sha256=case.model_sha256,
         supplemental_fvd=dict(devices=devices, host_policy=plan["host_policy"]))
-    (out / "NONLINEAR_RC").mkdir()
-    atomic_json(out / "Nonlinear_RC_Config.json", config)
-    summary = building_exploratory.run(config)
+    from components.nonlinear_time_history import wall_coupling_checks
+
+    config.update(CORES[plan["column_core"]], wall_coupling_checks=True)
+    payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
+    if plan["wall_boundaries"] == "END_ZONES":
+        from components.nonlinear_time_history.wall_boundary_mapping import node_derived_manifest
+
+        manifest = out / "Wall_Boundary_Zones.json"
+        atomic_json(manifest, node_derived_manifest(payload, case.model_sha256))
+        config.update(wall_boundary_manifest=str(manifest), expected_boundary_sha256=sha256_file(manifest))
+    switches = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
+                    OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="")
+    previous = {key: os.environ.get(key) for key in switches}
+    os.environ.update(switches)
+    hinges = None
+    try:
+        if plan["coupling_beams"] == "HINGE":
+            demand = coupling_demand(case, plan["limit_state"])
+            hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
+            os.environ.update(OPENSEES_LINTEL_BEAM_HINGE=HINGE_BASIS, OPENSEES_LINTEL_DEMAND_JSON=str(demand))
+            config["coupling_beam_demand_sha256"] = sha256_file(demand)
+        (out / "NONLINEAR_RC").mkdir()
+        atomic_json(out / "Nonlinear_RC_Config.json", config)
+        summary = building_exploratory.run(config)
+    finally:
+        for key, value in previous.items():
+            os.environ.pop(key, None) if value is None else os.environ.__setitem__(key, value)
+    checks = wall_coupling_checks.review(payload, case.model_sha256, out / "NONLINEAR_RC" / plan["orientation"], plan=hinges,
+                                         material_basis=config["material_basis"], complete=end >= full - 1e-9)
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
-                devices=len(devices), results=str(out / "NONLINEAR_RC"),
+                devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
+                coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
-              cd=None, cd_factor=1.0):
+              cd=None, cd_factor=1.0, column_core="CONFINED", coupling_beams="HINGE", wall_boundaries="WEB"):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
     for value, choices, label in ((orientation, ("XY", "YX"), "orientation"), (limit_state, tuple(DRIFT_LIMITS), "limit state"),
                                   (method, ("AUTO", *METHODS), "solver method"), (host_policy, HOSTS, "host policy"),
-                                  (level, LEVELS, "model level")):
+                                  (level, LEVELS, "model level"), (column_core, tuple(CORES), "column core"),
+                                  (coupling_beams, COUPLING, "coupling-beam model"), (wall_boundaries, BOUNDARIES, "wall boundary zones")):
         if value not in choices:
             raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
     if not 0 < float(damping_percent) <= 5:
@@ -422,7 +483,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
-                modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor))
+                modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core,
+                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries)
 
 
 def runs_folder(root):
@@ -514,6 +576,9 @@ def main(argv=None):
     parser.add_argument("--tolerance", type=float, default=1e-7)
     parser.add_argument("--cd", type=float, help="A nominal Cd that passed the linked sizing grid")
     parser.add_argument("--cd-factor", type=float, choices=CD_FACTORS, default=1.0)
+    parser.add_argument("--column-core", choices=tuple(CORES), default="CONFINED", help="Nonlinear RC level only")
+    parser.add_argument("--coupling-beams", choices=COUPLING, default="HINGE", help="Nonlinear RC level only")
+    parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="WEB", help="Nonlinear RC level only")
     args = parser.parse_args(argv)
     failures = 0
     for event in args.event:
@@ -521,7 +586,8 @@ def main(argv=None):
             plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
                              duration_s=args.duration, dt_s=args.dt, method=args.method, host_policy=args.hosts,
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
-                             cd=args.cd, cd_factor=args.cd_factor)
+                             cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core,
+                             coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries)
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)
                 print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)

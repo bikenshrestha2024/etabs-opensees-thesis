@@ -869,6 +869,7 @@
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "replay_prefix.py": "Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.",
     "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",
-    "taylor_uls_pilot.py": "Full-record comparison of an elastic building and active nonlinear Taylor FVDs. The pilot is outside the nonlinear structural design evidence."
+    "taylor_uls_pilot.py": "Full-record comparison of an elastic building and active nonlinear Taylor FVDs. The pilot is outside the nonlinear structural design evidence.",
+    "wall_coupling_checks.py": "Screens wall piers and coupling beams after research runs. Short trials only; not production NLTHA evidence."
   }
 }

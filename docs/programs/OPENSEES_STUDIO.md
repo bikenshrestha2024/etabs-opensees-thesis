@@ -11,6 +11,15 @@ This form runs now and saves research results. **Production NLTHA** is the separ
 
 If a window asks to update the case code, choose **Yes**. Older cases carry an old copy of the code. The model is unchanged and the old copy is kept. See [case code updates](../source/components/model/case_runtime.py.md) and the [runner guide](../source/components/nonlinear_time_history/damped_outrigger.py.md).
 
+## Find the best outrigger storey and review the dampers
+
+1. Open **Outrigger storey sweep and FVD review** from the main GUI, or **Outrigger storey study** in Module 37 or the dock of either Studio.
+2. Link the M0–M6 folder and press **Run sweep**. The first run solves M0 for ULS and SLS. Later runs take a few minutes.
+3. Read the best storey for each layout and method. **Drift chart** shows Storeys 3 to 23.
+4. **Damper review** lists the evidence on brace replacement, the beam-midpoint joint and the damper ratings. Enter your decisions in `FVD_Replacement_Review.json`. The program leaves them blank and keeps what you enter.
+
+See the [sweep guide](../source/components/model/outrigger_storey_sweep.py.md) and the [review guide](../source/components/sections/fvd_replacement_review.py.md).
+
 ## FVD sizing, motion selection and Krylov timing
 
 Open **FVDs & motions** on the main form, or **FVD sizing & motions** in

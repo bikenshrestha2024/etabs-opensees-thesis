@@ -234,3 +234,7 @@ with 20 steps. The export report also names the NBC 105:2025 Table 3-1 wall basi
 ## Device hook and code packaging
 
 `build_complete_model(before_preload=...)` calls the hook after loads and before gravity, which lets supplemental links start undeformed. `package_runtime` copies the active code into an export and is shared by assembly and [case code updates](case_runtime.py.md).
+
+## Coupling beams with wall edges
+
+With an elastic wall-edge plan, skipped lintel shells still advance the element tag and the planned edge nodes are reserved for the hinge builder. Before this change the two options stopped with a colliding node tag.

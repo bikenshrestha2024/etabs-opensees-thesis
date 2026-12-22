@@ -13,7 +13,17 @@ Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD 
 - `REPLACE` removes the steel host braces of those bays. Their weight and mass stay on the nodes. `RETAIN` keeps the braces beside the dampers. The choice is a modelling assumption that needs engineering review.
 - `Cd` must have passed the linked sizing grid. The factors 0.85, 1.00 and 1.15 are assumed property bounds and not test data.
 
-`ELASTIC_TOWER` uses elastic members with the limit-state stiffness, so the FVDs are the only nonlinear elements. `NONLINEAR_RC` sends the same devices to [the nonlinear building runner](building_exploratory.py.md) with fibre frames and nonlinear walls. That route uses literature material assumptions and reports an unconfined column core by default.
+`ELASTIC_TOWER` uses elastic members with the limit-state stiffness, so the FVDs are the only nonlinear elements. `NONLINEAR_RC` sends the same devices to [the nonlinear building runner](building_exploratory.py.md) with fibre frames and nonlinear walls. That route uses literature material assumptions.
+
+Options of the nonlinear RC level:
+
+| Option | Default | Other |
+|---|---|---|
+| `--column-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.3 minimum hoops, 12 mm at 100 mm with 5 legs for the 1100 mm column | `UNCONFINED` |
+| `--coupling-beams` | `HINGE`: elastic beam with a mid-span shear hinge, using a fresh demand analysis of the same case | `WALL_ELEMENTS`: header stays as wall elements |
+| `--wall-boundaries` | `WEB`: web steel everywhere | `END_ZONES`: boundary material at the wall ends |
+
+The hoops are assumed and not taken from project drawings. Each run ends with the [wall and coupling-beam checks](wall_coupling_checks.py.md).
 
 ## Solver choice
 

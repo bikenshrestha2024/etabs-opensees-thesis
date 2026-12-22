@@ -67,6 +67,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [shear_cist_chang_mander_1994.py](shear_cist_chang_mander_1994.py)
 - [mander1988_observed_behavior.py](mander1988_observed_behavior.py)
 - [damped_outrigger_literature.py](damped_outrigger_literature.py)
+- [fvd_replacement_review.py](fvd_replacement_review.py) — Evidence for brace replacement, the midpoint joint and damper ratings.
 - [nepal_site_and_ssi_literature.py](nepal_site_and_ssi_literature.py)
 - [outrigger_damper_literature.py](outrigger_damper_literature.py)
 - [hazard_risk_ssi_literature.py](hazard_risk_ssi_literature.py)

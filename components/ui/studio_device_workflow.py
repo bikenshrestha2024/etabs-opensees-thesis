@@ -16,6 +16,7 @@ from components.shared.file_hashing import sha256_file
 from components.ui import opensees_studio_inputs as inputs
 from components.ui import studio_damped_nltha as damped
 from components.ui import studio_kobe_replay as kobe
+from components.ui import studio_outrigger_study as study
 from components.ui.opensees_studio_fvd import load_fvd_overrides
 from tools.kobe_recovery import inverted_design as design
 
@@ -25,7 +26,9 @@ LABEL = "FVD sizing, ground motions & damped NLTHA"
 
 RUN_ACTION = "DAMPED_NLTHA"
 RUN_LABEL = "Run damped-outrigger NLTHA with FVDs"
-ACTIONS = {ACTION: 0, RUN_ACTION: 3}
+STUDY_ACTION = "OUTRIGGER_STOREY_STUDY"
+STUDY_LABEL = "Outrigger storey sweep & FVD review"
+ACTIONS = {ACTION: 0, RUN_ACTION: 3, STUDY_ACTION: 5}
 
 
 def _receipt(case):
@@ -340,6 +343,8 @@ def open_workflow(parent, case, *, tab=0):
         tabs.add(panel, text=title)
     readiness_tab = ttk.Frame(tabs, padding=8)
     tabs.add(readiness_tab, text="5   NLTHA readiness")
+    study_tab = ttk.Frame(tabs, padding=8)
+    tabs.add(study_tab, text=study.TITLE)
 
     job = None
     def background(work, finish):
@@ -667,5 +672,6 @@ def open_workflow(parent, case, *, tab=0):
                      ("Wall sets",lambda:_launch_analysis(win,case,"WALL_SET_MODES"))):
         ttk.Button(bar,text=text,command=guarded(fn)).pack(side="left",padx=3)
     damped.build_tab(damped_tab, case, lambda: destinations, guarded)
+    study.build_tab(study_tab, case, lambda: destinations, guarded)
     tabs.select(tab)
     return win

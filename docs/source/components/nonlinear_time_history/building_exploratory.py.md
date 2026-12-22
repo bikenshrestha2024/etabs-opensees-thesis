@@ -147,3 +147,7 @@ For the fixed 5 ms Kobe control, remove both refinement keys and set this switch
 ## Supplemental outrigger FVDs
 
 `supplemental_fvd` takes the device list and host policy from the [damped-outrigger runner](damped_outrigger.py.md). The links are added before gravity, recorded with the other active devices and excluded from Rayleigh damping. It needs `expected_model_sha256` and is refused for `THESIS_NLTHA`. `Supplemental_FVD_Installation.json` lists the links and the removed host elements.
+
+## Wall and coupling-beam recorders
+
+`wall_coupling_checks` starts the peak recorders of [the wall and coupling-beam checks](wall_coupling_checks.py.md) after the model is built.

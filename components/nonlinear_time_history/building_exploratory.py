@@ -905,6 +905,11 @@ def _run(config):
             'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
             'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
             'coupling_beams':assembled_report.get('lintel_nbc105_5_5'), 'code_accepted':False})
+        if config.get('wall_coupling_checks'):
+            import openseespy.opensees as _wall_ops
+            from components.nonlinear_time_history.wall_coupling_checks import attach
+            attach(_wall_ops,data,json.loads(runtime_element_map.read_bytes()),case,
+                   assembled_report.get('lintel_hinge_tags'))
         hinges=[]
         labels={}
         if w42:

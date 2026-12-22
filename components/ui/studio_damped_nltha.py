@@ -15,13 +15,13 @@ from components.inputs.output_contract import atomic_json
 from components.nonlinear_time_history import damped_outrigger as runner
 
 TITLE = "4   Run damped NLTHA"
-# A tower worker held about 0.5 GB on the 11,000-node cases; nonlinear walls need more.
-MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 4 * 2**30}
+# A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
+MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30}
 STALE_S = 900
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
-           "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Left h": 56}
+           "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
 
 
 def make_jobs(cases, events, orientations, options):
@@ -43,7 +43,8 @@ def job_command(job):
                "--event", p["event"], "--orientation", p["orientation"], "--limit-state", p["limit_state"],
                "--duration", repr(p["duration_s"]), "--method", p["method"], "--hosts", p["host_policy"],
                "--level", p["level"], "--damping", repr(p["damping_percent"]), "--tolerance", repr(p["tolerance"]),
-               "--cd-factor", repr(p["cd_factor"])]
+               "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"],
+               "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"]]
     return command + (["--cd", repr(p["cd"])] if p["cd"] is not None else [])
 
 
@@ -61,6 +62,7 @@ def result_row(name, saved, now=None):
     drift = {n: v["ratio"] for n, v in (r.get("drift_screen") or {}).items()} or r.get("peak_drift") or {}
     shear, legs = r.get("base_shear_peak_kN") or {}, r.get("device_peaks") or []
     end = r.get("target_s", r.get("record_s", 0))
+    walls = r.get("wall_checks") or {}
     number = lambda value, form: "" if value is None else format(value, form)
     return (name, plan["event"], plan["orientation"], plan["limit_state"],
             {"COMPLETED_FULL_RECORD": "Full record", "COMPLETED_TRUNCATED_TRIAL": "Trial (partial)"}.get(status, status),
@@ -70,6 +72,7 @@ def result_row(name, saved, now=None):
             *(number(shear.get(n), ",.0f") for n in "XY"),
             number(max((d["force_kN"] for d in legs), default=None), ",.0f"),
             number(max((d["stroke_mm"] for d in legs), default=None), ".2f"),
+            number(walls.get("highest_pier_stress_ratio"), ".2f"), number(walls.get("highest_beam_rotation_rad"), ".5f"),
             number(r.get("remaining_hours"), ".2f") if active else "")
 
 
@@ -169,7 +172,7 @@ def build_tab(tab, case, linked_cases, guarded):
     form = ttk.Frame(tab)
     form.pack(fill="x", pady=4)
     pairs = tk.Listbox(form, selectmode="extended", height=5, exportselection=False, width=22)
-    pairs.grid(row=0, column=0, rowspan=4, padx=(0, 10), sticky="ns")
+    pairs.grid(row=0, column=0, rowspan=6, padx=(0, 10), sticky="ns")
 
     def reload_pairs():
         pairs.delete(0, "end")
@@ -200,6 +203,11 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(1, 2, "Parallel runs", ["1", "2", "3", "4"], "2", 6)
     every = tk.BooleanVar(win, value=False)
     ttk.Checkbutton(form, text="All linked M0–M6", variable=every).grid(row=2, column=5, columnspan=2, sticky="w")
+    choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)
+    choice(4, 1, "Coupling beams", list(runner.COUPLING), "HINGE", 16)
+    choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "WEB", 10)
+    ttk.Label(form, foreground="#555555", text="Column core, coupling beams and wall ends apply to the nonlinear RC model. "
+              "Confinement assumes NBC 105 Annex A 4.3 minimum hoops.").grid(row=5, column=1, columnspan=6, sticky="w")
 
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
@@ -234,7 +242,8 @@ def build_tab(tab, case, linked_cases, guarded):
                          dict(limit_state=values["Limit state"].get(), duration_s=seconds, method=values["Solver"].get(),
                               host_policy=values["Host braces"].get(), level=LEVEL_TEXT[values["Model"].get()],
                               damping_percent=float(values["Damping %"].get()), cd=float(cd) if cd else None,
-                              cd_factor=float(values["Cd factor"].get())))
+                              cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
+                              coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get()))
         length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
         if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?", parent=win):
             queue.add(jobs, int(values["Parallel runs"].get()))

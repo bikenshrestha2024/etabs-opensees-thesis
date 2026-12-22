@@ -2004,7 +2004,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             plan_lintel_top_edges(data, beam_hinge_plan, lintel_top_edge_fractions)
         print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)
     for shell_index,e in enumerate(data['shells']):
-        if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL': continue
+        if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL':
+            # The wall-edge plan names shells by tag, so a replaced spandrel keeps its number unused.
+            tag += elastic_edge_plan is not None
+            continue
         tag+=1; p=e['properties']; key=p['property']
         # Preserve all other panel tags for comparisons and recorder selection.
         if diagnostic_w42 and e['object']=='831' and e['category']=='SHEAR WALL':
@@ -2086,7 +2089,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         overlap = sorted(oid for oid in beam_hinge_plan if element_map.get('AREA:'+oid))
         if overlap:
             raise ValueError(f'Coupling-beam replacement would overlap assembled spandrel shells: {overlap}')
-        hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan)
+        hinge_map,hinge_labels=build_lintel_beam_hinges(ops,data,beam_hinge_plan,
+            reserved_nodes=(elastic_edge_plan or {}).get('new_nodes',()))
         for oid,tags in hinge_map.items(): element_map['AREA:'+oid]=tags
         element_labels.update(hinge_labels)
     corner_transfer = None

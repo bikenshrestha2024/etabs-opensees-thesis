@@ -849,6 +849,7 @@ Date,Editor,Model,Title,Path
 2026-12-22,Claude Code,UNKNOWN,"User request: recorders in gravity, ESM and MRSM for FVD sizing, confined beam/column/wall, braces, coupling beams, pier and spandrel, node-",engineering/agent_edits/2026-12-22/component-transfer-recorders-and-elastic-speed.json
 2026-12-22,Claude Code,claude-opus-5-6,Run damped-outrigger NLTHA with FVDs from the main GUI and both Studio editions,engineering/agent_edits/2026-12-22/damped-outrigger-nltha.json
 2026-12-22,Codex,GPT-6,Improve independent NLTHA batch throughput with the existing saved numerical settings,engineering/agent_edits/2026-12-22/nltha-batch-memory.json
+2026-12-22,Claude Code,claude-opus-5-6,"Find the best outrigger storey from 3 to 23 with ESM and MRSM, add confined column cores and wall and coupling-beam checks to nonlinear runs",engineering/agent_edits/2026-12-22/outrigger-storey-wall-checks-fvd-review.json
 2026-12-22,Codex,GPT-6,"Route the ordinary Run controls in both linked Studio editions and the main GUI to the exact OpenSees thesis assembly, including NBC load co",engineering/agent_edits/2026-12-22/studio-bound-run-controls.json
 2026-12-22,Codex,GPT-6,Connect the shared thesis analysis workflow to real Studio model checks and provide a reproducible paired Kobe drift screen,engineering/agent_edits/2026-12-22/studio-case-checks.json
 2026-12-22,Codex,GPT-6,"Integrate common FVD sizing, ground motion selection and the Krylov benchmark into the main and Studio workflows",engineering/agent_edits/2026-12-22/studio-fvd-motion-workflow.json

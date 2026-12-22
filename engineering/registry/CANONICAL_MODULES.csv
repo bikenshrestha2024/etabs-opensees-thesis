@@ -140,3 +140,8 @@ shared_shell_actions,components/shared/shell_actions.py,NEW_WITH_JUSTIFICATION,w
 model_wall_effective_stiffness,components/model/wall_effective_stiffness.py,NEW_WITH_JUSTIFICATION,NBC Table 3-1 wall EI factor selection for elastic builder; no existing owner,NATIVE_V156_REBUILD_TESTED
 shared_component_transfer,components/shared/component_transfer.py,NEW_WITH_JUSTIFICATION,"storey cut, diaphragm, pier, coupling-beam, brace, floor and joint transfer tables for gravity/ESM/MRSM; launcher 39 audits one joint state and launcher 44 one coupled wall, neither writes these for each run",NATIVE_V156_REBUILD_TESTED
 tool_linear_solver_sensitivity,tools/linear_solver_sensitivity.py,NEW_WITH_JUSTIFICATION,tolerance and load-step sensitivity of the elastic P-Delta solution of an export; no existing owner,NATIVE_V156_REBUILD_TESTED
+outrigger_storey_sweep,components/model/outrigger_storey_sweep.py,NEW_WITH_JUSTIFICATION,Best outrigger storey for M1 to M6 from NBC 105 ESM and MRSM,CHECKED_AGAINST_DIRECT_SOLVES
+outrigger_storey_extract,components/model/outrigger_storey_extract.py,NEW_WITH_JUSTIFICATION,Unit responses of the saved M0 case for the storey sweep,NATIVE_MODEL_RUN
+wall_coupling_checks,components/nonlinear_time_history/wall_coupling_checks.py,NEW_WITH_JUSTIFICATION,Peak recorders and screens for wall piers and coupling beams,NATIVE_SHORT_TRIALS_ONLY
+fvd_replacement_review,components/sections/fvd_replacement_review.py,NEW_WITH_JUSTIFICATION,Evidence for brace replacement joint and damper ratings with blank decisions,SCREENING_ONLY
+outrigger_study_tab,components/ui/studio_outrigger_study.py,NEW_WITH_JUSTIFICATION,Shared sweep and damper review tab for the main GUI and both Studios,SOFTWARE_REGRESSION

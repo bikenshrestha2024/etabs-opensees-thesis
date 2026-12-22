@@ -1536,6 +1536,7 @@ class NonlinearTimeHistoryGUI:
                         variable=self.require_storey13_fvd).pack(anchor="w")
         ttk.Button(inputs,text="Run separate literature nonlinear demo (no building approval)",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.win)).pack(anchor="w")
         ttk.Button(inputs,text="Run damped-outrigger NLTHA with FVDs (research, runs now)",command=self._open_damped_nltha).pack(anchor="w")
+        ttk.Button(inputs,text="Outrigger storey sweep and FVD review",command=lambda:self._open_damped_nltha("OUTRIGGER_STOREY_STUDY")).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
         ttk.Button(inputs, text="Write CSV templates", command=self._templates).pack(anchor="e", pady=(5, 0))
@@ -1832,7 +1833,7 @@ class NonlinearTimeHistoryGUI:
                 self.model.set(str(folder/"OpenSees_Complete_Nonlinear_Model.py"))
         launch(self.win, model.parent if model.is_file() else None, select, self.taylor_workbook.get())
 
-    def _open_damped_nltha(self):
+    def _open_damped_nltha(self, action=None):
         """Open the shared research run form. The production gate stays unchanged.
 
         [REF docs/source/components/ui/studio_damped_nltha.py.md]
@@ -1843,7 +1844,7 @@ class NonlinearTimeHistoryGUI:
             case = load_case(Path(self.model.get()).expanduser().parent)
             if not case.can_launch_analyses:
                 raise ValueError("This export is not assembled yet.")
-            return open_workflow(self.win, case, tab=ACTIONS[RUN_ACTION])
+            return open_workflow(self.win, case, tab=ACTIONS[action or RUN_ACTION])
         except (OSError, ValueError, KeyError, TypeError) as exc:
             messagebox.showerror("Damped NLTHA", str(exc), parent=self.win)
 

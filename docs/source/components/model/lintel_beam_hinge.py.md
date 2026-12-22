@@ -79,3 +79,7 @@ This is a numerical connectivity choice. It requires fresh model-bound demand, l
 ## Kobe study
 
 The one-metre study accepts a two-column lintel mesh with the verified central transfer station. The two beam arms share one shear hinge. Existing four-column meshes retain their transfer stations. Assembly still rejects duplicate shell and replacement actions. See the [study workflow](../../../../tools/kobe_recovery/README.md).
+
+## Reserved node tags
+
+`reserved_nodes` lists node tags that a wall-edge plan will create later. Hinge nodes are numbered above them, so both options can be used in one model.

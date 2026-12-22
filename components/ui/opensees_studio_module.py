@@ -634,6 +634,7 @@ class StudioModule:
         for title, stage in (("Analysis & readiness", sequence_ui.ACTION),
                              ("FVD sizing & motions", devices_ui.ACTION),
                              ("Run damped NLTHA", devices_ui.RUN_ACTION),
+                             ("Outrigger storey study", devices_ui.STUDY_ACTION),
                              ("Cases & combinations", LINEAR_COMBINATIONS_ACTION),
                              ("Production NLTHA", "NLTHA")):
             action = ttk.Button(quick, text=title, command=lambda key=stage: self._open_analysis(key))
@@ -1194,6 +1195,7 @@ class StudioModule:
                       core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
                       wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
                       devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
+                      devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL,
                       nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)
