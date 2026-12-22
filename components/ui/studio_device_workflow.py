@@ -14,12 +14,18 @@ from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
 from components.shared.file_hashing import sha256_file
 from components.ui import opensees_studio_inputs as inputs
+from components.ui import studio_damped_nltha as damped
 from components.ui import studio_kobe_replay as kobe
 from components.ui.opensees_studio_fvd import load_fvd_overrides
 from tools.kobe_recovery import inverted_design as design
 
 ACTION = "FVD_MOTIONS"
-LABEL = "FVD sizing, ground motions & Krylov"
+LABEL = "FVD sizing, ground motions & damped NLTHA"
+
+
+RUN_ACTION = "DAMPED_NLTHA"
+RUN_LABEL = "Run damped-outrigger NLTHA with FVDs"
+ACTIONS = {ACTION: 0, RUN_ACTION: 3}
 
 
 def _receipt(case):
@@ -214,7 +220,7 @@ def _benchmarks(case):
                      f"max |ΔF| {force:.5f} kN    max |Δdrift| {drift:.3g}")
     return lines
 
-def open_workflow(parent, case):
+def open_workflow(parent, case, *, tab=0):
     """[REF docs/source/components/ui/studio_device_workflow.py.md]"""
     import tkinter as tk
     from tkinter import ttk, messagebox, filedialog
@@ -271,9 +277,9 @@ def open_workflow(parent, case):
     bar.pack(side="bottom", fill="x", padx=10)
     tabs = ttk.Notebook(win)
     tabs.pack(expand=True, fill="both", padx=10, pady=5)
-    sizing_tab, motion_tab, solver_tab = [ttk.Frame(tabs, padding=8) for _ in range(3)]
+    sizing_tab, motion_tab, solver_tab, damped_tab = [ttk.Frame(tabs, padding=8) for _ in range(4)]
     for panel, title in ((sizing_tab, "1   Inverted-V sizing"), (motion_tab, "2   Ground motions"),
-                         (solver_tab, "3   Kobe · Newton vs Krylov")):
+                         (solver_tab, "3   Kobe · Newton vs Krylov"), (damped_tab, damped.TITLE)):
         tabs.add(panel, text=title)
 
     job = None
@@ -448,7 +454,7 @@ def open_workflow(parent, case):
         save_pairs()
         return _launch_analysis(win, case, stage)
     for stage in ("LTHA","NLTHA"):
-        ttk.Button(row, text="Open "+stage, command=guarded(lambda s=stage:history(s))).pack(side="left",padx=3)
+        ttk.Button(row, text="Open production "+stage if stage == "NLTHA" else "Open "+stage, command=guarded(lambda s=stage:history(s))).pack(side="left",padx=3)
     try:
         refresh()
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -472,4 +478,6 @@ def open_workflow(parent, case):
                      ("Layouts M0–M6",lambda:_launch_analysis(win,case,"OUTRIGGER_LAYOUT")),
                      ("Wall sets",lambda:_launch_analysis(win,case,"WALL_SET_MODES"))):
         ttk.Button(bar,text=text,command=guarded(fn)).pack(side="left",padx=3)
+    damped.build_tab(damped_tab, case, lambda: destinations, guarded)
+    tabs.select(tab)
     return win

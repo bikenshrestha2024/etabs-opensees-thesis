@@ -1,0 +1,47 @@
+# Damped-outrigger NLTHA runner
+
+[Source](../../../../components/nonlinear_time_history/damped_outrigger.py) · [Run form](../ui/studio_damped_nltha.py.md) · [FVD sizing](../ui/studio_device_workflow.py.md)
+
+Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD legs in the solver model. It is a research route. It does not set or bypass `approved_for_nltha`, and the production form keeps its 16 checks.
+
+## Model
+
+- 32 physical supports. The 44 shear-wall base points stay mesh points and are not fixed.
+- Gravity from the NBC 105:2025 seismic source, then P-Delta on for the history.
+- Rayleigh damping at the first mode and the last of 40 computed modes. The default ratio is 2.5%. The upper bound is 5% (§8.1.1). FVD links have no Rayleigh damping.
+- FVD legs are `twoNodeLink` elements with `ViscousDamper`, from the foot of the host bay to the beam midpoint. They are added before gravity so each link starts with zero force.
+- `REPLACE` removes the steel host braces of those bays. Their weight and mass stay on the nodes. `RETAIN` keeps the braces beside the dampers. The choice is a modelling assumption that needs engineering review.
+- `Cd` must have passed the linked sizing grid. The factors 0.85, 1.00 and 1.15 are assumed property bounds and not test data.
+
+`ELASTIC_TOWER` uses elastic members with the limit-state stiffness, so the FVDs are the only nonlinear elements. `NONLINEAR_RC` sends the same devices to [the nonlinear building runner](building_exploratory.py.md) with fibre frames and nonlinear walls. That route uses literature material assumptions and reports an unconfined column core by default.
+
+## Solver choice
+
+`AUTO` uses Krylov–Newton with FVDs and one kept factorization (`ModifiedNewton -factorOnce`) without them. The convergence tolerance is a displacement increment of 1e-7 and is never relaxed. A rejected step gets a fresh tangent, then the other solvers, then a halved step.
+
+Measured on 22 December 2026 with Kobe at 0.01 s, up to four processes at once:
+
+| Model and interval | Newton s/step | Krylov s/step | Kept factorization s/step |
+|---|---:|---:|---:|
+| M2, 20 FVDs, 0.15 s from record time 5.0 s | 21.27 | 3.36 | 3.43 |
+| M2, 20 FVDs, 0.30 s from record time 0 s | not run | 3.13 | 2.23 |
+| M2, 20 FVDs, 0.30 s from record time 7.5 s | not run | 3.28 | 4.09 |
+| M0, no FVDs, 0.30 s from record time 0 s | 5.72 | not run | 0.64 |
+
+The M0 reference used a failed trial solver followed by Newton at each step, so 5.72 includes that overhead. In the first row Krylov differed from Newton by at most 0.0074 kN of FVD force (peak 52.7 kN) and 3.4e-11 of drift ratio. In the strong interval the two fast methods differed by at most 0.0063 kN (peak 1,039 kN). These windows start from rest, so they compare solvers and are not building responses. Full-record accuracy was not measured. `noTangent` is not usable with Newmark in OpenSeesPy 3.8.0 because it leaves an empty matrix.
+
+At about 3.3 s per step the 40.94 s Kobe record needs close to 4 hours per direction.
+
+Longest check so far: M2 with 20 FVDs, Kobe YX, 2.0 s, 200 steps, 981 iterations, no subdivided step, 2.33 s per step. The nonlinear RC route completed 0.03 s on M2 with the same devices. No full record has been run with this runner.
+
+## Command
+
+```powershell
+python -m components.nonlinear_time_history.damped_outrigger "<case folder>" --event Kobe --orientation BOTH --limit-state ULS --duration 0
+```
+
+Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The two CSV files hold every accepted step.
+
+## Limits
+
+The host-brace removal, beam midpoint joint, extender stiffness, device qualification and high-drift behaviour are open engineering items. NBC 105:2025 drift limits used for the screen are 0.025 (ULS) and 0.006 (SLS). See [ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html).

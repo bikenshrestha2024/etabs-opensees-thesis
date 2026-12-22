@@ -434,6 +434,25 @@ def _open_wall_diagnostic(parent, case, *, full_core=False):
     return window
 
 
+def _offer_case_update(parent, case):
+    """Ask before replacing old code inside a saved case. The old copy is archived in the case.
+
+    [REF docs/source/components/model/case_runtime.py.md]
+    """
+    from components.model.case_runtime import outdated_files, update_case_runtime
+
+    active = Path(__file__).resolve().parents[2]
+    changed = outdated_files(case.root, active)
+    if not changed:
+        return
+    from tkinter import messagebox
+    if messagebox.askyesno(
+            "Update case code", f"{case.root.name} carries an older copy of the analysis code "
+            f"({len(changed)} files differ). Analyses started from this case use that copy.\n\n"
+            "Update it now? The model is unchanged and the old copy is kept in the case.", parent=parent):
+        update_case_runtime(case.root, active)
+
+
 def _launch_analysis(parent, case: StudioCase, stage):
     if stage == LINEAR_COMBINATIONS_ACTION:
         current = _same_case(case)
@@ -453,6 +472,7 @@ def _launch_analysis(parent, case: StudioCase, stage):
     if not case.can_launch_analyses:
         raise ValueError("This saved export is view only. Select a complete, runnable export to open analysis controls.")
     if stage == PILOT_ACTION:
+        _offer_case_update(parent, case)
         return open_pilot_controls(parent, case)
     if stage == outrigger.ACTION:
         return outrigger.open_layout(parent, case)
@@ -460,13 +480,14 @@ def _launch_analysis(parent, case: StudioCase, stage):
         return wall_sets_ui.open_sets(parent, case)
     if stage == sequence_ui.ACTION:
         return sequence_ui.open_sequence(parent, case)
-    if stage == devices_ui.ACTION:
-        return devices_ui.open_workflow(parent, case)
+    if stage in devices_ui.ACTIONS:
+        return devices_ui.open_workflow(parent, case, tab=devices_ui.ACTIONS[stage])
     if stage == coupled_wall_history.ACTION:
         return _open_wall_diagnostic(parent, case)
     if stage == core_wall_history.ACTION:
         return _open_wall_diagnostic(parent, case, full_core=True)
     require_unlinked_export_path(export_root_for(case.root) / canonical_stage_folder(stage))
+    _offer_case_update(parent, case)
     if stage == "ESM":
         from tkinter import Toplevel
         from components.equivalent_static.calculation_and_gui import ESMGui
@@ -611,9 +632,10 @@ class StudioModule:
         quick = ttk.Frame(view)
         quick.pack(fill="x", pady=3)
         for title, stage in (("Analysis & readiness", sequence_ui.ACTION),
-                             ("FVDs, motions & Krylov", devices_ui.ACTION),
+                             ("FVD sizing & motions", devices_ui.ACTION),
+                             ("Run damped NLTHA", devices_ui.RUN_ACTION),
                              ("Cases & combinations", LINEAR_COMBINATIONS_ACTION),
-                             ("Direct NLTHA", "NLTHA")):
+                             ("Production NLTHA", "NLTHA")):
             action = ttk.Button(quick, text=title, command=lambda key=stage: self._open_analysis(key))
             action.pack(side="left", padx=3)
             self._analysis_buttons.append(action)
@@ -1155,7 +1177,7 @@ class StudioModule:
                 if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, LINEAR_COMBINATIONS_ACTION,
                                           coupled_wall_history.ACTION,
                                           core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION,
-                                          sequence_ui.ACTION, devices_ui.ACTION, nbc_coverage_ui.ACTION):
+                                          sequence_ui.ACTION, *devices_ui.ACTIONS, nbc_coverage_ui.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
                 self._open_analysis(saved["entry"])
             else:
@@ -1171,7 +1193,7 @@ class StudioModule:
                       coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                       core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
                       wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
-                      devices_ui.ACTION: devices_ui.LABEL,
+                      devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                       nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)
@@ -1461,7 +1483,7 @@ def main(argv=None):
     parser.add_argument("--source-edb-sha256")
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
-                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, devices_ui.ACTION,
+                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, *devices_ui.ACTIONS,
                                              nbc_coverage_ui.ACTION, etabs_grid_display.ACTION,
                                              studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)

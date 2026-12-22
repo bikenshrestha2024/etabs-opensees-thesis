@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [batch_execution.py](batch_execution.py)
+- [damped_outrigger.py](damped_outrigger.py)
 - [building_exploratory.py](building_exploratory.py)
 - [component_response.py](component_response.py)
 - [damped_nltha_input_register.py](damped_nltha_input_register.py)

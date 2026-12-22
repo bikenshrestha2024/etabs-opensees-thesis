@@ -251,7 +251,8 @@ def open_sequence(parent, case):
     actions.grid(row=2, column=0, columnspan=2, sticky="w", padx=10, pady=6)
     for index, (text, command) in enumerate((("Open selected stage", open_selected), ("Open next stage", open_next),
                           ("Check model & readiness", model_review),
-                          ("FVDs, motions & Krylov", lambda: open_stage("FVD_MOTIONS")),
+                          ("FVD sizing & motions", lambda: open_stage("FVD_MOTIONS")),
+                          ("Run damped NLTHA", lambda: open_stage("DAMPED_NLTHA")),
                           (LINEAR_COMBINATIONS_LABEL, lambda: open_stage(LINEAR_COMBINATIONS_ACTION)),
                           (outrigger.LABEL, lambda: open_stage(outrigger.ACTION)),
                           (wall_sets_ui.LABEL, lambda: open_stage(wall_sets_ui.ACTION)),

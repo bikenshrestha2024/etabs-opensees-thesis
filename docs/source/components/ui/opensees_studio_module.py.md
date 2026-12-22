@@ -62,3 +62,5 @@ Rebuild open Studio review projects from the new assembly. Never attach a prior 
 **Diagrams…** draws the selected result table: member actions for one source frame, or a storey, floor, pier,
 coupling-beam or brace table over the building height
 ([component transfer](../shared/component_transfer.py.md)).
+
+`DAMPED_NLTHA` opens the [damped run form](studio_damped_nltha.py.md). Other stage forms first offer to [update old case code](../model/case_runtime.py.md).

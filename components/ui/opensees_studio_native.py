@@ -54,7 +54,7 @@ _ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMB
                      core_wall_history.ACTION: core_wall_history.LABEL,
                      outrigger.ACTION: outrigger.LABEL, wall_sets_ui.ACTION: wall_sets_ui.LABEL,
                      sequence_ui.ACTION: sequence_ui.LABEL,
-                     devices_ui.ACTION: devices_ui.LABEL,
+                     devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                      nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL, **_REFERENCE_ACTIONS,
                      CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
@@ -65,7 +65,7 @@ _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 def _linked_run_picker(window):
     from PySide6.QtWidgets import QInputDialog
 
-    stages = (*STAGES, _NBC_COMBINATIONS, sequence_ui.ACTION, devices_ui.ACTION)
+    stages = (*STAGES, _NBC_COMBINATIONS, sequence_ui.ACTION, *devices_ui.ACTIONS)
     choices = {_ANALYSIS_ACTIONS[stage]: stage for stage in stages}
     picked, accepted = QInputDialog.getItem(
         window, "Run linked thesis analysis",
@@ -161,11 +161,12 @@ def _analysis_dock(window, case):
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
     for key, label in ((sequence_ui.ACTION, "Model & readiness"), (_NBC_COMBINATIONS, "Cases & combinations"),
-                       (devices_ui.ACTION, "FVDs, motions & Krylov"),
+                       (devices_ui.ACTION, "FVD sizing & motions"),
+                       (devices_ui.RUN_ACTION, "Run damped NLTHA"),
                        *STAGES.items(), (wall_sets_ui.ACTION, "Wall assignments"),
                        (outrigger.ACTION, "Outrigger layouts"), (_LIVE_NLTHA, "Live NLTHA"),
                        (CONTINUE_ACTION, "Module 37 · all tools")):
-        button = QPushButton(label)
+        button = QPushButton(label.replace("&", "&&"))
         button.setObjectName(f"Thesis_{key}")
         button.clicked.connect(lambda checked=False, stage=key: _route_bound_run(window, stage))
         layout.addWidget(button)
@@ -203,7 +204,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _show_live_nltha(window, case, runs)
     if not runs.current() or not (case.can_launch_analyses or stage == nbc_coverage_ui.ACTION) or stage not in (
             *STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
-            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, devices_ui.ACTION,
+            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, *devices_ui.ACTIONS,
             nbc_coverage_ui.ACTION, CONTINUE_ACTION):
         return
     try:
@@ -254,7 +255,9 @@ def _stage_action(key):
     if key == f"stage:{sequence_ui.ACTION}":
         return "Open sequence"
     if key == f"stage:{devices_ui.ACTION}":
-        return "FVDs, motions & Krylov"
+        return "FVD sizing & motions"
+    if key == f"stage:{devices_ui.RUN_ACTION}":
+        return "Run damped NLTHA"
     if key == f"stage:{nbc_coverage_ui.ACTION}":
         return "Open register"
     if key in (f"stage:{coupled_wall_history.ACTION}", f"stage:{core_wall_history.ACTION}"):

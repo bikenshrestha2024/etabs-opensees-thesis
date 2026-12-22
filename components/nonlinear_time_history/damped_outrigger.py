@@ -1,0 +1,535 @@
+"""Run damped-outrigger NLTHA on any linked M0-M6 case with the sized FVD legs in the model.
+
+[REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+Two model levels share one device plan, one record pair and one output folder:
+ELASTIC_TOWER keeps the frame, wall and slab elements elastic (P-Delta, code stiffness) and
+makes the FVDs the only nonlinear elements. NONLINEAR_RC hands the same devices to the
+confined-fibre frame and nonlinear-wall research runner. Neither level sets
+approved_for_nltha, and a finished solve is not engineering acceptance.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
+from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
+from components.shared.file_hashing import sha256_file
+from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+STATE = "DAMPED_OUTRIGGER"
+SCOPE = "RESEARCH_NLTHA_NOT_ENGINEERING_ACCEPTANCE"
+DEVICE_TAG_BASE = 710000
+LEVELS = ("ELASTIC_TOWER", "NONLINEAR_RC")
+HOSTS = ("REPLACE", "RETAIN")
+# Property bounds used by the linked sizing study; not a test-based qualification.
+CD_FACTORS = (0.85, 1.0, 1.15)
+MAX_DT_S = 0.01
+# FACTOR_ONCE forms the tangent on its first step and keeps that factorization.
+METHODS = {
+    "NEWTON": ("Newton",),
+    "KRYLOV": ("KrylovNewton", "-maxDim", 5),
+    "FACTOR_ONCE": ("ModifiedNewton", "-factorOnce"),
+}
+MAX_SUBDIVISION = 5
+
+
+def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
+    """Return (dt, steps, end, full). Zero duration means the longer of the two components.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    full = max(float(record_a["duration"]), float(record_b["duration"]))
+    limit = min(MAX_DT_S, float(record_a["dt"]), float(record_b["dt"]))
+    dt = limit if dt_s is None else float(dt_s)
+    duration = float(duration_s)
+    if not math.isfinite(dt) or not 0 < dt <= limit + 1e-12:
+        raise ValueError(f"The time step must be positive and at most {limit:g} s for this pair.")
+    if not math.isfinite(duration) or duration < 0:
+        raise ValueError("Duration must be zero (full record) or a positive number of seconds.")
+    end = full if duration == 0 else min(duration, full)
+    steps = math.ceil(end / dt - 1e-9)
+    return dt, steps, steps * dt, full
+
+
+def select_devices(case, review, *, cd=None, cd_factor=1.0):
+    """Bind the reviewed inverted-V legs to this exact model. An empty proposal means no FVDs.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    from components.ui.opensees_studio_inputs import _identity
+
+    if review["identity"] != _identity(case):
+        raise ValueError("The FVD sizing review belongs to another model. Recheck sizing first.")
+    if cd_factor not in CD_FACTORS:
+        raise ValueError("Choose a Cd factor of " + ", ".join(map(str, CD_FACTORS)) + ".")
+    layout = (json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {})
+    if layout.get("damped") and not review["proposed"]:
+        raise ValueError(f"{layout.get('variant')} is a damped layout but its sizing review lists no FVD legs.")
+    if not layout.get("damped"):
+        return []
+    sizes = {row["cd"] for row in review["grid"] if row["eligible"]}
+    rows = []
+    for number, leg in enumerate(review["proposed"], 1):
+        p = dict(leg["parameters"])
+        nominal = p["Cd"] if cd is None else float(cd)
+        if nominal not in sizes:
+            raise ValueError(f"Cd {nominal:g} did not pass the linked sizing grid for this layout family.")
+        p["Cd"] = nominal * cd_factor
+        rows.append(dict(leg, kind="FVD", tag=DEVICE_TAG_BASE + number, nominal_cd=nominal, cd_factor=cd_factor, parameters=p))
+    return rows
+
+
+def host_element_tags(payload, devices):
+    """Solver tags of the steel braces whose bays the FVD legs occupy.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    wanted = {str(row["source_frame"]) for row in devices}
+    found = {}
+    for tag, frame in enumerate(payload["frames"], FRAME_SOLVER_TAG_BASE):
+        if str(frame["object"]) in wanted:
+            if frame["category"] != "BRACE":
+                raise ValueError(f"Host {frame['object']} is not a brace.")
+            found.setdefault(str(frame["object"]), []).append(tag)
+    if set(found) != wanted:
+        raise ValueError("Missing host braces: " + ", ".join(sorted(wanted - set(found))))
+    return sorted(tag for tags in found.values() for tag in tags)
+
+
+def install_devices(ops, payload, devices, host_policy):
+    """Add the FVD links, and remove their host braces when the layout replaces them.
+
+    Call before gravity so a link starts from zero force. Host self-weight stays as nodal load
+    and mass. [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    from components.sections.devices import add_fvd_link, define_fvd_material
+
+    if host_policy not in HOSTS:
+        raise ValueError("Host brace policy must be REPLACE or RETAIN.")
+    hosts = host_element_tags(payload, devices) if devices and host_policy == "REPLACE" else []
+    missing = set(hosts) - set(ops.getEleTags())
+    if missing:
+        raise ValueError(f"{len(missing)} host brace elements are not in the assembled model.")
+    for tag in hosts:
+        ops.remove("element", tag)
+    for row in devices:
+        p = row["parameters"]
+        define_fvd_material(ops, material_tag=row["tag"], K=p["K"], Cd=p["Cd"], alpha=p["alpha"],
+                            gap_length=p.get("LGap", 0.0))
+        add_fvd_link(ops, element_tag=row["tag"], i_node=row["node_i"], j_node=row["node_j"],
+                     material_tag=row["tag"])
+    return hosts
+
+
+def solver_method(method, devices):
+    """AUTO picks Krylov with FVDs and one reused factorization for a tower without them.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    return method if method != "AUTO" else "KRYLOV" if devices else "FACTOR_ONCE"
+
+
+class Stepper:
+    """Advance accepted increments at one fixed tolerance.
+
+    A rejected step is retried with a fresh tangent, then the other solvers, then halved.
+    The tolerance is never relaxed. [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+
+    def __init__(self, ops, method, dt):
+        self.ops, self.algorithm, self.dt = ops, METHODS[method], dt
+        self.active = None
+        self.iterations = self.refreshes = self.subdivisions = 0
+
+    def _try(self, algorithm, dt):
+        # A kept factorization belongs to one step size, so the size is part of its key.
+        if (algorithm, dt) != self.active:
+            self.ops.algorithm(*algorithm)
+            self.active = (algorithm, dt)
+        code = self.ops.analyze(1, dt)
+        self.iterations += max(0, int(self.ops.testIter()))
+        return code == 0
+
+    def step(self):
+        self._advance(self.dt, 0)
+
+    def _advance(self, dt, depth):
+        kept = self.active == (self.algorithm, dt)
+        if self._try(self.algorithm, dt):
+            return
+        self.refreshes += 1
+        if kept and "-factorOnce" in self.algorithm:
+            self.active = None
+            if self._try(self.algorithm, dt):
+                return
+        for algorithm in (METHODS["KRYLOV"], METHODS["NEWTON"]):
+            if algorithm != self.algorithm and self._try(algorithm, dt):
+                return
+        if depth >= MAX_SUBDIVISION:
+            raise RuntimeError(f"No convergence at {self.ops.getTime():g} s with step {dt:g} s.")
+        self.subdivisions += 1
+        self._advance(dt / 2, depth + 1)
+        self._advance(dt / 2, depth + 1)
+
+
+def _edge_drifts(u, axis, bounds, floor_xyz, heights):
+    """Storey drift ratios at both plan edges, including floor rotation."""
+    import numpy as np
+
+    perp = 1 - axis
+    positions = bounds[:, :, perp]
+    sign = -1 if axis == 0 else 1
+    upper = u[:, axis, None] + sign * (positions - floor_xyz[:, perp, None]) * u[:, 5, None]
+    lower = np.zeros_like(upper)
+    lower[1:] = u[:-1, axis, None] + sign * (positions[1:] - floor_xyz[:-1, perp, None]) * u[:-1, 5, None]
+    return (upper - lower) / heights[:, None]
+
+
+def _periods(ops, modes):
+    from components.shared.eigen_solver import solve_eigen
+
+    values = list(solve_eigen(ops, modes))
+    props = ops.modalProperties("-return")
+    periods = [2 * math.pi / math.sqrt(v) for v in values]
+    result = dict(periods_s=periods, rayleigh_periods_s=[periods[0], periods[-1]])
+    for axis in "XY":
+        ratios = props[f"partiMassRatiosCumuM{axis}"]
+        result[f"mass_{axis}_percent"] = float(ratios[-1])
+        result[f"Tn90_{axis}_s"] = next((t for t, r in zip(periods, ratios) if r >= 90), None)
+    return result
+
+
+def run_elastic_tower(case, plan, devices, records, out):
+    """Integrate one orientation with the FVDs as the only nonlinear elements.
+
+    [REF NBC105-2025 §9.3.1 (3D, gravity, P-Delta)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    import numpy as np
+    import openseespy.opensees as ops
+    from components.gravity.solver_stack import run_gravity_stage
+    from components.model.analysis_basis import rayleigh_coefficients
+    from components.model.assembly import build_complete_model
+    from components.model.support_case_contract import PROJECT_PRIMARY_32
+    from components.nbc105.constants import GRAVITY_M_S2
+    from components.shared.response_recorders import append_base_shear, support_resultants
+    from components.shared.runtime_utilities import add_path_excitation
+
+    started = time.perf_counter()
+    status = out / "Progress.json"
+    dt, steps, end, full = analysis_clock(*records, plan["duration_s"], plan.get("dt_s"))
+    state = plan["limit_state"]
+    os.environ.update(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
+                      OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE")
+
+    def report(stage, **values):
+        row = dict(status=stage, orientation=plan["orientation"], event=plan["event"], target_s=end, **values)
+        atomic_json(status, row)
+        print("[PROGRESS]", json.dumps(row), flush=True)
+
+    report("BUILDING")
+    native = build_complete_model(case.root, limit_state=state, preload=False, element_map_output=out / "Element_Map.json")
+    if native["geometric_transformation"] != "PDelta" or native["fvd_parameters"]:
+        raise ValueError("The tower needs P-Delta transformations and no other active device file.")
+    hosts = install_devices(ops, case.payload, devices, plan["host_policy"])
+    report("GRAVITY")
+    supports = sorted(PROJECT_PRIMARY_32)
+    gravity = run_gravity_stage(ops, supports, native["applied_vertical_load_kN"], model_nodes=ops.getNodeTags(),
+                                nsteps=10, system="UmfPack")
+    if not gravity["gravity_frozen"]:
+        raise RuntimeError("Gravity did not freeze.")
+    atomic_json(out / "Gravity.json", gravity)
+    report("MODAL")
+    modal = _periods(ops, plan["modes"])
+    zeta = plan["damping_percent"] / 100
+    alpha_m, beta_kc = rayleigh_coefficients(*modal["rayleigh_periods_s"], zeta)
+    modal.update(damping_ratio=zeta, alpha_m=alpha_m, beta_kc=beta_kc, limit_state=state,
+                 model_sha256=case.model_sha256, removed_hosts=hosts)
+    atomic_json(out / "Modal.json", modal)
+
+    def device_values(name):
+        return np.array([float(ops.eleResponse(r["tag"], name)[0]) for r in devices])
+
+    force0 = device_values("basicForce")
+    length0 = device_values("basicDeformation")
+    if devices and max(abs(force0)) >= 1e-3:
+        raise RuntimeError("An FVD carries force after gravity.")
+    base0 = support_resultants(ops, supports)
+    floors = sorted(case.payload["diaphragms"], key=lambda f: f["master_xyz"][2])
+    masters = [f["master_tag"] for f in floors]
+    floor_xyz = np.array([f["master_xyz"] for f in floors])
+    heights = np.diff(floor_xyz[:, 2], prepend=case.payload["base_z_m"])
+    plan_xy = [np.array([case.payload["nodes"][str(n)] for n in f["slave_node_tags"]
+                         if str(n) in case.payload["nodes"]])[:, :2] for f in floors]
+    bounds = np.array([[xy.min(0), xy.max(0)] for xy in plan_xy])
+    u0 = np.array([ops.nodeDisp(n) for n in masters])
+    # Rayleigh damping skips the FVD links: twoNodeLink is created without -doRayleigh.
+    ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
+    for direction, row in enumerate(records, 1):
+        add_path_excitation(ops, direction=direction, dt=row["dt"], file_path=Path(row["samples_path"]),
+                            factor=GRAVITY_M_S2)
+    ops.wipeAnalysis()
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", plan["tolerance"], 40)
+    ops.algorithm("Newton")
+    ops.integrator("Newmark", 0.5, 0.25)
+    ops.analysis("Transient")
+    ground = [(np.arange(r["npts"]) * r["dt"], np.loadtxt(r["samples_path"]) * GRAVITY_M_S2) for r in records]
+    count = len(floors)
+    peak = {key: np.zeros((2, count, 2)) if key == "drift" else np.zeros((2, count)) for key in ("drift", "accel", "disp")}
+    spring_k = np.array([r["parameters"]["K"] for r in devices])
+    force_peak, stroke_peak, speed_peak, energy = (np.zeros(len(devices)) for _ in range(4))
+    last_force, last_stroke = np.zeros(len(devices)), np.zeros(len(devices))
+    shear_peak = np.zeros(2)
+    method = solver_method(plan["method"], devices)
+    stepper = Stepper(ops, method, dt)
+    solver_s, last_print = 0.0, 0.0
+    drift = [None, None]
+    with (out / "Story_and_Base_History.csv").open("w", newline="", encoding="utf-8") as g, \
+         (out / "Device_History.csv").open("w", newline="", encoding="utf-8") as d:
+        writers = [None, None]
+        for step in range(1, steps + 1):
+            tick = time.perf_counter()
+            try:
+                stepper.step()
+            except RuntimeError as error:
+                report("FAILED_STEP", accepted_steps=step - 1, accepted_s=float(ops.getTime()), reason=str(error))
+                raise
+            solver_s += time.perf_counter() - tick
+            t = float(ops.getTime())
+            if not math.isclose(t, step * dt, rel_tol=0, abs_tol=1e-7):
+                raise RuntimeError(f"The solver clock reads {t:g} s at step {step}.")
+            u = np.array([ops.nodeDisp(n) for n in masters]) - u0
+            a = np.array([ops.nodeAccel(n) for n in masters])
+            force = device_values("basicForce")
+            stroke = device_values("basicDeformation") - length0 - (force - force0) / spring_k
+            energy += 0.5 * (force + last_force) * (stroke - last_stroke)
+            speed = abs(stroke - last_stroke) / dt
+            force_peak, stroke_peak, speed_peak = (np.maximum(p, abs(v)) for p, v in
+                                                   ((force_peak, force), (stroke_peak, stroke), (speed_peak, speed)))
+            last_force, last_stroke = force, stroke
+            row = dict(time_s=t)
+            append_base_shear(row, ops, supports, base0)
+            for axis, name in enumerate("XY"):
+                drift[axis] = _edge_drifts(u, axis, bounds, floor_xyz, heights)
+                total = a[:, axis] + np.interp(t, *ground[axis], right=0.0)
+                peak["drift"][axis] = np.maximum(peak["drift"][axis], abs(drift[axis]))
+                peak["accel"][axis] = np.maximum(peak["accel"][axis], abs(total))
+                peak["disp"][axis] = np.maximum(peak["disp"][axis], abs(u[:, axis]))
+                shear_peak[axis] = max(shear_peak[axis], abs(row[f"base_shear_{name}_kN"]))
+                for k in range(count):
+                    row.update({f"S{k+1}_{name}_disp_m": u[k, axis], f"S{k+1}_{name}_absolute_accel_m_s2": total[k],
+                                f"S{k+1}_{name}_edge1_drift": drift[axis][k, 0],
+                                f"S{k+1}_{name}_edge2_drift": drift[axis][k, 1]})
+            links = dict(time_s=t)
+            for r, f, s in zip(devices, force, stroke):
+                links.update({f"{r['tag']}_force_kN": f, f"{r['tag']}_piston_stroke_m": s})
+            if not all(math.isfinite(v) for v in (*row.values(), *links.values())):
+                raise RuntimeError(f"Nonfinite response at {t:g} s.")
+            for index, (stream, values) in enumerate(((g, row), (d, links))):
+                if writers[index] is None:
+                    writers[index] = csv.DictWriter(stream, list(values))
+                    writers[index].writeheader()
+                writers[index].writerow(values)
+            if step == steps or time.perf_counter() - last_print > 5:
+                last_print = time.perf_counter()
+                g.flush()
+                d.flush()
+                rate = solver_s / step
+                report("RUNNING", accepted_steps=step, accepted_s=t, solver_seconds=solver_s,
+                       seconds_per_step=rate, remaining_hours=rate * (steps - step) / 3600,
+                       iterations=stepper.iterations, tangent_refreshes=stepper.refreshes,
+                       subdivisions=stepper.subdivisions,
+                       peak_drift={n: float(peak["drift"][i].max()) for i, n in enumerate("XY")})
+    limit = DRIFT_LIMITS[state]
+    complete = end >= full - 1e-9
+    result = dict(
+        status="COMPLETED_FULL_RECORD" if complete else "COMPLETED_TRUNCATED_TRIAL", scope=SCOPE,
+        level="ELASTIC_TOWER", event=plan["event"], orientation=plan["orientation"], limit_state=state,
+        model_sha256=case.model_sha256, method=method, tolerance=plan["tolerance"], dt_s=dt,
+        accepted_steps=steps, accepted_s=end, record_s=full, devices=len(devices), hosts_removed=len(hosts),
+        drift_limit=limit, drift_screen={}, base_shear_peak_kN=dict(zip("XY", map(float, shear_peak))),
+        end_drift={n: float(abs(drift[i]).max()) for i, n in enumerate("XY")},
+        storey_peaks=[dict(storey=k + 1, **{f"{n}_{key}": float(peak[key][i][k].max()) for i, n in enumerate("XY")
+                                            for key in ("drift", "accel", "disp")}) for k in range(count)],
+        device_peaks=[dict(tag=r["tag"], storey=r["storey"], axis=r["axis"], bay=r["bay"], Cd=r["parameters"]["Cd"],
+                           force_kN=float(force_peak[i]), stroke_mm=float(1000 * stroke_peak[i]),
+                           speed_m_s=float(speed_peak[i]), energy_kJ=float(energy[i])) for i, r in enumerate(devices)],
+        solver_seconds=solver_s, elapsed_s=time.perf_counter() - started, iterations=stepper.iterations,
+        tangent_refreshes=stepper.refreshes, subdivisions=stepper.subdivisions)
+    for i, name in enumerate("XY"):
+        value = float(peak["drift"][i].max())
+        storey = int(np.argmax(peak["drift"][i].max(axis=1))) + 1
+        verdict = "ABOVE_LIMIT" if value > limit else "BELOW_LIMIT" if complete else "PARTIAL_RECORD"
+        result["drift_screen"][name] = dict(ratio=value, storey=storey, screen=verdict)
+    return result
+
+
+def run_nonlinear_rc(case, plan, devices, records, out):
+    """Send the same devices to the confined-frame and nonlinear-wall research runner.
+
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    """
+    from components.nonlinear_time_history import building_exploratory
+
+    dt, _, end, full = analysis_clock(*records, plan["duration_s"], plan.get("dt_s"))
+    pair = records if plan["orientation"] == "XY" else records[::-1]
+    config = dict(
+        model_folder=str(case.root), output_dir=str(out / "NONLINEAR_RC"), x_path=pair[0]["source"],
+        y_path=pair[1]["source"], dt_s=dt, duration_s=None if end >= full - 1e-9 else end, scale=1.0,
+        orientations=[plan["orientation"]], limit_state=plan["limit_state"], tracked_frame_tag=FRAME_SOLVER_TAG_BASE,
+        nonlinear_walls=True, material_basis="PEER_2015_12_SINGLE_SOURCE", steelmpf_transition="PEER_APPENDIX_EXACT",
+        gravity_system="UmfPack", transient_system="UmfPack",
+        inherent_damping_ratio=plan["damping_percent"] / 100,
+        inherent_damping_five_percent=plan["damping_percent"] > 2.5,
+        recovery_strategy="KRYLOV_FIRST", convergence_tolerance=plan["tolerance"], final_relaxed_tolerance=None,
+        pair_id=plan["event"], expected_model_sha256=case.model_sha256,
+        supplemental_fvd=dict(devices=devices, host_policy=plan["host_policy"]))
+    (out / "NONLINEAR_RC").mkdir()
+    atomic_json(out / "Nonlinear_RC_Config.json", config)
+    summary = building_exploratory.run(config)
+    return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
+                orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
+                devices=len(devices), results=str(out / "NONLINEAR_RC"),
+                summary=summary if isinstance(summary, dict) else None)
+
+
+def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
+              host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
+              cd=None, cd_factor=1.0):
+    """Validate the run choices shared by the command line and the Studio form.
+
+    [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    for value, choices, label in ((orientation, ("XY", "YX"), "orientation"), (limit_state, tuple(DRIFT_LIMITS), "limit state"),
+                                  (method, ("AUTO", *METHODS), "solver method"), (host_policy, HOSTS, "host policy"),
+                                  (level, LEVELS, "model level")):
+        if value not in choices:
+            raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
+    if not 0 < float(damping_percent) <= 5:
+        raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
+    if not 0 < float(tolerance) <= 1e-6:
+        raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
+    return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
+                dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
+                modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor))
+
+
+def runs_folder(root):
+    """[REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]"""
+    return require_unlinked_export_path(Path(root) / "07_NONLINEAR_TIME_HISTORY" / STATE)
+
+
+def run(export, plan, *, expected_model_sha256=None):
+    """Run one orientation from saved inputs and publish it under the owning case.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    from components.ui.opensees_studio_case import load_case
+    from components.ui.opensees_studio_inputs import _linked_motions
+    from components.ui.studio_device_workflow import _receipt
+
+    case = load_case(Path(export))
+    if not case.can_launch_analyses:
+        raise ValueError("Select a complete, runnable export.")
+    if expected_model_sha256 and case.model_sha256 != expected_model_sha256:
+        raise ValueError("The model changed after this run was requested. Reopen the case.")
+    records = [row for row in _linked_motions(case) if row["event"] == plan["event"]]
+    if len(records) != 2:
+        raise ValueError(f"Link the registered {plan['event']} pair in the Ground motions tab first.")
+    if plan["orientation"] == "YX":
+        records = records[::-1]
+    layout = (json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {})
+    receipt = _receipt(case)
+    devices = []
+    if layout.get("damped"):
+        if not receipt.is_file():
+            raise ValueError("Recheck FVD sizing for this damped layout first.")
+        devices = select_devices(case, json.loads(receipt.read_bytes()), cd=plan["cd"], cd_factor=plan["cd_factor"])
+    name = "_".join((layout.get("variant") or "SOURCE", plan["event"].replace(" ", "-"), plan["orientation"],
+                     plan["limit_state"], str(time.time_ns())))
+    out = runs_folder(case.root) / name
+    out.mkdir(parents=True)
+    print("[OUTPUT]", out, flush=True)
+    atomic_json(out / "Inputs.json", dict(
+        plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
+        model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
+        sizing_sha256=sha256_file(receipt) if devices else None,
+        records=[{k: r[k] for k in ("event", "component", "dt", "duration", "source_sha256")} for r in records]))
+    solve = run_elastic_tower if plan["level"] == "ELASTIC_TOWER" else run_nonlinear_rc
+    try:
+        result = solve(case, plan, devices, records, out)
+    except Exception as error:
+        (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
+        atomic_json(out / "Failed.json", dict(status="FAILED", reason=str(error), scope=SCOPE))
+        raise
+    atomic_json(out / "Completed.json", result)
+    atomic_json(out / "Progress.json", {k: v for k, v in result.items() if k not in ("storey_peaks", "device_peaks", "summary")})
+    return out, result
+
+
+def saved_runs(root, model_sha256):
+    """Read finished, failed and active runs of this exact model for the results table.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    rows = []
+    for path in sorted(runs_folder(root).glob("*/Inputs.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True):
+        folder = path.parent
+        try:
+            card = json.loads(path.read_bytes())
+            if card["model_sha256"] != model_sha256:
+                continue
+            source = next((folder / n for n in ("Completed.json", "Failed.json", "Progress.json") if (folder / n).is_file()), None)
+            rows.append(dict(folder=folder, card=card, result=json.loads(source.read_bytes()) if source else {}))
+        except (OSError, ValueError, KeyError):
+            continue
+    return rows
+
+
+def main(argv=None):
+    """[REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("export", type=Path)
+    parser.add_argument("--model-sha256")
+    parser.add_argument("--event", action="append", required=True, help="Registered pair; repeat for several")
+    parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
+    parser.add_argument("--limit-state", choices=tuple(DRIFT_LIMITS), default="ULS")
+    parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
+    parser.add_argument("--dt", type=float)
+    parser.add_argument("--method", choices=("AUTO", *METHODS), default="AUTO")
+    parser.add_argument("--hosts", choices=HOSTS, default="REPLACE")
+    parser.add_argument("--level", choices=LEVELS, default="ELASTIC_TOWER")
+    parser.add_argument("--damping", type=float, default=2.5, help="Inherent damping, percent")
+    parser.add_argument("--tolerance", type=float, default=1e-7)
+    parser.add_argument("--cd", type=float, help="A nominal Cd that passed the linked sizing grid")
+    parser.add_argument("--cd-factor", type=float, choices=CD_FACTORS, default=1.0)
+    args = parser.parse_args(argv)
+    failures = 0
+    for event in args.event:
+        for orientation in ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,):
+            plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
+                             duration_s=args.duration, dt_s=args.dt, method=args.method, host_policy=args.hosts,
+                             level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
+                             cd=args.cd, cd_factor=args.cd_factor)
+            try:
+                out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)
+                print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)
+            except Exception:
+                failures += 1
+                print(f"[FAILED] {event} {orientation}\n{traceback.format_exc()}", flush=True)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,6 +6,8 @@
 
 Module 01, Module 37 and the Direct OpenSeesPy dock in both linked Studio editions dispatch `FVD_MOTIONS`. The same Tk form opens for the selected model. The form stores links and choices in the case diagnostics folder. Files and hashes in these links are local. No private model, record or workbook belongs in Git. Rebinding to a different model requires an explicit selection. The associated layout folder must contain M0 through M6 with matching parent model and configuration digests.
 
+Tab 4 starts [damped NLTHA runs](studio_damped_nltha.py.md) and opens directly as `DAMPED_NLTHA`.
+
 ## Common inverted V
 
 The calculation calls [inverted_design.shared](../../../../tools/kobe_recovery/inverted_design.py.md) on the existing reduced study. It checks the three basis files, source hashes, midpoint inventories, common grid, sensitivity envelopes and recorded orientations. It independently matches input hashes and component durations for all twelve model/coefficient combinations to the linked register. The archived comparisons end at the shorter component duration. Loma Prieta spans 39.975 and 39.980 s. The 0.005 s difference is visible in the motion table. No accelerogram is altered.

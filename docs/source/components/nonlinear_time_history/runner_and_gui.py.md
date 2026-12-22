@@ -139,3 +139,7 @@ The [M6 reversal diagnostic](../../../../tools/kobe_recovery/history.py.md#optio
 | `m6_initial_then_current=True` | NewtonInitialThenCurrent → NewtonLineSearch | Newton → KrylovNewton → ModifiedNewton |
 
 At the top level, KrylovNewton follows line search unless all attempts through line search exhausted 48 iterations with code −3 on a full 10 ms interval. That case cuts back immediately. In fallback mode, the table describes full increments. Subdivisions keep line search first and the existing final-depth recovery sequence. The first positive substep after Maxwell rollback prepends NewtonInitialThenCurrent only when a different method failed and the largest correction belongs to a unique rotation about Y at a re-entrant slab node. The M6 coordinates in metres are X = 9.5 or 15.5, Y = 6.5 or 11.5 and Z = 3.8 times the storey number. This is a solver selection rule and cannot establish actual hinge yielding. The depth limit remains seven for a 10 ms interval and five for other intervals. A verified Maxwell rollback still takes priority over a same-step retry when subdivision is available. The strict 1e-8 displacement test, committed-clock checks, failure evidence, rebuild callback and post-rollback finite-response checks remain in force. This research control leaves GUI and production settings unchanged.
+
+## Research runs from the blocked form
+
+The history form and its blocker dialog open the [damped NLTHA form](../ui/studio_damped_nltha.py.md) for the selected case. The production readiness gate is unchanged.
