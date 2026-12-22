@@ -12,7 +12,10 @@ from components.model.input_identity import geometry_sha256
 
 
 def apply_elastic_wall_edges(ops, model, plan, wall_sections, element_map):
-    """Reuse each parent wall section and replay only reviewed translation links."""
+    """Reuse each parent wall section and replay reviewed translation links.
+
+    [REF docs/source/components/model/elastic_wall_edges.py.md]
+    """
     if plan["geometry_sha256"] != geometry_sha256(model):
         raise ValueError("Elastic wall-edge plan belongs to different source geometry.")
 
