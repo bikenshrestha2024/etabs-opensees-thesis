@@ -4,7 +4,10 @@ Every value of a sheet is a named line (quantity, symbol, value, unit, calculati
 lines by name, so a changed input recalculates the whole book. Tables hold one record per row with formulas that refer to
 columns by name.
 
-Formula notation: ``{name}`` is a named line, ``[key]`` a column of the same table row, ``<Table.key>`` a whole table column.
+Formula notation: ``{name}`` is a named line, ``[key]`` a column of the same table row, ``<Table.key>`` a whole table column,
+``<Table.key:other>`` the block from one column to another, ``[key:]`` that column from this row to the end of the table and
+``[:key]`` from the start of the table to this row. References are
+resolved when the book is saved, so a sheet may use values of a later sheet.
 
 [REF docs/source/components/shared/calculation_workbook.py.md]
 """
@@ -47,6 +50,7 @@ class CalculationBook:
         self.checks = []         # (sheet title, text, absolute range, source)
         self.index = []          # (sheet title, heading, purpose)
         self.next_row = {}
+        self.pending = []        # (sheet, cell, text, row, table name) of formulas still in the notation
 
     # ------------------------------------------------------------------ sheets and lines
 
@@ -120,17 +124,17 @@ class CalculationBook:
                 raise ValueError(f"Two lines are named {name}")
             self.names[name] = (ws.title, cell)
         formula = isinstance(value, str) and value.startswith("=")
-        texts = (label, symbol, self.formula(ws, value) if formula else value, unit, how, source, why)
+        texts = (label, symbol, value, unit, how, source, why)
         for i, text in enumerate(texts, 1):
             c = ws.cell(row, i, text if text != "" else None)
             c.font = Font(name=FONT, size=10, color=INK)
             c.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center" if i in (2, 3, 4) else "left")
             c.border = BOX
         c = ws.cell(row, 3)
-        if not formula and isinstance(value, (int, float)):
+        if formula:
+            self.pending.append((ws, c, value, None, None))
+        elif isinstance(value, (int, float)):
             c.font = Font(name=FONT, size=10, color=INPUT)
-        elif formula and re.fullmatch(r"=\{\w+\}", value) and self.names[value[2:-1]][0] != ws.title:
-            c.font = Font(name=FONT, size=10, color=LINK)
         if kind == "edit":
             c.fill = fill(FILL["edit"])
         c.number_format = fmt or ("0" if isinstance(value, int) else "#,##0.000")
@@ -155,18 +159,29 @@ class CalculationBook:
         sheet, cell = self.names[name]
         return cell if ws is not None and sheet == ws.title else f"'{sheet}'!{cell}"
 
-    def column(self, ws, table, key):
+    def column(self, ws, table, key, to=None):
         sheet, letters, first, last = self.tables[table]
-        cells = f"${letters[key]}${first}:${letters[key]}${last}"
+        cells = f"${letters[key]}${first}:${letters[to or key]}${last}"
         return cells if ws is not None and sheet == ws.title else f"'{sheet}'!{cells}"
 
-    def formula(self, ws, text, *, row=None, letters=None):
+    def formula(self, ws, text, *, row=None, table=None):
         """Replace the notation of the module docstring by cell references."""
         text = re.sub(r"\{(\w+)\}", lambda m: self.at(ws, m[1]), text)
-        text = re.sub(r"<(\w+)\.(\w+)>", lambda m: self.column(ws, m[1], m[2]), text)
-        if letters:
+        text = re.sub(r"<(\w+)\.(\w+)(?::(\w+))?>", lambda m: self.column(ws, m[1], m[2], m[3]), text)
+        if table:
+            _, letters, first, last = self.tables[table]
+            text = re.sub(r"\[(\w+):\]", lambda m: f"${letters[m[1]]}{row}:${letters[m[1]]}${last}", text)
+            text = re.sub(r"\[:(\w+)\]", lambda m: f"${letters[m[1]]}${first}:${letters[m[1]]}{row}", text)
             text = re.sub(r"\[(\w+)\]", lambda m: f"${letters[m[1]]}{row}", text)
         return text
+
+    def resolve(self):
+        """Write the cell references of every formula; links to another sheet are green."""
+        for ws, cell, text, row, table in self.pending:
+            cell.value = self.formula(ws, text, row=row, table=table)
+            if re.fullmatch(r"='[^']+'!\$?[A-Z]+\$?\d+", cell.value):
+                cell.font = Font(name=FONT, size=cell.font.size, color=LINK)
+        self.pending = []
 
     # ------------------------------------------------------------------ tables
 
@@ -187,8 +202,10 @@ class CalculationBook:
         for r, record in enumerate(rows, first):
             for i, c in enumerate(columns, start):
                 calculated = c.get("formula") is not None
-                value = self.formula(ws, c["formula"], row=r, letters=letters) if calculated else record.get(c["key"])
+                value = c["formula"] if calculated else record.get(c["key"])
                 cell = ws.cell(r, i, value)
+                if isinstance(value, str) and value.startswith("="):
+                    self.pending.append((ws, cell, value, r, name))
                 numeric = isinstance(value, (int, float))
                 cell.font = Font(name=FONT, size=9, color=INPUT if numeric and not calculated else INK)
                 cell.alignment = Alignment(horizontal="center")
@@ -243,6 +260,7 @@ class CalculationBook:
         chart.legend.position = "b"
 
     def save(self, path):
+        self.resolve()
         self.workbook.save(path)
 
 

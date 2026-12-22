@@ -171,14 +171,9 @@ def seismic(b, d):
     b.note(ws, "The equivalent static method is not permitted at the ultimate state for a building of this height (NBC 105:2025 3.2.1, p. 17). It is used here only as the reference base shear of 7.5. The design forces are those of the response spectrum and of the linear time history.")
     b.section(ws, "Modes of the building with cracked sections")
     cols = [dict(key="mode", head="Mode", fmt="0"), dict(key="period_s", head="Period", unit="s", fmt="0.0000"), dict(key="UX_percent", head="Mass X", unit="%", fmt="0.00"), dict(key="UY_percent", head="Mass Y", unit="%", fmt="0.00"),
-            dict(key="RZ_percent", head="Mass RZ", unit="%", fmt="0.00"), dict(key="cx", head="Sum X", unit="%", fmt="0.0", formula="=SUM(B$ROW0:[UX_percent])")]
-    modes = d["Modes"]
-    top = b.next_row[ws.title]
-    letters = "ABCDEFG"
-    cols[5]["formula"] = f"=SUM($C${top + 2}:[UX_percent])"
-    cols.append(dict(key="cy", head="Sum Y", unit="%", fmt="0.0", formula=f"=SUM($D${top + 2}:[UY_percent])"))
-    assert len(cols) == len(letters)
-    b.table(ws, "Modes", cols, modes, filters=False)
+            dict(key="RZ_percent", head="Mass RZ", unit="%", fmt="0.00"), dict(key="cx", head="Sum X", unit="%", fmt="0.0", formula="=SUM([:UX_percent])")]
+    cols.append(dict(key="cy", head="Sum Y", unit="%", fmt="0.0", formula="=SUM([:UY_percent])"))
+    b.table(ws, "Modes", cols, d["Modes"], filters=False)
     L("Mass share with the modes used, X", "", "=MAX(<Modes.cx>)", "%", "", f"{N} 7.3, p. 40-41 (at least 90 %)", "", name="MX", fmt="0.0")
     L("Mass share with the modes used, Y", "", "=MAX(<Modes.cy>)", "%", "", f"{N} 7.3, p. 40-41 (at least 90 %)", "", name="MY", fmt="0.0")
     L("At least 90 % in both directions", "", '=IF(MIN({MX},{MY})>=90,"OK","CHECK")', kind="check", source=f"{N} 7.3, p. 40-41")
@@ -191,42 +186,25 @@ def storeys(b, d):
     for a in "XY":
         c += [dict(key=f"wh{a}", head=f"W z^k {a}", unit="", fmt="#,##0", formula=f"=[W]*[z_m]^{{k{a}}}"),
               dict(key=f"F{a}", head=f"ESM force {a}", unit="kN", formula=f"={{V{a}}}*[wh{a}]/SUM(<Storeys.wh{a}>)")]
-    first = b.next_row[ws.title] + 2
-    last = first + len(d["Storeys"]) - 1
-    b.tables["Storeys"] = (ws.title, {}, first, last)
-    order = [k["key"] for k in c]
-    from openpyxl.utils import get_column_letter as col
-    fx, fy = col(order.index("FX") + 1), col(order.index("FY") + 1)
-    c += [dict(key="VesmX", head="ESM shear X", unit="kN", formula=f"=SUM({fx}[r]:{fx}${last})"), dict(key="VesmY", head="ESM shear Y", unit="kN", formula=f"=SUM({fy}[r]:{fy}${last})")]
+    c += [dict(key=f"Vesm{a}", head=f"ESM shear {a}", unit="kN", formula=f"=SUM([F{a}:])") for a in "XY"]
     for a in "XY":
-        c += [dict(key=f"mrsm_shear_scaled_kN_{a}", head=f"MRSM shear {a}, scaled", unit="kN"), dict(key=f"ltha_shear_kN_{a}", head=f"LTHA shear {a} / Rμ", unit="kN"),
+        c += [dict(key=f"mrsm_shear_kN_{a}", head=f"MRSM shear {a}, as analysed", unit="kN"), dict(key=f"mrsm_shear_scaled_kN_{a}", head=f"MRSM shear {a}, scaled", unit="kN"), dict(key=f"ltha_shear_kN_{a}", head=f"LTHA shear {a} / Rμ", unit="kN"),
               dict(key=f"Vd{a}", head=f"Design shear {a}", unit="kN", formula=f"=MAX([mrsm_shear_scaled_kN_{a}],[ltha_shear_kN_{a}])")]
     for a in "XY":
         c += [dict(key=f"mrsm_design_drift_{a}", head=f"MRSM drift {a}", fmt="0.00%"), dict(key=f"ltha_drift_{a}", head=f"LTHA drift {a}", fmt="0.00%"),
               dict(key=f"uls{a}", head=f"ULS drift {a}", fmt='"OK"', kind="check", check=f"ULS drift {a} within 2.5 %", source=f"{N} 5.5.3, p. 37", formula=f'=IF(MAX([mrsm_design_drift_{a}],[ltha_drift_{a}])<=0.025,"OK","CHECK")'),
               dict(key=f"sls{a}", head=f"SLS drift {a} (estimate)", fmt="0.00%", formula=f"=[mrsm_design_drift_{a}]*(0.2/{{Os}})/(1/{{Ou}})"),
               dict(key=f"slsok{a}", head=f"SLS check {a}", kind="check", check=f"SLS drift {a} within 0.6 % (estimate)", source=f"{N} 5.5.3, p. 37", formula=f'=IF([sls{a}]<=0.006,"OK","CHECK")')]
-    c += [dict(key="P", head="Gravity above", unit="kN", fmt="#,##0", formula=f"=SUM(F[r]:F${last})")]
+    c += [dict(key="P", head="Gravity above", unit="kN", fmt="#,##0", formula="=SUM([W:])")]
     for a in "XY":
-        c += [dict(key=f"th{a}", head=f"P-Δ index {a}", fmt="0.000", formula=f"=[P]*[mrsm_design_drift_{a}]/([Vd{a}]*{{Rmu}})")]
+        c += [dict(key=f"th{a}", head=f"P-Δ index {a}", fmt="0.000", formula=f"=[P]*[mrsm_design_drift_{a}]/([mrsm_shear_kN_{a}]*{{Rmu}})")]
     for item in c:
         item.setdefault("width", 10)
-        if item.get("formula"):
-            item["formula"] = item["formula"].replace("[r]", "ROWNO")
-    b.tables.pop("Storeys")
-    # whole-column references inside the same table need the letters before the rows are written
-    b.tables["Storeys"] = (ws.title, {item["key"]: col(i + 1) for i, item in enumerate(c)}, first, last)
-    keep = b.formula
-
-    def with_row(sheet, text, *, row=None, letters=None):
-        return keep(sheet, text.replace("ROWNO", str(row)), row=row, letters=letters)
-    b.formula = with_row
     b.table(ws, "Storeys", c, sorted(d["Storeys"], key=lambda r: r["storey"]), freeze=1)
-    b.formula = keep
     for text in ("ESM force: Fi = V Wi hi^k / Σ Wj hj^k (NBC 105:2025 6.3, p. 39). MRSM: CQC of 30 modes, scaled by 7.5. LTHA: mean of eight pairs divided by Rμ (8.1.3.2, p. 43).",
                  "Drift: ULS design drift = elastic drift × Rμ (5.5.1.1, p. 36). Limits 0.025 at ULS and 0.006 at SLS (5.5.3, p. 37).",
                  "SLS estimate: drift at ULS times (0.20/Ωs)/(1/Ωu). It keeps the cracked ULS stiffness, which is lower than the SLS stiffness of Table 3-1, so it is on the safe side. A separate SLS model run is still required.",
-                 "P-Δ index: gravity above × design drift / (Rμ × design shear). P-Delta is already in every analysis (geometric stiffness from D + λL, 8.1.1.3, p. 42), so the index is shown for information."):
+                 "P-Δ index: gravity above × design drift / (Rμ × storey shear of the same analysis). P-Delta is already in every analysis (geometric stiffness from D + λL, 8.1.1.3, p. 42), so the index is shown for information."):
         b.note(ws, text, width=20)
     sheet, let, f, l_ = b.tables["Storeys"]
     row = b.next_row[ws.title] + 1
@@ -403,3 +381,463 @@ def beam_example(b, d):
     L("Anchorage fits", "", '=IF({bx_ldh}<={bx_room},"OK","CHECK")', kind="check", source=f"{AA} 4.4.2, p. 72")
     L("Column size against the bar", "20 db", "=20*{bx_dia}", "mm", "column side ≥ 20 db", f"{AA} 4.2.1 (a), p. 64", "Bond of bars that pass through the joint", name="bx_20", fmt="0")
     L("Column is wide enough", "", '=IF({bx_20}<=1100,"OK","CHECK")', kind="check", source=f"{AA} 4.2.1 (a), p. 64")
+
+
+# =========================================================================== columns
+
+SIZES = {1100: "A", 1250: "B"}
+AXIS_RATIOS = (0, .04, .06, .08, .1, .125, .15, .175, .2, .225, .25, .275, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1, 1.05, 1.1, 1.2, 1.35, 1.6, 2, 3, 10)
+STATES = tuple((load, sense) for load in ("EX", "EY", "ETH") for sense in ("C", "T"))
+
+
+def interpolate(n, table, nkey="N", mkey="M"):
+    """Moment capacity at the axial force in cell ``n`` from a curve whose axial forces increase down the table."""
+    at = f"MATCH({n},<{table}.{nkey}>,1)"
+    x0, x1 = f"INDEX(<{table}.{nkey}>,{at})", f"INDEX(<{table}.{nkey}>,{at}+1)"
+    y0, y1 = f"INDEX(<{table}.{mkey}>,{at})", f"INDEX(<{table}.{mkey}>,{at}+1)"
+    return f"IFERROR(MAX(0.001,{y0}+({n}-{x0})*({y1}-{y0})/({x1}-{x0})),0.001)"
+
+
+def column_curves(b, d):
+    ws = b.sheet("Column_PM", "7a  Columns: bars and axial force-moment curves", "Two column sizes. Strain compatibility with the stress-strain curves of IS 456. The bars in the yellow cells drive every column check.", tab="F47230")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    for size, t in SIZES.items():
+        b.section(ws, f"Column {size} × {size}")
+        L("Side", "B", size, "mm", "", MODEL, "", name=f"B{t}")
+        L("Bars on each face", "m", 6, "-", "", CHOICE, "All faces equal; not more than 10", name=f"m{t}", kind="edit")
+        L("Bar diameter", "φ", 28 if size == 1100 else 32, "mm", "", CHOICE, "", name=f"ph{t}", kind="edit")
+        L("Link diameter", "φl", 12, "mm", "", CHOICE, "", name=f"pl{t}", kind="edit")
+        L("Link legs in each direction", "", 6, "-", "", CHOICE, "Every bar held by a leg or hook", name=f"lg{t}", kind="edit")
+        L("Link spacing over the whole height", "s", 100, "mm", "", CHOICE, "The hinge zones at both ends cover most of the 3.0 m clear height", name=f"s{t}", kind="edit")
+        L("Number of bars", "", f"=4*{{m{t}}}-4", "-", "4 m - 4", "", "", name=f"nb{t}", fmt="0")
+        L("Steel area", "Asc", f"={{nb{t}}}*PI()/4*{{ph{t}}}^2", "mm²", "", "", "", name=f"As{t}", fmt="#,##0")
+        L("Steel ratio", "ρ", f"={{As{t}}}/{{B{t}}}^2", "-", "Asc/B²", "", "", name=f"rho{t}", fmt="0.00%")
+        L("Distance of the bar centre from the face", "d'", f"={{cov_c}}+{{pl{t}}}+{{ph{t}}}/2", "mm", "", "", "", name=f"dc{t}", fmt="0.0")
+        L("Ratio, number and size of bars", "", f'=IF(AND({{rho{t}}}>=0.01,{{rho{t}}}<=0.04,{{nb{t}}}>=8,{{ph{t}}}>=12),"OK","CHECK")', kind="check", source=f"{AA} 4.2.2, p. 65 (1 % to 4 %, 8 bars, 12 mm)")
+        L("Least side", "", f'=IF({{B{t}}}>=MAX(300,20*25),"OK","CHECK")', kind="check", source=f"{AA} 4.2.1, p. 64 (300 mm and 20 times the beam bar)")
+        L("Short column", "", f'=IF({{h}}*1000/{{B{t}}}<12,"OK","CHECK")', kind="check", source=f"{IS} 25.1.2 (le/D below 12)", why="P-Delta of the storey is in the analysis")
+        L("Squash load for the biaxial exponent", "Puz", f"=(0.45*{{fck}}*({{B{t}}}^2-{{As{t}}})+0.75*{{fy}}*{{As{t}}})/1000", "kN", "0.45 fck Ac + 0.75 fy Asc", f"{IS} 39.6", "", name=f"Puz{t}", fmt="#,##0")
+        L("Largest axial load with least eccentricity", "Pu,max", f"=(0.4*{{fck}}*({{B{t}}}^2-{{As{t}}})+0.67*{{fy}}*{{As{t}}})/1000", "kN", "0.4 fck Ac + 0.67 fy Asc", f"{IS} 39.3", "Upper bound of the compression", name=f"Pmax{t}", fmt="#,##0")
+    b.section(ws, "Stress-strain curves")
+    b.note(ws, "Concrete: 0.446 fck, parabola up to a strain of 0.002, then constant up to 0.0035 (IS 456 38.1 and Fig. 21). Steel: 200,000 MPa up to 0.87 fy, then constant. "
+               "Edge strain 0.0035 while the neutral axis is inside the section; 0.002 at 3D/7 from the compressed edge when the whole section is compressed (IS 456 39.1). Concrete displaced by bars is deducted.")
+    b.section(ws, "Curves (compression positive)")
+    top = b.next_row[ws.title]
+    from openpyxl.utils import get_column_letter as col
+    for i in range(8, 30):
+        ws.column_dimensions[col(i)].width = 11
+    for j, (size, t) in enumerate(SIZES.items()):
+        c = [dict(key="k", head=f"{size}: c/D", fmt="0.000"), dict(key="c", head="Neutral axis c", unit="mm", fmt="0.0", formula=f"=[k]*{{B{t}}}"),
+             dict(key="e", head="Edge strain", fmt="0.00000", formula=f"=IF([k]<=1,0.0035,0.002*[c]/([c]-3*{{B{t}}}/7))"),
+             dict(key="C", head="Concrete force", unit="kN", fmt="#,##0", formula=f"=0.446*{{fck}}*{{B{t}}}^2/1000*IF([k]<=1,[k]*17/21,1-4/21*(4/(7*[k]-3))^2)"),
+             dict(key="x", head="Its distance from the edge", unit="mm", fmt="0.0", formula=f"={{B{t}}}*IF([k]<=1,[k]*99/238,(0.5-8/49*(4/(7*[k]-3))^2)/(1-4/21*(4/(7*[k]-3))^2))"),
+             dict(key="N", head="N", unit="kN", fmt="#,##0"), dict(key="M", head="M", unit="kN m", fmt="#,##0")]
+        rows = "ROW($1:$10)"
+        pos = f"({{dc{t}}}+({rows}-1)*({{B{t}}}-2*{{dc{t}}})/({{m{t}}}-1))"
+        area = f"(({rows}<={{m{t}}})*(2+({{m{t}}}-2)*(({rows}=1)+({rows}={{m{t}}})))*PI()/4*{{ph{t}}}^2)"
+        eps = f"([e]*([c]-{pos})/MAX([c],0.001))"
+        steel = f"((ABS({eps})*{{Es}}<={{fyd}})*{eps}*{{Es}}+(ABS({eps})*{{Es}}>{{fyd}})*SIGN({eps})*{{fyd}})"
+        conc = f"(0.446*{{fck}}*(({eps}>0)*({eps}<0.002)*(1-(1-{eps}/0.002)^2)+({eps}>=0.002)))"
+        c[5]["formula"] = f"=[C]+SUMPRODUCT({area}*({steel}-{conc}))/1000"
+        c[6]["formula"] = f"=([C]*({{B{t}}}/2-[x])+SUMPRODUCT({area}*({steel}-{conc})*({{B{t}}}/2-{pos}))/1000)/1000"
+        b.table(ws, f"Curve{t}", c, [dict(k=k) for k in AXIS_RATIOS], top=top, start=1 + 8 * j, filters=False)
+    ws.column_dimensions["A"].width = 44
+    sheet = ws.title
+    row = b.next_row[sheet] + 1
+    for j, (size, t) in enumerate(SIZES.items()):
+        _, let, f, l_ = b.tables[f"Curve{t}"]
+        _, cl, cf, cl_ = (sheet, dict(N=None), 0, 0) if False else (sheet, let, f, l_)
+        b.scatter(ws, f"{'A' if j == 0 else 'F'}{row}", f"Column {size}: design curve", "Moment (kN m)", "Axial force (kN, compression +)", [("Design strength", (sheet, let["M"], f, l_), (sheet, let["N"], f, l_), "line")])
+
+
+def beams_at_columns(d):
+    """Beam groups that frame into each column from the left/right in X and Y."""
+    found = {}
+    for r in d["Beam_Spans"]:
+        if int(r["storey"]) != 1:
+            continue
+        group = f"B{r['direction']}{'W' if 'WALL' in (r['support_i'], r['support_j']) else 'F'}"
+        for end, side in (("from_m", "R"), ("to_m", "L")):
+            place = (r[end], r["line_m"]) if r["direction"] == "X" else (r["line_m"], r[end])
+            found.setdefault(place, {})[r["direction"] + side] = group
+    return found
+
+
+def columns(b, d):
+    ws = b.sheet("Columns", "7b  Columns: axial force with biaxial bending, 450 columns", "Every column of every storey, seven load states, capacity by interpolation on the curves of sheet Column_PM.", columns=[("", 9)] * 60, tab="F47230")
+    frames = beams_at_columns(d)
+    rows = []
+    for r in d["Columns"]:
+        side = frames.get((r["x_m"], r["y_m"]), {})
+        rows.append(dict(r, storey=int(r["storey"]), size_mm=int(r["size_mm"]), key=f"{r['x_m']:g}|{r['y_m']:g}|{int(r['storey'])}", **{k: side.get(k, "-") for k in ("XL", "XR", "YL", "YR")}))
+    c = [dict(key="key", head="Column", width=11), dict(key="storey", head="Storey", fmt="0"), dict(key="x_m", head="x", unit="m", fmt="0"), dict(key="y_m", head="y", unit="m", fmt="0"), dict(key="size_mm", head="Side", unit="mm", fmt="0")]
+    for p, head, unit in (("N", "N", "kN"), ("MX", "M, sway X", "kN m"), ("MY", "M, sway Y", "kN m"), ("VX", "V, sway X", "kN"), ("VY", "V, sway Y", "kN")):
+        c += raw(p, head, unit, fmt="#,##0")
+    pick = lambda name: "IF([size_mm]=1100,{" + name + "A},{" + name + "B})"                                              # noqa: E731
+    cap = lambda n: f"IF([size_mm]=1100,{interpolate(n, 'CurveA')},{interpolate(n, 'CurveB')})"                           # noqa: E731
+    def use(n, m, mx, my):                                                                                                   # noqa: E306
+        a = f"MAX(1,MIN(2,2/3+5/3*{n}/{pick('Puz')}))"
+        return f"=({mx}/{m})^{a}+({my}/{m})^{a}"
+    c += [dict(key="N0", head="N gravity", unit="kN", fmt="#,##0", formula="=-({gD1}*[N_D]+{gL1}*[N_L])"), dict(key="R0", head="M capacity", unit="kN m", fmt="#,##0", formula="=" + cap("[N0]")),
+          dict(key="U0", head="Use, gravity", fmt="0.00", formula=use("[N0]", "[R0]", "ABS({gD1}*[MX_D]+{gL1}*[MX_L])", "ABS({gD1}*[MY_D]+{gL1}*[MY_L])"))]
+    for load in ("EX", "EY", "ETH"):
+        c += [dict(key=f"X{load}", head=f"M, sway X, with {load}", unit="kN m", fmt="#,##0", formula=f"=ABS([MX_D]+{{lam}}*[MX_L])+[MX_{load}]"),
+              dict(key=f"Y{load}", head=f"M, sway Y, with {load}", unit="kN m", fmt="#,##0", formula=f"=ABS([MY_D]+{{lam}}*[MY_L])+[MY_{load}]")]
+    for load, sense in STATES:
+        k = load + sense
+        axial = f"=-([N_D]+{{lam}}*[N_L])+[N_{load}]" if sense == "C" else f"=-{{gD3}}*[N_D]-[N_{load}]"
+        c += [dict(key=f"N{k}", head=f"N {'largest' if sense == 'C' else 'least'}, {load}", unit="kN", fmt="#,##0", formula=axial), dict(key=f"R{k}", head="M capacity", unit="kN m", fmt="#,##0", formula="=" + cap(f"[N{k}]")),
+              dict(key=f"U{k}", head=f"Use {load}{'+' if sense == 'C' else '-'}", fmt="0.00", formula=use(f"[N{k}]", f"[R{k}]", f"[X{load}]", f"[Y{load}]"))]
+    everything = ",".join(["[U0]"] + [f"[U{a}{s}]" for a, s in STATES])
+    c += [dict(key="U", head="Largest use", fmt="0.00", formula=f"=MAX({everything})"),
+          dict(key="ok", head="N and M", kind="check", check="Column axial force and biaxial bending", source=f"{IS} 39.1, 39.6", formula=f'=IF(AND([U]<=1,MAX([N0],[NEXC],[NEYC],[NETHC])<={pick("Pmax")}),"OK","CHECK")'),
+          dict(key="Mc", head="Least M capacity with earthquake", unit="kN m", fmt="#,##0", formula="=MIN(" + ",".join(f"[R{a}{s}]" for a, s in STATES) + ")"),
+          dict(key="fc", head="Largest axial stress / fck", fmt="0.00", formula="=MAX([NEXC],[NEYC],[NETHC])*1000/([size_mm]^2*{fck})")]
+    c += [dict(key=k, head=f"Beam {k}", width=7) for k in ("XL", "XR", "YL", "YR")]
+    b.table(ws, "Columns", c, rows, freeze=5)
+    b.note(ws, "Axial forces of the model are positive in tension; the design columns N gravity, N largest and N least are positive in compression. Axial force and both moments are taken at their largest values together, although response spectrum peaks do not occur at one time, so the check is conservative. "
+               "Both directions have the same capacity because the bars are symmetric.", width=24)
+
+
+def column_shear(b, d):
+    ws = b.sheet("Column_Joints", "7c  Columns: shear, confinement, joints and strong-column rule", "Capacity design from the bars of the beams that frame into each column.", columns=[("", 9)] * 60, tab="F47230")
+    frames = beams_at_columns(d)
+    rows = []
+    for r in d["Columns"]:
+        side = frames.get((r["x_m"], r["y_m"]), {})
+        rows.append(dict(key=f"{r['x_m']:g}|{r['y_m']:g}|{int(r['storey'])}", up=f"{r['x_m']:g}|{r['y_m']:g}|{int(r['storey']) + 1}", storey=int(r["storey"]), size=int(r["size_mm"]), **{k: side.get(k, "-") for k in ("XL", "XR", "YL", "YR")}))
+    pick = lambda name: "IF([size]=1100,{" + name + "A},{" + name + "B})"                                                  # noqa: E731
+    col = lambda k: f"INDEX(<Columns.{k}>,[row])"                                                                             # noqa: E731
+    beam = lambda side, k: f'IF([{side}]="-",0,INDEX(<BeamDesign.{k}>,MATCH([{side}]&"-"&TEXT([storey],"00"),<BeamDesign.mark>,0)))'   # noqa: E731
+    c = [dict(key="key", head="Column", width=11), dict(key="storey", head="Storey", fmt="0"), dict(key="size", head="Side", unit="mm", fmt="0")]
+    c += [dict(key=k, head=f"Beam {k}", width=7) for k in ("XL", "XR", "YL", "YR")]
+    c += [dict(key="row", head="Row in Columns", fmt="0", formula="=MATCH([key],<Columns.key>,0)"), dict(key="up", head="Column above", width=11)]
+    for a in "XY":
+        ea = lambda p: f"MAX({col(f'V{p}_EX')},{col(f'V{p}_EY')},{col(f'V{p}_ETH')})"                                      # noqa: E731
+        c += [dict(key=f"Va{a}", head=f"V analysis {a}", unit="kN", fmt="#,##0", formula=f"=MAX(ABS({{gD1}}*{col(f'V{a}_D')}+{{gL1}}*{col(f'V{a}_L')}),ABS({col(f'V{a}_D')}+{{lam}}*{col(f'V{a}_L')})+{ea(a)})"),
+              dict(key=f"Mb{a}", head=f"Σ M beams {a}", unit="kN m", fmt="#,##0", formula=f"=MAX({beam(a + 'L', 'Mrt')}+{beam(a + 'R', 'Mrb')},{beam(a + 'L', 'Mrb')}+{beam(a + 'R', 'Mrt')})"),
+              dict(key=f"Vh{a}", head=f"V at beam hinging {a}", unit="kN", fmt="#,##0", formula=f"=1.4*[Mb{a}]/({{h}}-{{bD}}/1000)"),
+              dict(key=f"Vd{a}", head=f"Design shear {a}", unit="kN", fmt="#,##0", formula=f"=MAX([Va{a}],[Vh{a}])")]
+    d_eff = f"([size]-{pick('dc')})"
+    pt = f"MAX(0.15,50*{pick('rho')})"
+    beta = f"MAX(1,0.8*MIN({{fck}},40)/(6.89*{pt}))"
+    c += [dict(key="N", head="Least compression", unit="kN", fmt="#,##0", formula=f"=MIN({col('NEXT')},{col('NEYT')},{col('NETHT')})"),
+          dict(key="tc", head="τc with axial force", unit="MPa", fmt="0.00", formula=f"=IF([N]<=0,0,MIN(1.5,1+3*[N]*1000/([size]^2*{{fck}}))*0.85*SQRT(0.8*MIN({{fck}},40))*(SQRT(1+5*{beta})-1)/(6*{beta}))"),
+          dict(key="Vs", head="Strength of links", unit="kN", fmt="#,##0", formula=f"=0.87*{{fyv}}*{pick('lg')}*PI()/4*{pick('pl')}^2*{d_eff}/{pick('s')}/1000"),
+          dict(key="Vr", head="Shear strength", unit="kN", fmt="#,##0", formula=f"=[Vs]+[tc]*[size]*{d_eff}/1000"),
+          dict(key="uV", head="Use shear", fmt="0.00", formula="=MAX([VdX],[VdY])/[Vr]"),
+          dict(key="okV", head="Shear", kind="check", check="Column shear, with hinges in the beams", source=f"{AA} 4.2.3, p. 66-67; {IS} 40.2.2, 40.4", formula=f'=IF(AND([uV]<=1,MAX([VdX],[VdY])*1000/([size]*{d_eff})<=4),"OK","CHECK")'),
+          dict(key="lt", head="Leg spacing", unit="mm", fmt="0", formula=f"=([size]-2*{{cov_c}}-{pick('pl')})/({pick('lg')}-1)"),
+          dict(key="Ash", head="Leg area needed", unit="mm²", fmt="0.0", formula=f"=MAX(0.18*([size]^2/([size]-2*{{cov_c}})^2-1),0.05)*{pick('s')}*[lt]*{{fck}}/{{fy}}"),
+          dict(key="okC", head="Confinement", kind="check", check="Column confinement steel, spacing and legs", source=f"{AA} 4.3.1-4.3.3, p. 67-69",
+               formula=f'=IF(AND(PI()/4*{pick("pl")}^2>=[Ash],{pick("s")}<=MIN([size]/4,8*{pick("ph")},100),[lt]<=300,{pick("pl")}>=8),"OK","CHECK")')]
+    for a in "XY":
+        c += [dict(key=f"SC{a}", head=f"Σ M columns {a}", unit="kN m", fmt="#,##0", formula=f"={col('Mc')}+IFERROR(INDEX(<Columns.Mc>,MATCH([up],<Columns.key>,0)),0)"),
+              dict(key=f"Ra{a}", head=f"Column / beam {a}", fmt="0.00", formula=f"=IF([Mb{a}]=0,9.99,MIN(9.99,[SC{a}]/[Mb{a}]))")]
+    c += [dict(key="okH", head="Strong column", kind="check", check="Column to beam moment ratio above 1.2", source=f"{AA} Eq. 4.4.4, p. 74 (not required at the roof)", formula='=IF([storey]=25,"N/A",IF(MIN([RaX],[RaY])>1.2,"OK","CHECK"))')]
+    c += [dict(key="faces", head="Faces with beams", fmt="0", formula='=([XL]<>"-")+([XR]<>"-")+([YL]<>"-")+([YR]<>"-")'),
+          dict(key="Vjc", head="Joint shear strength", unit="kN", fmt="#,##0", formula="=IF([faces]=4,1.5,IF([faces]=3,1.2,1))*MIN({bw},[size])*[size]*SQRT({fck})/1000")]
+    for a in "XY":
+        c += [dict(key=f"As{a}", head=f"Beam steel in tension {a}", unit="mm²", fmt="#,##0", formula=f"=MAX({beam(a + 'L', 'Atp')}+{beam(a + 'R', 'Abp')},{beam(a + 'L', 'Abp')}+{beam(a + 'R', 'Atp')})"),
+              dict(key=f"Vj{a}", head=f"Joint shear {a}", unit="kN", fmt="#,##0", formula=f"=1.25*{{fy}}*[As{a}]/1000-1.4*[Mb{a}]/{{h}}")]
+    c += [dict(key="Ajh", head="Joint links needed", unit="mm²", fmt="#,##0", formula="=MAX(0,MAX([VjX],[VjY])-[Vjc])*1000/{fy}"),
+          dict(key="Ajp", head="Joint links provided", unit="mm²", fmt="#,##0", formula=f"=INT(({{bD}}-150)/{pick('s')}+1)*{pick('lg')}*PI()/4*{pick('pl')}^2"),
+          dict(key="okJ", head="Joint", kind="check", check="Beam-column joint shear", source=f"{AA} 4.4.1, p. 70-72", formula='=IF([Ajp]>=[Ajh],"OK","CHECK")')]
+    b.table(ws, "ColumnJoints", c, rows, freeze=2)
+    for text in ("Shear at beam hinging: 1.4 Σ M of the beams / clear storey height (Annex A 4.2.3, p. 67; h_st is the clear storey height in the notation, p. 55). The clear height 3.0 m is used, which gives the larger shear.",
+                 "Concrete share of the shear strength: IS 456 Table 19 by its formula, raised for axial compression by 1 + 3 Pu/(Ag fck) up to 1.5 (IS 456 40.2.2) and taken as zero when the column can be in tension.",
+                 "Joint shear: 1.25 fy (top steel of one side + bottom steel of the other) - column shear (Eq. 4.4.1.2, p. 71). Strength 1.5, 1.2 or 1.0 b_j h_c √fck for beams on four, three or fewer faces (Eq. 4.4.1.1, p. 70) with b_j = min(b_b, b_c) = 600 mm (p. 71). "
+                 "When the strength is exceeded, horizontal links carry the difference (Eq. 4.4.1.3, p. 72); the confinement links of the column continue through the joint.",
+                 "Strong column: sum of the design moments of resistance of the columns above and below, at their least capacity with earthquake, against the beams (Eq. 4.4.4, p. 74)."):
+        b.note(ws, text, width=26)
+
+
+def column_example(b, d):
+    ws = b.sheet("Column_Example", "7d  Column design, worked example step by step", "Choose a column (x|y|storey) in the yellow cell.", tab="F47230")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    get = lambda k, t="Columns": f"=INDEX(<{t}.{k}>,MATCH({{cx_key}},<{t}.key>,0))"                                        # noqa: E731
+    b.section(ws, "Column and its actions")
+    L("Column, x | y | storey", "", "0|6|1", "", "", "Sheet Columns", "Any of the 450 columns", name="cx_key", kind="edit")
+    L("Side", "B", get("size_mm"), "mm", "", "Sheet Columns", "", name="cx_B", fmt="0")
+    for k, label, unit in (("N_D", "Axial force, dead load", "kN"), ("N_L", "Axial force, live load", "kN"), ("N_EY", "Axial force, spectrum in Y", "kN"), ("MX_EY", "Moment for sway X, spectrum in Y", "kN m"), ("MY_EY", "Moment for sway Y, spectrum in Y", "kN m"),
+                           ("MX_D", "Moment for sway X, dead load", "kN m"), ("MY_D", "Moment for sway Y, dead load", "kN m"), ("MX_L", "Moment for sway X, live load", "kN m"), ("MY_L", "Moment for sway Y, live load", "kN m")):
+        L(label, k.replace("_", ","), get(k), unit, "", "Sheet Columns (tension positive)", "", name=f"cx_{k}", fmt="#,##0.0")
+    pick = lambda name: "IF({cx_B}=1100,{" + name + "A},{" + name + "B})"                                                 # noqa: E731
+    b.section(ws, "Combination D + λ L + EY, largest compression")
+    L("Axial force", "Pu", "=-({cx_N_D}+{lam}*{cx_N_L})+{cx_N_EY}", "kN", "compression positive", f"{N} 3.6.1, p. 19", "", name="cx_P", fmt="#,##0")
+    L("Moment, sway X", "Mux", "=ABS({cx_MX_D}+{lam}*{cx_MX_L})+{cx_MX_EY}", "kN m", "|D + λ L| + E", "", "", name="cx_Mx", fmt="#,##0")
+    L("Moment, sway Y", "Muy", "=ABS({cx_MY_D}+{lam}*{cx_MY_L})+{cx_MY_EY}", "kN m", "|D + λ L| + E", "", "", name="cx_My", fmt="#,##0")
+    L("Moment capacity at this axial force", "Mu1", f"=IF({{cx_B}}=1100,{interpolate('{cx_P}', 'CurveA')},{interpolate('{cx_P}', 'CurveB')})", "kN m", "interpolated on the curve", f"{IS} 39.1; sheet Column_PM", "Same in both directions", name="cx_R", fmt="#,##0")
+    L("Load ratio", "Pu/Puz", f"={{cx_P}}/{pick('Puz')}", "-", "", f"{IS} 39.6", "", name="cx_r", fmt="0.000")
+    L("Exponent", "αn", "=MAX(1,MIN(2,2/3+5/3*{cx_r}))", "-", "1 at 0.2, 2 at 0.8, linear between", f"{IS} 39.6", "", name="cx_a", fmt="0.000")
+    L("Biaxial use", "", "=({cx_Mx}/{cx_R})^{cx_a}+({cx_My}/{cx_R})^{cx_a}", "-", "(Mux/Mux1)^αn + (Muy/Muy1)^αn ≤ 1", f"{IS} 39.6", "", name="cx_u", fmt="0.000")
+    L("Biaxial bending", "", '=IF({cx_u}<=1,"OK","CHECK")', kind="check", source=f"{IS} 39.6")
+    b.section(ws, "Shear, confinement and joint")
+    for k, label, sym, unit, fmt, source in (("MbY", "Beam moments at the joint, sway Y", "Σ Mb", "kN m", "#,##0", "Sheet Beam_Design"), ("VhY", "Shear when the beams hinge", "1.4 Σ Mb/hst", "kN", "#,##0", f"{AA} 4.2.3, p. 66-67"),
+                                           ("VaY", "Shear from the analysis", "Va", "kN", "#,##0", "Sheet Columns"), ("Vr", "Shear strength", "Vr", "kN", "#,##0", f"{IS} 40.4"), ("lt", "Spacing of the legs", "h", "mm", "0", f"{AA} 4.3.3, p. 68-69 (not above 300 mm)"),
+                                           ("Ash", "Leg area needed", "Ash", "mm²", "0.0", f"{AA} Eq. 4.3.3, p. 68"), ("VjY", "Joint shear, sway Y", "Vjh", "kN", "#,##0", f"{AA} Eq. 4.4.1.2, p. 71"), ("Vjc", "Joint strength", "Vjc", "kN", "#,##0", f"{AA} Eq. 4.4.1.1, p. 70"),
+                                           ("RaY", "Column to beam moment ratio, sway Y", "Σ Mc/Σ Mb", "-", "0.00", f"{AA} Eq. 4.4.4, p. 74")):
+        L(label, sym, get(k, "ColumnJoints"), unit, "", source, "", name=f"cx_{k}", fmt=fmt)
+    L("Length of the confined end", "l_o", "=MAX({cx_B},({h}*1000-{bD})/6,450)", "mm", "max(D, l_cl/6, 450)", f"{AA} 4.3.1, p. 67", "Links at 100 mm are proposed for the whole height", fmt="0")
+    L("Links into the footing", "", 300, "mm", "", f"{AA} 4.3.4 (d) and Figure 4-9, p. 69-70", "Special confinement goes at least this far into the foundation")
+
+
+# =========================================================================== walls and piers
+
+WALL_TYPES = {"P1.1": "1W", "P3.1": "1W", "P1.2": "1F", "P1.3": "1F", "P3.2": "1F", "P3.3": "1F", "P2.1": "2W", "P2.2": "2F", "P2.3": "2F"}
+PIER_KIND = {"P1": 1, "P3": 1, "P2": 2}
+HORIZONTAL = ((20, 200), (20, 175), (20, 150), (20, 125), (25, 175), (25, 150), (25, 125), (25, 100))
+PIER_AXIS_RATIOS = (0, .005, .01, .015, .02, .03, .04, .05, .06, .08, .1, .12, .15, .18, .22, .26, .3, .35, .4, .45, .5, .6, .7, .8, .9, 1, 1.2, 1.5, 3, 30)
+
+
+def horizontal_steel(d):
+    """Horizontal bars (diameter, spacing) that the shear of each wall type needs, storey by storey."""
+    need = {}
+    for r in d["Walls"]:
+        kind = WALL_TYPES.get(r["set"])
+        if not kind:
+            continue
+        ratio = 100 * 2 * rc.bar_area_mm2(1, 20) / (200 * 600)
+        beta = max(.8 * 45 / (6.89 * ratio), 1)
+        tc = .85 * math.sqrt(.8 * 45) * (math.sqrt(1 + 5 * beta) - 1) / (6 * beta)
+        for e in ("EX", "EY", "ETH"):
+            tau = (abs(r["V_inplane_kN_D"] + .3 * r["V_inplane_kN_L"]) + r[f"V_inplane_kN_{e}"]) / (r["thickness_m"] * .8 * r["length_m"] * 1000)
+            least = -.9 * r["N_kN_D"] - r[f"N_kN_{e}"]
+            steel = max(.0025 * 600, (tau - (tc if least > 0 else 0)) * 600 / (.87 * 415))
+            key = kind, int(r["storey"])
+            need[key] = max(need.get(key, 0), steel)
+    out = {}
+    for (kind, storey), steel in need.items():
+        out[kind, storey] = next(((dia, s) for dia, s in HORIZONTAL if 2 * rc.bar_area_mm2(1, dia) / s >= steel), HORIZONTAL[-1])
+    return out
+
+
+def wall_bars(b, d):
+    ws = b.sheet("Wall_Bars", "8a  Walls: reinforcement layout", "Vertical steel in three zones and horizontal steel per storey. All yellow cells may be changed; every wall check follows.", tab="6A4CE2")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Geometry of the piers (true outline, model centreline in brackets)")
+    L("Web length, outside to outside", "Lw", 6600, "mm", "6.0 m between centrelines + 0.6 m", MODEL, "Piers P1, P2 and P3", name="Lw")
+    L("Flange length of P1 and P3", "Lf1", 2300, "mm", "2.0 m + 0.3 m", MODEL, "Channel section open to the door opening", name="Lf1")
+    L("Flange length of P2", "Lf2", 4000, "mm", "4.0 m", MODEL, "I section between two openings", name="Lf2")
+    L("Length of the boundary zone at each web end", "Lc", 1400, "mm", "at least 0.2 Lw = 1,320 mm", f"{AA} 5.3 (c), p. 78. " + CHOICE, "Zone with concentrated bars and closed links", name="Lc", kind="edit")
+    L("Boundary zone long enough", "", '=IF({Lc}>=0.2*{Lw},"OK","CHECK")', kind="check", source=f"{AA} 5.3, p. 78")
+    L("Wall thickness of coupled walls", "", '=IF({tw}>=300,"OK","CHECK")', kind="check", source=f"{AA} 5.1, p. 76 (at least 300 mm)")
+    L("Length to thickness of the web", "", '=IF({Lw}/{tw}>=4,"OK","CHECK")', kind="check", source=f"{AA} 5.1, p. 76 (at least 4)", why="The 2.3 m flanges are parts of a flanged wall, not walls of their own")
+    b.section(ws, "Web steel, both faces (supplied project detail)")
+    L("Vertical bars", "φ", 20, "mm", "", "definitions.py WALL_REINFORCEMENT_LAYOUT: 20 mm at 200 mm, two curtains, user supplied", "", name="wv", kind="edit")
+    L("Vertical spacing", "s", 200, "mm", "", "same", "", name="ws_", kind="edit")
+    L("Web ratio", "ρw", "=2*PI()/4*{wv}^2/({ws_}*{tw})", "-", "two curtains", "", "", name="rw", fmt="0.00%")
+    L("Web ratio, spacing and diameter", "", '=IF(AND({rw}>=0.0025,{ws_}<=MIN({Lw}/5,3*{tw},450),{wv}<={tw}/10),"OK","CHECK")', kind="check", source=f"{AA} 5.1, p. 76")
+    b.section(ws, "Closed links in the boundary zones")
+    L("Link diameter", "φl", 12, "mm", "", CHOICE, "", name="bl_d", kind="edit")
+    L("Link spacing", "s", 100, "mm", "", CHOICE, "", name="bl_s", kind="edit")
+    L("Largest distance of held bars", "h", 200, "mm", "", CHOICE, "", name="bl_h", kind="edit")
+    L("Leg area needed", "Ash", "=0.05*{bl_s}*{bl_h}*{fck}/{fy}", "mm²", "0.05 s h fck/fy", f"{AA} Eq. 4.3.3, p. 68, referred to by 5.3, p. 78", "", name="bl_A", fmt="0.0")
+    L("Boundary confinement", "", '=IF(AND(PI()/4*{bl_d}^2>={bl_A},{bl_s}<=100,{bl_h}<=300),"OK","CHECK")', kind="check", source=f"{AA} 4.3, 5.3, p. 67-69, 78")
+    b.section(ws, "Boundary (corner) and flange bars of the three zones")
+    zones = {("1", "A"): (26, 32, 32, 32), ("1", "B"): (16, 32, 20, 32), ("1", "C"): (16, 28, 20, 25), ("2", "A"): (32, 32, 38, 32), ("2", "B"): (22, 32, 40, 25), ("2", "C"): (16, 32, 32, 25)}
+    for (kind, zone), (nc, dc, nf, df) in zones.items():
+        pier = "P1 and P3" if kind == "1" else "P2"
+        t = kind + zone
+        L(f"{pier}, zone {zone}: bars in each boundary zone", "n", nc, "-", "", CHOICE, "", name=f"nc{t}", kind="edit")
+        L(f"{pier}, zone {zone}: their diameter", "φ", dc, "mm", "", CHOICE, "", name=f"dc{t}", kind="edit")
+        L(f"{pier}, zone {zone}: bars in the rest of each flange", "n", nf, "-", "", CHOICE, "", name=f"nf{t}", kind="edit")
+        L(f"{pier}, zone {zone}: their diameter", "φ", df, "mm", "", CHOICE, "", name=f"df{t}", kind="edit")
+        L("Boundary ratio", "ρc", f"={{nc{t}}}*PI()/4*{{dc{t}}}^2/({{Lc}}*{{tw}})", "-", "", "", "", name=f"rc{t}", fmt="0.00%")
+        L("Flange ratio", "ρf", f"={{nf{t}}}*PI()/4*{{df{t}}}^2/(({{Lf{kind}}}-{{tw}})*{{tw}})", "-", "", "", "", name=f"rf{t}", fmt="0.00%")
+        L("Ratios between 0.8 % and 4 % (flange at least 0.25 %)", "", f'=IF(AND({{rc{t}}}>=0.008,{{rc{t}}}<=0.04,{{rf{t}}}>=0.0025,{{rf{t}}}<=0.04,{{dc{t}}}<={{tw}}/10),"OK","CHECK")', kind="check", source=f"{AA} 5.1, 5.3 (d), p. 76, 78")
+    b.section(ws, "Zones and horizontal bars by storey (two curtains)")
+    bars = horizontal_steel(d)
+    rows = []
+    for s in range(1, 26):
+        zone = "A" if s <= 3 else "B" if s <= 7 or 21 <= s <= 23 else "C"
+        rows.append(dict(storey=s, z1=zone, z2=zone, **{f"{k}{t}": bars[t, s][i] for t in ("1W", "1F", "2W", "2F") for i, k in enumerate(("d", "s"))}))
+    names = {"1W": "P1/P3 web", "1F": "P1/P3 flange", "2W": "P2 web", "2F": "P2 flange"}
+    c = [dict(key="storey", head="Storey", fmt="0"), dict(key="z1", head="Zone of P1/P3", kind="edit"), dict(key="z2", head="Zone of P2", kind="edit")]
+    for t, text in names.items():
+        c += [dict(key=f"d{t}", head=f"{text}: horizontal bar", unit="mm", fmt="0", kind="edit"), dict(key=f"s{t}", head=f"{text}: spacing", unit="mm", fmt="0", kind="edit")]
+    for i in "HIJK":
+        ws.column_dimensions[i].width = 13
+    b.table(ws, "WallBars", c, rows, filters=False)
+    b.note(ws, "Zone A is the base (storeys 1-3), zone B follows it and returns at storeys 21-23, where the outrigger and belt trusses push their forces into the core. Bars of a lower zone continue one development length into the next one (IS 456 26.2.1; splices NBC 105:2025 Annex A 4.5, p. 74-75).")
+
+
+def wall_lines(b, d):
+    ws = b.sheet("Wall_Lines", "8b  Walls: shear and construction joints, 9 wall lines, 25 storeys, two cuts", "In-plane shear of every wall line with the concrete share, horizontal steel and the vertical steel that crosses a construction joint.", columns=[("", 9)] * 60, tab="6A4CE2")
+    rows = [dict(r, storey=int(r["storey"]), type=WALL_TYPES[r["set"]]) for r in d["Walls"] if r["set"] in WALL_TYPES]
+    zone = 'INDEX(IF(LEFT([type],1)="1",<WallBars.z1>,<WallBars.z2>),[storey])'
+    zone = 'IF(LEFT([type],1)="1",INDEX(<WallBars.z1>,[storey]),INDEX(<WallBars.z2>,[storey]))'
+    by_zone = lambda name: ("IF(LEFT([type],1)=\"1\",CHOOSE(CODE([zone])-64,{" + name + "1A},{" + name + "1B},{" + name + "1C}),CHOOSE(CODE([zone])-64,{" + name + "2A},{" + name + "2B},{" + name + "2C}))")   # noqa: E731
+    bar = lambda k: "INDEX(CHOOSE(MATCH([type],{\"1W\",\"1F\",\"2W\",\"2F\"},0)," + ",".join(f"<WallBars.{k}{t}>" for t in ("1W", "1F", "2W", "2F")) + "),[storey])"   # noqa: E731
+    bar = lambda k: 'IF([type]="1W",INDEX(<WallBars.' + k + '1W>,[storey]),IF([type]="1F",INDEX(<WallBars.' + k + '1F>,[storey]),IF([type]="2W",INDEX(<WallBars.' + k + '2W>,[storey]),INDEX(<WallBars.' + k + '2F>,[storey]))))'   # noqa: E731
+    c = [dict(key="set", head="Wall line"), dict(key="type", head="Type"), dict(key="storey", head="Storey", fmt="0"), dict(key="cut", head="Cut"), dict(key="axis", head="Along"), dict(key="length_m", head="Length", unit="m", fmt="0.0"), dict(key="thickness_m", head="Thickness", unit="m", fmt="0.0")]
+    c += raw("N_kN", "N", "kN", fmt="#,##0") + raw("V_inplane_kN", "V", "kN", fmt="#,##0")
+    c += [dict(key="zone", head="Zone", formula="=" + zone), dict(key="hd", head="Horizontal bar", unit="mm", fmt="0", formula="=" + bar("d")), dict(key="hs", head="Spacing", unit="mm", fmt="0", formula="=" + bar("s")),
+          dict(key="pv", head="Vertical ratio, middle", fmt="0.00%", formula=f'=IF(RIGHT([type],1)="W",{{rw}},{by_zone("rf")})'),
+          dict(key="pt", head="Vertical ratio, whole line", fmt="0.00%", formula=f'=IF(RIGHT([type],1)="W",(2*{{Lc}}*{by_zone("rc")}+({{Lw}}-2*{{Lc}})*{{rw}})/{{Lw}},({{tw}}*{by_zone("rc")}+(IF([type]="1F",{{Lf1}},{{Lf2}})-{{tw}})*{by_zone("rf")})/IF([type]="1F",{{Lf1}},{{Lf2}}))'),
+          dict(key="be", head="β", fmt="0.00", formula="=MAX(1,0.8*{fck}/(6.89*100*[pv]))"), dict(key="tc", head="τc", unit="MPa", fmt="0.000", formula="=0.85*SQRT(0.8*{fck})*(SQRT(1+5*[be])-1)/(6*[be])")]
+    for e in ("EX", "EY", "ETH"):
+        c += [dict(key=f"N{e}", head=f"Least N, {e}", unit="kN", fmt="#,##0", formula=f"=-{{gD3}}*[N_kN_D]-[N_kN_{e}]"),
+              dict(key=f"t{e}", head=f"τv, {e}", unit="MPa", fmt="0.00", formula=f"=MAX(ABS({{gD1}}*[V_inplane_kN_D]+{{gL1}}*[V_inplane_kN_L]),ABS([V_inplane_kN_D]+{{lam}}*[V_inplane_kN_L])+[V_inplane_kN_{e}])/([thickness_m]*0.8*[length_m]*1000)"),
+              dict(key=f"A{e}", head=f"Horizontal steel, {e}", unit="mm²/m", fmt="#,##0", formula=f"=MAX(0,[t{e}]-IF([N{e}]>0,[tc],0))*[thickness_m]*10^6/(0.87*{{fyv}})"),
+              dict(key=f"J{e}", head=f"Joint steel ratio, {e}", fmt="0.00%", formula=f"=MAX(0,0.92/{{fy}}*([t{e}]-[N{e}]/([thickness_m]*[length_m]*1000)))")]
+    c += [dict(key="tau", head="Largest τv", unit="MPa", fmt="0.00", formula="=MAX([tEX],[tEY],[tETH])"),
+          dict(key="Ah", head="Horizontal steel needed", unit="mm²/m", fmt="#,##0", formula="=MAX(0.0025*[thickness_m]*10^6,[AEX],[AEY],[AETH])"), dict(key="Ap", head="Provided", unit="mm²/m", fmt="#,##0", formula="=2*PI()/4*[hd]^2*1000/[hs]"),
+          dict(key="uS", head="Use shear steel", fmt="0.00", formula="=[Ah]/[Ap]"),
+          dict(key="okS", head="Shear", kind="check", check="Wall shear and horizontal steel", source=f"{AA} 5.2, p. 76-77 (limit 0.62 √fck)", formula='=IF(AND([uS]<=1,[tau]<=0.62*SQRT({fck}),[hs]<=MIN([length_m]*200,450),[hd]<={tw}/10),"OK","CHECK")'),
+          dict(key="Jn", head="Joint steel needed", fmt="0.00%", formula="=MAX(0.0025,[JEX],[JEY],[JETH])"),
+          dict(key="okJ", head="Construction joint", kind="check", check="Vertical steel across construction joints", source=f"{AA} Eq. 5.7, p. 80", formula='=IF([pt]>=[Jn],"OK","CHECK")')]
+    b.table(ws, "WallLines", c, rows, freeze=4)
+    for text in ("τv = Vu/(t 0.8 L). τc = 0.85 √(0.8 fck) (√(1+5β)-1)/(6β), β = 0.8 fck/(6.89 pt) (Annex A Eq. 5.2.1-5.2.2, p. 77). The concrete share is not counted when the wall line can be in net tension under the same earthquake (design judgement, on the safe side).",
+                 "Horizontal steel = (τv - τc) t / (0.87 fyv) (Eq. 5.2.4, p. 77) with fyv = 415 MPa, the limit that IS 456 40.4 sets for shear steel. At least 0.25 % (5.1, p. 76).",
+                 "Construction joint: vertical steel ratio at least 0.92/fy (τv - Pu/Ag) (Eq. 5.7, p. 80); a wall line in tension needs more."):
+        b.note(ws, text, width=24)
+
+
+def pier_curves(b, d):
+    ws = b.sheet("Pier_PM", "8c  Piers: axial force-moment curves of the flanged sections", "The piers P1 = P3 (channel) and P2 (I shape) are designed as whole sections. Strips of 100 mm, strain compatibility as for the columns.", columns=[("", 11)] * 36, tab="6A4CE2")
+    b.note(ws, "Axis X: bending about the global X axis (earthquake in Y). Axis Y: bending about the global Y axis (earthquake in X); the channel has a different strength in each sense, so both are listed. "
+               "Moments refer to the centroid line of the model (x = 6.4 m for P1, 12.0 m for P2, 17.6 m for P3).", width=24)
+    top = b.next_row[ws.title] + 1
+    start = 1
+    for kind, L_, ref in (("1", "{Lf1}", 700), ("2", "{Lf2}", 2000)):
+        x0 = 300 if kind == "1" else 2000
+        for axis in "XY":
+            length = 6600 if axis == "X" else (2300 if kind == "1" else 4000)
+            pier = "P1/P3" if kind == "1" else "P2"
+            if axis == "X":
+                corner = "IF(OR([y]<{Lc},[y]>{Lw}-{Lc}),{tw},0)*100"
+                area = (f"={{tw}}*100-[ac]", "=" + corner, f"=IF(OR([y]<{{tw}},[y]>{{Lw}}-{{tw}}),{L_}-{{tw}},0)*100")
+            else:
+                web = f"ABS([y]-{x0})<{{tw}}/2"
+                area = (f"=IF({web},({{Lw}}-2*{{Lc}})*100,0)", f"=IF({web},2*{{Lc}}*100,0)", f"=IF({web},0,2*{{tw}}*100)")
+            c = [dict(key="y", head=f"{pier} axis {axis}: strip centre", unit="mm", fmt="0"), dict(key="aw", head="Web area", unit="mm²", fmt="#,##0", formula=area[0]), dict(key="ac", head="Boundary area", unit="mm²", fmt="#,##0", formula=area[1]),
+                 dict(key="af", head="Flange area", unit="mm²", fmt="#,##0", formula=area[2])]
+            b.table(ws, f"Strip{kind}{axis}", c, [dict(y=y) for y in range(50, length, 100)], top=top, start=start, filters=False)
+            start += 5
+    curves = []
+    for kind in "12":
+        for zone in "ABC":
+            for axis, sense in (("X", 1), ("Y", 1), ("Y", -1)) if kind == "1" else (("X", 1), ("Y", 1)):
+                curves.append((kind, zone, axis, sense))
+    top = top + 72
+    b.next_row[ws.title] = top - 1
+    ws.cell(top - 1, 1, "Curves: axial force N (kN, compression positive) and moment M (kN m) for each neutral axis depth c, as a fraction of the section depth").font = ws["A2"].font.copy()
+    c = [dict(key="k", head="c / depth", fmt="0.000", width=11)]
+    force, moment = [], []
+    for j, (kind, zone, axis, sense) in enumerate(curves, 1):
+        t, table = kind + zone, f"Strip{kind}{axis}"
+        depth = "{Lw}" if axis == "X" else "{Lf" + kind + "}"
+        ref = f"{depth}/2" if axis == "X" or kind == "2" else "700"
+        y = f"<{table}.y>" if sense > 0 else f"({depth}-<{table}.y>)"
+        ref = ref if sense > 0 else f"({depth}-{ref})"
+        eps = f"(IF([k]<=1,0.0035,0.002*[k]/([k]-3/7))*(1-{y}/(MAX([k],0.000001)*{depth})))"
+        As = f"({{rw}}*<{table}.aw>+{{rc{t}}}*<{table}.ac>+{{rf{t}}}*<{table}.af>)"
+        Ac = f"(<{table}.aw>+<{table}.ac>+<{table}.af>)"
+        steel = f"((ABS({eps})*{{Es}}<={{fyd}})*{eps}*{{Es}}+(ABS({eps})*{{Es}}>{{fyd}})*SIGN({eps})*{{fyd}})"
+        conc = f"(0.446*{{fck}}*(({eps}>0)*({eps}<0.002)*(1-(1-{eps}/0.002)^2)+({eps}>=0.002)))"
+        total = f"({As}*{steel}+({Ac}-{As})*{conc})"
+        name = f"{'P1/P3' if kind == '1' else 'P2'} {zone} {axis}{'' if kind == '2' or axis == 'X' else '+' if sense > 0 else '-'}"
+        force.append(dict(key=f"N{j}", head=f"N {name}", unit="kN", fmt="#,##0", width=11, formula=f"=SUMPRODUCT({total})/1000"))
+        moment.append(dict(key=f"M{j}", head=f"M {name}", unit="kN m", fmt="#,##0", width=11, formula=f"=SUMPRODUCT({total}*({ref}-{y}))/1000000"))
+    b.table(ws, "PierCurves", c + force + moment, [dict(k=k) for k in PIER_AXIS_RATIOS], top=top, filters=False)
+    row = b.next_row[ws.title] + 1
+    sheet, let, f, l_ = b.tables["PierCurves"]
+    for i, (title, picks) in enumerate((("P1 and P3, earthquake in Y (axis X)", (1, 4, 7)), ("P2, earthquake in Y (axis X)", (10, 12, 14)), ("P1 and P3, earthquake in X (axis Y, weaker sense)", (3, 6, 9)))):
+        b.scatter(ws, f"{'AIQ'[i]}{row}", title, "Moment (kN m)", "Axial force (kN, compression +)", [(f"Zone {z}", (sheet, let[f"M{j}"], f, l_), (sheet, let[f"N{j}"], f, l_), "line") for z, j in zip("ABC", picks)])
+
+
+def pier_capacity(n, j):
+    """Interpolated capacity of curve number ``j`` at axial force ``n``."""
+    N_, M_ = "<PierCurves.N1:N15>", "<PierCurves.M1:M15>"
+    i = f"MATCH({n},INDEX({N_},0,{j}),1)"
+    return f"IFERROR(MAX(0.001,INDEX({M_},{i},{j})+({n}-INDEX({N_},{i},{j}))*(INDEX({M_},{i}+1,{j})-INDEX({M_},{i},{j}))/(INDEX({N_},{i}+1,{j})-INDEX({N_},{i},{j}))),0.001)"
+
+
+def piers(b, d):
+    ws = b.sheet("Piers", "8d  Piers: axial force with bending in both directions, boundary elements", "Three piers, 25 storeys, two cuts. Response spectrum combinations and the simultaneous states of the time history.", columns=[("", 10)] * 90, tab="6A4CE2")
+    states = {}
+    for r in d["Wall_States"]:
+        states.setdefault((r["set"], int(r["storey"]), r["cut"]), {})[r["state"]] = r
+    names = ("N_MAX", "N_MIN", "M_X", "M_Y")
+    rows = []
+    for r in d["Walls"]:
+        if r["kind"] != "PIER":
+            continue
+        mine = states[r["set"], int(r["storey"]), r["cut"]]
+        extra = {f"{p}S{i}": mine[s][k] for i, s in enumerate(names, 1) for p, k in (("n", "N_kN"), ("x", "M_X_kNm"), ("y", "M_Y_kNm"))}
+        rows.append(dict(r, storey=int(r["storey"]), kind=PIER_KIND[r["set"]], key=f"{r['set']}|{int(r['storey'])}|{r['cut'][0]}", **extra))
+    c = [dict(key="key", head="Pier | storey | cut", width=12), dict(key="set", head="Pier"), dict(key="kind", head="Kind", fmt="0"), dict(key="storey", head="Storey", fmt="0"), dict(key="cut", head="Cut")]
+    loads_ = ("D", "L", "EX", "EY")
+    c += raw("N_kN", "N", "kN", fmt="#,##0", loads=loads_) + raw("M_X_kNm", "M about X", "kN m", fmt="#,##0", loads=loads_) + raw("M_Y_kNm", "M about Y", "kN m", fmt="#,##0", loads=loads_)
+    text = {1: "N largest tension", 2: "N largest compression", 3: "M about X largest", 4: "M about Y largest"}
+    for i in range(1, 5):
+        c += [dict(key=f"nS{i}", head=f"LTHA state {i} ({text[i]}): N", unit="kN", fmt="#,##0", width=13), dict(key=f"xS{i}", head=f"State {i}: M about X", unit="kN m", fmt="#,##0"), dict(key=f"yS{i}", head=f"State {i}: M about Y", unit="kN m", fmt="#,##0")]
+    c += [dict(key="zone", head="Zone", formula="=IF([kind]=1,INDEX(<WallBars.z1>,[storey]),INDEX(<WallBars.z2>,[storey]))"),
+          dict(key="j", head="Curve number, axis X", fmt="0", formula="=IF([kind]=1,3*(CODE([zone])-65)+1,2*(CODE([zone])-65)+10)")]
+    checks = [("G", "-({gD1}*[N_kN_D]+{gL1}*[N_kN_L])", "ABS({gD1}*[M_X_kNm_D]+{gL1}*[M_X_kNm_L])", "ABS({gD1}*[M_Y_kNm_D]+{gL1}*[M_Y_kNm_L])", "gravity")]
+    for e in ("EX", "EY"):
+        mx, my = (f"ABS([{m}_D]+{{lam}}*[{m}_L])+[{m}_{e}]" for m in ("M_X_kNm", "M_Y_kNm"))
+        checks += [(f"{e}C", f"-([N_kN_D]+{{lam}}*[N_kN_L])+[N_kN_{e}]", mx, my, f"{e}, most compression"), (f"{e}T", f"-{{gD3}}*[N_kN_D]-[N_kN_{e}]", mx, my, f"{e}, least compression")]
+    checks += [(f"S{i}", f"-[nS{i}]", f"ABS([xS{i}])", f"ABS([yS{i}])", f"LTHA state {i}") for i in range(1, 5)]
+    for k, n, mx, my, label in checks:
+        c += [dict(key=f"N{k}", head=f"N, {label}", unit="kN", fmt="#,##0", formula="=" + n), dict(key=f"A{k}", head="M about X", unit="kN m", fmt="#,##0", formula="=" + mx), dict(key=f"B{k}", head="M about Y", unit="kN m", fmt="#,##0", formula="=" + my),
+              dict(key=f"P{k}", head="Capacity X", unit="kN m", fmt="#,##0", formula="=" + pier_capacity(f"[N{k}]", "[j]")),
+              dict(key=f"Q{k}", head="Capacity Y", unit="kN m", fmt="#,##0", formula=f"=IF([kind]=1,MIN({pier_capacity(f'[N{k}]', '([j]+1)')},{pier_capacity(f'[N{k}]', '([j]+2)')}),{pier_capacity(f'[N{k}]', '([j]+1)')})"),
+              dict(key=f"U{k}", head=f"Use, {label}", fmt="0.00", formula=f"=[A{k}]/[P{k}]+[B{k}]/[Q{k}]")]
+    keys = [k for k, *_ in checks]
+    c += [dict(key="U", head="Largest use", fmt="0.00", formula="=MAX(" + ",".join(f"[U{k}]" for k in keys) + ")"),
+          dict(key="ok", head="N and M", kind="check", check="Pier axial force and bending", source=f"{IS} 38.1, 39.1, 39.6; {AA} 5.4, p. 78", formula='=IF([U]<=1,"OK","CHECK")'),
+          dict(key="sg", head="Largest elastic compression", unit="MPa", fmt="0.0", formula="=MAX(" + ",".join(f"[N{k}]/IF([kind]=1,{{A1}},{{A2}})/1000+[A{k}]/IF([kind]=1,{{ZX1}},{{ZX2}})/1000+[B{k}]/IF([kind]=1,{{ZY1}},{{ZY2}})/1000" for k in keys) + ")"),
+          dict(key="bd", head="Boundary element", formula='=IF([sg]>0.15*{fck},"YES","NO")'),
+          dict(key="Rb", head="Boundary zone as short column", unit="kN", fmt="#,##0", formula="=(0.4*{fck}*({Lc}*{tw}-[Ab])+0.67*{fy}*[Ab])/1000"),
+          dict(key="Ab", head="Its steel", unit="mm²", fmt="#,##0", formula='={Lc}*{tw}*IF([kind]=1,CHOOSE(CODE([zone])-64,{rc1A},{rc1B},{rc1C}),CHOOSE(CODE([zone])-64,{rc2A},{rc2B},{rc2C}))'),
+          dict(key="uB", head="Use of the boundary zone", fmt="0.00", formula="=[sg]*{Lc}*{tw}/1000/[Rb]"),
+          dict(key="okB", head="Boundary zone", kind="check", check="Boundary zone as a short column", source=f"{AA} 5.3, p. 78", formula='=IF([uB]<=1,"OK","CHECK")')]
+    b.section(ws, "Gross section properties (true outline)")
+    row = b.next_row[ws.title]
+    lines = (("Area P1", "A1", "=(2*{Lf1}*{tw}+({Lw}-2*{tw})*{tw})/10^6", "m²"), ("Area P2", "A2", "=(2*{Lf2}*{tw}+({Lw}-2*{tw})*{tw})/10^6", "m²"),
+             ("Section modulus X, P1", "ZX1", "=({Lf1}*{Lw}^3-({Lf1}-{tw})*({Lw}-2*{tw})^3)/12/({Lw}/2)/10^9", "m³"), ("Section modulus X, P2", "ZX2", "=({Lf2}*{Lw}^3-({Lf2}-{tw})*({Lw}-2*{tw})^3)/12/({Lw}/2)/10^9", "m³"),
+             ("Centroid of P1 from the outer face", "XB1", "=({Lw}*{tw}*{tw}/2+2*({Lf1}-{tw})*{tw}*({tw}+({Lf1}-{tw})/2))/({A1}*10^6)/1000", "m"),
+             ("Section modulus Y, P1", "ZY1", "=({Lw}*{tw}^3/12+{Lw}*{tw}*({XB1}*1000-{tw}/2)^2+2*{tw}*({Lf1}-{tw})^3/12+2*({Lf1}-{tw})*{tw}*({tw}+({Lf1}-{tw})/2-{XB1}*1000)^2)/({Lf1}-{XB1}*1000)/10^9", "m³"),
+             ("Section modulus Y, P2", "ZY2", "=(2*{tw}*{Lf2}^3/12+({Lw}-2*{tw})*{tw}^3/12)/({Lf2}/2)/10^9", "m³"))
+    from openpyxl.styles import Font
+    for i, (label, name, formula, unit) in enumerate(lines):
+        ws.cell(row + i, 1, label).font = Font(name="Arial", size=9)
+        cell = ws.cell(row + i, 4)
+        cell.number_format, cell.font = "0.000", Font(name="Arial", size=9)
+        ws.cell(row + i, 5, unit).font = Font(name="Arial", size=9)
+        b.names[name] = (ws.title, f"$D${row + i}")
+        b.pending.append((ws, cell, formula, None, None))
+    b.next_row[ws.title] = row + len(lines) + 1
+    b.table(ws, "Piers", c, rows, freeze=5)
+    for note in ("Use = M about X / capacity + M about Y / capacity at the same axial force. The straight sum is the lower limit (αn = 1) of IS 456 39.6 and is on the safe side. For the channel the weaker sense of axis Y counts.",
+                 "Time history: peaks of N and M of one record do not occur together. The table therefore uses four simultaneous states (largest tension, largest compression, largest moment about X, largest moment about Y), each the mean of the eight pairs, earthquake part divided by Rμ, with 1.0 D + 0.3 L.",
+                 "A boundary element is required where the elastic compression passes 0.2 fck and may stop below 0.15 fck (Annex A 5.3 (a), (b), p. 78). The table uses 0.15 fck for both."):
+        b.note(ws, note, width=24)
+
+
+def openings(b, d):
+    ws = b.sheet("Openings", "8e  Wall openings: trimming steel and critical sections", "Four door openings of 2.0 × 2.3 m in every storey of the core.", tab="6A4CE2")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Opening")
+    L("Clear width", "ln", 2000, "mm", "", MODEL, "Bays x = 8-10 m and 14-16 m in the wall lines y = 6 m and y = 12 m", name="ow")
+    L("Clear height", "ho", 2300, "mm", "storey height - lintel depth 1.5 m", MODEL, "", name="oh")
+    L("Share of openings in one 12 m wall line", "", "=2*{ow}*{oh}/(12000*{h}*1000)", "-", "", "", "The wall works as coupled piers, not as one solid wall", fmt="0.0%")
+    b.section(ws, "Vertical trimming bars beside the opening")
+    L("Bars cut by the opening", "", "=2*ROUNDUP({ow}/{ws_},0)", "-", "two curtains", f"{AA} 5.6 (c), p. 79", "", name="o_nv", fmt="0")
+    L("Area cut", "", "={o_nv}*PI()/4*{wv}^2", "mm²", "", "", "", name="o_Av", fmt="#,##0")
+    L("Needed on each side", "", "={o_Av}/2", "mm²", "half on each side", f"{AA} 5.6 (c), p. 79", "", name="o_Ah", fmt="#,##0")
+    L("Trimming bars on each side", "n", 8, "-", "", CHOICE, "", name="o_n", kind="edit")
+    L("Diameter", "φ", 25, "mm", "", CHOICE, "", name="o_d", kind="edit")
+    L("Vertical trimmers", "", '=IF({o_n}*PI()/4*{o_d}^2>={o_Ah},"OK","CHECK")', kind="check", source=f"{AA} 5.6 (c), p. 79", why="They run over the whole storey height (5.6 (d), p. 79). In this building they are part of the flange and boundary bars of the piers and must not be counted twice")
+    b.section(ws, "Horizontal trimming bars above and below")
+    L("Horizontal bars cut", "", "=2*ROUNDUP({oh}/200,0)", "-", "two curtains at 200 mm", f"{AA} 5.6 (c), p. 79", "", name="o_nh", fmt="0")
+    L("Needed above and below", "", "={o_nh}*PI()/4*20^2/2", "mm²", "half on each side", f"{AA} 5.6 (c), p. 79", "", name="o_Hh", fmt="#,##0")
+    L("Bars above and below", "n", 8, "-", "", CHOICE, "", name="o_m", kind="edit")
+    L("Diameter", "φ", 25, "mm", "", CHOICE, "", name="o_e", kind="edit")
+    L("Horizontal trimmers", "", '=IF({o_m}*PI()/4*{o_e}^2>={o_Hh},"OK","CHECK")', kind="check", source=f"{AA} 5.6 (c), p. 79")
+    L("Bond stress of deformed bars", "τbd", "=1.6*1.9", "MPa", "1.6 × 1.9 for M40 and above", f"{IS} 26.2.1.1", "", name="tbd", fmt="0.00")
+    L("Development length", "Ld", "={fyd}*{o_e}/(4*{tbd})", "mm", "0.87 fy φ/(4 τbd)", f"{IS} 26.2.1; {AA} Table 4.3, p. 74 lists grades up to Fe 500 only", "Beyond both edges of the opening", name="o_Ld", fmt="#,##0")
+    b.section(ws, "Critical sections")
+    b.note(ws, "The horizontal planes through the openings are the critical shear planes (Annex A 5.6 (a), (b), p. 79). The wall lines of sheet Wall_Lines are cut exactly there: bottom and top of every storey, without the opening width. Their shear, horizontal steel and construction joints are checked in that sheet, the piers beside the openings in sheet Piers and the lintels above them in sheet Coupling_Beams.")
