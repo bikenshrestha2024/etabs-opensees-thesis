@@ -14,7 +14,7 @@ These are solver results and code-clause checks. They are not engineering accept
 |---|---|---|
 | NBC Table 3-1 wall stiffness | **Cracked: 0.50 (ULS), 0.70 (SLS).** New exports default to `NBC_TABLE_3_1_CRACKED` | Sensitivity below; cracked is the lower stiffness and gives the larger drift |
 | Beam torsional stiffness 10% (§3.4 note) | **Not applied.** No beam reaches cracking torque | Torsion check below: max 71 kN·m vs Tcr 164 kN·m |
-| Switch `Saved_Project_V156` to the 1 m wall mesh | **Recommended, not done.** The saved project in the repo is unchanged | 1 m mesh is 3–5% softer in period and about 7% higher in drift; design V unchanged with cracked walls |
+| Switch `Saved_Project_V156` to the 1 m wall mesh | **Done on 2026-12-22 as a separate project** made by one command (section 7). `Saved_Project_V156` itself stays unchanged because it is hash-pinned evidence | 1 m mesh is 3–5% softer in period and about 7% higher in drift; design V unchanged with cracked walls |
 
 ## 1. Wall stiffness (NBC 105:2025 §3.4, Table 3-1)
 
@@ -66,8 +66,13 @@ cap still governs V, cracked is the governing and adopted basis.
 The 1 m mesh is 3–5% longer in period and about 7% higher in drift than the current mesh for each
 wall basis. That is the expected direction: the coarser mesh is stiffer (ShellMITC4 converges from
 above in stiffness). With cracked walls both meshes adopt 2.0386 s, so the design V is the same.
-Recommendation: use the 1 m mesh for drift and member actions. Switching the saved project is the
-user's decision; this report does not change `Saved_Project_V156`.
+Recommendation: use the 1 m mesh for drift and member actions.
+
+*Correction, 2026-12-22:* wall bending is only part of the difference. The 32 supports hold the wall base at
+separate points, and a finer mesh lets the base move more between them. With 32 supports the roof moves 10.5%
+more on the 1 m mesh; with the whole wall base line held it moves 6% more. The first-storey wall share depends on
+this assumption (71%, 59% and 55% on the source, 1 m and 0.5 m meshes, against a steady 75% with the base line
+held). See [section 4 of the component report](20261222_COMPONENT_LOAD_TRANSFER_V156.md).
 
 ## 3. Gravity analysis without earthquake (1.0D + 1.0L)
 
@@ -116,8 +121,9 @@ P-Delta reference cases (34 min in all):
 | Shell actions | 10,400 shells, none missing; wall peaks Nyy 10,558, Nxy 3,593 kN/m, Vyz 316 kN/m |
 
 Slab in-plane resultants read about zero (1e-10 kN/m) because the rigid diaphragm constraint
-carries the in-plane floor forces; slab bending and transverse shear are reported. Diaphragm
-in-plane forces need a semi-rigid floor model if they are required.
+carries the in-plane floor forces; slab bending and transverse shear are reported. Since 2026-12-22
+`..._Diaphragm_Transfer.csv` gives the force each floor passes to walls, columns and braces. The in-plane
+stress inside the slab still needs a semi-rigid floor model.
 
 ## 5. Beam torsion and the 10% torsional stiffness note (§3.4)
 
@@ -155,3 +161,27 @@ Both methods now write the same response families:
 
 ESM member and shell actions are seismic increments over the gravity preload (signed); MRSM
 values are CQC envelopes (absolute). Combine with gravity per §3.6.
+
+## 7. The 1 m cracked-wall project (2026-12-22)
+
+`Saved_Project_V156` is documented evidence with a pinned data hash, so it is not overwritten. One command makes the
+new project beside it (17 s):
+
+```sh
+python tools/rebuild_saved_project.py Saved_Project_V156 ../Saved_Project_V156_1M_CRACKED
+```
+
+| Item | Source mesh | 1 m project |
+|---|---|---|
+| Nodes / elements | 11,072 / 14,262 | 19,703 / 23,012 |
+| Wall basis | `GROSS` | `NBC_TABLE_3_1_CRACKED` |
+| Model data SHA-256 | `e2afded8…08aebb` | `3642ebe6…a7d745b7` |
+| Gravity 1.0D+1.0L, vertical reaction | 320,047.8 kN | 320,047.8 kN |
+| Gravity, largest downward displacement (cracked walls) | 26.1 mm | 27.4 mm |
+| ESM X+ base shear (cracked walls) | 24,940 kN | 24,981 kN |
+| MRSM §7.5 scale X / Y (cracked walls) | 1.270 / 1.750 | 1.320 / 1.798 |
+
+Single support reactions differ by up to 1,144 kN between the meshes; compare pier forces, not single supports.
+Component results of both meshes: [report of 2026-12-22](20261222_COMPONENT_LOAD_TRANSFER_V156.md).
+
+The rebuilt project (66 MB) is not stored in the repository. The command gives the same data hash each time.

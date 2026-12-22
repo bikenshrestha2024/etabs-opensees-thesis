@@ -98,3 +98,6 @@ REVIEW_MAIN/00_MODEL/20261116_MESH04_AND_ETABS23_VERIFICATION/MESH_04_Floor_and_
 
 # Temporary export folders created by tests/test_wall_mesh_refinement_option.py
 tests/wall_mesh_fixture_*/
+
+# Projects rebuilt by tools/rebuild_saved_project.py hold the full mesh; keep them local.
+/Saved_Project_V156_*/

@@ -1,0 +1,40 @@
+{
+  "task": "User request: Rebuild V156 on 1 m mesh with cracked walls",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "utc": "2026-12-22T01:55:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "1db6f4fb",
+  "edited_paths": [
+    ".gitignore",
+    "tools/rebuild_saved_project.py",
+    "tests/test_rebuild_saved_project.py",
+    "docs/source/tools/rebuild_saved_project.py.md",
+    "docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md",
+    "engineering/agent_edits/2026-12-22/v156-1m-cracked-rebuild.json"
+  ],
+  "change": "tools/rebuild_saved_project.py copies a saved export, sets wall_max_cell_size_m and wall_flexural_stiffness_basis, and calls prepare_complete_export on the copy. Saved_Project_V156 is hash-pinned evidence and is not overwritten; the result is a separate project folder made by one command.",
+  "evidence": {
+    "data_sha256": "3642ebe69df5b50980bd55e664d757125a1fe43654d449eadb914722a7d745b7",
+    "nodes": 19703,
+    "elements": 23012,
+    "periods_s": [
+      2.901,
+      2.16,
+      1.691
+    ],
+    "gravity_reaction_kN": 320047.8,
+    "gravity_max_uz_mm": -27.35,
+    "esm_x_kN": 24980.66,
+    "mrsm_scale": {
+      "X": 1.3201,
+      "Y": 1.7984
+    },
+    "base_condition": "First-storey wall share 0.709/0.587/0.548 with 32 point supports on source/1 m/0.5 m mesh; 0.797/0.755/0.748 with the wall base line held. Foundation under the walls must be confirmed."
+  },
+  "not_changed": "Saved_Project_V156 files, source EDB, 32-support contract",
+  "engineering_status": "SOLVER_RESULTS_NOT_ENGINEERING_ACCEPTANCE",
+  "tests": [
+    "tests/test_rebuild_saved_project.py"
+  ]
+}
