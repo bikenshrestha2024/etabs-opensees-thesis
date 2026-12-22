@@ -1050,6 +1050,12 @@ def spandrel_option(b, d):
 TRUSSES = {"CONVENTIONAL OUTRIGGER": "Outrigger", "BELT TRUSS": "Belt truss", "CAP TRUSS": "Cap truss"}
 
 
+def bay_name(text):
+    """Bay "(x1,y1)-(x2,y2)" with the smaller grid point first; the crossing diagonals of a bay start at different ends."""
+    ends = sorted(tuple(float(v) for v in end.strip("()").split(",")) for end in text.split(")-("))
+    return "-".join(f"({x:g},{y:g})" for x, y in ends)
+
+
 def braced_bays(d):
     """{(axis, line, start): storeys} of the bays that hold braces."""
     found = {}
@@ -1112,7 +1118,7 @@ def braces(b, d):
     L("Net section at the slot", "An", "={br_A}-2*({tg}+2)*{br_t}", "mm²", "A - 2 (tg + 2) t", f"{S8} 6.3", "", name="br_An", fmt="#,##0")
     L("Plates needed beside the slot", "", "=MAX(0,{br_Rd}*1000*1.25/(0.9*{fub})-{br_An})", "mm²", "Rd γm1/(0.9 fu) - An", f"{S8} 6.3.1", "Two plates share this area; without them the slot breaks before the tube yields", name="br_pl", fmt="#,##0")
     b.section(ws, "All diagonals")
-    rows = [dict(r, name=TRUSSES[r["family"]], storey=int(r["storey"]), object=int(r["object"])) for r in d["Braces"]]
+    rows = [dict(r, bay=bay_name(r["bay"]), name=TRUSSES[r["family"]], storey=int(r["storey"]), object=int(r["object"])) for r in d["Braces"]]
     c = [dict(key="bay", head="Bay (x, y of the two grid points, m)", fmt="@"), dict(key="object", head="Object", fmt="0"), dict(key="name", head="Truss"), dict(key="storey", head="Storey", fmt="0"), dict(key="plane", head="Plane")]
     c += raw("N_kN", "N", "kN", fmt="#,##0")
     c += [dict(key="Nc", head="Largest compression", unit="kN", fmt="#,##0", formula=f"=MAX(0,{largest('N_kN', -1)})"), dict(key="Nt", head="Largest tension", unit="kN", fmt="#,##0", formula=f"=MAX(0,{largest('N_kN')})"),
@@ -1164,3 +1170,250 @@ def truss_neighbours(b, d):
     for text in ("REVIEW means: the member that was designed for the ordinary combinations does not carry the amplified action. The rule belongs to frames whose braces yield. If the final design keeps the steel diagonals, these members need more steel in storeys 22 to 25, or the diagonals become dampers or buckling-restrained braces whose force is limited by their own strength.",
                  "The axial force of the chord beams is not in the model because every floor is rigid in its plane. Sheet Diaphragm gives the tie steel that takes the horizontal part of the brace forces."):
         b.note(ws, text, width=24)
+
+
+# =========================================================================== slab, floor, load path, foundation
+
+SLAB_CASES = (("Corner panels", "(0,0), (0,12), (18,0), (18,12)", "4: two adjacent edges discontinuous", 0.047, 0.035),
+              ("Side panels at the core", "(0,6), (18,6), (6,0), (12,0), (6,12), (12,12)", "2, 3: one edge discontinuous", 0.037, 0.028),
+              ("Wing panels", "(-6,6), (24,6)", "7: three edges discontinuous", 0.057, 0.043))
+
+
+def slabs(b, d):
+    ws = b.sheet("Slab", "12  Floor slab", "Two-way slab of 150 mm on beams and core walls: strength with the code coefficients, deflection by calculation, free edges at the lift shafts.", tab="00B894")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    panels = d["Slab_Panels"]
+    normal, shaft = ([r for r in panels if ("shaft" in r["panel"]) is s] for s in (False, True))
+    b.section(ws, "Load, span and bars")
+    L("Design load", "wu", "={gD1}*({gc}*{hs}/1000+{wf}+{wp})+{gL1}*{wl}", "kN/m²", "1.2 D + 1.5 L", f"{N} Eq. 3.6 (1), p. 19", "", name="sl_w", fmt="0.00")
+    L("Service load", "w", "={gc}*{hs}/1000+{wf}+{wp}+{wl}", "kN/m²", "D + L", "", "Deflection", name="sl_ws", fmt="0.00")
+    L("Effective span", "l", "=6000-{bw}", "mm", "clear span, supports 600 mm wide", f"{IS} 22.2 (b)", "Both directions, ly/lx = 1.0", name="sl_l", fmt="#,##0")
+    L("Clear cover", "c", 20, "mm", "", f"{IS} 26.4.2, mild exposure. " + CHOICE, "", name="sl_c", kind="edit")
+    L("Bar diameter", "φ", 10, "mm", "", CHOICE, "", name="sl_b", kind="edit")
+    L("Spacing, bottom bars", "s", 150, "mm", "", CHOICE, "Both directions", name="sl_sb", kind="edit")
+    L("Spacing, top bars over beams and walls", "s'", 150, "mm", "", CHOICE, "Both directions", name="sl_st", kind="edit")
+    L("Effective depth, inner layer", "d", "={hs}-{sl_c}-1.5*{sl_b}", "mm", "D - c - 1.5 φ", "", "Smaller depth used for both directions", name="sl_d", fmt="0")
+    L("Bottom steel", "As", "=PI()/4*{sl_b}^2*1000/{sl_sb}", "mm²/m", "", "", "", name="sl_Ab", fmt="0")
+    L("Top steel", "As'", "=PI()/4*{sl_b}^2*1000/{sl_st}", "mm²/m", "", "", "", name="sl_At", fmt="0")
+    L("Least steel", "", "=0.0012*1000*{hs}", "mm²/m", "0.12 % of the section", f"{IS} 26.5.2.1", "", name="sl_Am", fmt="0")
+    L("Steel at least the minimum", "", '=IF(MIN({sl_Ab},{sl_At})>={sl_Am},"OK","CHECK")', kind="check", source=f"{IS} 26.5.2.1")
+    L("Bar spacing", "", '=IF(MAX({sl_sb},{sl_st})<=MIN(3*{sl_d},300),"OK","CHECK")', kind="check", source=f"{IS} 26.3.3 (b)")
+    for name, a, text in (("sl_Rb", "sl_Ab", "bottom"), ("sl_Rt", "sl_At", "top")):
+        L(f"Moment capacity, {text}", "MR", f"={{fyd}}*{{{a}}}*{{sl_d}}*(1-{{{a}}}*{{fy}}/(1000*{{sl_d}}*{{fck}}))/10^6", "kN m/m", "0.87 fy As d [1 - As fy/(b d fck)]", f"{IS} G-1.1 (b)", "", name=name, fmt="0.0")
+    b.section(ws, "Moments of the 6 m × 6 m panels")
+    for i, (kind, where, case, neg, pos) in enumerate(SLAB_CASES):
+        L(f"{kind}: support coefficient", "α-", neg, "-", f"case {case}", f"{IS} Table 26, ly/lx = 1.0 (page not checked)", where, name=f"sl_n{i}", fmt="0.000")
+        L(f"{kind}: span coefficient", "α+", pos, "-", "", f"{IS} Table 26", "", name=f"sl_p{i}", fmt="0.000")
+        L("Moment over the support", "M-", f"={{sl_n{i}}}*{{sl_w}}*({{sl_l}}/1000)^2", "kN m/m", "α- wu l²", f"{IS} D-1.1", "", name=f"sl_Mn{i}", fmt="0.0")
+        L("Moment in the span", "M+", f"={{sl_p{i}}}*{{sl_w}}*({{sl_l}}/1000)^2", "kN m/m", "α+ wu l²", f"{IS} D-1.1", "", name=f"sl_Mp{i}", fmt="0.0")
+        L("Strength", "", f'=IF(AND({{sl_Mn{i}}}<={{sl_Rt}},{{sl_Mp{i}}}<={{sl_Rb}}),"OK","CHECK")', kind="check", source=f"{IS} 38.1")
+    L("Largest moment of the shell model", "", max(max(r["Mxx_kNm_m_hogging"], r["Mxx_kNm_m_sagging"], r["Myy_kNm_m_hogging"], r["Myy_kNm_m_sagging"]) for r in normal), "kN m/m",
+      "element centres, 1.0 D + 1.0 L, all storeys", "tools/extract_design_demands.py, Slab_Panels.csv", "Smaller than the code moment because the element centre lies 0.75 m from the support line", name="sl_fe", fmt="0.0")
+    L("Shell moment at the design load", "", "={sl_fe}*{sl_w}/{sl_ws}", "kN m/m", "", "", "Must stay below the design moment", name="sl_fu", fmt="0.0")
+    L("Code moments cover the shell model", "", '=IF({sl_fu}<=MAX({sl_Mn0},{sl_Mn1},{sl_Mn2}),"OK","REVIEW")', kind="check", source="Comparison of two methods")
+    b.section(ws, "Shear")
+    L("Shear at the support", "Vu", "=0.5*{sl_w}*{sl_l}/1000", "kN/m", "wu l/2 (upper bound, two-way action neglected)", "", "", name="sl_V", fmt="0.0")
+    L("Shear stress", "τv", "={sl_V}/{sl_d}", "MPa", "Vu/(b d)", f"{IS} 40.1", "", name="sl_tv", fmt="0.00")
+    L("Tension steel", "pt", "=100*{sl_At}/(1000*{sl_d})", "%", "", "", "", name="sl_pt", fmt="0.00")
+    L("Concrete shear strength", "τc", "=0.85*SQRT(0.8*{fck})*(SQRT(1+5*MAX(1,0.8*{fck}/(6.89*{sl_pt})))-1)/(6*MAX(1,0.8*{fck}/(6.89*{sl_pt})))", "MPa", "formula behind Table 19", f"{IS} Table 19; SP-24", "", name="sl_tc", fmt="0.00")
+    L("Slab without links", "", '=IF({sl_tv}<=1.3*{sl_tc},"OK","CHECK")', kind="check", source=f"{IS} 40.2.1.1 (k = 1.30 for D up to 150 mm)")
+    b.section(ws, "Deflection of the 6 m × 6 m panels")
+    L("Largest deflection of the shell model", "Δ", max(r["deflection_mm"] for r in normal), "mm", "D + L, panel centre from its edges, stiffness 0.25 EIg", "tools/extract_design_demands.py; factor of IS 16700:2023 Table 5, p. 7", "The factor 0.25 already stands for cracking", name="sl_D", fmt="0.0")
+    L("Creep coefficient", "θ", 1.6, "-", "loaded at 28 days", f"{IS} 6.2.5.1", "", name="sl_cr", kind="edit", fmt="0.0")
+    L("Part of the live load that stays", "ψ", 0.3, "-", "", CHOICE + "; same part as in the seismic weight", "", name="sl_ps", kind="edit", fmt="0.0")
+    L("Permanent part of the load", "", "=({sl_ws}-(1-{sl_ps})*{wl})/{sl_ws}", "-", "", "", "", name="sl_pm", fmt="0.00")
+    L("Final deflection", "Δ∞", "={sl_D}*({sl_pm}*(1+{sl_cr})+1-{sl_pm})", "mm", "Δ [p (1 + θ) + 1 - p]", f"{IS} Annex C (simplified)", "", name="sl_Df", fmt="0.0")
+    L("Final deflection within l/250", "", '=IF({sl_Df}<={sl_l}/250,"OK","CHECK")', kind="check", source=f"{IS} 23.2 (a)")
+    L("Deflection after partitions and finishes", "", "={sl_D}*({sl_pm}*{sl_cr}+1-{sl_pm})", "mm", "Δ [p θ + 1 - p]", f"{IS} 23.2 (b)", "", name="sl_Da", fmt="0.0")
+    L("Within l/350 and 20 mm", "", '=IF({sl_Da}<=MIN({sl_l}/350,20),"OK","CHECK")', kind="check", source=f"{IS} 23.2 (b)")
+    L("Span to depth ratio", "l/d", "={sl_l}/{sl_d}", "-", "", "", "Second check, without calculation of deflections", name="sl_ld", fmt="0.0")
+    L("Steel stress at service load", "fs", "=0.58*{fy}*MAX({sl_Mp0},{sl_Mp1},{sl_Mp2})/{sl_Rb}", "MPa", "0.58 fy As,req/As,prov, moments in place of areas", f"{IS} Fig. 4", "", name="sl_fs", fmt="0")
+    L("Modification factor", "MF", "=MIN(2,1/(0.225+0.00322*{sl_fs}+0.625*LOG10(100*{sl_Ab}/(1000*{sl_d}))))", "-", "1/(0.225 + 0.00322 fs + 0.625 log pt)", "Curve of IS 456 Fig. 4 as formula (SP-24)", "", name="sl_mf", fmt="0.00")
+    L("Allowed span to depth ratio", "", "=26*{sl_mf}", "-", "26 MF", f"{IS} 23.2.1, 24.1", "", name="sl_la", fmt="0.0")
+    L("Span to depth rule", "", '=IF({sl_ld}<={sl_la},"OK","REVIEW")', kind="check", source=f"{IS} 23.2.1", why="REVIEW: the simple rule asks for a thicker slab; the calculated deflection above governs")
+    b.section(ws, "Free edges at the lift shafts")
+    b.note(ws, "The slab between the core walls (x = 8 to 16 m, y = 6 to 12 m) ends free at both lift shafts. The model has no trimmer beam there, so the edge strip spans 5.4 m between the two lintel lines.")
+    L("Moment over the walls", "M-", "={sl_w}*({sl_l}/1000)^2/12", "kN m/m", "wu l²/12, held by the 600 mm walls", "Statics, one-way strip", "", name="sf_Mn", fmt="0.0")
+    L("Moment in the span", "M+", "={sl_w}*({sl_l}/1000)^2/16", "kN m/m", "wu l²/16, between both limits 1/24 (fixed) and 1/8 (free)", "Statics; " + CHOICE, "", name="sf_Mp", fmt="0.0")
+    L("Bar diameter of the edge strip", "φ", 12, "mm", "", CHOICE, "", name="sf_b", kind="edit")
+    L("Bar spacing of the edge strip", "s", 125, "mm", "", CHOICE, "Top and bottom, strip 1.5 m wide", name="sf_s", kind="edit")
+    L("Steel", "As", "=PI()/4*{sf_b}^2*1000/{sf_s}", "mm²/m", "", "", "", name="sf_A", fmt="0")
+    L("Moment capacity", "MR", "={fyd}*{sf_A}*({hs}-{sl_c}-{sf_b}/2)*(1-{sf_A}*{fy}/(1000*({hs}-{sl_c}-{sf_b}/2)*{fck}))/10^6", "kN m/m", "", f"{IS} G-1.1 (b)", "", name="sf_R", fmt="0.0")
+    L("Strength of the edge strip", "", '=IF(MAX({sf_Mn},{sf_Mp})<={sf_R},"OK","CHECK")', kind="check", source=f"{IS} 38.1")
+    L("Deflection of the free edge", "Δ", max(r["deflection_mm"] for r in shaft), "mm", "D + L, middle of the edge from its ends", "tools/extract_design_demands.py", "", name="sf_D", fmt="0.0")
+    L("Final deflection", "Δ∞", "={sf_D}*({sl_pm}*(1+{sl_cr})+1-{sl_pm})", "mm", "", f"{IS} Annex C (simplified)", "", name="sf_Df", fmt="0.0")
+    L("Final deflection within l/250", "", '=IF({sf_Df}<={sl_l}/250,"OK","REVIEW")', kind="check", source=f"{IS} 23.2 (a)", why="REVIEW: add a trimmer beam at x = 8 m and x = 16 m (below) and put it in the model")
+    b.section(ws, "Trimmer beam proposed at both lift shafts")
+    L("Width and depth", "b", 300, "mm", "", CHOICE, "", name="tr_b", kind="edit")
+    L("", "D", 450, "mm", "", CHOICE, "", name="tr_D", kind="edit")
+    L("Width of slab carried", "", 2.0, "m", "half of the 4 m to the web of pier P2", "Statics", "", name="tr_w", kind="edit", fmt="0.0")
+    L("Design load", "wu", "={sl_w}*{tr_w}+{gD1}*{gc}*{tr_b}*({tr_D}-{hs})/10^6", "kN/m", "slab + own weight", "", "", name="tr_q", fmt="0.0")
+    L("Moment", "Mu", "={tr_q}*({sl_l}/1000)^2/8", "kN m", "wu l²/8", "Statics, no end restraint counted", "", name="tr_M", fmt="0.0")
+    L("Effective depth", "d", "={tr_D}-{cov_b}-10-10", "mm", "", "", "", name="tr_d", fmt="0")
+    L("Steel needed", "As", "=0.5*{fck}/{fy}*(1-SQRT(1-4.6*{tr_M}*10^6/({fck}*{tr_b}*{tr_d}^2)))*{tr_b}*{tr_d}", "mm²", "", f"{IS} G-1.1 (b)", "", name="tr_A", fmt="0")
+    L("Bars 20 mm", "n", 3, "-", "", CHOICE, "Bottom; 2-T16 top", name="tr_n", kind="edit")
+    L("Trimmer strength", "", '=IF({tr_n}*PI()*100>={tr_A},"OK","CHECK")', kind="check", source=f"{IS} 38.1")
+    L("Span to depth ratio", "", '=IF({sl_l}/{tr_d}<=20,"OK","CHECK")', kind="check", source=f"{IS} 23.2.1 (simply supported, 20)")
+
+
+WALL_CONTACT = {"X": 40.0, "Y": 24.0}
+
+
+def diaphragm(b, d):
+    ws = b.sheet("Diaphragm", "13  Floors as diaphragms", "Is the rigid floor allowed, what force passes from the trusses through the floor to the core, and which slab and tie steel does it need.", columns=[("", 11)] * 30, tab="00B894")
+    from openpyxl.utils import get_column_letter
+    for i, width in enumerate((44, 12, 14, 11, 34, 38, 46), 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    big = lambda m, a: f'=SUMPRODUCT(MAX((<RigidFloor.m>={m})*(<RigidFloor.a>="{a}")*<RigidFloor.r>))'                     # noqa: E731
+    b.section(ws, "Rigid floor assumption")
+    b.note(ws, "A floor may be taken as rigid when, with its real in-plane stiffness, no point moves more than 10 % further than with the rigid floor (NBC 105:2025 2.2.4 D, p. 14). The same storey forces were applied to both models with tools/check_rigid_floor.py; the table at the end of this sheet has every floor.")
+    for m, text in ((1, "gross slab stiffness"), (0.5, "half of the gross stiffness")):
+        for a in "XY":
+            name = f"rf_{'g' if m == 1 else 'h'}{a}"
+            L(f"Largest ratio, {text}, {a}", "", big(m, a), "-", "displacement with the slab / with the rigid floor", "tools/check_rigid_floor.py", "", name=name, fmt="0.000")
+            L("Rigid floor allowed", "", f'=IF({{{name}}}<=1.1,"OK","REVIEW")', kind="check", source=f"{N} 2.2.4 D, p. 14", why="REVIEW: only floor 1 in X passes 1.10, at the core walls, by 0.3 mm; the forces at the truss floors are corrected below" if a == "X" else "")
+    b.section(ws, "Force from the slab to the core walls at the floors where it is large")
+    L("Slab reinforcement in each direction, both faces", "Ah", "={sl_Ab}+{sl_At}", "mm²/m", "bars of sheet Slab", "", "", name="df_A", fmt="0")
+    L("Extra bars at floors 1 and 22 to 25: diameter", "φ", 12, "mm", "", CHOICE, "In each direction, beside the bars of sheet Slab, because bending uses those", name="df_b", kind="edit")
+    L("Spacing", "s", 150, "mm", "", CHOICE, "", name="df_s", kind="edit")
+    L("Area", "", "=PI()/4*{df_b}^2*1000/{df_s}", "mm²/m", "", "", "", name="df_x", fmt="0")
+    L("Concrete part", "τc", "={sl_tc}", "MPa", "", f"{IS} Table 19", "", name="df_tc", fmt="0.00")
+    L("Shear strength of the slab in its plane", "", "={df_tc}+0.87*{fyv}*{df_x}/(1000*{hs})", "MPa", "τc + 0.87 fy As/(s t), extra bars only", f"{AA} Eq. 5.2.4, p. 77, for the floor taken as a flat wall", "NBC 105:2025 gives no strength formula for floors; the wall rule is used", name="df_R", fmt="0.00")
+    L("Upper limit of the stress", "", "=0.62*SQRT({fck})", "MPa", "0.62 √fck", f"{AA} 5.2.3, p. 77", "", name="df_up", fmt="0.00")
+    L("Peak to mean shear flow along the walls", "", 1.4, "-", "largest joint force / mean, web of P2, floor 25", "Joint table of tools/check_rigid_floor.py", "", name="df_pk", fmt="0.0")
+    forces = {(r["floor_model"], r["direction"], int(r["floor"])): r for r in d["Rigid_Floor_Forces"]}
+    moved = {(int(r["floor"]), r["family"]): r for r in d["Diaphragm"]}
+    rows = []
+    for a in "XY":
+        for floor in (1, 22, 23, 24, 25):
+            r, s, h = (forces[m, a, floor] for m in ("RIGID", "SLAB_1", "SLAB_0p5"))
+            above = forces.get(("RIGID", a, floor + 1), {"wall_storey_shear_kN": 0.0})
+            w = moved[floor, "SHEAR WALL"]
+            rows.append(dict(a=a, f=floor, W=max(w[f"F{a.lower()}_kN_E{a}"], w[f"F{a.lower()}_kN_ETH"]), Rs=abs(r["wall_storey_shear_kN"] - above["wall_storey_shear_kN"]), S=abs(s["wall_from_slab_kN"]), Sh=abs(h["wall_from_slab_kN"]),
+                             B=abs(s["wall_from_beam_kN"]), Bh=abs(h["wall_from_beam_kN"]), len=WALL_CONTACT[a], cR=abs(r["column_storey_shear_kN"]), cS=abs(s["column_storey_shear_kN"])))
+    c = [dict(key="a", head="Direction", width=44), dict(key="f", head="Floor", fmt="0"), dict(key="W", head="Force that changes between floor and walls, rigid floor", unit="kN, spectrum or history", fmt="#,##0"),
+         dict(key="Rs", head="Same, static comparison", unit="kN", fmt="#,##0"), dict(key="S", head="Slab to walls, slab model", unit="kN, static", fmt="#,##0"), dict(key="Sh", head="Slab to walls, half stiffness", unit="kN, static", fmt="#,##0"),
+         dict(key="B", head="Beams to walls, slab model", unit="kN, static", fmt="#,##0"), dict(key="Bh", head="Beams to walls, half", unit="kN, static", fmt="#,##0"), dict(key="len", head="Contact length", unit="m", fmt="0"),
+         dict(key="V", head="Design force from the slab", unit="kN", fmt="#,##0", formula="=1.2*[W]*MAX([S],[Sh])/[Rs]"), dict(key="t", head="Mean stress", unit="MPa", fmt="0.00", formula="=[V]/([len]*{hs})"), dict(key="tp", head="Peak stress", unit="MPa", fmt="0.00", formula="={df_pk}*[t]"),
+         dict(key="ok", head="Slab shear", kind="check", check="Shear of the slab at the core walls", source=f"{N} 2.2.4 B, C, E, p. 13-14; {AA} 5.2, p. 76-77", formula='=IF([tp]<=MIN({df_R},{df_up}),"OK","CHECK")'),
+         dict(key="cR", head="Column shear of the storey, rigid", unit="kN, static", fmt="#,##0"), dict(key="cS", head="Column shear, slab model", unit="kN, static", fmt="#,##0"), dict(key="cq", head="Ratio", fmt="0.00", formula="=[cS]/[cR]")]
+    b.table(ws, "FloorForces", c, rows, filters=False)
+    b.note(ws, "Design force = 1.2 × spectrum or time-history force of the rigid model × share that enters through the slab in the slab model. The factor 1.2 belongs to the inertia force in 2.2.4 E; it is applied to the whole transfer here. Contact length: both faces of the walls along y = 6 and 12 m "
+               "(12 m outside, 8 m inside each) for X, the three webs (6 m outside, 2 × 6 m at P2) for Y.", width=12)
+    b.section(ws, "Columns of the truss storeys with the real floor")
+    b.note(ws, "Second effect of the rigid floor: with the real slab the columns of storeys 22 to 25 carry 1.3 to 2.2 times the shear of the rigid model, because the slab gives way and the columns take the difference. Their use from sheet Columns is raised by this ratio.", width=12)
+    ratio = lambda a: f'SUMIFS(<FloorForces.cq>,<FloorForces.f>,[s],<FloorForces.a>,"{a}")'                                   # noqa: E731
+    b.table(ws, "TrussStoreys", [dict(key="n", head="Columns of storey"), dict(key="s", head="Storey", fmt="0"), dict(key="u", head="Largest use, rigid floor", fmt="0.00", formula="=SUMPRODUCT(MAX((<Columns.storey>=[s])*<Columns.U>))"),
+                                 dict(key="q", head="Shear ratio slab / rigid", fmt="0.00", formula=f"=MAX({ratio('X')},{ratio('Y')})"), dict(key="r", head="Raised use", unit="gravity part raised too", fmt="0.00", formula="=[u]*MAX(1,[q])"),
+                                 dict(key="ok", head="Columns with the real floor", kind="check", check="Columns of the truss storeys with the real floor stiffness", source=f"{N} 2.2.4 C, p. 13; {IS} 39.6", formula='=IF([r]<=1,"OK","REVIEW")')],
+            [dict(n=f"storey {k}", s=k) for k in (22, 23, 24, 25)], filters=False)
+    b.note(ws, "The final model of the thesis should use the slab stiffness at these floors: the walls get 24 to 39 % less force there than the rigid floor sends to them, the columns more.", width=12)
+    b.section(ws, "Inertia force of each floor")
+    top = max((r for r in d["Diaphragm"] if r["family"] == "APPLIED_AT_FLOOR"), key=lambda r: max(r["Fx_kN_EX"], r["Fy_kN_EY"]))
+    L("Largest inertia force of a floor", "Fi", max(top["Fx_kN_EX"], top["Fy_kN_EY"]), "kN", f"floor {int(top['floor'])}", "Spectrum run, change of the storey shear", "", name="df_F", fmt="#,##0")
+    L("Demand on the connection to the walls and columns", "", "=1.2*{df_F}", "kN", "1.2 Fi", f"{N} 2.2.4 E, p. 14", "", name="df_Fd", fmt="#,##0")
+    L("Strength with the ordinary bars along the three webs", "", "=({df_tc}+0.87*{fyv}*{sl_At}/(1000*{hs}))*24*{hs}", "kN", "(τc + 0.87 fy As/(s t)) L t, top bars only", f"{AA} Eq. 5.2.4, p. 77", "", name="df_Fr", fmt="#,##0")
+    L("Connection of an ordinary floor", "", '=IF({df_Fd}<={df_Fr},"OK","CHECK")', kind="check", source=f"{N} 2.2.4 E, p. 14")
+    b.section(ws, "Ties along the braced bays")
+    b.note(ws, "Statics: the horizontal part of a diagonal force must pass along the beam of its bay. The rigid floor hides this axial force, so the beams of floors 22 to 25 need tie steel beyond the bending steel. The slab model shows how the slab shares it: the beams carry at most "
+               f"{max(max(r['beam_X_axial_kN'], r['beam_Y_axial_kN']) for r in d['Rigid_Floor_Forces']):,.0f} kN there. The ties below take the whole force.", width=12)
+    L("Horizontal part", "cos θ", "=6/SQRT(6^2+{h}^2)", "-", "", "Geometry of the bays", "", name="ti_c", fmt="0.000")
+    L("Tie bars 25 mm in each braced bay", "n", 10, "-", "", CHOICE, "Five beside the top bars, five beside the bottom bars, continuous through the joints", name="ti_n", kind="edit")
+    L("Tie strength", "", "={ti_n}*PI()/4*25^2*{fyd}/1000", "kN", "n As 0.87 fy", f"{IS} 38.1", "", name="ti_R", fmt="#,##0")
+    bays = sorted({(bay_name(r["bay"]), int(r["storey"]), TRUSSES[r["family"]]) for r in d["Braces"]}, key=lambda k: (k[1], k[2], k[0]))
+    pick = lambda k: f"SUMPRODUCT(MAX((<Braces.bay>=[bay])*(<Braces.storey>=[storey])*<Braces.{k}>))"                         # noqa: E731
+    c = [dict(key="bay", head="Bay (x, y of the two grid points, m)", fmt="@"), dict(key="storey", head="Storey", fmt="0"), dict(key="name", head="Truss"),
+         dict(key="N", head="Largest diagonal force", unit="kN", fmt="#,##0", formula=f"=MAX({pick('Nc')},{pick('Nt')})"), dict(key="H", head="Tie force", unit="kN", fmt="#,##0", formula="={ti_c}*[N]"),
+         dict(key="As", head="Steel needed", unit="mm²", fmt="#,##0", formula="=[H]*1000/{fyd}"), dict(key="ok", head="Tie", kind="check", check="Tie steel of the braced bays", source=f"{N} 2.2.4 B, p. 13; {IS} 38.1", formula='=IF([H]<={ti_R},"OK","CHECK")'),
+         dict(key="Ha", head="Tie force at 2.75 E", unit="kN", fmt="#,##0", formula=f"={{ti_c}}*{pick('Na')}"), dict(key="Aa", head="Steel at 2.75 E", unit="mm²", fmt="#,##0", formula="=[Ha]*1000/{fyd}")]
+    b.table(ws, "Ties", c, [dict(bay=k, storey=s, name=t) for k, s, t in bays], filters=False)
+    b.section(ws, "Displacements with the rigid floor and with the slab")
+    c = [dict(key="m", head="In-plane stiffness of the slab", unit="× gross", fmt="0.0"), dict(key="a", head="Direction"), dict(key="floor", head="Floor", fmt="0"), dict(key="z", head="Level", unit="m", fmt="0.0"), dict(key="u", head="Mean displacement, rigid floor", unit="mm", fmt="0.00"),
+         dict(key="us", head="Mean displacement, slab", unit="mm", fmt="0.00"), dict(key="r", head="Largest ratio", fmt="0.000"), dict(key="x", head="at x", unit="m", fmt="0.0"), dict(key="y", head="at y", unit="m", fmt="0.0"),
+         dict(key="ok", head="≤ 1.10", formula='=IF([r]<=1.1,"yes","no")')]
+    b.table(ws, "RigidFloor", c, [dict(m=float(r["membrane_factor"]), a=r["direction"], floor=int(r["floor"]), z=r["z_m"], u=r["rigid_mean_mm"], us=r["slab_mean_mm"], r=r["largest_ratio"], x=r["at_x_m"], y=r["at_y_m"]) for r in d["Rigid_Floor_Check"]])
+
+
+def load_path(b, d):
+    ws = b.sheet("Load_Path", "14  Gravity load path", "How each load passes from the slab to beams, columns, walls and lintels and down to the supports at 1.0 D + 1.0 L.", columns=[("", 12)] * 20, tab="257DE0")
+    ws.column_dimensions["A"].width = 26
+    b.note(ws, "Recorder Load_Path_Summary of the gravity run (components/shared/component_transfer.py): each load pattern was solved alone on the loaded structure. Positive: force passed down to these joints. Negative: the element takes load away from them, for example a beam that hangs its own weight on the columns.", width=14)
+    rows = [r for r in d["Gravity_Sources"] if r["load_source"] not in ("SUM OF SOURCES", "SOLVED GRAVITY STATE")]
+    keys = (("A", "applied_kN", "Load applied"), ("sb", "floor_to_beam_joints_kN", "Floor to beams"), ("sc", "floor_to_column_joints_kN", "Floor to columns"), ("sw", "floor_to_shear_wall_joints_kN", "Floor to walls"), ("sl", "floor_to_lintel_joints_kN", "Floor to lintels"),
+            ("sr", "floor_to_brace_joints_kN", "Floor to braces"), ("bc", "beam_to_column_joints_kN", "Beams to columns"), ("bw", "beam_to_shear_wall_joints_kN", "Beams to walls"), ("C", "base_in_column_kN", "Base, columns"), ("W", "base_in_shear_wall_kN", "Base, walls"))
+    c = [dict(key="load", head="Load", width=26)] + [dict(key=k, head=h, unit="kN", fmt="#,##0") for k, _, h in keys]
+    c += [dict(key="dir", head="Straight to the supports", unit="kN", fmt="#,##0", formula="=[A]-[C]-[W]"), dict(key="pc", head="Columns", unit="% of base", fmt="0 %", formula="=[C]/([C]+[W])"), dict(key="pw", head="Walls", unit="% of base", fmt="0 %", formula="=[W]/([C]+[W])")]
+    b.table(ws, "Sources", c, [dict(load=r["load_source"].capitalize(), **{k: r[name] for k, name, _ in keys}) for r in rows], filters=False)
+    ws.column_dimensions["C"].width = 14
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    L("Sum of all loads", "ΣA", "=SUM(<Sources.A>)", "kN", "", "", "", name="lp_A", fmt="#,##0")
+    L("Load at the base", "", "=SUM(<Sources.C>)+SUM(<Sources.W>)+SUM(<Sources.dir>)", "kN", "", "", "", name="lp_B", fmt="#,##0")
+    L("Reactions found by OpenSees", "ΣR", "={Rtot}", "kN", "", "", "", name="lp_R", fmt="#,##0")
+    L("Balance", "", '=IF(MAX(ABS({lp_A}-{lp_R}),ABS({lp_B}-{lp_R}))<1,"OK","CHECK")', kind="check", source="Statics")
+    b.note(ws, "Balance alone proves nothing about the path. Two further checks follow: the slab weight that arrives at each element family, and the live load of every support against its tributary area.", width=14)
+    b.section(ws, "Live load of every support against its tributary area")
+    area = {}
+    for x0, y0 in ((-6, 6), (0, 0), (0, 6), (0, 12), (6, 0), (6, 12), (12, 0), (12, 12), (18, 0), (18, 6), (18, 12), (24, 6)):
+        for x, y in ((x0, y0), (x0 + 6, y0), (x0, y0 + 6), (x0 + 6, y0 + 6)):
+            area[x, y] = area.get((x, y), 0.0) + 9.0
+    rows = [dict(p=f"({r['x_m']:g}, {r['y_m']:g})", m=r["member"].capitalize(), area=area.get((r["x_m"], r["y_m"]), 0.0), L=r["Fz_kN_L"], D=r["Fz_kN_D"]) for r in d["Supports"] if r["member"] == "COLUMN"]
+    c = [dict(key="p", head="Support (x, y)", fmt="@"), dict(key="m", head="Member"), dict(key="area", head="Tributary area of one floor", unit="m²", fmt="0.0"), dict(key="Lh", head="Live load by hand", unit="kN", fmt="#,##0", formula="={wl}*[area]*{ns}"),
+         dict(key="L", head="Live load of the model", unit="kN", fmt="#,##0"), dict(key="q", head="Model / hand", fmt="0.00", formula="=[L]/[Lh]"), dict(key="D", head="Dead load of the model", unit="kN", fmt="#,##0")]
+    b.table(ws, "Tributary", c, rows, filters=False)
+    L("Columns, by hand", "", "=SUM(<Tributary.Lh>)", "kN", "", "", "", name="lp_h", fmt="#,##0")
+    L("Columns, model", "", "=SUM(<Tributary.L>)", "kN", "", "", "", name="lp_m", fmt="#,##0")
+    L("Difference", "", "={lp_m}/{lp_h}-1", "-", "", "", "", name="lp_d", fmt="0.0%")
+    L("Columns within 15 % of the tributary load", "", '=IF(ABS({lp_d})<=0.15,"OK","REVIEW")', kind="check", source="Statics, comparison of two methods")
+    for text in ("Single columns differ more than the sum: the beams (600 × 800), the belt and the cap truss even out the shortening of neighbouring columns, so a heavily loaded column gives load to a lightly loaded one. The corner columns carry about 1.5 times their tributary load, the columns at (0, 6) and (0, 12) about 0.8 times.",
+                 "Element-to-element and joint-to-joint forces of every node are in the recorder tables Floor_Load_Path and Joint_Transfer of the gravity, ESM, spectrum and time-history runs; sheet Sources lists the files."):
+        b.note(ws, text, width=14)
+
+
+def foundation(b, d):
+    ws = b.sheet("Foundation", "15  Foundation", "Loads for the foundation design and the soil strength that a raft would need. The project has no soil report, so the result is a requirement, not a design.", columns=[("", 12)] * 24, tab="F47230")
+    from openpyxl.utils import get_column_letter
+    for i, width in enumerate((44, 12, 14, 11, 36, 38, 46), 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Overturning at the base")
+    for a in "XY":
+        L(f"Overturning moment, {a}", "M", f"=SUMPRODUCT(<Storeys.mrsm_shear_scaled_kN_{a}>,<Storeys.height_m>)", "kN m", "Σ Vi hi of the scaled spectrum (upper bound: modal signs neglected)", "Sheet Storeys", "", name=f"fo_M{a}", fmt="#,##0")
+    b.section(ws, "Raft, trial")
+    L("Length in X", "B", 44, "m", "building 36 m + 4 m on each side", CHOICE, "", name="fo_B", kind="edit", fmt="0.0")
+    L("Width in Y", "L", 28, "m", "building 18 m + 5 m on each side", CHOICE, "", name="fo_L", kind="edit", fmt="0.0")
+    L("Thickness", "t", 2.5, "m", "", CHOICE, "", name="fo_t", kind="edit", fmt="0.0")
+    L("Weight of the raft", "", "={fo_B}*{fo_L}*{fo_t}*25", "kN", "25 kN/m³", f"{IS} 19.2.1", "", name="fo_W", fmt="#,##0")
+    L("Pressure under D + L", "q", "=({Gtot}+{fo_W})/({fo_B}*{fo_L})", "kPa", "(D + L + raft)/(B L)", f"{N} Eq. 3.7 (1), 3.7, p. 21", "", name="fo_q", fmt="0")
+    for a, width in (("X", "fo_B"), ("Y", "fo_L")):
+        other = "fo_L" if a == "X" else "fo_B"
+        L(f"Edge pressure with earthquake {a}", "qmax", f"=({{Whand}}+{{fo_W}})/({{fo_B}}*{{fo_L}})+0.7*{{fo_M{a}}}*6/({{{other}}}*{{{width}}}^2)", "kPa", "N/A + 0.7 M/Z, D + 0.3 L", f"{N} Eq. 3.7 (1), 3.7, p. 21", "", name=f"fo_q{a}", fmt="0")
+        L(f"Least edge pressure, 0.7 D - 0.7 E, {a}", "qmin", f"=0.7*({{Dtot}}+{{fo_W}})/({{fo_B}}*{{fo_L}})-0.7*{{fo_M{a}}}*6/({{{other}}}*{{{width}}}^2)", "kPa", "0.7 N/A - 0.7 M/Z", f"{N} Eq. 3.7 (1), 3.7, p. 21", "Below zero: part of the raft lifts", name=f"fo_n{a}", fmt="0")
+        L(f"No uplift of the raft, {a}", "", f'=IF({{fo_n{a}}}>=0,"OK","REVIEW")', kind="check", source=f"{N} 3.7, p. 21")
+    L("Allowable soil pressure that is needed", "", "=MAX({fo_q},MAX({fo_qX},{fo_qY})/1.5)", "kPa", "gravity, or earthquake / 1.5", f"{N} 3.8, p. 21 (up to 50 % more with earthquake)", "", name="fo_need", fmt="0")
+    L("Allowable soil pressure of the site", "", "not known", "kPa", "", "PROJECT INPUT REQUIRED: soil report", "Type a number here", name="fo_have", kind="edit")
+    L("Bearing", "", '=IF(ISNUMBER({fo_have}),IF({fo_have}>={fo_need},"OK","CHECK"),"REVIEW")', kind="check", source="Soil report needed", why="With ordinary firm soil (150 to 250 kPa) a raft alone will not do; piles or a piled raft are the probable solution")
+    b.section(ws, "Piles, trial")
+    L("Working load of one pile", "Q", 5000, "kN", "for example 1.2 m bored pile", "ASSUMPTION, to be replaced by the soil report", "", name="fo_Q", kind="edit", fmt="#,##0")
+    L("Piles for D + L", "n", "=ROUNDUP(({Gtot}+{fo_W})/{fo_Q},0)", "-", "", "", "Without group effects and without earthquake", name="fo_np", fmt="0")
+    b.section(ws, "Punching of the raft")
+    L("Effective depth", "d", "={fo_t}*1000-100", "mm", "", "", "", name="fo_d", fmt="#,##0")
+    L("Largest column load", "Pu", "=MAX(<SupportLoads.cu>)", "kN", "largest of the factored combinations, columns", "", "", name="fo_P", fmt="#,##0")
+    L("Perimeter at d/2", "bo", "=4*(1100+{fo_d})", "mm", "column 1100 mm (smaller size)", f"{IS} 31.6.1", "", name="fo_bo", fmt="#,##0")
+    L("Shear stress", "τv", "={fo_P}*1000/({fo_bo}*{fo_d})", "MPa", "Pu/(bo d), soil pressure inside neglected", f"{IS} 31.6.2.1", "", name="fo_tv", fmt="0.00")
+    L("Limit", "τc", "=0.25*SQRT({fck})", "MPa", "0.25 √fck", f"{IS} 31.6.3.1", "", name="fo_tc", fmt="0.00")
+    L("Punching at the columns", "", '=IF({fo_tv}<={fo_tc},"OK","CHECK")', kind="check", source=f"{IS} 31.6.3")
+    b.section(ws, "Ties between separate footings or pile caps")
+    L("Largest vertical load under seismic conditions", "", "=MAX(<SupportLoads.s2>)", "kN", "D + 0.3 L + E", "", "", name="fo_t1", fmt="#,##0")
+    L("Tie force", "", "=0.1*{fo_t1}", "kN", "10 % of the larger load, tension and compression", f"{N} 2.2.5 B, p. 14", "Only if the foundation is not one raft", name="fo_t2", fmt="#,##0")
+    L("Tie steel", "As", "={fo_t2}*1000/{fyd}", "mm²", "", f"{IS} 38.1", "", name="fo_ts", fmt="#,##0")
+    b.section(ws, "Reactions of the 32 supports")
+    b.note(ws, "The model holds 32 supports (18 columns and 14 wall points). The walls also have 44 mesh points at the base that are not supports. Whether the foundation holds the wall line along its whole length is an open question: with supports at the wall points only, the walls take 71 % of the base shear, with the whole line held 80 % "
+               "(docs/validation, base condition study). A raft or a pile cap under the core holds the whole line.", width=12)
+    rows = [dict(p=f"({r['x_m']:g}, {r['y_m']:g})", m=r["member"].capitalize(), **{f"F_{e}": r[f"Fz_kN_{e}"] for e in LOADS}) for r in d["Supports"]]
+    c = [dict(key="p", head="Support (x, y)", fmt="@"), dict(key="m", head="Member")] + raw("F", "Fz", "kN", fmt="#,##0")
+    c += [dict(key="s1", head="D + L", unit="kN", fmt="#,##0", formula="=[F_D]+[F_L]"), dict(key="s2", head="D + 0.3 L + E", unit="kN", fmt="#,##0", formula=f"=[F_D]+{{lam}}*[F_L]+{quake('F')}"),
+          dict(key="s3", head="0.9 D - E", unit="kN", fmt="#,##0", formula=f"={{gD3}}*[F_D]-{quake('F')}"), dict(key="cu", head="Largest factored, columns", unit="kN", fmt="#,##0", formula=f'=IF([m]="Column",MAX({{gD1}}*[F_D]+{{gL1}}*[F_L],[s2]),0)'),
+          dict(key="up", head="Tension at the support", formula='=IF([s3]<0,"yes","no")')]
+    b.table(ws, "SupportLoads", c, rows, filters=False)
+    b.note(ws, "Tension at a wall support does not mean that the building overturns: the core walls work in pairs through the lintels. The raft or the pile cap must be strong enough to spread these forces, and the wall bars must be anchored for the tension (sheets Wall_Bars and Piers).", width=12)

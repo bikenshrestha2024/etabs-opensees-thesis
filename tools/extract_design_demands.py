@@ -5,6 +5,10 @@ cases and the modal time-history suite of the same model. Dead and live effects 
 G1 = D + L and G2 = D + 0.3 L: L = (G1 - G2) / 0.7 and D = G1 - L. Earthquake effects are magnitudes.
 
     python tools/extract_design_demands.py --model-folder M --gravity-dir G --mrsm-dir R --suite-dir T --output-dir OUT
+        [--floor-check-dir F] [--damper-suites D1 D2 ...]
+
+``--floor-check-dir`` holds the output of ``tools/check_rigid_floor.py``, ``--damper-suites`` the modal time-history suites of the
+same building with viscous dampers (one folder per damping coefficient).
 
 [REF docs/source/tools/extract_design_demands.py.md]
 """
@@ -224,6 +228,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for name in ("model-folder", "gravity-dir", "mrsm-dir", "suite-dir", "output-dir"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--floor-check-dir")
+    parser.add_argument("--damper-suites", nargs="+", default=[])
     options = parser.parse_args(argv)
     out = Path(options.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -264,7 +270,13 @@ def main(argv=None):
     write_supports(out, results, data)
     write_storeys(out, results, data)
     write_gravity_path(out, results)
+    write_slabs(out, results, data)
     write_wall_states(out, results, suite["pairs"])
+    if options.floor_check_dir:
+        for name in ("Rigid_Floor_Check.csv", "Rigid_Floor_Forces.csv"):
+            write(out / name, read(Path(options.floor_check_dir) / name))
+    if options.damper_suites:
+        write_damper_suites(out, results.suite, options.damper_suites)
     provenance = dict(schema="design-demands-v1", model_sha256=hashlib.sha256(model_file.read_bytes()).hexdigest(),
                       gravity=GRAVITY, seismic_live_factor=SEISMIC_LIVE, mrsm_cases=CASES,
                       loads=dict(D="dead", L="live, unfactored", EX="response spectrum X, scaled per 7.5, largest of e = 0 and +/-0.05b", EY="response spectrum Y, scaled, same",
@@ -404,6 +416,74 @@ def write_gravity_path(out, results):
     for r in read(one(results.gravity, f"*{GRAVITY}_Floor_Load_Path.csv")):
         totals[int(r["floor"]), r["joint"], r["source"]] += float(r["Fz_kN"])
     write(out / "Gravity_Path.csv", [dict(floor=f, joint=j, source=s, Fz_kN=v) for (f, j, s), v in sorted(totals.items())])
+    write(out / "Gravity_Sources.csv", [{k: v for k, v in r.items() if k != "response_case"} for r in read(one(results.gravity, f"*{GRAVITY}_Load_Path_Summary.csv"))])
+
+
+def write_slabs(out, results, data):
+    """Largest slab moments, shears and deflections of every floor panel at 1.0D + 1.0L, over all storeys.
+
+    The deflection is measured from the mean of the panel edges at mid-side (free edges and wall edges left out). Moments are
+    the values at the element centres, so the values at the faces of the supports are larger.
+    """
+    nodes = {int(n): np.array(p, float) for n, p in data["nodes"].items()}
+    with np.load(one(results.gravity, f"*{GRAVITY}_Response_State.npz")) as state:
+        down = dict(zip(state["node_tags"].tolist(), (-1000.0 * state["displacement"][:, 2]).tolist()))
+    at = {tuple(np.round(p, 3)): n for n, p in nodes.items()}
+    panels = defaultdict(lambda: defaultdict(float))
+    for r in read(one(results.gravity, f"*{GRAVITY}_Shell_Actions.csv")):
+        if r["category"] != "SLAB":
+            continue
+        corner = (int(float(r["x_m"]) // 6) * 6, int(float(r["y_m"]) // 6) * 6)
+        for c in ("Mxx_kNm_m", "Myy_kNm_m"):
+            value = float(r[c])
+            panels[corner][c + "_hogging"] = max(panels[corner][c + "_hogging"], -value)
+            panels[corner][c + "_sagging"] = max(panels[corner][c + "_sagging"], value)
+        panels[corner]["shear_kN_m"] = max(panels[corner]["shear_kN_m"], abs(float(r["Vxz_kN_m"])), abs(float(r["Vyz_kN_m"])))
+    for (x, y), values in panels.items():
+        for group in data["diaphragms"]:
+            z = float(group["master_xyz"][2])
+            find = lambda a, b: at.get(tuple(np.round((x + a, y + b, z), 3)))                               # noqa: E731
+            core = y == 6 and x in (6, 12)
+            free = 2.0 if x == 6 else 4.0                                                                     # edge of the lift shaft
+            middle = find(free, 3) if core else find(3, 3)
+            edges = [find(free, 0), find(free, 6)] if core else [find(3, 0), find(3, 6), find(0, 3), find(6, 3)]
+            values["deflection_mm"] = max(values["deflection_mm"], down[middle] - float(np.mean([down[n] for n in edges if n])))
+    write(out / "Slab_Panels.csv", [dict(x_m=x, y_m=y, panel="edge of the lift shaft" if y == 6 and x in (6, 12) else "6 m x 6 m", **values) for (x, y), values in sorted(panels.items())])
+
+
+def suite_response(folder):
+    """{quantity: value} of one time-history suite: mean over the pairs of the larger orientation; forces of members divided by R_mu."""
+    cases = read(folder / "ULS_Modal_LTHA_Case_Summary.csv")
+    events = sorted({r["event"] for r in cases})
+    out = {}
+    for name in ("base_shear_X_kN", "base_shear_Y_kN", "roof_ux_m", "roof_uy_m", "drift_X", "drift_Y", "floor_acceleration_X_g", "floor_acceleration_Y_g", "support_uplift_kN"):
+        out[name] = float(np.mean([max(float(r[name]) for r in cases if r["event"] == e) for e in events]))
+    largest = lambda table, channel, keep: max(float(r[f"{channel}_mean_abs"]) for r in read(folder / f"ULS_SUITE_{table}_Statistics.csv") if keep(r))     # noqa: E731
+    out["lintel_shear_kN"] = largest("Coupling_Beam_Actions", "V_mid_kN", lambda r: True)
+    for pier, channel in (("P1", "N_kN"), ("P1", "M_X_kNm"), ("P2", "M_X_kNm")):
+        out[f"pier_{pier}_{channel}"] = largest("Wall_Pier_Actions", channel, lambda r: r["kind"] == "PIER" and r["set"] == pier)
+    for family in ("CONVENTIONAL OUTRIGGER", "BELT TRUSS", "CAP TRUSS"):
+        out[f"diagonals_{family.replace(' ', '_').lower()}_N_kN"] = largest("Brace_Damper_Demand", "N_kN", lambda r: r["family"] == family)
+    return out
+
+
+def write_damper_suites(out, braced, folders):
+    """Damper demands per device and the building response of every suite beside the building with steel braces."""
+    devices, response, runs = {}, {"BRACED": suite_response(Path(braced))}, []
+    for folder in map(Path, folders):
+        meta = json.loads((folder / "ULS_Modal_LTHA_Suite.json").read_text(encoding="utf-8-sig"))
+        label = f"C{round(100 * meta['cd_factor']):03d}" + ("" if abs(meta["damping_ratio"] - 0.05) < 1e-9 else f"_D{round(1000 * meta['damping_ratio']):02d}")
+        runs.append(dict(label=label, cd_factor=float(meta["cd_factor"]), damping_ratio=float(meta["damping_ratio"]), dampers=int(meta.get("dampers", 0)), pairs=len(meta["pairs"]), model_sha256=meta["model_sha256"]))
+        response[label] = suite_response(folder)
+        if not meta.get("dampers"):
+            continue
+        for r in read(folder / "ULS_Damper_Suite.csv"):
+            row = devices.setdefault(r["object"], {k: r[k] for k in ("object", "group", "storey", "bay", "axis", "K_kN_per_m", "Cd_kN_s_per_m_pow_alpha", "alpha")})
+            for c in ("force_kN", "piston_stroke_mm", "piston_velocity_m_per_s", "elongation_mm", "energy_kJ"):
+                row.update({f"{c}_mean_{label}": float(r[f"{c}_mean"]), f"{c}_max_{label}": float(r[f"{c}_max"])})
+    write(out / "Damper_Devices.csv", list(devices.values()))
+    write(out / "Suite_Response.csv", [dict(quantity=q, **{label: response[label][q] for label in response}) for q in response["BRACED"]])
+    write(out / "Damper_Runs.csv", runs)
 
 
 if __name__ == "__main__":
