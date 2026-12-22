@@ -32,6 +32,13 @@ def rebind_plan(plan, model, parent):
     first_shell = FRAME_SOLVER_TAG_BASE + len(parent["frames"])
     shift = len(model["frames"]) - len(parent["frames"])
 
+    for split in plan["splits"]:
+        i = split["parent"] - first_shell
+        if (not 0 <= i < len(parent["shells"])
+                or parent["shells"][i]["category"] not in ("SHEAR WALL", "WALL")
+                or parent["shells"][i]["nodes"] != split["parent_nodes"]):
+            raise ValueError("Wall split does not identify the original parent shell.")
+
     def moved(tag):
         if tag < first_shell:
             raise ValueError(f"Wall-edge plan element {tag} is a frame member.")
@@ -52,7 +59,16 @@ def plan_for_model(plan, model, layout):
     if plan["geometry_sha256"] == geometry_sha256(model) or not layout:
         return plan
     name = "OpenSees_Complete_Model_Data_V118.json"
-    path = require_unlinked_export_path(Path(layout["source_export"]) / name)
+    source = Path(layout["source_export"])
+    if not source.is_absolute() or source.drive.startswith(chr(92)*2):
+        raise ValueError("An absolute local parent export is required for wall-edge replay.")
+    config = "OpenSees_Complete_Model_Config_V118.json"
+    if config in layout["source_sha256"]:
+        original = require_unlinked_export_path(source / config).read_bytes()
+        if (sha256(original).hexdigest() != layout["source_sha256"][config]
+                or json.loads(original).get("elastic_wall_edge_plan") != plan):
+            raise ValueError("Layout parent configuration or elastic wall-edge plan changed.")
+    path = require_unlinked_export_path(source / name)
     if not path.is_file():
         raise FileNotFoundError(f"This layout needs its parent model to place the wall edges. Missing {path}")
     raw = path.read_bytes()

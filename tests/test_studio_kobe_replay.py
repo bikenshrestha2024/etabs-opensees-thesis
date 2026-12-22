@@ -4,8 +4,35 @@ import pytest
 from components.ui import studio_kobe_replay as replay
 
 
+def test_paired_recorder_checks_the_signed_response_and_accepted_clock(tmp_path):
+    a, b = (tmp_path / k for k in ("a", "b"))
+    a.write_text("time_s,F1,F2\n0.01,1,2\n0.02,3,4\n0.03,4,6")
+    b.write_text("time_s,F2,F1\n0.01,2,1\n0.02,-4,3")
+    groups = {"force": ["F1", "F2"]}
+    result = replay._differences(a, b, groups, 2)
+    assert result["force"]["max_delta"] == 8
+    assert result["force"]["channel"] == "F2"
+    assert result["force"]["reference_peak"] == 4
+    assert result["force"]["step"] == 2
+    original = b.read_text()
+    for bad in ("time_s,F2,F1\n0.01,2,1", original.replace("0.02","0.03"),
+                original.replace("-4","nan"), original.replace("F2","F1"),
+                original.replace("F1","other")):
+        b.write_text(bad)
+        with pytest.raises(ValueError):
+            replay._differences(a, b, groups, 2)
+
+
+def test_partial_exceedance_cannot_be_hidden_until_completion():
+    row = dict(status="RUNNING", orientation="XY", peak_edge=[{}, {"drift_ratio": .006}])
+    assert replay.screen(row, "XY", "abc")[0] == "PARTIAL · AT OR ABOVE"
+
+
 def test_speed_trial_cannot_replace_production_method():
     assert replay._algorithm("KrylovNewton", .1) == ("KrylovNewton", "-maxDim", 5)
+    assert replay._algorithm("KrylovNewton", 9.) == ("KrylovNewton", "-maxDim", 5)
+    with pytest.raises(ValueError):
+        replay._algorithm("KrylovNewton", 9.01)
     assert replay._algorithm("Newton", 40.94) == ("Newton",)
     with pytest.raises(ValueError):
         replay._algorithm("KrylovNewton", 40.94)

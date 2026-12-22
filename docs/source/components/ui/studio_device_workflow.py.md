@@ -1,5 +1,13 @@
 # FVD sizing, ground motions and solver comparison
 
+The fifth tab compares the seven model-bound readiness diagnoses and
+opens the selected model's evidence, wall sets and nonlinear form.
+Candidate counts come from matching saved snapshots of model data and
+configuration. Each candidate still requires review. The [elastic preload
+check](../../../../tools/kobe_recovery/layout_preload.py.md) is an independent
+diagnostic. It does not populate the signed P-Delta or nonlinear approval fields.
+For longer benchmarks see [Kobe replay](studio_kobe_replay.py.md).
+
 [Source](../../../../components/ui/studio_device_workflow.py) · [Operating guide](../../../programs/OPENSEES_STUDIO.md)
 
 ## What the window operates on

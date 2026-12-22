@@ -18,7 +18,29 @@ recorded steps and the relevant channels, relative to the Newton run.
 
 These single observations on a shared machine exclude roughly one minute of
 gravity and setup per case. Peak forces were under 13 kN. There is no
-high-drift equivalence evidence. Only Newton is enabled for the full replay.
+high-drift equivalence evidence from these ten steps. Only Newton is enabled for the full replay.
+
+## Nine-second research comparison
+
+Replay the first 900 samples after the zero-time sample with either solver.
+The registered 48-link tower, preload, integration, tolerance and original
+paired accelerograms stay fixed. The comparison uses the latest matching
+study, device and orientation receipts. A dedicated Newton run takes
+priority. Otherwise the longer Newton record supplies the reference
+responses. Speed requires a matched Newton solver timer at exactly step 900.
+An optional local `Newton_XY_900.json` or `Newton_YX_900.json` beside the
+study link captures that live progress receipt and the study and input digests.
+Longer run times are never prorated. Solver time excludes setup, gravity
+and recording and depends on concurrent CPU and memory load.
+
+Use **Compare up to 9.00 s** for pointwise maximum absolute differences
+in signed response across shared steps. The comparison checks both edges
+and both axes on all 25 floors, relative accelerations, displacements,
+roof, base shear, device forces and piston travel. Peak drift is separately
+recomputed from the recorders. The resulting Comparison.json in the
+Krylov folder is diagnostic. It cannot establish stability, constitutive
+validity or full nonlinear readiness. A partial history can already show
+a threshold crossing but can never establish a pass.
 
 The module consumes paired input receipts and modal periods for a 25-storey elastic SLS tower with 48 supplemental nonlinear devices. The archived input cards supply device data and wall-edge identities. The worker checks registered samples against the local histories, applies the seismic preload at 32 physical supports, then advances 10 ms at a time with PDelta, UmfPack, Newton and average acceleration Newmark. The 5% Rayleigh model uses the supplied periods. No change to the time step or Newton convergence tolerance is used for the short check.
 
