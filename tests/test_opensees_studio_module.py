@@ -162,7 +162,8 @@ def test_studio_bound_run_never_uses_the_review_copy_as_a_solver_model(monkeypat
     from components.ui import opensees_studio_native as native
 
     window = SimpleNamespace(_gui_runs=SimpleNamespace(current=lambda: True),
-                             _gui_stages=native._ANALYSIS_ACTIONS, _open_gui_stage=Mock())
+                             _gui_stages=native._ANALYSIS_ACTIONS, _open_gui_stage=Mock(),
+                             _is_thesis_review=lambda: False)
     picker = Mock()
     monkeypatch.setattr(native, "_linked_run_picker", picker)
     assert native._route_bound_run(window)
@@ -171,6 +172,13 @@ def test_studio_bound_run_never_uses_the_review_copy_as_a_solver_model(monkeypat
     window._open_gui_stage.assert_called_once_with("MODAL")
     window._gui_runs.current = lambda: False
     assert not native._route_bound_run(window, "MODAL")
+    assert window._open_gui_stage.call_count == 1
+    notice = Mock()
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(
+        QMessageBox=SimpleNamespace(information=notice)))
+    window._is_thesis_review = lambda: True
+    assert native._route_bound_run(window, "MODAL")
+    notice.assert_called_once()
     assert window._open_gui_stage.call_count == 1
 
 

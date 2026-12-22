@@ -74,8 +74,16 @@ def _linked_run_picker(window):
 
 def _route_bound_run(window, stage=None):
     runs = getattr(window, "_gui_runs", None)
-    if runs is None or not runs.current():
+    if runs is None:
         return False
+    if not runs.current():
+        if not window._is_thesis_review():
+            return False
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.information(window, "Reopen linked thesis analysis",
+                                "Open this review with its matching launcher or Module 37 to use the saved assembly.")
+        return True
     if sequence_ui.ACTION not in window._gui_stages:
         from PySide6.QtWidgets import QMessageBox
 
@@ -1015,6 +1023,8 @@ def _ogunc(case, project, *, live_progress=False):
             return initial.model_dump(mode="json", by_alias=True)
 
         window._gui_runs = _linked_runs(window, case, belongs)
+        window._is_thesis_review = lambda: "Linked analysis and results:" in (
+            getattr(getattr(window._vm.project, "meta", None), "description", "") or "")
         window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
         window._open_gui_stage = lambda stage: _open_gui_stage(
             window, case, window._gui_runs, stage, edition="openseespy")
@@ -1033,7 +1043,7 @@ def _ogunc(case, project, *, live_progress=False):
         original_run = window._runner.run_cases
 
         def run(model, analyses, *args, **kwargs):
-            if model is initial and _route_bound_run(window):
+            if model is window._vm.project and _route_bound_run(window):
                 return None
             return original_run(model, analyses, *args, **kwargs)
 
@@ -1257,6 +1267,7 @@ def _sumonrh(case, project, *, live_progress=False):
         return window.project is initial
 
     window._gui_runs = _linked_runs(window, case, belongs)
+    window._is_thesis_review = lambda: bool(window.project.settings.get("thesis_linked_analysis_results"))
     window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
     window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage, edition="tcl")
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
