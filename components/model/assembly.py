@@ -679,6 +679,42 @@ def _consistent_segment_load(length,basis,start,end,w0,w1):
             for offset in (0,3,6,9) for j in range(3)]
 
 
+def package_runtime(runtime_dir, folder):
+    """Copy the active code and reference bundles into the export's runtime folder.
+
+    [REF docs/source/components/model/assembly.py.md]
+    """
+    runtime_dir, folder = Path(runtime_dir), Path(folder)
+    runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
+    if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
+        shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
+    from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
+    from components.sections.taylor_workbook import TEMPLATE_PATH, TEMPLATE_SHA256
+    from components.shared.file_hashing import sha256_file
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH):
+        # Only the published empty design is portable. Exclude edited project workbooks.
+        if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
+                                          or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
+            continue
+        source, target = runtime_dir / relative, runtime / relative
+        if source.is_file() and source.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    wall_sources=runtime_dir/'wall_validation_sources'
+    if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
+        shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
+    for bundle_name in ('Material_Catalog','Research_Components'):
+        bundle=runtime_dir/bundle_name
+        if bundle.is_dir() and bundle.resolve()!=(runtime/bundle_name).resolve():
+            shutil.copytree(bundle,runtime/bundle_name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
+    for path in runtime_dir.iterdir():
+        if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
+            shutil.copy2(path,runtime/path.name)
+    from components.shared.workflow_registry import package_numbered_tools
+    package_numbered_tools(runtime_dir, runtime)
+    return runtime
+
+
 @timed_outputs('Model assembly and export','folder')
 def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, progress=None):
     """Write the assembled data, load ledger, role manifest and runnable entries.
@@ -1427,35 +1463,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     # Always emit stable entries. A blocked entry reports the precise defect;
     # analysis windows do not fall back to a stale skeleton or load-only model.
     emit('[ASSEMBLY PHASE START] Export runtime packaging')
-    runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
-    if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
-        shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
-    from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
-    from components.sections.taylor_workbook import TEMPLATE_PATH, TEMPLATE_SHA256
-    from components.shared.file_hashing import sha256_file
-    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH):
-        # Only the published empty design is portable. Exclude edited project workbooks.
-        if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
-                                          or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
-            continue
-        source, target = runtime_dir / relative, runtime / relative
-        if source.is_file() and source.resolve() != target.resolve():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-    wall_sources=runtime_dir/'wall_validation_sources'
-    if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
-        shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
+    package_runtime(runtime_dir, folder)
     from components.inputs.project_workbooks import copy_project_workbooks
     copy_project_workbooks(runtime_dir,folder)
-    for bundle_name in ('Material_Catalog','Research_Components'):
-        bundle=runtime_dir/bundle_name
-        if bundle.is_dir() and bundle.resolve()!=(runtime/bundle_name).resolve():
-            shutil.copytree(bundle,runtime/bundle_name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
-    for path in runtime_dir.iterdir():
-        if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
-            shutil.copy2(path,runtime/path.name)
-    from components.shared.workflow_registry import package_numbered_tools
-    package_numbered_tools(runtime_dir, runtime)
     specs={'gravity_model_script':('OpenSees_Complete_Gravity_Model.py','elastic',False),
            'modal_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
            'linear_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
@@ -1644,7 +1654,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
                         native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
                         first_order=False, lintel_top_edge_fractions=None, wall_corner_transfer=None,
-                        thin_floor_audit=None):
+                        thin_floor_audit=None, before_preload=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1676,9 +1686,6 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     elastic_edge_plan = cfg.get("elastic_wall_edge_plan") if mode == "elastic" else None
     from components.model.input_identity import verify_assembly_identity
     identity = verify_assembly_identity(data, report)
-    if elastic_edge_plan is not None and cfg.get("outrigger_layout"):
-        from components.model.elastic_wall_edges import layout_edge_plan
-        elastic_edge_plan = layout_edge_plan(data, cfg)
     floor_trial = (_thin_floor_trial(data["shells"], thin_floor_audit, cfg, limit_state)
                    if thin_floor_audit is not None else None)
     print('[INPUT IDENTITY] ' + identity['label'] + ' | cap ' + str(identity['cap_truss_storeys']), flush=True)
@@ -2095,9 +2102,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if elastic_edge_plan is not None:
         if native_edge_gravity or requested_strategy != "PHYSICAL_32":
             raise ValueError("The elastic wall-edge plan requires the 32-support elastic assembly.")
-        from components.model.elastic_wall_edges import apply_elastic_wall_edges
+        from components.model.elastic_wall_edges import apply_elastic_wall_edges, plan_for_model
         elastic_wall_edges = apply_elastic_wall_edges(
-            ops, data, elastic_edge_plan, elastic_wall_sections, element_map)
+            ops, data, plan_for_model(elastic_edge_plan, dict(data, supports=source_supports_for_mass),
+                                      cfg.get("outrigger_layout")), elastic_wall_sections, element_map)
         print("[ELASTIC WALL EDGE PLAN]", json.dumps(elastic_wall_edges, sort_keys=True), flush=True)
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
@@ -2189,6 +2197,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     for i,(pattern,values) in enumerate(data['gravity'].items(),700001):
         ops.timeSeries('Linear',i); ops.pattern('Plain',i,i)
         for n,vector in values.items(): ops.load(int(n),*vector)
+    if before_preload is not None:
+        # Supplemental devices must exist before gravity, or a link would start from a deformation jump.
+        before_preload(ops, data)
     if preload:
         from OpenSees_Analysis_Stack_V110 import ELASTIC_SOLVER, ELASTIC_STEPS, run_gravity_stage
         from components.inputs.project_workbooks import analysis_output_folder

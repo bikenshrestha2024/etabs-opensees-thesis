@@ -2586,8 +2586,10 @@ class App:
                command=lambda:self._open_linked_studio_stage("ANALYSIS_SEQUENCE"))
         action(group_4_1,text="Outrigger layouts M0–M6 — move outrigger, belt and cap trusses",
                command=lambda:self._open_linked_studio_stage("OUTRIGGER_LAYOUT"))
-        action(group_4_1,text="FVD sizing, ground motions & Krylov benchmark",
+        action(group_4_1,text="FVD sizing, ground motions & solver check",
                command=lambda:self._open_linked_studio_stage("FVD_MOTIONS"))
+        action(group_4_1,text="Run damped-outrigger NLTHA with FVDs — start, stop and results",
+               command=lambda:self._open_linked_studio_stage("DAMPED_NLTHA"))
         action(group_4_1,text="Wall pier / spandrel / coupling-beam sets — modelling mode",
                command=lambda:self._open_linked_studio_stage("WALL_SET_MODES"))
         action(group_4_1,text="NLTHA pilot — Play / Recover with progress + ETA",
@@ -4338,8 +4340,10 @@ def main():
     studio_menu.add_command(label="Open converted model in Studio",
                             command=app._open_converted_model_in_studio)
     studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
-    studio_menu.add_command(label="FVD sizing, ground motions & Krylov benchmark",
+    studio_menu.add_command(label="FVD sizing, ground motions & solver check",
                             command=lambda:app._open_linked_studio_stage("FVD_MOTIONS"))
+    studio_menu.add_command(label="Run damped-outrigger NLTHA with FVDs",
+                            command=lambda:app._open_linked_studio_stage("DAMPED_NLTHA"))
     studio_menu.add_command(label="Continue saved workflow",
                             command=lambda: app._launch_selected_tool(
                                 "components.ui.opensees_studio_module", show_operations=True, continue_saved=True))

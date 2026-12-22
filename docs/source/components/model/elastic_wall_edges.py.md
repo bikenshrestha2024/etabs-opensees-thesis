@@ -5,8 +5,8 @@
 The 25-storey parent and its M0–M4 layouts have different frame counts.
 The original elastic replay failed its geometry check on M0. A shell's
 element tag is 100000 plus the frame count plus its one-based position in
-the ordered shell list. For brace changes only, `layout_edge_plan` checks
-the parent data and config hashes, original plan, all nodes, supports,
+the ordered shell list. For brace changes only, `plan_for_model` and `rebind_plan` check
+the parent data hash, recorded config hash and original plan when available, all nodes, supports,
 diaphragms, ordered shells and non-brace frames. Each split must identify
 the original wall and ordered nodes. A private copy shifts parent, child
 and connector element tags by the frame count difference. Node tags,

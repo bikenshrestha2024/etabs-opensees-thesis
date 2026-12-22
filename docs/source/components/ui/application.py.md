@@ -145,3 +145,5 @@ The Studio owns its own project files. These menu actions require only the Studi
 ## Taylor scenarios and model review
 
 The Load path and devices group launches the same workbook inspector used in the NLTHA window. Import must finish before staging. Each candidate uses a fresh folder outside the export. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+**Run damped NLTHA** opens the shared [run form](studio_damped_nltha.py.md) through `DAMPED_NLTHA`.

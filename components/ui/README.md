@@ -65,6 +65,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [saved_view_refresh.py](saved_view_refresh.py)
 - [source_view_compaction.py](source_view_compaction.py)
 - [studio_device_workflow.py](studio_device_workflow.py) — Common inverted-V sizing, registered motion selection and prefix comparisons.
+- [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, stop and review damped-outrigger NLTHA runs.
 - [studio_kobe_replay.py](studio_kobe_replay.py) — Supplemental Kobe SLS replay and edge-drift verification.
 - [studio_workflow.py](studio_workflow.py)
 - [view_controls.py](view_controls.py)

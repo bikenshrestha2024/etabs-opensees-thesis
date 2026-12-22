@@ -1,0 +1,5 @@
+# Damped-outrigger runner and form tests
+
+[Source](../../../tests/test_damped_outrigger.py)
+
+Checks solver selection, reuse and refresh of a kept factorization, step halving, input limits, the longer-component clock, host-brace removal, the command shared by form and terminal, worker and memory limits, stop records and result rows. Uses stub solvers. Native response is checked by separate case runs.

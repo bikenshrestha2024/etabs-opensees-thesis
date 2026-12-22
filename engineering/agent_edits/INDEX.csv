@@ -847,6 +847,7 @@ Date,Editor,Model,Title,Path
 2026-12-21,OpenAI Codex desktop,GPT-6.2-sol,"Verify the existing lintel topology and TBI demand, screen intermediate midpoint stiffness and fix launcher 38 tangent extraction compatibil",engineering/agent_edits/20261221_stiffness_export_lintel_sensitivity.json
 2026-12-21,OpenAI Codex desktop,GPT-6,"Review all opening nodes, then all wall nodes, then building equilibrium, stiffness variation and conditioning for the inverted M6 pilot",engineering/agent_edits/20261221_three_phase_m6.json
 2026-12-22,Claude Code,UNKNOWN,"User request: recorders in gravity, ESM and MRSM for FVD sizing, confined beam/column/wall, braces, coupling beams, pier and spandrel, node-",engineering/agent_edits/2026-12-22/component-transfer-recorders-and-elastic-speed.json
+2026-12-22,Claude Code,claude-opus-5-6,Run damped-outrigger NLTHA with FVDs from the main GUI and both Studio editions,engineering/agent_edits/2026-12-22/damped-outrigger-nltha.json
 2026-12-22,Codex,GPT-6,Improve independent NLTHA batch throughput with the existing saved numerical settings,engineering/agent_edits/2026-12-22/nltha-batch-memory.json
 2026-12-22,Codex,GPT-6,"Route the ordinary Run controls in both linked Studio editions and the main GUI to the exact OpenSees thesis assembly, including NBC load co",engineering/agent_edits/2026-12-22/studio-bound-run-controls.json
 2026-12-22,Codex,GPT-6,Connect the shared thesis analysis workflow to real Studio model checks and provide a reproducible paired Kobe drift screen,engineering/agent_edits/2026-12-22/studio-case-checks.json

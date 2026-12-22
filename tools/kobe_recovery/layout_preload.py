@@ -9,7 +9,7 @@ import traceback
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
-from components.model.elastic_wall_edges import layout_edge_plan
+from components.model.elastic_wall_edges import plan_for_model
 from components.model.shell_mesh_quality import _hanging_nodes
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.model.wall_sets import wall_sets
@@ -78,7 +78,8 @@ def main():
     path = out / "Check.json"
     atomic_json(path, dict(result, status="RUNNING"))
     try:
-        result["coverage"] = coverage(case.payload, layout_edge_plan(case.payload, cfg))
+        result["coverage"] = coverage(case.payload, plan_for_model(
+            cfg["elastic_wall_edge_plan"], case.payload, cfg.get("outrigger_layout")))
         native = build_complete_model(case.root, limit_state="SLS", preload=False,
                                       element_map_output=out / "Element_Map.json")
         if (native["model_config_sha256"] != case.config_sha256 or not native["elastic_wall_edges"]

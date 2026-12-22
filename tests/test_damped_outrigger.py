@@ -1,0 +1,203 @@
+import json
+import math
+from types import SimpleNamespace
+
+import pytest
+
+from components.nonlinear_time_history import damped_outrigger as d
+from components.ui import studio_damped_nltha as ui
+from components.ui import studio_device_workflow as workflow
+
+
+class Solver:
+    """Record algorithm changes and fail the listed (algorithm, dt) attempts."""
+
+    def __init__(self, fail=()):
+        self.fail, self.set, self.time = list(fail), [], 0.0
+
+    def algorithm(self, *args):
+        self.set.append(args)
+
+    def analyze(self, _n, dt):
+        key = (self.set[-1][0], round(dt, 6))
+        if key in self.fail:
+            self.fail.remove(key)
+            return -3
+        self.time += dt
+        return 0
+
+    def testIter(self):
+        return 2
+
+    def getTime(self):
+        return self.time
+
+
+def test_auto_uses_krylov_with_devices_and_a_kept_factorization_without():
+    assert d.solver_method("AUTO", [1]) == "KRYLOV"
+    assert d.solver_method("AUTO", []) == "FACTOR_ONCE"
+    assert d.solver_method("NEWTON", [1]) == "NEWTON"
+
+
+def test_kept_factorization_is_formed_once_and_refreshed_after_a_rejection():
+    ops = Solver()
+    stepper = d.Stepper(ops, "FACTOR_ONCE", .01)
+    for _ in range(5):
+        stepper.step()
+    assert ops.set == [("ModifiedNewton", "-factorOnce")]
+    ops.fail = [("ModifiedNewton", .01)]
+    stepper.step()
+    assert ops.set == [("ModifiedNewton", "-factorOnce")] * 2
+    assert stepper.refreshes == 1 and stepper.subdivisions == 0
+
+
+def test_halved_steps_never_reuse_the_full_step_factorization():
+    ops = Solver([("ModifiedNewton", .01), ("KrylovNewton", .01), ("Newton", .01)])
+    stepper = d.Stepper(ops, "FACTOR_ONCE", .01)
+    stepper.step()
+    stepper.step()
+    assert stepper.subdivisions == 1
+    assert ops.time == pytest.approx(.02)
+    # One factorization for the rejected step, one at the half step, one back at the full step.
+    assert [a[0] for a in ops.set].count("ModifiedNewton") == 3
+
+
+def test_a_step_that_never_converges_stops_the_run():
+    ops = Solver()
+    ops.analyze = lambda *_: -3
+    with pytest.raises(RuntimeError, match="No convergence"):
+        d.Stepper(ops, "KRYLOV", .01).step()
+
+
+@pytest.mark.parametrize("bad", [dict(orientation="X"), dict(limit_state="SLE"), dict(method="LINEAR"),
+                                 dict(damping_percent=6), dict(tolerance=1e-3), dict(host_policy="HALF"),
+                                 dict(level="FULL")])
+def test_plan_refuses_invalid_choices(bad):
+    with pytest.raises(ValueError):
+        d.make_plan(**{**dict(event="Kobe", orientation="XY", limit_state="ULS"), **bad})
+
+
+def test_clock_runs_the_longer_component_and_limits_the_step():
+    a, b = dict(duration=40.0, dt=.01), dict(duration=40.94, dt=.005)
+    dt, steps, end, full = d.analysis_clock(a, b)
+    assert (dt, steps, full) == (.005, 8188, 40.94) and math.isclose(end, full)
+    with pytest.raises(ValueError, match="time step"):
+        d.analysis_clock(a, b, dt_s=.01)
+
+
+def _payload():
+    return dict(frames=[dict(object="B1", category="BEAM", nodes=[1, 2]), dict(object="D1", category="BRACE", nodes=[2, 3]),
+                        dict(object="D2", category="BRACE", nodes=[3, 4])])
+
+
+def test_replace_removes_only_the_host_braces_and_retain_removes_none(monkeypatch):
+    from components.sections import devices as sections
+
+    made = []
+    monkeypatch.setattr(sections, "define_fvd_material", lambda ops, **k: made.append(("material", k["Cd"])))
+    monkeypatch.setattr(sections, "add_fvd_link", lambda ops, **k: made.append(("link", k["element_tag"])))
+    row = dict(tag=710001, source_frame="D1", node_i=2, node_j=9, parameters=dict(K=1e5, Cd=5200, alpha=.4))
+    removed = []
+    base = d.FRAME_SOLVER_TAG_BASE
+    ops = SimpleNamespace(getEleTags=lambda: [base, base + 1, base + 2], remove=lambda kind, tag: removed.append(tag))
+    assert d.install_devices(ops, _payload(), [row], "REPLACE") == [base + 1] == removed
+    assert made == [("material", 5200), ("link", 710001)]
+    removed.clear()
+    assert d.install_devices(ops, _payload(), [row], "RETAIN") == [] == removed
+    with pytest.raises(ValueError, match="not a brace"):
+        d.host_element_tags(_payload(), [dict(row, source_frame="B1")])
+    with pytest.raises(ValueError, match="Missing host"):
+        d.host_element_tags(_payload(), [dict(row, source_frame="D9")])
+    ops.getEleTags = lambda: [base]
+    with pytest.raises(ValueError, match="not in the assembled"):
+        d.install_devices(ops, _payload(), [row], "REPLACE")
+
+
+OPTIONS = dict(limit_state="ULS", duration_s=.3, cd=5200.0)
+
+
+def test_form_jobs_use_the_public_command(tmp_path):
+    jobs = ui.make_jobs([("M2", tmp_path, "abc")], ["Kobe", "Gorkha"], ("XY", "YX"), OPTIONS)
+    assert [(j["plan"]["event"], j["plan"]["orientation"]) for j in jobs] == [
+        ("Kobe", "XY"), ("Kobe", "YX"), ("Gorkha", "XY"), ("Gorkha", "YX")]
+    command = ui.job_command(jobs[1])
+    seen = {}
+
+    def run(export, plan, *, expected_model_sha256):
+        seen.update(export=export, plan=plan, sha=expected_model_sha256)
+        return tmp_path, dict(status="OK")
+
+    original, d.run = d.run, run
+    try:
+        assert d.main(command[4:]) == 0
+    finally:
+        d.run = original
+    assert seen == dict(export=tmp_path, plan=jobs[1]["plan"], sha="abc")
+    with pytest.raises(ValueError, match="at least one"):
+        ui.make_jobs([("M2", tmp_path, "abc")], [], ("XY",), OPTIONS)
+
+
+class Process:
+    pid = 1
+
+    def __init__(self):
+        self.returncode = None
+
+    def poll(self):
+        return self.returncode
+
+    def terminate(self):
+        self.returncode = 1
+
+    def wait(self, timeout):
+        return self.returncode
+
+
+def test_queue_respects_workers_and_stop_marks_partial_runs(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+    from components.ui import opensees_studio_case
+
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: root)
+    monkeypatch.setattr(workflow, "_receipt", lambda root: tmp_path / "links/review.json")
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**40, [2**30] * len(pids)))
+    queue = ui.Queue(popen=lambda *a, **k: Process())
+    queue.add(ui.make_jobs([("M2", tmp_path, "abc")], ["A", "B", "C"], ("XY",), OPTIONS), 2)
+    for _ in range(4):
+        queue.pump()
+    assert (len(queue.active), len(queue.waiting)) == (2, 1)
+    queue.active[0]["process"].returncode = 0
+    queue.pump()
+    assert (len(queue.active), len(queue.waiting), len(queue.finished)) == (2, 0, 1)
+    out = tmp_path / "run"
+    out.mkdir()
+    (out / "Progress.json").write_text(json.dumps(dict(status="RUNNING", accepted_s=.1)))
+    queue.active[0]["log"].write_text(f"[OUTPUT] {out}\n")
+    queue.stop()
+    assert not queue.active and json.loads((out / "Failed.json").read_text())["status"] == "STOPPED BY USER"
+    assert json.loads((out / "Failed.json").read_text())["accepted_s"] == .1
+
+
+def test_low_memory_holds_the_second_worker(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**30, [2**29] * len(pids)))
+    queue = ui.Queue()
+    queue.add(ui.make_jobs([("M2", tmp_path, "abc")], ["A", "B"], ("XY",), OPTIONS), 4)
+    queue.active = [dict(queue.waiting.pop(0), process=Process())]
+    queue.pump()
+    assert len(queue.waiting) == 1
+
+
+def test_result_row_separates_partial_and_stalled_runs(tmp_path):
+    plan = d.make_plan(event="Kobe", orientation="XY", limit_state="SLS")
+    saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(
+        status="COMPLETED_TRUNCATED_TRIAL", accepted_s=.3, record_s=40.94, base_shear_peak_kN=dict(X=1000.4, Y=5),
+        drift_screen=dict(X=dict(ratio=.001, storey=5, screen="PARTIAL_RECORD"), Y=dict(ratio=.002, storey=9, screen="PARTIAL_RECORD")), device_peaks=[dict(force_kN=12, stroke_mm=.5)]))
+    row = dict(zip(ui.COLUMNS, ui.result_row("M2", saved), strict=True))
+    assert row["Status"] == "Trial (partial)" and row["Drift Y %"] == "0.2000" and row["Limit %"] == "0.6"
+    assert row["Vx kN"] == "1,000" and row["Time s"] == "0.30 / 40.94" and row["Left h"] == ""
+    progress = tmp_path / "Progress.json"
+    progress.write_text("{}")
+    saved["result"] = dict(status="RUNNING", accepted_s=1, target_s=2, remaining_hours=.5)
+    assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1)[4] == "RUNNING"
+    assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1e4)[4] == "NO RECENT UPDATE"

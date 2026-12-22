@@ -143,3 +143,7 @@ In a fresh copy of the exploratory full-wall replay configuration, select the sa
 Set `diagnostic_line_search_from_s` only with W42 and `LINE_SEARCH_ON_SUBDIVISION`. At the first nominal step starting at or after this time, the runner tries [NewtonLineSearch](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) first. Retries keep the same test. The stepper does not split the mesh of time points at this switch. The case diagnostics record the actual start in `w42_line_search_started_s`.
 
 For the fixed 5 ms Kobe control, remove both refinement keys and set this switch to 2.565 s. For the 1.25 ms control, retain 4 divisions from 2.50 s and switch at 2.590 s. These switch times come from the first rejected intervals in the original W42 tests. They are case-specific diagnostic settings. Run each replay in a fresh domain from gravity, with the full input prefix, never from a failed native state.
+
+## Supplemental outrigger FVDs
+
+`supplemental_fvd` takes the device list and host policy from the [damped-outrigger runner](damped_outrigger.py.md). The links are added before gravity, recorded with the other active devices and excluded from Rayleigh damping. It needs `expected_model_sha256` and is refused for `THESIS_NLTHA`. `Supplemental_FVD_Installation.json` lists the links and the removed host elements.

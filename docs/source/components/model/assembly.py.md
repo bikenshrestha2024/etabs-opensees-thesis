@@ -1,7 +1,7 @@
 # assembly.py — source-model assembly and E-SFI node orientation
 
 For a derived elastic layout, the assembly resolves the [wall-edge plan](elastic_wall_edges.py.md)
-after identity verification and before creating elements. The nonlinear
+after identity verification and before attaching elastic links. The nonlinear
 wall formulation has separate geometry and material requirements.
 
 **Implementation:** [assembly.py](../../../../components/model/assembly.py), notably `_wall_panel_nodes`, `_mesh_areas` and `build_complete_model`.
@@ -230,3 +230,7 @@ The separate five-second isolated-core trials reached their solver targets. They
 **Elastic gravity preload (2026-12-22).** An elastic build without a research profile solves its gravity preload with
 `ELASTIC_SOLVER` in `ELASTIC_STEPS` steps ([solver_stack.py](../gravity/solver_stack.py.md)); nonlinear builds keep Newton
 with 20 steps. The export report also names the NBC 105:2025 Table 3-1 wall basis when it is not `GROSS`.
+
+## Device hook and code packaging
+
+`build_complete_model(before_preload=...)` calls the hook after loads and before gravity, which lets supplemental links start undeformed. `package_runtime` copies the active code into an export and is shared by assembly and [case code updates](case_runtime.py.md).

@@ -7,62 +7,74 @@ from collections import Counter
 from hashlib import sha256
 import json
 from math import isfinite
+from pathlib import Path
 
+from components.inputs.export_mirror import require_unlinked_export_path
 from components.model.input_identity import geometry_sha256
+from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
 
-def layout_edge_plan(model, config):
-    """Resolve the parent's elastic shell tags after a brace-only layout change.
+def rebind_plan(plan, model, parent):
+    """Carry a parent's reviewed plan to a layout that differs from it only in brace members.
+
+    Shell and connector solver tags follow the frame records, so removing or adding braces
+    shifts every element tag in the plan by the same amount. Node tags are unchanged.
+    Any other difference is refused. [REF docs/source/components/model/elastic_wall_edges.py.md]
+    """
+    if plan["geometry_sha256"] != geometry_sha256(parent):
+        raise ValueError("The parent model does not match its own wall-edge plan.")
+    for key in ("nodes", "shells", "supports", "diaphragms"):
+        if model[key] != parent[key]:
+            raise ValueError(f"The layout changed the parent {key}. Review a new wall-edge plan for it.")
+    fixed = [[row for row in data["frames"] if row["category"] != "BRACE"] for data in (model, parent)]
+    if fixed[0] != fixed[1]:
+        raise ValueError("The layout changed a beam or column. Review a new wall-edge plan for it.")
+    first_shell = FRAME_SOLVER_TAG_BASE + len(parent["frames"])
+    shift = len(model["frames"]) - len(parent["frames"])
+
+    for split in plan["splits"]:
+        i = split["parent"] - first_shell
+        if (not 0 <= i < len(parent["shells"])
+                or parent["shells"][i]["category"] not in ("SHEAR WALL", "WALL")
+                or parent["shells"][i]["nodes"] != split["parent_nodes"]):
+            raise ValueError("Wall split does not identify the original parent shell.")
+
+    def moved(tag):
+        if tag < first_shell:
+            raise ValueError(f"Wall-edge plan element {tag} is a frame member.")
+        return tag + shift
+
+    return dict(
+        plan, geometry_sha256=geometry_sha256(model), parent_geometry_sha256=plan["geometry_sha256"],
+        splits=[dict(row, parent=moved(row["parent"]), children=[[moved(tag), nodes] for tag, nodes in row["children"]])
+                for row in plan["splits"]],
+        connectors=[dict(row, tag=moved(row["tag"])) for row in plan["connectors"]])
+
+
+def plan_for_model(plan, model, layout):
+    """Return the plan for this geometry, rebinding it when a saved layout names a verified parent.
 
     [REF docs/source/components/model/elastic_wall_edges.py.md]
     """
-    from copy import deepcopy
-    from pathlib import Path
-    from components.inputs.export_mirror import require_unlinked_export_path
-
-    plan = config["elastic_wall_edge_plan"]
-    layout = config.get("outrigger_layout")
-    digest = geometry_sha256(model)
-    if not layout or plan["geometry_sha256"] == digest:
+    if plan["geometry_sha256"] == geometry_sha256(model) or not layout:
         return plan
-
+    name = "OpenSees_Complete_Model_Data_V118.json"
     source = Path(layout["source_export"])
-    if not source.is_absolute() or source.drive.startswith("\\\\"):
+    if not source.is_absolute() or source.drive.startswith(chr(92)*2):
         raise ValueError("An absolute local parent export is required for wall-edge replay.")
-
-    def parent_file(kind):
-        name = f"OpenSees_Complete_Model_{kind}_V118.json"
-        raw = require_unlinked_export_path(source / name).read_bytes()
-        if sha256(raw).hexdigest() != layout["source_sha256"][name]:
-            raise ValueError(f"Layout parent changed. Check {name}.")
-        return json.loads(raw)
-
-    def structure(data):
-        return [row for row in data["frames"] if row["category"] != "BRACE"]
-
-    base = parent_file("Data")
-    if (parent_file("Config").get("elastic_wall_edge_plan") != plan
-            or geometry_sha256(base) != plan["geometry_sha256"]
-            or any(model[k] != base[k] for k in ("nodes", "shells", "supports", "diaphragms"))
-            or structure(base) != structure(model)):
-        raise ValueError("Wall-edge replay requires identical parent plan and non-brace structure.")
-
-    # build_complete_model emits frame segments first, then shells, starting at 100001.
-    offset = 100000 + len(base["frames"])
-    delta = len(model["frames"]) - len(base["frames"])
-    result = deepcopy(plan)
-    for split in result["splits"]:
-        idx = split["parent"] - offset - 1
-        if (not 0 <= idx < len(base["shells"]) or base["shells"][idx]["category"] != "SHEAR WALL"
-                or base["shells"][idx]["nodes"] != split["parent_nodes"]):
-            raise ValueError("Wall split does not identify the original parent shell.")
-        split["parent"] += delta
-        for child in split["children"]:
-            child[0] += delta
-    for connector in result["connectors"]:
-        connector["tag"] += delta
-    result["geometry_sha256"] = digest
-    return result
+    config = "OpenSees_Complete_Model_Config_V118.json"
+    if config in layout["source_sha256"]:
+        original = require_unlinked_export_path(source / config).read_bytes()
+        if (sha256(original).hexdigest() != layout["source_sha256"][config]
+                or json.loads(original).get("elastic_wall_edge_plan") != plan):
+            raise ValueError("Layout parent configuration or elastic wall-edge plan changed.")
+    path = require_unlinked_export_path(source / name)
+    if not path.is_file():
+        raise FileNotFoundError(f"This layout needs its parent model to place the wall edges. Missing {path}")
+    raw = path.read_bytes()
+    if sha256(raw).hexdigest() != layout["source_sha256"][name]:
+        raise ValueError("The parent model changed after this layout was built. Rebuild the layout.")
+    return rebind_plan(plan, model, json.loads(raw))
 
 
 def apply_elastic_wall_edges(ops, model, plan, wall_sections, element_map):
@@ -129,5 +141,6 @@ def apply_elastic_wall_edges(ops, model, plan, wall_sections, element_map):
     counts = Counter(link["kind"] for link in plan["connectors"])
     plan_digest = sha256(json.dumps(plan, sort_keys=True, separators=(",", ":"),
                                     allow_nan=False).encode("utf-8")).hexdigest()
-    return dict(geometry_sha256=plan["geometry_sha256"], plan_sha256=plan_digest, new_nodes=len(new_nodes),
+    origin = {"parent_geometry_sha256": plan["parent_geometry_sha256"]} if "parent_geometry_sha256" in plan else {}
+    return dict(origin, geometry_sha256=plan["geometry_sha256"], plan_sha256=plan_digest, new_nodes=len(new_nodes),
                 wall_return_splits=len(parents), connectors=dict(counts))

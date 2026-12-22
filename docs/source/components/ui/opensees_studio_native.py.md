@@ -82,3 +82,5 @@ The converter and both Studio Analysis case lists open the same local W42 couple
 
 The Run outputs tab shows **Diagrams…** for member-action tables and for the component tables of gravity, ESM and MRSM
 ([component transfer](../shared/component_transfer.py.md)).
+
+**Run damped NLTHA** opens the shared [run form](studio_damped_nltha.py.md) through `DAMPED_NLTHA`.

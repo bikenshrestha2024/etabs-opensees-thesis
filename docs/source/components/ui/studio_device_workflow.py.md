@@ -1,6 +1,6 @@
 # FVD sizing, ground motions and solver comparison
 
-The fourth tab compares the seven model-bound readiness diagnoses and
+The fifth tab compares the seven model-bound readiness diagnoses and
 opens the selected model's evidence, wall sets and nonlinear form.
 Candidate counts come from matching saved snapshots of model data and
 configuration. Each candidate still requires review. The [elastic preload
@@ -13,6 +13,8 @@ For longer benchmarks see [Kobe replay](studio_kobe_replay.py.md).
 ## What the window operates on
 
 Module 01, Module 37 and the Direct OpenSeesPy dock in both linked Studio editions dispatch `FVD_MOTIONS`. The same Tk form opens for the selected model. The form stores links and choices in the case diagnostics folder. Files and hashes in these links are local. No private model, record or workbook belongs in Git. Rebinding to a different model requires an explicit selection. The associated layout folder must contain M0 through M6 with matching parent model and configuration digests.
+
+Tab 4 starts [damped NLTHA runs](studio_damped_nltha.py.md) and opens directly as `DAMPED_NLTHA`.
 
 ## Common inverted V
 

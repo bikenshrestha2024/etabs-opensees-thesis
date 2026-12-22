@@ -1,8 +1,19 @@
 # 37 — OpenSees Studio
 
+## Run a damped-outrigger NLTHA
+
+1. Open **Run damped-outrigger NLTHA with FVDs** from the main GUI, or **Run damped NLTHA** in Module 37 or the dock of either Studio.
+2. Pick the ground-motion pairs, direction and limit state. Tick **All linked M0–M6** to compare the layouts.
+3. Leave **Solver** on AUTO and press **Start** with 0.3 s. When the trial finishes, set **Seconds** to 0 for the full record.
+4. Watch progress in the table. **Open run folder** shows the histories and device results.
+
+This form runs now and saves research results. **Production NLTHA** is the separate gated form and still needs its 16 engineering checks.
+
+If a window asks to update the case code, choose **Yes**. Older cases carry an old copy of the code. The model is unchanged and the old copy is kept. See [case code updates](../source/components/model/case_runtime.py.md) and the [runner guide](../source/components/nonlinear_time_history/damped_outrigger.py.md).
+
 ## FVD sizing, motion selection and Krylov timing
 
-Open **FVDs & motions** on the main form, or **FVDs, motions & Krylov** in
+Open **FVDs & motions** on the main form, or **FVD sizing & motions** in
 Module 37 or either linked Studio dock. Reopen the updated app after upgrading.
 
 1. On **Ground motions**, link the folder of 16 registered files. Choose Kobe,

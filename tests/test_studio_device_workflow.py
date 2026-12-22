@@ -17,23 +17,24 @@ def case(tmp_path):
                            source_edb_sha256="c"*64, can_launch_analyses=True)
 
 
+@pytest.mark.parametrize("action,label,tab", [(flow.ACTION, flow.LABEL, 0), (flow.RUN_ACTION, flow.RUN_LABEL, 3)])
 @pytest.mark.parametrize("edition", ["openseespy", "tcl"])
-def test_workflow_routes_through_studio_and_module(case, edition, monkeypatch):
+def test_workflow_routes_through_studio_and_module(case, edition, action, label, tab, monkeypatch):
     monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", SimpleNamespace(QMessageBox=Mock()))
     monkeypatch.setattr(native, "load_case", lambda _: case)
     launch = Mock()
     monkeypatch.setattr(native.subprocess, "Popen", launch)
-    native._open_gui_stage(Mock(), case, Mock(current=lambda: True), flow.ACTION, edition=edition)
-    assert launch.call_args.args[0][-4:] == ["--model-sha256", case.model_sha256, "--stage", flow.ACTION]
-    assert native._ANALYSIS_ACTIONS[flow.ACTION] == flow.LABEL
+    native._open_gui_stage(Mock(), case, Mock(current=lambda: True), action, edition=edition)
+    assert launch.call_args.args[0][-4:] == ["--model-sha256", case.model_sha256, "--stage", action]
+    assert native._ANALYSIS_ACTIONS[action] == label
     show = Mock()
     monkeypatch.setattr(flow, "open_workflow", show)
     parent = Mock()
-    module._launch_analysis(parent, case, flow.ACTION)
-    show.assert_called_once_with(parent, case)
+    module._launch_analysis(parent, case, action)
+    show.assert_called_once_with(parent, case, tab=tab)
     case.can_launch_analyses = False
     with pytest.raises(ValueError):
-        module._launch_analysis(parent, case, flow.ACTION)
+        module._launch_analysis(parent, case, action)
 
 
 def test_saved_selection_is_bound_to_model_and_catalogue(case):

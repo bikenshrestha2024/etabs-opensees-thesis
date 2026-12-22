@@ -1,0 +1,9 @@
+# Damped NLTHA run form
+
+[Source](../../../../components/ui/studio_damped_nltha.py) · [Runner](../nonlinear_time_history/damped_outrigger.py.md) · [Operating guide](../../../programs/OPENSEES_STUDIO.md)
+
+Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the main GUI, the Studio menu, Module 37, the guided sequence, the dock in both Studio editions, the nonlinear history window and its blocker dialog. All of them open this one form.
+
+`make_jobs` creates one process per case, pair and direction. `job_command` builds the same command a terminal user would type, bound to the model hash. `Queue` starts one job at a time and adds parallel workers only when the measured free memory covers 1.5 GB per elastic-tower run or 4 GB per nonlinear RC run, plus the desktop reserve in [batch execution](../nonlinear_time_history/batch_execution.py.md). Waiting jobs need the window to stay open. Active jobs continue after it closes. **Stop** ends only the processes started by that window and marks their folders `STOPPED BY USER`. Accepted steps stay on disk.
+
+The table reads the saved run folders of the exact model hash every five seconds. **Trial (partial)** means the record was not completed. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.

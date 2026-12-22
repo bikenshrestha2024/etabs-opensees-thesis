@@ -878,6 +878,17 @@ def _run(config):
                 raise ValueError('Boundary specimen transfer is restricted to full-wall research runs')
             boundary_options=dict(wall_boundary_manifest=config['wall_boundary_manifest'],
                                   expected_boundary_sha256=config.get('expected_boundary_sha256'))
+        supplemental=config.get('supplemental_fvd') or {}
+        supplemental_devices=supplemental.get('devices',[])
+        if supplemental_devices:
+            if thesis_intent:
+                raise ValueError('Linked outrigger FVD runs are research scope; THESIS_NLTHA uses approved device overrides')
+            if config.get('expected_model_sha256') is None:
+                raise ValueError('Supplemental FVDs need expected_model_sha256')
+            from components.nonlinear_time_history.damped_outrigger import install_devices
+            removed_hosts=[]
+            boundary_options['before_preload']=lambda domain,payload: removed_hosts.extend(
+                install_devices(domain,payload,supplemental_devices,supplemental['host_policy']))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
@@ -885,6 +896,11 @@ def _run(config):
             element_map_output=runtime_element_map, **boundary_options)
         require_seismic_build_report(assembled_report)
         from components.inputs.output_contract import atomic_json
+        if supplemental_devices:
+            atomic_json(case/'Supplemental_FVD_Installation.json',dict(
+                devices=supplemental_devices,host_policy=supplemental['host_policy'],
+                removed_host_element_tags=removed_hosts,installed_before_gravity=True,
+                scope='RESEARCH_NLTHA_NOT_ENGINEERING_ACCEPTANCE'))
         atomic_json(case/'NBC105_Annex_A_Walls.json', {
             'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
             'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
@@ -1028,6 +1044,7 @@ def _run(config):
         # core-wall and slab elements; FVD/BRB/brace trusses excluded. The
         # GLOBAL_LEGACY scope reproduces the previous ops.rayleigh call and is
         # kept for regression comparison only.
+        excluded_tags=[*config.get('rayleigh_excluded_element_tags',[]),*(d['tag'] for d in supplemental_devices)]
         rayleigh_scope=str(config.get('rayleigh_scope','STRUCTURAL_REGION')).upper()
         if rayleigh_scope not in ('STRUCTURAL_REGION','GLOBAL_LEGACY'):
             raise ValueError('rayleigh_scope must be STRUCTURAL_REGION or GLOBAL_LEGACY')
@@ -1040,7 +1057,7 @@ def _run(config):
             damping_audit=dict(method='none_diagnostic_zero_damping')
         else:
             damping_audit=apply_structural_rayleigh(
-                ops,alpha,beta,extra_excluded_tags=config.get('rayleigh_excluded_element_tags',[]))
+                ops,alpha,beta,extra_excluded_tags=excluded_tags)
         (case/'Rayleigh_Damping_Assignment.json').write_text(json.dumps(damping_audit,indent=2,allow_nan=False),encoding='utf-8')
         (case/'Initial_Modal_Damping.json').write_text(json.dumps(dict(
             eigenvalues=eigenvalues,periods_s=periods,alphaM=alpha,betaKcomm=beta,dt_screen_s=bound,
@@ -1130,7 +1147,7 @@ def _run(config):
         ),indent=2),encoding='utf-8')
         from components.nonlinear_time_history.device_recording import (
             active_device_catalog,prepare_device_sampler,summarize_device_demands)
-        active_devices=active_device_catalog(model,data['frames'])
+        active_devices=active_device_catalog(model,data['frames'])+supplemental_devices
         taylor_baseline=taylor_case.live_baseline(taylor,ops,assembled_report)
         component_mode=config.get('component_history','off')
         component_context=nullcontext()
@@ -1153,7 +1170,7 @@ def _run(config):
             from components.nonlinear_time_history.damping_regions import classify_elements
             from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
             energy_groups=classify_elements(
-                ops,extra_excluded_tags=config.get('rayleigh_excluded_element_tags',[]))
+                ops,extra_excluded_tags=excluded_tags)
             def _ground(index):
                 return lambda t:applied_ground_acceleration(
                     records,time_s=t,orientation=orientation,excitation=excitation,
