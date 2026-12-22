@@ -74,7 +74,10 @@ def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
         "        if not report_file.is_file(): raise FileNotFoundError('Preloaded gravity report missing: ' + str(report_file))",
         "        report = json.loads(report_file.read_text(encoding='utf-8-sig'))",
         "    else:",
-        "        report = run_gravity_stage(ops, SUPPORT_NODES, APPLIED_VERTICAL_LOAD_KN, model_nodes=node_tags, nsteps=NSTEPS, freeze=True, system='UmfPack', response_output_dir=RESULT_PATH.parent / 'Gravity_Response')",
+        "        # Elastic model: one factorisation (runtimes exported before this preset keep Newton/UmfPack).",
+        "        import OpenSees_Analysis_Stack_V110 as _stack",
+        "        _solver = getattr(_stack, 'ELASTIC_SOLVER', None) if model_report.get('mode') == 'elastic' else None",
+        "        report = run_gravity_stage(ops, SUPPORT_NODES, APPLIED_VERTICAL_LOAD_KN, model_nodes=node_tags, nsteps=NSTEPS, freeze=True, response_output_dir=RESULT_PATH.parent / 'Gravity_Response', **(_solver or {'system': 'UmfPack'}))",
         "    for key in ('stiffness_basis', 'model_config_sha256'):",
         "        if model_report.get(key): report[key] = model_report[key]",
         "    ops.reactions()",
@@ -123,6 +126,14 @@ def runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
         "        _paths=_sa.write_shell_actions(RESULT_PATH.parent,'Gravity_'+GRAVITY_PROFILE,_shells,_sa.capture_resultants(ops,_shells),case=GRAVITY_PROFILE,state='SERVICE_UNFACTORED' if GRAVITY_PROFILE=='GRAVITY_1.0D_1.0L' else GRAVITY_PROFILE,method='GRAVITY',basis='TOTAL_GRAVITY_STATE',model_sha256=MODEL_SHA256,notes=['No earthquake load.'])",
         "        RESPONSE_FILES += [p.name for p in _paths]",
         "    except Exception as _exc: RESPONSE_ERRORS.append('shell_actions: '+repr(_exc))",
+        # Component demands, joint/diaphragm transfer and load path by source; last, because it solves load increments.
+        "    try:",
+        "        _ct=_load('component_transfer')",
+        "        _roles=json.loads((MODEL_SCRIPT.parent/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig')).get('display_member_roles')",
+        "        _factors={r['pattern']:r['gravity_factor'] for r in model_report['load_case_purpose_audit']['rows']}",
+        "        _paths=_ct.record_gravity(ops,RESULT_PATH.parent,'Gravity_'+GRAVITY_PROFILE,_data,_factors,roles=_roles,case=GRAVITY_PROFILE,state='SERVICE_UNFACTORED' if GRAVITY_PROFILE=='GRAVITY_1.0D_1.0L' else GRAVITY_PROFILE,method='GRAVITY',basis='TOTAL_GRAVITY_STATE',model_sha256=MODEL_SHA256,notes=['No earthquake load. The load-path files give the increment of each load source on the gravity-loaded structure.'])",
+        "        RESPONSE_FILES += [p.name for p in _paths]",
+        "    except Exception as _exc: RESPONSE_ERRORS.append('component_transfer: '+repr(_exc))",
         "    for _e in RESPONSE_ERRORS: print('[GRAVITY RESPONSE OUTPUT ERROR]',_e,flush=True)",
         "    if input_fingerprints() != MODEL_INPUT_SHA256: raise RuntimeError('Model input files changed during gravity analysis; results cannot be registered')",
         "    RESULT_PATH.write_text(json.dumps({'ok':True,'response_files':RESPONSE_FILES,'response_output_errors':RESPONSE_ERRORS,'model_script':str(MODEL_SCRIPT),'model_sha256':MODEL_SHA256,'model_input_sha256':MODEL_INPUT_SHA256,'report':report,'gravity_profile':GRAVITY_PROFILE,'wall_support_strategy':WALL_SUPPORT_STRATEGY,'added_wall_support_tags':ADDED_WALL_SUPPORTS,'support_node_tags':SUPPORT_NODES,'nodes':nodes,'reactions':reactions,'elements':elements,'local_forces':local_forces,'global_end_forces':global_end_forces,'missing_global_forces':missing_global_forces}, indent=2), encoding='utf-8')",
@@ -135,7 +146,7 @@ _runner_source = runner_source
 
 
 def gravity_result_files(files):
-    """Add the member and shell action files a gravity result lists (``response_files``) to files.
+    """Add the member, shell and component files a gravity result lists (``response_files``) to files.
 
     [REF docs/source/components/gravity/runner_source.py.md]
     """

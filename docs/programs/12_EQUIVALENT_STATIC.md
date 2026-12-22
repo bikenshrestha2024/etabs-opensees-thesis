@@ -89,3 +89,12 @@ rebuild; see `docs/source/components/model/wall_effective_stiffness.py.md`).
 
 Wall stiffness (Table 3-1 cracked), corrected Y period (1.922 s), mesh and beam torsion checks:
 `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
+
+## 2026-12-22 — component demands and load transfer per ESM case
+
+Each case also writes `NBC105_ESM_<case>_<table>.csv` for storey cuts by element family, diaphragm transfer, wall piers,
+coupling beams, braces (force, elongation and pseudo-velocity for damper sizing), floor load path and joint transfer, plus
+`..._Component_Transfer_Index.json` and `..._Response_State.npz`. Values are the signed increment over gravity.
+Definitions, signs and limits: [component transfer guide](../source/components/shared/component_transfer.py.md).
+A V156 case takes about 2.5 min instead of 34 min, with the four signed initial P-Delta checks included and the same
+results: [speed and tolerance](../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md).

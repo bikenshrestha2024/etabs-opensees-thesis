@@ -38,6 +38,12 @@ NONLINEAR_ALGORITHM_CHOICES = ("Newton", "KrylovNewton", "NewtonLineSearch")
 DEFAULT_SYSTEM = "SparseGeneral"
 DEFAULT_NUMBERER = "RCM"
 DEFAULT_CONSTRAINTS = "Transformation"
+# Elastic elements with P-Delta frame transformations: only the small geometric term changes during the load steps, so
+# modified Newton can keep the factorisation of the first tangent. The convergence test is unchanged and the state
+# reached is the full-Newton one (docs/validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md). Never use it for fibre,
+# hinge or damper models.
+ELASTIC_SOLVER = dict(system="SparseGeneral", system_options=("-piv",), algorithm=("ModifiedNewton", "-factoronce"))
+ELASTIC_STEPS = 5
 
 
 def _positive_exact_steps(value, label="nsteps"):
@@ -274,7 +280,9 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
         nsteps: Number of equal load steps (LoadControl increment 1/nsteps).
         tolerance: As in configure_nonlinear_static.
         max_iterations: As in configure_nonlinear_static.
-        algorithm: As in configure_nonlinear_static.
+        algorithm: Name as in configure_nonlinear_static, or a tuple with
+            options such as ELASTIC_SOLVER["algorithm"]. A step that a tuple
+            algorithm cannot converge is repeated with Newton.
         system: As in configure_nonlinear_static.
         system_options: As in configure_nonlinear_static.
         numberer: As in configure_nonlinear_static.
@@ -298,18 +306,25 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
                      constraints=constraints, constraint_options=constraint_options)
     ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
-    ops.algorithm(str(algorithm))
+    ops.algorithm(*((algorithm,) if isinstance(algorithm, str) else algorithm))
     ops.integrator("LoadControl", 1.0 / nsteps)
     ops.analysis("Static")
-    if on_accept is None:
+    if on_accept is None and isinstance(algorithm, str):
         status = int(ops.analyze(nsteps))
     else:
-        status = 0
-        for _ in range(nsteps):
+        accepted = 0
+        while accepted < nsteps:
             status = int(ops.analyze(1))
             if status != 0:
+                if not isinstance(algorithm, str):
+                    print(f"[STATIC] {' '.join(algorithm)} stopped at step {accepted + 1}; continuing with Newton", flush=True)
+                    algorithm = "Newton"  # the failed step was not committed; repeat it with a fresh tangent
+                    ops.algorithm(algorithm)
+                    continue
                 break
-            on_accept()
+            accepted += 1
+            if on_accept is not None:
+                on_accept()
     if status != 0:
         diagnostic_note = ""
         if diagnostic_path is not None:

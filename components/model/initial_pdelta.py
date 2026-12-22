@@ -107,7 +107,7 @@ def ensure_initial_checks(folder):
     load_case_purpose.require_nbc_seismic_basis(data,cfg)
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
-    from OpenSees_Analysis_Stack_V110 import run_gravity_stage
+    from OpenSees_Analysis_Stack_V110 import ELASTIC_SOLVER, ELASTIC_STEPS, run_gravity_stage, run_static_analysis
     from components.model.support_case_contract import solver_reaction_support_tags
     outcomes={}
     for axis in ('X','Y'):
@@ -135,20 +135,15 @@ def ensure_initial_checks(folder):
                 factor=factors[pattern]
                 for node,vector in values.items():ops.load(int(node),*[factor*v for v in vector]);total-=factor*vector[2]
             gravity_started=time.perf_counter()
-            gravity=run_gravity_stage(ops,support_nodes,total,model_nodes=list(map(int,data['nodes'])),nsteps=20,system='UmfPack')
+            gravity=run_gravity_stage(ops,support_nodes,total,model_nodes=list(map(int,data['nodes'])),nsteps=ELASTIC_STEPS,**ELASTIC_SOLVER)
             gravity_elapsed_s=time.perf_counter()-gravity_started
             ops.timeSeries('Linear',970002);ops.pattern('Plain',970002,970002)
             for row in profile['stories']:
                 force=sign*1.5*row['lateral_force_kN']
                 ops.load(int(row['master_node_tag']),force if axis=='X' else 0.,force if axis=='Y' else 0.,0.,0.,0.,0.)
-            ops.wipeAnalysis();ops.constraints('Transformation');ops.numberer('RCM');ops.system('UmfPack')
-            ops.test('NormDispIncr',1e-8,40);ops.algorithm('Newton');ops.integrator('LoadControl',.05);ops.analysis('Static')
             lateral_started=time.perf_counter()
-            steps=0
-            for i in range(20):
-                code=ops.analyze(1)
-                if code!=0:raise RuntimeError(f'{name} failed at lateral increment {i+1}, code {code}')
-                steps+=1
+            try:run_static_analysis(ops,ELASTIC_STEPS,**ELASTIC_SOLVER)
+            except RuntimeError as error:raise RuntimeError(f'{name} lateral stage: {error}') from error
             ops.reactions()
             dof=1 if axis=='X' else 2
             reaction=sum(ops.nodeReaction(n,dof) for n in support_nodes)
@@ -163,7 +158,7 @@ def ensure_initial_checks(folder):
                 runtime_support_tags_sha256=hashlib.sha256(json.dumps(support_nodes).encode('ascii')).hexdigest(),
                 build_elapsed_s=round(build_elapsed_s,3),gravity_elapsed_s=round(gravity_elapsed_s,3),
                 lateral_elapsed_s=round(time.perf_counter()-lateral_started,3),
-                gravity=gravity,lateral_steps=steps,applied_horizontal_kN=applied,support_horizontal_kN=reaction,equilibrium_error_percent=error,master_displacements_m_rad=displacements,
+                gravity=gravity,lateral_steps=ELASTIC_STEPS,applied_horizontal_kN=applied,support_horizontal_kN=reaction,equilibrium_error_percent=error,master_displacements_m_rad=displacements,
                 result_note='Actual fresh-domain elastic PDelta analysis at selected solver support tags; native ETABS edge/MPC transfer and high-rise ESM eligibility are NOT_VERIFIED. Wind cases require separate project wind loads.')
             print(f'{name}: PASS | V={applied:.6f} kN | equilibrium error={error:.6g}%',flush=True)
     atomic_json(output, outcomes)

@@ -217,3 +217,12 @@ names the JSON index (`member_actions_index`). The largest modal end-equilibrium
 them by CQC with the same correlation matrix as the member actions, applies the §7.5 scale and writes
 `<prefix>_Shell_Actions.csv` / `_Index.json` (listed in the recorder index). The result records the model's
 `wall_flexural_stiffness_basis` and `wall_stiffness_factor`.
+
+
+## 2026-12-22 — one recovery per mode, component transfer per case
+
+The response of a mode is proportional to its participation, so `run_model_spectrum` recovers each mode once per direction
+(at its largest participation) and scales it for E0, E+ and E−. `record_modal` of
+[component_transfer.py](../shared/component_transfer.py.md) writes the CQC envelope of every component channel and an
+archive of the signed modal values. Results against the previous version:
+[speed and tolerance](../../../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md).

@@ -188,3 +188,10 @@ The linked ESM action uses the existing source-state guard before source/workboo
 ## Module 37 case binding
 
 `ESMGui` accepts an explicit `export_dir` from the Studio workbench. If the directory disappears during startup, opening the controls fails before selecting a different case. The numbered ESM launcher retains its positional folder behavior. [Module 37 guide](../../../programs/OPENSEES_STUDIO.md)
+
+
+## 2026-12-22 — component transfer per case
+
+The generated script records the state before and after the lateral load and writes the tables of
+[component_transfer.py](../shared/component_transfer.py.md) with the prefix `NBC105_ESM_<case>`. The lateral load of an
+elastic model keeps the factorisation of the gravity tangent (10 steps, same test, NewtonLineSearch recovery kept).

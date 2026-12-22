@@ -16,3 +16,10 @@ fail the gravity solve). The GUI's Studio link (`gravity_result_files`) register
 list them with the run. Frame span loads are applied as equivalent nodal forces at element ends, so stations inside an
 element interpolate the end forces. No earthquake load is applied in the `GRAVITY_1.0D_1.0L` profile.
 V156 run: `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
+
+
+## 2026-12-22 — component transfer and load path by source
+
+The last block of the runner calls `record_gravity` of [component_transfer.py](../shared/component_transfer.py.md) and adds
+its files to `response_files`. An elastic model is solved with `ELASTIC_SOLVER` when its runtime copy has it; older exports
+keep UmfPack and Newton.

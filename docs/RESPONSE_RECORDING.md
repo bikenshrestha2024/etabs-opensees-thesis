@@ -13,6 +13,26 @@ the data are a synchronized history or a component-wise envelope.
 | Linear time history | Per-step story displacement, rotation, drift, relative floor acceleration, six summed support reactions and signed base shear; synchronized base-shear/roof-displacement path |
 | Nonlinear time history | Per-accepted-substep story response, relative acceleration, drift, support reactions/base shear, base-shear/roof-displacement path, tracked frame moment-curvature and tracked E-SFI panel stress-strain histories, selected member/device `Tracked_Element_Force_Displacement.csv`; final frame actions |
 
+## Component and load-transfer tables
+
+Gravity, equivalent static and response spectrum runs write the same seven tables from one module,
+`components/shared/component_transfer.py` ([guide](source/components/shared/component_transfer.py.md)).
+`<prefix>_Component_Transfer_Index.json` lists the files, units, signs and balance checks of each case.
+
+| File ending | What it holds | Used for |
+| --- | --- | --- |
+| `_Storey_Family_Actions.csv` | six actions of the columns, walls and braces at the bottom and top of every storey | storey shear and overturning shares |
+| `_Diaphragm_Transfer.csv` | force the floor gives to or takes from each family | rigid diaphragm action, collectors |
+| `_Wall_Pier_Actions.csv` | N, V, M and end stresses of every pier and wall line at each storey cut | confined shear wall, pier design |
+| `_Coupling_Beam_Actions.csv` | V, M, N at both faces and mid-span, chord rotation | lintel and spandrel design |
+| `_Brace_Damper_Demand.csv` | axial force, elongation, pseudo-velocity | outrigger, belt, cap, FVD and BRB sizing |
+| `_Floor_Load_Path.csv` | force from slab, beams, columns, walls and braces onto the joints of every floor | element to element transfer |
+| `_Joint_Transfer.csv` | the same for every single node (state cases only) | node to node transfer |
+
+Gravity adds `_Load_Path_By_Source.csv` and `_Load_Path_Summary.csv`, which follow the slab, beam, column, wall and
+brace self-weight and every load pattern separately. Results of V156 are in
+[the load-transfer report](validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md).
+
 ## Outrigger-position comparison
 
 Compare candidate outrigger levels using the same model assumptions, gravity

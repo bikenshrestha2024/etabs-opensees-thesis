@@ -46,3 +46,10 @@ Gravity Results opens the saved physical-foundation mapping audit as a table in 
 Choose the rebuilt export in the converter or linked Studio workbench. Open the slab and diaphragm review to inspect the number of independent groups, assigned nodes, and grid pitch in metres. The common case loader checks the [rigid floor plan](../model/load_and_diaphragm_audit.py.md). Both Studio project formats receive the same member tags, Z-normal planes and independent retained nodes. Their materials evidence identifies the spatial grid. The 3D mesh viewer labels the actual spacing. The slab workbook defaults to the current hash-checked root on these exports.
 
 Rebuild open Studio review projects from the new assembly. Never attach a prior mesh's responses by node number. The geometry view and assignments do not establish that the rigid-floor assumption satisfies the displacement screen.
+
+
+## Diagrams
+
+**Diagrams…** draws the selected result table: member actions for one source frame, or a storey, floor, pier,
+coupling-beam or brace table over the building height
+([component transfer](../shared/component_transfer.py.md)).

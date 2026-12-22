@@ -56,3 +56,13 @@ scale. `MRSM_Results` now records `wall_flexural_stiffness_basis` and `wall_stif
 
 Cracked-wall MRSM results (X and Y, ±5% eccentricity) and the beam torsion check:
 `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
+
+## 2026-12-22 — component demands and load transfer per MRSM case
+
+Each case also writes `<state>_<case>_<table>.csv` with the CQC envelope of the storey cuts, diaphragm transfer, wall piers,
+coupling beams, braces, floor load path and joint transfer (forces × the §7.5 scale), the index JSON and
+`<state>_<case>_Modal_Component_Values.npz` with the signed value of every mode, for combining actions that act together.
+[Component transfer guide](../source/components/shared/component_transfer.py.md)
+
+Each mode is now recovered once per direction and shared by the three eccentricity cases. Six V156 cases take about 2.4 min
+instead of 11 min with the same results: [speed, tolerance and number of modes](../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md).

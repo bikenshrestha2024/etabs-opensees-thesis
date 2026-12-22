@@ -222,3 +222,7 @@ The separate five-second isolated-core trials reached their solver targets. They
 
 **Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
 
+
+**Elastic gravity preload (2026-12-22).** An elastic build without a research profile solves its gravity preload with
+`ELASTIC_SOLVER` in `ELASTIC_STEPS` steps ([solver_stack.py](../gravity/solver_stack.py.md)); nonlinear builds keep Newton
+with 20 steps. The export report also names the NBC 105:2025 Table 3-1 wall basis when it is not `GROSS`.

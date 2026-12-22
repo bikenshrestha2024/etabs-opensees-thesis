@@ -408,55 +408,77 @@ def run_model_spectrum(folder,config,output_dir):
         frame_set=member_actions_module.frame_members(data);frame_lengths=[m['length_m'] for m in frame_set]
         from components.shared import shell_actions as shell_actions_module
         shell_set=shell_actions_module.shell_elements(ops)
-        for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
+        from components.shared import component_transfer as component_module
+        eccentricity_signs=(0,1,-1) if config.get('accidental_torsion',True) else (0,)
+        with operation_timing(out, f"MRSM {axis} modal response and force recovery"):
+            # A modal response is proportional to its participation factor, so each mode is recovered once, at the largest
+            # participation of the eccentricity cases, and scaled for every case.
+            modes=[]
+            ops.responseSpectrumAnalysis(1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',rows[0]['mode'])
+            baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
+            baseline_local=member_actions_module.capture_local_end_forces(ops,frame_set)
+            baseline_shell=shell_actions_module.capture_resultants(ops,shell_set)
+            component_state=component_module.capture_state(ops)
+            baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
+            component_nodes=component_state['node_tags'].tolist()
+            component_mass=np.asarray([ops.nodeMass(n) for n in component_nodes])
+            try:component_plan=component_module.build_plan(data,component_state,roles=model_config.get('display_member_roles'))
+            except (KeyError,ValueError) as error:
+                component_plan=None;print('[MRSM COMPONENT TRANSFER NOT WRITTEN]',repr(error),flush=True)
+            for row in rows:
+                T=row['period_s'];Sa=design_cd(T,config)*GRAVITY_M_S2
+                gamma_x=float(props['partiFactorM'+axis][row['mode']-1])
+                gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
+                torque_generalized=0.
+                if any(eccentricity_signs):
+                    if eccentricity_properties is None:
+                        eccentricity_properties = _floor_eccentricity_properties(
+                            data, groups, floor_members, axis)
+                    for master_tag, breadth, mass in eccentricity_properties:
+                        torque_generalized += .05*breadth*mass*ops.nodeEigenvector(master_tag,row['mode'],6)
+                case_gamma={sign:gamma_x+(sign*torque_generalized/gm if gm else 0.) for sign in eccentricity_signs}
+                gamma=max(case_gamma.values(),key=abs)
+                # Native RSA can generate the same eigenvector displacement using any nonzero participation factor.
+                factors=[float(props.get(key,[0.]*len(rows))[row['mode']-1]) for key in ('partiFactorMX','partiFactorMY','partiFactorMZ','partiFactorRMX','partiFactorRMY','partiFactorRMZ')]
+                excitation=max(range(6),key=lambda j:abs(factors[j]));input_sa=Sa*gamma/factors[excitation] if abs(factors[excitation])>1e-20 else 0.
+                # Exact ordinate at the mode period; the two equal values avoid interpolation error.
+                response_sign=1. if input_sa>=0 else -1.
+                ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',abs(input_sa),abs(input_sa),'-mode',row['mode'])
+                ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign
+                u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
+                element_force=np.concatenate(forces)*response_sign
+                local=(member_actions_module.capture_local_end_forces(ops,frame_set)-baseline_local)*response_sign
+                floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups])
+                if floor_edge_properties is None:
+                    floor_edge_properties = _prepare_floor_edges(data, groups, axis)
+                if floor_shear_masses is None:
+                    floor_shear_masses = _prepare_floor_shear_masses(data, floor_members)
+                force_by_level = _modal_floor_shear_forces(
+                    floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
+                component_u=np.asarray([ops.nodeDisp(n) for n in component_nodes])*response_sign
+                modes.append(dict(
+                    share={sign:value/gamma if gamma else 0. for sign,value in case_gamma.items()},
+                    u=u*response_sign,f=element_force,reactions=reactions,
+                    drift=np.diff(np.r_[0.,floor])/h*response_sign,
+                    edge=np.asarray(_modal_floor_edge_drifts(floor_edge_properties, axis, ops, dof, response_sign)),
+                    member=member_actions_module.section_actions(local,frame_lengths),
+                    residual=member_actions_module.end_residuals(local,frame_lengths),
+                    shell=(shell_actions_module.capture_resultants(ops,shell_set)-baseline_shell)*response_sign,
+                    shear=np.cumsum(force_by_level[::-1])[::-1],base_shear=gm*gamma_x*gamma*Sa,
+                    component=None if component_plan is None else component_module.evaluate(
+                        component_plan,element_force,component_u,row['omega_rad_s']**2*component_mass*component_u)))
+        for ecc_sign in eccentricity_signs:
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
-            modal_u=[];modal_f=[];modal_d=[];modal_edge=[];modal_shear=[];modal_V=[];modal_reactions=[];force_checks=[];modal_member=[];member_residual=None;modal_shell=[]
             print('[MRSM CASE START]',state,axis+'_'+('E0' if ecc_sign==0 else 'Eplus' if ecc_sign==1 else 'Eminus'),flush=True)
-            with operation_timing(out, f"MRSM {case_axis} modal response and force recovery"):
-                for row in rows:
-                    T=row['period_s'];Sa=design_cd(T,config)*GRAVITY_M_S2
-                    gamma_x=float(props['partiFactorM'+axis][row['mode']-1])
-                    gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
-                    torque_generalized=0.
-                    if ecc_sign:
-                        if eccentricity_properties is None:
-                            eccentricity_properties = _floor_eccentricity_properties(
-                                data, groups, floor_members, axis)
-                        for master_tag, breadth, mass in eccentricity_properties:
-                            torque_generalized += ecc_sign*.05*breadth*mass*ops.nodeEigenvector(master_tag,row['mode'],6)
-                    desired_gamma=gamma_x+(torque_generalized/gm if gm else 0.)
-                    # Native RSA can generate the same eigenvector displacement using any nonzero participation factor.
-                    factors=[float(props.get(key,[0.]*len(rows))[row['mode']-1]) for key in ('partiFactorMX','partiFactorMY','partiFactorMZ','partiFactorRMX','partiFactorRMY','partiFactorRMZ')]
-                    excitation=max(range(6),key=lambda j:abs(factors[j]));input_sa=Sa*desired_gamma/factors[excitation] if abs(factors[excitation])>1e-20 else 0.
-                    # Exact ordinate at the mode period; the two equal values avoid interpolation error.
-                    ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',row['mode'])
-                    baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
-                    baseline_local=member_actions_module.capture_local_end_forces(ops,frame_set)
-                    baseline_shell=shell_actions_module.capture_resultants(ops,shell_set)
-                    ops.reactions();baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
-                    response_sign=1. if input_sa>=0 else -1.
-                    ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',abs(input_sa),abs(input_sa),'-mode',row['mode'])
-                    ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign;modal_reactions.append(reactions)
-                    u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
-                    modal_u.append(u*response_sign);modal_f.append(np.concatenate(forces)*response_sign)
-                    local=(member_actions_module.capture_local_end_forces(ops,frame_set)-baseline_local)*response_sign
-                    modal_member.append(member_actions_module.section_actions(local,frame_lengths))
-                    residual=member_actions_module.end_residuals(local,frame_lengths)
-                    member_residual=residual if member_residual is None else np.fmax(member_residual,residual)
-                    modal_shell.append((shell_actions_module.capture_resultants(ops,shell_set)-baseline_shell)*response_sign)
-                    floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups]);modal_d.append(np.diff(np.r_[0.,floor])/h*response_sign)
-                    if floor_edge_properties is None:
-                        floor_edge_properties = _prepare_floor_edges(data, groups, axis)
-                    modal_edge.append(_modal_floor_edge_drifts(
-                        floor_edge_properties, axis, ops, dof, response_sign))
-                    gamma = desired_gamma
-                    if floor_shear_masses is None:
-                        floor_shear_masses = _prepare_floor_shear_masses(data, floor_members)
-                    force_by_level = _modal_floor_shear_forces(
-                        floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
-                    modal_shear.append(np.cumsum(force_by_level[::-1])[::-1]);modal_V.append(gm*gamma_x*desired_gamma*Sa)
-                    reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
-                    force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
+            def signed(key):
+                return [mode['share'][ecc_sign]*mode[key] for mode in modes]
+            modal_u,modal_f,modal_d,modal_edge,modal_shear,modal_V,modal_reactions,modal_member,modal_shell=(
+                signed(key) for key in ('u','f','drift','edge','shear','base_shear','reactions','member','shell'))
+            member_residual=np.fmax.reduce([np.abs(value) for value in signed('residual')])
+            force_checks=[]
+            for row,expected,reactions in zip(rows,modal_V,modal_reactions):
+                reaction=float(reactions[:,dof-1].sum())
+                force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
             with operation_timing(out, f"MRSM {case_axis} CQC combination and case exports"):
                 damping=float(config.get('damping',.05))
                 rho=cqc_matrix([r['omega_rad_s'] for r in rows],damping)
@@ -492,6 +514,16 @@ def run_model_spectrum(folder,config,output_dir):
                     case=case_axis,state=state,method='MRSM',basis='CQC_ENVELOPE_SCALED_NBC_7_5',model_sha256=model_signature,
                     notes=['Each resultant is an independent positive CQC envelope; not a simultaneous state. '
                            'The NBC 7.5 force scale is applied. Combine with gravity separately for design.'])
+                component_paths=[] if component_plan is None else component_module.record_modal(
+                    out,state+'_'+case_axis,component_plan,signed('component'),omega=[r['omega_rad_s'] for r in rows],rho=rho,
+                    force_scale=scale,case=case_axis,state=state,method='MRSM',basis='CQC_ENVELOPE_SCALED_NBC_7_5',
+                    model_sha256=model_signature,displacement_factor=amp,
+                    notes=['Every value is an independent positive CQC envelope, so the rows of a joint or floor do not add to zero; '
+                           'the closures are those of the signed modes.',
+                           'Forces carry the NBC 7.5 scale; elongation, rotation and velocity do not. Design columns include R_mu (ULS).',
+                           'Brace pseudo-velocity is the CQC of omega times modal elongation.',
+                           'Modal forces are recovered from the modal displacement alone, so a modal storey cut differs from the modal '
+                           'inertia by the P-Delta storey shear.'])
                 profile_path=out/(state+'_'+case_axis+'_CQC_Story_Response_Profile.csv')
                 write_csv(profile_path,[
                     dict(story_number=r["story_number"],height_m=r["height_m"],
@@ -527,6 +559,7 @@ def run_model_spectrum(folder,config,output_dir):
                 result['nbc105_design_combination_schedule']=combination_path.name
                 result['member_actions_index']=member_paths[2].name
                 result['shell_actions_index']=shell_paths[1].name
+                if component_paths: result['component_transfer_index']=component_paths[-1].name
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows
                 relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
@@ -559,7 +592,7 @@ def run_model_spectrum(folder,config,output_dir):
                             "component-wise CQC nodal displacement envelope"]),
                         ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [
                             "raw and normalized diaphragm/perimeter mode shapes"]),
-                    ],
+                    ]+[(path.name, ["component demands and load transfer"]) for path in component_paths],
                     notes=[
                         "CQC displacement, drift, support-reaction and force envelopes are independently combined components; they are not one simultaneous physical response state and must not be interpreted as a hysteresis path.",
                         "Gravity effects and correlated member design combinations require separate review.",

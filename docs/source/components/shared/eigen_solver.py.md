@@ -31,3 +31,10 @@ The shared eigensolver and modal audit reject fractional, boolean and nonfinite 
 ## 2026-12-01 — numerical gates stated in the docstrings
 
 `SparseEigen.solve` rejects a mode count not smaller than the active equation count, a stiffness or mass matrix with relative asymmetry above 1e-9, a relative eigen residual above 1e-5, and any non-finite or non-positive eigenvalue. `solve_eigen` refuses `-fullGenLapack` above 500 nodes and then falls back to PythonSparse with an `[EIGEN FALLBACK]` log line; it returns eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s model. These are numerical quality gates, not nonlinear design approval. Documentation only; behaviour unchanged.
+
+
+## 2026-12-22 — symmetric factorisation first
+
+`SparseEigen.solve` factorises K with a symmetric minimum-degree ordering and no row pivoting, and uses at least 3 Lanczos
+vectors per mode. The residual check (1e-5) is unchanged; if it fails, the general factorisation is used. V156, 30 modes:
+35 s → 15 s, eigenvalues within 1.6e-11, largest residual 1.7e-10.

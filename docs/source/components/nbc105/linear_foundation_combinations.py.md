@@ -21,9 +21,9 @@ A normalized direct modal inertia solve checks a recovered modal member
 vector before case publication. A signed direct solve independently
 checks the ESM combination superposition.
 
-In the converter Results window, **Member diagrams** plots one source
+In the converter Results window, **Diagrams…** plots one source
 frame. Both Studio editions expose the same action CSV in the existing
-Results viewer. Select `Native_Member_Actions.csv` to use **Member diagrams**
+Results viewer. Select `Native_Member_Actions.csv` to use **Diagrams…**
 on a signed case. The MRSM file is a component envelope table.
 
 These files supply native demand inputs. Source load-case eligibility,

@@ -134,3 +134,5 @@ m6_retry_audit,tools/kobe_recovery/m6_retry_audit.py,NEW_WITH_JUSTIFICATION,Join
 m6_header_control,tools/kobe_recovery/m6_header_control.py,NEW_WITH_JUSTIFICATION,Isolated coupling beam reversal and solver controls,NATIVE_ISOLATED_ONLY
 shared_shell_actions,components/shared/shell_actions.py,NEW_WITH_JUSTIFICATION,wall/slab ShellMITC4 resultants for gravity/ESM/MRSM; no existing owner,NATIVE_SMALL_MODEL_TESTED
 model_wall_effective_stiffness,components/model/wall_effective_stiffness.py,NEW_WITH_JUSTIFICATION,NBC Table 3-1 wall EI factor selection for elastic builder; no existing owner,NATIVE_V156_REBUILD_TESTED
+shared_component_transfer,components/shared/component_transfer.py,NEW_WITH_JUSTIFICATION,"storey cut, diaphragm, pier, coupling-beam, brace, floor and joint transfer tables for gravity/ESM/MRSM; launcher 39 audits one joint state and launcher 44 one coupled wall, neither writes these for each run",NATIVE_V156_REBUILD_TESTED
+tool_linear_solver_sensitivity,tools/linear_solver_sensitivity.py,NEW_WITH_JUSTIFICATION,tolerance and load-step sensitivity of the elastic P-Delta solution of an export; no existing owner,NATIVE_V156_REBUILD_TESTED

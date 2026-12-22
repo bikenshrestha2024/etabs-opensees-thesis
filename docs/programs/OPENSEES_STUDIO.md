@@ -158,10 +158,16 @@ responses in the same export. Both Studio editions can open the saved
 tables, and the thesis workbench can open the full files.
 
 Select the member actions CSV for ESM or the component envelope CSV for
-MRSM and choose **Member diagrams…**. Enter the ETABS source frame ID to
+MRSM and choose **Diagrams…**. Enter the ETABS source frame ID to
 view axial force, both shears, torsion and both bending moments at the
 OpenSees reporting stations. Signed ESM actions are gravity-relative. MRSM
 ordinates are component-wise CQC peaks.
+
+Gravity, ESM and MRSM runs also list the component tables: storey shear by
+element family, diaphragm transfer, wall piers, coupling beams, braces and
+dampers, floor load path and joint transfer. **Diagrams…** draws the selected
+table over the building height; the joint table is read as a table.
+[Definitions and limits](../source/components/shared/component_transfer.py.md)
 
 **NBC 105:2025 load combinations** also offers **Run first-order ESM and
 MRSM combinations** for the bound ULS export. OpenSeesPy recovers reactions

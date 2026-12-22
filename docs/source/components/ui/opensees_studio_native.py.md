@@ -65,3 +65,9 @@ damper.
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.
+
+
+## Diagrams
+
+The Run outputs tab shows **Diagrams…** for member-action tables and for the component tables of gravity, ESM and MRSM
+([component transfer](../shared/component_transfer.py.md)).

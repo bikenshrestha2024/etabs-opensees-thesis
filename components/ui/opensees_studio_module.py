@@ -116,6 +116,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
     from tkinter import messagebox, simpledialog, ttk
 
+    from components.shared.component_transfer import HEIGHT_TABLES, component_figure, table_name
     from components.shared.member_actions import member_table_name
 
     current = _same_case(case)
@@ -203,32 +204,33 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
             Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
         ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
 
-    if any(member_table_name(name) for name in files):
+    if any(member_table_name(name) or table_name(name) in HEIGHT_TABLES for name in files):
         def diagrams():
             from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
             from components.ui.plot_utilities import frame_action_figure
 
-            member = simpledialog.askstring("Native member diagrams", "ETABS source frame ID", parent=dialog)
-            if not member:
-                return
+            path, member = files[choice.get()], None
+            if member_table_name(path.name):
+                member = simpledialog.askstring("Native member diagrams", "ETABS source frame ID", parent=dialog)
+                if not member:
+                    return
             try:
-                path = files[choice.get()]
-                if not member_table_name(path.name):
-                    raise ValueError("Select the member actions or component envelope CSV first.")
+                if member is None and table_name(path.name) not in HEIGHT_TABLES:
+                    raise ValueError("Select a member-action, storey, floor, pier, coupling-beam or brace table first.")
                 if path not in native_run_artifacts(current, run, verify=path):
-                    raise ValueError("The saved member actions changed.")
-                figure = frame_action_figure(path, member.strip())
+                    raise ValueError("The saved result changed.")
+                figure = component_figure(path) if member is None else frame_action_figure(path, member.strip())
             except (OSError, ValueError, KeyError) as error:
-                messagebox.showerror("Native member diagrams", str(error), parent=dialog)
+                messagebox.showerror("OpenSees diagrams", str(error), parent=dialog)
                 return
             plots = tk.Toplevel(dialog)
-            plots.title("OpenSees native member diagrams")
+            plots.title("OpenSees diagrams")
             canvas = FigureCanvasTkAgg(figure, master=plots)
             canvas.draw()
             canvas.get_tk_widget().pack(fill="both", expand=True)
 
-        ttk.Button(dialog, text="Member diagrams…", command=diagrams).grid(
+        ttk.Button(dialog, text="Diagrams…", command=diagrams).grid(
             row=4, column=0, sticky="e", padx=8, pady=(0, 8))
 
     def show(*_, recheck=True):

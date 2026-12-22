@@ -574,6 +574,7 @@ def _result_controls(tabs, case, runs):
         QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
         QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
     )
+    from components.shared.component_transfer import HEIGHT_TABLES, component_figure, table_name
     from components.shared.member_actions import member_table_name
 
     page = QWidget(tabs)
@@ -590,7 +591,7 @@ def _result_controls(tabs, case, runs):
     files.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     files.setMinimumContentsLength(24)
     open_file = QPushButton("Open full file", page)
-    diagrams = QPushButton("Member diagrams…", page)
+    diagrams = QPushButton("Diagrams…", page)
     diagrams.setVisible(False)
     bar.addWidget(files, 1)
     bar.addWidget(open_file)
@@ -627,7 +628,7 @@ def _result_controls(tabs, case, runs):
                 note.setPlainText("No verified result file is selected.")
                 return
             open_file.setEnabled(True)
-            diagrams.setVisible(member_table_name(path.name))
+            diagrams.setVisible(member_table_name(path.name) or table_name(path.name) in HEIGHT_TABLES)
             if path.suffix.casefold() not in (".csv", ".json", ".txt", ".log"):
                 note.setPlainText(f"{path.name}\nUse Open full file to view this output.")
                 return
@@ -714,21 +715,24 @@ def _result_controls(tabs, case, runs):
     def show_diagrams():
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 
-        from components.ui.plot_utilities import frame_action_figure
-
-        member, confirmed = QInputDialog.getText(page, "Native member diagrams", "ETABS source frame ID")
-        if not confirmed or not member.strip():
-            return
         try:
             path = path_for_selection()
-            if path is None or not member_table_name(path.name):
+            if path is None:
                 return
-            figure = frame_action_figure(path, member.strip())
+            if member_table_name(path.name):
+                from components.ui.plot_utilities import frame_action_figure
+
+                member, confirmed = QInputDialog.getText(page, "Native member diagrams", "ETABS source frame ID")
+                if not confirmed or not member.strip():
+                    return
+                figure = frame_action_figure(path, member.strip())
+            else:
+                figure = component_figure(path)
         except (OSError, ValueError, KeyError, TypeError) as error:
             status.setText(str(error))
             return
         plots = QDialog(page)
-        plots.setWindowTitle("OpenSees native member diagrams")
+        plots.setWindowTitle("OpenSees diagrams")
         plot_layout = QVBoxLayout(plots)
         plot_layout.addWidget(FigureCanvasQTAgg(figure))
         plots.resize(930, 660)

@@ -58,6 +58,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/member_actions.py](../../components/shared/member_actions.py) | [Guide](components/shared/member_actions.py.md) | Frame axial, shear, torsion and moment (SFD/BMD) for ESM and MRSM | P1 |
 | [components/shared/shell_actions.py](../../components/shared/shell_actions.py) | [Guide](components/shared/shell_actions.py.md) | wall and slab shell resultants (Nxx..Vyz) for gravity, ESM and MRSM | P1 |
+| [components/shared/component_transfer.py](../../components/shared/component_transfer.py) | [Guide](components/shared/component_transfer.py.md) | Pier, coupling-beam, brace, diaphragm, floor and joint transfer for gravity, ESM and MRSM | P1 |
 | [components/model/wall_effective_stiffness.py](../../components/model/wall_effective_stiffness.py) | [Guide](components/model/wall_effective_stiffness.py.md) | NBC 105:2025 Table 3-1 wall EI factor for the elastic model | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/timing.py](../../components/shared/timing.py) | [Guide](components/shared/timing.py.md) | Solver, logging and response numerical utilities | P1 |
@@ -145,6 +146,8 @@ All **90 active Python modules** have individual source guides (with source blob
 | [tools/audit_output_layout.py](../../tools/audit_output_layout.py) | [Guide](tools/audit_output_layout.py.md) | Output-folder layout audit (2026-11-21) | P1 |
 | [tools/run_nltha_headless.py](../../tools/run_nltha_headless.py) | [Guide](tools/run_nltha_headless.py.md) | Guarded headless NLTHA workflow (2026-12-02) | P1 |
 | [tools/audit_nltha_literature_use.py](../../tools/audit_nltha_literature_use.py) | [Guide](tools/audit_nltha_literature_use.py.md) | NLTHA literature use map (2026-12-02) | P1 |
+| [tools/rebuild_saved_project.py](../../tools/rebuild_saved_project.py) | [Guide](tools/rebuild_saved_project.py.md) | Rebuild a saved export in a new folder with a chosen wall mesh and stiffness (2026-12-22) | P1 |
+| [tools/linear_solver_sensitivity.py](../../tools/linear_solver_sensitivity.py) | [Guide](tools/linear_solver_sensitivity.py.md) | Tolerance and load-step sensitivity of the elastic solution (2026-12-22) | P1 |
 | [components/inputs/aw_sources.py](../../components/inputs/aw_sources.py) | [Guide](components/inputs/aw_sources.py.md) | 01 Import/geometry → 04 Modal / ESM period (2026-11-07) | P1 |
 | [components/ui/output_folder.py](../../components/ui/output_folder.py) | [Guide](components/ui/output_folder.py.md) | All analysis windows (2026-11-07) | P1 |
 | [components/ui/exploratory_options.py](../../components/ui/exploratory_options.py) | [Guide](components/ui/exploratory_options.py.md) | 06 Isolated nonlinear probes (2026-11-07) | P1 |

@@ -82,17 +82,24 @@ class SparseEigen:
             out=Path(os.environ['OPENSEES_EIGEN_MATRIX_DUMP']);out.mkdir(parents=True,exist_ok=True)
             save_npz(out/'K.npz',K);save_npz(out/'M.npz',M)
         from threadpoolctl import threadpool_limits
-        with threadpool_limits(limits=1):
-            factor=splu(K.tocsc())
+        def attempt(**ordering):
+            factor=splu(K.tocsc(),**ordering)
             print(f'[EIGEN FACTORIZED] elapsed={time.perf_counter()-started:.3f}s; solving {modes} modes',flush=True)
             inverse=LinearOperator(K.shape,matvec=factor.solve,dtype=np.float64)
-            vals,vecs=eigsh(K,k=modes,M=M,OPinv=inverse,sigma=0.0,which='LM',tol=1e-8,maxiter=3000,ncv=min(n,max(2*modes+1,40)),v0=np.random.default_rng(160).normal(size=n))
-        order=np.argsort(vals);vals=vals[order];vecs=vecs[:,order]
-        residuals=[]
-        for i,v in enumerate(vals):
-            x=vecs[:,i];kx=K@x;mx=M@x
-            residuals.append(float(np.linalg.norm(kx-v*mx)/max(np.linalg.norm(kx)+abs(v)*np.linalg.norm(mx),1e-30)))
-        if max(residuals)>1e-5:raise RuntimeError(f'Eigen residual verification failed: {max(residuals):g}')
+            vals,vecs=eigsh(K,k=modes,M=M,OPinv=inverse,sigma=0.0,which='LM',tol=1e-8,maxiter=3000,ncv=min(n,max(3*modes,40)),v0=np.random.default_rng(160).normal(size=n))
+            order=np.argsort(vals);vals=vals[order];vecs=vecs[:,order]
+            residuals=[]
+            for i,v in enumerate(vals):
+                x=vecs[:,i];kx=K@x;mx=M@x
+                residuals.append(float(np.linalg.norm(kx-v*mx)/max(np.linalg.norm(kx)+abs(v)*np.linalg.norm(mx),1e-30)))
+            return vals,vecs,residuals
+        with threadpool_limits(limits=1):
+            # K is symmetric (checked above): a symmetric ordering without row pivoting has about a third of the fill.
+            # Its residuals pass the same check; a matrix that needs pivoting falls back to the general factorisation.
+            try:vals,vecs,residuals=attempt(permc_spec='MMD_AT_PLUS_A',diag_pivot_thresh=0.0,options=dict(SymmetricMode=True))
+            except RuntimeError as error:residuals=[math.inf];print('[EIGEN] symmetric factorization failed:',error,flush=True)
+            if not max(residuals)<=1e-5:vals,vecs,residuals=attempt()
+        if not max(residuals)<=1e-5:raise RuntimeError(f'Eigen residual verification failed: {max(residuals):g}')
         if not np.all(np.isfinite(vals)) or np.any(vals<=0):raise RuntimeError('Nonpositive eigenvalues: inspect model stability')
         np.frombuffer(kw['eigenvalues'],dtype=np.float64,count=modes)[:]=vals
         np.frombuffer(kw['eigenvectors'],dtype=np.float64,count=n*modes)[:]=vecs.T.ravel()

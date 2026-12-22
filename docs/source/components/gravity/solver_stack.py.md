@@ -40,3 +40,13 @@ Independent *output* acceptance now also refuses non-finite **summed support rea
 `configure_analysis_mode(ops, mode, stage=...)` routes `LINEAR_ELASTIC_CHECK` to `configure_linear_static` (stage `static`) or to `configure_nonlinear_transient` with algorithm `Linear` (stage `transient`), `NONLINEAR_STATIC` to `configure_nonlinear_static`, and `NONLINEAR_NLTHA` to `configure_nonlinear_transient`; a mode and stage that do not match raise `ValueError`. With `adaptive=True`, `run_gravity_stage` halves the LoadControl increment after a failed step until it would fall below 1/128 of the initial increment, then raises.
 
 `run_gravity_stage` chooses no combination factors: the applied load level comes from the caller's load patterns. The primary full-gravity comparison case is 1.0 D + 1.0 L including assigned roof live (`GRAVITY_1.0D_1.0L`); NBC 105:2025 §5.2 Table 5-1 seismic weight is a separate accounting purpose and never a gravity factor. The `[GRAVITY] PASS` line means only that the summed support Fz matches the applied total within the tolerance. For the seismic cases ESM, MRSM, LTHA and NLTHA the seismic weight and mass follow NBC 105:2025 §5.2 Table 5-1 (dead 1.00; storage live 0.60; other live 0.30; roof live 0.00 where that Table 5-1 classification applies). That Table 5-1 seismic-case load is a different declared purpose from `GRAVITY_1.0D_1.0L` (contract B1, B2, B3): label it separately, never as `GRAVITY_1.0D_1.0L`, and never apply the 1.0 D + 1.0 L benchmark or the seismic weight fractions interchangeably. See [the physical-model contract](../../../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md). Documentation only; behaviour unchanged.
+
+
+## 2026-12-22 — one factorisation for elastic models
+
+`ELASTIC_SOLVER` (SparseGeneral with partial pivoting, ModifiedNewton `-factoronce`) and `ELASTIC_STEPS` (5) are the
+settings for models with elastic elements and P-Delta frame transformations. Only the small geometric term changes between
+load steps, so the first tangent is kept; the `NormDispIncr` 1e-8 test is unchanged. `run_static_analysis` accepts an
+algorithm with options, and repeats a step with Newton when such an algorithm does not converge. Do not use the preset for
+fibre, hinge or damper models. Evidence: [speed and tolerance](../../../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md);
+test: `tests/test_elastic_solver_preset.py`.

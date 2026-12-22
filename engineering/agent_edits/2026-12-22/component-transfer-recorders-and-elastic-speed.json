@@ -1,0 +1,92 @@
+{
+  "task": "User request: recorders in gravity, ESM and MRSM for FVD sizing, confined beam/column/wall, braces, coupling beams, pier and spandrel, node-to-node and element-to-element transfer, rigid diaphragm action and slab load path; faster without losing accuracy; tolerance sensitivity; both OpenSees Studio editions",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "utc": "2026-12-22T01:55:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "1db6f4fb",
+  "edited_paths": [
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/gravity/runner_source.py",
+    "components/gravity/solver_stack.py",
+    "components/model/assembly.py",
+    "components/model/initial_pdelta.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/shared/README.md",
+    "components/shared/component_transfer.py",
+    "components/shared/eigen_solver.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "docs/RESPONSE_RECORDING.md",
+    "docs/programs/10_GRAVITY.md",
+    "docs/programs/12_EQUIVALENT_STATIC.md",
+    "docs/programs/13_RESPONSE_SPECTRUM.md",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/00_SOURCE_GUIDE_INDEX.md",
+    "docs/source/components/equivalent_static/calculation_and_gui.py.md",
+    "docs/source/components/gravity/runner_source.py.md",
+    "docs/source/components/gravity/solver_stack.py.md",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/model/initial_pdelta.py.md",
+    "docs/source/components/nbc105/linear_foundation_combinations.py.md",
+    "docs/source/components/response_spectrum/model_analysis.py.md",
+    "docs/source/components/shared/component_transfer.py.md",
+    "docs/source/components/shared/eigen_solver.py.md",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "docs/source/tools/linear_solver_sensitivity.py.md",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/ESM_X_coupling_beams.png",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/ESM_X_diaphragm_transfer.png",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/ESM_X_storey_forces.png",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/ESM_X_wall_piers.png",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/Gravity_floor_load_path.png",
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156/MRSM_X_braces.png",
+    "docs/validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md",
+    "engineering/agent_edits/2026-12-22/component-transfer-recorders-and-elastic-speed.json",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/README.md",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/base_support_share.py",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/compare_runs.py",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/esm_case.py",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/hinge_lintels_against_launcher44.py",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/mode_count.py",
+    "engineering/agent_edits/2026-12-22/component_transfer_scripts/mrsm_run.py",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_component_transfer.py",
+    "tests/test_elastic_solver_preset.py",
+    "tools/linear_solver_sensitivity.py"
+  ],
+  "change": "components/shared/component_transfer.py: linear map from element end forces, displacements and applied loads to storey cuts, diaphragm transfer, wall piers, coupling beams, braces, floor load path and joint transfer; called by the gravity runner, the ESM case script and run_model_spectrum. ELASTIC_SOLVER/ELASTIC_STEPS preset (ModifiedNewton -factoronce, SparseGeneral -piv) for elastic models. Symmetric factorisation in SparseEigen with fallback. One MRSM recovery per mode and direction. Diagrams button in both Studio editions.",
+  "evidence": {
+    "old_against_new": "ESM <=7e-12, MRSM <=2e-9, eigenvalues <=1.6e-11 relative",
+    "time_s": {
+      "gravity": [
+        102,
+        17
+      ],
+      "esm_case": [
+        2033,
+        146
+      ],
+      "mrsm_six_cases": [
+        663,
+        142
+      ]
+    },
+    "balance": "joint residual <=5.5e-9 kN, storey cut <=3.8e-8 kN of 318718 kN",
+    "launcher44": "TBI hinge lintels: V difference 0 kN, rotation 1.4e-17 rad, both meshes",
+    "tolerance": "1e-4 to 1e-10 m and 1 to 20 steps: element forces within 4.1e-9 relative"
+  },
+  "reports": [
+    "docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md",
+    "docs/validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md"
+  ],
+  "not_changed": "Nonlinear solver settings, NLTHA recorders, saved projects",
+  "engineering_status": "SOLVER_RESULTS_NOT_ENGINEERING_ACCEPTANCE",
+  "tests": [
+    "tests/test_component_transfer.py",
+    "tests/test_elastic_solver_preset.py",
+    "full suite in three parallel parts"
+  ],
+  "test_result": "6997 passed, 3 failed: the same three as before the change (tkinter is not installed on this machine)"
+}

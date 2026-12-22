@@ -73,3 +73,16 @@ fail the gravity solve). The GUI's Studio link (`gravity_result_files`) register
 list them with the run. Frame span loads are applied as equivalent nodal forces at element ends, so stations inside an
 element interpolate the end forces. No earthquake load is applied in the `GRAVITY_1.0D_1.0L` profile.
 V156 run: `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
+
+## 2026-12-22 — load path, joint transfer and a faster solution
+
+The runner also writes the component tables of
+[component_transfer.py](../source/components/shared/component_transfer.py.md): storey cut by element family, diaphragm
+transfer, wall piers, coupling beams, braces, floor load path and joint transfer. Two more files follow each load source to
+the ground: `Gravity_<profile>_Load_Path_By_Source.csv` (every floor and joint type) and
+`Gravity_<profile>_Load_Path_Summary.csv` (slab self-weight, finish, live, … delivered to beams, columns, walls, lintels
+and braces, and the base share of columns and walls). The rows add up to the solved state.
+
+Elastic models are solved with one factorisation. Same answer; the V156 run takes 17 s instead of 102 s:
+[speed and tolerance](../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md),
+[component results](../validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md).

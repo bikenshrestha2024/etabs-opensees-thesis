@@ -1340,6 +1340,10 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         if cfg.get('linear_shell_stiffness_policy')=='TABULATED_REVIEWED_THIN_SHELL':
             report['warnings'].append(
                 'ULS tabulated linear ShellMITC4/ElasticMembranePlateSection candidate selected; OpenSees transverse shear scales with plate bending and DOES NOT exactly equal ETABS source v13/v23. Run tests and separately verify object modifiers before ETABS equivalence.')
+        elif cfg.get('wall_flexural_stiffness_basis','GROSS')!='GROSS':
+            report['warnings'].append(
+                f"Shear-wall shells use NBC 105:2025 Table 3-1 basis {cfg['wall_flexural_stiffness_basis']} "
+                '(E scaled per limit state; membrane and plate scale together). Cracked/uncracked choice is a design judgement.')
         else:
             report['warnings'].append(
                 'Without explicit elastic shell comparison modifiers, core walls use gross source E/thickness; verify cracked-wall stiffness for NBC design use.')
@@ -2171,19 +2175,21 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         ops.timeSeries('Linear',i); ops.pattern('Plain',i,i)
         for n,vector in values.items(): ops.load(int(n),*vector)
     if preload:
-        from OpenSees_Analysis_Stack_V110 import run_gravity_stage
+        from OpenSees_Analysis_Stack_V110 import ELASTIC_SOLVER, ELASTIC_STEPS, run_gravity_stage
         from components.inputs.project_workbooks import analysis_output_folder
-        gravity_system_options = ('-piv',) if gravity_system == 'SparseGeneral' else ()
+        if mode == 'elastic' and research_profile is None:
+            gravity_solver = dict(ELASTIC_SOLVER, nsteps=ELASTIC_STEPS)
+        else:
+            gravity_solver = dict(system=gravity_system, nsteps=20,
+                                  system_options=('-piv',) if gravity_system == 'SparseGeneral' else ())
         diagnostic_path = folder / ('Gravity_Failure_Diagnostics_' + limit_state + '.json')
-        print('[GRAVITY SOLVER]', gravity_system,
-              'options=' + repr(gravity_system_options),
+        print('[GRAVITY SOLVER]', json.dumps(gravity_solver),
               '| adaptive=' + str(research_profile == 'LITERATURE_BUILDING_NL_V161'),
               flush=True)
         gravity_report=run_gravity_stage(
             ops, [int(n) for n,v in data['supports'].items() if v[2]],
             data['total_downward_load_kN'], model_nodes=list(map(int,data['nodes'])),
-            nsteps=20, system=gravity_system,
-            system_options=gravity_system_options,
+            **gravity_solver,
             diagnostic_path=diagnostic_path,
             element_labels=element_labels,
             adaptive=research_profile=='LITERATURE_BUILDING_NL_V161',

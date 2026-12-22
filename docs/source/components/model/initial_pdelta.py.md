@@ -37,3 +37,7 @@ The formerly shared SHA-256 key concatenated source and model bytes without sour
 Synthetic regression: `tests/test_initial_pdelta_profile_cache_20261123.py`. Native ETABS and source-matched Windows OpenSees are pending.
 
 2026-11-30: Independent signed IS 16700 checks classify named D/IL patterns (or explicitly reviewed category overrides), not seismic mass fractions. The initial combination stays 1.2D + 0.5IL ± 1.5EL; roof imposed load is not dropped because its seismic mass factor is zero. A fresh domain first validates the NBC seismic source ledger and then replaces gravity patterns with the signed-check factors. Cache fingerprint now also includes the load-purpose module. No native building convergence asserted.
+
+
+2026-12-22: the gravity and lateral stages of the four signed cases use `ELASTIC_SOLVER` in `ELASTIC_STEPS` steps
+([solver_stack.py](../gravity/solver_stack.py.md)) with the same convergence test. The cases are unchanged.
