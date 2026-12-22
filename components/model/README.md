@@ -26,6 +26,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [beam_weight_convention.py](beam_weight_convention.py)
 - [display_ids.py](display_ids.py)
 - [elastic_conversion_settings.py](elastic_conversion_settings.py)
+- [elastic_wall_edges.py](elastic_wall_edges.py)
 - [eq_pdelta_initial_tangent.py](eq_pdelta_initial_tangent.py)
 - [id_audit.py](id_audit.py)
 - [input_identity.py](input_identity.py)

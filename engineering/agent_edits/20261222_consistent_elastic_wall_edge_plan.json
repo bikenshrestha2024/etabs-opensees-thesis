@@ -1,0 +1,28 @@
+{
+  "date_utc": "2026-12-22T11:25:00Z",
+  "task": "Reconcile native beam clear weight and replay the verified elastic wall-edge topology throughout SLS ESM, MRSM and paired Kobe linear time history.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "feat/storey13-consistent-sls",
+  "base_sha": "4cb2ca5e24fe25f36176d55e8ced1e6a2eeba73a",
+  "edited_paths": [
+    "components/model/elastic_wall_edges.py",
+    "components/model/assembly.py",
+    "components/model/analysis_basis.py",
+    "components/equivalent_static/calculation_and_gui.py",
+    "components/response_spectrum/model_analysis.py",
+    "components/linear_time_history/runner_and_gui.py",
+    "components/shared/transient_runtime.py",
+    "tests/test_elastic_wall_edge_plan.py",
+    "docs/source/components/model/elastic_wall_edges.py.md",
+    "engineering/registry/CANONICAL_MODULES.csv"
+  ],
+  "existing_code": "Reuse the native assignment/clear-beam export, the audited wall-repair inventory and the standard elastic builders, recorder contracts and Studio result index.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "Native source quantities and global 32-support full-gravity result verified. Reproduced the reviewed edge connectivity, actual shell factor and 12 ESM plus six MRSM results on the corrected common model. The ETABS internal constraint-force recovery and engineering acceptance remain open.",
+  "tests": [
+    "152 local tests passed, one optional fixture skipped, and 98 unittest subtests passed before the workload reporting follow-up.",
+    "Native Windows ETABS table and OpenSees global full-gravity comparison reproduced the source beam-weight quantity and corrected total."
+  ],
+  "handoff": "OpenSees model data, native ETABS files, solver histories and Studio projects stay in the model-owned local export. The public implementation records model and result provenance and does not embed local numerical case files."
+}

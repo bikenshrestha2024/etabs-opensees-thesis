@@ -181,6 +181,8 @@ def history_initial_state_evidence(model_scope, *, linear, case_folder=None,
         evidence["elastic_model_stiffness_basis"] = basis
         evidence["wall_flexural_stiffness_basis"] = wall_basis
         evidence["wall_stiffness_factor"] = wall_factor
+        if report.get("elastic_wall_edges"):
+            evidence["elastic_wall_edges"] = report["elastic_wall_edges"]
         gross_wall = wall_basis == "GROSS" or (wall_basis is None and basis == "LEGACY_GROSS_SHELL")
         evidence["elastic_wall_review"] = (
             "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED" if gross_wall

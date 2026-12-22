@@ -178,6 +178,17 @@ def _linear_report_scope(records, preliminary):
     return 'Selected suite; review record-set adequacy independently'
 
 
+def _linear_orientations(config):
+    """Allow an independent preliminary worker to solve one paired orientation."""
+    selected = config.get("preliminary_orientation")
+    x_only = config.get("motion_mode") == "X_ONLY_SCREENING"
+    if selected is None:
+        return ("X_ONLY",) if x_only else ("XY", "YX")
+    if x_only or not config.get("preliminary_selection") or selected not in ("XY", "YX"):
+        raise ValueError("A single paired orientation requires a preliminary 3D run with XY or YX.")
+    return (selected,)
+
+
 def _linear_drift_extrema(lines, stories):
     """Return exact signed extrema and absolute peaks of finite accepted drifts.
 
@@ -288,10 +299,11 @@ def _run_analysis(config):
     config['gravity_profile']=require_seismic_profile(config.get('gravity_profile'))
     if not config.get("execute_linear_time_history", False):
         raise RuntimeError("Execution is OFF by default. Set RUN_LINEAR_TIME_HISTORY=True/enable the run checkbox after reviewing the model, inputs and code basis.")
+    orientations = _linear_orientations(config)
     start = time.perf_counter()
     out = Path(config["output_dir"]); out.mkdir(parents=True, exist_ok=True)
     motions, stories = _read_inputs(config)
-    save_workload(motions,config)
+    save_workload(motions,config,orientations=orientations)
     model_length_unit = config.get("model_length_unit", "m")
     if model_length_unit not in ("m", "mm"):
         raise ValueError("model_length_unit must be 'm' or 'mm'.")
@@ -312,10 +324,10 @@ def _run_analysis(config):
     with (out / "NBC105_Linear_Time_History_Input_Record_Audit_V115.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(audit_rows[0])); writer.writeheader(); writer.writerows(audit_rows)
     print('[UNITS] Source accelerations are converted once to '+model_acceleration_unit+'; g=%g m/s2. Motion scale is separate. See Input_Record_Audit total Path factors.'%GRAVITY_M_S2,flush=True)
-    print('[SCOPE] '+('PRELIMINARY setup check' if config.get('preliminary_selection') else 'Selected suite')+' | pairs: '+', '.join(m['pair_id'] for m in motions)+' | each pair runs XY and YX',flush=True)
+    orientation_text = " and ".join(orientations)
+    print('[SCOPE] '+('PRELIMINARY setup check' if config.get('preliminary_selection') else 'Selected suite')+' | pairs: '+', '.join(m['pair_id'] for m in motions)+' | orientations: '+orientation_text,flush=True)
     records = []
     for pair_index, motion in enumerate(motions, 1):
-        orientations = ("X_ONLY",) if motion.get("mode") == "X_ONLY" else ("XY", "YX")
         for orientation in orientations:
             case = f"{motion['pair_id']}_{orientation}"
             print(f"[START] {case}: rebuilding model and preparing linear transient analysis", flush=True)
@@ -605,8 +617,7 @@ def _run_analysis(config):
                 progress_tmp = progress_path.with_suffix(".json.tmp")
                 progress_tmp.write_text(json.dumps({
                     "scope": "INCREMENTAL_CASE_EVIDENCE_ONLY_NOT_PAIRED_ACCEPTANCE",
-                    "requested_case_count": len(motions) * (
-                        1 if config.get("motion_mode") == "X_ONLY_SCREENING" else 2),
+                    "requested_case_count": len(motions) * len(orientations),
                     "completed_case_count": len(records),
                     "completed_cases": [
                         {"case": r["case"], "orientation": r["orientation"],
@@ -686,7 +697,9 @@ def _run_analysis(config):
             "peak_story_drift_X": max(r["peak_story_drift_X"] for r in records),
             "drift_screen_X": drift_ratio_status(max(r["peak_story_drift_X"] for r in records), config["limit_state"])}
     summary = {"standard": "NBC 105:2025", "analysis": "Elastic linear time history", "input_mode": config.get("motion_mode", "PAIRED_3D"),
-        "directional_scope": "X-only screening; not a full NBC paired-component 3D verification" if config.get("motion_mode") == "X_ONLY_SCREENING" else f"{len(motions)} selected orthogonal 3D pairs; XY and YX orientations",
+        "directional_scope": ("X-only screening; not a full NBC paired-component 3D verification"
+                              if orientations == ("X_ONLY",) else
+                              f"{len(motions)} selected orthogonal 3D pairs; {orientation_text} orientations"),
         "record_metadata": {"site_soil": "C", "period_range_s": [0.05, 6.0], "record_set": "User-selected X-only SeismoMatch/PEER screening records"} if config.get("motion_mode") == "X_ONLY_SCREENING" else LTH_MATCHING_METADATA,
         "model_length_unit": model_length_unit, "model_acceleration_unit": model_acceleration_unit,
         "clauses": ["3.2.3", "8.1.1", "8.1.2", "8.1.3", "9.3.2", "9.3.3"],
@@ -728,7 +741,7 @@ def _run_analysis(config):
                 for ax in axes[i]:ax.tick_params(axis='x',rotation=25,labelsize=7);ax.grid(axis='y',alpha=.25)
             scope = ("TRUNCATED DIAGNOSTIC" if truncated_batch else
                      "PRELIMINARY" if config.get('preliminary_selection') else "Selected suite")
-            directions = "X-only screening" if x_only else "XY / YX"
+            directions = "X-only screening" if x_only else " / ".join(orientations)
             fig.suptitle(f"{config['limit_state']} | Linear time history | {scope} | {directions}")
             try:
                 fig.savefig(figures / _OVERVIEW_FIGURE, dpi=170)

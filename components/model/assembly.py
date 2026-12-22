@@ -1673,6 +1673,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                              report_sha256=hashlib.sha256(report_bytes).hexdigest())
     data = _read(folder/'OpenSees_Complete_Model_Data_V118.json')
     cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    elastic_edge_plan = cfg.get("elastic_wall_edge_plan") if mode == "elastic" else None
     from components.model.input_identity import verify_assembly_identity
     identity = verify_assembly_identity(data, report)
     floor_trial = (_thin_floor_trial(data["shells"], thin_floor_audit, cfg, limit_state)
@@ -1911,6 +1912,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             raise ValueError("ULS tabulated property modifiers cannot be silently applied to the SLS model. Supply a separately reviewed SLS property mapping.")
     shell_audit={}
     tag=100000; used_sections={}; element_map={}; element_labels={}
+    elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
         element_labels[tag] = dict(
@@ -2066,6 +2068,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                     ops.section('ElasticMembranePlateSection',sec,p['E']/root,p['nu'],p['thickness']*root,0.)
             shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
+            if elastic_edge_plan is not None and e["category"] == "SHEAR WALL":
+                elastic_wall_sections[tag] = used_sections[section_key]
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
     hinge_labels={}
     if beam_hinge_plan:
@@ -2084,6 +2088,14 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops, data, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
             element_labels, wall_corner_transfer)
         element_labels.update(corner_transfer['elements'])
+    elastic_wall_edges = None
+    if elastic_edge_plan is not None:
+        if native_edge_gravity or requested_strategy != "PHYSICAL_32":
+            raise ValueError("The elastic wall-edge plan requires the 32-support elastic assembly.")
+        from components.model.elastic_wall_edges import apply_elastic_wall_edges
+        elastic_wall_edges = apply_elastic_wall_edges(
+            ops, data, elastic_edge_plan, elastic_wall_sections, element_map)
+        print("[ELASTIC WALL EDGE PLAN]", json.dumps(elastic_wall_edges, sort_keys=True), flush=True)
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.
@@ -2225,7 +2237,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 **({"thin_floor_trial": floor_trial} if floor_trial is not None else {}),
                 geometric_transformation='Linear' if first_order else 'PDelta',
                 nbc_wall_review=wall_review,
-                wall_corner_transfer=corner_transfer,
+                wall_corner_transfer=corner_transfer, elastic_wall_edges=elastic_wall_edges,
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},
                 fvd_parameters={str(d['tag']):{k:d['parameters'][k] for k in ('K','Cd','alpha')}
                                 for d in device_catalog if d['kind']=='FVD'},
