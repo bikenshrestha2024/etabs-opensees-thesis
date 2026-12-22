@@ -34,8 +34,9 @@ RIGID_LINK_TAG_END = 9_800_000
 TRANSF_TAG_BASE = RIGID_LINK_TAG_END
 FY_MPA_DEFAULT = 500.0               # user-confirmed Fe500
 ALPHA_DEG_DEFAULT = 33.0             # atan((1.5 - 0.2) / 2.0), the assumed diagonal angle
-RIGID_AREA_M2 = 10.0
+RIGID_AREA_M2 = 10.0                 # fixed arm section kept for coupling_beam_probe; the builder uses rigid_link_section
 RIGID_INERTIA_M4 = 10.0
+RIGID_LINK_SECTION_FACTOR = 10.0     # builder link section = factor x the lintel's gross section (A, Iy, Iz, J)
 HINGE_RIGID_STIFFNESS = 1.0e8        # kN/m and kN m/rad for the non-shear hinge components
 
 
@@ -337,9 +338,13 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
     plan, cache = {}, {}
     for oid, obj in by_id.items():
         grid = data.get("regular_grid_m")
-        count = (4 if tuple(grid[:2]) == (1., 1.) else 8) if grid else 2
-        if oid not in shells or len(shells[oid]) != count:
-            raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {len(shells.get(oid, []))}")
+        found = len(shells.get(oid, []))
+        # Without a regular grid the wall mesh (historical or wall_max_cell_size_m) sets the header:
+        # 2 panels = legacy 2x1, 4 panels = 2x2 header verified below.
+        count = (4 if tuple(grid[:2]) == (1., 1.) else 8) if grid else (4 if found == 4 else 2)
+        header = bool(grid) or count == 4
+        if oid not in shells or found != count:
+            raise ValueError(f"lintel {oid} needs exactly {count} shell panels, found {found}")
         node_ids = [n for s in shells[oid] for n in s["nodes"]]
         shared = sorted({n for n in node_ids if node_ids.count(n) == 2})
         coord = {n: data["nodes"][str(n)] for n in set(node_ids)}
@@ -348,9 +353,9 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
         ax = 0 if xr >= yr else 1
         smin = min(c[ax] for c in coord.values()); smax = max(c[ax] for c in coord.values())
         ends = {"L": [n for n, c in coord.items() if abs(c[ax] - smin) < 1e-6], "R": [n for n, c in coord.items() if abs(c[ax] - smax) < 1e-6]}
-        if grid:
+        if header:
             stations = _header_stations(oid, shells[oid], coord, ax, columns=count//2)
-            if count == 4 and abs(max(xr, yr) - 2.) > 1.e-7:
+            if grid and count == 4 and abs(max(xr, yr) - 2.) > 1.e-7:
                 raise ValueError(f"lintel {oid} requires a two-metre opening on the one-metre grid")
             shared = stations[len(stations)//2]
         elif len(shared) != 2 or any(len(v) != 2 for v in ends.values()):
@@ -392,7 +397,7 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             nbc105_5_5=review, vn_kN=h["design"]["vn_nominal_kN"] if h else None, backbone=h["backbone"] if h else None,
             k_beam_kN_per_m=h["k_beam_kN_per_m"] if h else None, basis=basis, fy_mpa=fy, alpha_deg=alpha, demand_source=demand_source,
             status="HINGE_CANDIDATE_NOT_ACCEPTANCE" if h else "ELASTIC_STAGE_BEAM_NO_HINGE_NOT_ACCEPTANCE")
-        if grid:
+        if header:
             plan[oid]["header_stations"] = stations
     return plan
 
@@ -454,6 +459,21 @@ def plan_lintel_top_edges(data, plan, fractions):
         beam["top_edge"] = stations
 
 
+def rigid_link_section(tw_m, depth_m, factor=None):
+    """Section of a lintel rigid link: factor x the lintel's gross section, so the link stays stiff relative to the beam
+    it serves without the fixed 10 m2 / 10 m4 arm that put the link nodes ~4000 times stiffer than the adjacent shells.
+
+    Returns area, torsion J, in-plane Iy (about local y of the vertical-link transformation) and out-of-plane Iz.
+    [REF docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md]
+    """
+    f = RIGID_LINK_SECTION_FACTOR if factor is None else float(factor)
+    if not math.isfinite(f) or f <= 0:
+        raise ValueError("Rigid-link section factor must be a finite positive number")
+    iy = tw_m * depth_m ** 3 / 12.0
+    iz = depth_m * tw_m ** 3 / 12.0
+    return dict(area=f * tw_m * depth_m, j=f * (iy + iz), iy=f * iy, iz=f * iz)
+
+
 def build_lintel_beam_hinges(ops, data, plan):
     """Create nodes, elements and materials in the open domain; returns {object id: [element tags]} and a label dict per element tag.
 
@@ -466,6 +486,9 @@ def build_lintel_beam_hinges(ops, data, plan):
     element_map, labels, mats = {}, {}, {}
     ops.uniaxialMaterial("Elastic", mat, HINGE_RIGID_STIFFNESS); k_rigid = mat; mat += 1
     transf_h = {}
+    # Nodes already held by the structure in the open domain (elements built before the lintels, or MP-constrained,
+    # e.g. rigid-diaphragm slaves). Only there can a moment-rigid floor tie restrain the beam.
+    held_nodes = {int(n) for t in ops.getEleTags() for n in ops.eleNodes(t)} | {int(n) for n in ops.getConstrainedNodes()}
 
     def hz(ax):
         nonlocal tr
@@ -503,6 +526,7 @@ def build_lintel_beam_hinges(ops, data, plan):
         g = e / (2 * (1 + nu)); area = tw * h
         iy = tw * h ** 3 / 12.0 * bf; iz = h * tw ** 3 / 12.0
         av = ((sf * e * area) if sf is not None else 5.0 / 6.0 * g * area) / g
+        arm = rigid_link_section(tw, h)
         tags = []
         connections = [(nl, (r["left_bottom"], r["left_top"])), (nr, (r["right_bottom"], r["right_top"])),
                        (m1, (r["mid_top"],)), (m2, (r["mid_bottom"],))]
@@ -555,8 +579,20 @@ def build_lintel_beam_hinges(ops, data, plan):
                 link += 1; tags.append(link)
                 point = upper_xyz[pn] if pn in upper_xyz else data["nodes"][str(pn)]
                 a, b = (pn, beam_node) if point[2] < zmid else (beam_node, pn)
-                ops.element("elasticBeamColumn", link, a, b, RIGID_AREA_M2, e, g, RIGID_INERTIA_M4, RIGID_INERTIA_M4, RIGID_INERTIA_M4, vt(ax))
-                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property="elasticBeamColumn rigid", nodes=[a, b], lintel_beam_hinge=True)
+                release = ()
+                prop_text = "elasticBeamColumn rigid"
+                if beam_node not in (nl, nr) and point[2] > zmid and int(pn) in held_nodes:
+                    # A top node held by the floor (diaphragm slave or floor shell): mid_top, or the top of an
+                    # interior grid station. A moment-rigid link (lever h/2) would let the diaphragm hold the
+                    # section rotation there and remove the guided beam's mid-span inflection point (assembled V156:
+                    # 2.6 times too stiff; synthetic 4x2 header: 3.8). Pin both ends in the wall plane (local y of vt)
+                    # so the link carries vertical and out-of-plane slab forces only, not along-axis shear.
+                    # [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
+                    release = ("-releasey", 3)
+                    prop_text = "elasticBeamColumn rigid, in-plane moment released at both ends (floor tie)"
+                ops.element("elasticBeamColumn", link, a, b, arm["area"], e, g, arm["j"], arm["iy"], arm["iz"], vt(ax), *release)
+                labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property=prop_text, nodes=[a, b],
+                                    section=arm, lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
 

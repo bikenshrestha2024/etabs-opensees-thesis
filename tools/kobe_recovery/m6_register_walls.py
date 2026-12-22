@@ -1072,14 +1072,18 @@ def catalog(direct: Path) -> tuple[list[dict], list[dict]]:
             links=[9],
             why="TBI Table 4-3 for reinforced concrete coupling beams.",
         )
+    arm = beam.rigid_link_section(g["tw_m"], g["depth_m"])
     for name, v, unit in (
         ("Effective Iy", g["tw_m"] * g["depth_m"] ** 3 / 12 * bf, "m⁴"),
         ("Gross Iz", g["depth_m"] * g["tw_m"] ** 3 / 12, "m⁴"),
         ("Torsion J", 1e-3 * area, "m⁴"),
         ("Avy", 5 * area / 6, "m²"),
         ("Avz", sf * e * area / shear, "m²"),
-        ("Rigid arm area", beam.RIGID_AREA_M2, "m²"),
-        ("Rigid arm J, Iy, Iz each", beam.RIGID_INERTIA_M4, "m⁴"),
+        ("Rigid arm section factor", beam.RIGID_LINK_SECTION_FACTOR, "× gross lintel section"),
+        ("Rigid arm area", arm["area"], "m²"),
+        ("Rigid arm J", arm["j"], "m⁴"),
+        ("Rigid arm Iy (in-plane)", arm["iy"], "m⁴"),
+        ("Rigid arm Iz (out-of-plane)", arm["iz"], "m⁴"),
         ("UX and UY stiffness", beam.HINGE_RIGID_STIFFNESS, "kN/m"),
         ("Rotation stiffness", beam.HINGE_RIGID_STIFFNESS, "kN m/rad"),
     ):

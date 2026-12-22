@@ -1,0 +1,23 @@
+{
+  "task": "Check the regular-grid header links and the top-edge (ASDEmbeddedNode) stations of the lintel beam-hinge builder for the same mid-span restraint fixed in lintel-midspan-floor-tie-release.json",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T15:30:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "334e50f",
+  "edited_paths": [
+    "docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md",
+    "engineering/agent_edits/2026-12-21/lintel-grid-header-restraint-diag.py",
+    "engineering/agent_edits/2026-12-21/lintel-top-edge-restraint-diag.py",
+    "engineering/agent_edits/2026-12-21/lintel-grid-and-top-edge-restraint-check.json"
+  ],
+  "findings": {
+    "grid_on_V156": "Not buildable: V156 X source joints on a 0.4 m pitch give 5 or 10 header columns over the 2 m opening; the builder accepts 2 or 4. Scratch exports with regular_grid_m [1.0,0.6,0.8] and [0.5,0.6,0.8] stopped with 'Off-grid source joint [6.4, 6.0, 0.0] requires a compatible regular grid'.",
+    "grid_synthetic_guided_storey": "2x2 header: P/(k d) 0.994, end moment 1000 of 1000 kN m (covered by the mid_top fix). 4x2 header: P/(k d) 3.82, end moment 252 kN m (interior-station top links restrain). With those links also released (-releasey 3, test only): 0.994, 1000 kN m.",
+    "top_edge_V156_ESM_X_fractions_0.25_0.75": "As built (with the mid_top fix): ratio 2.47 at storey 14 (V 1896 kN); each top-edge link Fx ~2.13 MN, Fz ~1.1-1.24 MN, My ~1.6 MN m at the beam end. With the link moment released at the beam end (test only): ratio 0.47-0.51 at storeys 1/14/25, V 913 kN at storey 14, Fz ~2.9 MN per station: the embedding ties the station vertically to the straight floor-edge between jamb top and mid_top, so beam shear bypasses the spring. Reference without top-edge: ratio 0.984."
+  },
+  "proposal_not_applied": "(a) Extend the release rule to interior-station top links whose top node is held. (b) For top-edge stations, refuse the combination with the beam hinge or keep only the out-of-plane tie until a non-bypassing slab-to-lintel transfer is defined and tested. Awaiting user decision.",
+  "tests": "Diagnostic runs only (openseespy 3.8.0). No code changed in this step.",
+  "gates": "NUMERICALLY_CONVERGED linear static only; no acceptance claimed.",
+  "scope": "No builder, runner, model value, support, mesh, mass, EDB or workbook changed. Scratch grid exports were made from a copy; Saved_Project_V156 untouched."
+}

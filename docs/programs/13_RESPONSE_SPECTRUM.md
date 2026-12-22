@@ -17,14 +17,6 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 For a run in `05_MRSM/RUNS`, either the run folder or its `02_RESULTS` folder selects the same saved responses. Workbook and plot export writes to `02_RESULTS`. Full and organized review snapshots go under `06_REVIEW`, and their upload ZIPs go under `07_EXPORT_ZIP`. If the selected run has no response JSON, the report remains empty. A stage-level selection still browses saved runs. [Saved MRSM report guide](../source/components/response_spectrum/reports.py.md)
 
-The native member component CSVs contain the local axial force, both
-shears, torsion and both bending envelopes. OpenSeesPy recovers the
-local action for each mode before CQC. NBC §7.5 scales the member action,
-storey shear and support reaction envelopes. The displacement, drift and
-diaphragm rotation channels retain their own response basis. The shared
-Studio viewer labels the member plots as component envelopes.
-[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
-
 The historical V143 comparison figure has a read-only integrity audit and a managed copy route. Use Module 23's saved results action for new plots from a current, source-matched MRSM run. [Historical figure audit](../source/tools/audit_mrsm_reference_archive.py.md)
 
 The V132 worked example audit indexes the saved ULS and SLS modal caches and six MRSM cases per state. It can copy the historical artifacts into the standard diagnostics layout, including the ESM reference comparison and its applicability warning. [V132 worked example audit](../source/tools/audit_worked_example_archive.py.md)
@@ -41,3 +33,16 @@ The six-case saved-output gate now recomputes the required force scale from its 
 ## 2026-12-05 — explicit adopted-period evidence refresh
 
 The MRSM window displays the last source lookup note through a Tk StringVar and provides a period-only refresh action. Both state changes and explicit refresh use the existing source-state guard, import and `mrsm_period_defaults` owner. Explicit refresh retains other manual inputs; a failed lookup clears the stale T1 fields and reports the cause. The lookup label does not certify manual period edits. No change to the NBC period equation, source eligibility, allowable fallback reference, solver or mass/support settings. Native GUI interaction remains unverified. Local Python 3.13 isolated replay of the transcribed exact callback: baseline four tests, one pass, one failure, two errors; proposed four passed. The production tests extract the actual callback and add a source-state mismatch check. CI pending at creation.
+
+## 2026-12-21 — member axial, shear, torsion and moment (SFD/BMD) per MRSM case
+
+Each MRSM case now writes `<state>_<case>_Member_Actions.csv`, `<state>_<case>_Member_Action_Peaks.csv` and
+`<state>_<case>_Member_Actions_Index.json` in `02_RESULTS`, where both OpenSees Studio editions already list them. The
+local end forces are recovered mode by mode, turned into N, Vy, Vz, T, My, Mz at five stations, combined by CQC and
+multiplied by the NBC §7.5 force scale, as are support reactions and storey shears. Displacement, drift and
+diaphragm rotation retain their own response basis. Each member value is an independent positive envelope.
+[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
+
+ The existing global
+`Element_Force_Envelopes_V132.csv` is unchanged. Measured on the V156 scratch copy (ULS X, centred): 3,862 frames,
+largest end-equilibrium residual 3.4e-13. [Member actions guide](../source/components/shared/member_actions.py.md)

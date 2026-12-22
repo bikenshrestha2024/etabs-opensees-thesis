@@ -1,0 +1,27 @@
+{
+  "task": "Phased FE/stiffness check of V156: phase 1 opening nodes, phase 2 shear-wall nodes, phase 3 whole building; ill-conditioning, stiffness variation, FE and engineering principles; focus on walls with openings and spandrel coupling beams",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T16:00:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "17089a5",
+  "edited_paths": [
+    "docs/validation/20261221_OPENING_WALL_BUILDING_FE_CHECK.md",
+    "engineering/agent_edits/2026-12-21/opening-wall-building-fe-check.py",
+    "engineering/agent_edits/2026-12-21/spandrel-shell-mesh-convergence.py",
+    "engineering/agent_edits/2026-12-21/opening-wall-building-fe-check.json"
+  ],
+  "findings": {
+    "assembly_route": "openseespy 3.8.0 printA -sparse returns []; K assembled element by element and reduced by the rigid-diaphragm transformation; reproduces OpenSees ESM X displacements to 2.0e-11 (SHELL), 1.8e-9 (TBI)",
+    "holds": "K symmetric (2e-16); no zero/negative diagonal; six rigid motions give zero force (<=2e-12); K u = F to 1e-11; weakest scaled modes are physical lateral sway/torsion; opening block scaled cond 24 (SHELL); no NBC 105 5.4.1.2 soft storey in ESM X/Y",
+    "spandrel_shell_mesh": "Isolated clamped-guided lintel: 2x1 ShellMITC4 (V156) k = 1.418 x converged 64x48 and 1.457 x TBI beam; TBI beam within 2.8 % of converged continuum",
+    "wall_mesh": "Historical mesh: aspect up to 23, 150 free hanging nodes on pier web-flange junctions at lintel levels (ESM X slip up to 0.31 mm vs 2.6 mm edge change), 1600 wall nodes inside slab edges tied only by the diaphragm. wall_max_cell_size_m = 1.0 scratch export: T1 2.415 -> 2.497 s, T2 1.702 -> 1.785 s, ESM roof X 132.9 -> 144.5 mm, Y 317.7 -> 337.3 mm, no vertical-edge hanging nodes",
+    "tbi_conditioning": "Rigid links A=10, I=10 raise rotational diagonals 4080x over adjacent shells; opening block scaled cond 24 -> 4.4e4; building kappa2 2.6e6 -> 2.0e8",
+    "nodal_transfer_flags": "25 frame-slab nodes, e.g. node 2237 UZ 0.92 kN of 5162 kN gross: PDelta column transformation not iterated by the one-step Linear ESM solve; none in opening or wall sets",
+    "storey_23_to_24": "Storey 24 stiffness 0.62 (X) / 0.67 (Y) of storey 23 (outrigger); not a 5.4.1.2 soft storey"
+  },
+  "proposal_not_applied": "(a) wall_max_cell_size_m 1.0 with lintel plan/TBI/launcher 44 accepting the finer spandrel mesh; (b) TBI beam as the coupling-beam design basis; (c) reduce TBI rigid-link stiffness or use MP rigid links; (d) launcher 38 fallback without sparse printA. Awaiting user decision.",
+  "tests": "Diagnostic runs only; no repository code changed.",
+  "gates": "Linear static and eigen only; DIAGNOSTIC, not acceptance; native Windows run PENDING.",
+  "scope": "No builder, runner, model value, support, mesh setting, mass, EDB or workbook changed. Mesh variant built in a scratch copy only; Saved_Project_V156 untouched."
+}

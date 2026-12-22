@@ -37,14 +37,13 @@ from components.nonlinear_time_history.source_model_handoff import (
 from components.response_spectrum.model_analysis import combine, cqc_matrix, design_cd
 from components.shared.eigen_solver import solve_eigen
 from components.shared.file_hashing import sha256_file
-from components.shared.linear_member_actions import (
-    MEMBER_ACTIONS, MEMBER_ENVELOPES, frame_targets,
-    local_end_actions as _member_actions, member_rows as _member_rows,
-)
 from components.ui.opensees_studio_case import load_case
 
 
 COMPONENTS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
+MEMBER_COMPONENTS = ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
+MEMBER_ACTIONS = "Native_Member_Actions.csv"
+MEMBER_ENVELOPES = "Native_Member_Component_Envelopes.csv"
 AXES = ("X", "Y")
 ECCENTRICITY = {"Eplus": 1., "Eminus": -1.}
 SITE_KEYS = ("soil", "Z", "I", "rmu", "omegau", "omegas")
@@ -315,6 +314,32 @@ def _case_reactions(row, gravity, esm, mrsm, xyz):
     return result, total
 
 
+def _member_actions(ops, targets):
+    actions = np.asarray([ops.eleResponse(tag, "localForce") for tag, _ in targets], dtype=float)
+    if actions.shape != (len(targets), 12) or not np.isfinite(actions).all():
+        raise ValueError("OpenSees did not return finite local end actions for every RC frame segment.")
+    return actions
+
+
+def _member_rows(combination, targets, actions, envelopes=None):
+    # Reverse the I resisting action and keep the J action to express both
+    # cuts on the same positive face. Source lengths are from the ETABS I end.
+    # The ESM inputs in this module are applied at nodes.
+    for index, ((tag, frame), vector) in enumerate(zip(targets, actions, strict=True)):
+        section_values = np.concatenate((-vector[:6], vector[6:]))
+        scope = "CONCURRENT_SIGNED_STATIC_ACTIONS"
+        if envelopes is not None:
+            section_values += envelopes[index]
+            scope = "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT"
+        for end, station, section in (
+            ("I+", frame["start"], section_values[:6]), ("J-", frame["end"], section_values[6:]),
+        ):
+            yield dict(combination=combination, object=frame["object"], tag=tag,
+                       category=frame["category"], section=frame["properties"]["section"],
+                       station_m=station, cut=end, scope=scope,
+                       **dict(zip(MEMBER_COMPONENTS, section, strict=True)))
+
+
 def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm, publish,
                   *, targets=(), member_gravity=None, member_mrsm=None):
     xyz = np.asarray([coords[n] for n in supports])
@@ -424,7 +449,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
             support_positions = np.asarray([coords[n] for n in supports])
             gravity = {}
-            targets = frame_targets(case.payload)
+            targets = [(tag, frame) for tag, frame in enumerate(case.payload["frames"], 100001)
+                       if frame["category"] in ("BEAM", "COLUMN")]
             member_gravity = {}
             for r in rows:
                 if r["status"] in ("STATIC_LOADS_BOUND", "REQUIRES_RESPONSE_BASIS"):

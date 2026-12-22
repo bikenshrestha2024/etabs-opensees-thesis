@@ -107,6 +107,13 @@ The eigen solve uses the existing solver chain; the 33 Hz check is applied.
 `esm_forces`, `analyse`, `lintel_rows`, `pier_rows`, `run_export`. `run_export` builds inside a temporary folder,
 writes the element map to scratch, checks the model identity before and after, and always calls `ops.wipe()`.
 
+## Finer wall meshes
+
+`analyse` sets the sparse static system (`_static_setup`) before the eigen call. The builder's default profile
+system overflows on the 1 m wall mesh (19,703 nodes). The eigen solve itself is PythonSparse in both cases, so
+historical-mesh results do not change. Lintel cut nodes come from the centre header station when the plan has
+`header_stations` (4×2 regular grid or 2×2 wall mesh).
+
 ## Limits and next step
 
 No gravity, P-Delta or accidental eccentricity. Elastic only. The NLTHA step (recorders for the wall cuts and lintel

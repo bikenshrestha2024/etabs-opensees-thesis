@@ -202,3 +202,11 @@ The MRSM window displays the last source lookup note through a Tk StringVar and 
 ## Elapsed operation time
 
 The MRSM log reports model assembly with gravity preload, per-case modal force recovery, CQC combination with case exports, batch plots, and review ZIP publication. The existing modal solver and Excel report timing records remain available. These durations describe software operations.
+
+## 2026-12-21 — frame member actions per case
+
+`run_model_spectrum` captures each frame's `localForce` at the zero-ordinate and modal states of every mode, keeps the
+signed difference as internal N, Vy, Vz, T, My, Mz at five stations, and writes the CQC envelope times the §7.5 force
+scale through `components/shared/member_actions.py`. The recorder index lists the two CSV files and the case result
+names the JSON index (`member_actions_index`). The largest modal end-equilibrium residual of each member is reported.
+[Member actions guide](../shared/member_actions.py.md)

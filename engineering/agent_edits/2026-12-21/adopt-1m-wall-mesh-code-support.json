@@ -1,0 +1,29 @@
+{
+  "task": "User request: Adopt 1 m wall mesh",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T17:05:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "0c1076a",
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "components/validation/coupled_wall.py",
+    "tests/test_lintel_top_edge_transfer.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/validation/coupled_wall.py.md",
+    "docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md",
+    "engineering/agent_edits/2026-12-21/adopt-1m-wall-mesh-code-support.json"
+  ],
+  "change": "lintel_beam_hinge_plan: without regular_grid_m, a 4-cell lintel is taken as a 2x2 header verified by _header_stations(columns=2); 2-cell path unchanged; two-metre rule kept for the regular 1 m grid. coupled_wall.analyse: _static_setup before solve_eigen (profileSPD overflow on 19,703 nodes).",
+  "evidence": {
+    "lintels_2x2_verified_on_1m_export": "100 of 100",
+    "fe_check_TBI_1m": {"equations": 85926, "kappa2_scaled": 2.79e7, "K_residual": 2.6e-9, "V_over_k_ln_theta": [0.979, 0.985, 0.987]},
+    "building_TBI_1m": "T 2.480/2.025/1.893 s; roof X/Y 177.4/333.3 mm; sum lintel shear ESM X 214059 kN",
+    "launcher44_dc_base_X": {"hist_SHELL": 0.936, "1m_SHELL": 0.953, "hist_TBI": 0.877, "1m_TBI": 0.906},
+    "launcher44_wall_shear_share_base_X": {"hist_SHELL": 0.809, "1m_SHELL": 0.697, "hist_TBI": 0.716, "1m_TBI": 0.585},
+    "historical_mesh_unchanged": "TBI X dc_base 0.8772 vs 0.8773 before (that run used 30 modes and the old arms)"
+  },
+  "not_changed": "Saved_Project_V156 config/mesh/model data and the ETABS comparison preset (ETABS straight walls are unmeshed, Wall Auto Mesh = Default). Switching the thesis export to wall_max_cell_size_m = 1.0 awaits user confirmation.",
+  "gates": "Linear static and eigen only; DIAGNOSTIC, not acceptance; NLTHA not run; native Windows run PENDING.",
+  "scope": "No EDB, support, mass, literature value or NLTHA runner changed; mesh variants built in scratch copies only."
+}

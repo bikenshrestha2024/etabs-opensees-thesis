@@ -17,14 +17,6 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 ESM calculation and case files are under `03_ESM/RUNS`. Batch status and runner logs are under `03_ESM/STATUS`. Find these folders and the latest review pointers in `01_ETABS_EXPORT/00_MANIFEST/analysis_stage_index.json`. Both ESM review exporters place the expanded review under `03_ESM/REVIEW_SNAPSHOTS` and the upload ZIP under `03_ESM/07_EXPORT_ZIP`, including when reviewing a legacy case. Regenerating an intact review from unchanged evidence returns its existing workbook, manifest, and ZIP. [Combined ESM exporter](../source/components/equivalent_static/organized_exports.py.md)
 
-OpenSees records signed gravity-relative RC beam and column section
-actions at both ends of every segment. The storey table also includes
-diaphragm Rz and a resultant torque about global Z from the applied forces
-above that level. The torque follows the static load schedule. Use the
-local end-action table for the member torsion diagram. Each Studio case
-opens the same recorder files for the bound export.
-[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
-
 The automatic review uses the selected case's runner and response files, its matching batch status, and project evidence tied to the selected source. Its manifest records identical file aliases and files omitted by the ZIP size limit. Both exporters stage their files at the destination, verify ZIP integrity, and update their locators after successful publication. If publication fails, the previous locator still points to its original package. [Automatic seismic review](../source/components/validation/seismic_review_bundle.py.md)
 
 **Auto compare with source ETABS** resolves the EDB from the selected export's source manifest. It can reuse exact-source native evidence or use an approved case mapping for read-only ETABS extraction. For ESM, the direct API compares signed elastic displacements at mapped points and checks the gravity baseline declared by the mapping. Check the support case and mass operator displayed for the OpenSees response. A saved 76-support run stays diagnostic when the window is set to the 32-support case. Blank ETABS values in that situation indicate a blocked comparison. [ETABS comparison](../source/components/validation/etabs_comparison.py.md)
@@ -63,3 +55,26 @@ Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `re
 ## 2026-12-05 — linked Excel source-state preflight
 
 The linked ESM action uses the existing source-state guard before source/workbook/engine selection and refuses a busy action before showing dialogs. Recheck the state after file selection before the Aw lookup and worker start. Known incompatible ULS/SLS sources and combined Both selection are blocked; the existing guard's behavior for an unknown source state is unchanged. Explicit research-reference workflows, original workbook copies, physical model, period arithmetic and response-spectrum settings remain unchanged. Isolated Python replay of the transcribed prefix: baseline 1/3 passed, proposed 3/3 passed. Production regression extracts the actual callback with mocked source selection. Native ETABS/Windows execution not verified. This completes the identified missing source-state guard from historical #15/#20, not native ESM acceptance.
+
+## 2026-12-21 — member axial, shear, torsion and moment (SFD/BMD) per ESM case
+
+Each ESM case now also writes `NBC105_ESM_<case>_Member_Actions.csv` (N, Vy, Vz, T, My, Mz at five stations of every
+frame member), `NBC105_ESM_<case>_Member_Action_Peaks.csv` and `NBC105_ESM_<case>_Member_Actions_Index.json`, beside
+the existing reactions, storey response, drift and all-node displacement tables. The values are the signed NBC design-force
+increment over the frozen gravity state; gravity is combined separately. These files, the node displacements and the
+storey response are registered with the run. The storey table records diaphragm Rz and the resultant torque of the
+applied loads above each level about global Z. The local member tables provide the torsion diagrams.
+[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
+The runner loads the module from this repository, so older exports run without a refreshed runtime copy.
+Method, sign convention and limits: [member actions guide](../source/components/shared/member_actions.py.md). Solver
+output only; member design and native ETABS comparison remain separate.
+
+## 2026-12-21 — §5.1 Rayleigh period written by each ESM case
+
+Each generated ESM runner now writes `NBC105_ESM_Rayleigh_Period_<case>.json`. It applies
+NBC 105:2025 Eq. 5.1(1) to the case's floor forces, Table 5-1 storey weights and the
+diaphragm-master displacement increments, and reports the status
+`REVIEW_DESIGN_PERIOD_EXCEEDS_RAYLEIGH_5_1_ADOPTS_LESSER` when the period used is above it
+(§5.1 adopts the lesser of the Rayleigh and 1.25 × empirical periods). It does not change the
+period or the loads. The file is registered for both OpenSees Studio editions.
+V156 result and the full clause check: `docs/validation/20261221_NBC105_ESM_MRSM_CLAUSE_CHECK.md`.

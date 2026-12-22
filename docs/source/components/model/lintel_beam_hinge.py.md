@@ -11,7 +11,14 @@
 The nonlinear time-history GUI has a "Lintel model" dropdown (shell panels default, coupling beam with TBI or Naish stiffness) and a preview button that reports how many lintels convert and the Vu range, building nothing. The choice is stored as `lintel_model` in the run config and the runner sets `OPENSEES_LINTEL_BEAM_HINGE` before the model script runs.
 
 ## Wiring choices
-- Rigid links are elastic beams, not `rigidLink` MP constraints, because floor-level nodes may already be diaphragm slaves. Their tags (9,500,000+) are excluded from Rayleigh damping in `damping_regions.classify_elements`; the hinge is a `ZeroLength` and already excluded.
+- Rigid links are elastic beams, not `rigidLink` MP constraints, because floor-level nodes may already be diaphragm slaves. Since 2026-12-21 their section is `rigid_link_section(tw, h)`: `RIGID_LINK_SECTION_FACTOR` (10) × the lintel's gross A, in-plane Iy, out-of-plane Iz and J = Iy + Iz. The previous fixed arms (A = 10 m², J = Iy = Iz = 10 m⁴) made the link nodes about 4,000× stiffer than the adjacent shells. The new section cuts κ₂ of the scaled building K from 2.0e8 to 2.2e7 and changes lintel stiffness by 0.5 % (median V/(k·ln·θ) 0.986 → 0.983) and Σ lintel shear under ESM X by −0.04 % ([sensitivity](../../../validation/20261221_TBI_RIGID_LINK_STIFFNESS.md)). `RIGID_AREA_M2` / `RIGID_INERTIA_M4` remain for `coupling_beam_probe` only. Their tags (9,500,000+) are excluded from Rayleigh damping in `damping_regions.classify_elements`; the hinge is a `ZeroLength` and already excluded.
+- Floor tie at mid-span and at interior grid stations (2026-12-21). Some links run from a beam-axis station other than the two jamb ends (the spring node m1, or an interior station of a 4×2 grid header) to a node above the beam axis. When that top node is already held in the open domain, the link has its in-plane moment released at both ends (`-releasey 3`). Held means an element built before the lintels uses the node, or it is MP-constrained, as floor shells and rigid-diaphragm slaves are. The link then carries vertical and out-of-plane slab forces only, with no along-axis shear and no in-plane moment.
+  - Without the release, the rigid diaphragm acted through the h/2 lever and locked the mid-span section rotation. On the assembled V156 building under NBC ESM X this pushed about 3.26 MN along the axis, put about 1.76 MN·m into mid-span, and made the beam 2.62 times stiffer than V/(k·ln).
+  - With the release the ratio is 0.98–0.99 and the mid-span moment is about zero: the guided-beam basis of `coupling_beam_hinge.beam_shear_stiffness` and the L112 mid-span shear hinge.
+  - Isolated fixtures where `mid_top` has nothing else attached keep the moment-rigid link.
+  - Synthetic guided 4×2 header: the interior-station top links made the beam 3.8 times too stiff; with the release it is 0.994 (`tests/test_lintel_top_edge_transfer.py::test_regular_header_held_by_floor_stays_a_guided_beam`).
+  - The `ASDEmbeddedNodeElement` top-edge stations are not released. They restrain the beam (V156 ratio 2.47), and a moment release alone would expose a vertical shear bypass of the spring. The top-edge option stays a known open issue.
+  - See [the diagnosis](../../../validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md).
 - The six original lintel nodes keep their mass and gravity: the mid-top node is tied to one side of the hinge and the mid-bottom node to the other, so these loads enter opposite halves. Read element tags from the current build report and element map.
 - `element_map['AREA:<id>']` points at the nine new elements; `element_labels` carry categories LINTEL_BEAM, LINTEL_SHEAR_HINGE and LINTEL_RIGID_LINK.
 
@@ -54,6 +61,14 @@ Use Annex A §5.5 for the design checks on triggered coupling beams. The signed 
 For the Export 5 congestion study, test two or three separately closed hoop cells in each diagonal. Align the combined longitudinal-steel centroid with the design diagonal. Check outer hoop dimensions, steel area and pitch against Annex A §4.3 using the screened gross tributary cell and the hoop outer core. Keep 40 mm trial cover, a 25 mm gap between cells, and the entire 1.5 development-length envelope within the wall silhouette. Screen the steel area against the independent axial and shear force bounds. These checks cover the two separate loading directions in the beam plane.
 
 Compare the 3D distances from both diagonal anchorage groups to the longitudinal bars in the coplanar pier boundary zones at both ends. Subtract both bar radii and require the project trial surface clearance of 25 mm. A follow-up search targeted 30 mm. All 24 previously unresolved locations passed this scoped screen with a minimum of 30.5 mm. The analysis still uses a numerical shear hinge derived from the spandrel demand. The project detailing review needs the wall and beam tie closures, castability, congestion at orthogonal intersections and floor bars, continuous anchorage and concurrent axial force, shear and moment capacity. [NBC 105:2025, Annex A §4.3, Eq. 4.3.3 and Fig. 4-8, pp. 67–69](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=90) · [NBC 105:2025, Annex A Table 4.3, §5.5 and Fig. 5-1](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=97) · [NIST GCR 11-917-11REV-1, Fig. 5-14](https://nehrp.nist.gov/pdf/nistgcr11-917-11.pdf)
+
+## 2 × 2 headers from the wall mesh limit
+
+With `wall_max_cell_size_m = 1.0` and no `regular_grid_m`, each 2 m × 1.5 m lintel is meshed 2 × 2. The plan takes
+the header from the cell count: 2 cells use the original path, 4 cells use the three-station header path, checked by
+`_header_stations(columns=2)`. The two-metre opening rule applies only to the regular 1 m grid. The builder reuses the
+nine source joints and adds one duplicate at the mid-span spring. Measured on V156 (TBI, factor-10 links): V/(k·ln·θ)
+is 0.979 to 0.987. [REF docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md]
 
 ## Regular 4 × 2 headers
 

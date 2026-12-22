@@ -1,0 +1,34 @@
+{
+  "task": "User-approved: soften TBI rigid links; then user-requested sensitivity analysis of options (a) 1 m wall mesh, (b) TBI beam as design basis, (c) rigid-link stiffness / MP links, (d) launcher 38 fallback",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-5",
+  "utc": "2026-12-21T17:00:00Z",
+  "branch": "claude/serene-dirac-gnkrbz",
+  "base_sha": "ab92505",
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "tests/test_lintel_beam_hinge_20261213.py",
+    "tools/kobe_recovery/m6_register_walls.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/validation/20261221_TBI_RIGID_LINK_STIFFNESS.md",
+    "docs/validation/20261221_OPENING_WALL_BUILDING_FE_CHECK.md",
+    "engineering/agent_edits/2026-12-21/opening-wall-building-fe-check.py",
+    "engineering/agent_edits/2026-12-21/lintel-option-sensitivity.py",
+    "engineering/agent_edits/2026-12-21/spandrel-shell-mesh-convergence.py",
+    "engineering/agent_edits/2026-12-21/tbi-rigid-link-section-and-option-sensitivity.json"
+  ],
+  "change": "Lintel rigid links sized by rigid_link_section(tw, h): RIGID_LINK_SECTION_FACTOR (10) x lintel gross A, Iy (in-plane), Iz (out-of-plane), J = Iy + Iz; previously fixed A = 10 m2, J = Iy = Iz = 10 m4. Labels carry the section. RIGID_AREA_M2 / RIGID_INERTIA_M4 kept for coupling_beam_probe only. Register shows the new arm section.",
+  "evidence": {
+    "factor_sweep_kappa2_and_median_ratio": {"1": [5.7e6, 0.943], "3": [9.4e6, 0.972], "10": [2.2e7, 0.983], "30": [5.9e7, 0.986], "100": [1.9e8, 0.987], "300": [5.6e8, 0.987], "1000": [1.9e9, 0.988], "previous": [2.0e8, 0.986]},
+    "building_response_previous_vs_factor_10": "T1 2.396/2.397 s, T2 1.953/1.954 s, roof X 166.1/166.3 mm, sum lintel shear ESM X 211423/211338 kN",
+    "mp_rigid_link": "Not feasible: lintel top nodes are diaphragm slaves (Transformation cannot chain) and beam end ties two jamb nodes",
+    "a_b_in_building_sum_lintel_shear_esm_x_kN": {"SHELL_hist": 246298, "SHELL_1m": 247112, "SHELL_0.5m": 249232, "TBI_gross": 248734, "TBI_cracked": 211338},
+    "a_b_periods_T1_s": {"SHELL_hist": 2.415, "SHELL_1m": 2.497, "SHELL_0.5m": 2.522, "TBI_gross": 2.396, "TBI_cracked": 2.397},
+    "isolated_spandrel_k_over_64x48": {"2x1": 1.418, "2x2": 1.418, "4x2": 1.187, "4x3": 1.148, "8x6": 1.046, "TBI_gross_beam": 0.973},
+    "d_fallback": "Element-by-element K: 38040 eq ~5 s (2.0e-11), 40440 eq ~6 s (2.4e-10), 85326 eq ~11 s (1.5e-10); linear unloaded state only"
+  },
+  "not_applied": "(a) 1 m wall mesh requires lintel plan/TBI builder/launcher 44 to accept 2x2 spandrels; (b) user's lintel already a coupling beam in both representations, choice is the stiffness basis (gross vs TBI cracked); (d) stiffness_conditioning fallback. Awaiting user decision.",
+  "tests": "Lintel/coupling/damping-region tests 46 passed, 4 skipped; test_lintel_beam_hinge_20261213 10 passed; register test 4 passed, 1 skipped; full suite below.",
+  "gates": "Linear static and eigen only; DIAGNOSTIC, not acceptance; NLTHA not run; native Windows run PENDING.",
+  "scope": "No EDB, support, mass, mesh setting, literature value or NLTHA runner changed; mesh variants built in scratch copies only."
+}

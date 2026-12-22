@@ -116,7 +116,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     import tkinter as tk
     from tkinter import messagebox, simpledialog, ttk
 
-    from components.shared.linear_member_actions import member_table_name
+    from components.shared.member_actions import member_table_name
 
     current = _same_case(case)
     paths = native_run_artifacts(current, run)

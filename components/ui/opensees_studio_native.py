@@ -574,7 +574,7 @@ def _result_controls(tabs, case, runs):
         QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QPlainTextEdit, QPushButton, QStackedWidget,
         QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
     )
-    from components.shared.linear_member_actions import member_table_name
+    from components.shared.member_actions import member_table_name
 
     page = QWidget(tabs)
     page.setObjectName("guiRunOutput")
