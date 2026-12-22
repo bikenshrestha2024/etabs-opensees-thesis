@@ -1,5 +1,7 @@
 # Native Studio Analysis and Results controls
 
+See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
+
 The Direct OpenSeesPy dock routes analysis and results through the bound project. The linked Tcl model check accounts for retained diaphragm nodes after checking their coordinates, restraints, connected slaves and complete membership. Other findings stay visible.
 
 [Source](../../../../components/ui/opensees_studio_native.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)

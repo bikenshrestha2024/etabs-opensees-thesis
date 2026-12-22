@@ -1,5 +1,7 @@
 # application.py — source documentation
 
+See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
+
 **Python source:** [components/ui/application.py](../../../../components/ui/application.py)
 **Git baseline content SHA:** 161215192a5a81092db6bc79f54170bde1996848
 **Subsystem:** Modern GUI and data display
