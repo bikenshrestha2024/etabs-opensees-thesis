@@ -5,12 +5,13 @@ import json,math,time
 from OpenSees_Timing_V130 import stamp
 
 
-def workload(motions,config):
+def workload(motions,config,*,orientations=None):
     """Compute requested transient step counts without relaxing integration bounds.
 
     Args:
         motions: Selected motion pairs, samples and digitization intervals (s).
         config: Existing directional periods (s).
+        orientations: Explicit subset for a preliminary linear worker.
 
     Returns:
         Cases, controlling time-step bounds, durations (s) and step counts.
@@ -37,7 +38,7 @@ def workload(motions,config):
         dt=min(bounds.values())
         full_duration=(len(m['x'])-1)*m['dt_x'] if single else max((len(m['x'])-1)*m['dt_x'],(len(m['y'])-1)*m['dt_y'])
         duration = min(trial, full_duration) if trial else full_duration
-        for orient in (('X_ONLY',) if single else ('XY','YX')):
+        for orient in (orientations or (('X_ONLY',) if single else ('XY','YX'))):
             rows.append(dict(case=m['pair_id']+'_'+orient,dt_s=dt,duration_s=duration,
                 requested_steps=math.ceil(duration/dt), full_record_duration_s=full_duration,
                 full_record_steps=math.ceil(full_duration/dt),
@@ -45,15 +46,16 @@ def workload(motions,config):
                 controlling_bounds=[k for k,v in bounds.items() if math.isclose(v,dt)],bounds_s=bounds))
     return dict(cases=rows,total_cases=len(rows),total_requested_steps=sum(r['requested_steps'] for r in rows),
                 total_full_record_steps=sum(r['full_record_steps'] for r in rows),
-                note='One selected pair runs both XY and YX. Nonlinear substeps/iterations are additional; elapsed nonlinear time cannot be inferred from linear time alone.')
+                note='Cases are enumerated above. Nonlinear substeps/iterations are additional; elapsed nonlinear time cannot be inferred from linear time alone.')
 
 
-def save_workload(motions,config):
+def save_workload(motions,config,*,orientations=None):
     """Write and return the existing transient workload report.
 
     Args:
         motions: Selected source motion pairs.
         config: Existing periods and output directory.
+        orientations: Explicit subset for a preliminary linear worker.
 
     References:
         [REF docs/source/components/shared/transient_runtime.py.md]
@@ -61,7 +63,7 @@ def save_workload(motions,config):
     Limitations:
         Reports requested steps only; does not solve or accept a case.
     """
-    report=workload(motions,config);path=Path(config['output_dir'])/'Transient_Workload_V133.json';path.write_text(json.dumps(report,indent=2),encoding='utf-8')
+    report=workload(motions,config,orientations=orientations);path=Path(config['output_dir'])/'Transient_Workload_V133.json';path.write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(f"[WORKLOAD] {report['total_cases']} cases | {report['total_requested_steps']} requested steps | integration bounds retained",flush=True)
     return report
 

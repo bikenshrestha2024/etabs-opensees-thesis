@@ -565,6 +565,8 @@ def run_model_spectrum(folder,config,output_dir):
                 relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
                 wall_basis=built.get('wall_flexural_stiffness_basis','GROSS')
                 result['wall_flexural_stiffness_basis']=wall_basis;result['wall_stiffness_factor']=built.get('wall_stiffness_factor',1.)
+                if built.get("elastic_wall_edges"):
+                    result["elastic_wall_edges"] = built["elastic_wall_edges"]
                 result['stiffness_review']=('Gross in-plane elastic wall stiffness: review NBC Table 3-1; no compliance certification.'
                     if wall_basis=='GROSS' else f"Walls {wall_basis} (E x {built.get('wall_stiffness_factor')}), NBC 105:2025 Table 3-1; no compliance certification.")
                 result['modal_force_equilibrium_max_relevant_percent']=max(relevant or [0.])
