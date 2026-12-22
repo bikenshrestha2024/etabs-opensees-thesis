@@ -1,5 +1,29 @@
 # 37 — OpenSees Studio
 
+## FVD sizing, motion selection and Krylov timing
+
+Open **FVDs & motions** on the main form, or **FVDs, motions & Krylov** in
+Module 37 or either linked Studio dock. Reopen the updated app after upgrading.
+
+1. On **Ground motions**, link the folder of 16 registered files. Choose Kobe,
+   select multiple pairs or use **All eight**. **Save selection** persists the
+   choice for this model. Open LTHA or NLTHA and confirm the selection, preliminary
+   mode, scale and duration. A custom manifest remains separate.
+2. On **Inverted-V sizing**, use **Link sizing study** with the folder containing
+   `Layouts_Study`. **Recheck sizing** recalculates the common choice from the
+   archived reduced response tables. The motion selection does not narrow this
+   comparison. Use **Link M0–M6 folder** for a new family and **Open case** for
+   a specific model. Select a leg and use **View inverted V** on a damped layout.
+   **Stage separate sizing** opens the independent Storey 13 tool. The model
+   requires separate engineering checks and activation.
+3. Choose **Source study** for the parent SLS case. On **Kobe · Newton vs Krylov**
+   select XY or YX, replay each 0.10 s method and use **Compare latest prefixes**.
+   Only the separate linked 48-device case has this replay. **Full workflow**
+   opens the shared readiness controls and **Module 37 · both Studios** returns
+   to the project launchers.
+
+See the [sizing evidence, assumptions and measured differences](../source/components/ui/studio_device_workflow.py.md).
+
 ## Daily workflow
 
 1. Start Module 37 from the main GUI with the intended export. Check the state,

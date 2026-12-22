@@ -136,6 +136,49 @@ def linked_gui_pairs_for_export(folder):
     return linked_gui_pairs(load_case(folder))
 
 
+def motion_choice(case, pairs, selected=None):
+    """Persist a subset of a verified catalogue without truncating it.
+
+    [REF docs/source/components/ui/opensees_studio_inputs.py.md]
+    """
+    path = require_unlinked_export_path(_motion_folder(case) / "Selection.json")
+    catalogue = {p["pair_id"]: [p["x_sha256"], p["y_sha256"]] for p in pairs}
+    if not catalogue or len(catalogue) != len(pairs):
+        raise ValueError("Link unique registered earthquake pairs before selecting.")
+    identity = dict(case=_identity(case), catalogue=catalogue)
+    if selected is None:
+        if not path.is_file():
+            return []
+        saved = json.loads(path.read_bytes())
+        if saved["identity"] != identity:
+            raise ValueError("The saved motion selection changed. Reselect the registered pairs.")
+        ids = saved["pairs"]
+    else:
+        ids = list(selected)
+    if not ids or len(ids) != len(set(ids)) or not set(ids) <= catalogue.keys():
+        raise ValueError("Select one or more distinct registered pairs.")
+    if selected is not None:
+        atomic_json(path, dict(identity=identity, pairs=ids))
+    return ids
+
+
+def restore_motion_choice(gui, case, pairs):
+    """[REF docs/source/components/ui/opensees_studio_inputs.py.md]"""
+    if not pairs or not hasattr(gui, "pair_selector"):
+        return
+    ids = motion_choice(case, pairs)
+    if not ids:
+        return
+    selector = gui.pair_selector
+    if selector.manifest.get().strip() or selector.rows != pairs:
+        raise ValueError("The history form changed its linked inputs. Check the motion manifest.")
+    selector.clear()
+    for i, row in enumerate(pairs):
+        if row["pair_id"] in ids:
+            selector.list.selection_set(i)
+    selector.update()
+
+
 def _verified_config(case):
     config = require_unlinked_export_path(case.config_path).read_bytes()
     if sha256(config).hexdigest() != case.config_sha256:

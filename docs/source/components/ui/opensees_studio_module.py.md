@@ -1,5 +1,7 @@
 # OpenSees Studio workbench controller
 
+See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
+
 The scrollable model page groups input links and keeps the stage controls reachable. Link Kobe SLS study accepts XY and YX input receipts plus modal evidence from the same assembly. The case header shows the beam-weight basis.
 
 The controller opens a standalone Tk window or a child of the thesis workbench. It selects a saved ETABS export, reads its assembly and configuration fingerprints, and shows the converted node, frame segment and shell panel counts. The launcher's optional `--model-sha256` lets a returning Studio viewport reopen the same saved model. The controller verifies the selected case again before dispatching a view, analysis, or evidence action. [Controller](../../../../components/ui/opensees_studio_module.py) · [Case loader](opensees_studio_case.py.md)

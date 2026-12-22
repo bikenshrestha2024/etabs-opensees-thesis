@@ -2398,6 +2398,8 @@ class App:
         ttk.Button(source,text="Browse…",command=self._browse_dir).grid(row=1,column=2,padx=(8,0),pady=3)
         ttk.Button(source,text="Select verified clear-beam model…",
                    command=self._select_clear_beam_model).grid(row=4,column=0,columnspan=2,sticky="w",pady=4)
+        ttk.Button(source,text="FVDs & motions",command=lambda:self._open_linked_studio_stage(
+            "FVD_MOTIONS")).grid(row=4,column=2,sticky="ew",padx=(8,0))
         ttk.Label(source,text="All analysis stages use the selected folder; do not mix model variants.",
                   wraplength=850).grid(row=5,column=0,columnspan=3,sticky="w")
         self.include_live.set(True)
@@ -2584,6 +2586,8 @@ class App:
                command=lambda:self._open_linked_studio_stage("ANALYSIS_SEQUENCE"))
         action(group_4_1,text="Outrigger layouts M0–M6 — move outrigger, belt and cap trusses",
                command=lambda:self._open_linked_studio_stage("OUTRIGGER_LAYOUT"))
+        action(group_4_1,text="FVD sizing, ground motions & Krylov benchmark",
+               command=lambda:self._open_linked_studio_stage("FVD_MOTIONS"))
         action(group_4_1,text="Wall pier / spandrel / coupling-beam sets — modelling mode",
                command=lambda:self._open_linked_studio_stage("WALL_SET_MODES"))
         action(group_4_1,text="NLTHA pilot — Play / Recover with progress + ETA",
@@ -2996,6 +3000,10 @@ class App:
             try:
                 if not autoselect_inputs(gui, folder, 'linear_model_script'):
                     raise ValueError('The selected export has no saved linear model script: '+folder)
+                if pairs:
+                    from components.ui.opensees_studio_case import load_case
+                    from components.ui.opensees_studio_inputs import restore_motion_choice
+                    restore_motion_choice(gui, load_case(folder), pairs)
             except Exception:
                 gui.win.destroy()
                 raise
@@ -3103,6 +3111,9 @@ class App:
             try:
                 if not autoselect_inputs(gui, folder, 'nonlinear_model_script'):
                     raise ValueError('The selected export has no saved nonlinear model script: '+folder)
+                if pairs:
+                    from components.ui.opensees_studio_inputs import restore_motion_choice
+                    restore_motion_choice(gui, case, pairs)
             except Exception:
                 gui.win.destroy()
                 raise
@@ -4327,6 +4338,8 @@ def main():
     studio_menu.add_command(label="Open converted model in Studio",
                             command=app._open_converted_model_in_studio)
     studio_menu.add_command(label="37 — OpenSees Studio workbench", command=app._open_opensees_studio_module)
+    studio_menu.add_command(label="FVD sizing, ground motions & Krylov benchmark",
+                            command=lambda:app._open_linked_studio_stage("FVD_MOTIONS"))
     studio_menu.add_command(label="Continue saved workflow",
                             command=lambda: app._launch_selected_tool(
                                 "components.ui.opensees_studio_module", show_operations=True, continue_saved=True))

@@ -1,5 +1,7 @@
 # Studio load and motion inputs
 
+See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
+
 [Source](../../../../components/ui/opensees_studio_inputs.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
 
 Both editions read the same verified assembly and load configuration. The source is the unfactored equivalent nodal-load ledger. Each pattern keeps its name and six force and moment components. The OpenSeesPy edition reads one shared linear series and the native load patterns in kN–m–s. The Tcl edition reports the patterns as its native load cases in kN–mm–s. Both use the assembled self-weight loads already present in the ledger. The derived gravity definitions retain the existing full-gravity and configured coefficients where the source permits them. These native definitions use the Studio review model.

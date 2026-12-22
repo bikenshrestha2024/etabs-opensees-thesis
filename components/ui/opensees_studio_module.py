@@ -34,6 +34,7 @@ from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
 from components.ui import opensees_studio_sequence as sequence_ui
+from components.ui import studio_device_workflow as devices_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
 from components.ui.opensees_studio_runs import (
     MODEL_CHECK_PREVIEWS, PHYSICAL_FOUNDATION_AUDIT_STATE, PHYSICAL_FOUNDATION_AUDIT_TABLE,
@@ -459,6 +460,8 @@ def _launch_analysis(parent, case: StudioCase, stage):
         return wall_sets_ui.open_sets(parent, case)
     if stage == sequence_ui.ACTION:
         return sequence_ui.open_sequence(parent, case)
+    if stage == devices_ui.ACTION:
+        return devices_ui.open_workflow(parent, case)
     if stage == coupled_wall_history.ACTION:
         return _open_wall_diagnostic(parent, case)
     if stage == core_wall_history.ACTION:
@@ -494,6 +497,10 @@ def _launch_analysis(parent, case: StudioCase, stage):
                 getattr(gui, state_attr).set(state)
         if not autoselect_inputs(gui, case.root, role):
             raise ValueError(f"This export has no {_STAGES[stage]} model builder in its manifest.")
+        if pairs and hasattr(gui, "pair_selector"):
+            from components.ui.opensees_studio_inputs import restore_motion_choice
+            restore_motion_choice(gui, case, pairs)
+            gui.output.set(str(export_root_for(case.root) / canonical_stage_folder(stage)))
         if stage == "MODAL":
             gui.output.set(str(export_root_for(case.root) / canonical_stage_folder(stage)))
         if stage == "NLTHA":
@@ -604,6 +611,7 @@ class StudioModule:
         quick = ttk.Frame(view)
         quick.pack(fill="x", pady=3)
         for title, stage in (("Analysis & readiness", sequence_ui.ACTION),
+                             ("FVDs, motions & Krylov", devices_ui.ACTION),
                              ("Cases & combinations", LINEAR_COMBINATIONS_ACTION),
                              ("Direct NLTHA", "NLTHA")):
             action = ttk.Button(quick, text=title, command=lambda key=stage: self._open_analysis(key))
@@ -1147,7 +1155,7 @@ class StudioModule:
                 if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, LINEAR_COMBINATIONS_ACTION,
                                           coupled_wall_history.ACTION,
                                           core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION,
-                                          sequence_ui.ACTION, nbc_coverage_ui.ACTION):
+                                          sequence_ui.ACTION, devices_ui.ACTION, nbc_coverage_ui.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
                 self._open_analysis(saved["entry"])
             else:
@@ -1163,6 +1171,7 @@ class StudioModule:
                       coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                       core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
                       wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
+                      devices_ui.ACTION: devices_ui.LABEL,
                       nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)
@@ -1452,7 +1461,7 @@ def main(argv=None):
     parser.add_argument("--source-edb-sha256")
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
-                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION,
+                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, devices_ui.ACTION,
                                              nbc_coverage_ui.ACTION, etabs_grid_display.ACTION,
                                              studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)
