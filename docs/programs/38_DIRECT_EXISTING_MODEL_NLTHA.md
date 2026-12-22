@@ -99,6 +99,16 @@ conda run --no-capture-output -p $envPrefix python tools/run_existing_nltha.py -
 
 The runner independently checks the finite, ordered XY and YX histories through the requested endpoint before it records `EXPLORATORY_TRUNCATED_TRIAL_ONLY`. Evidence check 8 can show **Paired research trial complete**. Full-duration numerical results and engineering acceptance have separate evidence checks.
 
+### Recorders and speed options
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--component-transfer every_step\|off` | `every_step` | beams, columns, wall piers, coupling beams, braces and devices, diaphragms, joints at the peak states, supports, section strains: [table of outputs](../RESPONSE_RECORDING.md#time-history-recorders) |
+| `--component-transfer-history-step-s S` | 0 (every step) | thins the binary history; the peaks still use every step |
+| `--rc-fiber-mesh REFERENCE\|EFFICIENT` | `REFERENCE` | fibre counts of the RC sections: [effect on results and time](../validation/nltha_sensitivity/README.md) |
+
+For the linear demands of all eight pairs, use [launcher 45](MODAL_TIME_HISTORY.md) first; it takes minutes.
+
 ### Publish one run and its response package together
 
 For a source-attributed run, point `--output-dir` at the ETABS transfer root and add `--response-package auto`. Stage 38 creates a fresh managed run. Its `02_RESULTS` holds the solver data and package receipt. The archive goes in the sibling `07_EXPORT_ZIP/NLTHA_Response.zip`. Both the explicit source command and `--matrix-config` accept these options. For custom result locations, use `--response-package "$comparisonZip"` with a new `.zip` in an existing directory outside the solver results. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review.

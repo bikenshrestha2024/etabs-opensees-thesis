@@ -41,3 +41,8 @@ The panel test no longer uses the X11 DISPLAY variable as a universal requiremen
 ## 2026-12-08 — saved trial recovery
 
 The recovery button asks for the original run and publishes under the selected assembled export. The worker returns its result through the existing GUI queue. The latest output folder opens the new diagnostics case, and the status names any configured orientation with a missing saved history. The building response viewer renders saved history in memory. **Save plot…** publishes a new PNG or PDF to an explicitly selected filename. [Module 27 guide](../../../programs/15_BUILDING_NONLINEAR_TRIAL.md#recover-a-saved-trial)
+
+## Recorders and RC fibre mesh
+
+The frame **Recorders and RC fibre mesh** sets `component_transfer` (checkbox, on) and `rc_fiber_mesh` (list, REFERENCE) of the
+[runner configuration](../nonlinear_time_history/building_exploratory.py.md#component-recorder-and-rc-fibre-mesh).

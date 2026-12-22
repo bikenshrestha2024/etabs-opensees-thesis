@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 37 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 38 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -24,6 +24,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [history_results.py](history_results.py)
 - [history_review_tools.py](history_review_tools.py)
 - [literature_demo_gui.py](literature_demo_gui.py)
+- [modal_history_gui.py](modal_history_gui.py)
 - [nbc105_part1.py](nbc105_part1.py)
 - [nbc105_part2.py](nbc105_part2.py)
 - [nbc105_reference.py](nbc105_reference.py)

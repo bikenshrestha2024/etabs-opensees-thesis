@@ -425,6 +425,10 @@ def run_model_spectrum(folder,config,output_dir):
             try:component_plan=component_module.build_plan(data,component_state,roles=model_config.get('display_member_roles'))
             except (KeyError,ValueError) as error:
                 component_plan=None;print('[MRSM COMPONENT TRANSFER NOT WRITTEN]',repr(error),flush=True)
+            # Response per unit modal displacement for the modal time history. [REF components/linear_time_history/modal_history.py]
+            from components.linear_time_history import modal_history as modal_history_module
+            unit_response=None if component_plan is None else modal_history_module.UnitResponse(
+                data,component_state,roles=model_config.get('display_member_roles'),support_tags=support_tags)
             for row in rows:
                 T=row['period_s'];Sa=design_cd(T,config)*GRAVITY_M_S2
                 gamma_x=float(props['partiFactorM'+axis][row['mode']-1])
@@ -456,6 +460,10 @@ def run_model_spectrum(folder,config,output_dir):
                 force_by_level = _modal_floor_shear_forces(
                     floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
                 component_u=np.asarray([ops.nodeDisp(n) for n in component_nodes])*response_sign
+                component_inertia=row['omega_rad_s']**2*component_mass*component_u
+                if unit_response is not None:
+                    unit_response.add_mode(row['omega_rad_s'],gamma_x*row['omega_rad_s']**2/(gamma*Sa) if gamma else 0.,
+                                           element_force,component_u,component_inertia,local,reactions)
                 modes.append(dict(
                     share={sign:value/gamma if gamma else 0. for sign,value in case_gamma.items()},
                     u=u*response_sign,f=element_force,reactions=reactions,
@@ -466,7 +474,13 @@ def run_model_spectrum(folder,config,output_dir):
                     shell=(shell_actions_module.capture_resultants(ops,shell_set)-baseline_shell)*response_sign,
                     shear=np.cumsum(force_by_level[::-1])[::-1],base_shear=gm*gamma_x*gamma*Sa,
                     component=None if component_plan is None else component_module.evaluate(
-                        component_plan,element_force,component_u,row['omega_rad_s']**2*component_mass*component_u)))
+                        component_plan,element_force,component_u,component_inertia)))
+            unit_path=None
+            if unit_response is not None:
+                unit_path=modal_history_module.finish_unit_response(
+                    ops,unit_response,out/f"{state}_{axis}_{modal_history_module.UNIT_SUFFIX}",axis=axis,modes=[r['mode'] for r in rows],
+                    properties=props,node_mass=component_mass,frame_set=frame_set,support_tags=support_tags,state=state,
+                    model_sha256=model_signature,wall_stiffness_basis=built.get('wall_flexural_stiffness_basis','GROSS'))
         for ecc_sign in eccentricity_signs:
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
             print('[MRSM CASE START]',state,axis+'_'+('E0' if ecc_sign==0 else 'Eplus' if ecc_sign==1 else 'Eminus'),flush=True)
@@ -560,6 +574,7 @@ def run_model_spectrum(folder,config,output_dir):
                 result['member_actions_index']=member_paths[2].name
                 result['shell_actions_index']=shell_paths[1].name
                 if component_paths: result['component_transfer_index']=component_paths[-1].name
+                if unit_path is not None and not ecc_sign: result['modal_unit_response']=unit_path.name
                 if structural_system_rows is not None:
                     result['structural_system_rows'] = structural_system_rows
                 relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
@@ -592,7 +607,9 @@ def run_model_spectrum(folder,config,output_dir):
                             "component-wise CQC nodal displacement envelope"]),
                         ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [
                             "raw and normalized diaphragm/perimeter mode shapes"]),
-                    ]+[(path.name, ["component demands and load transfer"]) for path in component_paths],
+                    ]+[(path.name, ["component demands and load transfer"]) for path in component_paths]
+                    +([(unit_path.name, ["response per unit modal displacement for the modal time history"])]
+                      if unit_path is not None and not ecc_sign else []),
                     notes=[
                         "CQC displacement, drift, support-reaction and force envelopes are independently combined components; they are not one simultaneous physical response state and must not be interpreted as a hysteresis path.",
                         "Gravity effects and correlated member design combinations require separate review.",

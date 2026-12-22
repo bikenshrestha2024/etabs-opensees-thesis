@@ -4,6 +4,7 @@
 **Callers:** the generated gravity runner ([runner_source.py](../gravity/runner_source.py.md)), the generated ESM case
 script ([calculation_and_gui.py](../equivalent_static/calculation_and_gui.py.md)) and
 [model_analysis.py](../response_spectrum/model_analysis.py.md) (MRSM).
+[component_history.py](component_history.py.md) uses the same plan at every step of a time history.
 **Status:** solver output for design and for checking the load path. It is not member design, ETABS equivalence or code
 acceptance.
 
@@ -59,6 +60,10 @@ gravity state, the ESM increment, each mode and each time step therefore pass th
 
 Design columns include the NBC 105:2025 displacement factors: R_μ at ULS (§5.5.1, p. 36) and, for ESM only, k_d (§6.5,
 Table 6-1, p. 39). MRSM forces carry the §7.5 scale (p. 41); displacements, rotations and velocities do not.
+
+- **Wall end strain (time histories).** Vertical strain at both ends of a wall line over the storey and over its lowest panel, and the
+  storey shear strain, from nodal displacements. The panel value is an average over the panel height, not the strain of a fibre.
+- `E_SFI_MVLEM_3D` returns its nodes in its own order; walls are therefore matched by their set of nodes.
 
 ## Checks written with every run
 

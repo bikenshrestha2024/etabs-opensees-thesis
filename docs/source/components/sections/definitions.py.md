@@ -24,3 +24,9 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 ## 2026-12-03 addition
 `fsam_parameter_range_notes(nu, alfadow)` compares the FSAM inputs with the PEER Report 2015/12 command limits (0 < nu < 1.5, 0 < alfadow < 0.05, from the register) and returns notes; the wall-material builder now returns them as `fsam_range_notes`. Information only: no value is changed or rejected.
+
+## 2026-12-22 — fibre counts of the RC sections
+
+`RC_FIBER_MESHES` names two meshes: `REFERENCE` keeps the counts of `RC_SECTION_CONFIG`; `EFFICIENT` uses 12 core fibres per side and
+one layer in the 25 to 40 mm cover. `rc_fiber_mesh(name)` returns the counts; without a name it reads `OPENSEES_RC_FIBER_MESH`. Materials,
+bars and cover do not change. [Check of the section response](../../tools/verify_rc_fiber_mesh.py.md).

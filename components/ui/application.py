@@ -2572,6 +2572,8 @@ class App:
         action(group_6_1,text="Lateral deformation / drift outputs",command=lambda:self._launch_selected_tool('OpenSees_Response_Checks_V132','launch_response_viewer',path_arg=True))
         action(group_6_1,text="NBC 5.4 irregularity review",command=lambda:self._launch_selected_tool('OpenSees_Response_Checks_V132','launch_irregularity'))
         action(group_3_1,text="OpenSees linear time history — paired NBC records",command=self._open_linear_time_history)
+        action(group_3_1,text="45 — Modal time history of all records — from the response spectrum run",
+               command=lambda:self._launch_selected_tool("components.ui.modal_history_gui"))
         action(group_4_0,text="OpenSees nonlinear paired time history — V116 gate",command=self._open_nonlinear_time_history)
         action(group_4_1,text="Literature nonlinear demo - run, compare + animate",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.root))
         action(group_4_1,text="Building nonlinear research - frames + FSAM walls",command=lambda:self._launch_selected_tool("OpenSees_Building_Exploratory_GUI_V138"))

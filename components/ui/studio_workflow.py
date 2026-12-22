@@ -77,6 +77,7 @@ ROUTES = {
     "stiffness_change": _Route("Stiffness change in completed histories", "explicit", "command"),
     "fvd_layout_study": _Route("FVD layout study", "explicit", "command"),
     "coupled_wall_check": _Route("Coupled wall piers and coupling beams", "explicit", "command"),
+    "modal_time_history": _Route("Modal time history of all records", "explicit", "command"),
 }
 
 _CONTEXT = {

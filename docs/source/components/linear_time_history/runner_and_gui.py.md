@@ -87,3 +87,14 @@ The linear GUI and saved JSON accept `linear_transient_solver`: `SparseGeneral` 
 An isolated Case 3 ULS Kobe XY diagnostic used 15 steps at 0.01 s with the same experimental factor-reuse and vector-reaction settings on both backends. Native transient solve took 22.36 s with UmfPack and 9.68 s with SparseGeneral; complete case times were about 155 and 141 s. All 184 recorded channels agreed at every step within `1e-8 + 1e-6 × channel peak magnitude`, using each channel's exported units. The largest signed base shear discrepancy was below `4e-11 kN`. The model used the historical gross shell policy. The timing and numerical comparison cover the 0.15 s interval only.
 
 Each linear and nonlinear case now records when NBC §5.2 gravity was frozen and whether the four signed static IS 16700 §7.2(d) artifacts were reported. Where saved runtime and model inputs are available, the runner recomputes the ULS fingerprint and lists stale signed cases. A matching static fingerprint establishes artifact identity. The signed-state transfer status is explicitly unverified. Linear case results also record the wall stiffness policy used by the builder. When that policy is `LEGACY_GROSS_SHELL`, use the run for numerical diagnostics pending an effective-stiffness model check under NBC §3.4/Table 3-1. Applying the tabulated wall EI factor to the entire shell constitutive matrix would also affect deformation mechanisms beyond the code's flexural quantity. [NBC 105:2025, printed p. 19, PDF p. 39](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=39).
+
+## 2026-12-22 — component recorder and the modal route
+
+`component_transfer` in the configuration (`off` or `every_step`; checkbox **Record component demands and load transfer…**, on by
+default for a model in kN and m) records every beam, column, pier, coupling beam, brace, diaphragm and support at each step through
+[component_history.py](../shared/component_history.py.md). `component_transfer_history_step_s` limits the rows of the binary history;
+the peaks always use every step. The files are listed in the recorder index of the case.
+
+The button **All records in minutes…** opens the [modal time history](../ui/modal_history_gui.py.md) (launcher 45), which gives the
+same linear response for all eight pairs from a response spectrum run. Direct integration remains the reference for the check and for
+a model with elements that are not linear.

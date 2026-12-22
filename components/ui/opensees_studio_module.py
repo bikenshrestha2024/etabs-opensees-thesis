@@ -124,7 +124,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
     state = run["state"]
     files = {path.name: path for path in paths if path.suffix.casefold() == ".csv"}
     if run["stage"] == canonical_stage_folder("LTHA"):
-        default = next((name for name in files if name.endswith("_history.csv")), None)
+        default = next((name for name in files if name.endswith(("_history.csv", "_vs_MRSM_Storeys.csv"))), None)
         if default is None:
             open_folder(Path(run["run"]) / "02_RESULTS", parent=parent, title="Linear time history")
             return

@@ -15,8 +15,10 @@ the data are a synchronized history or a component-wise envelope.
 
 ## Component and load-transfer tables
 
-Gravity, equivalent static and response spectrum runs write the same seven tables from one module,
-`components/shared/component_transfer.py` ([guide](source/components/shared/component_transfer.py.md)).
+Every analysis writes the same tables. Gravity, equivalent static and response spectrum runs use
+`components/shared/component_transfer.py` ([guide](source/components/shared/component_transfer.py.md)). Linear and nonlinear
+time histories use the same tables through `components/shared/component_history.py`
+([guide](source/components/shared/component_history.py.md)); see the next section for what they add.
 `<prefix>_Component_Transfer_Index.json` lists the files, units, signs and balance checks of each case.
 
 | File ending | What it holds | Used for |
@@ -32,6 +34,28 @@ Gravity, equivalent static and response spectrum runs write the same seven table
 Gravity adds `_Load_Path_By_Source.csv` and `_Load_Path_Summary.csv`, which follow the slab, beam, column, wall and
 brace self-weight and every load pattern separately. Results of V156 are in
 [the load-transfer report](validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md).
+
+## Time-history recorders
+
+| Run | How the recorder is switched | Every step |
+| --- | --- | --- |
+| Modal time history, all eight pairs ([launcher 45](programs/MODAL_TIME_HISTORY.md)) | always on | yes |
+| Direct linear history (one pair) | checkbox **Record component demands…**; `component_transfer` in the configuration | yes |
+| Nonlinear building ([launcher 31](programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) and the research window) | `--component-transfer every_step` (default) or the checkbox | yes, 3–4 % of the run time |
+
+Besides the tables above, a time history writes
+
+| File ending | What it holds | Used for |
+| --- | --- | --- |
+| `_Member_End_Actions*.csv` | N, V, T and M at both ends of every beam, column and brace | beam and column design |
+| `_Member_Section_Strains*.csv` | curvature, core and bar strain (fibre sections) | confined beam and column |
+| `_Wall_End_Strain*.csv` | vertical strain at the ends of every wall line | confined boundary element |
+| `_Support_Reactions*.csv` | six reactions of every support | foundation |
+| `_Storey_Response*.csv` | displacement, drift at master and floor edges, total acceleration | drift limits, parts and components |
+| `*_Signed_Peaks.csv` | maximum and minimum with their times, gravity included | sign-dependent checks |
+| `*_Simultaneous.csv` | the N, V, M that act together at each peak | interaction checks |
+| `_AT_MAX_BASE_SHEAR_X/Y_*` | the full joint-by-joint transfer at the two peak states | node to node transfer |
+| `_Component_History.f32` | storey, base, brace and coupling-beam channels at every step | hysteresis, energy, animation |
 
 ## Outrigger-position comparison
 

@@ -24,6 +24,8 @@ Tables (kN, m, rad; N tension positive):
 ``brace``          axial force and elongation of every brace (outrigger, belt, cap, generic) for damper sizing.
 ``floor_path``     net force each element family applies to the joints of a floor, grouped by what stands at the joint.
 ``joint``          the same transfer joint by joint. The rows of a joint (or joint group) add to zero.
+``wall_strain``    (time histories only) vertical strain at the two ends of every planar wall line over the storey and over
+                   its lowest panel, and the storey shear strain, from nodal displacements.
 
 Solver results only: not member design, ETABS equivalence or code acceptance. The one-state joint audit with its own
 tolerance report stays ``components/validation/nodal_transfer.py`` (launcher 39); the coupled-wall check stays launcher 44.
@@ -49,13 +51,14 @@ TOL = 1e-6
 AXES = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
 TABLES = ("storey_family", "diaphragm", "pier", "coupling_beam", "brace", "floor_path", "joint")
 HEIGHT_TABLES = TABLES[:-1]  # drawn over the height by the result viewers
+HISTORY_TABLES = (*TABLES[:-1], "wall_strain")  # every step of a time history; ``joint`` only at stored states
 ROLE_FAMILIES = {"CO": "CONVENTIONAL OUTRIGGER", "BT": "BELT TRUSS", "CT": "CAP TRUSS", "BR": "BRACE"}
 BRACE_FAMILIES = tuple(ROLE_FAMILIES.values())
 VERTICAL = ("COLUMN", "SHEAR WALL", "LINTEL", *BRACE_FAMILIES)
 JOINT_ORDER = ("SUPPORT", "COLUMN", "SHEAR WALL", "LINTEL", *BRACE_FAMILIES, "BEAM", "SLAB")
 FILES = dict(storey_family="Storey_Family_Actions", diaphragm="Diaphragm_Transfer", pier="Wall_Pier_Actions",
              coupling_beam="Coupling_Beam_Actions", brace="Brace_Damper_Demand", floor_path="Floor_Load_Path",
-             joint="Joint_Transfer")
+             joint="Joint_Transfer", wall_strain="Wall_End_Strain")
 INDEX_SUFFIX = "Component_Transfer_Index.json"
 SIGNS = dict(
     storey_family="force and moment that the part above the cut applies to the part below; Fz positive = tension",
@@ -65,7 +68,8 @@ SIGNS = dict(
                   "rotation = chord - mean end rotation",
     brace="axial force and elongation positive in tension",
     floor_path="force the family applies to the joints; negative Fz = load delivered downward",
-    joint="force the family applies to the joint; APPLIED, DIAPHRAGM, MP_CONSTRAINT and SUPPORT are the actions on the joint")
+    joint="force the family applies to the joint; APPLIED, DIAPHRAGM, MP_CONSTRAINT and SUPPORT are the actions on the joint",
+    wall_strain="tension positive; i and j are the low and high coordinate ends of the wall line; shear strain du/dz + dw/dx")
 COVERAGE = (
     ("FVD sizing (stroke, axial velocity, force)", ("brace",), "elongation, pseudo-velocity and axial force of each diagonal"),
     ("Braces: outrigger, belt and cap truss", ("brace", "joint"), "axial force, elongation, force passed to wall and column joints"),
@@ -271,16 +275,23 @@ def table_values(plan, name, values):
     return np.asarray(values)[first[:, None] + np.arange(n)] if len(first) else np.zeros((0, n))
 
 
+def is_force(channel):
+    """True for a channel in kN, kN m or MPa.
+
+    [REF docs/source/components/shared/component_transfer.py.md]
+    """
+    return channel.endswith(("_kN", "_kNm", "_MPa"))
+
+
 def channel_kinds(plan):
-    """'displacement' for channels in m or rad, else 'force', in the order of the channel vector.
+    """'force' for channels in kN, kN m or MPa, else 'displacement', in the order of the channel vector.
 
     [REF docs/source/components/shared/component_transfer.py.md]
     """
     kinds = np.empty(plan.size, dtype="U12")
     for table in plan.tables.values():
         for k, name in enumerate(table["channels"]):
-            kinds[np.asarray(table["first"], dtype=np.int64) + k] = (
-                "displacement" if name.endswith(("_m", "_rad")) else "force")
+            kinds[np.asarray(table["first"], dtype=np.int64) + k] = "force" if is_force(name) else "displacement"
     return kinds
 
 
@@ -337,12 +348,12 @@ def classify_elements(data, state, roles=None):
     """
     roles = brace_roles(data, roles)
     frames = {FRAME_SOLVER_TAG_BASE + i: f for i, f in enumerate(data["frames"])}
-    cells = {tuple(int(n) for n in c["nodes"]): c for c in data["shells"]}
+    cells = {tuple(sorted(int(n) for n in c["nodes"])): c for c in data["shells"]}  # E_SFI_MVLEM_3D reorders its nodes
     family, owner = [], []
     pointer, nodes = state["element_pointer"], state["element_nodes"]
     for i, tag in enumerate(state["element_tags"].tolist()):
         ends = tuple(nodes[pointer[i]:pointer[i + 1]].tolist())
-        frame, cell, obj = frames.get(tag), cells.get(ends), ""
+        frame, cell, obj = frames.get(tag), cells.get(tuple(sorted(ends))), ""
         if frame is not None and tuple(int(n) for n in frame["nodes"]) == ends:
             obj = str(frame["object"])
             name = roles.get(obj, frame["category"])
@@ -425,7 +436,7 @@ def build_plan(data, state, *, roles=None, tables=TABLES):
                       hinge_lintels=bool(((tags >= LINTEL_TAGS[0]) & (tags < LINTEL_TAGS[1])).any()))
     cuts = {(s["storey"], side): mesh.cut(z, side) for s in storeys
             for side, z in (("BOTTOM", s["lower"]), ("TOP", s["upper"]))}
-    if {"pier", "coupling_beam", "floor_path", "joint"} & set(tables) and any(
+    if {"pier", "coupling_beam", "floor_path", "joint", "wall_strain"} & set(tables) and any(
             c["category"] == "SHEAR WALL" for c in data["shells"]):
         try:
             mesh.registers = wall_register(data)
@@ -443,6 +454,8 @@ def build_plan(data, state, *, roles=None, tables=TABLES):
         _add_braces(plan, mesh, storeys)
     if "floor_path" in tables or "joint" in tables:
         _add_joints(plan, mesh, storeys, tables)
+    if "wall_strain" in tables:
+        _add_wall_strains(plan, mesh, storeys)
     plan.freeze()
     return plan
 
@@ -542,6 +555,39 @@ def _add_pier_cut(plan, mesh, key, strips, slots):
         targets[bending] += [(row + 7, sense), (row + 8, 1e-3 * sense * (centre[axis] - ends.min()) / inertia),
                              (row + 9, -1e-3 * sense * (ends.max() - centre[axis]) / inertia)]
     _resultant(plan, "f", slots, mesh.slot_xyz[slots], centre, _SIGN[key["cut"]], targets)
+
+
+def _add_wall_strains(plan, mesh, storeys):
+    plan.table("wall_strain", ("storey_i_strain", "storey_j_strain", "panel_i_strain", "panel_j_strain", "shear_strain"))
+    if mesh.registers is None:
+        return
+    by_object = _walls_by_object(mesh)
+    for name, row in mesh.registers[0].items():
+        if row["kind"] != "PIER_WALL_LINE":
+            continue
+        slots = [s for obj in row["objects"] for e in by_object.get(str(obj), ()) for s in mesh.slots(e)]
+        nodes = np.unique(mesh.slot_node[slots]) if slots else np.zeros(0, np.int64)
+        xyz = mesh.xyz[nodes]
+        for s in storeys:
+            here = (xyz[:, 2] >= s["lower"] - TOL) & (xyz[:, 2] <= s["upper"] + TOL)
+            levels = np.unique(np.round(xyz[here, 2], 6))
+            if len(levels) < 2 or abs(levels[0] - s["lower"]) > 1e-5 or abs(levels[-1] - s["upper"]) > 1e-5:
+                continue
+            axis = int(np.ptp(xyz[here, 1]) > np.ptp(xyz[here, 0]))
+            corner = {}
+            for level in (levels[0], levels[1], levels[-1]):
+                line = nodes[here & (np.abs(xyz[:, 2] - level) < 1e-5)]
+                order = line[np.argsort(mesh.xyz[line, axis])]
+                corner[level] = (int(order[0]), int(order[-1]))
+            (i0, j0), (i1, j1), (ip, jp) = corner[levels[0]], corner[levels[-1]], corner[levels[1]]
+            height, panel = levels[-1] - levels[0], levels[1] - levels[0]
+            length = float(mesh.xyz[j0, axis] - mesh.xyz[i0, axis])
+            at = plan.row("wall_strain", set=name, storey=s["storey"], axis="XY"[axis], length_m=length,
+                          height_m=float(height), panel_height_m=float(panel))
+            for k, (top, bottom, h) in enumerate(((i1, i0, height), (j1, j0, height), (ip, i0, panel), (jp, j0, panel))):
+                plan.add(at + k, "u", [6 * top + 2, 6 * bottom + 2], [1.0 / h, -1.0 / h])
+            plan.add(at + 4, "u", 6 * np.array([i1, j1, i0, j0]) + axis, np.array([1, 1, -1, -1]) * 0.5 / height)
+            plan.add(at + 4, "u", 6 * np.array([j1, j0, i1, i0]) + 2, np.array([1, 1, -1, -1]) * 0.5 / length)
 
 
 def _add_lintels(plan, mesh, storeys):

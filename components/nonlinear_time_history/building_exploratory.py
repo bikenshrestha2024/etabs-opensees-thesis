@@ -636,6 +636,13 @@ def _run(config):
         'column_core_model',os.environ.get('OPENSEES_COLUMN_CORE_MODEL','Concrete01')))
     os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(
         'column_confinement_ecu_coefficient',os.environ.get('OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT','0.6')))
+    # [REF docs/validation/nltha_sensitivity/README.md] fibre counts of the RC sections; a speed option, not a material input
+    from components.sections.definitions import rc_fiber_mesh
+    fiber_mesh=str(config.get('rc_fiber_mesh','REFERENCE')).strip().upper();rc_fiber_mesh(fiber_mesh)
+    os.environ['OPENSEES_RC_FIBER_MESH']=fiber_mesh
+    from components.shared.component_history import MODES
+    transfer_mode=str(config.get('component_transfer','off')).strip().lower()
+    if transfer_mode not in MODES:raise ValueError('component_transfer must be one of: '+', '.join(MODES))
     from components.nonlinear_time_history.research_building_materials import (
         brace_steel_parameters, validate_material_overrides,
     )
@@ -1142,6 +1149,18 @@ def _run(config):
                 device_tags={device['tag'] for device in active_devices})
             component_context=component_response.record_components(case,ops,data,component_targets)
         device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
+        # Component, member, support, storey and section demands at every accepted step. [REF components/shared/component_history.py]
+        step_recorder=None
+        if transfer_mode!='off':
+            from components.shared.component_history import StepRecorder
+            from components.sections.definitions import RC_SECTION_CONFIG
+            section_map=staged_config.get('frame_section_mapping') or {}
+            step_recorder=StepRecorder(
+                ops,data,case,'NLTHA_'+orientation,roles=staged_config.get('display_member_roles'),support_nodes=support_nodes,
+                sections={name:RC_SECTION_CONFIG[target] for name,target in section_map.items() if target in RC_SECTION_CONFIG},
+                history_step_s=float(config.get('component_transfer_history_step_s',0.)),
+                case=orientation,state=config.get('limit_state','ULS'),method='NLTHA',basis='NONLINEAR_CHANGE_FROM_GRAVITY',
+                model_sha256=assumptions['source_model_sha256'])
         device_rows=[]
         tracked_element_rows=[]
         # [REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006] optional
@@ -1245,6 +1264,8 @@ def _run(config):
             verify_numeric_accepted_row(row, row_index=len(rows))
             if component_accepted is not None:
                 component_accepted(row['time_s'])
+            if step_recorder is not None:
+                step_recorder.step(ground_xy)
             if suspect_tags and config.get('analysis_intent','RESEARCH_DIAGNOSTIC')!='THESIS_NLTHA':
                 from components.nonlinear_time_history.failure_evidence import snapshot_selected_state
                 snapshot_selected_state(ops,
@@ -1305,6 +1326,9 @@ def _run(config):
                                      solver_diagnostics=diag,analysis_scope=assumptions['scope']))
                 except OSError as report_error:
                     _safe_print('[FAILURE REPORT ERROR]',repr(report_error))
+                if step_recorder is not None:
+                    try:step_recorder.finish(notes=[f"INCOMPLETE: the run stopped at t = {rows[-1]['time_s']:.6g} s of {end:.6g} s."])
+                    except (OSError,ValueError) as report_error:_safe_print('[COMPONENT RECORDER ERROR]',repr(report_error))
                 raise
         (case/'Transient_Performance.json').write_text(json.dumps(dict(timing,physical_time_s=ops.getTime(),target_time_s=end,estimated_remaining_s=0.),indent=2),encoding='utf-8')
         _set_run_stage('response_postprocessing',orientation=orientation,case_output_dir=str(case),
@@ -1399,6 +1423,9 @@ def _run(config):
                                    ('W42_Kinematics.json',['Newmark and ground acceleration consistency'])])
             response_artifacts.update({name:hashlib.sha256((case/name).read_bytes()).hexdigest()
                                        for name in ('W42_Elements.json','W42_Kinematics.json')})
+        if step_recorder is not None:
+            recorder_files.extend((path.name,['component, member, support, storey and section demands of every accepted step'])
+                                  for path in step_recorder.finish())
         if component_mode!='off':
             from components.shared.file_hashing import sha256_file
             storey_path=component_response.write_storey_envelopes(case,stories,rows)
@@ -1468,7 +1495,7 @@ def _run(config):
             diagnostic_mass_damping=bool(config.get('diagnostic_mass_damping')),
             rayleigh_alphaM=alpha,rayleigh_betaKcomm=beta,inherent_damping_ratio=zeta,rayleigh_scope=rayleigh_scope,
             energy_balance_status=energy_summary['status'] if energy_summary else 'NOT_RECORDED',
-            component_history_mode=component_mode,
+            component_history_mode=component_mode,component_transfer=transfer_mode,rc_fiber_mesh=fiber_mesh,
             response_artifacts_sha256=response_artifacts,
             material_overrides=material_overrides,
             status='COMPLETED_TRUNCATED_TRIAL' if end<record_end else 'COMPLETED_EXPLORATORY_RECORD',

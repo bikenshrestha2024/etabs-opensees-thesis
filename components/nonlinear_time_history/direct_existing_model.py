@@ -1030,6 +1030,14 @@ def main(argv=None):
     p.add_argument("--component-history", choices=("representative", "all", "off"),
                    default="representative",
                    help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
+    from components.sections.definitions import RC_FIBER_MESHES
+    from components.shared.component_history import MODES as TRANSFER_MODES
+    p.add_argument("--component-transfer", choices=TRANSFER_MODES, default="every_step",
+                   help="Record load transfer and component, member, support, storey and section demands at every accepted step")
+    p.add_argument("--component-transfer-history-step-s", type=float, default=0.,
+                   help="Least time between two rows of the component history file; the peaks always use every step")
+    p.add_argument("--rc-fiber-mesh", choices=tuple(RC_FIBER_MESHES), default="REFERENCE",
+                   help="Fibre counts of the RC sections; EFFICIENT is faster (docs/validation/nltha_sensitivity)")
     p.add_argument("--expect-cap-storey",nargs="+",type=int,default=None,metavar="N")
     p.add_argument("--expect-outrigger-storey",nargs="+",type=int,default=None,metavar="N",
                    help="Declare the outrigger storey(s) you intend to run; the run refuses a model folder whose braces sit elsewhere")
@@ -1056,6 +1064,8 @@ def main(argv=None):
     if opts.expect_outrigger_storey is not None:
         config["expected_outrigger_storeys"] = opts.expect_outrigger_storey
     config["component_history"] = opts.component_history
+    config.update(component_transfer=opts.component_transfer, rc_fiber_mesh=opts.rc_fiber_mesh,
+                  component_transfer_history_step_s=opts.component_transfer_history_step_s)
     config.update(material_basis=opts.material_basis,
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
                   column_core_confinement=opts.column_core_confinement,

@@ -143,3 +143,17 @@ In a fresh copy of the exploratory full-wall replay configuration, select the sa
 Set `diagnostic_line_search_from_s` only with W42 and `LINE_SEARCH_ON_SUBDIVISION`. At the first nominal step starting at or after this time, the runner tries [NewtonLineSearch](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/algorithm/NewtonLineSearch.html) first. Retries keep the same test. The stepper does not split the mesh of time points at this switch. The case diagnostics record the actual start in `w42_line_search_started_s`.
 
 For the fixed 5 ms Kobe control, remove both refinement keys and set this switch to 2.565 s. For the 1.25 ms control, retain 4 divisions from 2.50 s and switch at 2.590 s. These switch times come from the first rejected intervals in the original W42 tests. They are case-specific diagnostic settings. Run each replay in a fresh domain from gravity, with the full input prefix, never from a failed native state.
+
+## Component recorder and RC fibre mesh
+
+Two keys of the configuration, also offered in the [research window](../ui/building_exploratory_gui.py.md):
+
+| Key | Values | Meaning |
+| --- | --- | --- |
+| `component_transfer` | `off` (default in a configuration file), `every_step` | [component_history.py](../shared/component_history.py.md): load transfer, beams, columns, piers, coupling beams, braces and devices, diaphragms, supports and section strains at every accepted step |
+| `component_transfer_history_step_s` | seconds, default 0 | least time between two rows of the binary history; the peaks always use every step |
+| `rc_fiber_mesh` | `REFERENCE` (default), `EFFICIENT` | fibre counts of the RC sections, `RC_FIBER_MESHES` in [definitions.py](../sections/definitions.py.md) |
+
+A run that stops early still writes its tables, marked `INCOMPLETE` with the last accepted time. The recorder reads the domain after an
+accepted step and changes nothing in it. On V156 it adds 0.4 s to a step of 9 to 14 s.
+[Speed, tolerance and mesh of the nonlinear run](../../../validation/nltha_sensitivity/README.md).

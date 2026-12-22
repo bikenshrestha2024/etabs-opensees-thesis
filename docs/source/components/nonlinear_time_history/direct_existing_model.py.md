@@ -115,3 +115,11 @@ The tracked Kobe checkout passed the runner's actual registered waveform gate at
 ## Taylor scenarios and model review
 
 Use --taylor-workbook for an optional byte-for-byte comparison against the staged design. Preflight verifies any staged Taylor case, reports solid wall piers and header geometry and checks the optional hinge demand before solver creation. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## Component recorder and RC fibre mesh
+
+`--component-transfer every_step` (the default) writes the component, member, support, storey and section demands of every accepted
+step; `off` leaves them out. `--component-transfer-history-step-s` thins the binary history only. `--rc-fiber-mesh EFFICIENT` uses fewer
+concrete fibres. They are the keys of the same name in
+[building_exploratory.py](building_exploratory.py.md#component-recorder-and-rc-fibre-mesh).
+`--component-history` keeps its meaning (native element recorders of source-identified members).

@@ -107,6 +107,13 @@ def launch(parent,model_folder,output_folder=None):
     subdivision_depth=tk.StringVar(value='5')
     strict_recovery=tk.BooleanVar(value=False)
     transient_iterations=tk.StringVar(value='40')
+    component_transfer=tk.BooleanVar(value=True);fiber_mesh=tk.StringVar(value='REFERENCE')
+    from components.sections.definitions import RC_FIBER_MESHES
+    recorders=ttk.LabelFrame(win,text='Recorders and RC fibre mesh');recorders.pack(fill='x',padx=8,pady=(4,0))
+    ttk.Checkbutton(recorders,text='Component demands and load transfer at every accepted step (beams, columns, wall piers, coupling beams, braces, diaphragms, supports)',
+                    variable=component_transfer).pack(side='left')
+    ttk.Label(recorders,text='RC fibre mesh').pack(side='left',padx=(12,4))
+    ttk.Combobox(recorders,textvariable=fiber_mesh,values=list(RC_FIBER_MESHES),state='readonly',width=12).pack(side='left')
     ttk.Label(recovery,text='Recovery strategy').grid(row=0,column=0,sticky='w',padx=4,pady=3)
     from components.nonlinear_time_history.runner_and_gui import RECOVERY_STRATEGIES
     ttk.Combobox(recovery,textvariable=recovery_strategy,values=RECOVERY_STRATEGIES,state='readonly',width=28).grid(row=0,column=1,sticky='w')
@@ -361,6 +368,7 @@ def launch(parent,model_folder,output_folder=None):
                           column_core_model=confinement_model.get(),
                           column_confinement_ecu_coefficient=float(confinement_ecu.get()),
                           refine_research_dt=refine_modal_step.get())
+            config.update(component_transfer='every_step' if component_transfer.get() else 'off',rc_fiber_mesh=fiber_mesh.get())
             config.update(recovery_strategy=recovery_strategy.get(),
                           max_subdivision_depth=int(subdivision_depth.get()),
                           transient_max_iterations=int(transient_iterations.get()),

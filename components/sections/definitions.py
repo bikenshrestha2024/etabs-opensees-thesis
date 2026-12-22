@@ -17,6 +17,7 @@ from __future__ import annotations
 
 __release__ = '134'
 import math
+import os
 
 MODULE_VERSION = "V109"
 
@@ -200,8 +201,24 @@ def _define_rc_materials(ops, q, unit_system):
                          q["steel_b"], q["steel_R0"], q["steel_cR1"], q["steel_cR2"])
 
 
+# Fibre counts of the RC sections. The 25-40 mm cover needs one layer; REFERENCE keeps the counts of RC_SECTION_CONFIG.
+# [REF tools/verify_rc_fiber_mesh.py; docs/validation/nltha_sensitivity/README.md]
+RC_FIBER_MESHES = {"REFERENCE": {}, "EFFICIENT": {"core_fibers": 12, "cover_fibers": 1}}
+
+
+def rc_fiber_mesh(name=None):
+    """Fibre counts of a named RC section mesh; without a name, that of OPENSEES_RC_FIBER_MESH (REFERENCE if unset).
+
+    [REF docs/validation/nltha_sensitivity/README.md]
+    """
+    name = str(name or os.environ.get("OPENSEES_RC_FIBER_MESH", "REFERENCE")).strip().upper()
+    if name not in RC_FIBER_MESHES:
+        raise ValueError("RC fibre mesh must be one of " + ", ".join(RC_FIBER_MESHES))
+    return dict(RC_FIBER_MESHES[name])
+
+
 def _define_rc(ops, key, unit_system="kN-m", *, material_parameters=None):
-    q = {**RC_SECTION_CONFIG[key], **(material_parameters or {})}
+    q = {**RC_SECTION_CONFIG[key], **rc_fiber_mesh(), **(material_parameters or {})}
     ls, _ = _unit_scales(unit_system)
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls

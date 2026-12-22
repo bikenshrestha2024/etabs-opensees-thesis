@@ -12,5 +12,7 @@ openseespy==3.8.0.0
 psutil==7.2.2
 shapely
 scipy
+# Thread limit around the sparse eigenvalue factorisation (components/shared/eigen_solver.py).
+threadpoolctl
 # Compiled time integration for the paired offline study (Python 3.12 / NumPy 2.1).
 numba==0.61.2

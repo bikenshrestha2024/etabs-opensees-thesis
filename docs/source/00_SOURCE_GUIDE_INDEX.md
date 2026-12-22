@@ -18,6 +18,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/inputs/project_workbooks.py](../../components/inputs/project_workbooks.py) | [Guide](components/inputs/project_workbooks.py.md) | ETABS/source inputs and earthquake motions | P1 |
 | [components/inputs/records.py](../../components/inputs/records.py) | [Guide](components/inputs/records.py.md) | ETABS/source inputs and earthquake motions | P1 |
 | [components/linear_time_history/runner_and_gui.py](../../components/linear_time_history/runner_and_gui.py) | [Guide](components/linear_time_history/runner_and_gui.py.md) | Linear transient response | P1 |
+| [components/linear_time_history/modal_history.py](../../components/linear_time_history/modal_history.py) | [Guide](components/linear_time_history/modal_history.py.md) | Modal time history of every registered record pair with all component recorders | P1 |
 | [components/modal/analysis.py](../../components/modal/analysis.py) | [Guide](components/modal/analysis.py.md) | Modal analysis and numerical damping | P1 |
 | [components/modal/gui_and_reports.py](../../components/modal/gui_and_reports.py) | [Guide](components/modal/gui_and_reports.py.md) | Modal analysis and numerical damping | P1 |
 | [components/modal/nbc105_clause5.py](../../components/modal/nbc105_clause5.py) | [Guide](components/modal/nbc105_clause5.py.md) | Modal analysis and numerical damping (re-export shim, 2026-11-21) | P1 |
@@ -57,8 +58,10 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/shared/legacy_solver_stack.py](../../components/shared/legacy_solver_stack.py) | [Guide](components/shared/legacy_solver_stack.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/member_actions.py](../../components/shared/member_actions.py) | [Guide](components/shared/member_actions.py.md) | Frame axial, shear, torsion and moment (SFD/BMD) for ESM and MRSM | P1 |
+| [components/shared/peak_tracker.py](../../components/shared/peak_tracker.py) | [Guide](components/shared/peak_tracker.py.md) | Signed peaks with their time and the actions of the same instant | P1 |
 | [components/shared/shell_actions.py](../../components/shared/shell_actions.py) | [Guide](components/shared/shell_actions.py.md) | wall and slab shell resultants (Nxx..Vyz) for gravity, ESM and MRSM | P1 |
 | [components/shared/component_transfer.py](../../components/shared/component_transfer.py) | [Guide](components/shared/component_transfer.py.md) | Pier, coupling-beam, brace, diaphragm, floor and joint transfer for gravity, ESM and MRSM | P1 |
+| [components/shared/component_history.py](../../components/shared/component_history.py) | [Guide](components/shared/component_history.py.md) | Component, member, support and storey demands of a time history; step recorder and suite tables | P1 |
 | [components/model/wall_effective_stiffness.py](../../components/model/wall_effective_stiffness.py) | [Guide](components/model/wall_effective_stiffness.py.md) | NBC 105:2025 Table 3-1 wall EI factor for the elastic model | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/timing.py](../../components/shared/timing.py) | [Guide](components/shared/timing.py.md) | Solver, logging and response numerical utilities | P1 |
@@ -69,6 +72,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/ui/history_inspection.py](../../components/ui/history_inspection.py) | [Guide](components/ui/history_inspection.py.md) | Modern GUI and data display | P1 |
 | [components/ui/history_results.py](../../components/ui/history_results.py) | [Guide](components/ui/history_results.py.md) | Modern GUI and data display | P1 |
 | [components/ui/literature_demo_gui.py](../../components/ui/literature_demo_gui.py) | [Guide](components/ui/literature_demo_gui.py.md) | Modern GUI and data display | P1 |
+| [components/ui/modal_history_gui.py](../../components/ui/modal_history_gui.py) | [Guide](components/ui/modal_history_gui.py.md) | Window of the modal time history of all record pairs (launcher 45) | P2 |
 | [components/ui/plot_utilities.py](../../components/ui/plot_utilities.py) | [Guide](components/ui/plot_utilities.py.md) | Modern GUI and data display | P1 |
 | [components/ui/response_viewer.py](../../components/ui/response_viewer.py) | [Guide](components/ui/response_viewer.py.md) | Modern GUI and data display | P1 |
 | [components/ui/results.py](../../components/ui/results.py) | [Guide](components/ui/results.py.md) | Modern GUI and data display | P1 |
@@ -148,6 +152,8 @@ All **90 active Python modules** have individual source guides (with source blob
 | [tools/audit_nltha_literature_use.py](../../tools/audit_nltha_literature_use.py) | [Guide](tools/audit_nltha_literature_use.py.md) | NLTHA literature use map (2026-12-02) | P1 |
 | [tools/rebuild_saved_project.py](../../tools/rebuild_saved_project.py) | [Guide](tools/rebuild_saved_project.py.md) | Rebuild a saved export in a new folder with a chosen wall mesh and stiffness (2026-12-22) | P1 |
 | [tools/linear_solver_sensitivity.py](../../tools/linear_solver_sensitivity.py) | [Guide](tools/linear_solver_sensitivity.py.md) | Tolerance and load-step sensitivity of the elastic solution (2026-12-22) | P1 |
+| [tools/verify_modal_history.py](../../tools/verify_modal_history.py) | [Guide](tools/verify_modal_history.py.md) | Modal time history against direct integration of the whole building; modes, step and damping sensitivity | P1 |
+| [tools/verify_rc_fiber_mesh.py](../../tools/verify_rc_fiber_mesh.py) | [Guide](tools/verify_rc_fiber_mesh.py.md) | Cyclic section check of the RC fibre meshes against a fine mesh | P1 |
 | [components/inputs/aw_sources.py](../../components/inputs/aw_sources.py) | [Guide](components/inputs/aw_sources.py.md) | 01 Import/geometry → 04 Modal / ESM period (2026-11-07) | P1 |
 | [components/ui/output_folder.py](../../components/ui/output_folder.py) | [Guide](components/ui/output_folder.py.md) | All analysis windows (2026-11-07) | P1 |
 | [components/ui/exploratory_options.py](../../components/ui/exploratory_options.py) | [Guide](components/ui/exploratory_options.py.md) | 06 Isolated nonlinear probes (2026-11-07) | P1 |

@@ -53,3 +53,6 @@ Rebuild open Studio review projects from the new assembly. Never attach a prior 
 **Diagrams…** draws the selected result table: member actions for one source frame, or a storey, floor, pier,
 coupling-beam or brace table over the building height
 ([component transfer](../shared/component_transfer.py.md)).
+
+A saved modal time history suite opens like any other run; its first table is `…_vs_MRSM_Storeys.csv`
+([launcher 45](../../../programs/MODAL_TIME_HISTORY.md)).

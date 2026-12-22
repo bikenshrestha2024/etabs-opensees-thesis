@@ -1,6 +1,6 @@
 # Linear time-history analysis
 
-**Active owner:** `components/linear_time_history/` · **Current Python modules:** 1 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/linear_time_history/` · **Current Python modules:** 2 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -14,6 +14,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 ## Current Python source files
 
+- [modal_history.py](modal_history.py)
 - [runner_and_gui.py](runner_and_gui.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/linear_time_history/` where available.

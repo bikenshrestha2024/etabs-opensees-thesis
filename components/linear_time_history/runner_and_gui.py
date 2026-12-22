@@ -12,6 +12,7 @@ from __future__ import annotations
 __release__ = '134'
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio, drift_ratio_status
+from components.shared.component_history import MODES as TRANSFER_MODES
 from components.shared.timing import operation_timing, timed_operation
 from OpenSees_Transient_Runtime_V133 import CaseProfiler,save_workload,history_metadata,HistoryStream,acceleration_conversion
 
@@ -28,6 +29,8 @@ import threading
 import time
 import traceback
 from pathlib import Path
+
+import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from OpenSees_Runtime_Utilities_V117 import add_path_excitation, excel_cell
 from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MAX_LINEAR_DAMPING_RATIO
@@ -296,6 +299,11 @@ def _run_analysis(config):
     if model_length_unit not in ("m", "mm"):
         raise ValueError("model_length_unit must be 'm' or 'mm'.")
     model_length_to_m = 1.0 if model_length_unit == "m" else 0.001
+    transfer_mode = str(config.get("component_transfer", "off")).strip().lower()
+    if transfer_mode not in TRANSFER_MODES:
+        raise ValueError("component_transfer must be one of: " + ", ".join(TRANSFER_MODES))
+    if transfer_mode != "off" and model_length_unit != "m":
+        raise ValueError("The component recorder needs a model in kN and m.")
     model_acceleration_unit = "m/s2" if model_length_unit == "m" else "mm/s2"
     g_in_model_units = GRAVITY_M_S2 / model_length_to_m
     audit_rows = []
@@ -410,6 +418,14 @@ def _run_analysis(config):
                 # Convert source acceleration into the model's length/time unit.
                 # g is 9.81 m/s²: use 9.81 for m-s and 9810 for mm-s.
                 accel_factor = acceleration_conversion(motion["units"],model_length_unit,motion["scale"])["total_path_factor"]
+                # Component, member, support and storey demands at every step. [REF components/shared/component_history.py]
+                step_recorder = None
+                if transfer_mode != "off":
+                    from components.shared.component_history import recorder_for_model
+                    step_recorder = recorder_for_model(
+                        ops, model.parent, out, f"NBC105_LTH_{case}", support_nodes=support_nodes,
+                        history_step_s=float(config.get("component_transfer_history_step_s", 0.0)), case=case,
+                        state=config["limit_state"], method="LTHA_DIRECT", basis="ELASTIC_CHANGE_FROM_GRAVITY")
                 record_dir = out / "record_inputs"; record_dir.mkdir(exist_ok=True)
                 # SECTION 18.3 — Apply either the X-only screening record or
                 # both components of a 3D pair. The paired branch also runs YX.
@@ -425,6 +441,11 @@ def _run_analysis(config):
                     values_path = record_dir / f"{motion['pair_id']}_{orientation}_{comp}.dat"
                     values_path.write_text("\n".join(f"{v:.12g}" for v in values) + "\n", encoding="ascii")
                     ts, pat = add_path_excitation(ops, direction=direction, dt=dt_rec, file_path=values_path, factor=accel_factor)
+                def ground_acceleration(time_s):
+                    """Ground acceleration of X and Y (m/s2) that the path series apply at ``time_s``."""
+                    value = [np.interp(time_s, np.arange(len(values)) * dt_rec, values, right=0.0) * accel_factor
+                             for _, _, _, values, dt_rec, _ in series]
+                    return (*value, 0.0)[:2]
                 dt_record = dx if orientation == "X_ONLY" else min(dx, dy)
                 if orientation == "X_ONLY":
                     t1, tn = float(config["T1_x_s"]), float(config["Tn_x_s"])
@@ -517,6 +538,8 @@ def _run_analysis(config):
                     verify_numeric_accepted_row(row,row_index=len(lines))
                     lines.append(row)
                     stream.append(row)
+                    if step_recorder is not None:
+                        step_recorder.step(ground_acceleration(committed["end_time_s"]))
                     profiler.internal_steps+=1
                     profiler.sample_seconds+=time.perf_counter()-sample_clock
                     if (step + 1) % max(1, nsteps // 20) == 0 or time.perf_counter()>=next_progress_at:
@@ -538,6 +561,7 @@ def _run_analysis(config):
                 # SECTION 18.6 — Save case history and response/drift summary.
                 csv_path = out / f"NBC105_LTH_{case}_history.csv"
                 stream.close()
+                transfer_files = [] if step_recorder is None else step_recorder.finish()
                 history_metadata(csv_path,config['model_script'],stories,config['limit_state'])
                 from OpenSees_Response_Checks_V132 import export_history_checks
                 edge_peaks=export_history_checks(lines,stories,out,case,config['limit_state'],config['model_script'])
@@ -555,7 +579,7 @@ def _run_analysis(config):
                         (base_curve_path.name, [
                             "time_s", "roof_UX_m", "roof_UY_m",
                             "base_shear_X_kN", "base_shear_Y_kN"]),
-                    ],
+                    ] + [(path.name, ["component demands and load transfer"]) for path in transfer_files],
                     notes=[
                         "Base shear is the negative change in summed support reaction relative to the gravity-frozen initial state.",
                         "BaseShear_RoofDisplacement is a synchronized hysteresis/history curve, not a component-wise envelope.",
@@ -846,6 +870,7 @@ class LinearTimeHistoryGUI:
         self.linear_factor_once=tk.BooleanVar(value=False)
         self.linear_transient_solver=tk.StringVar(value=DEFAULT_LINEAR_TRANSIENT_SOLVER)
         self.vectorized_reactions=tk.BooleanVar(value=False)
+        self.component_transfer=tk.BooleanVar(value=True)
         self.elastic_constant_tangent_verified=tk.BooleanVar(value=False)
         self._output_is_automatic=True
         self._log_queue = queue.SimpleQueue()
@@ -982,11 +1007,16 @@ class LinearTimeHistoryGUI:
         ttk.Checkbutton(params,text="Experimental recording speed: vector queries for six support reaction DOFs",variable=self.vectorized_reactions).pack(anchor="w",pady=3)
         ttk.Label(params,text="Speed experiment is OFF by default. Run identical XY/YX short trials with option OFF/ON, then compare histories, base reactions, drift and accelerations. Factor reuse is not appropriate for nonlinear material or time-varying matrices.",wraplength=1050,foreground="#9a3412").pack(anchor="w",pady=3)
         ttk.Label(params,text="The ULS/SLS context is passed to the selected builder (which may apply implemented state-specific stiffness modifiers) and labels outputs; it does not load a second ETABS model or derive service-load combinations. With only a ULS export, an SLS-labelled run is not independently validated. Verify service loads, effective stiffness, periods and motion/scaling basis before treating it as an SLS result.",wraplength=1060,foreground="#9a3412").pack(anchor="w",fill="x",pady=(4,2))
+        ttk.Checkbutton(params, text="Record component demands and load transfer (beams, columns, piers, coupling beams, braces, diaphragms) at every step",
+                        variable=self.component_transfer).pack(anchor="w", pady=3)
         ttk.Checkbutton(params, text="Torsionally sensitive 3D structure (requires at least 3 orthogonal motion pairs)", variable=self.torsion).pack(anchor="w", pady=(5, 0))
         ttk.Label(params, text="T1 is from NBC §5.1 (lesser adopted period); Tn is the highest mode needed for 90% mass participation in each axis. Obtain/verify these in the Modal Analysis GUI. The chosen Rayleigh calibration periods and checked modal damping must keep all inspected modes ≤5%.", wraplength=1060, foreground="#8a3412").pack(anchor="w", pady=(5, 0))
         ttk.Label(root, text="Model requirement: use a 3D linear model with NBC §3.4 effective stiffness. `algorithm('Linear')` does not convert Concrete02/Steel02/forceBeamColumn fiber elements into linear elastic elements. Build walls (including openings), frame, diaphragms, supports, seismic mass, P-Delta effects, inherent mass eccentricity and completed NBC §5.2 gravity preload in the selected script. This runner freezes gravity with `ops.loadConst('-time', 0.0)`. It does not spectrum-match motions; scale factors must be checked against NBC §9.3.2.2 (0.33–3.0, same factor on both pair components). Your paired records are already matched; use 1.0 to retain them unchanged unless your verified matching workflow specifies otherwise. X-only mode is directional screening, not a substitute for paired 3D analysis.", wraplength=1060, foreground="#8a3412").pack(anchor="w", pady=(0, 8))
         ttk.Button(root, text="NBC site spectrum + optional X/Y scale diagnostic (A–D)", command=self._open_spectrum_tool).pack(anchor="w", pady=(0, 6))
         ttk.Button(root,text='Refresh known project / modal parameters',command=self._refresh_known).pack(anchor='w',pady=(0,6))
+        from components.ui import modal_history_gui
+        ttk.Button(root,text='All records in minutes: modal time history from the response spectrum run (45)…',
+                   command=lambda:modal_history_gui.launch(self.win,Path(self.model.get()).parent if self.model.get().strip() else None)).pack(anchor='w',pady=(0,6))
         ttk.Checkbutton(root, text="RUN_LINEAR_TIME_HISTORY = True  —  enable execution (default False)", variable=self.execute).pack(anchor="w", pady=(0, 4))
         run_row = ttk.Frame(root); run_row.pack(anchor="w", pady=(0, 8))
         ttk.Button(run_row, text="Run NBC Linear Time-History Cases", command=self._run).pack(side="left")
@@ -1082,7 +1112,8 @@ class LinearTimeHistoryGUI:
                 "linear_factor_once_experimental": bool(self.linear_factor_once.get()),
                 "linear_transient_solver": self.linear_transient_solver.get(),
                 "elastic_constant_tangent_verified": bool(self.elastic_constant_tangent_verified.get()),
-                "linear_vectorized_reactions_experimental": bool(self.vectorized_reactions.get())}
+                "linear_vectorized_reactions_experimental": bool(self.vectorized_reactions.get()),
+                "component_transfer": "every_step" if self.component_transfer.get() and self.model_length_unit.get() == "m" else "off"}
             if not x_only:values.update(self.pair_selector.config())
             required = ["model_script", "python", "story_nodes_csv", "output_dir"]
             if not x_only and not use_preloaded_pairs: required.append("motion_manifest")

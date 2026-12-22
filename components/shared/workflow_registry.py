@@ -88,6 +88,7 @@ _ADDED_LAUNCHERS = (
     ("stiffness_change", "STIFFNESS_CHANGE", "H"),
     ("fvd_layout_study", "FVD_LAYOUT_STUDY", "H"),
     ("coupled_wall_check", "COUPLED_WALL_CHECK", "H"),
+    ("modal_time_history", "MODAL_TIME_HISTORY", "D"),
 )
 
 

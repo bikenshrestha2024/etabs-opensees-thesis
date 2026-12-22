@@ -1,6 +1,6 @@
 # Solver-independent shared utilities and runtime conventions
 
-**Active owner:** `components/shared/` · **Current Python modules:** 15 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/shared/` · **Current Python modules:** 17 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [case_status.py](case_status.py)
+- [component_history.py](component_history.py)
 - [component_transfer.py](component_transfer.py)
 - [eigen_solver.py](eigen_solver.py)
 - [execution_mode_boundary.py](execution_mode_boundary.py)
@@ -22,6 +23,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [gravity_transient_handoff.py](gravity_transient_handoff.py)
 - [legacy_solver_stack.py](legacy_solver_stack.py)
 - [member_actions.py](member_actions.py)
+- [peak_tracker.py](peak_tracker.py)
 - [response_recorders.py](response_recorders.py)
 - [shell_actions.py](shell_actions.py)
 - [repository_paths.py](repository_paths.py)

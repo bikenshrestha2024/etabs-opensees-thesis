@@ -475,6 +475,7 @@ def test_studio_stiffness_and_wall_commands_preserve_input_modes(tmp_path):
         ("stiffness_conditioning", "--matrix"), ("nodal_transfer", "--snapshot"),
         ("storey_stiffness", "--table"), ("stiffness_change", "--results"),
         ("fvd_layout_study", "--device-set"), ("coupled_wall_check", "--exports"),
+        ("modal_time_history", "--mrsm-dir"),
     ):
         assert wf.ROUTES[key].kind == "command"
         assert wf.command_arguments(key, None, option + "\na path") == (option, "a path")

@@ -226,3 +226,9 @@ The response of a mode is proportional to its participation, so `run_model_spect
 [component_transfer.py](../shared/component_transfer.py.md) writes the CQC envelope of every component channel and an
 archive of the signed modal values. Results against the previous version:
 [speed and tolerance](../../../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md).
+
+## 2026-12-22 — unit response of every mode
+
+Every case also keeps the response of all channels per unit modal displacement, `<state>_<axis>_<UNIT_SUFFIX>` of
+[modal_history.py](../linear_time_history/modal_history.py.md), about 3 MB per direction for V156. It is what
+[launcher 45](../../../programs/MODAL_TIME_HISTORY.md) needs. The response spectrum results do not change.
