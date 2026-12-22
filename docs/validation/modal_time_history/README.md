@@ -88,7 +88,23 @@ The direct solution took 1008 s for 800 steps with the recorder; the modal solut
 
 ## Sensitivity
 
-PENDING
+Change of the largest suite value of each quantity, in percent of the reference (30 modes, static correction, 5 % in every mode, step 0.01 s or that of the record). All rows: [Modal_History_Sensitivity.csv](Modal_History_Sensitivity.csv).
+
+| Variant | Shear X | Shear Y | Drift X | Drift Y | Lintel V | Brace N | Brace velocity | Pier M | Frame M | Floor accel. X |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 30 modes, static correction, 5 % in every mode, step 0.01 s or that of the record | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 |
+| no static correction | -0.47 | -1.49 | -0.04 | -0.12 | -0.25 | +0.16 | +0.00 | +0.15 | -0.20 | +0.00 |
+| 20 modes | +0.00 | +0.00 | -0.00 | +0.00 | -0.00 | +0.00 | +0.00 | +0.00 | +0.00 | -0.00 |
+| 12 modes | -1.13 | -0.60 | +0.08 | +0.10 | -1.07 | -0.34 | -7.99 | -0.18 | -0.23 | -4.33 |
+| 9 modes | -1.13 | -1.86 | +0.08 | -0.19 | -1.07 | -0.52 | -8.37 | -0.42 | -0.23 | -4.33 |
+| 6 modes | -3.45 | -4.87 | -0.97 | -0.69 | -3.73 | -1.32 | -13.39 | -1.68 | -2.18 | -14.00 |
+| 6 modes, no static correction | -3.38 | -6.01 | -0.96 | -0.69 | -3.62 | -1.25 | -13.39 | -1.67 | -2.33 | -14.00 |
+| step 0.02 s at most | -0.02 | -0.02 | -0.02 | -0.01 | -0.02 | -0.02 | -0.35 | -0.02 | -0.01 | -0.05 |
+| step 0.0025 s at most | +0.02 | +0.01 | +0.01 | +0.00 | +0.02 | +0.01 | +0.07 | +0.01 | +0.01 | +0.08 |
+| Rayleigh damping, 5 % at modes 1 and 9 | +11.91 | +6.46 | +11.36 | +3.24 | +11.87 | +10.10 | +11.99 | +4.51 | +12.12 | +9.33 |
+| damping 2.5 % | +30.57 | +26.78 | +35.97 | +38.24 | +30.30 | +32.28 | +31.72 | +31.58 | +31.09 | +22.24 |
+| damping 3 % | +21.93 | +18.82 | +25.22 | +27.18 | +21.66 | +22.85 | +22.82 | +22.10 | +22.51 | +16.57 |
+| damping 4 % | +9.20 | +7.67 | +10.17 | +10.44 | +9.24 | +9.05 | +9.44 | +8.31 | +9.44 | +7.57 |
 
 ## Limits
 

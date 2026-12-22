@@ -11,6 +11,7 @@ approval of the structure.
 from __future__ import annotations
 
 import argparse
+from copy import copy
 import csv
 import json
 import math
@@ -121,9 +122,9 @@ def loads(b, d):
             ("Braces 350×350×16", "=112*SQRT(6^2+3.8^2)*(4*(350-16)*16)/10^6*{gs}", "112 diagonals of 7.10 m", 1308.8))
     for i, (label, formula, how, model) in enumerate(rows):
         L(f"{label}, by hand", f"W{i + 1}", formula, "kN", how, "Geometry of the model", "", name=f"hand{i}", fmt="#,##0.0")
-        L(f"{label}, in the model", f"W{i + 1},m", model, "kN", "", "Gravity run, load by element family (docs/validation/gravity_mesh)", "", name=f"model{i}", fmt="#,##0.0")
+        L(f"{label}, in the model", f"W{i + 1},m", model, "kN", "", "Gravity run, load by source: Gravity_Sources.csv beside this workbook", "", name=f"model{i}", fmt="#,##0.0")
         L("Difference", "", f"=ABS({{hand{i}}}/{{model{i}}}-1)", "-", "|hand / model - 1|", "", "", name=f"dif{i}", fmt="0.00%")
-        L("Agreement within 1 %", "", f'=IF({{dif{i}}}<=0.01,"OK","REVIEW")', kind="check", source="Statics")
+        L(f"{label}: hand and model within 1 %", "", f'=IF({{dif{i}}}<=0.01,"OK","REVIEW")', kind="check", source="Statics")
     b.section(ws, "Totals")
     L("Dead load", "D", "={hand0}+{hand1}+{hand2}+{hand3}+{hand4}+({wf}+{wp})*{Af}*{ns}+{Ww}*{ns}", "kN", "self-weight + finish + partitions + wall load", "", "", name="Dtot", fmt="#,##0")
     L("Live load", "L", "={wl}*{Af}*{ns}", "kN", "w_l Af n", "", "", name="Ltot", fmt="#,##0")
@@ -419,9 +420,9 @@ def column_curves(b, d):
         L("Steel area", "Asc", f"={{nb{t}}}*PI()/4*{{ph{t}}}^2", "mm²", "", "", "", name=f"As{t}", fmt="#,##0")
         L("Steel ratio", "ρ", f"={{As{t}}}/{{B{t}}}^2", "-", "Asc/B²", "", "", name=f"rho{t}", fmt="0.00%")
         L("Distance of the bar centre from the face", "d'", f"={{cov_c}}+{{pl{t}}}+{{ph{t}}}/2", "mm", "", "", "", name=f"dc{t}", fmt="0.0")
-        L("Ratio, number and size of bars", "", f'=IF(AND({{rho{t}}}>=0.01,{{rho{t}}}<=0.04,{{nb{t}}}>=8,{{ph{t}}}>=12),"OK","CHECK")', kind="check", source=f"{AA} 4.2.2, p. 65 (1 % to 4 %, 8 bars, 12 mm)")
-        L("Least side", "", f'=IF({{B{t}}}>=MAX(300,20*25),"OK","CHECK")', kind="check", source=f"{AA} 4.2.1, p. 64 (300 mm and 20 times the beam bar)")
-        L("Short column", "", f'=IF({{h}}*1000/{{B{t}}}<12,"OK","CHECK")', kind="check", source=f"{IS} 25.1.2 (le/D below 12)", why="P-Delta of the storey is in the analysis")
+        L(f"Ratio, number and size of bars, column {t}", "", f'=IF(AND({{rho{t}}}>=0.01,{{rho{t}}}<=0.04,{{nb{t}}}>=8,{{ph{t}}}>=12),"OK","CHECK")', kind="check", source=f"{AA} 4.2.2, p. 65 (1 % to 4 %, 8 bars, 12 mm)")
+        L(f"Least side, column {t}", "", f'=IF({{B{t}}}>=MAX(300,20*25),"OK","CHECK")', kind="check", source=f"{AA} 4.2.1, p. 64 (300 mm and 20 times the beam bar)")
+        L(f"Short column, size {t}", "", f'=IF({{h}}*1000/{{B{t}}}<12,"OK","CHECK")', kind="check", source=f"{IS} 25.1.2 (le/D below 12)", why="P-Delta of the storey is in the analysis")
         L("Squash load for the biaxial exponent", "Puz", f"=(0.45*{{fck}}*({{B{t}}}^2-{{As{t}}})+0.75*{{fy}}*{{As{t}}})/1000", "kN", "0.45 fck Ac + 0.75 fy Asc", f"{IS} 39.6", "", name=f"Puz{t}", fmt="#,##0")
         L("Largest axial load with least eccentricity", "Pu,max", f"=(0.4*{{fck}}*({{B{t}}}^2-{{As{t}}})+0.67*{{fy}}*{{As{t}}})/1000", "kN", "0.4 fck Ac + 0.67 fy Asc", f"{IS} 39.3", "Upper bound of the compression", name=f"Pmax{t}", fmt="#,##0")
     b.section(ws, "Stress-strain curves")
@@ -725,7 +726,7 @@ def pier_curves(b, d):
                 curves.append((kind, zone, axis, sense))
     top = top + 72
     b.next_row[ws.title] = top - 1
-    ws.cell(top - 1, 1, "Curves: axial force N (kN, compression positive) and moment M (kN m) for each neutral axis depth c, as a fraction of the section depth").font = ws["A2"].font.copy()
+    ws.cell(top - 1, 1, "Curves: axial force N (kN, compression positive) and moment M (kN m) for each neutral axis depth c, as a fraction of the section depth").font = copy(ws["A2"].font)
     c = [dict(key="k", head="c / depth", fmt="0.000", width=11)]
     force, moment = [], []
     for j, (kind, zone, axis, sense) in enumerate(curves, 1):
@@ -1272,7 +1273,7 @@ def diaphragm(b, d):
         for a in "XY":
             name = f"rf_{'g' if m == 1 else 'h'}{a}"
             L(f"Largest ratio, {text}, {a}", "", big(m, a), "-", "displacement with the slab / with the rigid floor", "tools/check_rigid_floor.py", "", name=name, fmt="0.000")
-            L("Rigid floor allowed", "", f'=IF({{{name}}}<=1.1,"OK","REVIEW")', kind="check", source=f"{N} 2.2.4 D, p. 14", why="REVIEW: only floor 1 in X passes 1.10, at the core walls, by 0.3 mm; the forces at the truss floors are corrected below" if a == "X" else "")
+            L(f"Rigid floor allowed, {text}, {a}", "", f'=IF({{{name}}}<=1.1,"OK","REVIEW")', kind="check", source=f"{N} 2.2.4 D, p. 14", why="REVIEW: only floor 1 in X passes 1.10, at the core walls, by 0.3 mm; the forces at the truss floors are corrected below" if a == "X" else "")
     b.section(ws, "Force from the slab to the core walls at the floors where it is large")
     L("Slab reinforcement in each direction, both faces", "Ah", "={sl_Ab}+{sl_At}", "mm²/m", "bars of sheet Slab", "", "", name="df_A", fmt="0")
     L("Extra bars at floors 1 and 22 to 25: diameter", "φ", 12, "mm", "", CHOICE, "In each direction, beside the bars of sheet Slab, because bending uses those", name="df_b", kind="edit")
@@ -1407,6 +1408,9 @@ def foundation(b, d):
     L("Largest vertical load under seismic conditions", "", "=MAX(<SupportLoads.s2>)", "kN", "D + 0.3 L + E", "", "", name="fo_t1", fmt="#,##0")
     L("Tie force", "", "=0.1*{fo_t1}", "kN", "10 % of the larger load, tension and compression", f"{N} 2.2.5 B, p. 14", "Only if the foundation is not one raft", name="fo_t2", fmt="#,##0")
     L("Tie steel", "As", "={fo_t2}*1000/{fyd}", "mm²", "", f"{IS} 38.1", "", name="fo_ts", fmt="#,##0")
+    b.section(ws, "Support under the walls")
+    L("Roof displacement with a 0.5 m wall mesh on the same supports", "", "=INDEX(<BaseStudy.r>,3)", "× adopted", "", "Sheet Sensitivity, support of the wall base", "With point supports the wall base gets softer as the mesh gets finer; the real raft holds the wall along its whole length", name="fo_wm", fmt="0.00")
+    L("Foundation detail under the walls confirmed", "", "REVIEW", kind="check", source="engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md; docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md, section 4", why="The foundation drawing must show whether the wall line is held along its length. The 44 mesh points are not supports.")
     b.section(ws, "Reactions of the 32 supports")
     b.note(ws, "The model holds 32 supports (18 columns and 14 wall points). The walls also have 44 mesh points at the base that are not supports. Whether the foundation holds the wall line along its whole length is an open question: with supports at the wall points only, the walls take 71 % of the base shear, with the whole line held 80 % "
                "(docs/validation, base condition study). A raft or a pile cap under the core holds the whole line.", width=12)
@@ -1417,3 +1421,588 @@ def foundation(b, d):
           dict(key="up", head="Tension at the support", formula='=IF([s3]<0,"yes","no")')]
     b.table(ws, "SupportLoads", c, rows, filters=False)
     b.note(ws, "Tension at a wall support does not mean that the building overturns: the core walls work in pairs through the lintels. The raft or the pile cap must be strong enough to spread these forces, and the wall bars must be anchored for the tension (sheets Wall_Bars and Piers).", width=12)
+
+
+# =========================================================================== energy dissipation devices
+
+TM = "Taylor Devices, Fluid Viscous Dampers, General Guidelines for Engineers (3-24)"
+# Model, metric rating (kN), rating used here: smaller of the metric and the converted US rating (kN), stroke (± mm), Kd (kN/m), length CB (mm), body diameter (mm), mass (kg)
+TAYLOR = (("17120", 250, 244.65, 75, 109454, 787, 114, 45), ("17130", 500, 489.30, 100, 164619, 997, 146, 98), ("17140", 750, 733.96, 100, 245178, 1016, 184, 168), ("17150", 1000, 978.61, 100, 328363, 1048, 210, 254),
+          ("17160", 1500, 1467.91, 100, 490355, 1105, 241, 306), ("17170", 2000, 1957.22, 125, 525381, 1346, 286, 499), ("20860", 2550, 2550.0, 125, 647969, 1499, 324, 719), ("20870", 3000, 3000.0, 125, 875634, 1575, 368, 975),
+          ("20880", 4000, 4000.0, 125, 1050761, 1930, 432, 1225), ("17200", 6500, 6005.10, 125, 1707487, 2134, 514, 1814))
+TAYLOR_C = (439, 504, 580, 677, 773, 889, 1025, 1179, 1353, 1566, 1798, 2068, 2378, 2726, 3132, 3596, 4137, 4755, 5471, 6283, 7230, 8312, 9569, 10999, 12642, 14537, 16721, 19234, 22114, 25439)
+DAMPER_GROUPS = (("C", "Storey 23, bays (-6..0) and (24..30) at y = 6 and 12", "X", 23), ("D", "Storey 23, bays y 0..6 and 12..18 at x = 6, 12, 18", "Y", 23),
+                 ("E", "Cap truss, same bays as C", "X", 25), ("F", "Cap truss, same bays as D", "Y", 25))
+RESPONSES = {"base_shear_X_kN": "Base shear X, kN", "base_shear_Y_kN": "Base shear Y, kN", "roof_ux_m": "Roof displacement X, m", "roof_uy_m": "Roof displacement Y, m", "drift_X": "Largest storey drift X", "drift_Y": "Largest storey drift Y",
+             "floor_acceleration_X_g": "Largest floor acceleration X, g", "floor_acceleration_Y_g": "Largest floor acceleration Y, g", "support_uplift_kN": "Largest net support uplift, kN", "lintel_shear_kN": "Largest lintel shear, kN",
+             "pier_P1_N_kN": "Pier P1, axial force, kN", "pier_P1_M_X_kNm": "Pier P1, moment, kN m", "pier_P2_M_X_kNm": "Pier P2, moment, kN m", "diagonals_conventional_outrigger_N_kN": "Remaining outrigger diagonals, N, kN",
+             "diagonals_belt_truss_N_kN": "Remaining belt diagonals, N, kN", "diagonals_cap_truss_N_kN": "Remaining cap diagonals, N, kN"}
+
+
+def device_sheet(b, title, heading, purpose):
+    from openpyxl.utils import get_column_letter
+    ws = b.sheet(title, heading, purpose, columns=[("", 11)] * 40, tab="EC4647")
+    for i, width in enumerate((44, 13, 14, 12, 34, 38, 48), 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    return ws
+
+
+def dampers(b, d):
+    ws = device_sheet(b, "FVD", "11a  Fluid viscous dampers", "Sizes of 40 dampers in place of the crossing diagonals of twenty bays, from nonlinear time histories of the building with the dampers under eight matched pairs.")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    labels = [r["label"] for r in d["Damper_Runs"] if r["dampers"] and abs(r["damping_ratio"] - 0.05) < 1e-9]
+    b.section(ws, "Basis")
+    for text in ("NBC 105:2025 1.2, p. 1, leaves buildings with structural control to specialist literature. The demands follow the time-history rules of the code (9.3.2.3 and 9.3.3, p. 47): two orientations of each pair, the larger one counts, mean of eight pairs. Device data come from the maker.",
+                 "Model: elastic building (30 modes with static correction, 5 % damping in every mode) with 40 nonlinear Maxwell elements, F = C |v|^α in series with a spring (tools of components/nonlinear_time_history/modal_damper_history.py). Yielding of walls, columns and beams is not included.",
+                 "The dampers stand at the same places as in the earlier Export5 study: 8 in X and 12 in Y at each of two levels. In V156 these levels are storey 23 and the cap truss, storey 25."):
+        b.note(ws, text)
+    b.section(ws, "Device properties")
+    L("Velocity exponent", "α", 0.4, "-", "F = C |v|^α", f"{TM}, Table 4.1, p. 19; Eq. 7.1.1, p. 40-41", "", name="fd_a", fmt="0.0")
+    L("Upper property factor", "", 1.15, "-", "C × 1.15", f"{TM}, worked example, p. 68", "Temperature, speed and production scatter", name="fd_up")
+    L("Lower property factor", "", 0.85, "-", "C × 0.85", f"{TM}, worked example, p. 68", "", name="fd_lo")
+    L("Reserve on stroke and velocity", "", 1.3, "-", "", "ASCE 7-16 18.2.4.6 (page not checked). " + CHOICE, "NBC 105 gives no reserve for devices", name="fd_r", kind="edit", fmt="0.0")
+    L("Allowance for tolerances", "", 10, "mm", "", CHOICE, "Installation, temperature", name="fd_t", kind="edit")
+    L("Stiffness of the extender", "Ke", "=210000*{br_A}/{br_L}", "kN/m", "E A/L with E = 210 GPa", "Steel tube 350 × 350 × 16 of sheet Braces, whole length", "The real extender is shorter by the damper body, so this is a lower bound", name="fd_Ke", fmt="#,##0")
+    b.section(ws, "Sizes by group")
+    counts = {g: sum(r["group"] == g for r in d["Damper_Devices"]) for g in "CDEF"}
+    pick = lambda k: f"SUMPRODUCT(MAX((<DamperDevices.group>=[g])*<DamperDevices.{k}>))"                                     # noqa: E731
+    many = lambda k, how="MAX": f"{how}(" + ",".join(pick(f"{k}_{label}") for label in labels) + ")"                         # noqa: E731
+    c = [dict(key="where", head="Position", width=44, fmt="@"), dict(key="g", head="Group", fmt="@"), dict(key="axis", head="Direction"), dict(key="n", head="Dampers", fmt="0"), dict(key="C", head="Damping coefficient C", unit="kN/(m/s)^0.4", fmt="#,##0"),
+         dict(key="cat", head="In the maker's list", kind="check", check="Damping coefficient is a catalogue value", source=f"{TM}, Table 4.1, p. 19", formula='=IF(COUNTIF(<TaylorC.C>,[C])=1,"OK","CHECK")'),
+         dict(key="F", head="Force, mean, largest of all C", unit="kN", fmt="#,##0", formula="=" + many("F")), dict(key="v", head="Velocity, mean", unit="mm/s", fmt="0.0", formula="=1000*" + many("v")), dict(key="s", head="Stroke, mean", unit="mm", fmt="0.0", formula="=" + many("s")),
+         dict(key="Fs", head="Force, largest single pair", unit="kN", fmt="#,##0", formula="=" + many("Fx")), dict(key="ss", head="Stroke, largest single pair", unit="mm", fmt="0.0", formula="=" + many("sx")),
+         dict(key="Fd", head="Design force", unit="kN", fmt="#,##0", formula="=MAX([F]*{fd_r}^{fd_a},[Fs])"), dict(key="sd", head="Design stroke", unit="mm", fmt="0.0", formula="=MAX([s]*{fd_r},[ss])+{fd_t}"),
+         dict(key="rating", head="Rating chosen", unit="kN", fmt="#,##0", formula="=SUMPRODUCT(MIN(<Taylor.rating>+10^6*(((<Taylor.rating><[Fd])+(<Taylor.stroke><[sd]))>0)))"), dict(key="model", head="Taylor model", fmt="@", formula="=INDEX(<Taylor.model>,MATCH([rating],<Taylor.rating>,0))"),
+         dict(key="uF", head="Use, force", fmt="0.00", formula="=[Fd]/[rating]"), dict(key="us", head="Use, stroke", fmt="0.00", formula="=[sd]/INDEX(<Taylor.stroke>,MATCH([rating],<Taylor.rating>,0))"),
+         dict(key="ok", head="Size", kind="check", check="Damper force and stroke", source=f"{N} 9.3.3, p. 47; Taylor size list", formula='=IF(AND([uF]<=1,[us]<=1),"OK","CHECK")'),
+         dict(key="K", head="Stiffness with extender", unit="kN/m", fmt="#,##0", formula="=1/(1/INDEX(<Taylor.Kd>,MATCH([rating],<Taylor.rating>,0))+1/{fd_Ke})"), dict(key="Kr", head="Stiffness / value in the analysis", fmt="0.00", formula="=[K]/INDEX(<DamperDevices.K>,1)"),
+         dict(key="ext", head="Extender buckling", kind="check", check="Extender tube at the damper rating", source=f"{S8} 7.1.2", formula='=IF([rating]*1.5<={br_Pd},"OK","CHECK")')]
+    coefficient = {r["group"]: r["Cd_kN_s_per_m_pow_alpha"] for r in d["Damper_Devices"]}
+    b.table(ws, "DamperGroups", c, [dict(where=where, g=g, axis=a, n=counts[g], C=coefficient[g]) for g, where, a, _ in DAMPER_GROUPS], filters=False)
+    for text in ("Design force: the larger of the mean force with 30 % more velocity and the force of the most demanding single pair. The second part is stricter than the code, because a damper has no reserve above its rating unless the maker confirms one.",
+                 "The analysis used the spring of model 20870 with the extender. A smaller model has a softer spring; the run K17170 below shows what this changes.",
+                 "Not covered here: end plates, clevis pins, service temperature, fatigue in wind, production and prototype tests. The maker must confirm them (Taylor manual, chapter 7)."):
+        b.note(ws, text, width=12)
+    b.section(ws, "Damping added in the main mode of each direction")
+    b.note(ws, "Energy method: ξ = Σ Wj / (4π Es). Wj is the work of one damper in one cycle, Es the largest elastic energy of the mode at the elastic spectrum C(T)/Ωu. Source: Korkmaz and Kircil (2026), doi:10.3390/buildings16040711, Eq. 5 (register L010); the harmonic integral is derived in components/sections/devices.py.")
+    L("Energy coefficient of the exponent", "λ", "=2*SQRT(PI())*EXP(GAMMALN(({fd_a}+2)/2)-GAMMALN(({fd_a}+3)/2))", "-", "2 √π Γ((α+2)/2)/Γ((α+3)/2)", "Integral of |sin|^(1+α) over one cycle", "", name="fd_lam", fmt="0.000")
+    modes = {r["axis"]: r for r in d["Damper_Modes"]}
+    for a in "XY":
+        L(f"Period of the building with the dampers, {a}", "T", modes[a]["period_s"], "s", f"mode {int(modes[a]['mode'])}; the damper bays give no stiffness", "Eigenvalue analysis of the damper model", "", name=f"fd_T{a}", fmt="0.000")
+        L("Effective mass", "M*", f"={modes[a]['mass_percent']}/100*{{W}}/9.80665", "t", f"{modes[a]['mass_percent']:.1f} % of the seismic mass", "Eigenvalue analysis of the damper model", "", name=f"fd_M{a}", fmt="#,##0")
+        L("Displacement of the mode", "Sd", f"={{al}}*{{Tc}}/{{fd_T{a}}}*{{Z}}*{{I}}/{{Ou}}*9.80665/(2*PI()/{{fd_T{a}}})^2", "m", "C(T)/Ωu · g/ω²", f"{N} Eq. 4.1 (2), p. 22-24; 9.3.2.2, p. 46", "", name=f"fd_S{a}", fmt="0.000")
+        L("Elastic energy", "Es", f"=0.5*{{fd_M{a}}}*(2*PI()/{{fd_T{a}}})^2*{{fd_S{a}}}^2", "kJ", "½ M* ω² Sd²", "", "", name=f"fd_E{a}", fmt="#,##0")
+        L("Work of all dampers, spring neglected", "ΣW", f'=SUMIFS(<DamperModes.W>,<DamperModes.axis>,"{a}")', "kJ", "Σ C λ ω^α u^(1+α)", "Table DamperModes", "", name=f"fd_W{a}", fmt="#,##0")
+        L("Work of all dampers with the spring", "", f'=SUMIFS(<DamperModes.Wk>,<DamperModes.axis>,"{a}")', "kJ", "numerical cycle", "components/sections/devices.py, maxwell_harmonic_cycle", "The spring takes part of the motion", name=f"fd_V{a}", fmt="#,##0")
+        L("Added damping", "ξ", f"={{fd_V{a}}}/(4*PI()*{{fd_E{a}}})", "-", "ΣW/(4π Es)", "Register L010, Eq. 5", "", name=f"fd_x{a}", fmt="0.00%")
+        L("Expected change of the response", "η", f"=SQRT(10/(5+5+100*{{fd_x{a}}}))-1", "-", "√(10/(5 + ξ)) - 1", "EN 1998-1 3.2.2.2 (3), Eq. 3.6 (page not checked)", "", name=f"fd_n{a}", fmt="0.0%")
+        L("Change of the base shear in the time histories", "", f'=INDEX(<SuiteResponse.r_C100>,MATCH("base_shear_{a}_kN",<SuiteResponse.q>,0))-1', "-", "mean of eight pairs, nominal C", "Table below", "", name=f"fd_m{a}", fmt="0.0%")
+        L("Work needed for 5 % more damping / work now", "", f"=0.05*4*PI()*{{fd_E{a}}}/{{fd_V{a}}}", "-", "", "", "The dampers at these places would have to do this many times more work", name=f"fd_k{a}", fmt="0.0")
+    b.section(ws, "Result for the building")
+    b.note(ws, "Forty dampers at storeys 23 and 25 add less than one per cent of damping, because the bays there stretch by only 10 to 13 mm. The base shear falls by about 4 %, the drift by 2 to 4 % and the uplift by 9 %, not more, and the diagonals that stay steel take up to a quarter more force. "
+               "The large reductions of the earlier Export5 study (roof -14 to -32 %) belong to a building without any other damping and with dampers at storey 13. They must not be quoted for a building with 5 % damping.", width=12)
+    b.note(ws, "Better use of the same devices: place them where the relative motion is large, that is upright between the outrigger end and the outer column (damped outrigger, Smith and Willford 2007, doi:10.1002/tal.413, register L001; their example reports 5.2 to 11.2 % added damping in wind). This needs a new layout and a new model run.", width=12)
+    runs = d["Damper_Runs"]
+    have = {r["label"] for r in runs}
+    for label, row in (("Base shear X", 1), ("Base shear Y", 2), ("Drift Y", 6), ("Net uplift of one support", 9)):
+        L(f"{label}: change by the dampers", "", f"=INDEX(<SuiteResponse.r_C100>,{row})-1", "-", "5 % damping without the dampers", "Table below, mean of eight pairs", "", fmt="0.0%")
+        if {"C100_D25", "BRACED_D25"} <= have:
+            L(f"{label}: the same with 2.5 % damping", "", f"=INDEX(<SuiteResponse.r_C100_D25>,{row})-1", "-", "2.5 % damping without the dampers", "Table below, mean of eight pairs", "Dampers help more when the building itself damps less" if row == 1 else "", name=f"fd_h{row}", fmt="0.0%")
+    if "C100_K284" in have:
+        L("Largest change by the softer spring of the chosen dampers", "", "=SUMPRODUCT(MAX(ABS(<SuiteResponse.r_C100_K284>/<SuiteResponse.r_C100>-1)))", "-", "spring of model 17170 with its extender instead of the value of the analysis", "Table below", "The sizes stay valid", name="fd_sp", fmt="0.0%")
+    names = {"C085": "C × 0.85", "C100": "nominal C", "C115": "C × 1.15", "C100_K284": "nominal C, spring of 17170", "BRACED_D25": "steel braces, 2.5 % damping", "C100_D25": "nominal C, 2.5 % damping"}
+    c = [dict(key="text", head="Mean of eight pairs; member forces divided by Rμ", width=44, fmt="@"), dict(key="q", head="Quantity", fmt="@", width=13), dict(key="BRACED", head="Steel braces", fmt="#,##0.000")]
+    c += [dict(key=r["label"], head="Dampers, " + names.get(r["label"], r["label"]) if r["dampers"] else names.get(r["label"], r["label"]), fmt="#,##0.000") for r in runs]
+    for r in runs:
+        if r["dampers"]:
+            base = "BRACED" if abs(r["damping_ratio"] - 0.05) < 1e-9 else "BRACED_D25"
+            if base == "BRACED" or any(q["label"] == base for q in runs):
+                c.append(dict(key=f"r_{r['label']}", head=f"Ratio, {names.get(r['label'], r['label'])}", fmt="0.000", formula=f"=[{r['label']}]/[{base}]"))
+    b.table(ws, "SuiteResponse", c, [dict(r, text=RESPONSES[r["quantity"]], q=r["quantity"]) for r in d["Suite_Response"]], filters=False)
+    b.section(ws, "Earlier evidence: building Export5, Kobe record, 40 dampers")
+    b.note(ws, "docs/validation/Export5_Kobe_FVD/README.md: outrigger at storey 13, no other damping. Largest force of one damper 2,858.89 kN, largest stroke 56.01 mm, Taylor 20870 (3,000 kN, ±125 mm) used to 95 % in force. The devices of V156 at storeys 23 and 25 get two thirds of that force and one quarter of that stroke.", width=12)
+    b.section(ws, "Maker's sizes")
+    c = [dict(key="model", head="Model (Taylor Devices, metric dimensions, Rev 2-2025)", width=44, fmt="@"), dict(key="metric", head="Metric rating", unit="kN", fmt="#,##0"), dict(key="rating", head="Rating used", unit="kN", fmt="#,##0"), dict(key="stroke", head="Stroke ±", unit="mm", fmt="0"),
+         dict(key="Kd", head="Spring of the damper", unit="kN/m", fmt="#,##0"), dict(key="CB", head="Length at mid-stroke", unit="mm", fmt="#,##0"), dict(key="body", head="Body diameter", unit="mm", fmt="0"), dict(key="mass", head="Mass", unit="kg", fmt="#,##0")]
+    b.table(ws, "Taylor", c, [dict(zip(("model", "metric", "rating", "stroke", "Kd", "CB", "body", "mass"), row)) for row in TAYLOR], filters=False)
+    b.note(ws, f"Rating used: the smaller of the metric rating and the converted US rating. Kd: {TM}, Table 7.1.1, p. 43-44. Source workbook: excel/verification/damper_design/Taylor_FVD_Design.xlsx, sheet Catalog.", width=12)
+    b.table(ws, "TaylorC", [dict(key="n", head="Damping coefficients of the maker, α = 0.4", fmt="0"), dict(key="C", head="C", unit="kN/(m/s)^0.4", fmt="#,##0")], [dict(n=i, C=v) for i, v in enumerate(TAYLOR_C, 1)], filters=False)
+    b.section(ws, "All dampers")
+    c = [dict(key="bay", head="Bay (grid)", fmt="@"), dict(key="object", head="Object", fmt="0"), dict(key="group", head="Group", fmt="@"), dict(key="storey", head="Storey", fmt="0"), dict(key="axis", head="Direction"), dict(key="K", head="Spring in the analysis", unit="kN/m", fmt="#,##0"), dict(key="C", head="C", unit="kN/(m/s)^0.4", fmt="#,##0")]
+    for label in labels:
+        for key, head, unit, fmt in (("F", "Force, mean", "kN", "#,##0"), ("Fx", "Force, largest pair", "kN", "#,##0"), ("s", "Stroke, mean", "mm", "0.0"), ("sx", "Stroke, largest pair", "mm", "0.0"), ("v", "Velocity, mean", "m/s", "0.000"), ("L", "Length change of the diagonal, mean", "mm", "0.0"), ("E", "Energy, mean", "kJ", "#,##0")):
+            c.append(dict(key=f"{key}_{label}", head=f"{head}, {names.get(label, label)}", unit=unit, fmt=fmt))
+    source = {"F": "force_kN_mean", "Fx": "force_kN_max", "s": "piston_stroke_mm_mean", "sx": "piston_stroke_mm_max", "v": "piston_velocity_m_per_s_mean", "L": "elongation_mm_mean", "E": "energy_kJ_mean"}
+    b.table(ws, "DamperDevices", c, [dict(bay=r["bay"], object=int(r["object"]), group=r["group"], storey=int(r["storey"]), axis=r["axis"], K=r["K_kN_per_m"], C=r["Cd_kN_s_per_m_pow_alpha"], **{f"{k}_{label}": r[f"{name}_{label}"] for label in labels for k, name in source.items()})
+                                       for r in d["Damper_Devices"]])
+    b.section(ws, "Damper positions in the main mode")
+    place = {r["object"]: r for r in d["Damper_Devices"]}
+    c = [dict(key="bay", head="Bay (grid)", fmt="@"), dict(key="object", head="Object", fmt="0"), dict(key="group", head="Group", fmt="@"), dict(key="axis", head="Direction"), dict(key="u", head="Length change", unit="mm", fmt="0.00"), dict(key="C", head="C", unit="kN/(m/s)^0.4", fmt="#,##0"),
+         dict(key="W", head="Work of one cycle, spring neglected", unit="kJ", fmt="0.0", formula='=[C]*{fd_lam}*(2*PI()/IF([axis]="X",{fd_TX},{fd_TY}))^{fd_a}*([u]/1000)^(1+{fd_a})'), dict(key="Wk", head="Work with the spring", unit="kJ", fmt="0.0")]
+    b.table(ws, "DamperModes", c, [dict(bay=place[r["object"]]["bay"], object=int(r["object"]), group=r["group"], axis=r["axis"], u=r["elongation_mm"], C=place[r["object"]]["Cd_kN_s_per_m_pow_alpha"], Wk=r["cycle_energy_with_spring_kJ"]) for r in d["Damper_Modes"]], filters=False)
+
+
+BRB_ROWS = (("Outrigger diagonals, storey 23", "Outrigger", 28, 280), ("Belt diagonals, storey 23", "Belt truss", 22, 250), ("Cap truss diagonals, storey 25", "Cap truss", 20, 240))
+
+
+def buckling_restrained(b, d):
+    from components.sections.verified_source_values import value
+    ws = device_sheet(b, "BRB", "11b  Buckling-restrained braces", "Alternative to the steel diagonals and to the dampers: core area, stiffness, strain, strength for the connections and the restrainer.")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Basis")
+    for text in ("NBC 105:2025 defines the buckling-restrained brace on p. 2 and gives Rμ = 4.0, Ωu = 1.5, Ωs = 1.25 for frames and dual systems with such braces (Table 5-2, p. 32). It has no design rules for the brace itself; 1.2, p. 1, points to specialist literature.",
+                 "The factors of Table 5-2 are not used to reduce the base shear here. The lateral system of this building stays a dual system with RC walls (Rμ 3.5, Ωu 1.4); the diagonals take part only at storeys 23 and 25.",
+                 "Buckling is prevented by the restrainer, so compression and tension strength are nearly equal and the slenderness limits of Annex B 6.1.1 do not decide."):
+        b.note(ws, text)
+    b.section(ws, "Core material and segments")
+    L("Yield strength of the core", "fysc", 345, "MPa", "", "SN490, Lin, Takeuchi and Matsui (2018), doi:10.1002/eqe.3072, Table 3 (register L056)", f"Limit 350 MPa where yielding is expected: {AB} 2.1 (b), p. 86", name="bb_fy", kind="edit")
+    L("Core steel allowed", "", '=IF({bb_fy}<=350,"OK","CHECK")', kind="check", source=f"{AB} 2.1 (b), p. 86")
+    L("Yield length / total length", "", 0.60, "-", "0.50 to 0.70", "Aguaguiña et al. (2020), Table 1 (register L055). " + CHOICE, "A short core gives a stiffer brace and a larger strain", name="bb_yl", kind="edit")
+    L("Area of the end segments / core area", "", 2.5, "-", "", CHOICE + "; the maker's detail decides", "", name="bb_ca", kind="edit", fmt="0.0")
+    L("Length of the end segments, both ends", "Lc", "=(1-{bb_yl})*{br_L}", "mm", "(1 - ratio) L", "", "", name="bb_lc", fmt="#,##0")
+    L("Yield length", "Ly", "={bb_yl}*{br_L}", "mm", "", "", "", name="bb_ly", fmt="#,##0")
+    L("Design deformation / elastic deformation", "", 2.0, "-", "", "AISC 341-16 K3 tests the brace at twice the design storey drift (page not checked). " + CHOICE, "Strain for the overstrength factors", name="bb_am", kind="edit", fmt="0.0")
+    b.section(ws, "Strength factors as functions of the core strain")
+    L("Hardening", "ω", value("guerrero2025.omega.slope"), "-", "ω = 20.63 ε + 1.04", "Guerrero et al. (2025), doi:10.1016/j.soildyn.2025.109700 (register, key guerrero2025.omega)", "Slope", name="bb_w1", fmt="0.00")
+    L("", "", value("guerrero2025.omega.intercept_min"), "-", "", "", "Constant (upper value 1.15 in the same source)", name="bb_w0", fmt="0.00")
+    L("Compression above tension", "β", value("guerrero2025.beta.slope_min"), "-", "β = 4.96 ε + 1.02", "Guerrero et al. (2025) (register, key guerrero2025.beta)", "Slope", name="bb_b1", fmt="0.00")
+    L("", "", value("guerrero2025.beta.intercept_min"), "-", "", "", "Constant", name="bb_b0", fmt="0.00")
+    L("Restrainer strength / largest core force", "", 1.5, "-", "", "Watanabe et al. (1988) as usually quoted; not in the literature register. " + CHOICE, f"Specimen of Cao et al. (2024), register L013: {value('cao2024.design.restraining_ratio')}", name="bb_rr", kind="edit", fmt="0.0")
+    L("Restrainer tube, side", "", 350, "mm", "", CHOICE, "Mortar-filled tube; the mortar is not counted", name="bb_D", kind="edit")
+    L("Restrainer tube, thickness", "", 12, "mm", "", CHOICE, "", name="bb_t", kind="edit")
+    L("Buckling load of the restrainer", "PE", "=PI()^2*{br_E}*({bb_D}^4-({bb_D}-2*{bb_t})^4)/12/{br_L}^2/1000", "kN", "π² E Ir/L²", "Cao et al. (2024), Eq. 7 (register L013)", "", name="bb_PE", fmt="#,##0")
+    b.section(ws, "Design by truss")
+    big = lambda k: f"SUMPRODUCT(MAX((<Braces.name>=[name])*<Braces.{k}>))"                                                # noqa: E731
+    gravity = "SUMPRODUCT(MAX((<Braces.name>=[name])*ABS(<Braces.N_kN_D>+{lam}*<Braces.N_kN_L>)))"
+    quake_n = "MAX(" + ",".join(f"SUMPRODUCT(MAX((<Braces.name>=[name])*<Braces.N_kN_{e}>))" for e in ("EX", "EY", "ETH")) + ")"
+    c = [dict(key="text", head="Diagonals", width=44, fmt="@"), dict(key="name", head="Truss"), dict(key="Pu", head="Largest design force", unit="kN", fmt="#,##0", formula=f"=MAX({big('Nc')},{big('Nt')})"), dict(key="An", head="Core area needed", unit="mm²", fmt="#,##0", formula="=[Pu]*1000*{gm0}/{bb_fy}"),
+         dict(key="t", head="Core plate, thickness", unit="mm", fmt="0", kind="edit"), dict(key="b", head="Core plate, width", unit="mm", fmt="0", kind="edit"), dict(key="A", head="Core area", unit="mm²", fmt="#,##0", formula="=[t]*[b]"),
+         dict(key="ok", head="Core strength", kind="check", check="BRB core strength", source=f"{S8} 6.2 with γm0", formula='=IF([A]>=[An],"OK","CHECK")'), dict(key="Py", head="Yield force", unit="kN", fmt="#,##0", formula="=[A]*{bb_fy}/1000"),
+         dict(key="K", head="Stiffness", unit="kN/m", fmt="#,##0", formula="=1000/({bb_ly}/({br_E}*[A]/1000)+{bb_lc}/({br_E}*{bb_ca}*[A]/1000))"), dict(key="Kr", head="Stiffness / steel tube", fmt="0.00", formula="=[K]/(210000*{br_A}/{br_L})"),
+         dict(key="uy", head="Yield deformation", unit="mm", fmt="0.0", formula="=1000*[Py]/[K]"), dict(key="ue", head="Elastic deformation, design earthquake", unit="mm", fmt="0.0", formula=f"=MAX({big('et')},SUMPRODUCT(MAX((<DamperDevices.storey>=[storey])*<DamperDevices.L_C100>))*[dev])"),
+         dict(key="mu", head="Ductility at the design earthquake", fmt="0.0", formula="=[ue]/[uy]"), dict(key="eps", head="Core strain at the design deformation", fmt="0.00%", formula="={bb_am}*[ue]/{bb_ly}"),
+         dict(key="w", head="ω", fmt="0.00", formula="={bb_w1}*[eps]+{bb_w0}"), dict(key="be", head="β", fmt="0.00", formula="={bb_b1}*[eps]+{bb_b0}"), dict(key="T", head="Largest tension", unit="kN", fmt="#,##0", formula="=[w]*{gov}*[Py]"),
+         dict(key="C", head="Largest compression", unit="kN", fmt="#,##0", formula="=[be]*[T]"), dict(key="Rd", head="Connection strength needed", unit="kN", fmt="#,##0", formula="=1.1*[C]"), dict(key="r", head="Connection / steel tube connection", fmt="0.00", formula="=[Rd]/{br_Rd}"),
+         dict(key="okr", head="Restrainer", kind="check", check="BRB restrainer", source="Cao et al. (2024), Eq. 6 and 7 (register L013)", formula='=IF({bb_PE}>={bb_rr}*[C],"OK","CHECK")'),
+         dict(key="N", head="Largest earthquake force, steel tube", unit="kN", fmt="#,##0", formula=f"={quake_n}"), dict(key="cap", head="Largest amplification that the BRB can pass on", fmt="0.00", formula=f"=([C]-{gravity})/[N]"),
+         dict(key="low", head="Below 1.1 γov Ω", formula='=IF([cap]<{amp},"yes","no")'), dict(key="storey", head="Storey", fmt="0"), dict(key="dev", head="Damper positions belong to this truss", fmt="0")]
+    b.table(ws, "BRB", c, [dict(text=text, name=name, t=t, b=w, storey=25 if name == "Cap truss" else 23, dev=0 if name == "Belt truss" else 1) for text, name, t, w in BRB_ROWS], filters=False)
+    for text in ("Elastic deformation: the larger of the length change with the steel tubes and with the dampers (soft diagonals). The core of the outrigger and cap diagonals only starts to yield in the design earthquake (ductility 1 to 2) and the belt diagonals stay elastic (below 1), so the brace limits the force but adds little damping at these places.",
+                 "The benefit is the force limit. The columns and beams beside the trusses must be designed for the largest force that the diagonal can pass on. With steel tubes this is 1.1 γov Ω = 2.75 times the earthquake force (Annex B 6.2, p. 94); the column Amplification above shows the smaller value with a BRB. "
+                 "Enter it in sheet Braces, line Amplification, to see the columns of sheet Truss_Neighbours with BRBs.",
+                 "A core of lower strength (for example 225 MPa) yields earlier and dissipates more; the connection forces fall in the same ratio. The BRBs in the table have one third to one half of the stiffness of the steel tube, so the trusses get softer and the building model must be run again before a choice.",
+                 f"Low-cycle capacity: cumulative ductility of at least {value('uriz2008.brb.aisc2005_min_cumulative'):.0f} yield displacements in the brace test (AISC 341-05 as quoted by Uriz and Mahin 2008, PEER 2008/08, p. 201, register L053); typical capacity 300 (same report, p. 124). The demand needs a nonlinear run with BRBs, which has not been made for V156.",
+                 f"Material card for OpenSees, Steel02: fye {value('guerrero2025.steel02.brb.fye'):.0f} MPa, Es {value('guerrero2025.steel02.brb.Es'):.0f} GPa, b {value('guerrero2025.steel02.brb.b')}, R0 {value('guerrero2025.steel02.brb.R0'):.0f}, cR1 {value('guerrero2025.steel02.brb.cR1')}, cR2 {value('guerrero2025.steel02.brb.cR2')} "
+                 "(Guerrero et al. 2025, Table 5). Values of one source must not be mixed with another source."):
+        b.note(ws, text, width=12)
+
+
+# =========================================================================== confined concrete, records, nonlinear analysis
+
+def confinement(b, d):
+    from components.sections.definitions import RC_SECTION_CONFIG
+    from components.sections.verified_source_values import value
+    template = RC_SECTION_CONFIG["RC_COLUMN_1100x1100_FIBER"]
+    ws = b.sheet("Confinement", "16  Confined concrete: columns, wall boundary zones, lintel diagonals, beams", "Strength and strain of the concrete inside the links that this workbook proposes. Input for the fibre sections of the nonlinear model; the linear design does not use it.", tab="257DE0")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    mander = "Mander, Priestley and Park (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804), register L031"
+    b.section(ws, "Material")
+    L("Cylinder strength of the plain concrete", "fco", value("fib2010.t518.C35.fck"), "MPa", "cube 45 MPa = cylinder 35 MPa", "fib Model Code 2010, Table 5.1-3, p. 77 (register L066)", "Mander's equations use the cylinder strength, IS 456 the cube strength", name="cf_fco", kind="edit", fmt="0")
+    L("Strain at the peak of the plain concrete", "εco", 0.002, "-", "", f"{mander}, Eq. 5; {IS} 38.1", "", name="cf_eco", fmt="0.0000")
+    L("Yield strength of the links", "fyh", "={fy}", "MPa", "", "User-supplied grade Fe 550", "Not limited to 415 MPa here: that limit is for shear (IS 456 40.4)", name="cf_fyh", kind="edit", fmt="0")
+    L("Strain of the links at the largest force", "εsu", value("is1786_2008.t3.fe550d.agt_min"), "-", "least total elongation at maximum force, Fe 550D", "IS 1786:2008, Table 3 (register L077)", "0.06 in Niroomandi et al. (2016), p. 5 (register L072)", name="cf_esu", kind="edit", fmt="0.000")
+    L("Core strength in the project's section template", "", template["core_fcc_mpa"], "MPa", "", "components/sections/definitions.py, RC_SECTION_CONFIG", "Compared with the values below", name="cf_tfcc", fmt="0.0")
+    L("Its largest strain", "", abs(template["core_epsU"]), "-", "", "same", "", name="cf_teu", fmt="0.0000")
+    b.section(ws, "Steps for every part")
+    for text in ("Gaps of the held bars: wx = (bc - φl - φ)/(nx - 1) - φ, the same for wy. Longitudinal ratio ρcc = As/(bc dc).",
+                 f"Effectiveness: ke = [1 - Σw²/(6 bc dc)] [1 - s'/(2 bc)] [1 - s'/(2 dc)] / (1 - ρcc), with the clear link spacing s' = s - φl ({mander}, Eq. 22, p. 1811).",
+                 "Link ratios: ρx = nx,legs Ab/(s dc), ρy = ny,legs Ab/(s bc). Pressure: fl = ke min(ρx, ρy) fyh. The smaller direction is used for both, which is conservative; the paper reads a chart (Fig. 4) for unequal pressures.",
+                 "Strength: fcc = fco (-1.254 + 2.254 √(1 + 7.94 fl/fco) - 2 fl/fco) (Eq. 29). Strain at the peak: εcc = εco [1 + 5 (fcc/fco - 1)] (Eq. 5).",
+                 "Largest strain: εcu = 0.004 + 1.4 (ρx + ρy) fyh εsu/fcc (Priestley form of the energy balance, as in Niroomandi et al. 2016, Eq. 2, p. 3, register L072). The lower value uses 0.6 in place of 1.4 (New Zealand assessment practice, see column_confinement_option.py)."):
+        b.note(ws, text)
+    b.section(ws, "Result")
+    rows = []
+    for size, t in SIZES.items():
+        rows.append(dict(part=f"Column {size} × {size}, all storeys", bc=f"={{B{t}}}-2*{{cov_c}}-{{pl{t}}}", dc=f"={{B{t}}}-2*{{cov_c}}-{{pl{t}}}", nx=f"={{m{t}}}", ny=f"={{m{t}}}", db=f"={{ph{t}}}", nt=f"={{nb{t}}}", dh=f"={{pl{t}}}", s=f"={{s{t}}}"))
+    held = lambda side, h: f"=ROUNDUP(([{side}]-[dh]-[db])/{{{h}}},0)+1"                                                    # noqa: E731
+    for kind, pier in (("1", "P1 and P3"), ("2", "P2")):
+        for zone, storeys_ in (("A", "1 to 3"), ("B", "4 to 7 and 21 to 23"), ("C", "8 to 20, 24, 25")):
+            rows.append(dict(part=f"Wall boundary zone {pier}, storeys {storeys_}", bc="={Lc}-{cov_w}-{bl_d}", dc="={tw}-2*{cov_w}-{bl_d}", nx=held("bc", "bl_h"), ny=held("dc", "bl_h"), db=f"={{dc{kind}{zone}}}", nt=f"={{nc{kind}{zone}}}", dh="={bl_d}", s="={bl_s}"))
+    rows.append(dict(part="Lintel diagonal, storey 2", bc="={cb_b1}-{cb_dl}", dc="={cb_b2}-{cb_dl}", nx=held("bc", "cb_h"), ny=held("dc", "cb_h"), db="=INDEX(<LintelBars.dia>,2)", nt="=INDEX(<LintelBars.n>,2)", dh="={cb_dl}", s="={cb_s}"))
+    rows.append(dict(part="Beam end of sheet Beam_Example", bc="={bw}-2*{cov_b}-{bx_dl}", dc="={bD}-2*{cov_b}-{bx_dl}", nx="={bx_legs}", ny=2, db="={bx_dia}", nt="={bx_nt}+{bx_nb}", dh="={bx_dl}", s="={bx_s}"))
+    ab = "PI()/4*[dh]^2"
+    c = [dict(key="part", head="Part", width=44, fmt="@"), dict(key="bc", head="Core side bc, link centres", unit="mm", fmt="0"), dict(key="dc", head="Core side dc, link centres", unit="mm", fmt="0"), dict(key="nx", head="Held bars along bc", fmt="0"), dict(key="ny", head="Held bars along dc", fmt="0"),
+         dict(key="db", head="Bar", unit="mm", fmt="0"), dict(key="nt", head="Bars in the core", fmt="0"), dict(key="dh", head="Link", unit="mm", fmt="0"), dict(key="s", head="Link spacing", unit="mm", fmt="0"),
+         dict(key="gx", head="Clear gap along bc", unit="mm", fmt="0", formula="=([bc]-[dh]-[db])/([nx]-1)-[db]"), dict(key="gy", head="Clear gap along dc", unit="mm", fmt="0", formula="=([dc]-[dh]-[db])/([ny]-1)-[db]"),
+         dict(key="r", head="ρcc", fmt="0.00%", formula="=[nt]*PI()/4*[db]^2/([bc]*[dc])"),
+         dict(key="ke", head="ke", fmt="0.000", formula="=(1-(2*([nx]-1)*[gx]^2+2*([ny]-1)*[gy]^2)/(6*[bc]*[dc]))*(1-([s]-[dh])/(2*[bc]))*(1-([s]-[dh])/(2*[dc]))/(1-[r])"),
+         dict(key="rx", head="ρx", fmt="0.00%", formula=f"=[ny]*{ab}/([s]*[dc])"), dict(key="ry", head="ρy", fmt="0.00%", formula=f"=[nx]*{ab}/([s]*[bc])"),
+         dict(key="fl", head="Pressure fl", unit="MPa", fmt="0.00", formula="=[ke]*MIN([rx],[ry])*{cf_fyh}"),
+         dict(key="fcc", head="Strength fcc", unit="MPa", fmt="0.0", formula="={cf_fco}*(-1.254+2.254*SQRT(1+7.94*[fl]/{cf_fco})-2*[fl]/{cf_fco})"),
+         dict(key="k", head="fcc/fco", fmt="0.00", formula="=[fcc]/{cf_fco}"), dict(key="ecc", head="Strain at the peak εcc", fmt="0.0000", formula="={cf_eco}*(1+5*([k]-1))"),
+         dict(key="ecu", head="Largest strain εcu, 1.4", fmt="0.0000", formula="=0.004+1.4*([rx]+[ry])*{cf_fyh}*{cf_esu}/[fcc]"), dict(key="ecl", head="Largest strain, 0.6", fmt="0.0000", formula="=0.004+0.6*([rx]+[ry])*{cf_fyh}*{cf_esu}/[fcc]"),
+         dict(key="t", head="fcc / template", fmt="0.00", formula="=[fcc]/{cf_tfcc}"), dict(key="ok", head="Template on the safe side", kind="check", check="Core strength and strain of the section template", source=f"{mander}, Eq. 5, 22, 29", formula='=IF(AND([fcc]>={cf_tfcc},[ecu]>={cf_teu}),"OK","REVIEW")')]
+    b.table(ws, "Confined", c, rows, filters=False)
+    for text in ("REVIEW in the last column means that the section template (44.1 MPa, strain 0.015) promises more than this part has. Give such a part its own core material in the nonlinear model.",
+                 "Beams: only two horizontal legs hold the 800 mm depth, so the core gains little. This is normal; the links at 100 mm stop the bars from buckling and carry the shear.",
+                 "The bounded nonlinear runs of V156 did not use the values of this table. They used one source for all sections, the wall test of PEER 2015/12, Appendix B.3 (register L006): concrete 55.8 MPa at a strain of 0.0024 without confinement, steel 403 MPa. "
+                 "Before a nonlinear result is used in the thesis, the materials of the project must be entered; the values above are proposed for the core."):
+        b.note(ws, text, width=12)
+    b.section(ws, "Stress-strain curves")
+    b.note(ws, "Popovics form used by Mander: f = fcc x r/(r - 1 + x^r), x = ε/εcc, r = Ec/(Ec - fcc/εcc), Ec = 5000 √fco (Eq. 3 to 8). Each curve ends at its largest strain (1.4), the plain concrete at 0.004.", width=12)
+    shown = (("u", "Plain concrete", None), ("a", "Column 1100", 1), ("w", "Boundary zone P2, storeys 1 to 3", 6), ("l", "Lintel diagonal", 9), ("g", "Beam end", 10))
+    c = [dict(key="k", head="Part of the largest strain", fmt="0.00", width=44)]
+    for key, label, row in shown:
+        fcc, ecc, ecu = ("{cf_fco}", "{cf_eco}", "0.004") if row is None else tuple(f"INDEX(<Confined.{q}>,{row})" for q in ("fcc", "ecc", "ecu"))
+        r = f"(5000*SQRT({{cf_fco}})/(5000*SQRT({{cf_fco}})-{fcc}/{ecc}))"
+        c += [dict(key=f"e{key}", head=f"{label}: strain", fmt="0.0000", formula=f"=[k]*{ecu}"), dict(key=f"f{key}", head=f"{label}: stress", unit="MPa", fmt="0.0", formula=f"={fcc}*([e{key}]/{ecc})*{r}/({r}-1+([e{key}]/{ecc})^{r})")]
+    b.table(ws, "ConfinedCurve", c, [dict(k=k) for k in (0, .02, .04, .06, .08, .1, .125, .15, .175, .2, .25, .3, .35, .4, .45, .5, .6, .7, .8, .9, 1)], filters=False)
+    sheet, let, f, l_ = b.tables["ConfinedCurve"]
+    b.scatter(ws, f"A{b.next_row[sheet] + 1}", "Concrete inside and outside the links", "Strain", "Stress (MPa)", [(label, (sheet, let[f"e{key}"], f, l_), (sheet, let[f"f{key}"], f, l_), "line") for key, label, _ in shown], width=22, height=11)
+
+
+EVENTS = {"Gorkha": ("Nepal 2015", "KATNP, Kathmandu; CESMD"), "Landers": ("USA 1992", "LCN, Lucerne; PEER RSN 879"), "Northridge": ("USA 1994", "SYL, Sylmar; PEER RSN 1086"), "Kobe": ("Japan 1995", "TAK, Takatori; PEER RSN 1120"),
+          "Kocaeli": ("Turkey 1999", "IZT, Izmit; PEER RSN 1165"), "Chi-Chi": ("Taiwan 1999", "TCU068; PEER RSN 1505"), "Hector Mine": ("USA 1999", "HEC, Hector; PEER RSN 1787"), "Loma Prieta": ("USA 1989", "G03, Gilroy Array 3; PEER RSN 767")}
+
+
+def ground_motions(b, d):
+    folder = ROOT / "docs/ground_motions/seismomatch_20261104"
+    first = {(r["event"], r["component"]): r for r in read(folder, "original_component_register")}
+    matched = read(folder, "matched_component_register")
+    ws = b.sheet("Ground_Motions", "17  Ground motions of the time histories", "Eight matched pairs, the rules of NBC 105:2025 9.3.2 and what is still open.", tab="257DE0")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    page = "docs/ground_motions/seismomatch_20261104/README.md"
+    b.section(ws, "Number of motions and how the results are combined")
+    L("Pairs", "n", "=COUNTA(<Records.event>)/2", "-", "two horizontal components per pair", "Table below", "", name="gr_n", fmt="0")
+    L("Enough pairs", "", '=IF({gr_n}>=3,"OK","CHECK")', kind="check", source=f"{N} 9.3.2.1, p. 46 (three pairs for a 3D analysis)")
+    L("Value used from the pairs", "", '=IF({gr_n}>7,"mean","largest")', "", "mean if more than 7, largest if fewer than 7", f"{N} 9.3.3, p. 47", "Each pair is run twice with exchanged directions (9.3.2.3 (c), p. 47); the larger of the two counts for the pair", name="gr_rule")
+    L("Runs", "", "=2*{gr_n}", "-", "XY and YX for every pair", f"{N} 9.3.2.3 (c), p. 47", "", name="gr_runs", fmt="0")
+    b.section(ws, "Target spectrum")
+    L("Plateau of the target", "", "={al}*{Z}*{I}/{Ou}", "g", "α Z I/Ωu", f"{N} 9.3.2.2 (a), p. 46; Eq. 4.1 (1), p. 22", "C(T) divided by the overstrength factor, not by Rμ", name="gr_t", fmt="0.000")
+    L("Plateau used in the matching", "", 0.625, "g", "", f"{page}, section Source inputs and method", "The matching file itself is not in the repository", name="gr_u", kind="edit", fmt="0.000")
+    L("Target level", "", '=IF(ABS({gr_t}-{gr_u})<0.001,"OK","CHECK")', kind="check", source=f"{N} 9.3.2.2 (a), p. 46")
+    b.section(ws, "Period range")
+    for a, k in (("X", 2), ("Y", 1)):
+        L(f"Fundamental period, {a}", f"T1,{a}", f"=INDEX(<Modes.period_s>,{k})", "s", f"mode {k}, cracked sections", "Sheet Seismic, table Modes", "", name=f"gr_T{a}", fmt="0.000")
+        L(f"Period of the mode that completes 90 % of the mass, {a}", f"Tn,{a}", f'=INDEX(<Modes.period_s>,COUNTIF(<Modes.c{a.lower()}>,"<90")+1)', "s", "", f"{N} 9.3.2.2 (b), p. 46", "", name=f"gr_n{a}", fmt="0.000")
+        L(f"Upper end of the range, {a}", f"√Rμ T1,{a}", f"=SQRT({{Rmu}})*{{gr_T{a}}}", "s", "", f"{N} 9.3.2.2 (b), p. 46", "The period grows when the building yields", name=f"gr_m{a}", fmt="0.000")
+    L("Range of the matching, lower end", "", 0.05, "s", "", page, "", name="gr_lo", fmt="0.00")
+    L("Range of the matching, upper end", "", 6.0, "s", "", page, "", name="gr_hi", fmt="0.00")
+    L("Range covers Tn to √Rμ T1", "", '=IF(AND({gr_lo}<=MIN({gr_nX},{gr_nY}),{gr_hi}>=MAX({gr_mX},{gr_mY})),"OK","CHECK")', kind="check", source=f"{N} 9.3.2.2 (b), p. 46")
+    b.section(ws, "Quality of the match and open points")
+    L("Mean misfit of the 16 components", "", "=AVERAGE(<Records.mean>)/100", "-", "mean |PSA/target - 1|, 120 periods, 5 % damping", page, "", name="gr_mis", fmt="0.0%")
+    L("Largest misfit at one period", "", "=MAX(<Records.top>)/100", "-", "largest of the column below", page, "Short periods; the main modes are met within 7 % (docs/validation/modal_time_history/README.md)", name="gr_top", fmt="0.0%")
+    L("Mean misfit below 10 %", "", '=IF({gr_mis}<=0.1,"OK","CHECK")', kind="check", source="Own criterion; NBC 105:2025 gives no number")
+    L("Scale factors between 0.33 and 3", "", "REVIEW", kind="check", source=f"{N} 9.3.2.2 (c), (d), p. 46-47", why="The first scale factors of the SeismoMatch session were not saved. Recover them or repeat the scaling with one factor per pair.")
+    L("Magnitude, distance and source mechanism fit the site", "", "REVIEW", kind="check", source=f"{N} 9.3.2.1, p. 46", why="Only Gorkha 2015 comes from the Himalaya. The hazard at the site has not been split by magnitude and distance.")
+    L("Soil class C confirmed by a site investigation", "", "REVIEW", kind="check", source=f"{N} 4.1.3, Table 4-1, p. 22-24", why="No soil report is in the repository")
+    b.section(ws, "Step of the analysis")
+    L("Largest step allowed", "", "=MIN(0.01,{gr_TX}/100,{gr_TY}/100,{gr_nX},{gr_nY})", "s", "min(0.01, T1/100, Tn) and not above the step of the record", f"{N} 9.3.2.4, p. 47", "", name="gr_dt", fmt="0.0000")
+    b.section(ws, "Records")
+    c = [dict(key="event", head="Event", width=44, align="left"), dict(key="comp", head="Component"), dict(key="dt", head="Step of the record", unit="s", fmt="0.000"), dict(key="end", head="Duration", unit="s", fmt="0.00"),
+         dict(key="file", head="Original file", align="left"), dict(key="station", head="Station and database", align="left"), dict(key="sha", head="Matched file, start of the SHA-256", align="left"),
+         dict(key="p0", head="PGA, original", unit="g", fmt="0.000", width=11), dict(key="p1", head="PGA, matched", unit="g", fmt="0.000", width=11), dict(key="mean", head="Mean misfit", unit="%", fmt="0.00", width=11), dict(key="top", head="Largest misfit", unit="%", fmt="0.00", width=11),
+         dict(key="use", head="Step of the analysis", unit="s", fmt="0.0000", formula="=MIN([dt],{gr_dt})", width=11),
+         dict(key="ok", head="Step allowed", kind="check", width=11, check="Time step of the linear time history", source=f"{N} 9.3.2.4, p. 47", formula='=IF(AND([use]<=[dt],[use]<=0.01),"OK","CHECK")')]
+    b.table(ws, "Records", c, [dict(event=f"{r['event']}, {EVENTS[r['event']][0]}", comp=r["component"], file=first[r["event"], r["component"]]["original_filename"], station=EVENTS[r["event"]][1], sha=r["matched_sha256"][:16], dt=r["matched_dt_s"], end=r["matched_end_time_s"],
+                                    p0=first[r["event"], r["component"]]["original_pga_g"], p1=r["matched_pga_g"], mean=r["mean_abs_conditional_psa_error_percent"], top=r["max_abs_conditional_psa_error_percent"]) for r in matched], filters=False)
+    b.note(ws, "The ratio of the two PGA columns is not a scale factor: matching adds wavelets and changes the shape of the record. File hashes: matched_component_register.csv and original_component_register.csv in the same folder.", width=12)
+
+
+NONLINEAR_RUNS = (
+    ("Kobe XY and YX, building Export5, with steel braces and with 40 dampers", 40.94, 40.94, 4, "Frames and walls elastic, dampers nonlinear, no other damping", "Complete for the dampers. The concrete members cannot yield in this model.", "docs/validation/Export5_Kobe_FVD/README.md"),
+    ("Kobe XY, core wall alone", 40.94, 40.94, 1, "Layered nonlinear walls on 14 core supports", "The wall model can run a full record.", "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md"),
+    ("Kobe XY, full tower, earlier base mesh", 40.94, 5.00, 1, "Nonlinear frames and layered walls", "Bounded run, not a result for design.", "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md"),
+    ("Kobe XY, full tower, corrected base mesh", 40.94, 2.994, 1, "Nonlinear frames, confined layered walls", "Stopped without convergence: the strain localises in one strip of wall 405.", "docs/validation/20261218_EXPORT5_KOBE_NLTHA_WORKFLOW.md"),
+    ("Kobe XY, building V156, strong part", 40.94, 0.50, 6, "Fibre frames, E-SFI walls, material values of a wall test", "Study of time step, tolerance and section mesh.", "docs/validation/nltha_sensitivity/README.md"),
+)
+RUN_PURPOSE = {"A": ("A  Step 0.010 s", "Compared with run F", "c0"), "B": ("B  Step 0.005 s", "Compared with run F", "c1"), "F": ("F  Step 0.0025 s", "Reference of the step study", None), "C": ("C  Tolerance 1e-4 m", "Compared with run A", "c3"),
+               "G": ("G  Tolerance 1e-5 m", "Compared with run A", "c2"), "R": ("R  Fine section mesh", "Reference of the mesh study, compared with run A", "c4")}
+
+
+def nonlinear(b, d):
+    folder = ROOT / "docs/validation/nltha_sensitivity"
+    runs = read(folder, "NLTHA_Window_Runs")
+    ws = b.sheet("NLTHA", "18  Nonlinear time history: state of the work, rules and effort", "What has been run, what the code asks, how long the complete set takes. No nonlinear result is used for a member size in this workbook.", tab="257DE0")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Runs made so far")
+    c = [dict(key="what", head="Run", width=44, align="left"), dict(key="end", head="Length of the record", unit="s", fmt="0.00"), dict(key="reach", head="Reached", unit="s", fmt="0.00"), dict(key="n", head="Runs", fmt="0"),
+         dict(key="model", head="Model", align="left"), dict(key="says", head="Meaning", align="left"), dict(key="src", head="Source", align="left")]
+    b.table(ws, "NonlinearRuns", c, [dict(zip(("what", "end", "reach", "n", "model", "says", "src"), row)) for row in NONLINEAR_RUNS], filters=False)
+    b.section(ws, "Rules of NBC 105:2025 for the nonlinear time history")
+    for label, status, source, why in (
+            ("Model follows strength and stiffness loss, pinching", "REVIEW", f"{N} 9.3.1.1, p. 45", "Fibre frames and E-SFI walls do; the materials are those of a wall test, not of the project"),
+            ("Foundation, damping, P-Delta, gravity first", "OK", f"{N} 9.3.1.2-6, p. 45-46", "P-Delta and gravity are in the model; Rayleigh damping 5 % between modes 1 and 9"),
+            ("At least three pairs, two orientations", "OK", f"{N} 9.3.2.1, p. 46; 9.3.2.3 (c), p. 47", "Eight pairs are prepared"),
+            ("Time step", "OK", f"{N} 9.3.2.4, p. 47", "0.005 s recommended by the step study; the code allows 0.01 s here"),
+            ("All records run to their end with the nonlinear model of V156", "REVIEW", f"{N} 9.3.3, p. 47", "Not done. The linear time history of all eight pairs is complete (sheet Storeys)"),
+            ("Drift and member deformations within limits", "REVIEW", f"{N} 9.3.3.1-2, p. 48", "Only the linear drift can be shown now")):
+        L(label, "", status, kind="check", source=source, why=why)
+    b.section(ws, "Effort for the complete set")
+    L("Duration of all records, both orientations", "", '=2*SUMIFS(<Records.end>,<Records.comp>,"A")', "s", "", "Sheet Ground_Motions", "", name="nl_s", fmt="#,##0")
+    L("Step", "Δt", 0.005, "s", "", "docs/validation/nltha_sensitivity/README.md", "Member forces settle within 0.5 % (0.01 s: 1.8 %)", name="nl_dt", kind="edit", fmt="0.0000")
+    L("Time for one step", "", 10, "s", "", "same page: 9 to 24 s on one processor", "EFFICIENT section mesh", name="nl_t", kind="edit", fmt="0")
+    L("Runs side by side", "", 4, "-", "", CHOICE, "2 GB of memory for each run", name="nl_p", kind="edit", fmt="0")
+    L("Computing time", "", "={nl_s}/{nl_dt}*{nl_t}/{nl_p}/86400", "days", "duration/step × time/runs", "", "Without the steps that must be repeated", name="nl_days", fmt="0.0")
+    b.section(ws, "Runs of the setting study (window of 0.5 s)")
+    c = [dict(key="run", head="Run", width=44, align="left"), dict(key="dt", head="Step", unit="s", fmt="0.0000"), dict(key="tol", head="Tolerance", unit="m", fmt="0E+00"), dict(key="steps", head="Steps", fmt="0"),
+         dict(key="mesh", head="Section mesh", align="left"), dict(key="why", head="Purpose", align="left"), dict(key="top", head="Largest change of a member peak (sheet Sensitivity)", unit="% of the largest value", fmt="0.00"),
+         dict(key="it", head="Iterations per step", fmt="0.00", width=11), dict(key="VX", head="Base shear X", unit="kN", fmt="#,##0", width=11), dict(key="VY", head="Base shear Y", unit="kN", fmt="#,##0", width=11), dict(key="dX", head="Drift X", unit="%", fmt="0.0000", width=11), dict(key="dY", head="Drift Y", unit="%", fmt="0.0000", width=11),
+         dict(key="rX", head="Roof X", unit="mm", fmt="0.00", width=11), dict(key="rY", head="Roof Y", unit="mm", fmt="0.00", width=11)]
+    b.table(ws, "WindowRuns", c, [dict(run=RUN_PURPOSE[r["run"]][0], dt=r["time_step_s"], tol=r["tolerance_m"], mesh=r["section_mesh"], steps=r["steps"], why=RUN_PURPOSE[r["run"]][1], top=f"=MAX(<WindowStudy.{RUN_PURPOSE[r['run']][2]}>)" if RUN_PURPOSE[r["run"]][2] else "-",
+                                       it=r["iterations_per_step"], VX=r["base_shear_X_kN"], VY=r["base_shear_Y_kN"], dX=r["drift_X_percent"], dY=r["drift_Y_percent"], rX=r["roof_X_mm"], rY=r["roof_Y_mm"]) for r in runs], filters=False)
+    b.section(ws, "Reinforcement of the nonlinear sections")
+    b.note(ws, "The fibre sections of the nonlinear model carry nominal bars: beams 12 T16 (0.50 %), columns 16 T25 (0.65 % and 0.50 %). The columns are below the 1 % of Annex A 4.2.2 (b), p. 65. The design of this workbook gives 20 T28 (1.02 %) and 20 T32 (1.03 %). "
+               "Enter the designed bars (sheets Beam_Design, Column_PM, Wall_Bars) before the nonlinear runs are repeated for the thesis.", width=7)
+
+
+SENSITIVITY = (
+    ("Source mesh", "Gross 1.0", 2.415, 1.702, 29915, 0.0064, 0.0119, "Section 1"), ("Source mesh (adopted)", "Cracked 0.50 (adopted)", 2.780, 2.042, 24940, 0.0077, 0.0155, "Section 1"), ("Source mesh", "Uncracked 0.80", 2.536, 1.810, 28125, 0.0068, 0.0130, "Section 1"),
+    ("1 m mesh", "Gross 1.0", 2.497, 1.785, 28589, 0.0065, 0.0126, "Section 2"), ("1 m mesh", "Cracked 0.50", 2.887, 2.148, 24981, 0.0083, 0.0166, "Section 2"), ("1 m mesh", "Uncracked 0.80", 2.626, 1.900, 26858, 0.0070, 0.0138, "Section 2"),
+)
+
+
+def sensitivity(b, d):
+    modal = read(ROOT / "docs/validation/modal_time_history", "Modal_History_Sensitivity")
+    window = read(ROOT / "docs/validation/nltha_sensitivity", "NLTHA_Window_Components")
+    ws = b.sheet("Sensitivity", "19  Sensitivity: which settings change the answer", "Stiffness, mesh, support, number of modes, damping, time step, solver tolerance. Values of finished studies; the ratios are live.", columns=[("", 50), ("", 22)] + [("", 13)] * 10, tab="257DE0")
+    b.section(ws, "Reading")
+    for text in ("Large effect: wall stiffness (gross walls: 23 % less drift, 20 % more base shear in X), damping (2.5 % instead of 5 %: 27 to 38 % more), the support of the wall base, the real stiffness of the slab at the truss floors (sheet Diaphragm).",
+                 "Medium effect: a wall mesh of 1 m (drift 7 to 8 % larger), Rayleigh instead of modal damping (up to 12 % more force).",
+                 "Small effect: more than 12 modes, a time step below 0.02 s in the linear runs, solver tolerances of 1e-5 m and finer, the smaller section mesh EFFICIENT."):
+        b.note(ws, text, width=12)
+    b.gap(ws)
+    b.section(ws, "Wall stiffness and wall mesh (equivalent static case, model without gravity load)")
+    page = "docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md"
+    c = [dict(key="what", head="Study", align="left"), dict(key="case", head="Wall stiffness", align="left"), dict(key="T1", head="T1 (Y)", unit="s", fmt="0.000"), dict(key="T2", head="T2 (X)", unit="s", fmt="0.000"), dict(key="V", head="Base shear X", unit="kN", fmt="#,##0"),
+         dict(key="dX", head="Design drift X", fmt="0.00%"), dict(key="dY", head="Design drift Y", fmt="0.00%"), dict(key="rT", head="T1 / adopted", fmt="0.00", formula="=[T1]/INDEX(<StiffnessStudy.T1>,2)"), dict(key="rV", head="Base shear / adopted", fmt="0.00", formula="=[V]/INDEX(<StiffnessStudy.V>,2)"),
+         dict(key="rX", head="Drift X / adopted", fmt="0.00", formula="=[dX]/INDEX(<StiffnessStudy.dX>,2)"), dict(key="rd", head="Drift Y / adopted", fmt="0.00", formula="=[dY]/INDEX(<StiffnessStudy.dY>,2)"), dict(key="src", head="Section of the source")]
+    b.table(ws, "StiffnessStudy", c, [dict(zip(("what", "case", "T1", "T2", "V", "dX", "dY", "src"), r)) for r in SENSITIVITY], filters=False)
+    b.note(ws, f"Source: {page}. The gravity load lengthens the periods (P-Delta): the adopted model has 2.821 and 2.062 s with gravity (sheet Seismic). Why cracked walls: {N} 3.4, Table 3-1, p. 19 (0.50 of the gross stiffness at ULS).", width=12)
+    b.gap(ws)
+    b.section(ws, "Support of the wall base (static load of 0.1 g in X)")
+    c = [dict(key="what", head="Support", align="left"), dict(key="mesh", head="Wall mesh", align="left"), dict(key="w", head="Wall share of the storey-1 shear", fmt="0%"), dict(key="u", head="Roof X", unit="mm", fmt="0.0"), dict(key="r", head="Roof / adopted", fmt="0.00", formula="=[u]/INDEX(<BaseStudy.u>,1)")]
+    b.table(ws, "BaseStudy", c, [dict(what=w, mesh=m, w=s, u=u) for w, m, s, u in (("32 supports (adopted, as in the source model)", "source mesh", .709, 138.1), ("32 supports", "1 m", .587, 152.7), ("32 supports", "0.5 m", .548, 157.4), ("all 76 base points held", "source mesh", .797, 130.6), ("whole base line of the walls held", "1 m", .755, 138.6))], filters=False)
+    b.note(ws, "Source: docs/validation/20261222_COMPONENT_LOAD_TRANSFER_V156.md, section 4. With point supports the wall base gets softer as the mesh gets finer. The check stands in sheet Foundation.", width=12)
+    b.gap(ws)
+    b.section(ws, "Linear time history: change of the largest value against the reference")
+    keys = (("storey_family.Fx_kN", "Storey shear X"), ("storey_family.Fy_kN", "Storey shear Y"), ("storey.drift_X", "Drift X"), ("storey.drift_Y", "Drift Y"), ("coupling_beam.V_mid_kN", "Lintel shear"), ("brace.N_kN", "Diagonal force"), ("brace.axial_velocity_m_per_s", "Diagonal velocity"), ("pier.M_X_kNm", "Pier moment"), ("storey.total_accel_X_m_s2", "Floor acceleration"))
+    c = [dict(key="v", head="Setting", align="left"), dict(key="g", head="Kind", align="left")] + [dict(key=f"q{i}", head=label, unit="%", fmt="0.00") for i, (_, label) in enumerate(keys)]
+    kind = lambda text: "damping" if "damping" in text else "time step" if text.startswith("step") else "reference" if text.startswith("30") else "number of modes"   # noqa: E731
+    b.table(ws, "ModalStudy", c, [dict(v=r["variant"], g=kind(r["variant"]), **{f"q{i}": r[k] for i, (k, _) in enumerate(keys)}) for r in modal], filters=False)
+    b.note(ws, f"Source: docs/validation/modal_time_history/README.md, section Sensitivity. {N} 8.1.1.5, p. 42, allows at most 5 % damping; damping is the largest uncertainty of the linear time history.", width=12)
+    b.gap(ws)
+    b.section(ws, "Nonlinear time history: largest change of any member peak in % of the largest value of that quantity")
+    labels = list(dict.fromkeys(r["comparison"] for r in window))
+    names = {("storey_family", "Fx_kN"): ("Storey shear X, one element family", "storey"), ("diaphragm", "Fx_kN"): ("Floor transfer X", "floor"), ("pier", "N_kN"): ("Pier axial force", "pier"), ("pier", "M_X_kNm"): ("Pier moment about X", "pier"), ("pier", "V_X_kN"): ("Pier shear X", "pier"),
+             ("coupling_beam", "V_mid_kN"): ("Lintel shear", "coupling beam"), ("coupling_beam", "M_left_kNm"): ("Lintel end moment", "coupling beam"), ("brace", "N_kN"): ("Diagonal axial force", "brace"), ("floor_path", "Fz_kN"): ("Vertical force into the floors", "floor")}
+    data = {(r["table"], r["channel"], r["comparison"]): r for r in window}
+    short = {"Time step 0.010 s against 0.0025 s": "Step 0.010 s against 0.0025", "Time step 0.005 s against 0.0025 s": "Step 0.005 s against 0.0025", "Tolerance 1e-5 m against 1e-6 m": "Tolerance 1e-5 m against 1e-6", "Tolerance 1e-4 m against 1e-6 m": "Tolerance 1e-4 m against 1e-6", "Section mesh EFFICIENT against REFERENCE": "Section mesh EFFICIENT"}
+    c = [dict(key="q", head="Quantity", align="left"), dict(key="g", head="Member", align="left")] + [dict(key=f"c{i}", head=short[label], unit="%", fmt="0.00") for i, label in enumerate(labels)]
+    b.table(ws, "WindowStudy", c, [dict(q=name, g=group, **{f"c{i}": data[t, k, label]["largest_abs_change_percent_of_largest"] for i, label in enumerate(labels)}) for (t, k), (name, group) in names.items()], filters=False)
+    b.note(ws, "Source: docs/validation/nltha_sensitivity/README.md (window of 0.5 s of the matched Kobe record). Advice: step 0.005 s, tolerance 1e-5 or 1e-6 m, section mesh EFFICIENT.", width=12)
+    b.gap(ws)
+    b.section(ws, "Linear solver")
+    b.note(ws, "Tolerances of 1e-4 to 1e-10 m and 1 to 20 load steps change no force by more than 4.1e-9 of its value. Gravity took 102 s before and takes 17 s now, one static earthquake case 2,033 s and 146 s, six spectrum cases 663 s and 142 s. "
+               "Source: docs/validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md.", width=12)
+
+
+# =========================================================================== sources, checks, open issues, cover
+
+STANDARDS = (
+    (r"NBC 105", "NBC 105:2025", "Seismic Design of Buildings in Nepal, second revision, DUDBC", "Loads, analysis, limits; Annex A (reinforced concrete), Annex B (steel)", "Read in the 138-page PDF. Printed pages; PDF page = printed page + 23"),
+    (r"IS 16700", "IS 16700:2023", "Criteria for Structural Safety of Tall Concrete Buildings", "Only 7.2 (d) and Table 5 (p. 7): slab stiffness in the model", "Read in the PDF supplied by the author of the thesis"),
+    (r"IS 456", "IS 456:2000", "Plain and Reinforced Concrete, Code of Practice", "Flexure, axial force, shear, slab, raft", "Clause numbers; pages not checked for this workbook"),
+    (r"SP[- ]?16\b", "SP 16:1980", "Design Aids for Reinforced Concrete to IS 456", "Coefficients of the interaction curve, moment coefficients", "Numbers follow from IS 456 and were recalculated"),
+    (r"IS 800", "IS 800:2007", "General Construction in Steel, Code of Practice", "Diagonals, gusset, welds, cores of the BRBs", "Clause numbers; pages not checked for this workbook"),
+    (r"IS 1786|1786", "IS 1786:2008", "High Strength Deformed Steel Bars", "Grade Fe 550D", "Register L077"),
+    (r"ACI 318", "ACI 318-19", "Building Code Requirements for Structural Concrete", "18.10.7: comparison for diagonally reinforced coupling beams", "Comparison only; page not checked"),
+    (r"AISC 341", "AISC 341-16", "Seismic Provisions for Structural Steel Buildings", "Tests of BRBs", "Comparison only; page not checked"),
+    (r"ASCE 7", "ASCE/SEI 7-16", "Minimum Design Loads", "Property factors and stroke of dampers (chapter 18)", "Comparison only; page not checked"),
+    (r"EN 1998", "EN 1998-1:2004", "Eurocode 8, part 1", "3.2.2.2 (3), Eq. 3.6: effect of damping on the spectrum", "Comparison only; page not checked"),
+    (r"Taylor", "Taylor Devices", "Fluid viscous dampers: metric dimensions Rev 2-2025; General Guidelines for Engineers 3-24", "Sizes, ratings, coefficients, sizing steps", "Read; page numbers in sheet FVD"),
+    ("SP[- ]?24", "SP 24:1983", "Explanatory Handbook on IS 456", "Minimum steel and detailing notes", "From memory; page not checked"),
+    ("IS 2062", "IS 2062:2011", "Hot Rolled Medium and High Tensile Structural Steel", "Grade E350 of the plates and cores", "Grade only; page not checked"),
+)
+
+
+def _uses(b, pattern):
+    """Sheets whose texts match a pattern."""
+    import re
+    found = {}
+    for ws in b.workbook.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and not cell.value.startswith("="):
+                    for hit in re.findall(pattern, cell.value):
+                        found.setdefault(hit, dict())[ws.title] = None
+    return {k: list(v) for k, v in found.items()}
+
+
+def sources(b, d):
+    used = _uses(b, r"\bL\d{3}\b")
+    with (ROOT / "LITERATURE/MASTER_LITERATURE_INDEX.csv").open(encoding="utf-8-sig", newline="") as stream:
+        papers = {r["ID"]: r for r in csv.DictReader(stream)}
+    with (ROOT / "engineering/registry/CODE_VALUE_LOCATORS.csv").open(encoding="utf-8-sig", newline="") as stream:
+        places = list(csv.DictReader(stream))
+    standards = {name: _uses(b, f"(?:{pattern})") for pattern, name, *_ in STANDARDS}
+    ws = b.sheet("Sources", "20  Sources: codes, literature, model and result files", "What was used, who wrote it, where it stands and which sheet uses it. Every line of the other sheets names its own source.", columns=[("", 9)] * 12, tab="F2A600")
+    b.section(ws, "Standards and maker's documents")
+    c = [dict(key="name", head="Document", width=26, align="left"), dict(key="title", head="Title", width=60, align="left"), dict(key="use", head="Used for", width=60, align="left"), dict(key="state", head="How it was checked", width=46, align="left"), dict(key="where", head="Sheets", width=60, align="left")]
+    b.table(ws, "Standards", c, [dict(name=n, title=t, use=u, state=s, where=", ".join(dict.fromkeys(x for hits in standards[n].values() for x in hits)) or "text only") for _, n, t, u, s in STANDARDS], filters=False)
+    b.section(ws, "Literature (register LITERATURE/MASTER_LITERATURE_INDEX.csv)")
+    c = [dict(key="id", head="Register", align="left"), dict(key="title", head="Title", align="left"), dict(key="who", head="Authors", align="left"), dict(key="place", head="Journal or report, year", align="left"), dict(key="doi", head="DOI", align="left"), dict(key="where", head="Sheets", width=40, align="left")]
+    rows = []
+    for key in sorted(used):
+        r = papers[key]
+        rows.append(dict(id=key, title=r["Title"], who=r["Authors"], place=f"{r['Journal_or_report']} ({r['Publication_date_or_status'][:4]})", doi=r["DOI"] or "none", where=", ".join(used[key])))
+    b.table(ws, "Papers", c, rows, filters=False)
+    b.section(ws, "Values of NBC 105:2025 and IS 16700 with their page (engineering/registry/CODE_VALUE_LOCATORS.csv)")
+    c = [dict(key="id", head="Key", align="left"), dict(key="q", head="Quantity", align="left"), dict(key="clause", head="Clause", align="left"), dict(key="table", head="Table or figure", align="left"), dict(key="v", head="Value", align="left"), dict(key="unit", head="Unit", align="left"), dict(key="p", head="Printed page", fmt="0", width=10), dict(key="pdf", head="PDF page", fmt="0", width=10), dict(key="code", head="Code", align="left", width=16)]
+    b.table(ws, "CodeValues", c, [dict(id=r["value_id"], q=r["quantity"], clause=r["clause"], table=r["table_or_figure"] or "-", v=r["encoded_value"], unit="-" if r["unit"] == "1" else r["unit"], p=int(r["printed_page"]), pdf=int(r["pdf_page"]), code=r["code"]) for r in places])
+    b.section(ws, "Model and result files")
+    p = d["provenance"]
+    c = [dict(key="a", head="Item", align="left"), dict(key="b", head="Value", align="left")]
+    flat = []
+    for k, v in p.items():
+        for kk, vv in (v.items() if isinstance(v, dict) else ((k, v),)):
+            flat.append(dict(a=kk if not isinstance(v, dict) else f"{k}: {kk}", b=str(vv)))
+    b.table(ws, "Files", c, flat, filters=False)
+
+
+def open_issues(b, d):
+    ws = b.sheet("Open_Issues", "22  Open issues, in order of importance", "What the design cannot settle with the present data. The numbers are live. Nothing in this workbook is an approval of the structure.", columns=[("", 9)] * 9, tab="F2A600")
+    big = lambda table, key, where="": f"=SUMPRODUCT(MAX({where}<{table}.{key}>))"                                          # noqa: E731
+    count = lambda table, key: f'=COUNTIF(<{table}.{key}>,"REVIEW")'                                                         # noqa: E731
+    rows = [
+        ("Soil report and foundation", "Allowable soil pressure that a raft would need", "={fo_need}", "kPa", "The raft pressure is high and one edge lifts in Y. Soil class C is assumed.", "Order the soil report; design piles or a piled raft", "Foundation"),
+        ("Support under the walls", "Roof displacement with a finer wall mesh on the same 32 supports", "={fo_wm}", "× adopted", "The 14 point supports of the walls soften the base when the mesh is refined. The 44 mesh points are not supports.", "Confirm from the foundation drawing whether the wall line is held along its length", "Sensitivity"),
+        ("Nonlinear time history", "Computing time of the complete set", "={nl_days}", "days", "No complete record has been run with the nonlinear V156 model. Design forces come from the linear methods.", "Enter the designed bars and project materials, then run the eight pairs", "NLTHA"),
+        ("Ground motions", "Pairs whose first scale factor is unknown", "={gr_n}", "pairs", "The limits 0.33 and 3 of 9.3.2.2 cannot be shown. Only Gorkha is a Himalayan event.", "Recover the SeismoMatch session or scale again; justify the choice of events", "Ground_Motions"),
+        ("Rigid floor", "Displacement with the real slab / rigid floor, X", '=SUMPRODUCT(MAX((<RigidFloor.a>="X")*(<RigidFloor.m>=1)*<RigidFloor.r>))', "limit 1.10", "2.2.4 D is not met at the first floor in X. At the truss floors the rigid floor gives the walls up to 39 % more transfer force.", "Keep the slab strengthening of sheet Diaphragm; use semi-rigid floors in the final model", "Diaphragm"),
+        ("Columns beside the trusses", "Columns above their strength at 2.75 E", count("TrussColumns", "ok"), "of 36", "Annex B 6.2 asks for the amplified action.", "More bars in storeys 22 to 25, or BRBs or dampers that limit the force", "Truss_Neighbours"),
+        ("Beams beside the trusses", "Beam spans above their strength at 2.75 E", count("TrussBeams", "ok"), "of 112 spans", "Same rule.", "Same decision", "Truss_Neighbours"),
+        ("Slenderness of the X-braces", "KL/r", "={br_s}", '="lower limit "&TEXT({br_lo},"0.0")', "The diagonals are too stocky for the X-brace range of Annex B 6.1.1. They stay almost elastic.", "Declare the trusses as elastic outrigger elements, or change to BRBs", "Braces"),
+        ("Overstrength of the coupling beams", "Probable lintel strength / design shear, sum of the height", "={lx_so}", "-", "The axial force in the outer piers can grow with this factor when all lintels yield.", "Check the piers for this axial force in the final design", "Coupling_Example"),
+        ("Dampers at the braces", "Added damping, Y", "={fd_xY}*100", "% of critical", "The dampers change little because the bays hardly deform. The good results of the earlier building do not apply.", "Study the damped outrigger layout (register L001)", "FVD"),
+        ("Slab", "Span to depth ratio", "={sl_ld}", '="limit "&TEXT({sl_la},"0.0")', "The calculated deflection is within the limit, the simple rule is not. The free edges at the lift shafts need trimmer beams.", "Add trimmers 300 × 450 at the shafts", "Slab"),
+        ("Serviceability earthquake", "Largest drift, estimate, Y", "=SUMPRODUCT(MAX(<Storeys.slsY>))*100", "%, limit 0.6", "Estimated from the ULS model. A model with SLS stiffness has not been run.", "Export and run the SLS model", "Storeys"),
+        ("Wind", "Wind load cases in the model", 0, "cases", "The workbook has no wind load. A 95 m building must be checked for wind in strength, drift and comfort.", "Add wind loads (NBC 104 or IS 875 part 3)", "Combinations"),
+        ("Bars of the nonlinear sections", "Steel ratio of the 1,100 mm column in the nonlinear model", "=16*PI()/4*25^2/1100^2*100", "%, least 1.0", "Nominal bars below the code minimum.", "Enter the bars of sheets Beam_Design, Column_PM and Wall_Bars", "NLTHA"),
+    ]
+    c = [dict(key="no", head="No.", width=6, fmt="0"), dict(key="issue", head="Issue", width=28, align="left"), dict(key="what", head="Key number", width=38, align="left"), dict(key="v", head="Value", width=11), dict(key="unit", head="Unit or limit", width=20, align="left"),
+         dict(key="why", head="Consequence", width=60, align="left"), dict(key="next", head="Next step", width=52, align="left"), dict(key="sheet", head="Sheet", width=18, align="left")]
+    form = {1: "0", 4: "0", 6: "0", 7: "0", 13: "0", 3: "0.0", 8: "0.0", 11: "0.0"}
+    b.table(ws, "Issues", c, [dict(no=i, issue=a, what=w, v=v, v_fmt=form.get(i, "0.00"), unit=u, why=y, next=n, sheet=s) for i, (a, w, v, u, y, n, s) in enumerate(rows, 1)], filters=False)
+    _, let, first, last = b.tables["Issues"]
+    for r in range(first, last + 1):
+        ws[f"{let['sheet']}{r}"].hyperlink = f"#'{ws[let['sheet'] + str(r)].value}'!A1"
+
+
+def check_summary(b, d):
+    entries = list(b.checks)
+    ws = b.sheet("Checks", "21  All checks of the workbook", "Counted live. OK: satisfied. CHECK: not satisfied, change the design. REVIEW: a decision or data are missing.", columns=[("", 9)] * 9, tab="F2A600")
+    c = [dict(key="sheet", head="Sheet", width=20, align="left"), dict(key="text", head="Check", width=62, align="left"), dict(key="src", head="Source", width=62, align="left")]
+    c += [dict(key=k, head=label, width=10, fmt="0") for k, label in (("ok", "OK"), ("no", "CHECK"), ("rev", "REVIEW"), ("na", "N/A"))]
+    c.append(dict(key="all", head="Result", width=10, formula='=IF([no]>0,"CHECK",IF([rev]>0,"REVIEW","OK"))'))
+    rows = []
+    for sheet, text, place, source in entries:
+        where = f"'{sheet}'!{place}"
+        rows.append(dict(sheet=sheet, text=text, src=source or "Geometry", **{k: f'=COUNTIF({where},"{status}")' for k, status in (("ok", "OK"), ("no", "CHECK"), ("rev", "REVIEW"), ("na", "N/A"))}))
+    b.table(ws, "CheckList", c, rows, freeze=2)
+    _, let, first, last = b.tables["CheckList"]
+    b.status_format(ws, f"{let['all']}{first}:{let['all']}{last}")
+
+
+def cover(b, d):
+    from openpyxl.styles import Alignment, Font, PatternFill
+    index = list(b.index)
+    p = d["provenance"]
+    ws = b.sheet("Cover", "Design of the 25-storey building V156", "Preliminary design for a master's thesis: gravity, NBC 105:2025 earthquake, all structural parts. Live formulas; not an approval of the structure.", tab="F2A600")
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    ws.column_dimensions["A"].width = 60
+    b.section(ws, "Building and model")
+    L("Storeys", "", "={ns}", "-", "RC core walls coupled by lintels, RC frame, steel outrigger, belt and cap trusses", MODEL, "25 storeys of 3.8 m, 95 m high; plan 36 m × 18 m", fmt="0")
+    L("Model file, SHA-256", "", p["model_sha256"][:8], "", p["model_sha256"], "Provenance.json beside the demand tables", "The numbers of this workbook belong to this model only")
+    L("Supports", "", 32, "-", "18 columns, 14 wall points", "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md", "44 more wall mesh points at the base are not supports", fmt="0")
+    b.section(ws, "Main results")
+    L("Dead and live load", "D + L", "={Gtot}", "kN", "", "Sheet Loads", "Hand calculation agrees with the model", fmt="#,##0")
+    L("Seismic weight", "W", "={W}", "kN", "D + 0.3 L", f"{N} 5.2, p. 30", "", fmt="#,##0")
+    L("Design base shear X / Y", "", '=TEXT({VX},"#,##0")&" / "&TEXT({VY},"#,##0")', "kN", "", "Sheet Seismic", "")
+    L("Periods of the cracked building, Y / X", "T1 / T2", '=TEXT(INDEX(<Modes.period_s>,1),"0.00")&" / "&TEXT(INDEX(<Modes.period_s>,2),"0.00")', "s", "", "Sheet Seismic", "")
+    L("Largest design drift X / Y", "", '=TEXT(SUMPRODUCT(MAX(<Storeys.mrsm_design_drift_X>)),"0.00%")&" / "&TEXT(SUMPRODUCT(MAX(<Storeys.mrsm_design_drift_Y>)),"0.00%")', "", "limit 2.5 %", "Sheet Storeys", "")
+    L("Largest use of a beam in bending", "", "=MAX(SUMPRODUCT(MAX(<BeamDesign.ut>)),SUMPRODUCT(MAX(<BeamDesign.ub>)))", "-", "limit 1.00", "Sheet Beam_Design", "", fmt="0.00")
+    L("Largest use of a column", "", "=SUMPRODUCT(MAX(<Columns.U>))", "-", "limit 1.00", "Sheet Columns", "", fmt="0.00")
+    L("Largest use of a pier", "", "=SUMPRODUCT(MAX(<Piers.U>))", "-", "limit 1.00", "Sheet Piers", "", fmt="0.00")
+    b.section(ws, "State of the checks")
+    for key, label in (("ok", "Checks satisfied (OK)"), ("no", "Checks not satisfied (CHECK)"), ("rev", "Decision or data missing (REVIEW)")):
+        L(label, "", f"=SUM(<CheckList.{key}>)", "-", "", "Sheet Checks", "Sheet Open_Issues lists them in order of importance" if key == "rev" else "", fmt="#,##0")
+    b.section(ws, "How to use the workbook")
+    row = b.next_row[ws.title]
+    legend = (("Yellow cell", "FFFF99", "Design choice. Change it and every result follows. Example: sheet Column_PM, bar diameter 28 mm of the 1100 mm column."),
+              ("Blue number", None, "Input from the model, a code or a paper; the source stands in the same line."),
+              ("Black number", None, "Calculated by a formula."),
+              ("OK / CHECK / REVIEW", None, "Satisfied / not satisfied / decision or data missing."))
+    for name, color, text in legend:
+        cell = ws.cell(row, 1, name)
+        cell.font = Font(name="Arial", size=9, color="0000FF" if name == "Blue number" else "191919", bold=True)
+        if color:
+            cell.fill = PatternFill("solid", start_color=color, end_color=color)
+        ws.cell(row, 2, text).font = Font(name="Arial", size=9)
+        row += 1
+    b.next_row[ws.title] = row + 1
+    b.section(ws, "Sheets")
+    row = b.next_row[ws.title]
+    order = {title: k for k, title in enumerate(ORDER)}
+    for title, heading, purpose in sorted(index, key=lambda r: order[r[0]]):
+        cell = ws.cell(row, 1, heading)
+        cell.hyperlink = f"#'{title}'!A1"
+        cell.font = Font(name="Arial", size=9, color="1F5FA8", underline="single")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.merge_cells(start_row=row, start_column=2, end_row=row, end_column=7)
+        text = ws.cell(row, 2, purpose)
+        text.font = Font(name="Arial", size=9)
+        text.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 13.5 * (1 + len(purpose) // 170)
+        row += 1
+
+
+SHEETS = (inputs, loads, seismic, storeys, combinations, beam_actions, beam_schedule, beam_example, column_curves, columns, column_shear, column_example, wall_bars, wall_lines, pier_curves, piers, openings, wall_example,
+          coupling_beams, coupling_example, spandrel_option, braces, truss_neighbours, dampers, buckling_restrained, slabs, diaphragm, load_path, foundation, confinement, ground_motions, nonlinear, sensitivity, open_issues, sources, check_summary, cover)
+ORDER = ("Cover", "Inputs", "Loads", "Seismic", "Storeys", "Combinations", "Beam_Actions", "Beam_Design", "Beam_Example", "Column_PM", "Columns", "Column_Joints", "Column_Example", "Wall_Bars", "Wall_Lines", "Pier_PM", "Piers", "Openings", "Wall_Example",
+         "Coupling_Beams", "Coupling_Example", "Spandrel_Option", "Braces", "Truss_Neighbours", "FVD", "BRB", "Slab", "Diaphragm", "Load_Path", "Foundation", "Confinement", "Ground_Motions", "NLTHA", "Sensitivity", "Sources", "Checks", "Open_Issues")
+
+
+def build(demands):
+    """Return the finished workbook for a folder of demand tables. [REF docs/source/tools/build_design_workbook.py.md]"""
+    folder = Path(demands)
+    d = {p.stem: read(folder, p.stem) for p in sorted(folder.glob("*.csv"))}
+    d["provenance"] = json.loads((folder / "Provenance.json").read_text(encoding="utf-8"))
+    b = CalculationBook()
+    for make in SHEETS:
+        make(b, d)
+    sheets = {ws.title: ws for ws in b.workbook.worksheets}
+    if set(sheets) != set(ORDER):
+        raise ValueError(f"Sheet order does not match the sheets: {set(sheets) ^ set(ORDER)}")
+    b.workbook._sheets = [sheets[title] for title in ORDER]
+    b.workbook.active = 0
+    b.workbook.properties.title = "Design of the 25-storey building V156"
+    b.workbook.properties.creator = "tools/build_design_workbook.py"
+    return b
+
+
+def main(argv=None):
+    """Command line. [REF docs/source/tools/build_design_workbook.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--demands", required=True, help="folder written by tools/extract_design_demands.py")
+    parser.add_argument("--output", required=True, help="xlsx file to write; open it in Excel or recalculate it with LibreOffice")
+    options = parser.parse_args(argv)
+    book = build(options.demands)
+    Path(options.output).parent.mkdir(parents=True, exist_ok=True)
+    book.save(options.output)
+    print(f"[DESIGN WORKBOOK] {options.output}: {len(book.workbook.worksheets)} sheets, {len(book.checks)} groups of checks")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,81 @@
+comparison,parameter,table,channel,rows,largest_reference,change_of_largest_percent,median_abs_change_percent_of_largest,largest_abs_change_percent_of_largest
+Time step 0.010 s against 0.0025 s,time step,storey_family,Fx_kN,206,26657,0.1751,0.2221,1.3986
+Time step 0.010 s against 0.0025 s,time step,storey_family,Fy_kN,206,34531.1,-0.0710,0.0682,0.3451
+Time step 0.010 s against 0.0025 s,time step,storey_family,Mz_kNm,206,31810.9,-0.5626,0.4707,2.1965
+Time step 0.010 s against 0.0025 s,time step,diaphragm,Fx_kN,106,21944.2,0.4498,0.2232,1.0406
+Time step 0.010 s against 0.0025 s,time step,diaphragm,Fy_kN,106,7703.64,-0.5161,0.2162,0.9560
+Time step 0.010 s against 0.0025 s,time step,pier,N_kN,600,42556.3,-0.1625,0.0584,0.5362
+Time step 0.010 s against 0.0025 s,time step,pier,V_X_kN,600,13066.8,0.2159,0.0588,1.2661
+Time step 0.010 s against 0.0025 s,time step,pier,V_Y_kN,600,11730.7,-0.1932,0.0037,0.4409
+Time step 0.010 s against 0.0025 s,time step,pier,M_X_kNm,600,178429,0.0710,0.0008,0.4265
+Time step 0.010 s against 0.0025 s,time step,pier,M_Y_kNm,600,23439.6,0.0864,0.0462,0.7638
+Time step 0.010 s against 0.0025 s,time step,coupling_beam,V_mid_kN,100,3696.11,0.1965,0.4024,1.6200
+Time step 0.010 s against 0.0025 s,time step,coupling_beam,M_left_kNm,100,3166.63,0.1621,0.3896,1.5576
+Time step 0.010 s against 0.0025 s,time step,coupling_beam,M_right_kNm,100,3285.87,0.0216,0.4044,1.4355
+Time step 0.010 s against 0.0025 s,time step,brace,N_kN,112,1748.31,1.1440,0.2148,1.7538
+Time step 0.010 s against 0.0025 s,time step,brace,elongation_m,112,0.00276584,1.1445,0.2145,1.7527
+Time step 0.010 s against 0.0025 s,time step,floor_path,Fz_kN,614,9294.36,-3.6263,0.0224,4.9132
+Time step 0.005 s against 0.0025 s,time step,storey_family,Fx_kN,206,26657,0.0511,0.0734,0.3744
+Time step 0.005 s against 0.0025 s,time step,storey_family,Fy_kN,206,34531.1,0.0960,0.0251,0.1069
+Time step 0.005 s against 0.0025 s,time step,storey_family,Mz_kNm,206,31810.9,0.2293,0.1139,0.7065
+Time step 0.005 s against 0.0025 s,time step,diaphragm,Fx_kN,106,21944.2,0.0133,0.0388,0.3204
+Time step 0.005 s against 0.0025 s,time step,diaphragm,Fy_kN,106,7703.64,-0.0681,0.0403,0.1926
+Time step 0.005 s against 0.0025 s,time step,pier,N_kN,600,42556.3,-0.0332,0.0139,0.1080
+Time step 0.005 s against 0.0025 s,time step,pier,V_X_kN,600,13066.8,0.0625,0.0148,0.4086
+Time step 0.005 s against 0.0025 s,time step,pier,V_Y_kN,600,11730.7,0.0109,0.0013,0.1306
+Time step 0.005 s against 0.0025 s,time step,pier,M_X_kNm,600,178429,0.0114,0.0002,0.1184
+Time step 0.005 s against 0.0025 s,time step,pier,M_Y_kNm,600,23439.6,0.0347,0.0110,0.1949
+Time step 0.005 s against 0.0025 s,time step,coupling_beam,V_mid_kN,100,3696.11,0.0462,0.0807,0.4811
+Time step 0.005 s against 0.0025 s,time step,coupling_beam,M_left_kNm,100,3166.63,0.0539,0.0966,0.4953
+Time step 0.005 s against 0.0025 s,time step,coupling_beam,M_right_kNm,100,3285.87,0.0041,0.0870,0.3793
+Time step 0.005 s against 0.0025 s,time step,brace,N_kN,112,1748.31,0.2262,0.0487,0.2478
+Time step 0.005 s against 0.0025 s,time step,brace,elongation_m,112,0.00276584,0.2263,0.0488,0.2478
+Time step 0.005 s against 0.0025 s,time step,floor_path,Fz_kN,614,9294.36,-0.7267,0.0063,1.0676
+Tolerance 1e-5 m against 1e-6 m,tolerance,storey_family,Fx_kN,206,26703.7,0.0022,0.0003,0.0140
+Tolerance 1e-5 m against 1e-6 m,tolerance,storey_family,Fy_kN,206,34506.6,0.0001,0.0002,0.0047
+Tolerance 1e-5 m against 1e-6 m,tolerance,storey_family,Mz_kNm,206,31632,0.0035,0.0044,0.0522
+Tolerance 1e-5 m against 1e-6 m,tolerance,diaphragm,Fx_kN,106,22042.9,0.0035,0.0006,0.0039
+Tolerance 1e-5 m against 1e-6 m,tolerance,diaphragm,Fy_kN,106,7663.88,0.0009,0.0004,0.0129
+Tolerance 1e-5 m against 1e-6 m,tolerance,pier,N_kN,600,42487.2,-0.0001,0.0001,0.0051
+Tolerance 1e-5 m against 1e-6 m,tolerance,pier,V_X_kN,600,13095,-0.0076,0.0001,0.0134
+Tolerance 1e-5 m against 1e-6 m,tolerance,pier,V_Y_kN,600,11708,-0.0008,0.0000,0.0074
+Tolerance 1e-5 m against 1e-6 m,tolerance,pier,M_X_kNm,600,178556,-0.0011,0.0000,0.0025
+Tolerance 1e-5 m against 1e-6 m,tolerance,pier,M_Y_kNm,600,23459.8,-0.0015,0.0001,0.0180
+Tolerance 1e-5 m against 1e-6 m,tolerance,coupling_beam,V_mid_kN,100,3703.38,-0.0019,0.0010,0.0346
+Tolerance 1e-5 m against 1e-6 m,tolerance,coupling_beam,M_left_kNm,100,3171.76,-0.0040,0.0010,0.0959
+Tolerance 1e-5 m against 1e-6 m,tolerance,coupling_beam,M_right_kNm,100,3286.58,-0.0154,0.0009,0.0592
+Tolerance 1e-5 m against 1e-6 m,tolerance,brace,N_kN,112,1768.31,0.0005,0.0003,0.0026
+Tolerance 1e-5 m against 1e-6 m,tolerance,brace,elongation_m,112,0.0027975,0.0005,0.0003,0.0026
+Tolerance 1e-5 m against 1e-6 m,tolerance,floor_path,Fz_kN,614,8957.32,-0.0049,0.0001,0.0266
+Tolerance 1e-4 m against 1e-6 m,tolerance,storey_family,Fx_kN,206,26703.7,0.0212,0.0025,0.0318
+Tolerance 1e-4 m against 1e-6 m,tolerance,storey_family,Fy_kN,206,34506.6,0.0064,0.0015,0.0303
+Tolerance 1e-4 m against 1e-6 m,tolerance,storey_family,Mz_kNm,206,31632,0.0433,0.0302,0.1857
+Tolerance 1e-4 m against 1e-6 m,tolerance,diaphragm,Fx_kN,106,22042.9,-0.0137,0.0022,0.0317
+Tolerance 1e-4 m against 1e-6 m,tolerance,diaphragm,Fy_kN,106,7663.88,-0.0061,0.0037,0.0858
+Tolerance 1e-4 m against 1e-6 m,tolerance,pier,N_kN,600,42487.2,-0.0086,0.0015,0.0737
+Tolerance 1e-4 m against 1e-6 m,tolerance,pier,V_X_kN,600,13095,-0.0284,0.0007,0.1366
+Tolerance 1e-4 m against 1e-6 m,tolerance,pier,V_Y_kN,600,11708,0.0050,0.0001,0.0475
+Tolerance 1e-4 m against 1e-6 m,tolerance,pier,M_X_kNm,600,178556,-0.0135,0.0000,0.0702
+Tolerance 1e-4 m against 1e-6 m,tolerance,pier,M_Y_kNm,600,23459.8,-0.0153,0.0006,0.3496
+Tolerance 1e-4 m against 1e-6 m,tolerance,coupling_beam,V_mid_kN,100,3703.38,0.0085,0.0056,0.1786
+Tolerance 1e-4 m against 1e-6 m,tolerance,coupling_beam,M_left_kNm,100,3171.76,-0.0330,0.0048,0.4961
+Tolerance 1e-4 m against 1e-6 m,tolerance,coupling_beam,M_right_kNm,100,3286.58,-0.0770,0.0057,0.1864
+Tolerance 1e-4 m against 1e-6 m,tolerance,brace,N_kN,112,1768.31,-0.0088,0.0025,0.0124
+Tolerance 1e-4 m against 1e-6 m,tolerance,brace,elongation_m,112,0.0027975,-0.0088,0.0025,0.0124
+Tolerance 1e-4 m against 1e-6 m,tolerance,floor_path,Fz_kN,614,8957.32,0.0200,0.0006,0.2940
+Section mesh EFFICIENT against REFERENCE,section mesh,storey_family,Fx_kN,206,26709,-0.0199,0.0185,0.0645
+Section mesh EFFICIENT against REFERENCE,section mesh,storey_family,Fy_kN,206,34517.8,-0.0324,0.0067,0.0432
+Section mesh EFFICIENT against REFERENCE,section mesh,storey_family,Mz_kNm,206,31597.4,0.1094,0.0171,0.1094
+Section mesh EFFICIENT against REFERENCE,section mesh,diaphragm,Fx_kN,106,22026.9,0.0728,0.0017,0.0796
+Section mesh EFFICIENT against REFERENCE,section mesh,diaphragm,Fy_kN,106,7659.83,0.0529,0.0072,0.0790
+Section mesh EFFICIENT against REFERENCE,section mesh,pier,N_kN,600,42479.6,0.0178,0.0041,0.0365
+Section mesh EFFICIENT against REFERENCE,section mesh,pier,V_X_kN,600,13095.7,-0.0053,0.0018,0.0470
+Section mesh EFFICIENT against REFERENCE,section mesh,pier,V_Y_kN,600,11709.1,-0.0093,0.0003,0.0238
+Section mesh EFFICIENT against REFERENCE,section mesh,pier,M_X_kNm,600,178527,0.0160,0.0000,0.0274
+Section mesh EFFICIENT against REFERENCE,section mesh,pier,M_Y_kNm,600,23454.5,0.0229,0.0015,0.0387
+Section mesh EFFICIENT against REFERENCE,section mesh,coupling_beam,V_mid_kN,100,3703.48,-0.0028,0.0061,0.0744
+Section mesh EFFICIENT against REFERENCE,section mesh,coupling_beam,M_left_kNm,100,3171.93,-0.0053,0.0055,0.0705
+Section mesh EFFICIENT against REFERENCE,section mesh,coupling_beam,M_right_kNm,100,3286.75,-0.0054,0.0073,0.2218
+Section mesh EFFICIENT against REFERENCE,section mesh,brace,N_kN,112,1767.47,0.0480,0.0201,0.0526
+Section mesh EFFICIENT against REFERENCE,section mesh,brace,elongation_m,112,0.00279615,0.0481,0.0202,0.0526
+Section mesh EFFICIENT against REFERENCE,section mesh,floor_path,Fz_kN,614,8956.5,0.0092,0.0017,0.0980

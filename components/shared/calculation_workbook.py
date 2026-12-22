@@ -186,7 +186,11 @@ class CalculationBook:
     # ------------------------------------------------------------------ tables
 
     def table(self, ws, name, columns, rows, *, top=None, source="", freeze=None, start=1, filters=True):
-        """Write a table: ``columns`` are dicts with key, head, unit, fmt, width, kind and, for calculated columns, formula."""
+        """Write a table: ``columns`` are dicts with key, head, unit, fmt, width, kind and, for calculated columns, formula.
+
+        ``align="left"`` marks a text column: its cells wrap and set the height of the row. A record may carry its own number
+        format under ``<key>_fmt``.
+        """
         top = top or self.next_row[ws.title]
         letters = {c["key"]: get_column_letter(start + i) for i, c in enumerate(columns)}
         first = top + 2
@@ -199,7 +203,9 @@ class CalculationBook:
             if c.get("width"):
                 ws.column_dimensions[letter].width = c["width"]
         ws.row_dimensions[top].height = 15 * max(1 + int(len(c["head"]) * 1.15 // c.get("width", 11)) for c in columns)
+        wordy = any(c.get("align") == "left" for c in columns)
         for r, record in enumerate(rows, first):
+            lines = 1
             for i, c in enumerate(columns, start):
                 calculated = c.get("formula") is not None
                 value = c["formula"] if calculated else record.get(c["key"])
@@ -208,11 +214,16 @@ class CalculationBook:
                     self.pending.append((ws, cell, value, r, name))
                 numeric = isinstance(value, (int, float))
                 cell.font = Font(name=FONT, size=9, color=INPUT if numeric and not calculated else INK)
-                cell.alignment = Alignment(horizontal="center")
+                cell.alignment = Alignment(horizontal="center", vertical="top" if wordy else None)
+                if c.get("align") == "left":
+                    cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+                    lines = max(lines, 1 + int(len(str(value or "")) * 1.05 // ws.column_dimensions[get_column_letter(i)].width))
                 cell.border = BOX
-                cell.number_format = c.get("fmt", "0" if isinstance(value, int) else "#,##0.0")
+                cell.number_format = record.get(c["key"] + "_fmt") or c.get("fmt", "0" if isinstance(value, int) else "#,##0.0")
                 if c.get("kind") == "edit":
                     cell.fill = fill(FILL["edit"])
+            if lines > 1:
+                ws.row_dimensions[r].height = 12 * lines + 3
         for c in columns:
             if c.get("kind") == "check":
                 self.status_format(ws, f"{letters[c['key']]}{first}:{letters[c['key']]}{last}")

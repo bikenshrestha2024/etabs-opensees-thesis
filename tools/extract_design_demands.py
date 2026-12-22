@@ -5,7 +5,7 @@ cases and the modal time-history suite of the same model. Dead and live effects 
 G1 = D + L and G2 = D + 0.3 L: L = (G1 - G2) / 0.7 and D = G1 - L. Earthquake effects are magnitudes.
 
     python tools/extract_design_demands.py --model-folder M --gravity-dir G --mrsm-dir R --suite-dir T --output-dir OUT
-        [--floor-check-dir F] [--damper-suites D1 D2 ...]
+        [--floor-check-dir F] [--damper-suites D1 D2 ...] [--damper-mrsm-dir M]
 
 ``--floor-check-dir`` holds the output of ``tools/check_rigid_floor.py``, ``--damper-suites`` the modal time-history suites of the
 same building with viscous dampers (one folder per damping coefficient).
@@ -20,13 +20,17 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 GRAVITY = "GRAVITY_1.0D_1.0L"
 SEISMIC_LIVE = 0.3                      # [REF NBC 105:2025 Table 5-1, p. 30, other occupancies]
 CASES = {"EX": ("X_E0", "X_Eplus", "X_Eminus"), "EY": ("Y_E0", "Y_Eplus", "Y_Eminus")}   # scaled per 7.5, 5 % eccentricity per 5.6
 LOADS = ("D", "L", "EX", "EY", "ETH")   # ETH: suite value of the time history divided by R_mu
+R_MU = 3.5                              # [REF NBC 105:2025 Table 5-2, p. 32, dual system with RC structural walls]
 
 
 def read(path):
@@ -230,6 +234,7 @@ def main(argv=None):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--floor-check-dir")
     parser.add_argument("--damper-suites", nargs="+", default=[])
+    parser.add_argument("--damper-mrsm-dir", help="response spectrum run of the damper building (elongations of the first modes)")
     options = parser.parse_args(argv)
     out = Path(options.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -277,6 +282,8 @@ def main(argv=None):
             write(out / name, read(Path(options.floor_check_dir) / name))
     if options.damper_suites:
         write_damper_suites(out, results.suite, options.damper_suites)
+        if options.damper_mrsm_dir:
+            write_damper_modes(out, Path(options.damper_mrsm_dir), read(Path(options.damper_suites[0]) / "ULS_Damper_Suite.csv"))
     provenance = dict(schema="design-demands-v1", model_sha256=hashlib.sha256(model_file.read_bytes()).hexdigest(),
                       gravity=GRAVITY, seismic_live_factor=SEISMIC_LIVE, mrsm_cases=CASES,
                       loads=dict(D="dead", L="live, unfactored", EX="response spectrum X, scaled per 7.5, largest of e = 0 and +/-0.05b", EY="response spectrum Y, scaled, same",
@@ -469,21 +476,55 @@ def suite_response(folder):
 
 def write_damper_suites(out, braced, folders):
     """Damper demands per device and the building response of every suite beside the building with steel braces."""
-    devices, response, runs = {}, {"BRACED": suite_response(Path(braced))}, []
+    devices, response, runs, first_spring = {}, {"BRACED": suite_response(Path(braced))}, [], None
     for folder in map(Path, folders):
         meta = json.loads((folder / "ULS_Modal_LTHA_Suite.json").read_text(encoding="utf-8-sig"))
-        label = f"C{round(100 * meta['cd_factor']):03d}" + ("" if abs(meta["damping_ratio"] - 0.05) < 1e-9 else f"_D{round(1000 * meta['damping_ratio']):02d}")
-        runs.append(dict(label=label, cd_factor=float(meta["cd_factor"]), damping_ratio=float(meta["damping_ratio"]), dampers=int(meta.get("dampers", 0)), pairs=len(meta["pairs"]), model_sha256=meta["model_sha256"]))
+        dampers = int(meta.get("dampers") or 0)
+        rows = read(folder / "ULS_Damper_Suite.csv") if dampers else []
+        spring = float(rows[0]["K_kN_per_m"]) if rows else 0.0
+        first_spring = first_spring or spring
+        label = f"C{round(100 * meta['cd_factor']):03d}" if dampers else "BRACED"
+        label += f"_K{round(spring / 1000)}" if dampers and abs(spring / first_spring - 1) > 1e-6 else ""
+        label += "" if abs(meta["damping_ratio"] - 0.05) < 1e-9 else f"_D{round(1000 * meta['damping_ratio']):02d}"
+        runs.append(dict(label=label, cd_factor=float(meta.get("cd_factor") or 1.0) if dampers else 0.0, damping_ratio=float(meta["damping_ratio"]), dampers=dampers, spring_kN_per_m=spring,
+                         pairs=len(meta["pairs"]), model_sha256=meta["model_sha256"]))
         response[label] = suite_response(folder)
-        if not meta.get("dampers"):
-            continue
-        for r in read(folder / "ULS_Damper_Suite.csv"):
+        for r in rows:
             row = devices.setdefault(r["object"], {k: r[k] for k in ("object", "group", "storey", "bay", "axis", "K_kN_per_m", "Cd_kN_s_per_m_pow_alpha", "alpha")})
             for c in ("force_kN", "piston_stroke_mm", "piston_velocity_m_per_s", "elongation_mm", "energy_kJ"):
                 row.update({f"{c}_mean_{label}": float(r[f"{c}_mean"]), f"{c}_max_{label}": float(r[f"{c}_max"])})
     write(out / "Damper_Devices.csv", list(devices.values()))
     write(out / "Suite_Response.csv", [dict(quantity=q, **{label: response[label][q] for label in response}) for q in response["BRACED"]])
     write(out / "Damper_Runs.csv", runs)
+
+
+def write_damper_modes(out, mrsm, devices):
+    """Elongation of every damper position in the main mode of its direction and the energy of one cycle.
+
+    The mode is scaled to its own spectral response without the ductility factor (C(T)/Omega_u, the target of the records).
+    The energy of the damper with its spring comes from ``components.sections.devices.maxwell_harmonic_cycle``; the workbook
+    computes the energy of the dashpot alone with a formula.
+    """
+    from components.sections.devices import maxwell_harmonic_cycle
+
+    spectrum = json.loads((mrsm / "MRSM_Results_V132.json").read_text(encoding="utf-8-sig"))
+    rows = []
+    for axis in "XY":
+        result = spectrum[f"{axis}_E0"]
+        modes = result["modal_rows"]
+        main_mode = max(range(len(modes)), key=lambda i: float(modes[i][f"U{axis}_participation_percent"]))
+        mode = modes[main_mode]
+        table = {r["object"]: i for i, r in enumerate(read(mrsm / f"ULS_{axis}_E0_Brace_Damper_Demand.csv"))}
+        with np.load(mrsm / f"ULS_{axis}_E0_Modal_Component_Values.npz") as archive:
+            elongation = np.abs(archive["brace"][main_mode, :, 1]) * R_MU
+        for r in (r for r in devices if r["axis"] == axis):
+            u = float(elongation[table[r["object"]]])
+            cycle = maxwell_harmonic_cycle(amplitude_m=u, period_s=float(mode["period_s"]), K_kN_m=float(r["K_kN_per_m"]),
+                                           Cd_kN_s_m_alpha=float(r["Cd_kN_s_per_m_pow_alpha"]), alpha=float(r["alpha"]))
+            rows.append(dict(object=r["object"], group=r["group"], axis=axis, mode=int(mode["mode"]), period_s=float(mode["period_s"]),
+                             mass_percent=float(mode[f"U{axis}_participation_percent"]), elongation_mm=1000 * u, cycle_energy_with_spring_kJ=float(cycle["cycle_heat_kNm"]),
+                             cycle_force_with_spring_kN=float(cycle["peak_sampled_force_kN"])))
+    write(out / "Damper_Modes.csv", rows)
 
 
 if __name__ == "__main__":
