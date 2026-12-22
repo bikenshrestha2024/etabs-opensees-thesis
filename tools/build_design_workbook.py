@@ -219,10 +219,12 @@ def combinations(b, d):
     L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
     b.section(ws, "Strength design, parallel lateral system")
     L("Gravity", "U1", "1.2 D + 1.5 L", "", "", f"{N} Eq. 3.6 (1), p. 19", "Slabs, beams at mid-span, columns")
-    L("Earthquake with live load", "U2", "D + λ L ± E", "", "λ = 0.3", f"{N} Eq. 3.6 (3), p. 19-20", "All members")
-    L("Earthquake with least gravity", "U3", "0.9 D ± E", "", "", f"{N} Eq. 3.6 (4), p. 19", "Tension in columns and piers, uplift")
-    b.section(ws, "Foundation, working stress")
-    L("Earthquake", "F2", "(1.1 + 2Z/3) D + λ L ± E", "", "", f"{N} 3.6.3, p. 21", "Foundation design; soil data are not part of the project")
+    L("Earthquake with live load", "U2", "D + λ L ± E", "", "λ = 0.3", f"{N} Eq. 3.6 (1), p. 19-20", "All members")
+    L("Earthquake with least gravity", "U3", "0.9 D ± E", "", "", f"{N} Eq. 3.6 (1), p. 19", "Tension in columns and piers, uplift")
+    b.section(ws, "Soil pressure, working stress")
+    L("Gravity", "S1", "D + L", "", "", f"{N} Eq. 3.7 (1), 3.7, p. 21", "Contact pressure under gravity (sheet Foundation)")
+    L("Earthquake with live load", "S2", "D + λ L ± 0.7 E", "", "λ = 0.3", f"{N} Eq. 3.7 (1), 3.7, p. 21", "Contact pressure with earthquake; the allowable pressure may be up to 50 % higher (3.8, p. 21)")
+    L("Earthquake with least gravity", "S3", "0.7 D ± 0.7 E", "", "", f"{N} Eq. 3.7 (1), 3.7, p. 21", "Uplift")
     b.section(ws, "Which analysis may be used")
     L("Equivalent static method, ULS", "", "No", "", "Height above the limit", f"{N} 3.2.1, p. 17", "Reference base shear only")
     L("Modal response spectrum", "", "Yes", "", "30 modes, CQC, 5 % damping", f"{N} 3.2.2, p. 17; 7, p. 40-41", "Design forces, scaled to the reference base shear")
@@ -236,13 +238,17 @@ def combinations(b, d):
 GROUPS = {"BXF": "X beams between columns", "BXW": "X beams that end at the core", "BYF": "Y beams between columns", "BYW": "Y beams that end at the core"}
 
 
+def span_key(direction, line, start, storey):
+    return f"{direction}|{line:g}|{start:g}|{int(storey)}"
+
+
 def beam_actions(b, d):
     ws = b.sheet("Beam_Actions", "6a  Beam actions of all 750 spans", "Moments at the support faces and in the span, shears and torsion of every span with the governing combination.", columns=[("", 9)] * 48, tab="00B894")
     rows = []
     for r in d["Beam_Spans"]:
         wall = "WALL" in (r["support_i"], r["support_j"])
-        rows.append(dict(r, group=f"B{r['direction']}{'W' if wall else 'F'}", storey=int(r["storey"])))
-    c = [dict(key="storey", head="Storey", fmt="0"), dict(key="group", head="Group"), dict(key="line_m", head="Grid line", unit="m"), dict(key="from_m", head="From", unit="m"), dict(key="to_m", head="To", unit="m"),
+        rows.append(dict(r, group=f"B{r['direction']}{'W' if wall else 'F'}", storey=int(r["storey"]), key=span_key(r["direction"], r["line_m"], r["from_m"], r["storey"])))
+    c = [dict(key="key", head="Span", width=12), dict(key="storey", head="Storey", fmt="0"), dict(key="group", head="Group"), dict(key="line_m", head="Grid line", unit="m"), dict(key="from_m", head="From", unit="m"), dict(key="to_m", head="To", unit="m"),
          dict(key="face_i_m", head="Face i", unit="m", fmt="0.000"), dict(key="face_j_m", head="Face j", unit="m", fmt="0.000"),
          dict(key="ln", head="Clear span", unit="m", fmt="0.00", formula="=[to_m]-[from_m]-[face_i_m]-[face_j_m]")]
     for p, head in (("Mi", "Face i"), ("Mj", "Face j"), ("Mspan", "Span")):
@@ -1037,3 +1043,124 @@ def spandrel_option(b, d):
                  "Result: ordinary spandrels are allowed only in the storeys marked YES. Everywhere else Annex A 5.5 (2), p. 78-79, asks for diagonals, and the shear at yielding comes close to or passes the stress limit of ordinary links. The design therefore keeps the diagonals in every storey, also where they are not required, so that all lintels have one detail.",
                  "ETABS names: the piers P1 to P3 and spandrels S1 to S4 of this workbook are the pier and spandrel sets of the model, so both options start from the same forces."):
         b.note(ws, text, width=16)
+
+
+# =========================================================================== steel braces
+
+TRUSSES = {"CONVENTIONAL OUTRIGGER": "Outrigger", "BELT TRUSS": "Belt truss", "CAP TRUSS": "Cap truss"}
+
+
+def braced_bays(d):
+    """{(axis, line, start): storeys} of the bays that hold braces."""
+    found = {}
+    for r in d["Braces"]:
+        (x1, y1), (x2, y2) = (tuple(float(v) for v in end.strip("()").split(",")) for end in r["bay"].split(")-("))
+        key = ("X", y1, min(x1, x2)) if y1 == y2 else ("Y", x1, min(y1, y2))
+        found.setdefault(key, set()).add(int(r["storey"]))
+    return found
+
+
+def braces(b, d):
+    ws = b.sheet("Braces", "10a  Steel braces of the outrigger, belt and cap trusses", "All 112 diagonals: 350 × 350 × 16 square hollow sections, pairs that cross in 6.0 m × 3.8 m bays, hinged at both ends.", columns=[("", 10)] * 40, tab="EC4647")
+    from openpyxl.utils import get_column_letter
+    for i, width in enumerate((44, 12, 14, 10, 34, 38, 48), 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    L = lambda *a, **k: b.line(ws, *a, **k)                                                                                  # noqa: E731
+    b.section(ws, "Section and material")
+    L("Outside dimension", "D", 350, "mm", "", MODEL, "", name="br_D", kind="edit")
+    L("Wall thickness", "t", 16, "mm", "", MODEL, "", name="br_t", kind="edit")
+    L("Area with rounded corners", "A", 20918, "mm²", "", "excel/verification/damper_design/Taylor_FVD_Design.xlsx, sheet Sizing", "The model uses 21,376 mm² (sharp corners); the smaller area is used for the strength", name="br_A", kind="edit", fmt="#,##0")
+    L("Radius of gyration", "r", "=SQRT(({br_D}^4-({br_D}-2*{br_t})^4)/12/({br_D}^2-({br_D}-2*{br_t})^2))", "mm", "√(I/A) of the square tube", "", "", name="br_r", fmt="0.0")
+    L("Length between joints", "L", 7102, "mm", "√(6.0² + 3.8²) m", MODEL, "", name="br_L", fmt="#,##0")
+    L("Effective length factor", "K", 1.0, "-", "", CHOICE, "Hinged ends; the support by the crossing diagonal is not counted", name="br_K", kind="edit")
+    L("Young's modulus", "E", 200000, "MPa", "", f"{S8} 2.2.4.1 (page not checked)", "The model has 210,000 MPa", name="br_E", fmt="#,##0")
+    L("Yield stress allowed for the braces", "", '=IF({fyb}<=350,"OK","CHECK")', kind="check", source=f"{AB} 2.1 (b), p. 86 (fy at most 350 MPa)")
+    L("Slenderness of the walls", "b/t", "=({br_D}-3*{br_t})/{br_t}", "-", "(D - 3t)/t", "", "", name="br_bt", fmt="0.0")
+    L("Limit for a plastic section", "", "=29.3*SQRT(250/{fyb})", "-", "29.3 ε, ε = √(250/fy)", f"{S8} Table 2 (page not checked)", "", name="br_lim", fmt="0.0")
+    L("Plastic or compact section", "", '=IF({br_bt}<={br_lim},"OK","CHECK")', kind="check", source=f"{AB} 2.3, p. 86")
+    b.section(ws, "Slenderness of the member")
+    L("Slenderness ratio", "KL/r", "={br_K}*{br_L}/{br_r}", "-", "", "", "", name="br_s", fmt="0.0")
+    L("Upper limit", "", "=6*SQRT({br_E}/{fyb})", "-", "6 √(E/fy)", f"{AB} Eq. 6.1.1, 6.1.2, p. 93", "", name="br_up", fmt="0.0")
+    L("Upper limit kept", "", '=IF({br_s}<={br_up},"OK","CHECK")', kind="check", source=f"{AB} 6.1.1, p. 93")
+    L("Lower limit for X-type bracing", "", "=4*SQRT({br_E}/{fyb})", "-", "4 √(E/fy)", f"{AB} Eq. 6.1.1, p. 93", "Applies to X bracing that dissipates energy in its tension diagonals", name="br_lo", fmt="0.0")
+    L("Lower limit for X-type bracing kept", "", '=IF({br_s}>{br_lo},"OK","REVIEW")', kind="check", source=f"{AB} Eq. 6.1.1, p. 93", why="Not kept. The diagonals are stiff truss members, not a yielding X-braced frame. Ways out: keep them elastic at the amplified force (table), replace them by dampers (sheets FVD) or by buckling-restrained braces (sheet BRB)")
+    b.section(ws, "Strength of one diagonal")
+    L("Partial safety factor", "γm0", 1.10, "-", "", f"{S8} Table 5 (page not checked)", "", name="gm0")
+    L("Elastic buckling stress", "fcc", "=PI()^2*{br_E}/{br_s}^2", "MPa", "π² E/(KL/r)²", f"{S8} 7.1.2.1", "", name="br_fcc", fmt="0")
+    L("Slenderness parameter", "λ", "=SQRT({fyb}/{br_fcc})", "-", "√(fy/fcc)", f"{S8} 7.1.2.1", "", name="br_lam", fmt="0.000")
+    L("Imperfection factor", "α", 0.21, "-", "buckling class a, hot rolled hollow section", f"{S8} Tables 7 and 10 (page not checked)", "0.34 for cold formed tubes", name="br_al", kind="edit")
+    L("", "φ", "=0.5*(1+{br_al}*({br_lam}-0.2)+{br_lam}^2)", "-", "0.5 [1 + α(λ - 0.2) + λ²]", f"{S8} 7.1.2.1", "", name="br_ph", fmt="0.000")
+    L("Reduction for buckling", "χ", "=MIN(1,1/({br_ph}+SQRT({br_ph}^2-{br_lam}^2)))", "-", "1/(φ + √(φ² - λ²))", f"{S8} 7.1.2.1", "", name="br_ch", fmt="0.000")
+    L("Design compression strength", "Pd", "={br_ch}*{fyb}/{gm0}*{br_A}/1000", "kN", "χ fy/γm0 A", f"{S8} 7.1.2", "", name="br_Pd", fmt="#,##0")
+    L("Design tension strength", "Td", "={fyb}/{gm0}*{br_A}/1000", "kN", "A fy/γm0", f"{S8} 6.2", "Yielding of the gross section", name="br_Td", fmt="#,##0")
+    b.section(ws, "Amplified earthquake force")
+    L("Material overstrength", "γov", 1.25, "-", "", f"{AB} 2.2, p. 86", "Used when no measured yield stress is available", name="gov")
+    L("Design overstrength", "Ω", 2.0, "-", "", f"{AB} 6.2, p. 94", "", name="omB")
+    L("Amplification", "", "=1.1*{gov}*{omB}", "-", "1.1 γov Ω", f"{AB} Eq. 6.2.1, 6.2.2, p. 94", "For the beams and columns beside the braces (sheet Truss_Neighbours)", name="amp")
+    b.section(ws, "End connection of a diagonal")
+    L("Plastic strength of the diagonal", "Ry", "={fyb}*{br_A}/1000", "kN", "A fy", f"{AB} 3.1, p. 87", "", name="br_Ry", fmt="#,##0")
+    L("Least strength of the connection", "Rd", "=1.1*{gov}*{br_Ry}", "kN", "1.1 γov Ry", f"{AB} Eq. 3.1, p. 87", "The member yields before the connection breaks", name="br_Rd", fmt="#,##0")
+    L("Tensile strength of the steel", "fu", 490, "MPa", "", "IS 2062, grade E350 (page not checked)", "", name="fub", kind="edit")
+    L("Tensile to yield strength", "", '=IF({fub}/{fyb}>=1.15,"OK","CHECK")', kind="check", source=f"{AB} 2.1 (b)(4), p. 86")
+    L("Fillet weld size", "s", 16, "mm", "", CHOICE, "Four welds: slotted tube on a gusset plate", name="wld", kind="edit")
+    L("Partial factor of a shop weld", "γmw", 1.25, "-", "", f"{S8} Table 5", "", name="gmw")
+    L("Weld length on each side", "Lw", "=ROUNDUP({br_Rd}*1000/(4*0.7*{wld}*{fub}/(SQRT(3)*{gmw}))/10,0)*10", "mm", "Rd/(4 × 0.7 s fu/(√3 γmw))", f"{S8} 10.5.7.1.1", "A full penetration butt weld satisfies the rule without this check (Annex B 3.1 (b), p. 87)", name="wL", fmt="#,##0")
+    L("Gusset thickness", "tg", 32, "mm", "", CHOICE, "", name="tg", kind="edit")
+    L("Width that carries the force", "bg", "=2*{wL}*TAN(RADIANS(30))+{br_D}", "mm", "30° spread along the weld (Whitmore)", "Usual practice, not a clause of NBC 105", "", name="bg", fmt="#,##0")
+    L("Yield strength of the gusset", "", "={bg}*{tg}*{fyb}/{gm0}/1000", "kN", "bg tg fy/γm0", f"{S8} 6.2", "", name="gR", fmt="#,##0")
+    L("Gusset", "", '=IF({gR}>={br_Rd},"OK","CHECK")', kind="check", source=f"{AB} Eq. 3.1, p. 87")
+    L("Net section at the slot", "An", "={br_A}-2*({tg}+2)*{br_t}", "mm²", "A - 2 (tg + 2) t", f"{S8} 6.3", "", name="br_An", fmt="#,##0")
+    L("Plates needed beside the slot", "", "=MAX(0,{br_Rd}*1000*1.25/(0.9*{fub})-{br_An})", "mm²", "Rd γm1/(0.9 fu) - An", f"{S8} 6.3.1", "Two plates share this area; without them the slot breaks before the tube yields", name="br_pl", fmt="#,##0")
+    b.section(ws, "All diagonals")
+    rows = [dict(r, name=TRUSSES[r["family"]], storey=int(r["storey"]), object=int(r["object"])) for r in d["Braces"]]
+    c = [dict(key="bay", head="Bay (x, y of the two grid points, m)", fmt="@"), dict(key="object", head="Object", fmt="0"), dict(key="name", head="Truss"), dict(key="storey", head="Storey", fmt="0"), dict(key="plane", head="Plane")]
+    c += raw("N_kN", "N", "kN", fmt="#,##0")
+    c += [dict(key="Nc", head="Largest compression", unit="kN", fmt="#,##0", formula=f"=MAX(0,{largest('N_kN', -1)})"), dict(key="Nt", head="Largest tension", unit="kN", fmt="#,##0", formula=f"=MAX(0,{largest('N_kN')})"),
+          dict(key="uc", head="Use, compression", fmt="0.00", formula="=[Nc]/{br_Pd}"), dict(key="ut", head="Use, tension", fmt="0.00", formula="=[Nt]/{br_Td}"),
+          dict(key="ok", head="Strength", kind="check", check="Brace compression and tension", source=f"{S8} 6.2, 7.1.2", formula='=IF(MAX([uc],[ut])<=1,"OK","CHECK")'),
+          dict(key="Na", head="Amplified force", unit="kN", fmt="#,##0", formula="=ABS([N_kN_D]+{lam}*[N_kN_L])+{amp}*" + quake("N_kN")), dict(key="ua", head="Amplified force / Pd", fmt="0.00", formula="=[Na]/{br_Pd}"),
+          dict(key="el", head="Elastic at the amplified force", formula='=IF([ua]<=1,"YES","NO")'),
+          dict(key="et", head="Elastic length change, time history", unit="mm", fmt="0.00", formula="=1000*[e]"), dict(key="vt", head="Velocity, time history", unit="mm/s", fmt="0.0", formula="=1000*[v]"),
+          dict(key="e", head="Length change", unit="m", fmt="0.00000"), dict(key="v", head="Velocity", unit="m/s", fmt="0.0000")]
+    b.table(ws, "Braces", c, [dict(r, e=r["elongation_m_ETH"], v=r["velocity_m_per_s_ETH"]) for r in rows])
+    for text in ("K-type bracing is not permitted (Annex B 6.1, p. 93); the diagonals of this project cross in X shape. Annex B 6.1.2, p. 93, asks for a similar response in both directions of loading; every bay has both diagonals.",
+                 "Length change and velocity belong to the design earthquake (time-history mean, not divided by Rμ). They show how little stroke a damper finds at these places while the braces are elastic; the sheets FVD use the building without the braces at the damper positions."):
+        b.note(ws, text, width=12)
+
+
+def truss_neighbours(b, d):
+    ws = b.sheet("Truss_Neighbours", "10b  Columns and beams beside the braces", "Annex B 6.2 (p. 94) asks that beams and columns beside the braces carry gravity plus 1.1 γov Ω = 2.75 times the earthquake action.", columns=[("", 9)] * 40, tab="EC4647")
+    keys = [r for r in d["Columns"] if int(r["storey"]) in (23, 25)]
+    pick = lambda name: "IF([size]=1100,{" + name + "A},{" + name + "B})"                                                  # noqa: E731
+    col = lambda k: f"INDEX(<Columns.{k}>,[row])"                                                                             # noqa: E731
+    cap = lambda n: f"IF([size]=1100,{interpolate(n, 'CurveA')},{interpolate(n, 'CurveB')})"                              # noqa: E731
+    c = [dict(key="key", head="Column", width=11), dict(key="storey", head="Storey", fmt="0"), dict(key="size", head="Side", unit="mm", fmt="0"), dict(key="row", head="Row in Columns", fmt="0", formula="=MATCH([key],<Columns.key>,0)")]
+    for e in ("EX", "EY", "ETH"):
+        c += [dict(key=f"X{e}", head=f"M, sway X, {e}", unit="kN m", fmt="#,##0", formula=f"=ABS({col('MX_D')}+{{lam}}*{col('MX_L')})+{{amp}}*{col('MX_' + e)}"), dict(key=f"Y{e}", head="M, sway Y", unit="kN m", fmt="#,##0", formula=f"=ABS({col('MY_D')}+{{lam}}*{col('MY_L')})+{{amp}}*{col('MY_' + e)}")]
+        for s, n in (("C", f"=-({col('N_D')}+{{lam}}*{col('N_L')})+{{amp}}*{col('N_' + e)}"), ("T", f"=-({col('N_D')}+{{lam}}*{col('N_L')})-{{amp}}*{col('N_' + e)}")):
+            k = e + s
+            a = f"MAX(1,MIN(2,2/3+5/3*[N{k}]/{pick('Puz')}))"
+            c += [dict(key=f"N{k}", head=f"N {'largest' if s == 'C' else 'least'}", unit="kN", fmt="#,##0", formula=n), dict(key=f"R{k}", head="M capacity", unit="kN m", fmt="#,##0", formula="=" + cap(f"[N{k}]")),
+                  dict(key=f"U{k}", head=f"Use {e}{'+' if s == 'C' else '-'}", fmt="0.00", formula=f"=([X{e}]/[R{k}])^{a}+([Y{e}]/[R{k}])^{a}")]
+    states = [e + s for e in ("EX", "EY", "ETH") for s in "CT"]
+    c += [dict(key="U", head="Largest use", fmt="0.00", formula="=MAX(" + ",".join(f"[U{k}]" for k in states) + ")"),
+          dict(key="ok", head="Columns beside braces", kind="check", check="Columns beside the braces at the amplified action", source=f"{AB} Eq. 6.2.1, 6.2.2, p. 94", formula='=IF([U]<=1,"OK","REVIEW")')]
+    b.table(ws, "TrussColumns", c, [dict(key=f"{r['x_m']:g}|{r['y_m']:g}|{int(r['storey'])}", storey=int(r["storey"]), size=int(r["size_mm"])) for r in keys], filters=False)
+    rows = []
+    for (axis, line, start), storeys in sorted(braced_bays(d).items()):
+        for s in sorted(storeys):
+            rows += [dict(key=span_key(axis, line, start, floor), floor=floor, chord=f"{'lower' if floor < s else 'upper'} chord, storey {s}") for floor in (s - 1, s)]
+    have = {span_key(r["direction"], r["line_m"], r["from_m"], r["storey"]) for r in d["Beam_Spans"]}
+    rows = [r for r in rows if r["key"] in have]
+    val = lambda k: f"INDEX(<Beams.{k}>,[row])"                                                                                # noqa: E731
+    dgn = lambda k: f'INDEX(<BeamDesign.{k}>,MATCH({val("group")}&"-"&TEXT([floor],"00"),<BeamDesign.mark>,0))'               # noqa: E731
+    big = lambda p, s: f"{s}({val(p + '_D')}+{{lam}}*{val(p + '_L')})+{{amp}}*MAX({val(p + '_EX')},{val(p + '_EY')},{val(p + '_ETH')})"   # noqa: E731
+    c = [dict(key="key", head="Beam span", width=11), dict(key="floor", head="Floor", fmt="0"), dict(key="chord", head="Place", width=22), dict(key="row", head="Row in Beams", fmt="0", formula="=MATCH([key],<Beams.key>,0)"),
+         dict(key="H", head="Top moment, amplified", unit="kN m", fmt="#,##0", formula=f"=MAX(0,{big('Mi', '-')},{big('Mj', '-')})"), dict(key="S", head="Bottom moment, amplified", unit="kN m", fmt="#,##0", formula=f"=MAX(0,{big('Mi', '')},{big('Mj', '')},{big('Mspan', '')})"),
+         dict(key="Rt", head="Strength, top", unit="kN m", fmt="#,##0", formula="=" + dgn("Mrt")), dict(key="Rb", head="Strength, bottom", unit="kN m", fmt="#,##0", formula="=" + dgn("Mrb")),
+         dict(key="U", head="Use", fmt="0.00", formula="=MAX([H]/[Rt],[S]/[Rb])"),
+         dict(key="ok", head="Beams beside braces", kind="check", check="Beams beside the braces at the amplified action", source=f"{AB} Eq. 6.2.2, p. 94", formula='=IF([U]<=1,"OK","REVIEW")')]
+    b.table(ws, "TrussBeams", c, rows, filters=False)
+    for text in ("REVIEW means: the member that was designed for the ordinary combinations does not carry the amplified action. The rule belongs to frames whose braces yield. If the final design keeps the steel diagonals, these members need more steel in storeys 22 to 25, or the diagonals become dampers or buckling-restrained braces whose force is limited by their own strength.",
+                 "The axial force of the chord beams is not in the model because every floor is rigid in its plane. Sheet Diaphragm gives the tie steel that takes the horizontal part of the brace forces."):
+        b.note(ws, text, width=24)
