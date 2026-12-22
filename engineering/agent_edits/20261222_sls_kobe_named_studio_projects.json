@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-12-22T01:29:00Z",
+  "task": "Save an immutable named project bundle for both Studio editions and report the built wall stiffness in LTHA.",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "feat/nbc-sls-kobe-studio",
+  "base_sha": "49558ae7faf305063a24d81a061228c9e81c491d",
+  "edited_paths": [
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_project.py",
+    "components/model/analysis_basis.py",
+    "tests/test_opensees_studio_case.py",
+    "tests/verify_v133.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/opensees_studio_project.py.md"
+  ],
+  "existing_code": "Use the checked assembly, standard Studio model builders, result locator and immutable report staging. Read actual shell basis and factor from the native builder.",
+  "read_first_contract": "CHECKED",
+  "engineering_status": "NBC 105:2025 Table 3-1 cracked-wall factor 0.70 in SLS was observed in native assembly. A private repaired elastic edge audit verified its connection inventory and gravity force balance. Exact ETABS constraint-force parity and signed initial state transfer remain unverified.",
+  "tests": [
+    "Verified source-bound named .ospj and .osmodel generation and existing project compatibility using the configured conda Python."
+  ],
+  "handoff": "Both named projects share the converted source result locator. Original source EDBs and private numerical results remain local."
+}

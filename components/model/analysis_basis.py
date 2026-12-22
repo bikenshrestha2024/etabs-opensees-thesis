@@ -176,9 +176,14 @@ def history_initial_state_evidence(model_scope, *, linear, case_folder=None,
                 evidence["signed_case_detail"].update(expected_input_sha256=expected, stale_cases=stale_cases)
     if linear:
         basis = report.get("stiffness_basis")
+        wall_basis = report.get("wall_flexural_stiffness_basis")
+        wall_factor = report.get("wall_stiffness_factor")
         evidence["elastic_model_stiffness_basis"] = basis
+        evidence["wall_flexural_stiffness_basis"] = wall_basis
+        evidence["wall_stiffness_factor"] = wall_factor
+        gross_wall = wall_basis == "GROSS" or (wall_basis is None and basis == "LEGACY_GROSS_SHELL")
         evidence["elastic_wall_review"] = (
-            "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED" if basis == "LEGACY_GROSS_SHELL"
+            "GROSS_WALL_EFFECTIVE_STIFFNESS_UNVERIFIED" if gross_wall
             else "VERIFY_WALL_STIFFNESS_AGAINST_NBC_3_4_TABLE_3_1_AND_NATIVE_MODEL")
     return evidence
 
