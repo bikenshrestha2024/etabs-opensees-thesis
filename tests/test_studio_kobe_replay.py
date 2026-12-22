@@ -4,6 +4,13 @@ import pytest
 from components.ui import studio_kobe_replay as replay
 
 
+def test_speed_trial_cannot_replace_production_method():
+    assert replay._algorithm("KrylovNewton", .1) == ("KrylovNewton", "-maxDim", 5)
+    assert replay._algorithm("Newton", 40.94) == ("Newton",)
+    with pytest.raises(ValueError):
+        replay._algorithm("KrylovNewton", 40.94)
+
+
 def test_envelope_requires_both_edges_of_all_storeys_and_all_steps(tmp_path):
     path = tmp_path / "History.csv"
     header = ",".join(f"S{i}_Y_edge{j}_drift" for i in range(1, 26) for j in (1, 2))

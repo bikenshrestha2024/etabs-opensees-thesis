@@ -30,6 +30,6 @@
   ],
   "finding": "The Tcl review was missing shell sections and flagged diaphragm masters. Directly opening a vendor project bypassed the linked workflow. A fresh ULS export shared geometry but differed in beam weight by 8652.44 kN and lacked the repaired SLS transfer plan.",
   "change": "Check explicit review section identifiers and retained node topology. Add a shared analysis dock and Kobe SLS replay with full Y recorder verification, plus an Explorer archive path fix.",
-  "test_result": "163 passed, 2 skipped, 35 subtests passed. Both linked Windows editions dispatched the expected actions. Both ten-step replays reproduced 211 original building and 97 device columns exactly.",
+  "test_result": "Both linked Windows editions dispatched the expected actions. Both ten-step Newton replays reproduced 211 original building and 97 device columns exactly. Krylov reduced transient solve time from 54.22/54.80 to 19.93/19.76 seconds with a maximum device difference under 0.003711 kN. The alternate method is available only for the 0.10 s prefix.",
   "engineering_status": "Partial SLS histories only. Portable stability, full-record drift, nonlinear wall assignments, material review, connection capacities and project approvals remain open. No proposed change to supports, mass or integration tolerances."
 }

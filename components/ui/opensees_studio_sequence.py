@@ -73,7 +73,9 @@ def _kobe_panel(win, case):
         return
     worker, timer = None, None
     event = tk.StringVar(win, value="XY")
-    duration = tk.StringVar(win, value="0.1")
+    settings = {"Newton 0.10 s": ("Newton", "0.1"), "Krylov 0.10 s": ("KrylovNewton", "0.1"),
+                "Newton 40.94 s": ("Newton", "40.94")}
+    setting = tk.StringVar(win, value="Newton 0.10 s")
     status = tk.StringVar(win, value="Replay starts a new process. Original histories remain separate.")
 
     def refresh():
@@ -90,7 +92,8 @@ def _kobe_panel(win, case):
 
     def start():
         nonlocal worker
-        if not messagebox.askyesno("Replay Kobe", f"Start a separate {duration.get()} s {event.get()} analysis? "
+        method, duration = settings[setting.get()]
+        if not messagebox.askyesno("Replay Kobe", f"Start a separate {setting.get()} {event.get()} analysis? "
                                    "A full record may take hours.", parent=win):
             return
         try:
@@ -101,7 +104,7 @@ def _kobe_panel(win, case):
             with log.open("xb") as stream:
                 worker = subprocess.Popen(
                     [sys.executable, "-u", "-m", kobe.__name__, str(case.root), digest, event.get(),
-                     "--duration", duration.get()], cwd=Path(__file__).resolve().parents[2],
+                     "--duration", duration, "--method", method], cwd=Path(__file__).resolve().parents[2],
                     env=_native_worker_environment(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     stdout=stream, stderr=subprocess.STDOUT)
             run.configure(state="disabled")
@@ -109,8 +112,8 @@ def _kobe_panel(win, case):
         except (OSError, ValueError) as exc:
             messagebox.showerror("Kobe replay", str(exc), parent=win)
 
-    for i, (var, values) in enumerate(((event, ["XY", "YX"]), (duration, ["0.1", "40.94"])), 1):
-        ttk.Combobox(panel, textvariable=var, values=values, width=7, state="readonly").grid(row=0, column=i)
+    ttk.Combobox(panel, textvariable=event, values=["XY", "YX"], width=4, state="readonly").grid(row=0, column=1)
+    ttk.Combobox(panel, textvariable=setting, values=list(settings), width=17, state="readonly").grid(row=0, column=2)
     run = ttk.Button(panel, text="Replay (s)", command=start)
     run.grid(row=0, column=3)
     ttk.Button(panel, text="Study files", command=lambda: open_folder(

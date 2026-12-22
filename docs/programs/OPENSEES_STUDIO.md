@@ -16,7 +16,8 @@
    the source assembly and stage forms for gravity, modal, ESM, MRSM, LTHA and NLTHA.
    Changes made only to the review copy do not edit the solver assembly.
 5. On the linked SLS case, read the original Kobe clocks, or replay one direction
-   for 0.10 or 40.94 s. Check **Logs** and **Linked analysis and results**.
+   with Newton for 0.10 or 40.94 s. **Krylov 0.10 s** benchmarks the same prefix.
+   Check **Logs** and **Linked analysis and results**.
    The [supplemental study](../source/components/ui/studio_kobe_replay.py.md)
    does not release M0–M6. Check wall assignments, confinement, brace response,
    damper schedule and joint capacity separately on each nonlinear layout.

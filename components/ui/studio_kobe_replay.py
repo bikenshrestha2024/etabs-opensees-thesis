@@ -137,7 +137,16 @@ def progress(case, link):
     return "\n".join(lines)
 
 
-def _solve(case, inputs, periods, out, duration):
+def _algorithm(method, duration):
+    if method == "Newton":
+        return ("Newton",)
+    if method == "KrylovNewton" and duration == .1:
+        return ("KrylovNewton", "-maxDim", 5)
+    raise ValueError("KrylovNewton is limited to the 0.10 s benchmark.")
+
+
+def _solve(case, inputs, periods, out, duration, method="Newton"):
+    algorithm = _algorithm(method, duration)
     import numpy as np
     import openseespy.opensees as ops
     from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients
@@ -188,7 +197,7 @@ def _solve(case, inputs, periods, out, duration):
 
     atomic_json(out / "Inputs.json", dict(model_sha256=case.model_sha256, wall_edges=native["elastic_wall_edges"],
                 source_schedule_sha256=inputs["source_schedule_sha256"], devices=rows, motion=motion,
-                duration_s=duration, dt_s=dt, orientation=orientation,
+                duration_s=duration, dt_s=dt, orientation=orientation, algorithm=algorithm,
                 scope="Native elastic PDelta tower with supplemental nonlinear Maxwell links. "
                       "Research geometry and joint forces only. Existing braces and weight are retained."))
     supports = sorted(PROJECT_PRIMARY_32)
@@ -225,7 +234,7 @@ def _solve(case, inputs, periods, out, duration):
     ops.numberer("RCM")
     ops.system("UmfPack")
     ops.test("NormDispIncr", 1e-7, 24)
-    ops.algorithm("Newton")
+    ops.algorithm(*algorithm)
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
     drift = np.zeros((2, 25, 2))
@@ -306,7 +315,8 @@ def _solve(case, inputs, periods, out, duration):
                             accepted_s=t, duration_s=duration, peak_edge=point, iterations=iterations,
                             solver_seconds=solver_seconds, elapsed_s=time.perf_counter()-started))
                 print(orientation, f"{t:.3f} / {duration:g} s", point, flush=True)
-    verdict = dict(status="COMPLETE_RESEARCH_HISTORY" if duration == 40.94 else "COMPLETE_PEAK_WINDOW_ONLY",
+    verdict = dict(status="COMPLETE_RESEARCH_HISTORY" if duration == 40.94 else "COMPLETE_PREFIX_ONLY",
+                   algorithm=algorithm,
                    orientation=orientation, accepted_s=float(ops.getTime()), accepted_steps=nsteps,
                    dt_s=dt, model_sha256=case.model_sha256, peak_edge=dict(zip("XY", point)), drift_by_storey=drift.tolist(),
                    peak_force_kN=float(max(force_peak)), peak_piston_stroke_mm=float(1000*max(stroke_peak)),
@@ -327,7 +337,9 @@ def main(argv=None):
     parser.add_argument("study_sha256")
     parser.add_argument("orientation", choices=["XY", "YX"])
     parser.add_argument("--duration", type=float, choices=[.1, 40.94], default=.1)
+    parser.add_argument("--method", choices=["Newton", "KrylovNewton"], default="Newton")
     args = parser.parse_args(argv)
+    _algorithm(args.method, args.duration)
     case = load_case(args.export)
     if not case.can_launch_analyses or sha256_file(link_path(case)) != args.study_sha256:
         raise ValueError("Reopen the saved Kobe study before replay.")
@@ -337,7 +349,7 @@ def main(argv=None):
     out.mkdir(parents=True)
     status = "FAILED"
     try:
-        _solve(case, data[args.orientation], data["modal"], out, args.duration)
+        _solve(case, data[args.orientation], data["modal"], out, args.duration, args.method)
         status = "COMPLETED_SOLVER_ONLY"
     except Exception:
         (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
@@ -346,7 +358,7 @@ def main(argv=None):
         current = load_case(args.export)
         if (current.model_sha256, current.config_sha256, current.source_edb_sha256) == (
                 case.model_sha256, case.config_sha256, case.source_edb_sha256):
-            record_gui_analysis_outputs(case.root, "NLTHA", f"Kobe_{args.orientation}_{args.duration:g}s", STATE,
+            record_gui_analysis_outputs(case.root, "NLTHA", f"Kobe_{args.orientation}_{args.duration:g}s_{args.method}", STATE,
                                         model_sha256=case.model_sha256, status=status, files=list(out.glob("*")),
                                         snapshot=True)
 
