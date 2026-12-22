@@ -1,11 +1,13 @@
 # runner_and_gui.py — Production-oriented paired nonlinear history workflow
 
 **Python source:** [components/nonlinear_time_history/runner_and_gui.py](../../../../components/nonlinear_time_history/runner_and_gui.py)
-**Current Git blob SHA:** 13a1dc64731eb71f8bcfe3762309815514ac121f
+**Current Git blob SHA:** df6a3178f3c1de9e4fe3d35cd6df455e9ddb926f
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
 Contains a separate, execution-off-by-default nonlinear case runner, input-record audit, readiness gate, adaptive nonlinear interval stepping, per-case output and GUI orchestration.
+
+The [independent research batch](../ui/nltha_batch_gui.py.md) button uses the selected model's folder to own batch output. Both Studio adapters open this panel. Individual jobs keep their saved inputs and the separate exploratory profile.
 
 ## Lintel settings
 

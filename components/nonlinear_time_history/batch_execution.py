@@ -9,14 +9,58 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+from components.inputs.output_contract import atomic_json
 from components.nonlinear_time_history.source_model_handoff import (
     REQUIRED_SOURCE_FILES, OPTIONAL_SOURCE_FILES, required_source_files, source_sha256,
 )
+
+DEFAULT_MEMORY_PER_WORKER_GIB = 6.0
+_GIB = 2**30
+_DESKTOP_RESERVE_BYTES = 2 * _GIB
+_NATIVE_THREAD_ENV = {
+    "MKL_THREADING_LAYER": "SEQUENTIAL",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+}
+
+
+def _native_worker_environment():
+    return os.environ | _NATIVE_THREAD_ENV
+
+
+def _memory_sample(process_ids):
+    try:
+        import psutil
+    except ImportError:
+        return None, []
+    resident = []
+    for pid in process_ids:
+        try:
+            resident.append(psutil.Process(pid).memory_info().rss)
+        except psutil.Error:
+            resident.append(None)
+    try:
+        return psutil.virtual_memory().available, resident
+    except OSError:
+        return None, resident
+
+
+def _can_start_parallel_worker(available, active_resident, budget):
+    if available is None or None in active_resident:
+        return False
+    # Physical memory already in use is absent from available. Reserve only
+    # the remaining growth of active workers to avoid double-counting RSS.
+    active_growth = sum(max(0, budget - rss) for rss in active_resident)
+    return available >= _DESKTOP_RESERVE_BYTES + budget + active_growth
+
 
 def prepare_jobs(plan_path, output):
     """Bind unique research jobs to their source inputs. [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]"""
@@ -84,22 +128,31 @@ def verify_inputs(job):
         if source_sha256(path)!=expected:
             raise ValueError("Batch input changed before launch: "+str(path))
 
-def execute_batch(plan_path, output, workers=1):
-    """Run independent exploratory processes with bounded workers. [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]"""
+def execute_batch(plan_path, output, workers=1, *, memory_per_worker_gib=DEFAULT_MEMORY_PER_WORKER_GIB):
+    """Run independent exploratory processes under a worker cap and estimated memory budget.
+
+    [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
+    """
     if type(workers) is not int or not 1<=workers<=4:
         raise ValueError("workers must be an integer from 1 to 4")
+    if (isinstance(memory_per_worker_gib, bool) or
+            not math.isfinite(memory_per_worker_gib) or memory_per_worker_gib <= 0):
+        raise ValueError("memory_per_worker_gib must be a positive finite number")
+    budget = memory_per_worker_gib * _GIB
     output=Path(output).resolve()
     jobs=prepare_jobs(plan_path,output)
     output.mkdir(parents=True,exist_ok=False)
     root=Path(__file__).resolve().parents[2]
     runner=root/"OpenSees_Building_Exploratory_V138.py"
     pending=list(jobs); active={}
+    queue_note = ""
+    worker_env = _native_worker_environment()
     def save():
         target=output/"Batch_Status.json"
-        temporary=output/"Batch_Status.tmp"
-        temporary.write_text(json.dumps({"scope":"RESEARCH_ONLY","workers":workers,
-            "jobs":jobs},indent=2,allow_nan=False),encoding="utf-8")
-        temporary.replace(target)
+        atomic_json(target,{"scope":"RESEARCH_ONLY","workers":workers,
+            "memory_per_worker_gib":memory_per_worker_gib,"queue_note":queue_note,
+            "worker_thread_settings":_NATIVE_THREAD_ENV,
+            "jobs":jobs}, durable=False)
     save()
     try:
         while pending or active:
@@ -108,6 +161,17 @@ def execute_batch(plan_path, output, workers=1):
             while pending and len(active)<workers:
                 if (output/'STOP_REQUESTED').is_file():
                     break
+                if active:
+                    available, resident = _memory_sample(proc.pid for proc, _, _, _ in active.values())
+                    if not _can_start_parallel_worker(available, resident, budget):
+                        reason = ("Waiting for memory telemetry or a free worker slot."
+                                  if available is None or None in resident
+                                  else "Waiting for memory headroom before adding another worker.")
+                        if queue_note != reason:
+                            queue_note = reason
+                            save()
+                        break
+                queue_note = ""
                 job=pending.pop(0)
                 try:
                     verify_inputs(job)
@@ -117,15 +181,15 @@ def execute_batch(plan_path, output, workers=1):
                     log=(dest/"Run.log").open("w",encoding="utf-8")
                     try:
                         proc=subprocess.Popen([sys.executable,"-u",str(runner),"--config",str(cfgpath)],
-                            cwd=str(root),stdout=log,stderr=subprocess.STDOUT)
+                            cwd=str(root),stdout=log,stderr=subprocess.STDOUT,env=worker_env)
                     except BaseException:
                         log.close();raise
-                    active[job["id"]]=(proc,log,job)
-                    job.update(status="RUNNING",pid=proc.pid)
+                    active[job["id"]]=(proc,log,job,time.monotonic())
+                    job.update(status="RUNNING",pid=proc.pid,started_unix_s=time.time())
                 except Exception as exc:
                     job.update(status="START_FAILED",error=str(exc))
                 save()
-            for key,(proc,log,job) in list(active.items()):
+            for key,(proc,log,job,started) in list(active.items()):
                 code=proc.poll()
                 if code is None:continue
                 log.close();del active[key]
@@ -135,19 +199,22 @@ def execute_batch(plan_path, output, workers=1):
                       else "Exploratory_Summary.json")
                 summary=dest/name
                 job.update(exit_code=code,summary=str(summary),
+                    elapsed_s=round(time.monotonic()-started,2),
                     status="PROCESS_COMPLETED_REVIEW_REQUIRED" if code==0 and summary.is_file()
                     else "INCOMPLETE")
                 save()
             if active:time.sleep(.5)
     finally:
-        for proc,log,job in active.values():
+        for proc,log,job,started in active.values():
             if proc.poll() is None:
                 proc.terminate()
                 try:proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     proc.kill();proc.wait()
-            log.close();job.update(status="INTERRUPTED",exit_code=proc.returncode)
+            log.close();job.update(status="INTERRUPTED",exit_code=proc.returncode,
+                                   elapsed_s=round(time.monotonic()-started,2))
         for job in pending:job["status"]="NOT_STARTED"
+        queue_note = ""
         save()
     return jobs
 
@@ -157,8 +224,10 @@ def main():
     parser.add_argument("--plan",required=True)
     parser.add_argument("--output",required=True)
     parser.add_argument("--workers",type=int,default=1)
+    parser.add_argument("--memory-per-worker-gib",type=float,default=DEFAULT_MEMORY_PER_WORKER_GIB)
     args=parser.parse_args()
-    jobs=execute_batch(args.plan,args.output,args.workers)
+    jobs=execute_batch(args.plan,args.output,args.workers,
+                       memory_per_worker_gib=args.memory_per_worker_gib)
     return 0 if all(j["status"]=="PROCESS_COMPLETED_REVIEW_REQUIRED" for j in jobs) else 1
 
 if __name__=="__main__":

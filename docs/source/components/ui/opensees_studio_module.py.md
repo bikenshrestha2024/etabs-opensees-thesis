@@ -6,13 +6,18 @@ The controller opens a standalone Tk window or a child of the thesis workbench. 
 edition when it can open a project directly. Each edition's project action selects its own format,
 preserving the same model fingerprint and FVD configuration. **Set
 executable…** saves each edition independently. **Open saved Studio
-project…** routes by extension. For ogunc 0.0.93, the generated project
+project…** reopens a linked case through its material receipt and chooses the
+configured edition by extension. For an independent ogunc project, the
 path is copied for **Ctrl+O**. Modules 01 and 02 open this workbench with
 their current export selection. Source file hashing, project generation and
 saved-run discovery use worker threads, and Tk owns window updates.
 [Shared project writer](opensees_studio_project.py.md)
 
 The six analysis shortcuts open the existing Gravity, Modal, ESM, MRSM and linear/nonlinear time-history controls. Generated builder binding uses the case's export manifest, and ESM receives the exact case folder as an explicit constructor argument. The analysis tools retain their own input and execution gates. View-only exports disable analysis controls. [Program guide](../../../programs/OPENSEES_STUDIO.md) · [Analysis navigation](../../../programs/00_PROGRAM_INDEX.md)
+
+**NBC 105:2025 load cases and combinations** starts the same case-bound
+combination table available from both Studio Run pickers. The process checks
+the model, configuration and source EDB fingerprints before showing the table.
 
 **NBC 105:2025 Part 1**, beside the export selector, opens the same reference as the converter and the two linked Studio analysis selectors. You can read the clauses or review scope before selecting an export. [Part 1 desktop reference](nbc105_part1.py.md)
 

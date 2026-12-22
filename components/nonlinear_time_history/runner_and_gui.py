@@ -1574,6 +1574,7 @@ class NonlinearTimeHistoryGUI:
         ttk.Checkbutton(root, text="RUN_NONLINEAR_TIME_HISTORY = True  —  enable execution (default False)", variable=self.execute).pack(anchor="w", pady=(0, 4))
         run_row = ttk.Frame(root); run_row.pack(anchor="w", pady=(0, 8))
         ttk.Button(run_row, text="Run NBC Nonlinear Time-History Cases", command=self._run).pack(side="left")
+        ttk.Button(run_row, text="Independent research batch", command=self._open_research_batch).pack(side="left", padx=8)
         # [REF components/ui/output_folder.py] shared output-folder action.
         from components.ui.output_folder import add_open_output_button
         add_open_output_button(run_row, lambda:getattr(self,"_last_case_folder",None) or self.output.get(), window=self.win, padx=8)
@@ -1599,6 +1600,16 @@ class NonlinearTimeHistoryGUI:
         notes.configure(state="disabled"); attach_text_scrollbar(notes_panel, notes); tabs.add(notes_panel, text="NBC clauses + citations")
         from components.nonlinear_time_history.headless_run_tab import build_tab as _headless_tab
         tabs.add(_headless_tab(tabs), text="Exploratory full run (headless)")
+
+    def _open_research_batch(self):
+        from components.ui import nltha_batch_gui
+
+        model = Path(self.model.get()).expanduser()
+        if not model.is_file() or model.suffix.casefold() != ".py":
+            messagebox.showwarning("Batch case", "Select the model script for the case that will own the batch output.",
+                                   parent=self.win)
+            return None
+        return nltha_batch_gui.launch(self.win, model.resolve().parent)
 
     def _templates(self):
         folder = filedialog.askdirectory(title="Choose where to write CSV templates", parent=self.win)

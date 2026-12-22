@@ -1,0 +1,31 @@
+{
+  "task": "Route the ordinary Run controls in both linked Studio editions and the main GUI to the exact OpenSees thesis assembly, including NBC load combinations.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-22T14:23:00Z",
+  "branch": "feat/kobe-y-drift-nltha-speed",
+  "base_sha": "f952d2ddf67493ccf24e9af8a615ad093665b089",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/807",
+  "edited_paths": [
+    "components/ui/opensees_studio.py",
+    "components/ui/opensees_studio_inputs.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_project.py",
+    "components/ui/opensees_studio_sequence.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/opensees_studio.py.md",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "engineering/agent_edits/2026-12-22/studio-bound-run-controls.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "tests/test_opensees_studio.py",
+    "tests/test_opensees_studio_module.py"
+  ],
+  "finding": "The Studio Run commands could still send the material and geometry review copy to the upstream solver. The Tcl check reported placeholder shell sections and unattached diaphragm masters. The other native executable reported Windows access violation 0xC0000005. The faulting module was unavailable.",
+  "change": "Open the same model-bound run picker from both Studio editions, dispatch Run All to the guided sequence, and share the NBC combinations table with Module 37. Named Windows launches and reopen checks keep the project with its owning assembly. Standalone Studio projects keep their normal native controls.",
+  "test_result": "On Windows the actual Tcl Run, combinations, and modal controls and the portable Run, Run Selected, and Run All actions routed to the expected stages. The canonical GUI's direct full-gravity command balanced 311367.31388 kN at the 32 physical supports and published the linked receipt.",
+  "engineering_status": "The gravity equality is a global balance check. The software tests do not validate pointwise reactions, full nonlinear convergence, or approved nonlinear materials."
+}

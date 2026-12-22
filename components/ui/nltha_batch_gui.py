@@ -4,6 +4,7 @@ import datetime
 import json
 import subprocess
 import sys
+import time
 import uuid
 
 def launch(parent, model_folder):
@@ -22,6 +23,7 @@ def launch(parent, model_folder):
     selected=[]
     status=tk.StringVar(value="No configurations selected")
     workers=tk.StringVar(value="1")
+    memory=tk.StringVar(value=str(batch_execution.DEFAULT_MEMORY_PER_WORKER_GIB))
     active={"proc":None,"output":None,"log":None,"closing":False}
     bar=ttk.Frame(win);bar.pack(fill="x",padx=10)
     def select():
@@ -31,12 +33,16 @@ def launch(parent, model_folder):
             selected[:]=paths
             status.set(str(len(selected))+" configurations selected")
     choose=ttk.Button(bar,text="Select configurations",command=select);choose.pack(side="left")
-    ttk.Label(bar,text="Independent workers (RAM permitting):").pack(side="left",padx=8)
+    ttk.Label(bar,text="Maximum workers").pack(side="left",padx=8)
     selector=ttk.Combobox(bar,textvariable=workers,values=("1","2","3","4"),state="readonly",width=4)
     selector.pack(side="left")
-    tree=ttk.Treeview(win,columns=("job","model","state","status"),show="headings",height=14)
-    for key,title,width in (("job","Job",150),("model","Model / variant",320),
-                            ("state","State / orientation",180),("status","Status",230)):
+    ttk.Label(bar,text="Estimated peak RAM per worker (GiB)").pack(side="left",padx=8)
+    memory_entry=ttk.Entry(bar,textvariable=memory,width=6)
+    memory_entry.pack(side="left")
+    tree=ttk.Treeview(win,columns=("job","model","state","status","elapsed"),show="headings",height=14)
+    for key,title,width in (("job","Job",145),("model","Model / variant",260),
+                            ("state","State / orientation",145),("status","Status",240),
+                            ("elapsed","Elapsed (mm:ss)",100)):
         tree.heading(key,text=title);tree.column(key,width=width)
     tree.pack(fill="both",expand=True,padx=10,pady=8)
     ttk.Label(win,textvariable=status,wraplength=940).pack(anchor="w",padx=10)
@@ -57,10 +63,12 @@ def launch(parent, model_folder):
             with log.open("w",encoding="utf-8") as stream:
                 proc=subprocess.Popen([sys.executable,"-u","-m",
                     "components.nonlinear_time_history.batch_execution","--plan",str(plan),
-                    "--output",str(dest),"--workers",workers.get()],cwd=str(root),
+                    "--output",str(dest),"--workers",workers.get(),
+                    "--memory-per-worker-gib",memory.get()],cwd=str(root),
                     stdout=stream,stderr=subprocess.STDOUT)
             active.update(proc=proc,output=dest,log=log,closing=False)
             choose.configure(state="disabled");selector.configure(state="disabled");run.configure(state="disabled")
+            memory_entry.configure(state="disabled")
             status.set("Batch running: "+str(dest))
         except Exception as exc:
             messagebox.showerror("Batch inputs",str(exc),parent=win)
@@ -83,17 +91,25 @@ def launch(parent, model_folder):
             if target.is_file():
                 try:
                     data=json.loads(target.read_text(encoding="utf-8"))
+                    if not active["closing"] and not (dest/"STOP_REQUESTED").is_file():
+                        status.set(data.get("queue_note") or "Batch running · "+str(dest))
                     for item in tree.get_children():tree.delete(item)
                     for job in data["jobs"]:
                         cfg=job["config"]
+                        seconds = job.get("elapsed_s")
+                        if job["status"] == "RUNNING" and "started_unix_s" in job:
+                            seconds = time.time() - job["started_unix_s"]
+                        minutes, remainder = divmod(int(max(seconds or 0, 0)), 60)
+                        elapsed = f"{minutes}:{remainder:02d}" if seconds is not None else ""
                         tree.insert("", "end",values=(job["id"],cfg.get("variant_id") or cfg["model_folder"],
                             str(cfg.get("limit_state","ULS"))+" / "+",".join(cfg.get("orientations",["XY","YX"])),
-                            job["status"]))
+                            job["status"],elapsed))
                 except (OSError,ValueError,KeyError):pass
             if proc.poll() is not None:
                 status.set("Scheduler exit "+str(proc.returncode)+" | "+str(dest)+" | Log: "+str(active["log"]))
                 active["proc"]=None
                 choose.configure(state="normal");selector.configure(state="readonly");run.configure(state="normal")
+                memory_entry.configure(state="normal")
         if win.winfo_exists():win.after(1000,poll)
     buttons=ttk.Frame(win);buttons.pack(fill="x",padx=10,pady=8)
     run=ttk.Button(buttons,text="Run independent batch",command=start);run.pack(side="left")
