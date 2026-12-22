@@ -391,7 +391,8 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
-def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False):
+def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
+        expected_source=None):
     """Recover source-bound first-order ULS reactions at the 32 physical supports.
 
     [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
@@ -399,6 +400,10 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     import openseespy.opensees as ops
 
     case = load_case(source)
+    if expected_source is not None and tuple(expected_source) != (
+        case.model_sha256, case.config_sha256 or "", case.source_edb_sha256 or ""
+    ):
+        raise ValueError("The linked source changed. Reopen the converted model before solving.")
     state = "ULS"
     require_source_state(case.root, state)
     out = require_unlinked_export_path(Path(output).expanduser().absolute())
@@ -524,12 +529,13 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--expected-source", nargs=3, metavar=("MODEL", "CONFIG", "EDB"))
     method = parser.add_mutually_exclusive_group()
     method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
     method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
     run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
-        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only)
+        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source)
 
 
 if __name__ == "__main__":

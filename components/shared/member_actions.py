@@ -75,7 +75,7 @@ def frame_members(data):
             solver_tag=FRAME_SOLVER_TAG_BASE + index, source_object=str(frame.get("object", "")),
             category=str(frame.get("category", "")),
             section=str(frame.get("properties", {}).get("section", "")),
-            node_i=i, node_j=j, length_m=length, z_mid_m=0.5 * (a[2] + b[2]),
+            node_i=i, node_j=j, length_m=length, source_start_m=float(frame.get("start", 0.0)), z_mid_m=0.5 * (a[2] + b[2]),
             vecxz=[float(v) for v in basis[2]] if len(basis) > 2 else []))
     return members
 
@@ -174,6 +174,8 @@ def action_rows(members, actions, *, case, state, method, basis, stations=STATIO
                        solver_tag=member["solver_tag"], source_object=member["source_object"],
                        category=member["category"], section=member["section"],
                        station_fraction=fraction, x_m=fraction * member["length_m"])
+            if "source_start_m" in member:
+                row["source_station_m"] = member["source_start_m"] + row["x_m"]
             row.update({name: float(actions[m, s, k]) for k, name in enumerate(COMPONENTS)})
             if residuals is not None:
                 row["end_equilibrium_residual"] = float(residuals[m])
@@ -264,3 +266,16 @@ def write_member_actions(output_dir, prefix, members, actions, *, case, state, m
     index_path = out / f"{prefix}_Member_Actions_Index.json"
     index_path.write_text(json.dumps(index, indent=2), encoding="utf-8")
     return station_path, peak_path, index_path
+
+
+def member_table_name(name):
+    """Recognize station CSVs and earlier Studio member tables.
+
+    [REF docs/source/components/shared/member_actions.py.md]
+    """
+    path = Path(name)
+    legacy = ("Native_Member_Actions", "Native_Member_Component_Envelopes")
+    return path.suffix == ".csv" and (
+        path.stem.endswith("_Member_Actions")
+        or any(path.stem == stem or path.stem.startswith(stem + "_") for stem in legacy)
+    )

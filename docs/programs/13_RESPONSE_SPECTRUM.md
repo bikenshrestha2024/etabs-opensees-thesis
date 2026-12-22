@@ -39,7 +39,11 @@ The MRSM window displays the last source lookup note through a Tk StringVar and 
 Each MRSM case now writes `<state>_<case>_Member_Actions.csv`, `<state>_<case>_Member_Action_Peaks.csv` and
 `<state>_<case>_Member_Actions_Index.json` in `02_RESULTS`, where both OpenSees Studio editions already list them. The
 local end forces are recovered mode by mode, turned into N, Vy, Vz, T, My, Mz at five stations, combined by CQC and
-multiplied by the NBC §7.5 force scale. Each value is an independent positive envelope. The existing global
+multiplied by the NBC §7.5 force scale, as are support reactions and storey shears. Displacement, drift and
+diaphragm rotation retain their own response basis. Each member value is an independent positive envelope.
+[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
+
+ The existing global
 `Element_Force_Envelopes_V132.csv` is unchanged. Measured on the V156 scratch copy (ULS X, centred): 3,862 frames,
 largest end-equilibrium residual 3.4e-13. [Member actions guide](../source/components/shared/member_actions.py.md)
 

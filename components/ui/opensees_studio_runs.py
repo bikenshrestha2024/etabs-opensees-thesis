@@ -180,7 +180,8 @@ def native_run_artifacts(case, record, *, verify=True):
                 continue
             if depth and path.is_dir():
                 collect(path, depth - 1)
-            elif path.is_file() and path.suffix.casefold() in allowed:
+            elif (path.is_file() and path.suffix.casefold() in allowed
+                  and not path.name.endswith(".processing.json")):
                 expected = checked.get("modal_result_sha256") if path.name == "NBC105_Modal_V111.json" else None
                 if expected is None or sha256_file(path) == expected:
                     artifacts.append(path)

@@ -8,37 +8,53 @@ from tkinter import ttk
 
 
 def frame_action_figure(path, member):
-    """Plot the signed native actions of one source frame from one ULS combination.
+    """Plot native section actions or component envelopes for one source frame.
 
     [REF docs/source/components/nbc105/linear_foundation_combinations.py.md]
     """
     import csv
+    from collections import defaultdict
 
     from matplotlib.figure import Figure
 
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        rows = [row for row in csv.DictReader(stream) if row["object"] == str(member)]
+        rows = [row for row in csv.DictReader(stream)
+                if row.get("source_object", row.get("object")) == str(member)]
     if not rows:
         raise ValueError(f"No native frame actions found for source member {member}.")
-    if len({row["combination"] for row in rows}) != 1:
-        raise ValueError("Choose the signed actions for one load combination.")
-    rows.sort(key=lambda row: (float(row["station_m"]), int(row["tag"]), row["cut"]))
-    x = [float(row["station_m"]) for row in rows]
+
+    station_table = "source_object" in rows[0]
+    case_field, tag_field = ("response_case", "solver_tag") if station_table else ("combination", "tag")
+    if len({row[case_field] for row in rows}) != 1:
+        raise ValueError("Choose the member actions for one response case.")
+    station_field = ("source_station_m" if rows[0].get("source_station_m") else "x_m"
+                     ) if station_table else "station_m"
+    segments = defaultdict(list)
+    for row in rows:
+        segments[int(row[tag_field])].append(row)
+    for segment in segments.values():
+        segment.sort(key=lambda row: float(row[station_field]))
+    scope = rows[0].get("basis", rows[0].get("scope", ""))
+    diagram_scope = "CQC component envelopes" if scope.startswith("CQC") else "Signed section actions"
     figure = Figure(figsize=(9.2, 6.4), layout="constrained")
-    figure.suptitle(f"OpenSees {rows[0]['category'].lower()} {member}  ·  {rows[0]['combination']}",
+    figure.suptitle(f"OpenSees {rows[0]['category'].lower()} {member} · {rows[0][case_field]}\n{diagram_scope}",
                     fontsize=11)
     panels = (
-        ("P_kN", "Axial force (kN)"), ("T_kNm", "Torsion (kN·m)"),
+        ("N_kN" if station_table else "P_kN", "Axial force (kN)"), ("T_kNm", "Torsion (kN·m)"),
         ("Vy_kN", "Shear Vy (kN)"), ("Mz_kNm", "Bending Mz (kN·m)"),
         ("Vz_kN", "Shear Vz (kN)"), ("My_kNm", "Bending My (kN·m)"),
     )
     for axis, (channel, label) in zip(figure.subplots(3, 2, sharex=True).flat, panels, strict=True):
         axis.axhline(0., color="#536476", linewidth=.7)
-        axis.plot(x, [float(row[channel]) for row in rows], marker=".", linewidth=1.5, color="#205D8D")
+        for segment in segments.values():
+            axis.plot([float(row[station_field]) for row in segment],
+                      [float(row[channel]) for row in segment],
+                      marker=".", linewidth=1.5, color="#205D8D")
         axis.set_ylabel(label)
         axis.grid(True, color="#CFD7DE", alpha=.7)
         axis.ticklabel_format(style="plain", axis="y", useOffset=False)
-    figure.supxlabel("Station from source frame I end (m)")
+    reference = "solver segment I end" if station_field == "x_m" else "source frame I end"
+    figure.supxlabel(f"Station from {reference} (m)")
     return figure
 
 

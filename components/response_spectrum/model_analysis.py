@@ -403,6 +403,7 @@ def run_model_spectrum(folder,config,output_dir):
         # Convert fixed source masses only at the first floor-shear evaluation.
         floor_shear_masses = None
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
+        display_index = {tag: i for i, tag in enumerate(display_ns)}
         # Frame axial, shear, torsion and moment per mode (SFD/BMD stations). [REF components/shared/member_actions.py]
         from components.shared import member_actions as member_actions_module
         frame_set=member_actions_module.frame_members(data);frame_lengths=[m['length_m'] for m in frame_set]
@@ -467,6 +468,9 @@ def run_model_spectrum(folder,config,output_dir):
                 edge_d=combine(modal_edge,rho)*amp
                 # NBC force scale is deliberately not applied to displacement/drift; ESM kd is not an MRSM factor.
                 story_result=[dict(story_number=g['storey_number'],height_m=g['master_xyz'][2]-data['base_z_m'],elastic_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]),design_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]*amp),elastic_drift_ratio=float(d[i]),design_drift_ratio=float(max(edge_d[2*i:2*i+2])),master_design_drift_ratio=float(d[i]*amp),scaled_story_shear_kN=float(shear[i])) for i,g in enumerate(groups)]
+                for group, story in zip(groups, story_result, strict=True):
+                    master = display_index[int(group["master_tag"])]
+                    story["diaphragm_Rz_envelope_rad"] = float(u[master, 5])
                 write_csv(out/(state+'_'+case_axis+'_Drift_V132.csv'),drift_check(story_result,state,'ETABS_COMPARISON'))
                 write_csv(out/(state+'_'+case_axis+'_Modal_Force_Equilibrium_V132.csv'),force_checks)
                 support_envelope=combine(modal_reactions,rho)*scale
@@ -496,7 +500,8 @@ def run_model_spectrum(folder,config,output_dir):
                          design_displacement_m=r["design_displacement_m"],
                          elastic_drift_ratio=r["elastic_drift_ratio"],
                          design_drift_ratio=r["design_drift_ratio"],
-                         scaled_story_shear_kN=r["scaled_story_shear_kN"])
+                         scaled_story_shear_kN=r["scaled_story_shear_kN"],
+                         diaphragm_Rz_envelope_rad=r["diaphragm_Rz_envelope_rad"])
                     for r in story_result
                 ])
                 deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
@@ -519,6 +524,7 @@ def run_model_spectrum(folder,config,output_dir):
                     'esm_reference_calculated_in_this_run': True,
                 }
                 result['deformation_sha256']=deformation_digest
+                result["member_envelope_sha256"] = sha256_file(member_paths[0])
                 result['nbc105_design_combination_schedule']=combination_path.name
                 result['member_actions_index']=member_paths[2].name
                 result['shell_actions_index']=shell_paths[1].name
@@ -546,8 +552,10 @@ def run_model_spectrum(folder,config,output_dir):
                             "frame N, Vy, Vz, T, My, Mz CQC envelope at five stations (SFD/BMD)"]),
                         (member_paths[1].name, [
                             "per-member peak axial, shear, torsion and moment"]),
+                        (member_paths[2].name, ["member action schema and sign convention"]),
                         (shell_paths[0].name, [
                             "wall and slab shell resultant CQC envelope (Nxx, Nyy, Nxy, Mxx, Myy, Mxy, Vxz, Vyz)"]),
+                        (shell_paths[1].name, ["shell action schema and category peaks"]),
                         ('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json', [
                             "component-wise CQC nodal displacement envelope"]),
                         ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [
@@ -609,6 +617,13 @@ def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
         if 'deformation_sha256' in result:
             from components.response_spectrum.reports import _case_deformation
             _case_deformation(file,key,result)
+        if "member_envelope_sha256" in result:
+            from components.inputs.export_mirror import require_unlinked_export_path
+            name = (f"{state}_{key}_Member_Actions.csv" if "member_actions_index" in result
+                    else f"Native_Member_Component_Envelopes_{state}_{key}.csv")
+            member_table = require_unlinked_export_path(root / name)
+            if not member_table.is_file() or sha256_file(member_table) != result["member_envelope_sha256"]:
+                raise ValueError("MRSM member component envelope is missing or changed: " + key)
         # A serialized model SHA does not encode the runtime-selected
         # foundation constraints or mass operator. Require those identities
         # whenever this is a saved current-run numerical-completeness gate.

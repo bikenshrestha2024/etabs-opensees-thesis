@@ -62,7 +62,9 @@ Each ESM case now also writes `NBC105_ESM_<case>_Member_Actions.csv` (N, Vy, Vz,
 frame member), `NBC105_ESM_<case>_Member_Action_Peaks.csv` and `NBC105_ESM_<case>_Member_Actions_Index.json`, beside
 the existing reactions, storey response, drift and all-node displacement tables. The values are the signed NBC design-force
 increment over the frozen gravity state; gravity is combined separately. These files, the node displacements and the
-storey response are now registered with the run, so both OpenSees Studio editions list them in their Results viewers.
+storey response are registered with the run. The storey table records diaphragm Rz and the resultant torque of the
+applied loads above each level about global Z. The local member tables provide the torsion diagrams.
+[Studio ESM and MRSM results](OPENSEES_STUDIO.md#nbc-equivalent-static-and-response-spectrum)
 The runner loads the module from this repository, so older exports run without a refreshed runtime copy.
 Method, sign convention and limits: [member actions guide](../source/components/shared/member_actions.py.md). Solver
 output only; member design and native ETABS comparison remain separate.
