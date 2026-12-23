@@ -29,6 +29,7 @@
     "engineering/agent_edits/2026-12-23/core-trial.json",
     "engineering/agent_edits/INDEX.csv",
     "engineering/agent_edits/INDEX.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
     "tests/test_core_trial.py"
   ],
   "finding": "100 short pier strips per layout. A single NBC wall shear threshold masked IS tension and coupling checks. Thickening the entire Y wall worsened M3 transfer demand.",

@@ -1,0 +1,14 @@
+# Tests of the Studio earthquake cases and dampers
+
+[Source](../../../tests/test_opensees_studio_cases.py) · [Module guide](../components/ui/opensees_studio_cases.py.md)
+
+The tests check that:
+
+- static rows keep their sign and spectrum rows do not repeat it;
+- rows that cannot be written are listed;
+- every combination and history case refers to an existing case or pattern;
+- a saved basis of another model is not used;
+- fixed supports carry no horizontal mass;
+- sized legs replace their host braces;
+- a layout without dampers receives the reference size only;
+- both model trees show the new entries.

@@ -1103,11 +1103,13 @@ def _ogunc(case, project, *, live_progress=False):
     from PySide6.QtCore import QTimer
     from opensees_studio import __version__, app
     from opensees_studio.views.controllers import analysis, results_view
+    from opensees_studio.views.docks.model_explorer import ModelExplorer
 
     if __version__ != "0.0.93":
         raise ValueError("The linked ogunc adapter requires OpenSees Studio v0.0.93.")
     _ogunc_dialog_hooks(analysis, results_view)
     _install_ogunc_run_routes(analysis.AnalysisController)
+    _ogunc_combination_tree(ModelExplorer)
     original = app._build_window
 
     def build(qapp, splash, stages):
@@ -1160,6 +1162,34 @@ def _ogunc(case, project, *, live_progress=False):
     return app.run([sys.argv[0]])
 
 
+def _ogunc_combination_tree(explorer):
+    """List the load combinations in the model tree. Studio 0.0.93 shows them only in its Define menu.
+
+    [REF docs/source/components/ui/opensees_studio_native.py.md]
+    """
+    from PySide6.QtWidgets import QTreeWidgetItem
+
+    original = explorer.refresh
+
+    def refresh(self, project):
+        original(self, project)
+        branch = getattr(self, "_thesis_combinations", None)
+        if branch is None:
+            branch = self._thesis_combinations = QTreeWidgetItem(["Combinations"])
+            self.addTopLevelItem(branch)
+        branch.takeChildren()
+        rows = project.combinations if project is not None else []
+        branch.setText(0, f"Combinations ({len(rows)})")
+        names = {case.id: case.name for case in project.analyses} if rows else {}
+        for row in rows:
+            # Rows carry no id, so Studio's own click handlers leave them alone.
+            item = QTreeWidgetItem(branch, [f"{row.id} · {row.name} ({row.combination_type})"])
+            item.setToolTip(0, "\n".join(f"{term.factor:g} × " + (names.get(term.ref_id, "?") if term.source == "case"
+                                                                  else f"combination {term.ref_id}") for term in row.terms))
+
+    explorer.refresh = refresh
+
+
 def _tcl_fvd_material_tree(tree, project):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QTreeWidgetItem
@@ -1169,7 +1199,13 @@ def _tcl_fvd_material_tree(tree, project):
                       if root.child(i).data(0, Qt.UserRole) == ("materials", None)), None)
     dampers = [e for e in project.elements.values()
                if e.kind == "damper" and e.device.get("type", "damper_viscous") == "damper_viscous"]
-    if materials is None or not dampers:
+    if materials is None:
+        return
+    reference = project.settings.get("thesis_fvd_reference")
+    if reference:
+        item = QTreeWidgetItem(materials, ["FVD reference size · ViscousDamper (not used in this layout)"])
+        item.setToolTip(0, f"K = {reference['K']:g} kN/m\nCd = {reference['Cd']:g} kN/(m/s)^α\nα = {reference['alpha']:g}")
+    if not dampers:
         return
     labels = project.settings.get("thesis_fvd_labels", {})
     branch = QTreeWidgetItem(materials, [f"FVD · ViscousDamper ({len(dampers)})"])

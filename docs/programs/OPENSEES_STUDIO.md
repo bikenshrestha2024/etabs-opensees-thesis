@@ -134,6 +134,12 @@ beside them. On Windows, open the matching `.cmd` file to start the linked
 analysis controls and results from Explorer. Use a new project name when
 saving a new revision.
 
+The saved projects contain the gravity cases, the ESM storey forces and combinations, and the sized
+dampers. The OpenSeesPy project also has the modal, spectrum, MRSM and linear history cases. Run the ESM
+drift stage of **Run all checks** first, because its forces are read from there. M2, M4 and M6 show their
+dampers under **Materials**. The other layouts have no dampers and show only the reference size.
+[What each edition receives](../source/components/ui/opensees_studio_cases.py.md)
+
 In either linked Studio, use the ordinary **Run** button to select gravity,
 modal, ESM, MRSM, LTHA, NLTHA, or NBC load cases and combinations. In OpenSeesPy
 Studio, **Run All Cases** opens the guided sequence and its prerequisites.

@@ -73,6 +73,10 @@ available and reports the saved device parameters in kN and mm. Its material
 properties are displayed for inspection. Use the device controls to edit a
 damper.
 
+## Dampers and combinations in the model trees
+
+The linked OpenSeesPy window adds a read-only **Combinations** branch to the model tree, because Studio 0.0.93 lists combinations only under **Define**. The linked Tcl-capable window lists the dampers under **Materials**. A layout without dampers shows the reference size there, marked as not used. [Earthquake cases and dampers](opensees_studio_cases.py.md)
+
 ## W42 wall-only diagnostic
 
 The converter and both Studio Analysis case lists open the same local W42 coupled-wall time-history controls. Saved metrics and signed histories appear in the standard Results viewers on the matching export. See the [model and source guide](../nonlinear_time_history/coupled_wall_history.py.md) for geometry, citations and limits.

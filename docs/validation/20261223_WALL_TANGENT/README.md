@@ -38,10 +38,21 @@ M1, Kobe, YX, designed reinforcement, buckling braces, tolerance 1e-7 and `KRYLO
 
 **Comparison without hinged coupling beams.** A diagnostic run of the same M1 YX case used wall elements for the coupling beams. This came from a missing setting in the diagnostic script and was not planned. The step at 2.45 s converged in 9 iterations and no step was rejected up to 2.66 s. The step from 2.66 s was then rejected. After one halving it advanced to 2.665 s and needed further cuts. The run was stopped there to free memory for the full model. At 2.45 s, 227 of 17,000 wall panels were cracked, 6 carried crack friction and none was at the friction limit.
 
-**Reading.** There seem to be two causes. Yielding coupling-beam hinges are the main suspect for the first rejections at 2.45 s in YX. They cannot explain the rejection at 2.66 s in the model without them, close to the 37-minute stall of the full model. The walls remain the suspect there. Neither is proven, because the two models also respond differently. In XY with the Newton-first order, steps were rejected from 2.31 to 2.34 s, before the first hinge yielded at 2.52 s. The wall stiffness error is a likely cause there.
+**Which joints held up the steps.** The M1 YX run was repeated to 2.7 s with one table row per rejected attempt. When this was written it had reached 2.67 s with four rejections.
+
+| Step from (s) | Joint that moved most | Height (m) | Member at that joint |
+| --- | --- | --- | --- |
+| 2.45 | 14603, vertical | 79.05 | Shear hinge of spandrel 454 |
+| 2.56 | 14567, vertical | 90.45 | Shear hinge of spandrel 824 |
+| 2.57 | 14751, vertical | 44.85 | Shear hinge of spandrel 586 |
+| 2.58 | 14591, vertical | 82.85 | Shear hinge of spandrel 576 |
+
+No wall panel was at the worst joint in any of the four. Each step passed on the next attempt, with the initial-tangent Krylov method, the full 0.01 s step and the same tolerance. Spandrel 454 had reached its 1095 kN capacity at 2.43 s. Its force began to fall in the rejected step, so the hinge was changing from its flat plateau back to its very stiff unloading line.
+
+**Reading.** There seem to be two causes. The rejections from 2.45 to 2.58 s in YX sit at coupling-beam hinges. They cannot explain the rejection at 2.66 s in the model without them, close to the 37-minute stall of the full model. The walls remain the suspect there. The wall part is not proven, because the two models also respond differently. In XY with the Newton-first order, steps were rejected from 2.31 to 2.34 s, before the first hinge yielded at 2.52 s. The wall stiffness error is a likely cause there.
 
 **Crack friction.** The wall material has a real force jump when a sliding crack opens ([check](../../source/components/validation/crack_friction_check.py.md)). The comparison run gives no sign that it caused the stop at 2.45 s. It is not ruled out for the stall after 2.66 s or later in the record.
 
-**Next test.** Repeat M1 YX with the full model and read `Rejected_Steps.csv`, which names the joints that still move. No material, friction value or tolerance was changed.
+**Next test.** Change only the coupling-beam hinge law and repeat the window from 2.4 to 2.7 s. No material, friction value or tolerance was changed.
 
 **Limits.** The panels use the PEER 2015/12 test-specimen materials and no neighbouring members. They show that the solver sequence matters. They do not prove that a full building record finishes.

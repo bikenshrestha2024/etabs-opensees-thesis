@@ -42,6 +42,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [nltha_batch_gui.py](nltha_batch_gui.py)
 - [opensees_studio.py](opensees_studio.py)
 - [opensees_studio_case.py](opensees_studio_case.py)
+- [opensees_studio_cases.py](opensees_studio_cases.py) — earthquake cases, combinations and sized dampers.
 - [opensees_studio_direct_history.py](opensees_studio_direct_history.py)
 - [opensees_studio_inputs.py](opensees_studio_inputs.py)
 - [opensees_studio_pilot.py](opensees_studio_pilot.py)
