@@ -34,3 +34,7 @@ Use `--core` or select a core trial to read partial M0–M6 runs without the old
 The combinations table includes dated decisions from the optional [applicability record](../nbc105/linear_combination_schedule.py.md) and shows the original path only for a numerical case.
 
 For a damped core trial, compare the frame list in the ESM and combination receipts to the current sizing review. Check gravity, initial and MRSM solver logs for actual omissions and require the spectrum output folder in the run log. The log check verifies counts. The signed case receipts identify each frame.
+
+## Fixed core and initial analysis
+
+Initial rows are checked against the exact eight signed IS 16700:2023 §7.2(d) cases. Where a matching ULS drift file exists in the batch, both axes must reproduce its site, adopted periods and base shears. The separate Anchorage table records trial diagonal geometry. The NBC and supplementary IS screens are independent.

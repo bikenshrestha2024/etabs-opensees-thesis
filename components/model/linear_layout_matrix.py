@@ -225,10 +225,17 @@ def initial_check(folder, model, config, tables):
         item = read(path)
         _host_log(trial_hosts(folder, model, config, read(folder / CONFIG)), path.parent.parent / "IS_INITIAL.log")
         bound(item, model, config)
-        check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
+        from components.nbc105.esm_drift_pdelta import checked_initial_rows
+        check(site_ok(item["site"]), f"Check {path}")
+        basis = path.parent.parent / "DRIFT_ULS" / "ESM_Drift_and_PDelta.json"
+        static = read(basis) if basis.is_file() else None
+        if static:
+            bound(static, model, config)
+        checked_initial_rows(item, read(folder / MODEL), read(folder / CONFIG), static=static)
         for axis in "XY":
             row = item["summary"][axis]
             tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
+                signed_cases=4, ULS_basis_checked=static is not None,
                 elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
 
 
@@ -288,8 +295,12 @@ def render(out, tables):
     Rμ 3.5 · Ωu 1.4 · Ωs 1.2 · damping 5%. Units are kN, m and s. Each table has a full-precision CSV.</p>
     <p><strong>Design review remains open.</strong> ULS ESM is a comparison and base shear reference under NBC §3.2.1.
     See Combinations for project declarations. Check wind, joint capacities, wall geometry and Indian site criteria separately.
-    The signed static checks and CQC envelopes do not establish time-history performance.</p><nav>"""]
+    The signed static checks and CQC envelopes do not establish time-history performance.</p>
+    <p>NBC Annex A §5.2 sets the pier shear ceiling. The header wall screen compares coupling demand with
+    that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
+    IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "Anchorage": "NBC Annex A §§5.5–5.6. Each diagonal uses a trial 1.5 × 36 bar diameters. Compare horizontal projection with the shortest pier. Centred straight bars give the centroid distance to the edge. Verify development length, confinement, crossing cages, cover, all opening edges and simultaneous axial demand from actual details.",
         "Braces": "Steel braces from the saved design with matching model and ULS case names. Check buckling and yielding separately. In this elastic comparison damper bays omit the replaced steel legs. No supplemental damping is credited.",
         "Progress": "Snapshot of available runs. Widths in metres follow end pier, centre pier, Y pier and header. Projection assumes centred axes. The NBC §4.3 screen counts beam objects ≥20 m, possible unsupported ends on objects >5 m and possible transfer nodes. Check actual spans, cantilevers, prestressing and base isolation separately. Rebuild to refresh.",
         "Core": "Gravity and 16 factored MRSM combinations. NBC 105 Annex A §§5.1–5.2 use rectangular strips. IS 16700 §8.5.8 halves the IS 456 Table 20 limit for tension or coupling. Beam gross depth gives a lower bound only. Verify steel depth, joint bearing, anchorage, opening reinforcement and missing actions. A width conflict means the thickness needed for shear exceeds length/4 at the same force. Reanalyse any change.",

@@ -56,3 +56,7 @@ LTHA was repeated for 0.5 s with the UmfPack solver. All 184 channels matched th
 The linear preset also runs the ULS reinforcement screen. Isolated core trials require the saved grouped wall areas. Only linear stages are supported on these section copies.
 
 Before launching a damped core trial the runner requires a matching sizing review and checks the number of distinct host frames. Rebuild it after changing the model or configuration. Retained-steel controls cannot represent these layouts.
+
+## Fixed core and initial analysis
+
+The linear preset schedules the IS §7.2(d) run after the gravity entry and before the NBC states. Independent jobs can overlap. This is a separate elastic initial check with NBC ULS E. It leaves NBC gravity factors, modal mass, signed combinations and serviceability spectra unchanged. Include IS_INITIAL and DRIFT together to expose the eight matched cases to Studio.

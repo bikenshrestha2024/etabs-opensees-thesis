@@ -181,6 +181,23 @@ def initial_rows(patterns):
             for axis in AXES for sign, value in (("POS", lateral), ("NEG", -lateral)) for ecc in ("Eminus", "Eplus")]
 
 
+def checked_initial_rows(item, payload, config, *, static=None):
+    """Verify all eight signed §7.2(d) cases. [REF docs/source/components/nbc105/esm_drift_pdelta.py.md]"""
+    from components.nbc105.linear_combination_schedule import _patterns
+
+    expected = initial_rows(_patterns(payload["unfactored_patterns"], config, {}))
+    if item["limit_state"] != "ULS" or item["combinations"] != expected:
+        raise ValueError("Check IS 16700 §7.2(d) dead, imposed, earthquake and eccentricity factors.")
+    if static is not None:
+        if static["site"] != item["site"]:
+            raise ValueError("Initial and ULS ESM site inputs differ.")
+        for axis in AXES:
+            for key in ("base_shear_kN", "adopted_s"):
+                if not math.isclose(static["esm_axes"][axis][key], item["esm_axes"][axis][key], rel_tol=1e-6):
+                    raise ValueError(f"Initial and ULS ESM {axis} {key} differ.")
+    return expected
+
+
 def run(source, output, *, state="ULS", site=None, is_initial=False):
     """Solve every signed ESM combination in both geometries and save the drift table.
 

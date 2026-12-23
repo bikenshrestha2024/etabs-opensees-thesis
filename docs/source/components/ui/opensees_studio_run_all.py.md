@@ -18,3 +18,7 @@ In OpenSeesPy Studio the **Run All** button opens this window when the review is
 ## Linear core trials
 
 Choose **Pier, coupling & pending loads** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear below the stage list. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
+
+## Fixed core and initial analysis
+
+Select the seven-layout linear preset for section trials. Run IS initial and ULS drift in the same batch and save both Studio files. Choose Pier, coupling & pending loads to check support projections and additional IS flags. Open history model switches to a separate export for LTHA or NLTHA, keeping trial history controls disabled and retaining the usual readiness checks.

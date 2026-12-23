@@ -36,6 +36,37 @@ def test_catalog_keeps_signed_static_rows_and_lists_what_is_missing(catalog):
     assert any("ESM_ULS_VERTICAL_POS" in text for text in catalog["not_exported"])
 
 
+def test_studio_initial_matches_model_factors_and_esm_basis(tmp_path, monkeypatch):
+    from components.nbc105.esm_drift_pdelta import initial_rows
+    case = SimpleNamespace(root=tmp_path, model_sha256="m", config_sha256="c", config_path=tmp_path / "cfg",
+                           payload=dict(unfactored_patterns={p: {"1": [1]} for p in ("Self Weight", "Live")}))
+    case.config_path.write_text("{}")
+    drift = tmp_path / "run" / "DRIFT_ULS" / cases.DRIFT_RESULT
+    initial = tmp_path / "run" / "IS_INITIAL" / "Initial.json"
+    initial.parent.mkdir(parents=True)
+    basis = dict(site={}, esm_axes={k: dict(adopted_s=2., base_shear_kN=100.) for k in "XY"})
+    monkeypatch.setattr(cases, "latest_static_basis", lambda *args: (drift, basis))
+    monkeypatch.setattr(cases, "static_earthquake_patterns", lambda *args: {
+        (k, ecc): {} for k in "XY" for ecc in ("Eplus", "Eminus")})
+    monkeypatch.setattr(cases, "design_spectrum", lambda *args: ([], []))
+    data = dict(**basis, model_sha256="m", config_sha256="c", limit_state="ULS",
+                combinations=initial_rows({"Self Weight": "DEAD", "Live": "OTHER_LIVE"}))
+    initial.write_text(json.dumps(data))
+    schedule = [_row("ESM", "ESM_ULS_E_X_POS_PARALLEL_XEplus")]
+    rows = cases.earthquake_catalog(case, schedule)["static"]
+    assert len(rows) == 9 and rows[-1]["earthquake"] == [["ESM ULS EY +5% ecc", -1.5]]
+    assert dict(rows[-1]["gravity"]) == {"Self Weight": 1.2, "Live": .5}
+    data["combinations"][0]["Ex_factor"] = 1
+    initial.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="factors"):
+        cases.earthquake_catalog(case, schedule)
+    data["combinations"][0]["Ex_factor"] = 1.5
+    data["esm_axes"] = dict(basis["esm_axes"], X=dict(adopted_s=2., base_shear_kN=99.))
+    initial.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="base_shear_kN"):
+        cases.earthquake_catalog(case, schedule)
+
+
 def test_portable_fields_reference_existing_cases(catalog):
     patterns = [dict(id=1, name="Dead"), dict(id=2, name="Live")]
     excitation = [dict(id=i, name=f"Kobe {c} → {a}") for i, (c, a) in enumerate((c, a) for c in "AB" for a in "XY")]

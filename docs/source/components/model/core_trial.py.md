@@ -21,3 +21,9 @@ Use `--declarations FILE` for a documented project combination mapping in new co
 For both Studio files use `python -m components.ui.opensees_studio --save-case-projects NEW/M3 --project-name CoreC_M3` for each layout. Open the generated launchers to use the thesis dock. Native project files contain review geometry and loads. The shared OpenSeesPy runner owns the audited analysis.
 
 Pass both `--motions REGISTERED_FOLDER --sizing-archive STUDY_ROOT` to recheck the eight waveform pairs and rebuild the common inverted-V sizing review in each damped case. Alternatively use the linked device workflow to save that review before starting. The elastic comparison keeps host weight, omits host stiffness and adds no supplemental damping.
+
+## Fixed core and initial analysis
+
+Use `--widths .50 .75 .70 .50 --transfer-y 1 --fixed` in place of the projected header trial above. Keep all 100 openings, pier centre lines and support coordinates. Add `--declarations FILE` for the project-specific §3.6 and §4.3 applicability decisions. Pass both motion and sizing inputs when preparing the damped layouts. The trial template clears prior nonlinear assignments.
+
+In two additional, empty output folders repeat with `--frame-trial control` and `--frame-trial larger`. Compare these two gross-weight models to each other only. Revised dimensions have no new native beam quantity proof. The larger set uses 700 × 1050 mm beams and 1250 and 1400 mm square columns. All frame nodes, end releases, material moduli and unit weights must match the parent. Trial selection requires new offsets, native quantities and detailing.

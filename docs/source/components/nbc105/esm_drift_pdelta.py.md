@@ -27,3 +27,7 @@ M2, Soil C, Z 0.35, 23 December 2026:
 | SLS | Y | 1.922 s | 20,865 kN | 0.267 % | 13 | 1.013 | 0.028 |
 
 The ULS values equal the independent storey sweep. §3.2.1 does not allow ESM for the ULS design of this building, so the ULS rows are for comparison. Use MRSM for design.
+
+## Fixed core and initial analysis
+
+The shared checked_initial_rows function compares every stored signed combination with the expected pattern categories and ±5% accidental eccentricities. IS 16700:2023 §7.2(d), printed p. 7, uses 1.2 DL + 0.5 IL ± 1.5 EL here. The project uses the NBC ULS static earthquake reference in this separate initial analysis. Site identity and both base shears and periods must agree with the same batch ULS drift basis within 1 part per million for the numerical values. No wind study is included.

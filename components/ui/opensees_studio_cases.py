@@ -91,6 +91,19 @@ def earthquake_catalog(case, schedule):
             names[axis, ecc] = f"ESM {state} E{axis} {'+' if ecc == 'Eplus' else '-'}5% ecc"
             catalog["patterns"].append(dict(name=names[axis, ecc], loads=sorted(loads.items())))
         catalog["spectra"][state] = design_spectrum(state, basis["site"])
+        if state == "ULS":
+            # Never pair a signed initial case with another run's ESM vectors.
+            initial = path.parent.parent / "IS_INITIAL" / "Initial.json"
+            if initial.is_file():
+                from components.model.linear_layout_matrix import bound
+                from components.nbc105.esm_drift_pdelta import checked_initial_rows
+                data = json.loads(initial.read_bytes())
+                bound(data, case.model_sha256, case.config_sha256)
+                checked = checked_initial_rows(data, case.payload, json.loads(case.config_path.read_bytes()), static=basis)
+                rows.extend(dict(row, method="ESM") for row in checked)
+                catalog["sources"].append(initial.relative_to(case.root).as_posix())
+            else:
+                catalog["not_exported"].append("Run IS initial P-Delta and ULS ESM together to include §7.2(d).")
         seen = set()
         for row in rows:
             terms = [[name, factor] for name, factor in row["load_pattern_factors"].items() if factor]

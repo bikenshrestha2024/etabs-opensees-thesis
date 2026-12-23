@@ -30,7 +30,7 @@ STAGES = dict(
     DESIGN="Reinforcement design (NBC 105 Annex A)",
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
     NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
-    IS_INITIAL="IS 16700 initial P-Delta (NBC E sensitivity)", CHECK="NBC 105 result check")
+    IS_INITIAL="IS 16700 §7.2(d) initial P-Delta · 1.2D + 0.5L ± 1.5E (NBC ULS)", CHECK="NBC 105 result check")
 LINEAR_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "DESIGN", "CHECK")
 DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
@@ -99,6 +99,11 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     if "GRAVITY" in stages:
         add("GRAVITY", "GRAVITY", "", ["components.gravity.direct_opensees", "--model-script",
                                        folder / "OpenSees_Complete_Gravity_Model.py", "--profile", "GRAVITY_1.0D_1.0L"])
+    if "IS_INITIAL" in stages:
+        if "ULS" not in states:
+            raise ValueError("Include ULS to request the initial IS 16700 sensitivity.")
+        add("IS_INITIAL", "IS_INITIAL", "ULS", ["components.nbc105.esm_drift_pdelta", folder, run / "IS_INITIAL",
+                                                "--state", "ULS", "--is-initial", *site_args])
     for state in states:
         if "COMBINATIONS" in stages:
             # The solver needs an output outside the export, then publishes the checked files into it.
@@ -112,11 +117,6 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
             key, static = drift(state)
             add(f"MRSM_{state}", "MRSM", state, ["components.model.headless_stage_runs", "MRSM", folder, "--state", state,
                                                  "--static", static], [key])
-    if "IS_INITIAL" in stages:
-        if "ULS" not in states:
-            raise ValueError("Include ULS to request the initial IS 16700 sensitivity.")
-        add("IS_INITIAL", "IS_INITIAL", "ULS", ["components.nbc105.esm_drift_pdelta", folder, run / "IS_INITIAL",
-                                                "--state", "ULS", "--is-initial", *site_args])
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
             [key for key in ("COMBINATIONS_ULS",) if key in jobs])

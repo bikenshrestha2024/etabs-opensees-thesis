@@ -29,3 +29,7 @@ A damper has no force under static load. In the static cases of M2, M4 and M6 th
 - The MRSM cases are centred. The accidental eccentricity and the §7.5 force scale are applied only by the thesis MRSM stage.
 - Vertical earthquake rows stay out until their applicability is reviewed. Earth and liquid pressure rows stay out because the model has no such load. The evidence file lists each one under `not_exported`.
 - The Studio's own modal, spectrum and history engines are slow for a model of this size. **Run** in the linked window uses the thesis solver.
+
+## Fixed core and initial analysis
+
+When the matched ULS ESM batch contains IS_INITIAL/Initial.json, both Studio exports include eight IS_INITIAL static cases alongside NBC cases. Verify model and configuration hashes, signed factors, site, base shears and adopted periods before export. Missing initial results are listed. Regenerate the pair from Run all checks after completing both stages. Use the linked OpenSeesPy workflow for the actual second-order results.
