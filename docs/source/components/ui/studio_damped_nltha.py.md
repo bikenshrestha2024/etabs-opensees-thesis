@@ -8,7 +8,7 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 **Set all M0–M6 nonlinear** fills the form for full records in both directions with nonlinear beams, columns, walls, coupling beams, steel braces and FVDs. Each layout keeps its own damper size. Press **Start** to run them. `still_needed` leaves out a full record that is finished or still running with the same choices. The line under the table lists every layout and direction, including those with no run.
 
-**Hinge start × beam**, **Tolerance m** and **Time step s** are the settings checked in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). The nonlinear model starts with 0.005 s. An empty time step means the default of the chosen model. **Parallel runs** goes up to six.
+**Hinge start × beam**, **Tolerance m** and **Time step s** are the settings checked in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). The nonlinear model starts with 0.005 s. An empty time step means the default of the chosen model. **Parallel runs** goes up to seven, one for each layout. A run needs about 2.5 GB of memory.
 
 The same queue runs without a window:
 

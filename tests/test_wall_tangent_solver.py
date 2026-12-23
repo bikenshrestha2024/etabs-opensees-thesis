@@ -110,13 +110,15 @@ def test_strategy_uses_krylov_from_the_first_attempt_at_one_tolerance():
     _advance_nonlinear_interval(domain, 0.01, diagnostics=settings)
     assert domain.now == pytest.approx(0.01)
     assert {call[1] for call in domain.calls} == {1e-7}
-    first, second = ((arguments, KRYLOV_LIMITS[name]) for name, (arguments, _) in KRYLOV_METHODS.items())
-    assert [(c[0], c[2]) for c in domain.calls[:3]] == [first, second, first]
+    # Current tangent only, on the full step, the half step and the quarter step.
+    first = KRYLOV_METHODS["KrylovCurrentTangent"][0], KRYLOV_LIMITS["KrylovCurrentTangent"]
+    assert [(c[0], c[2]) for c in domain.calls[:3]] == [first] * 3
+    assert settings["bisections"] == 3
 
 
 def test_smallest_step_keeps_the_long_iteration_limits():
     domain = Recorder(3)
     settings = dict(recovery_strategy="KRYLOV_ONLY", efficient_recovery=True, convergence_tolerance=1e-6)
     _advance_nonlinear_interval(domain, 0.01, max_depth=1, diagnostics=settings)
-    long, short = [limit for _, limit in KRYLOV_METHODS.values()], list(KRYLOV_LIMITS.values())
-    assert [c[2] for c in domain.calls[:4]] == [*short, *long] and max(short) < min(long)
+    long, short = [limit for _, limit in KRYLOV_METHODS.values()], KRYLOV_LIMITS["KrylovCurrentTangent"]
+    assert [c[2] for c in domain.calls[:3]] == [short, *long] and short < min(long)

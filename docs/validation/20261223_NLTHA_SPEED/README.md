@@ -16,7 +16,7 @@
 | Hinge start stiffness | 200 × beam | 20 × beam | Removes the coupling-beam rejections ([trial](../20261223_WALL_TANGENT/README.md)) |
 | Tolerance, largest norm of the last displacement change | 1e-7 | 1e-6 | Same response, and the step at 2.67 s no longer stalls |
 | Time step | 0.01 s | 0.005 s | Drift and base shear hardly change, but the largest floor acceleration was 9% too low |
-| Iterations before a step is halved | 100, then 300 | 45, then 60 | Accepted steps needed at most 32. The smallest step keeps the long limits |
+| Iterations before a step is halved | 100, then 300 | 45 | Accepted steps needed at most 32. The smallest step keeps the long limits and tries the other methods |
 | Response recording | 0.5 s per step | 0.3 s per step | Reactions were computed twice and the energy sum ran in a Python loop |
 | Memory per run | 6.1 GB | 2.1 GB | Six runs fit side by side instead of three |
 
@@ -73,7 +73,21 @@ These largest values agree within about 1%. Single storeys differ more: peak dri
 | Floor acceleration Y | 5.40 m/s² | 5.39 m/s² | −0.2% |
 | Roof twist | 5.58e-5 rad | 5.68e-5 rad | +1.8% |
 
-Single storeys differ by up to 1.2% in drift and 12% in acceleration. The gap lies at 10–20 Hz, where a step of 0.01 s covers a fifth to a tenth of the period. The method (average acceleration) has an error that falls with the square of the step. By that rule about 3% error should remain in the largest acceleration with 0.005 s. This is an estimate. A run with 0.0025 s is in progress to check it.
+Single storeys differ by up to 1.2% in drift and 12% in acceleration. The gap lies at 10–20 Hz, where a step of 0.01 s covers a fifth to a tenth of the period. The method (average acceleration) has an error that falls with the square of the step. By that rule about 3% error should remain in the largest acceleration with 0.005 s.
+
+**Check with 0.0025 s.** M1 YX up to 2.675 s, where the finer run was stopped. It also used the leaner beams below, which change these values by at most 0.2%.
+
+| Largest value over all storeys | 0.005 s | 0.0025 s | Change |
+|---|---|---|---|
+| Drift X | 0.1386% | 0.1387% | 0.0% |
+| Drift Y | 0.1653% | 0.1653% | 0.0% |
+| Base shear X | 19,759 kN | 19,769 kN | 0.0% |
+| Base shear Y | 19,806 kN | 19,753 kN | −0.3% |
+| Floor acceleration X | 4.09 m/s² | 4.19 m/s² | +2.5% |
+| Floor acceleration Y | 5.40 m/s² | 5.43 m/s² | +0.6% |
+| Roof twist | 5.58e-5 rad | 5.56e-5 rad | −0.4% |
+
+The estimate holds. Single storeys differ by up to 0.3% in drift and 2.6% in acceleration. With 0.005 s, read floor accelerations as up to about 3% low. The runs keep 0.005 s, because half the step doubles the time.
 
 **Leaner beams.** M1 YX with 2 × 24 against 16 × 16 core fibres, both with 0.01 s, up to 3.20 s, the end of the trial. This includes the first yield of the coupling beams. Largest gap at any time as a share of the peak:
 
@@ -96,7 +110,9 @@ Single storeys differ by up to 1.2% in drift and 12% in acceleration. The gap li
 
 The equations are a small part, so a faster solver would not help further. Most of the time goes into the fibre sections and wall panels.
 
-**Hard steps.** The first series with 0.01 s met a hard step at 3.41–3.43 s in M0, M2 and M6. Both attempts ran to their limits of 100 and 300 iterations, which took several minutes. In M0 and M6 the halved step then converged at once. The two limits are now 45 and 60.
+**Hard steps.** The first series with 0.01 s met a hard step at 3.41–3.43 s in M0, M2 and M6. Both attempts ran to their limits of 100 and 300 iterations, which took several minutes. In M0 and M6 the halved step then converged at once. The limits were lowered to 45 and 60.
+
+In the next series, with 0.005 s, the second attempt (initial stiffness) solved 7 of 19 rejected full steps and 2 of 12 smaller ones in the first 3.4 s of six runs. It cost 60 iterations each time it failed. It is now tried only at the smallest step. The tolerance is unchanged, and a halved step only makes the time grid finer.
 
 ## Member and wall checks
 
