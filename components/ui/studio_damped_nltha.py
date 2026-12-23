@@ -12,7 +12,7 @@ import sys
 import time
 
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history import damped_outrigger as runner
+from components.nonlinear_time_history import damped_outrigger as runner, run_health
 
 TITLE = "4   Run damped NLTHA"
 # A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
@@ -21,6 +21,10 @@ STALE_S = 900
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
 SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC")
+# Every beam, column, wall, coupling beam, steel brace and FVD nonlinear, over the full record. An empty Cd keeps each layout's own size.
+ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
+                 "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
+                 "Wall ends": "END_ZONES", "Steel": "DESIGNED", "Steel braces": "BUCKLING"}
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
            "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
 
@@ -48,6 +52,32 @@ def job_command(job):
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
                "--reinforcement", p["reinforcement"], "--braces", p["braces"], "--recovery", p["recovery"]]
     return command + (["--cd", repr(p["cd"])] if p["cd"] is not None else [])
+
+
+def still_needed(jobs, alive=run_health.process_alive):
+    """Leave out jobs whose exact plan has a finished full record or a run that is still going.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    def covered(job):
+        for saved in runner.saved_runs(job["root"], job["model_sha256"]):
+            same = all(saved["card"]["plan"].get(k) == v for k, v in job["plan"].items())
+            ended = any((saved["folder"] / n).is_file() for n in ("Completed.json", "Failed.json"))
+            if same and (saved["result"].get("status") == "COMPLETED_FULL_RECORD" or not ended and alive(saved["folder"])):
+                return True
+        return False
+
+    return [job for job in jobs if job["plan"]["duration_s"] or not covered(job)]
+
+
+def coverage_line(cases, saved, alive=run_health.process_alive):
+    """How far the fully nonlinear runs of each listed layout got. ``saved`` holds (layout, run) pairs.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    rows = [dict(run_health.describe(run["folder"], alive=alive), layout=name) for name, run in saved
+            if run["card"]["plan"]["level"] == "NONLINEAR_RC"]
+    return run_health.coverage_text(run_health.coverage(cases, rows))
 
 
 def result_row(name, saved, now=None):
@@ -228,6 +258,8 @@ def build_tab(tab, case, linked_cases, guarded):
     table.pack(fill="both", expand=True)
     line = tk.StringVar(win, value="Pick pairs and press Start. Try 0.3 s first, then 0 for the full record.")
     ttk.Label(tab, textvariable=line, wraplength=960).pack(anchor="w")
+    covered = tk.StringVar(win)
+    ttk.Label(tab, textvariable=covered, wraplength=960, justify="left").pack(anchor="w")
 
     def cases():
         if not every.get():
@@ -237,6 +269,13 @@ def build_tab(tab, case, linked_cases, guarded):
         if not rows:
             raise ValueError("Link the M0–M6 folder at the top of this window first.")
         return rows
+
+    def all_nonlinear():
+        for label, value in ALL_NONLINEAR.items():
+            values[label].set(value)
+        every.set(True)
+        refresh(False)
+        line.set("Set for M0 to M6 with every member nonlinear, both directions, full record. Press Start.")
 
     def start():
         seconds = float(values["Seconds (0 = full)"].get())
@@ -253,8 +292,12 @@ def build_tab(tab, case, linked_cases, guarded):
                               beam_core=values["Beam core"].get(), braces=values["Steel braces"].get(),
                               coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get(),
                               reinforcement=values["Steel"].get() if values["Model"].get() == SLOW else "TEMPLATE"))
+        listed, jobs = len(jobs), still_needed(jobs)
+        if not jobs:
+            raise ValueError("Every selected run already has a full record or is still running.")
+        left_out = f" {listed - len(jobs)} already finished or running are left out." if listed > len(jobs) else ""
         length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
-        if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?", parent=win):
+        if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?{left_out}", parent=win):
             queue.add(jobs, int(values["Parallel runs"].get()))
             refresh(False)
 
@@ -266,12 +309,15 @@ def build_tab(tab, case, linked_cases, guarded):
             table.delete(*table.get_children())
             folders.clear()
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
+            seen = []
             for name, (root, digest) in roots.items():
                 for saved in runner.saved_runs(root, digest):
                     item = table.insert("", "end", values=result_row(name, saved))
                     folders[item] = saved["folder"]
+                    seen.append((name, saved))
                     if saved["folder"] in picked:
                         table.selection_add(item)
+            covered.set(coverage_line(list(roots), seen))
             bad = [j for j in queue.finished if j["process"].returncode]
             if queue.active or queue.waiting or queue.finished:
                 line.set(f"{len(queue.active)} running · {len(queue.waiting)} waiting · {len(queue.finished)} ended"
@@ -319,7 +365,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     row = ttk.Frame(tab)
     row.pack(fill="x")
-    for text, fn in (("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
+    for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                      ("Compare layouts", compare), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:

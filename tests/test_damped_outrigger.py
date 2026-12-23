@@ -189,6 +189,35 @@ def test_low_memory_holds_the_second_worker(tmp_path, monkeypatch):
     assert len(queue.waiting) == 1
 
 
+def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_records(tmp_path, monkeypatch):
+    choice = ui.ALL_NONLINEAR
+    options = dict(limit_state="ULS", duration_s=float(choice["Seconds (0 = full)"]), level=ui.LEVEL_TEXT[choice["Model"]],
+                   reinforcement=choice["Steel"], braces=choice["Steel braces"], host_policy=choice["Host braces"],
+                   column_core=choice["Column core"], beam_core=choice["Beam core"], coupling_beams=choice["Coupling beams"],
+                   wall_boundaries=choice["Wall ends"])
+    names = [f"M{i}" for i in range(7)]
+    jobs = ui.make_jobs([(n, tmp_path / n, n) for n in names], ["Kobe"], ("XY", "YX"), options)
+    assert len(jobs) == 14 and {j["plan"]["level"] for j in jobs} == {"NONLINEAR_RC"} and jobs[-1]["plan"]["cd"] is None
+    runs = {}
+    for name, ended, status, level in (("M1", "Completed.json", "COMPLETED_FULL_RECORD", "NONLINEAR_RC"),
+                                       ("M2", "Failed.json", "FAILED", "NONLINEAR_RC"), ("M6", "Progress.json", "RUNNING", "NONLINEAR_RC"),
+                                       ("M5", "Completed.json", "COMPLETED_FULL_RECORD", "ELASTIC_TOWER")):
+        folder = tmp_path / name / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER" / "run_1"
+        folder.mkdir(parents=True)
+        card = dict(plan=dict(next(j["plan"] for j in jobs if j["name"] == name), level=level), layout=name, model_sha256=name)
+        result = dict(status=status, accepted_s=40.94 if status == "COMPLETED_FULL_RECORD" else 2.5)
+        (folder / "Inputs.json").write_text(json.dumps(card))
+        (folder / ended).write_text(json.dumps(result))
+        runs[name] = dict(folder=folder, card=card, result=result)
+    left = [(j["name"], j["plan"]["orientation"]) for j in ui.still_needed(jobs, alive=lambda _: True)]
+    assert len(left) == 12 and ("M1", "XY") not in left and ("M6", "XY") not in left and {("M2", "XY"), ("M5", "XY"), ("M6", "YX")} <= set(left)
+    assert len(ui.still_needed(jobs, alive=lambda _: False)) == 13
+    text = ui.coverage_line(names, list(runs.items()), alive=lambda _: True)
+    assert text.startswith("Fully nonlinear full records: 1 of 14.") and "M1 XY" not in text
+    for part in ("M2 XY 2.50 s,", "M5 XY no run", "M6 XY 2.50 s running", "M6 YX no run"):
+        assert part in text
+
+
 def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     plan = d.make_plan(event="Kobe", orientation="XY", limit_state="SLS")
     saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(

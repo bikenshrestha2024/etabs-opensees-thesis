@@ -48,6 +48,18 @@ Without a model folder, only the checks that need no model run. Results go to `0
 
 `DONE` means the program finished. It does not mean the answer is good, so read the result. `FAILED` means the program or a test failed.
 
+## Run the full nonlinear M0 to M6 series yourself
+
+Open tab 4, **Run damped NLTHA**, from the main GUI or either Studio. Link the M0–M6 folder in tab 2, press **Set all M0–M6 nonlinear**, then **Start**. Keep the window open, since waiting runs start from it. Each run needs about 6 GB of free memory.
+
+The same from a terminal, for one layout and direction:
+
+```powershell
+python -m components.nonlinear_time_history.damped_outrigger "D:\Thesis\M6" --event Kobe --orientation XY --limit-state ULS --duration 0 --level NONLINEAR_RC --reinforcement DESIGNED --braces BUCKLING
+```
+
+No full nonlinear record had finished on 23 December 2026. A run can stop early. `RUN_HEALTH` shows how far each layout got.
+
 ## States of a run
 
 | State | Meaning |

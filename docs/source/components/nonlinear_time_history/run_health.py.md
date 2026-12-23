@@ -7,6 +7,7 @@ Reads the files of every run in `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER` and
 - The process number is the end of the run folder name. It must be a Python process that started before the folder. Windows reuses process numbers, so the start time matters. Old folders have no process number and show `UNKNOWN` while their files are recent.
 - `STUCK ON ONE STEP` needs a quiet time above 15 minutes and above 20 times the average step time. The run may still recover.
 - The rejected count comes from `Rejected_Steps.csv`. It stays empty for runs without that file.
+- `coverage` lists each given layout in XY and YX with its best fully nonlinear run. A layout without one shows `no run`.
 
 ```powershell
 python -m components.nonlinear_time_history.run_health "D:\Thesis\M0" --out runs.csv
