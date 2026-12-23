@@ -1,0 +1,25 @@
+{
+  "task": "Remove the solver stalls of the nonlinear building runs at first yield without changing the response.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T19:31:04Z",
+  "branch": "main",
+  "base_sha": "f41ce52b",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "components/nonlinear_time_history/thesis_quality.py",
+    "docs/source/components/nonlinear_time_history/damped_outrigger.py.md",
+    "docs/source/components/nonlinear_time_history/thesis_quality.py.md",
+    "docs/validation/20261223_NLTHA_SPEED/README.md",
+    "engineering/agent_edits/2026-12-24/nltha-research-tolerance.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_damped_outrigger.py",
+    "tests/test_nltha_relaxed_final_tolerance_20261124.py"
+  ],
+  "finding": "Against 1e-6, a tolerance of 1e-5 changes the largest drift by at most 0.003%, base shear by 0.04%, floor acceleration by 0.2% and twist by 0.13% through cracking and first yield. Rejected attempts fall from 16 to 0 in M0 and from 3 to 0 in M1.",
+  "change": "Let research runs use a displacement-increment tolerance of 1e-5 and make it the default of the nonlinear RC building runs. THESIS_NLTHA still refuses it. Add the comparison to the speed study.",
+  "test_result": "Full suite: 6,199 passed, 2 failed. Both failures are the known Windows line-ending cases in test_lu_wall_archive and test_sparse_modal_archive. Guide tests: 1,158 passed. M0 and M1 XY ran to 3.2 s in OpenSees with the energy balance closed within 0.02%.",
+  "engineering_status": "Research setting. Compared on M0 and M1, one record, first 3.2 s only. No fully nonlinear record is complete. Not design approval."
+}

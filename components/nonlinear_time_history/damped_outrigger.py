@@ -56,9 +56,9 @@ HINGE_BASIS = "TBI"
 # [REF docs/validation/20261223_WALL_TANGENT/README.md]
 HINGE_START = 20.0
 # Largest accepted change of any displacement (m) in the last iteration of a step.
-# 1e-6 gave the nonlinear RC response of 1e-7 without its stalls. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
-TOLERANCES = (1e-7, 1e-6)
-TOLERANCE = {"ELASTIC_TOWER": 1e-7, "NONLINEAR_RC": 1e-6}
+# 1e-5 gave the nonlinear RC response of 1e-6 without its stalls. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+TOLERANCES = (1e-7, 1e-6, 1e-5)
+TOLERANCE = {"ELASTIC_TOWER": 1e-7, "NONLINEAR_RC": 1e-5}
 # Time step (s) when none is given. None keeps the step of the record. Floor accelerations of the nonlinear RC model
 # need the smaller step. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
 STEP_S = {"ELASTIC_TOWER": None, "NONLINEAR_RC": 0.005}
@@ -549,8 +549,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
     tolerance = TOLERANCE[level] if tolerance is None else tolerance
     dt_s = STEP_S[level] if dt_s is None else float(dt_s)
-    if not 0 < float(tolerance) <= 1e-6:
-        raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
+    if float(tolerance) not in TOLERANCES:
+        raise ValueError("Choose a displacement-increment tolerance of " + ", ".join(f"{v:g}" for v in TOLERANCES) + ".")
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,

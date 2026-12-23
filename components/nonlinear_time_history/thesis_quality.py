@@ -14,14 +14,18 @@ from components.shared.file_hashing import sha256_file
 SUPPORTED_UNITS = {"g", "m/s2"}
 DEFAULT_CONVERGENCE_TOLERANCE = 1e-6
 STRICT_CONVERGENCE_TOLERANCE = 1e-7
+# Research runs only. THESIS_NLTHA keeps the two values above. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+RESEARCH_CONVERGENCE_TOLERANCE = 1e-5
 
 
 def validate_convergence_settings(config):
     """Resolve the NLTHA NormDispIncr settings. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md]"""
     tolerance = config.get("convergence_tolerance", DEFAULT_CONVERGENCE_TOLERANCE)
-    if (isinstance(tolerance, bool) or not isinstance(tolerance, (int, float))
-            or tolerance not in (DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE)):
-        raise ValueError("convergence_tolerance must be 1e-6 (default) or 1e-7 (strict)")
+    allowed = (DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE)
+    if config.get("analysis_intent") != "THESIS_NLTHA":
+        allowed += (RESEARCH_CONVERGENCE_TOLERANCE,)
+    if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or tolerance not in allowed:
+        raise ValueError("convergence_tolerance must be 1e-6 (default) or 1e-7 (strict). Research runs may also use 1e-5")
     iterations = config.get("transient_max_iterations", 40)
     if type(iterations) is not int or not 1 <= iterations <= 200:
         raise ValueError("transient_max_iterations must be an integer from 1 through 200")

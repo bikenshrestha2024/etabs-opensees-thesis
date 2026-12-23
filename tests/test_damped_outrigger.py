@@ -70,7 +70,7 @@ def test_a_step_that_never_converges_stops_the_run():
 
 
 @pytest.mark.parametrize("bad", [dict(orientation="X"), dict(limit_state="SLE"), dict(method="LINEAR"),
-                                 dict(damping_percent=6), dict(tolerance=1e-3), dict(host_policy="HALF"),
+                                 dict(damping_percent=6), dict(tolerance=1e-3), dict(tolerance=2e-6), dict(host_policy="HALF"),
                                  dict(level="FULL"), dict(beam_core="PARTIAL"),
                                  dict(level="NONLINEAR_RC", column_core="UNCONFINED")])
 def test_plan_refuses_invalid_choices(bad):
@@ -269,9 +269,9 @@ def test_each_model_level_has_its_own_tolerance_and_time_step():
         plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", **choice)
         return plan["tolerance"], plan["dt_s"]
 
-    assert pick() == (1e-7, None) and pick(level="NONLINEAR_RC") == (1e-6, 0.005)
+    assert pick() == (1e-7, None) and pick(level="NONLINEAR_RC") == (1e-5, 0.005)
     assert pick(level="NONLINEAR_RC", tolerance=1e-7, dt_s=0.01) == (1e-7, 0.01)
-    assert (float(ui.ALL_NONLINEAR["Tolerance m"]), float(ui.ALL_NONLINEAR["Time step s"])) == (1e-6, 0.005)
+    assert (float(ui.ALL_NONLINEAR["Tolerance m"]), float(ui.ALL_NONLINEAR["Time step s"])) == (1e-5, 0.005)
 
 
 def test_command_carries_hinge_tolerance_step_and_damper_size(tmp_path):

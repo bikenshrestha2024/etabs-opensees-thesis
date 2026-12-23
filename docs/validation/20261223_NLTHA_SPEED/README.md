@@ -14,7 +14,7 @@
 | Beam element length | 0.5–1.5 m | Unchanged | 0.75 m elements change the beam shear by less than 1% |
 | Wall mesh | 1.5, 2.3 and 3.8 m high, 5 strips per panel | Unchanged | Finer meshes change the shear by about 2% |
 | Hinge start stiffness | 200 × beam | 20 × beam | Removes the coupling-beam rejections ([trial](../20261223_WALL_TANGENT/README.md)) |
-| Tolerance, largest norm of the last displacement change | 1e-7 | 1e-6 | Same response, and the step at 2.67 s no longer stalls |
+| Tolerance, largest norm of the last displacement change | 1e-7 | 1e-5 | Same response, and the steps between 2.5 and 3.4 s no longer stall |
 | Time step | 0.01 s | 0.005 s | Drift and base shear hardly change, but the largest floor acceleration was 9% too low |
 | Iterations before a step is halved | 100, then 300 | 45 | Accepted steps needed at most 32. The smallest step keeps the long limits and tries the other methods |
 | Response recording | 0.5 s per step | 0.3 s per step | Reactions were computed twice and the energy sum ran in a Python loop |
@@ -46,6 +46,19 @@ One, four and eight PARDISO threads were about equally fast. Other programs were
 **The step at 2.67 s.** With 1e-7 the first attempt was rejected at a last change of 6.9e-7 and the run was stopped while it retried. The same step took 37 minutes in an earlier run with the stiffer hinge. With 1e-6 it passed in 8 iterations. No step was rejected up to 3.20 s, where this trial ended. Its energy balance closed within 0.083%.
 
 The tolerance is the norm over all joints, so no joint moved by more than 0.001 mm in the last iteration. Every attempt in a run uses the same tolerance.
+
+**From 1e-6 to 1e-5.** The next series used 1e-6 and 0.005 s. From 2.5 s on, more and more steps in M0 to M3 and M6 stopped between 1e-6 and 1e-5, at coupling-beam ends and at wall edges. At 3.44 s single steps took minutes. M0 and M1, XY, were therefore repeated with 1e-5, all other model settings equal, up to 3.20 s. This includes cracking and the first yield of the coupling beams.
+
+| Response | M0, change of the largest value | M0, largest gap at any time | M1, change | M1, largest gap |
+|---|---|---|---|---|
+| Storey drift | 0.003% | 0.02% | 0.001% | 0.02% |
+| Base shear | 0.04% | 0.12% | 0.01% | 0.06% |
+| Floor acceleration | 0.2% | 0.9% | 0.02% | 0.9% |
+| Storey twist | 0.05% | 0.15% | 0.13% | 0.14% |
+
+With 1e-5 no step was rejected. With 1e-6, M0 had 16 rejected attempts and M1 had 3 in the same time. The energy balance closed within 0.02%. The time step matters far more than the tolerance: 0.005 s leaves about 3% in the largest acceleration (see below). With 1e-5 no joint moves by more than 0.01 mm in the last iteration.
+
+Only research runs may use 1e-5. Runs marked `THESIS_NLTHA` still accept 1e-6 or 1e-7 only.
 
 **Hinge start stiffness.** Factor 20 with the settings above against factor 200 with the strict ones, up to 3.09 s:
 

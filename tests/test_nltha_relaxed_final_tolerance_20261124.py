@@ -266,9 +266,15 @@ class ConvergenceSettingValidation(unittest.TestCase):
 
     def test_invalid_base_tolerances_are_rejected(self):
         from components.nonlinear_time_history.building_exploratory import validate_convergence_settings
-        for value in (True,None,0,1e-5,1e-8,'1e-6',float('nan')):
+        for value in (True,None,0,2e-5,1e-8,'1e-6',float('nan')):
             with self.assertRaises(ValueError,msg=repr(value)):
                 validate_convergence_settings({'convergence_tolerance':value})
+
+    def test_research_runs_may_use_1e_5_and_thesis_runs_may_not(self):
+        from components.nonlinear_time_history.thesis_quality import validate_convergence_settings
+        self.assertEqual(validate_convergence_settings({'convergence_tolerance': 1e-5}), (1e-5, 40, None))
+        with self.assertRaisesRegex(ValueError, "convergence_tolerance"):
+            validate_convergence_settings({'convergence_tolerance': 1e-5, 'analysis_intent': 'THESIS_NLTHA'})
 
     def test_thesis_intent_rejects_relaxed_recovery(self):
         from components.nonlinear_time_history.building_exploratory import validate_convergence_settings
