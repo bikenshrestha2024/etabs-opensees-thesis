@@ -74,6 +74,23 @@ def test_studio_initial_matches_model_factors_and_esm_basis(tmp_path, monkeypatc
         cases.earthquake_catalog(case, schedule)
 
 
+def test_recorder_companion_rejects_cross_case_or_stale_results(tmp_path):
+    from components.ui.opensees_studio_runs import _recorder_links
+    case = SimpleNamespace(root=tmp_path / "M3", model_sha256="m", config_sha256="c")
+    path = tmp_path / "Linear_review" / "20261224"
+    path.mkdir(parents=True)
+    for name in ("Review.html", "Storeys.csv", "Recorders.csv"):
+        (path / name).touch()
+    src = path / "Sources.csv"
+    src.write_text(f"layout,model,config,ESM\nM3,m,c,{case.root / 'drift.json'}\n", encoding="utf8")
+    assert "#Storeys" in _recorder_links(case) and "#Recorders" in _recorder_links(case)
+    case.config_sha256 = "stale"
+    assert not _recorder_links(case)
+    case.config_sha256 = "c"
+    src.write_text(f"layout,model,config,ESM\nM3,m,c,{tmp_path / 'M4' / 'drift.json'}\n", encoding="utf8")
+    assert not _recorder_links(case)
+
+
 def test_portable_fields_reference_existing_cases(catalog):
     patterns = [dict(id=1, name="Dead"), dict(id=2, name="Live")]
     excitation = [dict(id=i, name=f"Kobe {c} → {a}") for i, (c, a) in enumerate((c, a) for c in "AB" for a in "XY")]

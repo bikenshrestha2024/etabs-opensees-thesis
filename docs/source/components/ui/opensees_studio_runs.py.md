@@ -47,3 +47,7 @@ requires its own full-record case.
 A `RESEARCH_RC_COUPLING_PILOT` result uses the receipt `Kobe_Coupling_Pilot.json`. The linked run index checks the receipt hash and the original ETABS, OpenSees model and configuration hashes. The converter opens the saved `Support_Reactions.csv` with the damper history available in the same preview. Both Studio editions use the shared Analysis and Results selectors for these published runs. The run manifest carries the solver outcome. A completed pilot and an incomplete pilot are both research evidence. Neither establishes engineering qualification of reinforcement, connections or dampers.
 
 Published SLS combinations are listed beside the ULS ones.
+
+## Linear recorder links
+
+The linked results page in each Studio reads the latest local comparison only if its Sources table matches the selected model, configuration and case path. Rebuild the comparison after a rerun. The page links to storeys, recorder files, core checks, initial analysis and load combinations as available.

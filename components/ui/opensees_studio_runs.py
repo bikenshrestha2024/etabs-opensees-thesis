@@ -329,6 +329,31 @@ def _live_progress_html(case):
             f"<tbody>{rows}</tbody></table></section>")
 
 
+def _recorder_links(case):
+    if case.root.name not in {f"M{i}" for i in range(7)}:
+        return ""
+    folder = case.root.parent / "Linear_review"
+    try:
+        source = max(folder.glob("*/Sources.csv"), default=None)
+        if source is None:
+            return ""
+        with require_unlinked_export_path(source).open(encoding="utf-8-sig", newline="") as stream:
+            own = [r for r in csv.DictReader(stream) if r["layout"] == case.root.name]
+        if not own or any(r["model"] != case.model_sha256 or r["config"] != case.config_sha256
+                          or case.root not in Path(r["ESM"]).resolve().parents for r in own):
+            return ""
+        page = require_unlinked_export_path(source.with_name("Review.html"))
+        if not page.is_file() or not source.with_name("Recorders.csv").is_file():
+            return ""
+        links = " · ".join(f'<a href="{escape(page.as_uri())}#{key}">{text}</a>' for key, text in (
+            ("Storeys", "Roof and storeys"), ("Recorders", "Recorder files"), ("Core", "Piers and headers"),
+            ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
+            if source.with_name(key + ".csv").is_file())
+        return f"<section><h2>M0–M6 linear comparison</h2><p>{links}</p>Saved {escape(page.parent.name)}</section>"
+    except (OSError, ValueError, KeyError, csv.Error):
+        return ""
+
+
 def publish_results_page(case, *, stale=False):
     """Refresh the Studio companion from current local evidence.
 
@@ -336,7 +361,7 @@ def publish_results_page(case, *, stale=False):
     """
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
-    sections = [] if stale else [_live_progress_html(case)]
+    sections = [] if stale else [_recorder_links(case), _live_progress_html(case)]
     for stage, label in RESULT_STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'
