@@ -99,7 +99,17 @@ def design_rows(root, sha):
                                  f"{failed} of {len(members)} over limit", "0", FAIL if failed else REVIEW,
                                  "Confirm full axial envelope." if group == "walls" else
                                  "Gross depth lower bound. Verify bearing width, effective depth and joint detailing."))
-                other = [m for m in members if set(m["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR"}]
+                screened = {"", "IS_16700_8_5_8_SHEAR"}
+                if group == "coupling_beams":
+                    flag = "SHEAR_STRESS_ABOVE_WALL_LIMIT"
+                    screened.add(flag)
+                    above = sum(flag in m["reason"].split(";") for m in members)
+                    if above:
+                        rows.append(_row("Design", "coupling beams above wall screen", "A 5.2 comparison",
+                                         f"{above} of {len(members)} above wall limit", "0", REVIEW,
+                                         "Project sensitivity. Check diagonal steel, axial interaction, development "
+                                         "and confinement independently under Annex A 5.5."))
+                other = [m for m in members if set(m["reason"].split(";")) - screened]
                 rows.append(_row("Design", group.replace("_", " ") + " other section checks", clause[group],
                                  f"{len(other)} of {len(members)} not satisfied", "0", not other,
                                  "See the section table for individual reasons. Joint detailing remains open."))

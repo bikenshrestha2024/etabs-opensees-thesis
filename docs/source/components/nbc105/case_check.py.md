@@ -25,3 +25,7 @@ The command reports the checks available for a single export. For a cross-layout
 
 
 Core trial results list the IS 16700 §8.5.8 shear screen separately. Even a stress below the limit carries a review item for the complete axial envelope or actual coupled-beam geometry.
+
+## Coupling beam comparison
+
+The Annex A §5.2 wall ceiling on a beam is a project sensitivity reported as REVIEW. Anchorage and axial interaction require separate checks. A missing bar selection still fails the §5.5 section screen. Keep IS §8.5.8 nominal shear failures visible.

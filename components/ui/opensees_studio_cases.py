@@ -153,6 +153,11 @@ def portable_fields(catalog, patterns, excitation, motions, first_analysis):
         if cases:
             combinations.append(dict(id=len(combinations) + 1, name=f"ESM_{state}_ENVELOPE", combination_type="Envelope",
                                      terms=[dict(ref_id=i, factor=1.0) for i in cases]))
+    # These signed runs use the same NBC lateral patterns, but form no part of
+    # either NBC envelope.
+    for row in catalog["static"]:
+        if row["name"].startswith("IS_INITIAL_"):
+            static(row["name"], row["gravity"] + row["earthquake"])
     spectra, gravity_cases = [], {}
 
     def gravity(terms):

@@ -53,7 +53,14 @@ def test_studio_initial_matches_model_factors_and_esm_basis(tmp_path, monkeypatc
                 combinations=initial_rows({"Self Weight": "DEAD", "Live": "OTHER_LIVE"}))
     initial.write_text(json.dumps(data))
     schedule = [_row("ESM", "ESM_ULS_E_X_POS_PARALLEL_XEplus")]
-    rows = cases.earthquake_catalog(case, schedule)["static"]
+    catalog = cases.earthquake_catalog(case, schedule)
+    rows = catalog["static"]
+    out = cases.portable_fields(catalog, [dict(id=1, name="Self Weight"), dict(id=2, name="Live"),
+                                          dict(id=3, name="Dead")], [], [], 4)
+    initial_cases = [r for r in out["analyses"] if r["name"].startswith("IS_INITIAL_")]
+    assert len(initial_cases) == 8 and all(r["p_delta"] for r in initial_cases)
+    assert initial_cases[-1]["pattern_factors"] == [.5, 1.2, -1.5]
+    assert len(out["combinations"][0]["terms"]) == 1
     assert len(rows) == 9 and rows[-1]["earthquake"] == [["ESM ULS EY +5% ecc", -1.5]]
     assert dict(rows[-1]["gravity"]) == {"Self Weight": 1.2, "Live": .5}
     data["combinations"][0]["Ex_factor"] = 1

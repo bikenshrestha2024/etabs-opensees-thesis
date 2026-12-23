@@ -152,6 +152,12 @@ def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
     rows = case_check.design_rows(tmp_path, "digest")
     assert [r["item"] for r in rows if r["result"] == "FAIL"] == ["walls nominal shear"]
     assert [r["item"] for r in rows if r["result"] == "REVIEW"] == ["coupling beams nominal shear"]
+    data = json.loads(path.read_bytes())
+    data["coupling_beams"][0]["reason"] = "SHEAR_STRESS_ABOVE_WALL_LIMIT;NO_DIAGONAL_BAR_CHOICE"
+    path.write_text(json.dumps(data))
+    rows = case_check.design_rows(tmp_path, "digest")
+    assert any(r["item"] == "coupling beams above wall screen" and r["result"] == "REVIEW" for r in rows)
+    assert any(r["item"] == "coupling beams other section checks" and r["result"] == "FAIL" for r in rows)
 
 
 def test_headlines_include_both_methods(tmp_path):
