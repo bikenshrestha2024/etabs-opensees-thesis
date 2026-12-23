@@ -1,0 +1,23 @@
+{
+  "task": "Make the fully nonlinear M0 to M6 series startable from the GUI and both Studios, and show every layout that has no run.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T15:10:20Z",
+  "branch": "main",
+  "base_sha": "d72b11ad",
+  "edited_paths": [
+    "components/nonlinear_time_history/run_health.py",
+    "components/ui/studio_damped_nltha.py",
+    "docs/programs/MY_OWN_CHECKS.md",
+    "docs/source/components/nonlinear_time_history/run_health.py.md",
+    "docs/source/components/ui/studio_damped_nltha.py.md",
+    "engineering/agent_edits/2026-12-23/all-layout-nonlinear-coverage.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_damped_outrigger.py"
+  ],
+  "finding": "The form needed many separate choices for the full nonlinear series. No view showed that M0, M3, M4, M5 and M6 had no YX run.",
+  "change": "Add one button for full records of all layouts with every member nonlinear, skip matching finished or active runs, and list coverage by layout and direction in the form and in the run status check.",
+  "test_result": "Full suite in ten parts: 6146 passed. Two known line-ending failures remain. One stale literature map failed, was regenerated and then passed. Guide tests passed. The form was opened on the saved M0 to M6 folders with the start dialog declined.",
+  "engineering_status": "Research tool. No full nonlinear record is complete. The convergence problem stays open."
+}

@@ -134,6 +134,29 @@ def scan(exports, alive=process_alive):
     return out
 
 
+def coverage(layouts, rows):
+    """Best fully nonlinear run of every layout in both directions, so that a missing layout is visible.
+
+    [REF docs/source/components/nonlinear_time_history/run_health.py.md]
+    """
+    out = []
+    for layout in layouts:
+        for direction in ("XY", "YX"):
+            found = [r for r in rows if (r["layout"], r["direction"], r["model"]) == (layout, direction, "Fully nonlinear")]
+            best = max(found, default=None, key=lambda r: (r["state"] == "FULL RECORD", r["state"] == "ADVANCING", r["reached_s"] or 0))
+            out.append(dict(layout=layout, direction=direction, state=best["state"] if best else "NO RUN",
+                            reached_s=(best["reached_s"] or 0) if best else 0))
+    return out
+
+
+def coverage_text(table):
+    """The coverage in one line. [REF docs/source/components/nonlinear_time_history/run_health.py.md]"""
+    done = sum(r["state"] == "FULL RECORD" for r in table)
+    rest = [f"{r['layout']} {r['direction']} " + ("no run" if r["state"] == "NO RUN" else f"{r['reached_s']:.2f} s"
+            + (" running" if r["state"] == "ADVANCING" else "")) for r in table if r["state"] != "FULL RECORD"]
+    return f"Fully nonlinear full records: {done} of {len(table)}" + (". Open: " + ", ".join(rest) if rest else "")
+
+
 def main(argv=None):
     """Command line entry. [REF docs/source/components/nonlinear_time_history/run_health.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -144,6 +167,9 @@ def main(argv=None):
     for r in rows:
         print(f"{r['layout']:<4}{r['event']:<8}{r['direction']:<3} {r['model']:<16}{r['state']:<18}{r['reached_s']} of {r['target_s']} s"
               f"  {r['meaning']}")
+    layouts = list(dict.fromkeys(next((r["layout"] for r in rows if Path(r["folder"]).parents[2] == Path(e)), Path(e).name)
+                                 for e in args.export))
+    print(coverage_text(coverage(layouts, rows)))
     counts = Counter(r["state"] for r in rows)
     print("[RESULT]", ", ".join(f"{n} {state.lower()}" for state, n in counts.most_common()) or "No saved runs")
     if args.out:
