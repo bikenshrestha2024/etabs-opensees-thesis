@@ -49,12 +49,24 @@ M1, Kobe, YX, designed reinforcement, buckling braces, tolerance 1e-7 and `KRYLO
 
 No wall panel was at the worst joint in any of the four. Each step passed on the next attempt, with the initial-tangent Krylov method, the full 0.01 s step and the same tolerance. Spandrel 454 had reached its 1095 kN capacity at 2.43 s. Its force began to fall in the rejected step, so the hinge was changing from its flat plateau back to its very stiff unloading line.
 
-**M6 XY stop at 2.54 s.** The first rejected step of the damped M6 run ended the run. All 40 dampers reported NaN after the rollback, and the runner had no recovery for this. Joints and all other elements were finite. The largest correction was at joint 14631 (z 12.0 m), which belongs to wall panels and one linking element. The recovery is now connected ([guide](../../source/components/nonlinear_time_history/building_exploratory.py.md#rejected-steps-in-models-with-fvds)) and tested on a small damped model. M6 will run again from zero.
+**M6 XY stop at 2.54 s.** The first rejected step of the damped M6 run ended the run. All 40 dampers reported NaN after the rollback, and the runner had no recovery for this. Joints and all other elements were finite. The largest correction was at joint 14631 (z 75.25 m), at the shear hinge of spandrel 828. An earlier version of this page wrongly placed it at a wall joint 12.0 m up. The recovery is now connected ([guide](../../source/components/nonlinear_time_history/building_exploratory.py.md#rejected-steps-in-models-with-fvds)) and tested on a small damped model. In the repeat run the same step was rejected, all dampers recovered, and the full 0.01 s step passed on the next attempt. A later step at 2.66 s was also rejected and then passed at full size. The run was stopped by request at 2.68 s. It is not a completed record.
 
 **Reading.** There seem to be two causes. The rejections from 2.45 to 2.58 s in YX sit at coupling-beam hinges. They cannot explain the rejection at 2.66 s in the model without them, close to the 37-minute stall of the full model. The walls remain the suspect there. The wall part is not proven, because the two models also respond differently. In XY with the Newton-first order, steps were rejected from 2.31 to 2.34 s, before the first hinge yielded at 2.52 s. The wall stiffness error is a likely cause there.
 
 **Crack friction.** The wall material has a real force jump when a sliding crack opens ([check](../../source/components/validation/crack_friction_check.py.md)). The comparison run gives no sign that it caused the stop at 2.45 s. It is not ruled out for the stall after 2.66 s or later in the record.
 
-**Next test.** Change only the coupling-beam hinge law and repeat the window from 2.4 to 2.7 s. No material, friction value or tolerance was changed.
+**Softer hinge trial.** The M1 YX run was repeated with a hinge stiffness before yield of 20 instead of 200 times the beam stiffness. Strength, plastic rotations, materials, friction and tolerance were unchanged.
+
+| M1 YX to 2.67 s | Factor 200 | Factor 20 |
+| --- | --- | --- |
+| Rejected steps from 2.45 to 2.58 s | 4 | 0 |
+| First attempt at 2.67 s | Rejected, joint 113 (z 2.3 m) | Rejected, same joint |
+| Peak drift X | 0.1373% | 0.1387% |
+| Peak drift Y | 0.1656% | 0.1656% |
+| Peak base shear X | 19,747 kN | 19,952 kN |
+| Peak base shear Y | 19,811 kN | 19,846 kN |
+| Largest hinge slip (to 2.64 s) | 0.50 mm | 0.55 mm |
+
+The softer start removed the hinge rejections and changed peak drift and base shear by about 1% or less. It did not remove the rejection at 2.67 s. That joint connects coupling beam 597 to the wall panel beside it, near the base. The run was stopped by request at 2.67 s while the solver was still retrying that step. Response values for factor 200 come from an earlier run of the same case that passed 2.7 s. The default stays 200.
 
 **Limits.** The panels use the PEER 2015/12 test-specimen materials and no neighbouring members. They show that the solver sequence matters. They do not prove that a full building record finishes.
