@@ -1,8 +1,8 @@
-# Full Kobe records with an elastic tower, M0 to M5
+# Full Kobe records with an elastic tower, M0 to M6
 
 23 December 2026. Research output, not design approval.
 
-**These are comparison runs, not the nonlinear study.** Beams, columns, walls and steel braces stay elastic. Only the dampers of M2 and M4 are nonlinear. The runs with nonlinear beams, columns, walls and braces have not completed a record. See [convergence](../20261223_WALL_TANGENT/README.md).
+**These are comparison runs, not the nonlinear study.** Beams, columns, walls and steel braces stay elastic. Only the dampers of M2, M4 and M6 are nonlinear. The runs with nonlinear beams, columns, walls and braces have not completed a record. See [convergence](../20261223_WALL_TANGENT/README.md).
 
 ![Peak storey drift](Kobe_Peak_Drift.png)
 
@@ -20,6 +20,8 @@
 | M4 | YX | 0.735 | 0.861 | 101.3 | 69.0 |
 | M5 | XY | 0.772 | 1.209 | 111.4 | 83.6 |
 | M5 | YX | 0.905 | 0.871 | 122.8 | 61.0 |
+| M6 | XY | 0.690 | 0.844 | 100.3 | 54.5 |
+| M6 | YX | 0.712 | 0.865 | 100.2 | 51.5 |
 
 All peak drifts are below the ULS limit of 2.5% that the project takes from NBC 105:2025. That is a screen for one record pair, not a code check.
 
@@ -27,16 +29,17 @@ All peak drifts are below the ULS limit of 2.5% that the project takes from NBC 
 
 - Each outrigger layout has lower peak drift than M0 in both directions and for both record orders.
 - Dampers do not lower every peak. M2 has less drift than M1 only in Y for pair XY. M4 is at or below M3 except in Y for pair YX, where they differ by 0.01 points.
-- Damper force peaks at 2,235 kN and stroke at 38.5 mm. The dampers of M2 take up 24 to 30 MJ and those of M4 14 to 19 MJ.
+- M6 has less drift than M5 in all four comparisons. It has the lowest X drift of all layouts for both record orders. In Y it is lowest for pair XY, but M3 and M4 are slightly lower for pair YX.
+- Damper force peaks at 2,235 kN and stroke at 38.5 mm. The dampers of M2 take up 24 to 30 MJ and those of M4 14 to 19 MJ. The 40 dampers of M6 take up 20 to 24 MJ.
 - One record pair cannot rank the layouts. NBC 105:2025 asks for at least three.
 
 ## Settings
 
-Kobe RSN1120, matched ULS pair, 40.94 s at 0.01 s. XY puts component A on X and component B on Y. YX swaps them. 32 physical supports, P-Delta, source-distributed seismic mass, seismic gravity before the record, 2.5% inherent damping, tolerance 1e-7. M2 and M4 have 20 dampers (Cd 5,200, exponent and stiffness from the sizing study) in place of their host braces.
+Kobe RSN1120, matched ULS pair, 40.94 s at 0.01 s. XY puts component A on X and component B on Y. YX swaps them. 32 physical supports, P-Delta, source-distributed seismic mass, seismic gravity before the record, 2.5% inherent damping, tolerance 1e-7. M2 and M4 have 20 dampers and M6 has 40 (Cd 5,200, exponent and stiffness from the sizing study) in place of their host braces.
 
 ## Checks
 
-| Check | Largest value in 12 records |
+| Check | Largest value in 14 records |
 |---|---|
 | Record reached | 40.94 of 40.94 s in all, no step was cut |
 | Energy balance error | 0.024% |
@@ -47,7 +50,6 @@ Kobe RSN1120, matched ULS pair, 40.94 s at 0.01 s. XY puts component A on X and 
 
 ## Limits
 
-- Base shear is 55 to 123 MN, so many members would yield. Real forces would be lower and drift would differ.
+- Base shear is 52 to 123 MN, so many members would yield. Real forces would be lower and drift would differ.
 - End drift comes from motion that is still going on at the end of the record. It is not residual drift.
-- M6 was still running when this page was written.
 - Vertical ground motion, foundations, slabs and connections are not included.

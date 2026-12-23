@@ -25,7 +25,7 @@ for p in sorted(S.glob('M*/07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/*/Complete
     st+=[dict(layout=row['layout'],direction=row['direction'],storey=x['storey'],drift_X_percent=round(100*x['X_drift'],4),drift_Y_percent=round(100*x['Y_drift'],4)) for x in d['storey_peaks']]
 t=pd.DataFrame(rows); t.to_csv(out/'Kobe_Elastic_Tower.csv',index=False,lineterminator='\n'); pd.DataFrame(st).to_csv(out/'Storey_Drift.csv',index=False,lineterminator='\n')
 print(t.T.to_string())
-fig,ax=plt.subplots(1,2,figsize=(9.2,3.8),sharey=True,layout='constrained')
+fig,ax=plt.subplots(1,2,figsize=(11.2,3.9),sharey=True,layout='constrained')
 for k,a in enumerate('XY'):
     for j,(o,c) in enumerate((('XY','#2a78d6'),('YX','#eb6834'))):
         g=t[t.direction==o]; x=np.arange(len(g))+(j-.5)*.36; bars=ax[k].bar(x,g[f'drift_{a}_percent'],.33,color=c,label=f'Record pair {o}')
