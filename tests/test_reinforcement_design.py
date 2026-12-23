@@ -1,0 +1,161 @@
+"""NBC 105 Annex A reinforcement: section strength, bar choice, wall section forces and the fibre sections of the model."""
+import math
+
+import numpy as np
+import pytest
+
+from components.nbc105 import case_check, rc_section_design as rc, reinforcement_design, wall_section_actions as cuts
+from components.nonlinear_time_history import designed_reinforcement as model
+
+ops = pytest.importorskip("openseespy.opensees")
+FCK, FY = 45., 500.
+
+
+def test_beam_and_column_strength_match_hand_calculation():
+    face = rc.Face(5, 32., 1)
+    curve = rc.beam_curve(600., 800., face, face, 50., FCK, FY)
+    d = rc.effective_depth(800., face, 50.)
+    # Tension steel at 0.87 fy with the lever arm to the compression steel is a lower bound. d - d' = 668 mm.
+    assert rc.moment_capacity(curve, 0.) >= .87 * FY * face.area * (d - 66) * 1e-6 * .98
+    assert rc.moment_capacity(curve, 0.) <= .87 * FY * (face.area + 2 * rc.bar_area(16.) * rc.side_bars(600., 800.)[0]) * d * 1e-6
+    cage = next(c for c in rc.column_cages(1100., 56.) if c.area >= .01 * 1100 ** 2)
+    axial = rc.column_curve(1100., cage, 56., FCK, FY)[0]
+    squash = (rc.CONCRETE_FACTOR * FCK * (1100 ** 2 - cage.area) + .79 * FY * cage.area) * 1e-3
+    assert axial.max() == pytest.approx(squash, rel=.04)
+    assert axial.min() == pytest.approx(-.87 * FY * cage.area * 1e-3, rel=.01)
+
+
+def test_beam_bars_follow_moment_and_code_limits():
+    options = dict(width=600., depth=800., edge=50., fck=FCK, fy=FY, column_face=True)
+    light = rc.select_beam_faces(np.zeros(1), np.array([50.]), np.zeros(1), **options)
+    heavy = rc.select_beam_faces(np.zeros(2), np.array([1200., -300.]), np.zeros(2), **options)
+    d = rc.effective_depth(800., light[0], 50.)
+    assert light[0].area >= .24 * math.sqrt(FCK) / FY * 600 * d
+    assert heavy[0].area > light[0].area and heavy[1].area >= .5 * heavy[0].area
+    assert heavy[2] <= 1 and not heavy[3]
+    assert rc.select_beam_faces(np.zeros(1), np.array([9000.]), np.zeros(1), **options)[3]
+
+
+def _pushed_strength(section, axial, half_depth, about):
+    """Peak moment of a fibre section at constant compression, from OpenSees itself."""
+    ops.node(1, 0., 0., 0.)
+    ops.node(2, 0., 0., 0.)
+    ops.fix(1, 1, 1, 1, 1, 1, 1)
+    ops.fix(2, 0, 1, 1, 1, int(about == 6), int(about == 5))
+    ops.element("zeroLengthSection", 1, 1, 2, section)
+    ops.timeSeries("Constant", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(2, -axial, 0., 0., 0., 0., 0.)
+    ops.constraints("Plain")
+    ops.numberer("Plain")
+    ops.system("BandGeneral")
+    ops.test("NormUnbalance", 1e-3, 100)
+    ops.algorithm("Newton")
+    ops.integrator("LoadControl", 1.)
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    ops.loadConst("-time", 0.)
+    ops.timeSeries("Linear", 2)
+    ops.pattern("Plain", 2, 2)
+    ops.load(2, *[float(k == about) for k in range(1, 7)])
+    ops.integrator("DisplacementControl", 2, about, .0001 / half_depth)
+    ops.analysis("Static")
+    best = 0.
+    for _ in range(250):
+        if ops.analyze(1):
+            break
+        best = max(best, ops.getTime())
+    return best
+
+
+@pytest.fixture
+def space():
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    yield
+    ops.wipe()
+
+
+@pytest.mark.parametrize("axial", [2000., 12000.])
+def test_designed_column_section_reaches_its_design_strength(space, axial):
+    cage = next(c for c in rc.column_cages(1100., 56.) if c.area >= .01 * 1100 ** 2)
+    built = model.DesignedModel(ops, dict(steel_fy_MPa=FY))
+    bars = model.column_bars(1100., cage.per_side, cage.diameter, 56.)
+    assert len(bars) == cage.count
+    tag = built.section("COLUMN", 1100., 1100., FCK, bars, 40., 16., 100., cage.diameter, 5, 5)
+    design = float(rc.moment_capacity(rc.column_curve(1100., cage, 56., FCK, FY), axial))
+    assert 1. <= _pushed_strength(tag, axial, .55, 5) / design <= 1.9
+
+
+def test_top_bars_of_the_model_resist_hogging(space):
+    """More steel on top must give more strength for tension at the top, and the layout must hold every bar."""
+    top, bottom, side = (5, 32., 1), (3, 20., 1), rc.side_bars(600., 800.)
+    bars = model.beam_bars(600., 800., top, bottom, side, 50.)
+    assert len(bars) == 5 + 3 + 2 * side[0]
+    assert sum(a for _, z, a in bars if z > 300) == pytest.approx(rc.Face(*top).area)
+    assert sum(a for _, z, a in bars if z < -300) == pytest.approx(rc.Face(*bottom).area)
+
+
+def test_wall_section_forces_match_the_applied_loads(space, monkeypatch):
+    """A 2 m wall, two shells wide and two high, with loads on its top edge."""
+    nodes, shells = {}, []
+    for k in range(3):
+        for i in range(3):
+            tag = 3 * k + i + 1
+            nodes[str(tag)] = [6. + i, 6., 1.5 * k]
+            ops.node(tag, *nodes[str(tag)])
+    ops.fixZ(0., 1, 1, 1, 1, 1, 1)
+    ops.section("ElasticMembranePlateSection", 1, 3e7, .2, .6, 0.)
+    for k in range(2):
+        for i in range(2):
+            a = 3 * k + i + 1
+            ops.element("ShellMITC4", 101 + len(shells), a, a + 1, a + 4, a + 3, 1)
+            shells.append(dict(object="W", category="SHEAR WALL", nodes=[a, a + 1, a + 4, a + 3],
+                               properties=dict(thickness=.6, material="M45")))
+    from components.nonlinear_time_history import wall_boundary_mapping
+
+    monkeypatch.setattr(wall_boundary_mapping, "node_derived_pier_layout", lambda *_: dict(openings=[], piers=[dict(
+        id="X6_Z0-3_X6-8", start_xy_m=[6., 6.], end_xy_m=[8., 6.], source_shell_indices=[0, 1, 2, 3])]))
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(7, 100., 0., -500., 0., 0., 0.)
+    ops.load(9, 50., 30., -200., 0., 0., 0.)
+    ops.constraints("Plain")
+    ops.numberer("RCM")
+    ops.system("BandGeneral")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Linear")
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    sections = cuts.WallSections(ops, dict(nodes=nodes, shells=shells), "x", {"AREA:W": [101, 102, 103, 104]})
+    values = sections.sample(ops)
+    low, high = values[0][:6], values[1][:6]
+    ops.reactions()
+    base = np.sum([ops.nodeReaction(n) for n in (1, 2, 3)], axis=0)
+    assert low[0] == pytest.approx(-700.) and base[2] == pytest.approx(700.)
+    for at, arm in ((low, 3.), (high, 1.5)):
+        assert abs(at[1]) == pytest.approx(150.) and abs(at[2]) == pytest.approx(30.)
+        # Positive M compresses the +X end. The push does that; the 300 kN heavier load at the -X end works against it.
+        assert at[4] == pytest.approx(150 * arm - 300)
+        assert abs(at[5]) == pytest.approx(30 * arm)
+    assert values[0][6] == pytest.approx(values[1][0])
+
+
+def test_a_design_of_another_model_is_refused(tmp_path):
+    path = tmp_path / reinforcement_design.DESIGN
+    path.write_text('{"model_sha256": "a", "summary": {}}')
+    assert model.load_design(path, "a")
+    with pytest.raises(ValueError, match="another model"):
+        model.load_design(path, "b")
+
+
+def test_model_must_receive_steel_for_every_member():
+    built = model.DesignedModel(None, dict(steel_fy_MPa=FY, beams=[], columns=[], cover_mm=dict(BEAM=40., COLUMN=40.)))
+    with pytest.raises(ValueError, match="0 of 1"):
+        built.frames(dict(frames=[dict(category="BEAM"), dict(category="BRACE")]))
+
+
+def test_check_table_lists_missing_runs_and_never_passes_them(tmp_path):
+    rows = case_check.static_rows(tmp_path, "x") + case_check.design_rows(tmp_path, "x") + case_check.history_rows(tmp_path, "x")
+    assert {r["result"] for r in rows} == {case_check.NOT_RUN, case_check.FAIL}
+    assert [r["item"] for r in rows if r["result"] == case_check.FAIL] == ["Earthquake pairs with a full nonlinear run"]

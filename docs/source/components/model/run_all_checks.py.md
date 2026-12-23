@@ -8,11 +8,13 @@ Runs the whole analysis of one saved export in order, with one table and one log
 |---|---|---|
 | Gravity 1.0D + 1.0L | [direct gravity](../gravity/direct_opensees.py.md) | |
 | NBC load combinations, ULS and SLS | [combinations](../nbc105/linear_foundation_combinations.py.md) | |
+| Reinforcement design | [design](../nbc105/reinforcement_design.py.md) | ULS combinations, or the newest saved ones |
 | ESM drift and P-Delta, ULS and SLS | [drift check](../nbc105/esm_drift_pdelta.py.md) | |
 | Modal, ULS and SLS | [stage runner](headless_stage_runs.py.md) | |
 | Response spectrum, ULS and SLS | [stage runner](headless_stage_runs.py.md) | ESM periods |
 | Linear time history | [stage runner](headless_stage_runs.py.md) | ESM periods, modal |
-| NLTHA, elastic tower or nonlinear RC, with dampers | [damped runner](../nonlinear_time_history/damped_outrigger.py.md) | |
+| NLTHA, elastic tower or nonlinear RC, with dampers | [damped runner](../nonlinear_time_history/damped_outrigger.py.md) | Nonlinear RC: the design |
+| NBC 105 result check | [check table](../nbc105/case_check.py.md) | Runs last, also after a failure |
 
 ```powershell
 python -m components.model.run_all_checks "<export>" --duration 2

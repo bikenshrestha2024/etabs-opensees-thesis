@@ -179,7 +179,7 @@ def _grade(name):
     return float(found[1])
 
 
-def review(payload, model_sha256, folder, *, plan=None, material_basis=None, complete=False):
+def review(payload, model_sha256, folder, *, plan=None, material_basis=None, complete=False, design=None):
     """Check pier shear and coupling beams from the recorded peaks and save the result.
 
     [REF NBC105-2025 Annex A §§5.2, 5.5]
@@ -196,7 +196,7 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
     steel = next(row for row in base["model_steel"] if row["region"] == "WEB")["reference_layout"]
     ratio = lambda t: steel["curtains"] * math.pi * steel["vertical_bar_diameter_mm"] ** 2 / 4 / (t * steel["vertical_spacing_mm"])
     located = _pier_shells(payload, model_sha256)
-    evidence = {}
+    evidence, designed = {}, {row["pier"]: row for row in design["walls"]} if design else {}
     for pier in base["piers"]:
         shear_kn, shear_basis = _pier_shear(folder, peak, located, nodes, pier["id"])
         t = pier["thickness_mm"]
@@ -207,8 +207,14 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
             horizontal_spacing_mm=steel["horizontal_spacing_mm"], rectangular=True,
             bar_diameter_mm=steel["vertical_bar_diameter_mm"], bar_spacing_mm=steel["vertical_spacing_mm"],
             reinforcement_curtains=steel["curtains"])
+        if designed:
+            row = designed[pier["id"]]
+            evidence[pier["id"]].update(
+                vertical_ratio=row["vertical_steel_mm2"] / (row["length_mm"] * row["thickness_mm"]), horizontal_ratio=row["horizontal_ratio"],
+                fck_mpa=row["fck_MPa"], fy_mpa=design["steel_fy_MPa"], horizontal_spacing_mm=row["horizontal_bars"][1],
+                bar_diameter_mm=row["web_bars"][0], bar_spacing_mm=row["web_bars"][1])
     checked = review_nbc_wall_model(payload, model_sha256, material_basis=material_basis, wall_evidence=dict(
-        model_sha256=model_sha256, source="Recorded NLTHA peaks and " + steel["source"], piers=evidence))
+        model_sha256=model_sha256, source="Recorded NLTHA peaks and " + ("the calculated reinforcement design" if design else steel["source"]), piers=evidence))
     piers = []
     for pier in checked["piers"]:
         shear, given = pier["shear"], evidence[pier["id"]]
@@ -235,7 +241,7 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
                 screen="BEYOND_STRENGTH_LOSS" if rotation > table["b"] else "BEYOND_PLATEAU" if rotation > table["a"] else
                 "YIELDED" if v >= 0.999 * row["vn_kN"] else "NOT_YIELDED"))
     result = dict(
-        scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel=steel,
+        scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel="CALCULATED_DESIGN" if design else steel,
         shear_basis=shear_basis,
         openings=len(checked["openings"]), openings_without_edge_steel=sum(o["detailing"] is None for o in checked["openings"]),
         piers=piers, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",

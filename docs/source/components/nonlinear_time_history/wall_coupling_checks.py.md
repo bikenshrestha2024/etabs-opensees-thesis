@@ -4,7 +4,7 @@
 
 `PierForces` adds up the wall forces of every pier cut at each accepted step. `attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.
 
-- **Walls with openings.** The signed forces on each cut are summed for each pier between openings and compared with the NBC 105:2025 wall shear review. Web steel is the project layout, two curtains of 20 mm bars at 200 mm, Fe550.
+- **Walls with openings.** The signed forces on each cut are summed for each pier between openings and compared with the NBC 105:2025 wall shear review. Web steel is the project layout, two curtains of 20 mm bars at 200 mm, Fe550. Runs with designed steel use the bars of that design.
 - **Coupling beams.** Hinge rotation is compared with the plastic rotation limits of the selected backbone.
 
 The coupling-beam links that run beside a pier are part of its cut. Records made before 23 December 2026 have no simultaneous forces. `review` then uses the signed envelope, which is an upper bound for the walls and leaves the links out. `shear_basis` names the source. A short trial does not show the demand of a full record. The rows are a screen and not code acceptance.

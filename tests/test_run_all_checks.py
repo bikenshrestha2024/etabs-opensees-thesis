@@ -28,6 +28,8 @@ def test_every_stage_and_limit_state_is_listed_with_its_inputs(tmp_path):
     assert jobs["GRAVITY"]["command"][-1] == "GRAVITY_1.0D_1.0L"
     assert jobs["LTHA_Kobe_YX_ULS"]["needs"] == ["DRIFT_ULS", "MODAL_ULS"]
     rc = jobs["NLTHA_RC_Kobe_XY_ULS"]["command"]
+    assert jobs["DESIGN"]["needs"] == ["COMBINATIONS_ULS"] and jobs["NLTHA_RC_Kobe_XY_ULS"]["needs"] == ["DESIGN"]
+    assert jobs["CHECK"]["needs"] == [] and set(jobs["CHECK"]["after"]) == set(jobs) - {"CHECK"}
     assert rc[rc.index("--level") + 1] == "NONLINEAR_RC" and rc[rc.index("--duration") + 1] == "2"
 
 
@@ -51,6 +53,15 @@ def roomy(monkeypatch):
     from components.nonlinear_time_history import batch_execution
 
     monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (10**12, [0] * len(pids)))
+
+
+def test_check_runs_last_even_after_a_failure(tmp_path, roomy):
+    jobs = [dict(_job(tmp_path, "check", "print('[RESULT] checked')"), after=["bad", "slow"]),
+            _job(tmp_path, "bad", "raise SystemExit(1)"), _job(tmp_path, "slow", "import time;time.sleep(.3)")]
+    assert runner.Runner(tmp_path, jobs, workers=3).work(pause=.02) == "FINISHED WITH ERRORS"
+    done = {job["key"]: job for job in jobs}
+    assert done["check"]["status"] == "DONE"
+    assert done["check"]["started"] >= done["slow"]["started"] + done["slow"]["seconds"] - .2
 
 
 def test_failure_blocks_only_the_stages_that_need_it(tmp_path, roomy):

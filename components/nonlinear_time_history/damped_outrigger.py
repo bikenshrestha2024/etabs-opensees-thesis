@@ -14,6 +14,7 @@ import csv
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 import sys
 import time
@@ -45,6 +46,7 @@ CORES = {"CONFINED": dict(column_core_confinement="LITERATURE_CONSISTENT", colum
          "UNCONFINED": dict(column_core_confinement="UNCONFINED")}
 COUPLING = ("HINGE", "WALL_ELEMENTS")
 BOUNDARIES = ("END_ZONES", "WEB")
+REINFORCEMENT = ("DESIGNED", "TEMPLATE")
 BEAM_CORES = {"CONFINED": "LITERATURE_CONSISTENT", "UNCONFINED": ""}
 HINGE_BASIS = "TBI"
 
@@ -280,9 +282,10 @@ def run_elastic_tower(case, plan, devices, records, out):
     bounds = np.array([[xy.min(0), xy.max(0)] for xy in plan_xy])
     u0 = np.array([ops.nodeDisp(n) for n in masters])
     from components.nonlinear_time_history.full_recorders import FullRecorders
-    from components.nonlinear_time_history.wall_coupling_checks import shell_tags
-    recorders = FullRecorders(ops, case.payload, out, supports=supports, devices=devices, wall_tags=shell_tags(
-        case.payload, json.loads((out / "Element_Map.json").read_bytes())).values())
+    from components.nbc105.wall_section_actions import wall_elements
+    walls = wall_elements(ops, case.payload, json.loads((out / "Element_Map.json").read_bytes()))
+    recorders = FullRecorders(ops, case.payload, out, supports=supports, devices=devices,
+                              wall_tags=[tag for parts in walls.values() for tag in parts])
     recorders.sample(0.0)
     # Rayleigh damping skips the FVD links: twoNodeLink is created without -doRayleigh.
     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
@@ -455,6 +458,15 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     config.update(CORES[plan["column_core"]], beam_core_confinement=BEAM_CORES[plan["beam_core"]],
                   wall_coupling_checks=True, full_recorders=True, energy_balance=True)
     payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
+    design = None
+    if plan["reinforcement"] == "DESIGNED":
+        from components.nbc105.reinforcement_design import DESIGN, latest_design, run as run_design
+        from components.nonlinear_time_history.designed_reinforcement import coupling_beam_demand, load_design
+
+        saved = latest_design(case.root, case.model_sha256) or run_design(case.root)[0] / DESIGN
+        design = load_design(saved, case.model_sha256)
+        shutil.copyfile(saved, out / DESIGN)
+        config.update(reinforcement_design=str(out / DESIGN), expected_reinforcement_sha256=sha256_file(out / DESIGN))
     if plan["wall_boundaries"] == "END_ZONES":
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_manifest
 
@@ -469,6 +481,10 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     try:
         if plan["coupling_beams"] == "HINGE":
             demand = coupling_demand(case, plan["limit_state"])
+            if design:
+                strengths = coupling_beam_demand(design, payload, json.loads(demand.read_bytes()))
+                demand = out / "Coupling_Beam_Strength.json"
+                atomic_json(demand, strengths)
             hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
             os.environ.update(OPENSEES_LINTEL_BEAM_HINGE=HINGE_BASIS, OPENSEES_LINTEL_DEMAND_JSON=str(demand))
             config["coupling_beam_demand_sha256"] = sha256_file(demand)
@@ -479,18 +495,19 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         for key, value in previous.items():
             os.environ.pop(key, None) if value is None else os.environ.__setitem__(key, value)
     checks = wall_coupling_checks.review(payload, case.model_sha256, out / "NONLINEAR_RC" / plan["orientation"], plan=hinges,
-                                         material_basis=config["material_basis"], complete=end >= full - 1e-9)
+                                         material_basis=config["material_basis"], complete=end >= full - 1e-9, design=design)
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
-                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"], wall_checks=checks["summary"],
+                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"],
+                reinforcement=plan["reinforcement"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
-              coupling_beams="HINGE", wall_boundaries="END_ZONES"):
+              coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE"):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -499,11 +516,14 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                                   (method, ("AUTO", *METHODS), "solver method"), (host_policy, HOSTS, "host policy"),
                                   (level, LEVELS, "model level"), (column_core, tuple(CORES), "column core"),
                                   (beam_core, tuple(BEAM_CORES), "beam core"),
-                                  (coupling_beams, COUPLING, "coupling-beam model"), (wall_boundaries, BOUNDARIES, "wall boundary zones")):
+                                  (coupling_beams, COUPLING, "coupling-beam model"), (wall_boundaries, BOUNDARIES, "wall boundary zones"),
+                                  (reinforcement, REINFORCEMENT, "reinforcement")):
         if value not in choices:
             raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
     if level == "NONLINEAR_RC" and beam_core == "CONFINED" and column_core != "CONFINED":
         raise ValueError("Confined beam cores need confined column cores.")
+    if level == "NONLINEAR_RC" and reinforcement == "DESIGNED" and (wall_boundaries, coupling_beams) != ("END_ZONES", "HINGE"):
+        raise ValueError("The designed reinforcement needs wall end zones and coupling-beam hinges.")
     if not 0 < float(damping_percent) <= 5:
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
     if not 0 < float(tolerance) <= 1e-6:
@@ -511,7 +531,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
-                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries)
+                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement)
 
 
 def runs_folder(root):
@@ -613,6 +633,8 @@ def main(argv=None):
     parser.add_argument("--column-core", choices=tuple(CORES), default="CONFINED", help="Nonlinear RC level only")
     parser.add_argument("--beam-core", choices=tuple(BEAM_CORES), default="CONFINED", help="Nonlinear RC level only")
     parser.add_argument("--coupling-beams", choices=COUPLING, default="HINGE", help="Nonlinear RC level only")
+    parser.add_argument("--reinforcement", choices=REINFORCEMENT, default="DESIGNED",
+                        help="Nonlinear RC level only: bars designed from the ULS combinations, or the earlier fixed template")
     parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="END_ZONES", help="Nonlinear RC level only")
     args = parser.parse_args(argv)
     failures = 0
@@ -622,7 +644,8 @@ def main(argv=None):
                              duration_s=args.duration, dt_s=args.dt, method=args.method, host_policy=args.hosts,
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
-                             coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries)
+                             coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
+                             reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)
                 print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)

@@ -18,7 +18,7 @@ import time
 from components.model import run_all_checks as runner
 
 ACTION = "RUN_ALL_CHECKS"
-LABEL = "Run all checks (gravity, ESM, MRSM, LTHA, NLTHA)"
+LABEL = "Run all checks (gravity, ESM, MRSM, steel design, LTHA, NLTHA)"
 FIELDS = (("soil", "Soil"), ("Z", "Z"), ("I", "I"), ("rmu", "Rμ"), ("omegau", "Ωu"), ("omegas", "Ωs"),
           ("aw_x_m2", "Aw X m²"), ("aw_y_m2", "Aw Y m²"))
 STALE_S = 60
@@ -110,7 +110,7 @@ def open_run_all(parent, case):
     for i, state in enumerate(runner.STATES):
         states[state] = tk.BooleanVar(win, value=source in (None, state))
         ttk.Checkbutton(stages, text=state, variable=states[state],
-                        state="normal" if source in (None, state) else "disabled").grid(row=4, column=i, sticky="w", padx=4)
+                        state="normal" if source in (None, state) else "disabled").grid(row=len(runner.STAGES), column=i, sticky="w", padx=4)
 
     site = ttk.LabelFrame(form, text="NBC 105 site and system values", padding=6)
     site.grid(row=0, column=1, sticky="nsew", padx=8)

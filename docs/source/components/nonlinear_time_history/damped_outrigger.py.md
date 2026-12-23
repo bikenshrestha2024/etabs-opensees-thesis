@@ -24,7 +24,9 @@ Options of the nonlinear RC level:
 | `--beam-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.1.3 minimum hoops, 12 mm at 100 mm with 4 legs | `UNCONFINED` |
 | `--wall-boundaries` | `END_ZONES`: confined PEER boundary material at the wall ends | `WEB`: web material everywhere |
 
-The hoops are assumed and not taken from project drawings. The boundary material belongs to a test specimen ([mapping](wall_boundary_mapping.py.md)). Runs before 23 December 2026 used unconfined beams and web material at the wall ends by default, so do not compare them directly with later runs. Each run ends with the [wall and coupling-beam checks](wall_coupling_checks.py.md).
+| `--reinforcement` | `DESIGNED`: [bars and hoops of every member](designed_reinforcement.py.md) from the NBC 105 Annex A design of this export. The design is made first when none is saved | `TEMPLATE`: one layout per section size |
+
+With `TEMPLATE` the hoops are assumed and not taken from project drawings. The boundary material belongs to a test specimen ([mapping](wall_boundary_mapping.py.md)). Runs before 23 December 2026 used unconfined beams and web material at the wall ends by default, so do not compare them directly with later runs. Each run ends with the [wall and coupling-beam checks](wall_coupling_checks.py.md).
 
 ## Solver choice
 

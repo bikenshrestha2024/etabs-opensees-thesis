@@ -69,6 +69,10 @@ site classification and separate P-Delta checks remain design review items.
 
 **Single-source NBC factors (2026-12-19).** The NBC 105:2025 factors this module uses (Table 5-1 seismic weight, §3.6 lambda, §3.6.2 orthogonal 0.3 and Table 3-1, as applicable) are imported from [components/nbc105/constants.py](../../../../components/nbc105/constants.py) instead of being typed here; public names, keys and values are unchanged. Printed-page locators: [CODE_VALUE_LOCATORS.csv](../../../../engineering/registry/CODE_VALUE_LOCATORS.csv).
 
+## Wall and gravity files for design
+
+`Native_Wall_Section_Actions.csv` holds the [section forces](wall_section_actions.py.md) of every pier and coupling beam. `Native_Member_Gravity_1.0D_0.5L.csv` holds the gravity forces for capacity shear. The [reinforcement design](reinforcement_design.py.md) reads both.
+
 ## Limit state and entered site values
 
 `--state SLS` solves the service combinations on the SLS stiffness. It has its own published stage beside the ULS one. `--site FILE` takes `soil`, `Z`, `I`, `rmu`, `omegau`, `omegas` and optional `aw_x_m2`, `aw_y_m2` for exports without a matched workbook, such as M0 to M6. The receipt records these values as `ENTERED_BY_USER`. On a damped layout the replaced steel braces are left out ([damper hosts](../model/damper_hosts.py.md)). For P-Delta see the [drift check](esm_drift_pdelta.py.md).

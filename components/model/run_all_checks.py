@@ -1,4 +1,4 @@
-"""Run gravity, load combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA for one saved export.
+"""Run gravity, load combinations, reinforcement design, drift and P-Delta, modal, MRSM, LTHA, NLTHA and the code check.
 
 [REF docs/source/components/model/run_all_checks.py.md]
 
@@ -27,13 +27,15 @@ STATUS, STOP, SITE = "Status.json", "STOP", "Site_Values.json"
 STATES = ("ULS", "SLS")
 STAGES = dict(
     GRAVITY="Gravity 1.0D + 1.0L", COMBINATIONS="NBC load combinations (ESM and MRSM)",
+    DESIGN="Reinforcement design (NBC 105 Annex A)",
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
-    NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers")
-DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER")
+    NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
+    CHECK="NBC 105 result check")
+DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
 GIB = 2**30
-MEMORY = dict(GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
+MEMORY = dict(GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
               NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=6 * GIB)
 FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
@@ -61,6 +63,9 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
               events=("Kobe",), orientations=("XY", "YX"), duration=0.0):
     """List the jobs in run order, each with its command and the jobs it must wait for.
 
+    The design uses the ULS combinations of this run, or the newest saved ones when that stage is not chosen. The
+    check waits for every other stage and also runs when one of them failed.
+
     [REF docs/source/components/model/run_all_checks.py.md]
     """
     folder, run = Path(folder).resolve(), Path(run)
@@ -73,9 +78,9 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     py, jobs = [sys.executable, "-u", "-m"], {}
     site_args = ["--site", str(run / SITE)] if site else []
 
-    def add(key, stage, state, command, needs=()):
+    def add(key, stage, state, command, needs=(), after=()):
         jobs[key] = dict(key=key, stage=stage, title=STAGES[stage], state=state, command=[*py, *map(str, command)],
-                         needs=list(needs), status="WAITING", results=[], log=str(run / f"{key}.log"))
+                         needs=list(needs), after=list(after), status="WAITING", results=[], log=str(run / f"{key}.log"))
 
     def drift(state):
         key = f"DRIFT_{state}"
@@ -105,6 +110,9 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
             key, static = drift(state)
             add(f"MRSM_{state}", "MRSM", state, ["components.model.headless_stage_runs", "MRSM", folder, "--state", state,
                                                  "--static", static], [key])
+    if "DESIGN" in stages:
+        add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
+            [key for key in ("COMBINATIONS_ULS",) if key in jobs])
     for event in events:
         for direction in orientations:
             name = f"{event.replace(' ', '_')}_{direction}_{history_state}"
@@ -118,7 +126,10 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
                 if stage in stages:
                     add(f"{stage}_{name}", stage, history_state,
                         ["components.nonlinear_time_history.damped_outrigger", folder, "--event", event, "--orientation",
-                         direction, "--limit-state", history_state, "--level", level, "--duration", duration])
+                         direction, "--limit-state", history_state, "--level", level, "--duration", duration],
+                        ["DESIGN"] if stage == "NLTHA_RC" and "DESIGN" in jobs else ())
+    if "CHECK" in stages:
+        add("CHECK", "CHECK", "", ["components.nbc105.case_check", folder], after=list(jobs))
     return list(jobs.values())
 
 
@@ -218,7 +229,8 @@ class Runner:
             before = [self.by_key[key]["status"] for key in job["needs"]]
             if any(status in ("FAILED", "BLOCKED", "STOPPED") for status in before):
                 job.update(status="BLOCKED", results=["An earlier stage that this one needs did not finish."])
-            elif all(status == "DONE" for status in before) and self._room(job):
+            elif (all(status == "DONE" for status in before) and self._room(job)
+                  and all(self.by_key[key]["status"] in FINISHED for key in job.get("after", ()))):
                 self._start(job)
         self.save()
         return bool(self.active) or any(job["status"] == "WAITING" for job in self.jobs)

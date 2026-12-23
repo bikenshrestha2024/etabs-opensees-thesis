@@ -6,6 +6,8 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 `make_jobs` creates one process per case, pair and direction. `job_command` builds the same command a terminal user would type, bound to the model hash. `Queue` starts one job at a time and adds parallel workers only when the measured free memory covers 1.5 GB per elastic-tower run or 6 GB per nonlinear RC run (4.9 GB was measured), plus the desktop reserve in [batch execution](../nonlinear_time_history/batch_execution.py.md). Waiting jobs need the window to stay open. Active jobs continue after it closes. **Stop** ends only the processes started by that window and marks their folders `STOPPED BY USER`. Accepted steps stay on disk.
 
+**Steel** chooses between the [designed bars](../nonlinear_time_history/designed_reinforcement.py.md) of every member and one template per section size. **Steel design** opens the newest saved design.
+
 **Column core**, **Beam core**, **Coupling beams** and **Wall ends** apply to nonlinear RC runs. The table adds the highest pier stress ratio and coupling-beam rotation from the [wall checks](../nonlinear_time_history/wall_coupling_checks.py.md).
 
 The table reads the saved run folders of the exact model hash every five seconds. **Trial (partial)** means the record was not completed. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.

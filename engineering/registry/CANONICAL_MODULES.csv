@@ -153,3 +153,9 @@ esm_drift_pdelta,components/nbc105/esm_drift_pdelta.py,NEW_WITH_JUSTIFICATION,St
 run_all_window,components/ui/opensees_studio_run_all.py,NEW_WITH_JUSTIFICATION,Shared run all checks window for the main GUI and both Studios,SOFTWARE_REGRESSION
 full_recorders,components/nonlinear_time_history/full_recorders.py,NEW_WITH_JUSTIFICATION,Member envelopes and storey force histories for both NLTHA levels,NATIVE_SHORT_TRIALS_ONLY
 result_book,components/nonlinear_time_history/result_book.py,NEW_WITH_JUSTIFICATION,Figures tables and layout comparison from saved NLTHA runs,SOFTWARE_REGRESSION
+wall_section_actions,components/nbc105/wall_section_actions.py,NEW_WITH_JUSTIFICATION,Section forces of wall piers and coupling beams from shell nodal forces,BASE_SHEAR_CLOSES_ON_M1
+rc_section_design,components/nbc105/rc_section_design.py,NEW_WITH_JUSTIFICATION,Section strength and bar choice to NBC 105 Annex A and IS 456,HAND_CHECKED
+reinforcement_design,components/nbc105/reinforcement_design.py,NEW_WITH_JUSTIFICATION,Reinforcement of every member from the saved ULS combinations,CALCULATED_NOT_APPROVED
+reinforcement_figures,components/nbc105/reinforcement_figures.py,NEW_WITH_JUSTIFICATION,Force diagrams and strength use of the reinforcement design,SOFTWARE_REGRESSION
+case_check,components/nbc105/case_check.py,NEW_WITH_JUSTIFICATION,NBC 105 table of value limit and result from saved runs,SOFTWARE_REGRESSION
+designed_reinforcement,components/nonlinear_time_history/designed_reinforcement.py,NEW_WITH_JUSTIFICATION,Designed bars and hoops in the nonlinear sections,NATIVE_SHORT_TRIALS_ONLY

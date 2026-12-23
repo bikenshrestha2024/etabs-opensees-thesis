@@ -31,6 +31,7 @@ OPENSEES_PRIMER = "OpenSees primer Example 3.1 (Concrete01)"
 NOMINAL = "NOMINAL_ASSUMPTION (M30/Fe500, not a paper)"
 EN2023 = "L068 EN 1992-1-1:2023 (grade driver)"
 MANDER = "L031 Mander et al. 1988 (confined core)"
+DESIGNED = "CALCULATED_DESIGN NBC 105:2025 Annex A (export concrete grade, Fe500, designed steel ratios)"
 SCOTT = "L074 Scott et al. 1982 (core peak strain or Concrete01 residual)"
 USER = "USER_OVERRIDE (not a paper)"
 NONE = "NOT_IN_SOURCE (separate cited device card required)"
@@ -66,7 +67,7 @@ BRACE_OPTION_SOURCES = {
 def assess(basis, *, grade_selected=False, confinement_mode=MODE_UNCONFINED,
            confinement_core_model=CORE_MODEL_CONCRETE01, material_overrides=None,
            transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False, brace_option=None,
-           device_catalog=()):
+           device_catalog=(), designed=False):
     """Source ledger for the selected options. [REF docs/source/components/nonlinear_time_history/source_purity.py.md]"""
     overrides = dict(material_overrides or {})
     if brace_option is not None and brace_option not in BRACE_OPTION_SOURCES:
@@ -92,6 +93,11 @@ def assess(basis, *, grade_selected=False, confinement_mode=MODE_UNCONFINED,
         wall.append(EN2023)
         if basis != 'PEER_2015_12_SINGLE_SOURCE':
             frame.append(EN2023)
+    if designed:
+        # Grades and steel ratios come from the calculated NBC 105 design; the curve shapes stay with the basis above.
+        wall += [DESIGNED, MANDER]
+        frame += [DESIGNED, EN2023]
+        wall.append(EN2023)
     if wall_overrides:
         wall.append(USER)
     if frame_overrides:

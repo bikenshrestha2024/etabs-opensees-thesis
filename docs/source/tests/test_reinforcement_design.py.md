@@ -1,0 +1,5 @@
+# Reinforcement design tests
+
+[Test](../../../tests/test_reinforcement_design.py) · [Design](../components/nbc105/reinforcement_design.py.md) · [Model](../components/nonlinear_time_history/designed_reinforcement.py.md)
+
+Section strengths are compared with hand calculation. OpenSees bends the fibre section of a designed column, which must reach its design strength. A small shell wall with known loads must return the same N, V and M at each cut. A design of another model and a member without bars are refused. The check table never passes a run that is missing.

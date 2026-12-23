@@ -1,0 +1,183 @@
+"""One table that compares the saved results of an export with NBC 105:2025.
+
+[REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5, 9.3.2.1 and Annex A §§4-5]
+[REF docs/source/components/nbc105/case_check.py.md]
+
+It reads finished runs of the exact model and starts no solver. A missing run is listed as NOT RUN. PASS means that a
+number is inside its printed limit. The engineer still has to approve the design.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import time
+
+from components.inputs.output_contract import atomic_json, write_table
+from components.model.headless_stage_runs import LTHA_RESULT
+from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105.reinforcement_design import latest_design
+
+FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "CODE_CHECK"
+MASS_PERCENT, SPECTRUM_PAIRS, WALL_RATIO = 90., 3, 4.
+FIELDS = ("group", "item", "clause", "value", "limit", "result", "note")
+PASS, FAIL, NOT_RUN, REVIEW = "PASS", "FAIL", "NOT RUN", "REVIEW"
+
+
+def _json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def _newest(paths, model_sha256, of=lambda d: d.get("model_sha256")):
+    """Newest saved result of this exact model."""
+    for path in sorted(paths, key=lambda p: p.stat().st_mtime, reverse=True):
+        data = _json(path)
+        if of(data) == model_sha256:
+            return data
+    return None
+
+
+def _row(group, item, clause, value, limit, good, note=""):
+    result = good if isinstance(good, str) else PASS if good else FAIL
+    return dict(zip(FIELDS, (group, item, clause, value, limit, result, note)))
+
+
+def _percent(ratio):
+    return f"{100 * ratio:.3f}%"
+
+
+def static_rows(root, sha):
+    """Drift, P-Delta, base shear and modal mass of the static and spectrum runs. [REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5]"""
+    rows = []
+    for state in ("ULS", "SLS"):
+        limit = drift_limit_ratio(state)
+        data = _newest((root / "09_SOFTWARE_DIAGNOSTICS" / "Run_All_Checks").glob(f"*/DRIFT_{state}/ESM_Drift_and_PDelta.json"), sha)
+        if data is None:
+            rows.append(_row(f"ESM {state}", "Storey drift", "5.5.3", "", _percent(limit), NOT_RUN))
+        else:
+            for axis, r in data["summary"].items():
+                rows.append(_row(f"ESM {state}", f"Storey drift {axis}", "5.5.3", _percent(r["design_drift"]), _percent(limit),
+                                 r["design_drift"] <= limit, f"storey {r['storey']}, P-Delta included, stability ratio {r['theta_max']:.3f}"))
+            if state == "ULS":
+                allowed = all(a["eligible"] for a in data["esm_axes"].values())
+                rows.append(_row("ESM ULS", "Static method permitted", "3.2.1", "yes" if allowed else "no", "yes", allowed or REVIEW,
+                                 "" if allowed else "The design uses the response spectrum; the static case is a comparison and the base-shear reference"))
+        data = _newest((root / "05_MRSM" / "RUNS" / state).glob("*/02_RESULTS/MRSM_Results_V132.json"), sha,
+                       lambda d: next(iter(d.values()))["model_sha256"])
+        if data is None:
+            rows.append(_row(f"MRSM {state}", "Response spectrum", "7", "", "", NOT_RUN))
+            continue
+        for axis in "XY":
+            cases = {k: c for k, c in data.items() if k.startswith(axis)}
+            drift, storey = max((s["design_drift_ratio"], s["story_number"]) for c in cases.values() for s in c["stories"])
+            centre = cases[axis + "_E0"]
+            rows += [
+                _row(f"MRSM {state}", f"Storey drift {axis}", "5.5.3", _percent(drift), _percent(limit), drift <= limit,
+                     f"storey {storey}, with 5% accidental eccentricity"),
+                _row(f"MRSM {state}", f"Modal mass {axis}", "7.3", f"{centre['mass_participation_percent']:.1f}%", f"{MASS_PERCENT:.0f}%",
+                     centre["mass_participation_percent"] >= MASS_PERCENT),
+                _row(f"MRSM {state}", f"Base shear {axis} against ESM", "7.5", f"{centre['scaled_modal_base_shear_kN']:,.0f} kN",
+                     f"{centre['reference_ESM_base_shear_kN']:,.0f} kN",
+                     centre["scaled_modal_base_shear_kN"] >= .999 * centre["reference_ESM_base_shear_kN"], f"scaled by {centre['force_scale']:.3f}")]
+    return rows
+
+
+def design_rows(root, sha):
+    """Result of the reinforcement design. [REF NBC105-2025 Annex A §§4-5]"""
+    path = latest_design(root, sha)
+    if path is None:
+        return [_row("Design", "Reinforcement", "Annex A", "", "", NOT_RUN)]
+    data, rows = _json(path), []
+    clause = dict(beams="A 4.1", columns="A 4.2-4.3", joints="A 4.4", walls="A 5.1-5.7", coupling_beams="A 5.5", braces="IS 800 7.1")
+    for group, r in data["summary"].items():
+        if r["designed"]:
+            note = f"highest use {r['highest_use']:.2f} at {r['highest_use_member']}, z {r['highest_use_z_m']:.1f} m" if r.get("highest_use") else ""
+            reasons = ", ".join(f"{k} {v}" for k, v in (r.get("reasons") or {}).items())
+            rows.append(_row("Design", group.replace("_", " "), clause[group], f"{r['not_satisfied']} of {r['designed']} not satisfied", "0",
+                             r["not_satisfied"] == 0, "; ".join(v for v in (note, reasons) if v)))
+    short = sorted({(w["length_mm"], w["thickness_mm"]) for w in data["walls"] if w["length_over_thickness"] < WALL_RATIO})
+    rows.append(_row("Design", "Wall length over thickness", "A 5.1(3)", f"{min(w['length_over_thickness'] for w in data['walls']):.2f}",
+                     f"{WALL_RATIO:.0f}", not short, "; ".join(f"{a:.0f} x {b:.0f} mm piers" for a, b in short)))
+    return rows
+
+
+def history_rows(root, sha):
+    """Linear and nonlinear time histories, newest full record first. [REF NBC105-2025 §§5.5.3, 8, 9.3]"""
+    rows, pairs = [], set()
+    newest = {}
+    for path in sorted(Path(root).glob(f"0*/**/{LTHA_RESULT}"), key=lambda p: p.stat().st_mtime):
+        data = _json(path)
+        if data.get("model_sha256", sha) == sha:
+            for r in data["records"]:
+                newest[r.get("pair_id"), r.get("orientation")] = r
+    for (event, turn), r in newest.items():
+        for axis in "XY":
+            rows.append(_row("LTHA", f"{event} {turn}, elastic drift {axis}", "8", _percent(r[f"peak_story_drift_{axis}"]), "", REVIEW,
+                             "first seconds only" if r["is_truncated_trial"] else "full record, no dampers in this model"))
+    if not newest:
+        rows.append(_row("LTHA", "Linear time history", "8", "", "", NOT_RUN))
+    runs = {}
+    for path in sorted((root / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER").glob("*/Completed.json"), key=lambda p: p.stat().st_mtime):
+        data = _json(path)
+        if data.get("model_sha256") == sha:
+            cases = (data.get("summary") or {}).get("cases") or [{}]
+            full = data["status"] == "COMPLETED_FULL_RECORD" or cases[0].get("completion_gate", {}).get("full_record_completed", False)
+            key = data["level"], data["event"], data["orientation"], data["limit_state"]
+            if full or key not in runs or not runs[key][0]:
+                runs[key] = full, data, cases[0]
+    for level, title in (("ELASTIC_TOWER", "NLTHA tower"), ("NONLINEAR_RC", "NLTHA RC")):
+        found = {k: v for k, v in runs.items() if k[0] == level}
+        if not found:
+            rows.append(_row(title, "Nonlinear time history", "9.3", "", "", NOT_RUN))
+        for (_, event, turn, state), (full, data, case) in found.items():
+            name, limit = f"{event} {turn}", drift_limit_ratio(state)
+            if full and level == "NONLINEAR_RC":
+                pairs.add(event)
+            for axis in "XY":
+                drift = data["drift_screen"][axis]["ratio"] if "drift_screen" in data else case.get(f"max_floor_edge_drift_{axis}")
+                rows.append(_row(f"{title} {state}", f"{name}, storey drift {axis}", "5.5.3", _percent(drift), _percent(limit),
+                                 (drift <= limit) if full else REVIEW, "full record" if full else "only a part of the record"))
+            energy = (data.get("energy_balance") or {}).get("status") or case.get("energy_balance_status")
+            rows.append(_row(f"{title} {state}", f"{name}, energy balance", "numerical", energy or "", "PASS", energy == "PASS"))
+            checks = data.get("wall_checks")
+            if checks:
+                above = sum(v for k, v in checks["pier_screens"].items() if k != "WITHIN_SCREEN")
+                lost = checks["beam_screens"].get("BEYOND_STRENGTH_LOSS", 0)
+                rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{above} of {checks['piers']} piers above", "0",
+                              (above == 0) if full or above else REVIEW, f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}"),
+                         _row(f"{title} {state}", f"{name}, coupling beams", "PEER TBI", f"{lost} of {checks['beams']} past strength loss", "0",
+                              (lost == 0) if full or lost else REVIEW)]
+    rows.append(_row("NLTHA RC", "Earthquake pairs with a full nonlinear run", "9.3.2.1", str(len(pairs)), str(SPECTRUM_PAIRS),
+                     len(pairs) >= SPECTRUM_PAIRS, ", ".join(sorted(pairs))))
+    return rows
+
+
+def run(export):
+    """Write the check table inside the export and return its folder and rows. [REF docs/source/components/nbc105/case_check.py.md]"""
+    from components.ui.opensees_studio_case import load_case
+
+    case = load_case(export)
+    root = Path(case.root)
+    rows = static_rows(root, case.model_sha256) + design_rows(root, case.model_sha256) + history_rows(root, case.model_sha256)
+    out = root / FOLDER / time.strftime("%Y%m%d_%H%M%S")
+    out.mkdir(parents=True)
+    count = Counter(r["result"] for r in rows)
+    atomic_json(out / "Code_Check.json", dict(model_sha256=case.model_sha256, approved=False, counts=dict(count), rows=rows))
+    write_table(out / "Code_Check.csv", rows, columns=FIELDS)
+    print("[RESULT] NBC 105 check: " + " · ".join(f"{count[k]} {k}" for k in (PASS, FAIL, REVIEW, NOT_RUN)), flush=True)
+    for r in rows:
+        if r["result"] == FAIL:
+            print(f"[RESULT] FAIL {r['group']} {r['item']}: {r['value']} against {r['limit']} (§{r['clause']})", flush=True)
+    print("[OUTPUT]", out, flush=True)
+    return out, rows
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("export", type=Path)
+    run(parser.parse_args(argv).export)
+
+
+if __name__ == "__main__":
+    main()

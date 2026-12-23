@@ -37,6 +37,7 @@ from components.nonlinear_time_history.source_model_handoff import (
 )
 from components.response_spectrum.model_analysis import combine, cqc_matrix, design_cd
 from components.shared.eigen_solver import solve_eigen
+from components.nbc105.wall_section_actions import WallSections
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
 
@@ -45,6 +46,9 @@ COMPONENTS = ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
 MEMBER_COMPONENTS = ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
 MEMBER_ACTIONS = "Native_Member_Actions.csv"
 MEMBER_ENVELOPES = "Native_Member_Component_Envelopes.csv"
+WALL_ACTIONS = "Native_Wall_Section_Actions.csv"
+# Vertical load of the capacity-design beam shear: 1.0 dead + 0.5 live [REF NBC105-2025 Annex A §4.1.3(e), p.63]
+CAPACITY_GRAVITY = "Native_Member_Gravity_1.0D_0.5L.csv"
 AXES = ("X", "Y")
 ECCENTRICITY = {"Eplus": 1., "Eminus": -1.}
 SITE_KEYS = ("soil", "Z", "I", "rmu", "omegau", "omegas")
@@ -349,6 +353,15 @@ def _case_reactions(row, gravity, esm, mrsm, xyz):
     return result, total
 
 
+def _capacity_gravity_factors(payload, config):
+    """Pattern factors 1.0 dead + 0.5 live. [REF NBC105-2025 Annex A §4.1.3(e), printed p.63]"""
+    from components.nbc105.linear_combination_schedule import _patterns
+
+    factors = {name: 1. if kind == "DEAD" else .5 for name, kind in _patterns(payload["unfactored_patterns"], config, {}).items()
+               if kind == "DEAD" or kind.endswith("LIVE")}
+    return factors
+
+
 def _member_actions(ops, targets):
     actions = np.asarray([ops.eleResponse(tag, "localForce") for tag, _ in targets], dtype=float)
     if actions.shape != (len(targets), 12) or not np.isfinite(actions).all():
@@ -376,7 +389,7 @@ def _member_rows(combination, targets, actions, envelopes=None):
 
 
 def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm, publish,
-                  *, targets=(), member_gravity=None, member_mrsm=None):
+                  *, targets=(), member_gravity=None, member_mrsm=None, walls=None, capacity_gravity=None):
     xyz = np.asarray([coords[n] for n in supports])
     stage = report["method"]
     stage_dir = out / stage
@@ -409,10 +422,20 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
                     actions += factor * esm[(axis, ecc)][2]
                 else:
                     envelopes += factor * member_mrsm[(axis, ecc)]
-            records = list(_member_rows(row["case"], targets, actions, envelopes))
+            count = len(targets)
+            records = list(_member_rows(row["case"], targets, actions[:count],
+                                        None if envelopes is None else envelopes[:count]))
             member_path = stage_dir / row["case"] / (MEMBER_ACTIONS if envelopes is None else MEMBER_ENVELOPES)
             write_table(member_path, records, columns=tuple(records[0]))
             additional.append(member_path)
+            if walls is not None:
+                records = list(walls.rows(row["case"], actions[count:], None if envelopes is None else envelopes[count:]))
+                write_table(member_path.with_name(WALL_ACTIONS), records, columns=tuple(records[0]))
+                additional.append(member_path.with_name(WALL_ACTIONS))
+            if row["case"] == "ULS_GRAVITY" and capacity_gravity is not None:
+                records = list(_member_rows("GRAVITY_1.0D_0.5L", targets, capacity_gravity[:count]))
+                write_table(member_path.with_name(CAPACITY_GRAVITY), records, columns=tuple(records[0]))
+                additional.append(member_path.with_name(CAPACITY_GRAVITY))
         if publish:
             saved = record_gui_analysis_outputs(
                 case.root, stage, row["case"], FOUNDATION_STATES[row["state"]],
@@ -471,11 +494,11 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     before = {key: os.environ.get(key) for key in overrides}
     try:
         with TemporaryDirectory(prefix="nbc-first-order-") as tmp:
-            local = Path(tmp) / "model"
+            local, element_map = Path(tmp) / "model", Path(tmp) / "Element_Map.json"
             stage_existing_model_sources(case.root, local, expected_fingerprints=fingerprint)
             os.environ.update(overrides)
             assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
-                                             first_order=True, damper_hosts=hosts)
+                                             first_order=True, damper_hosts=hosts, element_map_output=element_map)
             require_seismic_build_report(assembled)
             require_runtime_support_case("PHYSICAL_32", assembled)
             supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
@@ -489,8 +512,16 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
             support_positions = np.asarray([coords[n] for n in supports])
             gravity = {}
+            present = set(ops.getEleTags())
             targets = [(tag, frame) for tag, frame in enumerate(case.payload["frames"], 100001)
-                       if frame["category"] in ("BEAM", "COLUMN")]
+                       if frame["category"] in ("BEAM", "COLUMN", "BRACE") and tag in present]
+            walls = (WallSections(ops, case.payload, case.model_sha256, json.loads(element_map.read_bytes()))
+                     if targets and wall_nodes else None)
+
+            def member_values():
+                frames = _member_actions(ops, targets)
+                return frames if walls is None else np.vstack([frames, walls.sample(ops)])
+
             member_gravity = {}
             for r in rows:
                 if r["status"] in ("STATIC_LOADS_BOUND", "REQUIRES_RESPONSE_BASIS"):
@@ -498,8 +529,12 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                     if key not in gravity:
                         gravity[key] = _solve_static(ops, supports, coords, _vectors(case.payload, dict(key)))[0]
                         if targets:
-                            member_gravity[key] = _member_actions(ops, targets)
-            member_sample = (lambda: _member_actions(ops, targets)) if targets else None
+                            member_gravity[key] = member_values()
+            capacity_gravity = None
+            if targets and state == "ULS":
+                _solve_static(ops, supports, coords, _vectors(case.payload, _capacity_gravity_factors(case.payload, config)))
+                capacity_gravity = member_values()
+            member_sample = member_values if targets else None
             esm, esm_axes = _esm_basis(ops, supports, coords, stories, widths, site, wall, state, member_sample)
             sample = next(r for r in rows if r["method"] == "ESM" and r["Ex_factor"] < 0)
             sample_pattern = _vectors(case.payload, sample["load_pattern_factors"])
@@ -519,7 +554,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 actions = member_gravity[tuple(sorted(sample["load_pattern_factors"].items()))].copy()
                 for axis, factor, ecc in _signed_response_terms(sample):
                     actions += factor * esm[(axis, ecc)][2]
-                directly_combined = _member_actions(ops, targets)
+                directly_combined = member_values()
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
@@ -530,7 +565,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            geometry="First-order elastic", damper_hosts_left_out=hosts, equilibrium_scope="32 physical supports",
                            esm_direct_recheck_max_residual=float(np.max(abs(alternate - expected))),
                            esm_member_direct_recheck_max_residual=member_residual,
-                           esm_member_segments=len(targets),
+                           esm_member_segments=len(targets), wall_sections=0 if walls is None else len(walls.cuts),
                            signed_initial_pdelta="Separate engineering check", design_acceptance="NOT_VERIFIED",
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
                            stiffness_basis=assembled["stiffness_basis"])
@@ -539,7 +574,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             if not mrsm_only:
                 _write_method(case, out, [r for r in rows if r["method"] in ("ESM", "Static")],
                               dict(receipt, method="ESM"), supports, coords, gravity, esm, {}, publish,
-                              targets=targets, member_gravity=member_gravity)
+                              targets=targets, member_gravity=member_gravity, walls=walls, capacity_gravity=capacity_gravity)
             if esm_only:
                 return
             mrsm, info, member_mrsm = _mrsm_basis(
@@ -549,7 +584,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 raise ValueError("The selected export changed while computing MRSM.")
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
                           dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,
-                          targets=targets, member_gravity=member_gravity, member_mrsm=member_mrsm)
+                          targets=targets, member_gravity=member_gravity, member_mrsm=member_mrsm, walls=walls)
     finally:
         ops.wipe()
         for key, value in before.items():

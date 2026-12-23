@@ -1,0 +1,257 @@
+"""Put the designed bars and hoops into the nonlinear frame sections, wall panels and coupling-beam hinges.
+
+[REF NBC105-2025 §9.3.1.1 and Annex A §§4.1-4.3, 5.1-5.5]
+[REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804) for the hoop-confined concrete]
+[REF R01 PEER 2015/12 Appendix B.3 for the shape of the wall and bar curves]
+[REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+
+The strengths are the grades of the design (fck of the export, Fe500), so the model and the design describe the same
+building. The curve shapes stay those of the PEER card. The steel comes from the calculated design file, which is not
+a project drawing and is not approved.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+import json
+import math
+import os
+from pathlib import Path
+
+import numpy as np
+
+from components.inputs.output_contract import atomic_json
+
+ENV_DESIGN = "OPENSEES_REINFORCEMENT_DESIGN"
+REPORT = "Designed_Reinforcement_In_Model.json"
+FRAME_TAG_BASE = 300000          # sections 300000+, uniaxial materials 310000+, wall panels 330000+
+MATERIAL_TAG_BASE = 310000
+PANEL_TAG_BASE = 330000
+STATUS = "CALCULATED_DESIGN_NOT_PROJECT_DRAWINGS_NOT_APPROVED"
+
+
+def load_design(path, model_sha256):
+    """Read a design that belongs to this exact model. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    design = json.loads(Path(path).read_bytes())
+    if design.get("model_sha256") != model_sha256:
+        raise ValueError("The reinforcement design belongs to another model. Run the design on this export again.")
+    failed = {k: v["not_satisfied"] for k, v in design["summary"].items() if v["not_satisfied"]}
+    if failed:
+        print("[REINFORCEMENT DESIGN] members that do not satisfy every rule:", json.dumps(failed), flush=True)
+    return design
+
+
+def beam_bars(width, depth, top, bottom, side, edge):
+    """(y, z, area) of every bar in mm about the centroid; z points up. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    from components.nbc105.rc_section_design import Face, bar_area
+
+    out = []
+    for face, sign in ((Face(*top), 1), (Face(*bottom), -1)):
+        half = width / 2 - edge - face.diameter / 2
+        for y, _ in face.positions(edge):
+            out += [(float(x), sign * (depth / 2 - y), bar_area(face.diameter))
+                    for x in np.linspace(-half, half, face.count // face.layers)]
+    rows, db = side
+    half = width / 2 - edge - db / 2
+    for z in np.linspace(-depth / 2, depth / 2, rows + 2)[1:-1]:
+        out += [(s * half, float(z), bar_area(db)) for s in (-1, 1)]
+    return out
+
+
+def column_bars(size, per_side, diameter, edge):
+    """Bars on the perimeter of a square cage. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    from components.nbc105.rc_section_design import bar_area
+
+    line = [float(v) for v in np.linspace(-1, 1, per_side) * (size / 2 - edge - diameter / 2)]
+    return [(y, z, bar_area(diameter)) for y in line for z in line if abs(y) == line[-1] or abs(z) == line[-1]]
+
+
+@lru_cache(None)
+def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, across_depth, fco, eps_co, fyh, coefficient):
+    """Hoop-confined strength and strains; only bars held by a hoop leg count as restrained.
+
+    [REF Mander et al. (1988) Eqs. 5, 22-24 and 29, as in the existing column option]
+    """
+    from components.sections.column_confinement_option import ASSUMPTIONS
+    from components.sections.mander_confinement import rectangular_confinement_from_detailing
+
+    result = rectangular_confinement_from_detailing(
+        width_mm=width, depth_mm=depth, cover_mm=cover, hoop_diameter_mm=hoop, hoop_spacing_mm=spacing,
+        longitudinal_bar_diameter_mm=bar, bars_along_width=across_width, bars_along_depth=across_depth,
+        legs_x=across_depth, legs_y=across_width, fco_mpa=fco, fyh_mpa=fyh, eps_co=eps_co,
+        hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"], ecu_coefficients=(coefficient,))
+    return dict(fcc=result["fcc_mpa"], ecc=result["eps_cc"], ecu=result["eps_cu_by_coefficient"][str(coefficient)])
+
+
+class DesignedModel:
+    """Defines each distinct layout once and gives its tag to every member that uses it.
+
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+
+    def __init__(self, ops, design):
+        from components.nonlinear_time_history.material_source_sets import peer_single_source
+        from components.nonlinear_time_history.wall_boundary_mapping import peer_boundary_materials
+        from components.sections.column_confinement_option import resolve_ecu_coefficient
+
+        self.ops, self.design, self.fy = ops, design, float(design["steel_fy_MPa"])
+        self.card, self.end_card = peer_single_source(), peer_boundary_materials()
+        self.coefficient = resolve_ecu_coefficient()
+        self.materials, self.sections, self.panels, self.rows = {}, {}, {}, []
+
+    def _material(self, key, kind, *values):
+        if key not in self.materials:
+            self.materials[key] = MATERIAL_TAG_BASE + len(self.materials)
+            self.ops.uniaxialMaterial(kind, self.materials[key], *values)
+        return self.materials[key]
+
+    @staticmethod
+    @lru_cache(None)
+    def _grade(fck):
+        from components.sections.concrete_grade import grade_properties
+
+        return grade_properties(f"M{fck:g}")
+
+    def _bar(self):
+        f = self.card["frame_section"]
+        return self._material("bar", "Steel02", self.fy * 1e3, f["E0_mpa"] * 1e3, f["steel_b"], f["steel_R0"], f["steel_cR1"], f["steel_cR2"])
+
+    # --- frames ---
+
+    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth):
+        """Fibre section with cover, hoop-confined core and every bar. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+        from components.sections.definitions import RC_SECTION_CONFIG, rectangular_torsion_J
+
+        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth)
+        if key in self.sections:
+            return self.sections[key]
+        grade, ops = self._grade(fck), self.ops
+        fco, eps = grade["fc_cylinder_mpa"], abs(grade["eps_c0"])
+        core = confined_concrete(width, depth, cover, hoop, spacing, tie_bar, across_width, across_depth, fco, eps, self.fy, self.coefficient)
+        frame = self.card["frame_section"]
+        cover_tag = self._material(("cover", fck), "Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"])
+        core_tag = self._material(("core", *core.values()), "Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps)
+        bar_tag = self._bar()
+        tag = self.sections[key] = FRAME_TAG_BASE + len(self.sections)
+        template = next(v for k, v in RC_SECTION_CONFIG.items() if ("BEAM" in k) == (kind == "BEAM"))
+        n, m = int(template["core_fibers"]), int(template["cover_fibers"])
+        nu = float(template.get("poisson_ratio", .2))
+        torsion = grade["Ec_mpa"] / (2 * (1 + nu)) * rectangular_torsion_J(width, depth) * 1e-9
+        h, b = width / 2e3, depth / 2e3
+        inset = (cover + hoop / 2) / 1e3
+        cy, cz = h - inset, b - inset
+        ops.section("Fiber", tag, "-GJ", torsion)
+        ops.patch("rect", core_tag, n, n, -cy, -cz, cy, cz)
+        for ny, nz, *corners in ((m, 2 * n, -h, -b, -cy, b), (m, 2 * n, cy, -b, h, b), (n, m, -cy, -b, cy, -cz), (n, m, -cy, cz, cy, b)):
+            ops.patch("rect", cover_tag, ny, nz, *corners)
+        for y, z, area in bars:
+            ops.fiber(y / 1e3, z / 1e3, area * 1e-6, bar_tag)
+        self.rows.append(dict(section_tag=tag, kind=kind, width_mm=width, depth_mm=depth, fck_MPa=fck, bars=len(bars),
+                              steel_ratio=sum(a for *_, a in bars) / (width * depth), hoop_mm=hoop, spacing_mm=spacing,
+                              fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"]))
+        return tag
+
+    def frames(self, payload):
+        """Section tag of every designed beam segment and column, by position in the export's frame list."""
+        from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
+
+        cover, out = self.design["cover_mm"], {}
+        for row in self.design["beams"]:
+            bars = beam_bars(row["width_mm"], row["depth_mm"], row["top"], row["bottom"], row["side"], cover["BEAM"] + HOOP_ALLOWANCE)
+            hoops = row["hoops"]
+            tag = self.section("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], bars, cover["BEAM"], hoops["hoop_mm"],
+                               hoops["spacing_mm"], min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + row["side"][0])
+            out.update((i, tag) for i in row["segments"])
+        for row in self.design["columns"]:
+            hoops, size = row["hoops"], row["size_mm"]
+            bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover["COLUMN"] + HOOP_ALLOWANCE)
+            out[row["segment"]] = self.section("COLUMN", size, size, row["fck_MPa"], bars, cover["COLUMN"], hoops["hoop_mm"],
+                                               hoops["spacing_mm"], row["bar_mm"], hoops["legs"], hoops["legs"])
+        wanted = {i for i, f in enumerate(payload["frames"]) if f["category"] in ("BEAM", "COLUMN")}
+        if set(out) != wanted:
+            raise ValueError(f"The reinforcement design covers {len(out)} of {len(wanted)} beam and column elements.")
+        return out
+
+    # --- walls ---
+
+    def _steel(self, region):
+        s = self.card["wall_steel"] if region == "WEB" else self.end_card["steel_vertical"]
+        return self._material(("wall steel", region), "SteelMPF", self.fy * 1e3, self.fy * 1e3, s["E0"] * 1e3, s["bp"], s["bn"],
+                              *(s[k] for k in ("R0", "cR1", "cR2", "a1", "a2", "a3", "a4")))
+
+    def _concrete(self, fck, confined=None):
+        from components.sections.concrete_grade import apply_to_wall_concrete
+        from components.validation.parameter_studies import CM
+
+        c = apply_to_wall_concrete(self.card["wall_concrete"], self._grade(fck))
+        if confined:
+            # Chang and Mander (1994) shape term r = f'c/5.2 - 1.9; it gives the 12.07 printed on the PEER confined card.
+            c.update(fpcc=-confined["fcc"], epcc=-confined["ecc"], rc=confined["fcc"] / 5.2 - 1.9, xcrn=self.end_card["concrete"]["xcrn"])
+        return self._material(("wall concrete", *(c[k] for k in CM)), "ConcreteCM", *(c[k] * (1e3 if k in ("fpcc", "Ec", "ft") else 1.) for k in CM),
+                              *(("-GapClose", 0) if confined else ()))
+
+    def _panel(self, region, concrete, horizontal, vertical, note):
+        key = (region, concrete, round(horizontal, 7), round(vertical, 7))
+        if key not in self.panels:
+            tag = self.panels[key] = PANEL_TAG_BASE + len(self.panels)
+            fsam = self.card["fsam"]
+            self.ops.nDMaterial("FSAM", tag, 0., self._steel("WEB"), self._steel(region), concrete, horizontal, vertical, fsam["nu"], fsam["alpha"])
+            self.rows.append(dict(panel_tag=tag, kind="WALL_" + region, horizontal_ratio=horizontal, vertical_ratio=vertical, **note))
+        return self.panels[key]
+
+    def walls(self, payload, model_sha256):
+        """(web tag, end-zone tag) of every pier shell, by position in the export's shell list."""
+        from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+
+        rows, out = {r["pier"]: r for r in self.design["walls"]}, {}
+        for pier in node_derived_pier_layout(payload, model_sha256)["piers"]:
+            row = rows.pop(pier["id"])
+            fck, level = row["fck_MPa"], row["horizontal_ratio"]
+            web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], {})
+            end = web
+            if row["end_bars"]:
+                hoops, cover, grade = row["end_hoops"], 40., self._grade(fck)
+                gaps = lambda side: max(2, math.ceil((side - 2 * cover) / hoops["link_mm"]) + 1)
+                core = confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], row["end_bars"][1],
+                                         gaps(row["thickness_mm"]), gaps(row["end_zone_mm"]), grade["fc_cylinder_mpa"], abs(grade["eps_c0"]),
+                                         self.fy, self.coefficient)
+                end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"],
+                                  dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"]))
+            out.update((i, (web, end)) for i in pier["source_shell_indices"])
+        if rows:
+            raise ValueError(f"{len(rows)} designed wall piers are not in this model.")
+        return out
+
+
+def install(ops, payload, folder, model_sha256):
+    """Define the designed sections when a design is selected. Returns None otherwise.
+
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+    path = os.environ.get(ENV_DESIGN, "").strip()
+    if not path:
+        return None
+    from components.shared.file_hashing import sha256_file
+
+    model = DesignedModel(ops, load_design(path, model_sha256))
+    frames, walls = model.frames(payload), model.walls(payload, model_sha256)
+    summary = dict(status=STATUS, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
+                   wall_shells=len(walls), wall_panels=len(model.panels), steel_fy_MPa=model.fy)
+    atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",
+                                            layouts=model.rows))
+    print("[DESIGNED REINFORCEMENT]", json.dumps(summary), flush=True)
+    return dict(frames=frames, walls=walls)
+
+
+def coupling_beam_demand(design, payload, demand):
+    """Coupling-beam demand file whose shears give the strength of the designed diagonal bars.
+
+    The hinge builder sets Vn = V / 0.87, so V = 1.74 Asd fy sin(alpha) gives Vn = 2 Asd fy sin(alpha).
+    [REF NBC105-2025 Annex A Eq. 5.5.2(b), printed p.79]
+    """
+    from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+
+    strength = {r["beam"]: r["design_strength_kN"] for r in design["coupling_beams"]}
+    objects = {str(payload["shells"][o["header_shell_indices"][0]]["object"]): strength[o["id"]]
+               for o in node_derived_pier_layout(payload, design["model_sha256"])["openings"]}
+    rows = [dict(row, vu_kN=objects[str(row["object"])], elastic_vu_kN=row["vu_kN"]) for row in demand["lintels"]]
+    return dict(demand, lintels=rows, source="Strength of the designed diagonal bars, NBC 105:2025 Annex A Eq. 5.5.2(b)")

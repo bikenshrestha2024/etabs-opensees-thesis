@@ -1,0 +1,25 @@
+# Reinforcement design
+
+[Source](../../../../components/nbc105/reinforcement_design.py) · [Section rules](rc_section_design.py.md) · [Wall forces](wall_section_actions.py.md) · [Use in the nonlinear model](../nonlinear_time_history/designed_reinforcement.py.md) · [Check table](case_check.py.md)
+
+Chooses bars and hoops for every beam zone, column storey, wall pier and coupling beam from the saved ULS combinations. It also checks joints and steel braces.
+
+```powershell
+python -m components.nbc105.reinforcement_design "<export>"
+```
+
+Run the ULS load combinations first, or use **Run all checks**, which does both.
+
+- **Demand.** 1.2D + 1.5L and the response-spectrum combinations scaled to the static base shear. N, V, M and T are taken together at each end. Spectrum values have no sign, so every sign set is tried. `--include-esm` adds the static cases.
+- **Capacity design.** Beam and column shear come from the bending strength of the chosen bars at 1.4, with the gravity shear of 1.0D + 0.5L.
+- **Materials.** Concrete grade of the export and Fe500.
+- **Result.** `Reinforcement_Design.json`, one CSV per member type and four figures in `09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/<time>`.
+
+`use` is demand over strength. `reason` names each rule that the largest listed bars cannot meet.
+
+## Limits
+
+- `approved` is always false. This is a calculated design and not a project drawing.
+- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam design.
+- Slabs, foundations, anchorage lengths and brace connections are not designed.
+- Wall piers shorter than four times their thickness fall outside Annex A §5.1(3). `length_over_thickness` shows them.

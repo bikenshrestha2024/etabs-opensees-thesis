@@ -634,6 +634,13 @@ def _run(config):
         'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
     # [REF Mander et al. (1988); NBC 105:2025 Annex A Cl. 4.1.3] beam hoops, off unless requested
     os.environ['OPENSEES_BEAM_CORE_CONFINEMENT']=str(config.get('beam_core_confinement',''))
+    # [REF NBC105-2025 Annex A] calculated reinforcement design, off unless requested
+    design_file=config.get('reinforcement_design')
+    if design_file:
+        from components.shared.file_hashing import sha256_file as _design_sha256
+        if config.get('expected_reinforcement_sha256')!=_design_sha256(design_file):
+            raise ValueError('The reinforcement design changed before execution')
+    os.environ['OPENSEES_REINFORCEMENT_DESIGN']=str(design_file or '')
     os.environ['OPENSEES_COLUMN_CORE_MODEL']=str(config.get(
         'column_core_model',os.environ.get('OPENSEES_COLUMN_CORE_MODEL','Concrete01')))
     os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(

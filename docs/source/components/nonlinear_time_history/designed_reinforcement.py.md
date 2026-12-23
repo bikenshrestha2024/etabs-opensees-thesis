@@ -1,0 +1,13 @@
+# Designed steel in the nonlinear model
+
+[Source](../../../../components/nonlinear_time_history/designed_reinforcement.py) · [Reinforcement design](../nbc105/reinforcement_design.py.md) · [Runner](damped_outrigger.py.md)
+
+Builds the nonlinear sections of a run from a saved [reinforcement design](../nbc105/reinforcement_design.py.md) of the same model hash.
+
+- **Beams and columns.** One fibre section per distinct layout, with every bar at its place and a core confined by the designed hoops (Mander et al. 1988).
+- **Walls.** Web and end-zone panels with the designed horizontal and vertical ratios. End zones use the confinement of their hoops.
+- **Coupling beams.** The hinge strength is 2 Asd fy sin α of the designed diagonals.
+
+Strengths are the design grades: M45 as a cylinder strength of 36 MPa, and Fe500. Only the curve shapes come from the PEER 2015/12 card. Guidelines for performance assessment use expected strengths, which are higher. No verified factor for Fe500 is on file, so none is applied.
+
+`Designed_Reinforcement_In_Model.json` in the run folder lists every section and panel. A member without a design stops the run.

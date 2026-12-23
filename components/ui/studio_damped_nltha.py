@@ -20,6 +20,7 @@ MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30}
 STALE_S = 900
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
+SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC")
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
            "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
 
@@ -44,7 +45,8 @@ def job_command(job):
                "--duration", repr(p["duration_s"]), "--method", p["method"], "--hosts", p["host_policy"],
                "--level", p["level"], "--damping", repr(p["damping_percent"]), "--tolerance", repr(p["tolerance"]),
                "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"], "--beam-core", p["beam_core"],
-               "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"]]
+               "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
+               "--reinforcement", p["reinforcement"]]
     return command + (["--cd", repr(p["cd"])] if p["cd"] is not None else [])
 
 
@@ -207,9 +209,11 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)
     choice(4, 1, "Coupling beams", list(runner.COUPLING), "HINGE", 16)
     choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "END_ZONES", 12)
+    choice(3, 2, "Steel", list(runner.REINFORCEMENT), "DESIGNED", 12)
     choice(5, 0, "Beam core", list(runner.BEAM_CORES), "CONFINED", 12)
-    ttk.Label(form, foreground="#555555", text="Cores, coupling beams and wall ends apply to the nonlinear RC model. Confinement "
-              "assumes NBC 105 Annex A 4.1.3 and 4.3 minimum hoops.").grid(row=5, column=3, columnspan=4, sticky="w")
+    ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends and "
+              "steel apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
+              "first when none are saved. TEMPLATE uses one bar layout per section size.").grid(row=5, column=3, columnspan=4, sticky="w")
 
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
@@ -246,7 +250,8 @@ def build_tab(tab, case, linked_cases, guarded):
                               damping_percent=float(values["Damping %"].get()), cd=float(cd) if cd else None,
                               cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
                               beam_core=values["Beam core"].get(),
-                              coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get()))
+                              coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get(),
+                              reinforcement=values["Steel"].get() if values["Model"].get() == SLOW else "TEMPLATE"))
         length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
         if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?", parent=win):
             queue.add(jobs, int(values["Parallel runs"].get()))
@@ -303,10 +308,18 @@ def build_tab(tab, case, linked_cases, guarded):
         target = result_book._next(Path(picked[0]).parent, "LAYOUT_COMPARISON")
         open_folder(result_book.compare(dict(sorted(runs.items())), target), parent=win, title=TITLE)
 
+    def steel():
+        from components.nbc105.reinforcement_design import latest_design
+
+        saved = latest_design(case.root, case.model_sha256)
+        if saved is None:
+            raise ValueError("No steel design is saved for this case. Use Run all checks with the design stage.")
+        open_folder(saved.parent, parent=win, title="Reinforcement design")
+
     row = ttk.Frame(tab)
     row.pack(fill="x")
     for text, fn in (("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
-                     ("Compare layouts", compare), ("Reload pairs", reload_pairs)):
+                     ("Compare layouts", compare), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()

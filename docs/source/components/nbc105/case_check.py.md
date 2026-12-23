@@ -1,0 +1,20 @@
+# NBC 105 result check
+
+[Source](../../../../components/nbc105/case_check.py) · [Run all checks](../model/run_all_checks.py.md) · [Reinforcement design](reinforcement_design.py.md)
+
+Reads the newest finished runs of one export and writes a table of value, limit, clause and result.
+
+```powershell
+python -m components.nbc105.case_check "<export>"
+```
+
+| Checked | Clause of NBC 105:2025 |
+|---|---|
+| Storey drift of static, spectrum and nonlinear runs | 5.5.3 |
+| Static method allowed for ULS | 3.2.1 |
+| Modal mass, spectrum base shear | 7.3, 7.5 |
+| Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
+| Wall shear and coupling-beam rotation of nonlinear runs | Annex A 5.2, PEER TBI |
+| Number of earthquake pairs with a full nonlinear run | 9.3.2.1 |
+
+`REVIEW` marks a partial record or a point that needs judgement. `NOT RUN` marks a missing result. The table is a screen. The engineer decides on acceptance.

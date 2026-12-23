@@ -7,7 +7,9 @@
 3. Pick the earthquake pairs. Enter 2 s for a first try and 0 for the full record.
 4. Press **Start**. The table shows each stage, its time and its main result. Double-click a row to open its folder.
 
-The stages are gravity, all NBC 105:2025 load combinations, ESM drift with P-Delta, modal, response spectrum, linear time history and NLTHA with dampers. The nonlinear RC stage is off at first because a full record takes many hours. The run goes on when the window is closed.
+The stages are gravity, all NBC 105:2025 load combinations, reinforcement design, ESM drift with P-Delta, modal, response spectrum, linear time history and NLTHA with dampers. The nonlinear RC stage is off at first because a full record takes many hours. The run goes on when the window is closed.
+
+The [reinforcement design](../source/components/nbc105/reinforcement_design.py.md) chooses bars for every beam, column, wall and coupling beam from N, V, M and T. The nonlinear RC model then uses those bars. The last stage writes a [table of results against NBC 105:2025](../source/components/nbc105/case_check.py.md).
 
 From a terminal:
 

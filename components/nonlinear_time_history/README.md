@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [full_recorders.py](full_recorders.py)
 - [result_book.py](result_book.py)
+- [designed_reinforcement.py](designed_reinforcement.py)
 - [building_exploratory.py](building_exploratory.py)
 - [component_response.py](component_response.py)
 - [damped_nltha_input_register.py](damped_nltha_input_register.py)

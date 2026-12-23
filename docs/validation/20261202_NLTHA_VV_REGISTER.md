@@ -278,6 +278,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 - `damped_outrigger.py`: Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.
 - `wall_coupling_checks.py`: Screens wall piers and coupling beams after research runs. Short trials only; not production NLTHA evidence.
 - `full_recorders.py`: Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.
+- `designed_reinforcement.py`: Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.
 - `result_book.py`: Draws saved results of research runs. It adds no analysis and no acceptance.
 - `outrigger_rom.py`: Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.
 - `literature_demo.py`: Educational RC portal demo from published parameters; not part of the building NLTHA path.

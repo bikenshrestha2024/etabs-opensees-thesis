@@ -1910,6 +1910,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             material_file=Path(cfg['nonlinear_materials_file'])
             if not material_file.is_absolute(): material_file=folder/material_file
             result=runpy.run_path(str(material_file)); result['define_materials'](ops)
+    designed = None
+    if mode=='nonlinear' and research_profile=='LITERATURE_BUILDING_NL_V161':
+        # [REF NBC105-2025 Annex A] steel of the calculated design, when a run selects one
+        from components.nonlinear_time_history.designed_reinforcement import install as install_design
+        from components.shared.file_hashing import sha256_file
+        designed = install_design(ops, data, folder, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'))
     # [REF components/model/section_tags.py; OpenSees section tag namespace]
     # Tags come from components/sections/definitions.py SECTION_TAGS (the module
     # that creates the fibre sections), optionally extended by
@@ -1984,6 +1990,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 element_map.setdefault('FRAME:'+e['object'],[]).append(tag);continue
             if e.get('hinged_brace'): raise ValueError(f"ETABS frame {e['object']} | OpenSees solver tag {tag}: nonlinear end-release formulation is not implemented")
             target=selection.get('target') or cfg['frame_section_mapping'].get(p['section']); sec=section_tags.get(target)
+            if designed: sec = designed['frames'].get(index, sec)
             if sec is None: raise ValueError(f"No nonlinear section mapping for {p['section']}")
             ops.beamIntegration('Lobatto',tag,sec,5)
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
@@ -2039,10 +2046,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             fsam=int(research_wall['property_tags'][key] if research_profile=='LITERATURE_BUILDING_NL_V161' else research_wall['tags']['fsam_web'] if research else cfg['nonlinear_wall_fsam_tags'][key]); width=math.dist(data['nodes'][str(e['nodes'][0])],data['nodes'][str(e['nodes'][1])])
             fibers=int(cfg.get('wall_macro_fibers',5))
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
+            end_zone=research_wall['boundary_tag'] if research else None
+            if designed: fsam,end_zone=designed['walls'].get(shell_index,(fsam,end_zone))
             mapped=boundary_plan['mapped_panels'].get(shell_index) if boundary_plan else None
             if mapped:
                 widths=mapped['widths_m']
-                mats=[research_wall['boundary_tag'] if region=='BOUNDARY' else fsam for region in mapped['regions']]
+                mats=[end_zone if region=='BOUNDARY' else fsam for region in mapped['regions']]
                 element_labels[tag]['wall_macro_fiber_regions']=mapped['regions']
                 element_labels[tag]['wall_macro_fiber_widths_m']=widths
                 element_labels[tag]['wall_macro_fiber_fsam_tags']=mats
