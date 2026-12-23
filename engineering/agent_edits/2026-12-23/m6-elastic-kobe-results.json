@@ -1,0 +1,22 @@
+{
+  "task": "Add the two M6 records to the full Kobe elastic-tower results.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T16:31:23Z",
+  "branch": "main",
+  "base_sha": "47daee77",
+  "edited_paths": [
+    "docs/validation/20261223_ELASTIC_TOWER_KOBE/Kobe_Elastic_Tower.csv",
+    "docs/validation/20261223_ELASTIC_TOWER_KOBE/Kobe_Peak_Drift.png",
+    "docs/validation/20261223_ELASTIC_TOWER_KOBE/README.md",
+    "docs/validation/20261223_ELASTIC_TOWER_KOBE/Storey_Drift.csv",
+    "docs/validation/20261223_ELASTIC_TOWER_KOBE/make_tables.py",
+    "engineering/agent_edits/2026-12-23/m6-elastic-kobe-results.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "finding": "M6 with 40 dampers has less peak drift than M5 in all four comparisons and the lowest X drift of the seven layouts. In Y for pair YX, M3 and M4 are slightly lower.",
+  "change": "Rebuild the tables and figure from the saved runs with the same script and update the report.",
+  "test_result": "Both M6 records reach 40.94 s in 4094 steps. Energy error at most 0.022%, first-storey against base shear 0.10%, support reactions against base shear 0.0003%. The 12 earlier rows are unchanged.",
+  "engineering_status": "Comparison runs with an elastic tower and one record pair. The fully nonlinear records are not complete."
+}
