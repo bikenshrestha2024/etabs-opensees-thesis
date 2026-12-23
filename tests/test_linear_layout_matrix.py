@@ -23,6 +23,23 @@ def test_initial_check_preserves_signed_accidental_cases_and_gravity():
         static.initial_rows({"DL": "DEAD", "Other": "UNCLASSIFIED"})
 
 
+def test_storey_recorders_keep_independent_peaks_and_signed_motion():
+    from components.model.linear_layout_matrix import _storey_records
+    tag = dict(layout="M1", state="SLS", axis="X")
+    esm = [dict(case=k, axis="X", storey=i, height_m=i * 3., design_drift=ratio, storey_shear_kN=-52.,
+                master_pdelta_mm=mm, master_rz_rad=-.001)
+           for i in range(1, 26) for k, ratio, mm in [("A", .004, 50.), ("B", .003, -55.)]]
+    mrsm = {k: dict(stories=[dict(story_number=i, design_displacement_m=mm / 1000, design_drift_ratio=r,
+                                  scaled_story_shear_kN=80., diaphragm_Rz_envelope_rad=.002)
+                             for i in range(1, 26)]) for k, r, mm in
+            [("X_E0", .003, 23.), ("X_Eminus", .004, 22.), ("X_Eplus", .002, 25.)]}
+    roof = list(_storey_records(tag, esm, mrsm))[-1]
+    assert roof["ESM_elastic_signed_mm"] == -55 and roof["ESM_drift_case"] == "A"
+    assert roof["MRSM_design_mm"] == 25 and roof["MRSM_drift_case"] == "X_Eminus"
+    with pytest.raises(ValueError, match="floor"):
+        list(_storey_records(tag, esm[:-1], mrsm))
+
+
 def test_matrix_rejects_missing_or_duplicate_and_separates_damper_estimates():
     from components.model import linear_layout_matrix as matrix
     rows = [dict(layout=name, storey=k, limit_state=state, method=method, axis=axis,

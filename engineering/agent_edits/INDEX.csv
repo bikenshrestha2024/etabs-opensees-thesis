@@ -864,6 +864,7 @@ Date,Editor,Model,Title,Path
 2026-12-23,Codex,GPT-6,Rerun M0–M6 with isolated wall geometry and inspect M3 shear and M5 coupling actions,engineering/agent_edits/2026-12-23/core-trial.json
 2026-12-23,Claude Code,claude-opus-5-6,Let the full nonlinear building run retry a rejected step when the model has FVDs,engineering/agent_edits/2026-12-23/damper-rejected-step.json
 2026-12-23,Claude Code,claude-opus-5-6,"Publish the finished full Kobe records of the elastic-tower comparison runs, M0 to M5",engineering/agent_edits/2026-12-23/elastic-tower-kobe-records.json
+2026-12-23,Codex,GPT-6,"Keep wall footprint and openings fixed while checking pier shear, header support, M1 bracing and frame sensitivity",engineering/agent_edits/2026-12-23/fixed-core-nbc.json
 2026-12-23,Claude Code,claude-opus-5-6,"Test a softer coupling-beam hinge before yield, as approved by the owner",engineering/agent_edits/2026-12-23/hinge-stiffness-setting.json
 2026-12-23,Claude Code,claude-opus-5-6,"Publish the gravity, static, spectrum and design results of M0 to M6 and compare layouts in one check table",engineering/agent_edits/2026-12-23/layout-results-static-design.json
 2026-12-23,Codex,GPT-6,"Integrate M0 to M6 linear checks and reconcile gravity, ESM, MRSM, P-Delta and placement results",engineering/agent_edits/2026-12-23/linear-layout-matrix.json

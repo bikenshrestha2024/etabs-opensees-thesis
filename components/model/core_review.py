@@ -12,7 +12,7 @@ from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
 from components.model.run_all_checks import FOLDER, STATUS
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
-from components.nbc105.reinforcement_design import core_limits, latest_design
+from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design
 from components.shared.file_hashing import sha256_file
 
 
@@ -56,7 +56,10 @@ def envelopes(name, entries):
                    length_ratio=None if beam else height / width,
                    max_width_at_ratio_4_mm=None if beam else height / 4,
                    width_conflict_at_fixed_V=None if beam else limit["is_min_width_at_fixed_V_mm"] > height / 4,
-                   NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade), case=case, face=key[4])
+                   NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade),
+                   NBC_pier_over=None if beam else limit["is_shear_MPa"] > .62 * math.sqrt(grade),
+                   tension_IS_over=not beam and minimum < 0 and limit["is_shear_use"] > 1,
+                   case=case, face=key[4])
 
 
 def fit_check(member, widths):
@@ -73,6 +76,23 @@ def fit_check(member, widths):
     bound = 1000 * member["V_kN"] / (seat * member["D_or_length_mm"])
     return dict(no_spread_width_mm=seat, no_spread_gross_MPa=bound,
                 no_spread_gross_over=bound > member["is_limit_MPa"])
+
+
+def diagonal_projection(beam, shorter_pier_mm, angle_deg=DIAGONAL_DEG):
+    """Straight-bar geometry only. [REF docs/source/components/model/core_review.py.md]"""
+    angle = math.radians(angle_deg)
+    if not 0 < angle < math.pi / 2 or not shorter_pier_mm > 0:
+        raise ValueError("Check the diagonal angle and available pier length")
+    offset = 500 * (beam["depth_m"] - beam["span_m"] * math.tan(angle))
+    anchor = beam["anchorage_mm"]
+    projection = anchor * math.cos(angle) if anchor else None
+    return dict(beam=beam["beam"], diagonal_required=beam["diagonals_required"], angle_deg=angle_deg,
+                bars_per_diagonal=beam["diagonal_bars"][0] if beam["diagonal_bars"] else None,
+                bar_mm=beam["diagonal_bars"][1] if beam["diagonal_bars"] else None,
+                centroid_from_edge_mm=offset, trial_anchor_mm=anchor, projection_mm=projection,
+                short_pier_mm=shorter_pier_mm, AXIAL_ENVELOPE_kN=beam["N_kN"],
+                geometric_clash=offset <= 0 or (projection >= shorter_pier_mm if projection else None),
+                detail_review="Check cage fit, axial interaction, development and edge steel")
 
 
 def vertical_screen(payload):
@@ -101,7 +121,7 @@ def vertical_screen(payload):
 
 def collect(root):
     """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
-    tables = dict(Progress=[], Core=[], Braces=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
+    tables = dict(Progress=[], Core=[], Anchorage=[], Braces=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
     for name in PRESETS:
         folder = root / name
         row = dict(layout=name, batch="No batch", stages="", ULS="", SLS="", reactions=0, pending="", core="")
@@ -118,6 +138,9 @@ def collect(root):
         trial = cfg.get("core_trial", {})
         row["sections_m"] = str(trial.get("widths_m", "Source"))
         row["transfer_Y_m"] = trial.get("transfer_y_m")
+        row["beam_weight_policy"] = cfg.get("etabs_beam_weight_policy")
+        row["gross_frame_trial"] = trial.get("gross_frame_trial", "")
+        row["brace_trial"] = trial.get("brace_assumption", "")
         if trial:
             end, centre, _, header = trial["widths_m"]
             row["header_projection_each_side_mm"] = max(0., header - min(end, centre)) * 500
@@ -139,12 +162,21 @@ def collect(root):
                 row[state] = "Awaiting direct outputs" if str(exc).startswith("Missing ") else str(exc)[:95]
         supports = set(map(int, PROJECT_PRIMARY_32))
         try:
-            matrix.initial_check(folder, model, config, tables)
             tags = matrix.gravity_check(folder, model, config, tables)
             matrix.check(tags == supports, "Gravity restraints differ from the physical supports")
             row["gravity"] = "Reconciled"
         except (OSError, ValueError, KeyError) as exc:
             row["gravity"] = "Awaiting gravity" if str(exc).startswith("Missing ") else str(exc)[:95]
+        try:
+            before = len(tables["Initial"])
+            matrix.initial_check(folder, model, config, tables)
+            row["initial"] = "Awaiting IS initial"
+            if len(tables["Initial"]) == before + 2:
+                row["initial"] = ("8 cases and ESM basis checked" if tables["Initial"][-1]["ULS_basis_checked"]
+                                  else "8 cases, compare with ULS drift")
+        except (OSError, ValueError, KeyError) as exc:
+            del tables["Initial"][before:]
+            row["initial"] = str(exc)[:120]
         try:
             cases = list(matrix.combinations(folder, cfg, model, config, supports, allow_missing=True))
             tables["Combinations"].extend(cases)
@@ -164,6 +196,8 @@ def collect(root):
             tables["Core"].extend(members)
             row["core"] = "325 members screened"
             row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)
+            row["NBC_pier_over"] = sum(bool(m["NBC_pier_over"]) for m in members)
+            row["tension_IS_over"] = sum(m["tension_IS_over"] for m in members)
             row["fixed_V_width_conflicts"] = sum(bool(m["width_conflict_at_fixed_V"]) for m in members)
             for kind in ("PIER", "COUPLING_BEAM"):
                 subset = [m for m in members if m["kind"] == kind]
@@ -179,6 +213,29 @@ def collect(root):
                 data = matrix.read(design)
                 if data["combinations"] == sorted(e["case"] for e in selected):
                     items = data["braces"]
+                    available = ["Beam_Design", "Column_Design", "Joint_Checks", "Wall_Pier_Design",
+                                 "Coupling_Beam_Design"] + (["Brace_Checks"] if items else [])
+                    captured = all(design.with_name(stem + ".csv").is_file() for stem in available)
+                    row["design_tables"] = design.parent.name if captured else "Incomplete design tables"
+                    row["column_flags"] = data["summary"]["columns"]["not_satisfied"]
+                    row["joint_flags"] = sum("FAIL" in (j["strong_column"], j["joint_shear"]) for j in data["joints"])
+                    if captured:
+                        tables.setdefault("DesignFiles", []).extend(
+                            dict(layout=name, table=stem, file=str(design.with_name(stem + ".csv")))
+                            for stem in available)
+                    beams = data["coupling_beams"]
+                    matrix.check(len(beams) == 100, "Expected 100 coupling beam designs")
+                    row["header_wall_screen_over"] = sum(
+                        b["shear_stress_MPa"] > b["wall_shear_stress_limit_MPa"] for b in beams)
+                    row["diagonal_sets_required"] = sum(bool(b["diagonals_required"]) for b in beams)
+                    short = min(m["D_or_length_mm"] for m in members if m["kind"] == "PIER")
+                    anchors = [dict(layout=name, **diagonal_projection(b, short)) for b in beams]
+                    tables["Anchorage"].extend(anchors)
+                    row["anchor_clashes"] = sum(a["geometric_clash"] is True for a in anchors)
+                    row["unknown_anchors"] = sum(a["trial_anchor_mm"] is None for a in anchors)
+                    row["header_other_flags"] = sum(
+                        bool(set(b["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR",
+                                                            "SHEAR_STRESS_ABOVE_WALL_LIMIT"}) for b in beams)
                     if trial:
                         hosts = matrix.trial_hosts(folder, model, config, cfg)
                         row["omitted_hosts"] = len(hosts)

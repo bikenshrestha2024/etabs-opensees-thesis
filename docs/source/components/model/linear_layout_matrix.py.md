@@ -34,3 +34,15 @@ Use `--core` or select a core trial to read partial M0–M6 runs without the old
 The combinations table includes dated decisions from the optional [applicability record](../nbc105/linear_combination_schedule.py.md) and shows the original path only for a numerical case.
 
 For a damped core trial, compare the frame list in the ESM and combination receipts to the current sizing review. Check gravity, initial and MRSM solver logs for actual omissions and require the spectrum output folder in the run log. The log check verifies counts. The signed case receipts identify each frame.
+
+## Fixed core and initial analysis
+
+Initial rows are checked against the exact eight signed IS 16700:2023 §7.2(d) cases. Where a matching ULS drift file exists in the batch, both axes must reproduce its site, adopted periods and base shears. The separate Anchorage table records trial diagonal geometry. The NBC and supplementary IS screens are independent.
+
+## Floor and member recorders
+
+The Storeys export keeps signed elastic ESM master displacement and peak MRSM design displacement distinct. Independent maxima retain their own controlling case. Recorders links reaction, frame station, wall, coupling, diaphragm and shell outputs, with missing expected channels flagged. MRSM component peaks need not be concurrent. For older ESM outputs, rerun the stage with the same site and state into a fresh MasterReplay subfolder of DRIFT_ULS or DRIFT_SLS. A replay requires the same model, configuration, factors and host exclusions. Compare every case, storey, height, gravity, shear, first-order and second-order drift and design drift at relative tolerance 1e-6 and absolute tolerance 1e-10 before accepting extra columns.
+
+## Column hoop selection and results
+
+The DesignFiles section links the separate member checks. A new design run retains the previous batch status for traceability.

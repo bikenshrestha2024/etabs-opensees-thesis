@@ -34,6 +34,10 @@ def test_rmu_enters_uls_drift_only(state, factor):
     table, summary, factors = drift.evaluate(rows, solved, groups=GROUPS, corners=CORNERS,
                                              gravity_above={"A": [2000., 1000.]}, base_z=0., r_mu=3.5, limit_state=state)
     assert set(summary) == {"X"} and summary["X"]["storey"] == 1
+    assert table[-1]["master_pdelta_mm"] == pytest.approx(6.3)
+    assert table[-1]["master_first_mm"] == pytest.approx(6.)
+    assert table[-1]["base_overturning_abs_kNm"] == 11.
+    assert table[-1]["master_rz_rad"] == 0.
     assert summary["X"]["design_drift"] == pytest.approx(.0011 * factor * factors["kd"])
     assert summary["X"]["pdelta_ratio_at_worst_storey"] == pytest.approx(1.1)
     assert summary["X"]["overturning_ratio_max"] == pytest.approx(1.1)

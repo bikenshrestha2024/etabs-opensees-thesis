@@ -11,6 +11,19 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_enlarged_frame_keeps_releases_axis_and_material():
+    from components.model.core_trial import _same_frame
+    original = dict(nodes=[7, 8], release_i=False, physical_width_m=.6, physical_depth_m=.8,
+                    properties=dict(section="Beam 600*800", A=.48, Iy=.02, Iz=.01, J=.03, E=32, G=13, weight=25))
+    new = dict(original, physical_width_m=.7, physical_depth_m=1.05,
+               properties=dict(original["properties"], section="Beam 700*1050", A=.735, Iy=.06, Iz=.03, J=.06))
+    assert _same_frame(original, new, True)
+    assert not _same_frame(original, new, False)
+    assert not _same_frame(original, dict(new, release_i=True), True)
+    assert not _same_frame(original, dict(new, nodes=[8, 7]), True)
+    assert not _same_frame(original, dict(new, properties=dict(new["properties"], weight=26)), True)
+
+
 def test_end_pier_geometry_and_tension_are_independent():
     values = dict(fck=45, width=600, depth=2000, force=2200)
     old = core_limits(**values, axial_min=100)
@@ -22,6 +35,18 @@ def test_end_pier_geometry_and_tension_are_independent():
     assert revised["is_limit_MPa"] == 2
     assert revised["is_shear_MPa"] == 2.75
     assert revised["is_min_width_at_fixed_V_mm"] == 687.5
+
+
+def test_anchorage_bound_is_separate_from_width_fit():
+    from components.model.core_review import diagonal_projection
+    beam = dict(depth_m=1.5, span_m=2., anchorage_mm=1350., beam="B", diagonals_required=True,
+                diagonal_bars=[16, 25], N_kN=200.)
+    result = diagonal_projection(beam, 2000)
+    assert result["centroid_from_edge_mm"] == pytest.approx(100.59, abs=.02)
+    assert result["geometric_clash"] is False
+    assert diagonal_projection(beam, 1000)["geometric_clash"]
+    assert diagonal_projection(beam, 2000, 45)["geometric_clash"]
+    assert diagonal_projection(dict(beam, anchorage_mm=None), 2000)["geometric_clash"] is None
 
 
 def test_transfer_and_header_bounds():
@@ -127,6 +152,12 @@ def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
     rows = case_check.design_rows(tmp_path, "digest")
     assert [r["item"] for r in rows if r["result"] == "FAIL"] == ["walls nominal shear"]
     assert [r["item"] for r in rows if r["result"] == "REVIEW"] == ["coupling beams nominal shear"]
+    data = json.loads(path.read_bytes())
+    data["coupling_beams"][0]["reason"] = "SHEAR_STRESS_ABOVE_WALL_LIMIT;NO_DIAGONAL_BAR_CHOICE"
+    path.write_text(json.dumps(data))
+    rows = case_check.design_rows(tmp_path, "digest")
+    assert any(r["item"] == "coupling beams above wall screen" and r["result"] == "REVIEW" for r in rows)
+    assert any(r["item"] == "coupling beams other section checks" and r["result"] == "FAIL" for r in rows)
 
 
 def test_headlines_include_both_methods(tmp_path):
