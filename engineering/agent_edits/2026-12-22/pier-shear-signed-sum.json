@@ -1,0 +1,24 @@
+{
+  "task": "Find out why the coupling-beam hinge model reported 50 percent more base pier shear and correct the check.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T01:01:31Z",
+  "branch": "main",
+  "base_sha": "bd938fa1",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "components/nonlinear_time_history/wall_coupling_checks.py",
+    "docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md",
+    "docs/source/tests/test_wall_coupling_checks.py.md",
+    "engineering/agent_edits/2026-12-22/pier-shear-signed-sum.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_wall_coupling_checks.py"
+  ],
+  "finding": "The wall check added absolute node peaks, so balanced in-plane forces from weight were counted as shear. The stiff coupling-beam links beside each pier were left out of its cut. Two runs started at the same instant could also pick the same folder.",
+  "change": "Add signed simultaneous pier forces at every accepted step, with the links. Older records use the signed envelope. Add the process number to run folder names.",
+  "test_result": "Full suite in ten parallel parts: 6075 passed, 2 failed. test_lu_wall_archive and test_sparse_modal_archive also fail on unmodified main in the same checkout because of line endings. A loaded wall test returns the applied shear and weight at every cut. Two repeated 0.3 s Kobe trials were in progress at commit time.",
+  "engineering_status": "Screening of short research trials. No full record was run. The production NLTHA gate is unchanged."
+}

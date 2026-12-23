@@ -905,11 +905,14 @@ def _run(config):
             'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
             'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
             'coupling_beams':assembled_report.get('lintel_nbc105_5_5'), 'code_accepted':False})
+        pier_forces=None
         if config.get('wall_coupling_checks'):
             import openseespy.opensees as _wall_ops
-            from components.nonlinear_time_history.wall_coupling_checks import attach
+            from components.nonlinear_time_history.wall_coupling_checks import PierForces, attach
             attach(_wall_ops,data,json.loads(runtime_element_map.read_bytes()),case,
                    assembled_report.get('lintel_hinge_tags'))
+            pier_forces=PierForces(_wall_ops,data,assumptions['source_model_sha256'],
+                                   json.loads(runtime_element_map.read_bytes()),case)
         hinges=[]
         labels={}
         if w42:
@@ -1273,6 +1276,8 @@ def _run(config):
                     case/'Last_Accepted_Wall_State.json',
                     suspect_tags=suspect_tags,
                     stage="LAST_ACCEPTED_COMMITTED")
+            if pier_forces is not None:
+                pier_forces.sample(row['time_s'])
             rows.append(row)
             timing["capture_s"]+=time.perf_counter()-capture_started
             timing["accepted_rows"]+=1

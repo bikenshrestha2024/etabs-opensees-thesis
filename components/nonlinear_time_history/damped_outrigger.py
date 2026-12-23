@@ -519,7 +519,7 @@ def run(export, plan, *, expected_model_sha256=None):
             raise ValueError("Recheck FVD sizing for this damped layout first.")
         devices = select_devices(case, json.loads(receipt.read_bytes()), cd=plan["cd"], cd_factor=plan["cd_factor"])
     name = "_".join((layout.get("variant") or "SOURCE", plan["event"].replace(" ", "-"), plan["orientation"],
-                     plan["limit_state"], str(time.time_ns())))
+                     plan["limit_state"], str(time.time_ns()), str(os.getpid())))
     out = runs_folder(case.root) / name
     out.mkdir(parents=True)
     print("[OUTPUT]", out, flush=True)

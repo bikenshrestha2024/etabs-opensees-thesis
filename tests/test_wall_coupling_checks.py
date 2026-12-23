@@ -61,3 +61,66 @@ def test_hinge_nodes_start_above_reserved_tags():
     build_lintel_beam_hinges(ops, data, {"L": row}, reserved_nodes=("8", "9", "20"))
     assert min(set(ops.getNodeTags()) - set(xyz)) == 21
     ops.wipe()
+
+
+def _loaded_pier(ops):
+    """Two-panel pier, three rows high, with a stiff link beside its middle row and known top loads."""
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    nodes = {}
+    for k, z in enumerate((0., 1., 2.5, 3.5)):
+        for i in range(3):
+            nodes[str(3 * k + i + 1)] = [2. * i, 0., z]
+            ops.node(3 * k + i + 1, 2. * i, 0., z)
+    ops.fixZ(0., *[1] * 6)
+    ops.nDMaterial("ElasticIsotropic", 1, 3e7, .3)
+    ops.section("PlateFiber", 1, 1, .3)
+    shells = []
+    for tag, (k, i) in enumerate(((k, i) for k in range(3) for i in range(2)), 1):
+        n = [3 * k + i + 1, 3 * k + i + 2, 3 * k + i + 5, 3 * k + i + 4]
+        ops.element("ShellMITC4", tag, *n, 1)
+        shells.append(dict(object=str(tag), category="SHEAR WALL", nodes=n))
+    ops.geomTransf("Linear", 1, 1., 0., 0.)
+    ops.element("elasticBeamColumn", 9_500_001, 6, 9, 9., 3e7, 1.2e7, 1., 1., 1., 1)
+    ops.timeSeries("Constant", 1)
+    ops.pattern("Plain", 1, 1)
+    for n in (10, 11, 12):
+        ops.load(n, 10., 0., -1000., 0., 0., 0.)
+    ops.system("UmfPack")
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Linear")
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    return dict(nodes=nodes, shells=shells), {f"AREA:{s['object']}": [int(s["object"])] for s in shells}
+
+
+def test_pier_force_is_the_applied_load_at_every_cut(tmp_path, monkeypatch):
+    import json
+
+    ops = pytest.importorskip("openseespy.opensees")
+    payload, element_map = _loaded_pier(ops)
+    monkeypatch.setattr(checks, "_pier_shells", lambda *a: {"X0_Z0-3.5_X0-4": range(6)})
+    pier = checks.PierForces(ops, payload, "x", element_map, tmp_path)
+    now = pier.forces()
+    np.testing.assert_allclose(np.abs(now[:, 0] + now[:, 2]), 30., rtol=1e-6)
+    np.testing.assert_allclose(np.abs(now[:, 1] + now[:, 3]), 3000., rtol=1e-6)
+    # The link beside the middle row takes a real share, so walls alone do not balance there.
+    assert abs(now[1, 3]) > 300 and now[0, 3] == now[2, 3] == 0
+    # Adding absolute node forces, as the first version did, invents shear from balanced in-plane stress.
+    base = [ops.eleResponse(t, "globalForce") for t in (1, 2)]
+    assert sum(abs(v[0]) + abs(v[6]) for v in base) > 5 * 30
+    pier.sample(0.)
+    saved = json.loads((tmp_path / checks.SECTIONS).read_text())
+    assert saved["samples"] == 1 and len(saved["cuts"]) == 3
+    assert checks._pier_shear(tmp_path, {}, {}, {}, "X0_Z0-3.5_X0-4") == (pytest.approx(30.), "SIMULTANEOUS_AT_ACCEPTED_STEPS")
+    ops.wipe()
+
+
+def test_old_records_fall_back_to_signed_sums(tmp_path):
+    nodes = {"1": [0, 0, 0], "2": [1, 0, 0], "3": [1, 0, 1], "4": [0, 0, 1]}
+    value = np.zeros((2, 4, 6))
+    value[0, :2, 0], value[1, :2, 0] = [-500, 480], [-490, 510]
+    shear, basis = checks._pier_shear(tmp_path, {0: ([1, 2, 3, 4], value)}, {"X0": [0]}, nodes, "X0")
+    assert shear == 20 and basis.startswith("SIGNED")

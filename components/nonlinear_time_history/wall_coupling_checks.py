@@ -1,8 +1,8 @@
 """Record wall and coupling-beam demand in a nonlinear run and screen it after the run.
 
 [REF docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md]
-Wall steel is the user-supplied project web layout. Element peaks need not occur together, so a
-pier shear built from them is an upper bound. No row is a code acceptance.
+Wall steel is the user-supplied project web layout. Pier forces are signed sums over one cut at each
+accepted step, with the stiff coupling-beam links that cross the cut. No row is a code acceptance.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ WALLS = "Wall_Peak_Global_Force.out"
 HINGE_FORCE = "Coupling_Beam_Peak_Force.out"
 HINGE_SLIP = "Coupling_Beam_Peak_Deformation.out"
 CHECKS = "Wall_Coupling_Checks.json"
+SECTIONS = "Wall_Pier_Section_Forces.json"
 SCOPE = "SCREEN_NOT_ENGINEERING_ACCEPTANCE"
 
 
@@ -65,12 +66,104 @@ def attach(ops, payload, element_map, folder, hinges=None):
     return walls, order
 
 
-def _peaks(path, items):
-    """Absolute envelope row, one line per item. The file holds minimum, maximum and absolute maximum."""
+class PierForces:
+    """Peak simultaneous force of every pier cut, sampled at accepted steps.
+
+    A cut lies just above the lower nodes of one element row. Its shear is the signed sum of the lower-node
+    forces, so in-plane stresses that balance inside the pier cancel. Coupling-beam links start at the pier
+    edge nodes and run beside the wall, so their lower end belongs to the same cut.
+    [REF docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md]
+    """
+
+    def __init__(self, ops, payload, model_sha256, element_map, folder):
+        from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
+
+        self.ops, self.path, nodes = ops, Path(folder) / SECTIONS, payload["nodes"]
+        tags = shell_tags(payload, element_map)
+        starts = defaultdict(list)
+        for tag in ops.getEleTags():
+            if RIGID_LINK_TAG_BASE < tag < RIGID_LINK_TAG_END and len(ops.eleNodes(tag)) == 2:
+                a, b = (int(n) for n in ops.eleNodes(tag))
+                low, first = (a, True) if ops.nodeCoord(a, 3) < ops.nodeCoord(b, 3) else (b, False)
+                starts[low].append((tag, 0 if first else 6))
+        terms, self.cuts = [], []
+        for pier, indices in _pier_shells(payload, model_sha256).items():
+            rows = defaultdict(list)
+            for index in indices:
+                ids = [int(n) for n in ops.eleNodes(tags[index])]
+                z = np.array([nodes[str(n)][2] for n in ids])
+                rows[round(float(z.min()), 3)] += [(tags[index], 6 * k, n) for k, n in enumerate(ids) if z[k] < z.mean()]
+            for z, parts in sorted(rows.items()):
+                cut = len(self.cuts)
+                self.cuts.append(dict(pier=pier, z_m=z, axis=0 if pier.startswith("X") else 1))
+                terms += [(tag, start, cut, 0) for tag, start, _ in parts]
+                terms += [(tag, start, cut, 1) for n in {n for *_, n in parts} for tag, start in starts.get(n, ())]
+        self.tags = sorted({t[0] for t in terms})
+        place = {tag: k for k, tag in enumerate(self.tags)}
+        self.rows = np.array([place[t[0]] for t in terms])
+        self.start = np.array([t[1] for t in terms])
+        self.cut = np.array([t[2] for t in terms])
+        self.part = np.array([t[3] for t in terms])
+        self.axis = np.array([c["axis"] for c in self.cuts])
+        self.low = np.full((len(self.cuts), 4), np.inf)
+        self.high = -self.low
+        self.when = np.zeros(len(self.cuts))
+        self.samples = 0
+
+    def forces(self):
+        """Shear and axial force of each cut now, walls then links, in kN."""
+        table = np.zeros((len(self.tags), 24))
+        for row, tag in enumerate(self.tags):
+            value = self.ops.eleResponse(tag, "globalForce") or self.ops.eleResponse(tag, "globalForces")
+            table[row, :len(value)] = value
+        out = np.zeros((len(self.cuts), 4))
+        shear = table[self.rows, self.start + self.axis[self.cut]]
+        for column, value in ((0, shear), (1, table[self.rows, self.start + 2])):
+            np.add.at(out, (self.cut, column + 2 * self.part), value)
+        return out
+
+    def sample(self, time_s):
+        """Update the peaks from the current accepted state."""
+        now = self.forces()
+        if not np.isfinite(now).all():
+            raise ValueError("A pier force is not finite.")
+        total = np.abs(now[:, 0] + now[:, 2])
+        best = np.maximum(np.abs(self.low[:, 0]), np.abs(self.high[:, 0])) if self.samples else np.full(len(total), -1.)
+        self.when[total > best] = time_s
+        rows = np.column_stack([now[:, 0] + now[:, 2], now[:, 1] + now[:, 3], now[:, 2], now[:, 3]])
+        self.low, self.high = np.minimum(self.low, rows), np.maximum(self.high, rows)
+        self.samples += 1
+        self.save(time_s)
+
+    def save(self, time_s):
+        """Write the peaks so far."""
+        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN")
+        rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
+                     **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
+                for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]
+        atomic_json(self.path, dict(samples=self.samples, through_s=float(time_s), cuts=rows))
+
+
+def _pier_shear(folder, peak, located, nodes, pier):
+    """Largest pier shear in kN and its basis."""
+    path = folder / SECTIONS
+    if path.is_file():
+        cuts = [c for c in json.loads(path.read_text(encoding="utf-8"))["cuts"] if c["pier"] == pier]
+        return max(abs(v) for c in cuts for v in c["shear_kN"]), "SIMULTANEOUS_AT_ACCEPTED_STEPS"
+    rows = defaultdict(lambda: np.zeros(2))
+    for index in located[pier]:
+        ids, value = peak[index]
+        z = np.array([nodes[str(n)][2] for n in ids])
+        rows[round(float(z.min()), 3)] += value[:, z < z.mean(), 0 if pier.startswith("X") else 1].sum(axis=1)
+    return max(float(np.abs(v).max()) for v in rows.values()), "SIGNED_ENVELOPE_BOUND_WITHOUT_LINKS"
+
+
+def _peaks(path, items, signed=False):
+    """Absolute envelope row, one line per item, or the minimum and maximum rows when signed."""
     data = np.atleast_2d(np.loadtxt(path))
     if data.shape[0] != 3 or data.shape[1] % items or not np.isfinite(data).all():
         raise ValueError(f"{Path(path).name} is incomplete.")
-    return data[2].reshape(items, -1)
+    return data[:2].reshape(2, items, -1) if signed else data[2].reshape(items, -1)
 
 
 def _grade(name):
@@ -90,8 +183,8 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
 
     folder = Path(folder)
     targets = json.loads((folder / TARGETS).read_text(encoding="utf-8"))
-    forces = _peaks(folder / WALLS, len(targets["walls"])).reshape(len(targets["walls"]), 4, 6)
-    peak = {index: (nodes, value) for (index, _, nodes), value in zip(targets["walls"], forces)}
+    forces = _peaks(folder / WALLS, len(targets["walls"]), signed=True).reshape(2, len(targets["walls"]), 4, 6)
+    peak = {index: (nodes, forces[:, k]) for k, (index, _, nodes) in enumerate(targets["walls"])}
     nodes = payload["nodes"]
     base = review_nbc_wall_model(payload, model_sha256, material_basis=material_basis)
     steel = next(row for row in base["model_steel"] if row["region"] == "WEB")["reference_layout"]
@@ -99,17 +192,11 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
     located = _pier_shells(payload, model_sha256)
     evidence = {}
     for pier in base["piers"]:
-        rows = defaultdict(float)
-        for index in located[pier["id"]]:
-            ids, value = peak[index]
-            xyz = np.array([nodes[str(n)] for n in ids])
-            along = int(np.argmax(np.ptp(xyz[:, :2], axis=0)))
-            low = xyz[:, 2] < xyz[:, 2].mean()
-            rows[round(float(xyz[:, 2].min()), 3)] += float(value[low, along].sum())
+        shear_kn, shear_basis = _pier_shear(folder, peak, located, nodes, pier["id"])
         t = pier["thickness_mm"]
         horizontal = steel["curtains"] * math.pi * steel["horizontal_bar_diameter_mm"] ** 2 / 4 / (t * steel["horizontal_spacing_mm"])
         evidence[pier["id"]] = dict(
-            factored_shear_kn=max(rows.values()), vertical_ratio=ratio(t), horizontal_ratio=horizontal,
+            factored_shear_kn=shear_kn, vertical_ratio=ratio(t), horizontal_ratio=horizontal,
             fck_mpa=_grade(payload["shells"][located[pier["id"]][0]]["properties"]["material"]), fy_mpa=steel["steel_fy_MPa"],
             horizontal_spacing_mm=steel["horizontal_spacing_mm"], rectangular=True,
             bar_diameter_mm=steel["vertical_bar_diameter_mm"], bar_spacing_mm=steel["vertical_spacing_mm"],
@@ -124,7 +211,7 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         needed = shear["required_horizontal_mm2"]
         piers.append(dict(
             pier=pier["id"], z_min_m=pier["z_min_m"], length_mm=pier["wall_length_mm"], thickness_mm=pier["thickness_mm"],
-            shear_upper_bound_kN=given["factored_shear_kn"], stress_MPa=tau, stress_limit_MPa=limit, stress_ratio=tau / limit,
+            shear_kN=given["factored_shear_kn"], stress_MPa=tau, stress_limit_MPa=limit, stress_ratio=tau / limit,
             steel_needed_mm2=needed, steel_provided_mm2=provided,
             screen="STRESS_ABOVE_LIMIT" if tau >= limit else "MORE_HORIZONTAL_STEEL" if needed > provided else "WITHIN_SCREEN"))
     beams = []
@@ -143,7 +230,7 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
                 "YIELDED" if v >= 0.999 * row["vn_kN"] else "NOT_YIELDED"))
     result = dict(
         scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel=steel,
-        shear_basis="Sum of element peaks on one row, which need not occur together. Upper bound.",
+        shear_basis=shear_basis,
         openings=len(checked["openings"]), openings_without_edge_steel=sum(o["detailing"] is None for o in checked["openings"]),
         piers=piers, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
         summary=dict(piers=len(piers), pier_screens=_count(piers), beams=len(beams), beam_screens=_count(beams),

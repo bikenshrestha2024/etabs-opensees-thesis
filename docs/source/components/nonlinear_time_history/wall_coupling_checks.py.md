@@ -2,12 +2,12 @@
 
 [Source](../../../../components/nonlinear_time_history/wall_coupling_checks.py) · [Runner](damped_outrigger.py.md) · [Beam hinges](../model/lintel_beam_hinge.py.md)
 
-`attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.
+`PierForces` adds up the wall forces of every pier cut at each accepted step. `attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.
 
-- **Walls with openings.** Element forces are summed for each pier between openings and compared with the NBC 105:2025 wall shear review. Web steel is the project layout, two curtains of 20 mm bars at 200 mm, Fe550.
+- **Walls with openings.** The signed forces on each cut are summed for each pier between openings and compared with the NBC 105:2025 wall shear review. Web steel is the project layout, two curtains of 20 mm bars at 200 mm, Fe550.
 - **Coupling beams.** Hinge rotation is compared with the plastic rotation limits of the selected backbone.
 
-Element peaks need not happen together, so a pier sum is an upper bound. A short trial does not show the demand of a full record. The rows are a screen and not code acceptance.
+The coupling-beam links that run beside a pier are part of its cut. Records made before 23 December 2026 have no simultaneous forces. `review` then uses the signed envelope, which is an upper bound for the walls and leaves the links out. `shear_basis` names the source. A short trial does not show the demand of a full record. The rows are a screen and not code acceptance.
 
 ## Short trials (22 December 2026)
 
@@ -15,8 +15,16 @@ M2 with 20 FVDs, Kobe XY, ULS, 0.3 s in 30 steps, confined column cores. No step
 
 | Coupling beams | Wall ends | Highest pier stress / limit | Highest beam shear / strength | Beams yielded |
 |---|---|---:|---:|---:|
-| Hinge | Web | 0.40 | 0.47 | 0 of 100 |
-| Wall elements | Web | 0.27 | not measured | not measured |
-| Hinge | End zones | 0.37 | 0.46 | 0 of 100 |
+| Hinge | Web | 0.103 | 0.47 | 0 of 100 |
+| Wall elements | Web | 0.105 | not measured | not measured |
+| Hinge | End zones | 0.105 | 0.46 | 0 of 100 |
 
-All 225 piers stayed within the screen. The motion is still weak at 0.3 s, so these rows show that the checks run and not how the building performs. The hinge model gives about half as much again of base pier shear as the wall-element model. That difference needs review before a full record is used. No opening among the 100 has edge steel on file.
+All 225 piers stayed within the screen. The motion is still weak at 0.3 s, so these rows show that the checks run and not how the building performs. The pier column uses the signed envelope of these runs. No opening among the 100 has edge steel on file.
+
+## Corrected shear, 23 December 2026
+
+The first version added absolute node peaks. Weight makes a wall panel push sideways on its two lower corners with nearly equal and opposite forces, and the absolute sum counted both as shear. For one base pier it reported 2,119 kN with wall elements and 3,209 kN with hinges. The signed bounds are 459 and 347 kN. **The reported 50 % difference between the two models was not real.** The stress ratios above were 0.27, 0.40 and 0.37 before the correction.
+
+The stiff links made the hinge model look worse. They tie each coupling beam to the pier edge with ten times the beam section and run beside the wall over the beam depth. In the first 0.08 s of a repeated hinge trial the links carried 7,984 of 14,607 kN beside the beams of the central base pier, about 55 %. The peak shear of a side pier was 273 kN on both cuts, below and beside the beams, which confirms the balance. In a five-storey elastic pier test the links raised axial stiffness by 4 % and changed lateral stiffness by about 1 % compared with links that carry no axial force through. They move force locally and have little effect on the building response. Read wall stresses beside the coupling beams with care, because the elements there carry less than the full pier force.
+
+On a small wall with known loads, the new sum returns the applied shear and weight at every cut, including the row beside a stiff link.
