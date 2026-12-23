@@ -1,5 +1,7 @@
 # Pier and coupling force review
 
+The Braces table includes saved design actions and member utilization where both model hash and strength case names match the wall review. A blank maximum indicates that there is no matching brace result. See Progress for member counts.
+
 [Source](../../../../components/model/core_review.py) · [Build the trial](core_trial.py.md)
 
 Use **Run all checks → Pier, coupling & pending loads** in the shared window. The snapshot reads published results across M0–M6. Missing runs, unassigned actions and excluded cases remain distinct. Check the batch column for live stage names and errors. The independent direct results include saved reruns if their model and configuration match. Placement rankings from the original core do not apply.

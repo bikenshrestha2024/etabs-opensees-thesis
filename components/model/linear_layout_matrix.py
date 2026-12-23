@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 
 from components.model import outrigger_storey_sweep as sweep
+from components.model.damper_hosts import trial_hosts
 from components.model.outrigger_layout import CONFIG, MODEL, PRESETS, STOREYS
 from components.model.run_all_checks import FOLDER, STATES
 from components.nbc105.linear_combination_schedule import build_schedule
@@ -95,6 +96,7 @@ def combinations(folder, cfg, model, config, supports, *, allow_missing=False):
 
     [REF docs/source/components/model/linear_layout_matrix.py.md]
     """
+    hosts = trial_hosts(folder, model, config, cfg)
     schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"], review_root=folder,
                               model_sha256=model, model_config_sha256=config)
     for row in schedule:
@@ -114,6 +116,7 @@ def combinations(folder, cfg, model, config, supports, *, allow_missing=False):
             src = latest(parent / case, "*/02_RESULTS/Linear_Combination_Source.json")
             card, terms = read(src), read(src.with_name(case + ".json"))
             if "core_trial" in cfg:
+                check(card.get("damper_hosts_left_out") == hosts, f"Damper host mismatch in {src}")
                 check(card["wall"]["aw_candidate_m2"] == cfg["core_trial"]["aw_m2"], f"Stale Aw in {src}")
             for item in (card, terms):
                 bound(item, model, config)
@@ -132,6 +135,14 @@ def combinations(folder, cfg, model, config, supports, *, allow_missing=False):
         yield entry
 
 
+def _host_log(hosts, path, output=None):
+    if hosts:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        messages = [line for line in text.splitlines() if "[DAMPER HOSTS]" in line]
+        check(messages and all(f"[DAMPER HOSTS] {len(hosts)} steel braces left out." in line for line in messages)
+              and (output is None or str(output) in text), f"Verify damper host removal in {path}")
+
+
 def direct(folder, state, model, config, tags):
     """Use the modal reference actually used in each spectrum run, including stand-alone retries.
 
@@ -141,6 +152,10 @@ def direct(folder, state, model, config, tags):
     path = latest(folder / "05_MRSM" / "RUNS" / state, "*/02_RESULTS/MRSM_Results_V132.json")
     modal_path = path.parent / "Modal_Reference" / state / "SEISMIC_SOURCE" / "NBC105_Modal_V111.json"
     modal, static, spectrum = read(modal_path), read(static_path), read(path)
+    hosts = trial_hosts(folder, model, config, read(folder / CONFIG))
+    if hosts:
+        check(static.get("damper_hosts_left_out") == hosts, f"Check ESM damper hosts in {static_path}")
+        _host_log(hosts, static_path.parent.parent / f"MRSM_{state}.log", path.parents[1])
     for item in (modal, static):
         bound(item, model, config)
     check(static["limit_state"] == state and site_ok(static["site"]), f"Wrong ESM site or state in {static_path}")
@@ -187,6 +202,7 @@ def gravity_check(folder, model, config, tables):
     name = folder.name
     grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
     g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
+    _host_log(trial_hosts(folder, model, config, read(folder / CONFIG)), grav.with_name("Gravity_Run_V110.log"))
     ids = result["model_input_sha256"]
     supports = set(result["support_node_tags"])
     load = g["applied_downward_load_kN"]
@@ -207,6 +223,7 @@ def initial_check(folder, model, config, tables):
     if candidates:
         path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
         item = read(path)
+        _host_log(trial_hosts(folder, model, config, read(folder / CONFIG)), path.parent.parent / "IS_INITIAL.log")
         bound(item, model, config)
         check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
         for axis in "XY":
@@ -270,9 +287,10 @@ def render(out, tables):
     <p>Storey 13 layouts with the cap truss at 25 where applicable. M0 has no outrigger. Soil C · Z 0.35 · I 1 ·
     Rμ 3.5 · Ωu 1.4 · Ωs 1.2 · damping 5%. Units are kN, m and s. Each table has a full-precision CSV.</p>
     <p><strong>Design review remains open.</strong> ULS ESM is a comparison and base shear reference under NBC §3.2.1.
-    Vertical response, wind, conditional loads, joint capacities, wall geometry and Indian site criteria need separate assessment.
+    See Combinations for project declarations. Check wind, joint capacities, wall geometry and Indian site criteria separately.
     The signed static checks and CQC envelopes do not establish time-history performance.</p><nav>"""]
     notes = {
+        "Braces": "Steel braces from the saved design with matching model and ULS case names. Check buckling and yielding separately. In this elastic comparison damper bays omit the replaced steel legs. No supplemental damping is credited.",
         "Progress": "Snapshot of available runs. Widths in metres follow end pier, centre pier, Y pier and header. Projection assumes centred axes. The NBC §4.3 screen counts beam objects ≥20 m, possible unsupported ends on objects >5 m and possible transfer nodes. Check actual spans, cantilevers, prestressing and base isolation separately. Rebuild to refresh.",
         "Core": "Gravity and 16 factored MRSM combinations. NBC 105 Annex A §§5.1–5.2 use rectangular strips. IS 16700 §8.5.8 halves the IS 456 Table 20 limit for tension or coupling. Beam gross depth gives a lower bound only. Verify steel depth, joint bearing, anchorage, opening reinforcement and missing actions. A width conflict means the thickness needed for shear exceeds length/4 at the same force. Reanalyse any change.",
         "Gravity": "Full dead plus live load, 32 physical supports. Global balance does not verify each ETABS joint.",

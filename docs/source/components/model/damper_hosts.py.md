@@ -17,3 +17,5 @@ The assembler now leaves the replaced braces out of every elastic model. The lis
 - Host removal is a modelling assumption that still needs engineering review.
 
 LTHA on a damped layout has neither braces nor dampers. Use the damped runner to see the effect of the dampers.
+
+For the storey 13 core trials with a cap at 25 where applicable, require 20 distinct replaced frames in M2 and M4 and 40 in M6. A missing or stale review previously left the original steel in place.

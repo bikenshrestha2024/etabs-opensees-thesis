@@ -1,0 +1,29 @@
+{
+  "task": "Verify the seven core trials and publish comparable signed load and strength findings.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-23T16:45:20Z",
+  "branch": "feat/core-linear-findings",
+  "base_sha": "47daee773bd8af4cf1cd142699ec9b473a3526b0",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/813",
+  "finding": "Without new sizing receipts, a revised damped core retains steel in its damper bays. M2 then duplicated M1. M1 also has six brace flags.",
+  "change": "Check current host reviews and actual removals, add brace actions and report trial comparisons.",
+  "test_result": "22 focused tests passed. Rechecked eight motion pairs and all three inverted-V layouts against their earlier leg maps.",
+  "engineering_status": "Elastic research comparison. No FVD damping credited. Beam support and tension pier failures remain open.",
+  "edited_paths": [
+    "components/model/core_review.py",
+    "components/model/core_trial.py",
+    "components/model/damper_hosts.py",
+    "components/model/linear_layout_matrix.py",
+    "components/model/run_all_checks.py",
+    "docs/source/components/model/core_review.py.md",
+    "docs/source/components/model/core_trial.py.md",
+    "docs/source/components/model/damper_hosts.py.md",
+    "docs/source/components/model/linear_layout_matrix.py.md",
+    "docs/source/components/model/run_all_checks.py.md",
+    "engineering/agent_edits/2026-12-23/core-linear-findings.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_core_trial.py"
+  ]
+}

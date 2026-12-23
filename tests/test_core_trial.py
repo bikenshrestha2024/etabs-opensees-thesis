@@ -143,3 +143,30 @@ def test_studio_projects_identify_selected_layout(tmp_path):
     folder = tmp_path / "core trial" / "M5"
     args = studio_command(folder, "abcdef123456", "20261223_210000")
     assert args[-4:] == ["--save-case-projects", str(folder), "--project-name", "Linear_M5_abcdef12_20261223_210000"]
+
+
+def test_damped_trial_rejects_retained_steel_controls(tmp_path):
+    from components.model.damper_hosts import review_path, trial_hosts
+    from components.model.linear_layout_matrix import _host_log
+
+    settings = dict(core_trial={"widths_m": [.5, .75, .7, 1.6]}, outrigger_layout=dict(variant="M2", damped=True))
+    with pytest.raises(ValueError, match="sizing review"):
+        trial_hosts(tmp_path, "m", "c", settings)
+    path = review_path(tmp_path, "m")
+    path.parent.mkdir(parents=True)
+    entry = dict(identity=dict(model_sha256="m", config_sha256="c"),
+                 proposed=[dict(source_frame=str(i)) for i in range(20)])
+    path.write_text(json.dumps(entry))
+    hosts = trial_hosts(tmp_path, "m", "c", settings)
+    log = tmp_path / "MRSM_ULS.log"
+    log.write_text("[DAMPER HOSTS] WARNING: braces retained")
+    with pytest.raises(ValueError, match="host removal"):
+        _host_log(hosts, log)
+    log.write_text("[DAMPER HOSTS] 20 steel braces left out.\n[OUTPUT] current")
+    _host_log(hosts, log, "current")
+    with pytest.raises(ValueError, match="host removal"):
+        _host_log(hosts, log, "old")
+    entry["proposed"][-1] = entry["proposed"][0]
+    path.write_text(json.dumps(entry))
+    with pytest.raises(ValueError, match="20 distinct"):
+        trial_hosts(tmp_path, "m", "c", settings)

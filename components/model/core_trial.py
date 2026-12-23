@@ -124,7 +124,11 @@ def main():
     parser.add_argument("--widths", type=float, nargs=4, required=True, metavar=("END", "CENTRE", "Y", "HEADER"))
     parser.add_argument("--transfer-y", type=float, help="Trial thickness of the three level 13 Y walls, metres")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
+    parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
+    parser.add_argument("--sizing-archive", type=Path, help="Common inverted-V study root")
     args = parser.parse_args()
+    if bool(args.motions) != bool(args.sizing_archive):
+        parser.error("Provide both --motions and --sizing-archive to link the damped layouts.")
     template = args.output / "Template"
     settings = json.loads(args.declarations.read_bytes()) if args.declarations else None
     digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y)
@@ -132,6 +136,15 @@ def main():
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],
                      belt=belt, cap=cap, damped=damped, source_model_sha=digest)
+        if damped and args.motions:
+            from components.ui.opensees_studio_case import load_case
+            from components.ui.opensees_studio_inputs import link_registered_motions
+            from components.ui.studio_device_workflow import save_review, sizing
+            case = load_case(args.output / name)
+            link_registered_motions(case, args.motions)
+            save_review(case, sizing(case, args.sizing_archive))
+        elif damped:
+            print("[REQUIRED]", name, "Link motions and save the inverted-V sizing review before running.")
         print("[BUILT]", name, flush=True)
 
 

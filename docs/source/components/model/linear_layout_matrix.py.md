@@ -32,3 +32,5 @@ The program reads local results and writes a new Linear_review subfolder. Filter
 Use `--core` or select a core trial to read partial M0–M6 runs without the older placement study. See [Core review](core_review.py.md). The table reports missing and explicitly excluded actions separately.
 
 The combinations table includes dated decisions from the optional [applicability record](../nbc105/linear_combination_schedule.py.md) and shows the original path only for a numerical case.
+
+For a damped core trial, compare the frame list in the ESM and combination receipts to the current sizing review. Check gravity, initial and MRSM solver logs for actual omissions and require the spectrum output folder in the run log. The log check verifies counts. The signed case receipts identify each frame.

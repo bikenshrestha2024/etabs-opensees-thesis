@@ -301,8 +301,11 @@ def prepare(folder, *, site=None, update_code=False, **choices):
     from components.ui.opensees_studio_case import load_case
 
     case = load_case(folder)
-    trial = json.loads(case.config_path.read_bytes()).get("core_trial")
+    settings = json.loads(case.config_path.read_bytes())
+    trial = settings.get("core_trial")
     if trial:
+        from components.model.damper_hosts import trial_hosts
+        trial_hosts(case.root, case.model_sha256, case.config_sha256, settings)
         if {"LTHA", "NLTHA_TOWER", "NLTHA_RC"}.intersection(choices.get("stages", DEFAULT_STAGES)):
             raise ValueError("This section trial has no verified history assignments. Select linear stages.")
         if not site or any(site.get("aw_" + k.lower() + "_m2") != v for k, v in trial["aw_m2"].items()):
