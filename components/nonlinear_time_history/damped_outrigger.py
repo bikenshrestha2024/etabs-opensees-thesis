@@ -47,6 +47,8 @@ CORES = {"CONFINED": dict(column_core_confinement="LITERATURE_CONSISTENT", colum
 COUPLING = ("HINGE", "WALL_ELEMENTS")
 BOUNDARIES = ("END_ZONES", "WEB")
 REINFORCEMENT = ("DESIGNED", "TEMPLATE")
+BRACES = ("BUCKLING", "YIELD_ONLY")
+RECOVERY = ("KRYLOV_ONLY", "KRYLOV_FIRST")
 BEAM_CORES = {"CONFINED": "LITERATURE_CONSISTENT", "UNCONFINED": ""}
 HINGE_BASIS = "TBI"
 
@@ -450,13 +452,13 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         gravity_system="UmfPack", transient_system="UmfPack",
         inherent_damping_ratio=plan["damping_percent"] / 100,
         inherent_damping_five_percent=plan["damping_percent"] > 2.5,
-        recovery_strategy="KRYLOV_FIRST", convergence_tolerance=plan["tolerance"], final_relaxed_tolerance=None,
+        recovery_strategy=plan["recovery"], convergence_tolerance=plan["tolerance"], final_relaxed_tolerance=None,
         pair_id=plan["event"], expected_model_sha256=case.model_sha256,
         supplemental_fvd=dict(devices=devices, host_policy=plan["host_policy"]))
     from components.nonlinear_time_history import wall_coupling_checks
 
     config.update(CORES[plan["column_core"]], beam_core_confinement=BEAM_CORES[plan["beam_core"]],
-                  wall_coupling_checks=True, full_recorders=True, energy_balance=True)
+                  wall_coupling_checks=True, full_recorders=True, energy_balance=True, brace_model=plan["braces"])
     payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
     design = None
     if plan["reinforcement"] == "DESIGNED":
@@ -500,14 +502,15 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
                 beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"],
-                reinforcement=plan["reinforcement"], wall_checks=checks["summary"],
+                reinforcement=plan["reinforcement"], braces=plan["braces"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
-              coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE"):
+              coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE",
+              braces="BUCKLING", recovery="KRYLOV_ONLY"):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -517,7 +520,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                                   (level, LEVELS, "model level"), (column_core, tuple(CORES), "column core"),
                                   (beam_core, tuple(BEAM_CORES), "beam core"),
                                   (coupling_beams, COUPLING, "coupling-beam model"), (wall_boundaries, BOUNDARIES, "wall boundary zones"),
-                                  (reinforcement, REINFORCEMENT, "reinforcement")):
+                                  (reinforcement, REINFORCEMENT, "reinforcement"), (braces, BRACES, "steel-brace model"),
+                                  (recovery, RECOVERY, "nonlinear solver sequence")):
         if value not in choices:
             raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
     if level == "NONLINEAR_RC" and beam_core == "CONFINED" and column_core != "CONFINED":
@@ -531,7 +535,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
-                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement)
+                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery)
 
 
 def runs_folder(root):
@@ -636,6 +640,10 @@ def main(argv=None):
     parser.add_argument("--reinforcement", choices=REINFORCEMENT, default="DESIGNED",
                         help="Nonlinear RC level only: bars designed from the ULS combinations, or the earlier fixed template")
     parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="END_ZONES", help="Nonlinear RC level only")
+    parser.add_argument("--braces", choices=BRACES, default="BUCKLING",
+                        help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
+    parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",
+                        help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
     args = parser.parse_args(argv)
     failures = 0
     for event in args.event:
@@ -645,6 +653,7 @@ def main(argv=None):
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
+                             braces=args.braces, recovery=args.recovery,
                              reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)

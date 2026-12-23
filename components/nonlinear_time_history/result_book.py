@@ -438,7 +438,7 @@ def compare(layouts, target):
         raise ValueError("Choose at least two finished layouts to compare.")
     runs = {name: load_run(folder) for name, folder in layouts.items()}
     settings = ("event", "orientation", "limit_state", "level", "damping_percent", "column_core", "beam_core",
-                "coupling_beams", "wall_boundaries")
+                "coupling_beams", "wall_boundaries", "reinforcement", "braces")
     keys = {name: (*(r["plan"].get(k) for k in settings), round(float(r["time"][-1]), 6)) for name, r in runs.items()}
     if len(set(keys.values())) != 1:
         raise ValueError(f"The runs differ in their settings or length, so they cannot be compared: {keys}")

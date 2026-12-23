@@ -15,6 +15,7 @@
     "components/nbc105/esm_drift_pdelta.py",
     "components/nbc105/rc_section_design.py",
     "components/nbc105/reinforcement_design.py",
+    "components/nonlinear_time_history/buckling_braces.py",
     "components/sections/devices.py",
     "components/ui/opensees_studio_module.py",
     "components/ui/opensees_studio_run_all.py",
@@ -28,6 +29,7 @@
     "docs/source/components/nbc105/esm_drift_pdelta.py.md",
     "docs/source/components/nbc105/rc_section_design.py.md",
     "docs/source/components/nbc105/reinforcement_design.py.md",
+    "docs/source/components/nonlinear_time_history/buckling_braces.py.md",
     "docs/source/components/sections/devices.py.md",
     "docs/source/components/ui/opensees_studio_module.py.md",
     "docs/source/components/ui/opensees_studio_run_all.py.md",
@@ -44,7 +46,7 @@
     "tests/test_linear_layout_matrix.py"
   ],
   "finding": "Batch logs hid separate ULS retries. MRSM placement estimates included supplemental damping absent in the direct runs. Finite differences for passive integrals triggered warnings.",
-  "change": "Add a linear-only preset and read-only solver evidence review in the GUI and both Studio docks, initial factor sensitivity, separate placement rankings and analytic Maxwell cycle Jacobian. Use the shared IS factor registry and complete source tags for inherited design, case and replay functions.",
-  "test_result": "172 targeted tests and 2 subtests passed. Reconciled seven direct layouts, 343 support tables and 14 modal references. Recomputed 536 placement rows with runtime warnings fatal. Ran 56 initial factor cases. Checked 14 project receipts, opened two M0 Studio adapters and inspected their controls. Original failed batches retained.",
+  "change": "Add a linear-only preset and read-only solver evidence review in the GUI and both Studio docks, initial factor sensitivity, separate placement rankings and analytic Maxwell cycle Jacobian. Use the shared IS factor registry and complete source tags for inherited design, case and replay functions. Integrate concurrent own-check launcher and add missing reference tags to brace docstrings only.",
+  "test_result": "172 targeted tests and 2 subtests passed. Reconciled seven direct layouts, 343 support tables and 14 modal references. Recomputed 536 placement rows with runtime warnings fatal. Ran 56 initial factor cases. Checked 14 project receipts, opened two M0 Studio adapters and inspected their controls. Original failed batches retained. Shared factors matched all 56 saved cases. Largest relative drift differences between screen and direct models at reference locations were 0.430% ESM and 0.045% MRSM.",
   "engineering_status": "Research only. IS factors with NBC earthquake input do not demonstrate two-code compliance. Vertical action, special loads, capacity, current NLTHA readiness and full history performance remain open."
 }

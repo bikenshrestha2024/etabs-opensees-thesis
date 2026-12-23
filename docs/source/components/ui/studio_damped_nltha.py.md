@@ -8,7 +8,7 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 **Steel** chooses between the [designed bars](../nonlinear_time_history/designed_reinforcement.py.md) of every member and one template per section size. **Steel design** opens the newest saved design.
 
-**Column core**, **Beam core**, **Coupling beams** and **Wall ends** apply to nonlinear RC runs. The table adds the highest pier stress ratio and coupling-beam rotation from the [wall checks](../nonlinear_time_history/wall_coupling_checks.py.md).
+**Column core**, **Beam core**, **Coupling beams**, **Wall ends** and **Steel braces** apply to nonlinear RC runs. The table adds the highest pier stress ratio and coupling-beam rotation from the [wall checks](../nonlinear_time_history/wall_coupling_checks.py.md).
 
 The table reads the saved run folders of the exact model hash every five seconds. **Trial (partial)** means the record was not completed. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.
 

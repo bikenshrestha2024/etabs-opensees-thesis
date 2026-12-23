@@ -16,4 +16,4 @@ Rayleigh damping is set at mode 1 and at the mode where both directions reach 90
 python -m components.model.headless_stage_runs MODAL "<export>" --state ULS
 ```
 
-LTHA uses the elastic model. A damped layout has no dampers there. One pair is a check and not a record set for design.
+LTHA uses the elastic model. A damped layout has no dampers there, and LTHA stops when its damper sizing review is missing, because the replaced steel braces would stay in the model. One pair is a check and not a record set for design.

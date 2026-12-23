@@ -94,6 +94,10 @@ elements and their accepted response histories.
 
 The transient runner uses the Transformation handler. At an MP-constrained node the equation array contains local free entries followed by entries from the retained node. See [TransformationDOF_Group.cpp](https://github.com/OpenSees/OpenSees/blob/master/SRC/analysis/dof_grp/TransformationDOF_Group.cpp). For an XY diaphragm with six DOFs, the independent local coordinates are UZ, RX and RY. Read UX, UY and RZ once at the floor reference. Position in the reduced array alone cannot identify the original physical DOF. The native regression checks all nine equations of a two-joint floor against actual displacements, including a vertical force and rotations. The helper assumes one MP per dependent node, independent retained nodes and the Transformation handler. Recreate the map after each analysis rebuild. Earlier files with ambiguous equation labels require a separate review.
 
+## Rejected-step table
+
+`last_iterate_correction.square_sum` is the sum of squares of all finite entries. [Rejected steps](rejected_steps.py.md) uses it for the share of the largest entry. Older reports lack this field.
+
 ## Optional convergence history for future failed steps
 
 When `snapshot_failed_step` receives return code `-3` with `include_equation_correction=True` and retains the correction, it also queries `ops.testNorm()` once. The read-only query happens before a new test or retry can replace the last trial. It does not change convergence settings, rollback eligibility or the recorded correction. Existing saved scans remain unchanged.

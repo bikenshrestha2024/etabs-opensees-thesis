@@ -64,6 +64,18 @@ def resolve(folder, data, config, selection, *, model_sha256, config_sha256):
     return found
 
 
+def require_hosts(folder, *, model_sha256, config_sha256, layout):
+    """Stop when a damped layout would keep the braces that its dampers replace.
+
+    [REF docs/source/components/model/damper_hosts.py.md]
+    """
+    found = find_hosts(folder, model_sha256=model_sha256, config_sha256=config_sha256, layout=layout)
+    if found["status"].startswith("KEPT"):
+        raise ValueError("This damped layout has no current damper sizing review, so its steel braces would stay in "
+                         f"the elastic model ({found['status']}). Save the sizing review first.")
+    return found
+
+
 def hosts_for_case(case):
     """Host frames of a loaded Studio case, for callers that build from a staged copy.
 

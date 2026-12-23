@@ -1,0 +1,13 @@
+# Run health
+
+[Source](../../../../components/nonlinear_time_history/run_health.py) · [Test](../../tests/test_own_checks.py.md) · [Guide](../../../programs/MY_OWN_CHECKS.md)
+
+Reads the files of every run in `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER` and gives one row per run: state, time reached, rejected attempts, energy error, peak drift and a short meaning. It builds no model and changes no run.
+
+- The process number is the end of the run folder name. It must be a Python process that started before the folder. Windows reuses process numbers, so the start time matters. Old folders have no process number and show `UNKNOWN` while their files are recent.
+- `STUCK ON ONE STEP` needs a quiet time above 15 minutes and above 20 times the average step time. The run may still recover.
+- The rejected count comes from `Rejected_Steps.csv`. It stays empty for runs without that file.
+
+```powershell
+python -m components.nonlinear_time_history.run_health "D:\Thesis\M0" --out runs.csv
+```

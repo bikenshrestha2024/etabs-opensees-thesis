@@ -30,6 +30,8 @@ The research grid uses nominal Cd of 4,800, 5,000, 5,200 and 5,471 kN/(m/s)^α w
 
 All three use the research choice Cd = 5,200, K = 362,478.46 kN/m and α = 0.40 per leg. The archive is tied to older structural models. A current layout must independently match the two host endpoints, both sides of the supporting beam and the upper midpoint at 3.8 m rise and 3 m horizontal projection. M2 and M4 use storey 13 and M6 also uses 25. Only a proposal is saved. This check cannot establish brace removal, effective extension stiffness, device qualification, joint resistance or high-drift accuracy. See [OpenSeesPy ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html) for the constitutive inputs. The sizing choice comes from the study.
 
+Tab 7 holds [My own checks](studio_own_checks.py.md), which a user can run without an assistant.
+
 ## Checked interface results
 
 On 22 December 2026 both history forms received the full eight-pair selection and then Kobe alone. Both kept preliminary mode. The 48-device SLS case is a separate elastic tower with supplemental links. Its drift screen follows NBC 105:2025 §5.5.3, printed p. 37. No result from that case authorizes a production run.

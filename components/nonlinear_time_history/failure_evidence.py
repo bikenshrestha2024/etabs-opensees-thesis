@@ -205,6 +205,7 @@ def _last_iterate_correction(ops):
     return {"status": "RETAINED_SOLVER_CORRECTION", "test_iterations": iterations,
             "test_norms": _retained_test_norms(ops, iterations),
             "number_of_equations": len(values),
+            "square_sum": math.fsum(value * value for value in values if math.isfinite(value)),
             "nonfinite_equations": sum(not math.isfinite(value) for value in values),
             "largest": [{"equation": index, "correction": value, "node_dofs": mappings[index]}
                         for index, value in ranked]}

@@ -102,6 +102,10 @@ Reject JSON Boolean durations in both the reviewed output-scope selector and the
 
 The GUI records the native process duration and its outcome from the case ledger, including cancellation. Per-case profiling retains assembly, damping, transient integration, and response export timings. Batch overview plots, Excel export, and presentation copy have separate elapsed times. These records describe software operations and preserve the numerical case status.
 
+## KRYLOV_ONLY solver sequence
+
+`recovery_strategy: KRYLOV_ONLY` starts each step with Krylov–Newton on the current stiffness, then on the initial stiffness, and halves the step only after both fail. NewtonLineSearch and Newton are added at the last halving. The tolerance is the same for every attempt. The [wall tangent study](../../../validation/20261223_WALL_TANGENT/README.md) gives the reason and the panel results.
+
 ## 2026-12-12 KRYLOV_FIRST recovery option (default unchanged)
 `recovery_strategy: KRYLOV_FIRST` tries Newton, then KrylovNewton, then NewtonLineSearch at the original dt, before the usual Newton bisection. The default `EARLY_ALTERNATIVES` order (Newton, NewtonLineSearch, KrylovNewton) is unchanged. Basis: the isolated-panel coupon (docs/validation/20261212_ISOLATED_PANEL_COUPON.md), where KrylovNewton at 1e-6 completed the most cases. Tolerance, iteration cap, subdivision depth and every model property are unchanged. This is a solver-order experiment, not a model validation; it needs a building run before any claim.
 

@@ -164,6 +164,7 @@ def run_ltha(folder, state, event, orientation, duration, modal, periods, *, dam
     [REF NBC105-2025 §8.1 and docs/source/components/model/headless_stage_runs.py.md]
     """
     from components.inputs.output_contract import atomic_json, prepare_history_run
+    from components.model.damper_hosts import require_hosts
     from components.ui.opensees_studio_case import load_case
     from components.ui.opensees_studio_inputs import linked_gui_pairs
 
@@ -171,7 +172,10 @@ def run_ltha(folder, state, event, orientation, duration, modal, periods, *, dam
     if not math.isfinite(duration) or duration < 0:
         raise ValueError("Duration must be zero for the full record or a positive number of seconds.")
     pair_id = event.replace(" ", "-")
-    pairs = linked_gui_pairs(load_case(folder))
+    case = load_case(folder)
+    require_hosts(case.root, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                  layout=json.loads(case.config_path.read_bytes()).get("outrigger_layout"))
+    pairs = linked_gui_pairs(case)
     if pair_id not in {row["pair_id"] for row in pairs}:
         raise ValueError(f"{event} is not a linked earthquake pair of this export.")
     model = folder / LINEAR_MODEL

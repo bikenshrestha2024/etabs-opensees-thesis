@@ -46,7 +46,7 @@ def job_command(job):
                "--level", p["level"], "--damping", repr(p["damping_percent"]), "--tolerance", repr(p["tolerance"]),
                "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"], "--beam-core", p["beam_core"],
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
-               "--reinforcement", p["reinforcement"]]
+               "--reinforcement", p["reinforcement"], "--braces", p["braces"], "--recovery", p["recovery"]]
     return command + (["--cd", repr(p["cd"])] if p["cd"] is not None else [])
 
 
@@ -211,8 +211,9 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "END_ZONES", 12)
     choice(3, 2, "Steel", list(runner.REINFORCEMENT), "DESIGNED", 12)
     choice(5, 0, "Beam core", list(runner.BEAM_CORES), "CONFINED", 12)
-    ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends and "
-              "steel apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
+    choice(6, 0, "Steel braces", list(runner.BRACES), "BUCKLING", 12)
+    ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends, "
+              "steel and brace model apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
               "first when none are saved. TEMPLATE uses one bar layout per section size.").grid(row=5, column=3, columnspan=4, sticky="w")
 
     box = ttk.Frame(tab)
@@ -249,7 +250,7 @@ def build_tab(tab, case, linked_cases, guarded):
                               host_policy=values["Host braces"].get(), level=LEVEL_TEXT[values["Model"].get()],
                               damping_percent=float(values["Damping %"].get()), cd=float(cd) if cd else None,
                               cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
-                              beam_core=values["Beam core"].get(),
+                              beam_core=values["Beam core"].get(), braces=values["Steel braces"].get(),
                               coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get(),
                               reinforcement=values["Steel"].get() if values["Model"].get() == SLOW else "TEMPLATE"))
         length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
