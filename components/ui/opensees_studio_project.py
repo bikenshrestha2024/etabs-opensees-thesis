@@ -9,7 +9,7 @@ import math
 from hashlib import sha256
 from uuid import uuid4
 
-from components.ui import etabs_grid_display
+from components.ui import etabs_grid_display, opensees_studio_cases
 
 from components.inputs.output_contract import atomic_json, safe_component, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
@@ -252,6 +252,55 @@ def _apply_fvd_preview(project, lines, evidence, case):
             evidence["taylor_bound"] = scenario["taylor_bound"]
 
 
+def _apply_sized_dampers(project, lines, evidence, case):
+    """Replace host braces with the sized inverted-V legs. Layouts without dampers only get the reference size.
+
+    [REF docs/source/components/ui/opensees_studio_cases.py.md]
+    """
+    if evidence["fvd_reference_materials"]:
+        return
+    try:
+        sized = opensees_studio_cases.sized_dampers(case)
+        if sized is None:
+            return
+        nodes = {node["tag"] for node in project["nodes"]}
+        if any({leg["node_i"], leg["node_j"]} - nodes for leg in sized["legs"]):
+            raise ValueError("A sized FVD leg ends at a node that is not in the Studio copy.")
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        evidence["fvd_override_problems"].append(str(error))
+        return
+    size = sized["nominal"]
+    evidence["fvd_nominal_size"] = dict(size, applied_to_studio_assembly=bool(sized["legs"]))
+    if not sized["legs"]:
+        project["settings"]["thesis_fvd_reference"] = size
+        lines.append("# FVD size of the damped layouts. This layout has no dampers.")
+        lines.append(f"ops.uniaxialMaterial('ViscousDamper', 964000, {size['K']!r}, {size['Cd']!r}, {size['alpha']!r})")
+        return
+    hosts = set(sized["hosts"])
+    frames = {row["studio_element"]: row for row in evidence["element_assignments"]}
+    evidence["fvd_replaced_braces"] = [frames[tag] for tag in sorted(hosts)]
+    model = next(row for row in project["elements"] if row["tag"] in hosts)
+    project["elements"][:] = [row for row in project["elements"] if row["tag"] not in hosts]
+    evidence["element_assignments"][:] = [row for row in evidence["element_assignments"] if row["studio_element"] not in hosts]
+    labels, groups = project["settings"].setdefault("thesis_fvd_labels", {}), project.setdefault("structure_groups", {})
+    for number, leg in enumerate(sized["legs"], 1):
+        p, tag, ends = leg["parameters"], leg["tag"], [int(leg["node_i"]), int(leg["node_j"])]
+        spec = dict(type="damper_viscous", direction=1, gap=0.0, nm=1, k_el=p["K"] / 1000,
+                    cd=damping_coefficient(p["Cd"], "kN/(m/s)^a", "kN/(mm/s)^a", p["alpha"]), alpha=p["alpha"])
+        # mat and sec stay valid for Studio's own check. The device card alone gives the response.
+        project["elements"].append(dict(tag=tag, nodes=ends, mat=model["mat"], sec=model["sec"], group="FVD", kind="damper",
+                                        vecxz=None, device=spec))
+        evidence["element_assignments"].append(dict(studio_element=tag, source_object=str(leg["source_frame"]), source_role="FVD",
+                                                    studio_material=None, studio_section=None, studio_kind="damper"))
+        evidence["fvd_reference_materials"].append(dict(
+            source_frame=leg["source_frame"], studio_element=tag, nodes=ends, native_material_tag=964000 + number,
+            K_kN_m=p["K"], Cd_kN_s_m_alpha=p["Cd"], alpha=p["alpha"], studio_device=spec, active_in_source=True,
+            source_provenance="Saved inverted-V sizing review of this model", applied_to_studio_assembly=True))
+        lines.append(f"ops.uniaxialMaterial('ViscousDamper', {964000 + number}, {p['K']!r}, {p['Cd']!r}, {p['alpha']!r})")
+        labels[str(tag)] = f"FVD · Storey {leg['storey']} · {leg['bay']}"
+        groups.setdefault(labels[str(tag)], []).append(tag)
+
+
 def _apply_fvd_locations(project, evidence, case):
     from components.ui.opensees_studio_fvd import studio_fvd_locations
 
@@ -271,10 +320,10 @@ def _apply_fvd_locations(project, evidence, case):
                 groups.setdefault(label, []).append(element["tag"])
                 labels[str(element["tag"])] = label
         if groups:
-            project["structure_groups"] = groups
+            project.setdefault("structure_groups", {}).update(groups)
             evidence["fvd_placement_locations"] = locations
         if labels:
-            project["settings"]["thesis_fvd_labels"] = labels
+            project["settings"].setdefault("thesis_fvd_labels", {}).update(labels)
     except (OSError, KeyError, TypeError, ValueError) as exc:
         evidence["fvd_placement_problem"] = str(exc)
 
@@ -322,6 +371,10 @@ def _portable_project(review, evidence, peer, brb):
              fpc=-frame["cover_fc_mpa"] * 1000, epsc0=frame["cover_epsc0"],
              fpcu=-frame["cover_fcu_mpa"] * 1000, epsU=frame["cover_epsU"]),
     ))
+    reference = review["settings"].get("thesis_fvd_reference")
+    if reference:
+        materials.append(dict(id=964000, name="FVD reference size (no dampers in this layout)", type="ViscousDamper",
+                              K_el=reference["K"], Cd=reference["Cd"], alpha=reference["alpha"], LGap=0.0, NM=1))
     sections, elements = {}, []
     for row, assignment in zip(review["elements"], evidence["element_assignments"], strict=True):
         tag, node_ids, kind = row["tag"], row["nodes"], row["kind"]
@@ -400,6 +453,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         evidence["studio_project_title"] = title
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
+    _apply_sized_dampers(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
     fields, inputs = studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
@@ -407,6 +461,14 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     grid_overlay = etabs_grid_display.load_grid(case)
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
+        if fields.get("spectra"):
+            masses = opensees_studio_cases.horizontal_masses(case.payload)
+            for node in project["nodes"]:
+                if node["id"] in masses:
+                    horizontal, vertical = masses[node["id"]]
+                    node["mass"] = [horizontal, horizontal, vertical, 0.0, 0.0, 0.0]
+            evidence["studio_horizontal_mass_t"] = sum(m for m, _ in masses.values())
+            evidence["unrepresented"].remove("seismic mass")
         if grid_overlay:
             project["coord_systems"] = etabs_grid_display.portable_grid_systems(grid_overlay)
     else:

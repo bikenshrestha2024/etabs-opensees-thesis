@@ -30,7 +30,8 @@ tangent and the shell stiffness is the ConcreteCM web modulus. Guerrero
 Bobadilla et al. Table 5 supplies the conventional steel profile modulus and
 the separate BRB core Steel02 reference. The report identifies the transfers
 and the assumed Poisson ratios. [Load and motion inputs](opensees_studio_inputs.py.md)
-transfer from the verified export. Seismic mass remains in the thesis model.
+transfer from the verified export. [Earthquake cases, node masses and sized dampers](opensees_studio_cases.py.md)
+come from saved results of the same model.
 [PEER Appendix B.3, pp. 90–91](https://peer.berkeley.edu/publications/2015-12) ·
 [Guerrero Bobadilla et al., Table 5, p. 5](https://doi.org/10.1016/j.soildyn.2025.109700)
 
@@ -55,7 +56,7 @@ the four level-and-axis groups. The individual material names in the portable
 project include the checked storey, bay and solver element tag. The Tcl-capable
 adapter shows the element's Maxwell parameters beneath **Materials**.
 
-The review omits native wall-edge transfer, complete frame releases, mass,
+The review omits native wall-edge transfer, complete frame releases,
 reinforced frame assignments, and nonlinear wall and BRB assemblies. The
 linked GUI controls open the thesis analyses with their original solver inputs.
 

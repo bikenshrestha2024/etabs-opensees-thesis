@@ -1,0 +1,32 @@
+{
+  "task": "Show the FVD material and the full set of load combinations and analyses in both Studio project files.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T15:50:20Z",
+  "branch": "main",
+  "base_sha": "9013d86c",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/ui/README.md",
+    "components/ui/opensees_studio_cases.py",
+    "components/ui/opensees_studio_inputs.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_project.py",
+    "docs/programs/OPENSEES_STUDIO.md",
+    "docs/source/components/ui/opensees_studio_cases.py.md",
+    "docs/source/components/ui/opensees_studio_inputs.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "docs/source/components/ui/opensees_studio_project.py.md",
+    "docs/source/tests/test_opensees_studio_cases.py.md",
+    "docs/validation/20261223_WALL_TANGENT/README.md",
+    "engineering/agent_edits/2026-12-23/studio-dampers-combinations.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/registry/CANONICAL_MODULES.csv",
+    "tests/test_opensees_studio_cases.py"
+  ],
+  "finding": "The exporter looked for dampers on existing braces, but the sized inverted-V legs are new members, so no saved file had a damper. Earthquake rows were left out without a message. The OpenSeesPy Studio tree has no branch for combinations. In M1 Kobe YX the four rejected steps up to 2.67 s were all at coupling-beam shear hinges.",
+  "change": "Write the sized legs, ESM storey forces, all signed ESM combinations, modal, spectrum, MRSM and linear history cases from saved results of the same model. List what is not exported. Show combinations and dampers in the model trees. Record the M1 finding.",
+  "test_result": "6154 suite tests and 1157 guide tests passed. Two known Windows line-ending failures remain. Studio engine foundation reactions equal the applied ESM forces on M0 X and M2 X and Y. The Studio modal case was not solved to the end.",
+  "engineering_status": "Review copy for inspection. Design results come from the thesis solver. No nonlinear full record is complete."
+}

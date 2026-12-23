@@ -165,3 +165,4 @@ run_health,components/nonlinear_time_history/run_health.py,NEW_WITH_JUSTIFICATIO
 crack_friction_check,components/validation/crack_friction_check.py,NEW_WITH_JUSTIFICATION,One wall element with prescribed strain to expose crack friction jumps,NATIVE_ELEMENT_TESTED
 own_checks,components/validation/own_checks.py,NEW_WITH_JUSTIFICATION,Runs the user checks as separate programs with logs,NATIVE_TESTED
 studio_own_checks,components/ui/studio_own_checks.py,NEW_WITH_JUSTIFICATION,Own checks tab shared by the main GUI and both Studios,WINDOW_TESTED
+opensees_studio_cases,components/ui/opensees_studio_cases.py,NEW_WITH_JUSTIFICATION,Earthquake cases combinations and sized dampers in both Studio project files,NATIVE_TESTED

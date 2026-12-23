@@ -15,6 +15,7 @@ from components.inputs.output_contract import atomic_json
 from components.model.load_case_purpose import GRAVITY_ONLY_FACTORS, classify_load_pattern
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.linear_combination_schedule import build_schedule
+from components.ui import opensees_studio_cases
 from components.nonlinear_time_history.soil_c_nltha_suite import EVENT_ORDER, FIELD_TYPE, register_rows
 from components.shared.file_hashing import sha256_file
 from tools.verify_matched_waveforms import read_checked_matched
@@ -261,7 +262,12 @@ def studio_input_fields(case, suffix):
             excitation.append(dict(id=len(patterns) + len(excitation) + 1, name=f"{name} → {axis}",
                                    type="UniformExcitation", direction=direction, accel_series_id=tag + 1))
 
-    trace = dict(static_series=plain_series, load_patterns=[
+    earthquake = opensees_studio_cases.earthquake_catalog(case, schedule) if patterns else dict(
+        patterns=[], static=[], spectra={}, peaks=[], not_exported=[], sources=[])
+    trace = dict(earthquake_cases=dict(
+        static_patterns=[p["name"] for p in earthquake["patterns"]], static_combinations=[r["name"] for r in earthquake["static"]],
+        spectrum_combinations=[r["name"] for r in earthquake["peaks"]], sources=earthquake["sources"],
+        not_exported=earthquake["not_exported"]), static_series=plain_series, load_patterns=[
         dict(id=p["id"], name=p["name"], category=p["category"], nodal_load_count=len(p["loads"]))
         for p in patterns], gravity_profiles=profiles,
         linear_design_combinations=schedule, motion_series=[
@@ -277,20 +283,27 @@ def studio_input_fields(case, suffix):
                                      pattern_ids=[t["pattern_id"] for t in p["terms"]],
                                      pattern_factors=[t["factor"] for t in p["terms"]])
                                 for i, p in enumerate(profiles, 1)])
+        extra = opensees_studio_cases.portable_fields(earthquake, patterns, excitation, motions, len(profiles) + 1)
+        for key, rows in extra.items():
+            if rows:
+                fields[key] = fields.get(key, []) + rows
         if patterns:
             fields["view"] = {"show_loads": False}
     else:
         kinds = dict(DEAD="Dead", STORAGE_LIVE="Live", OTHER_LIVE="Live", ROOF_LIVE="Live")
         tcl_loads = [
             dict(node=n, case=p["name"], values=[*v[:3], *(1000 * moment for moment in v[3:])])
-            for p in patterns for n, v in p["loads"]
+            for p in [*patterns, *earthquake["patterns"]] for n, v in p["loads"]
         ]
         fields = dict(
             cases=[dict(name=p["name"], kind=kinds.get(p["category"], "Other"),
-                        note="Unfactored equivalent nodal loads from the thesis assembly") for p in patterns],
+                        note="Unfactored equivalent nodal loads from the thesis assembly") for p in patterns] + [
+                dict(name=p["name"], kind="Seismic", note="Unfactored NBC 105:2025 static earthquake force, factor 1.0")
+                for p in earthquake["patterns"]],
             nodal_loads=[dict(tag=i, **row) for i, row in enumerate(tcl_loads, 1)],
             self_weight={}, combos=[dict(name=p["name"], kind="Add",
                                          factors=[[t["name"], t["factor"]] for t in p["terms"]])
-                                    for p in profiles],
+                                    for p in profiles] + [
+                dict(name=r["name"], kind="Add", factors=r["gravity"] + r["earthquake"]) for r in earthquake["static"]],
             ground_motions=tcl_records)
     return fields, trace

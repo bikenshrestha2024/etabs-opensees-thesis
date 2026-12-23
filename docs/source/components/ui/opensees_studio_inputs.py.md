@@ -8,8 +8,8 @@ Both editions read the same verified assembly and load configuration. The source
 
 The native case controls expose [NBC 105:2025 ESM/MRSM load combinations](../nbc105/linear_combination_schedule.py.md)
 from the same source pattern ledger. Static gravity rows with source inputs
-are transferred to each native project. Seismic rows retain their response
-requirements and reference the linked GUI analyses.
+are transferred to each native project. Earthquake rows are added by
+[the earthquake case module](opensees_studio_cases.py.md) once their static forces are saved.
 
 Load arrows start hidden in the linked views. Use the Studio load-display controls to draw the selected load pattern.
 
