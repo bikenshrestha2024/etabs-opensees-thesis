@@ -40,6 +40,8 @@ JAMB_CONNECTION = "DETERMINATE_JAMB_LINKS"   # saved with the Vu demand, so a de
 JAMB_LINK_FREE_FACTOR = 1.0e-6       # area and torsion factor of a jamb link that must not brace the wall edge
 RIGID_LINK_SECTION_FACTOR = 10.0     # builder link section = factor x the lintel's gross section (A, Iy, Iz, J)
 HINGE_RIGID_STIFFNESS = 1.0e8        # kN/m and kN m/rad for the non-shear hinge components
+# Default first. 20 is the solver trial of docs/validation/20261223_WALL_TANGENT/README.md; neither is a published value.
+HINGE_STIFFNESS_FACTORS = (200.0, 20.0)
 
 
 def _find(name, override_env=None):
@@ -68,6 +70,18 @@ def lintel_beam_hinge_basis():
     if raw not in ("TBI", "NAISH"):
         raise ValueError("OPENSEES_LINTEL_BEAM_HINGE must be OFF, TBI or NAISH")
     return raw
+
+
+def hinge_stiffness_factor():
+    """Stiffness of the shear hinge before yield, as a multiple of the beam's own shear stiffness (numerical choice).
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    raw = os.environ.get("OPENSEES_LINTEL_HINGE_STIFFNESS", "").strip()
+    value = float(raw) if raw else HINGE_STIFFNESS_FACTORS[0]
+    if value not in HINGE_STIFFNESS_FACTORS:
+        raise ValueError("OPENSEES_LINTEL_HINGE_STIFFNESS must be " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS_FACTORS))
+    return value
 
 
 def spandrel_bay_map():
@@ -400,7 +414,7 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
             if key not in cache:
                 cache[key] = hinge_for_demand(vu_kN=v, tau_ve_mpa=tau, fck_mpa=geo["fck_mpa"],
                                               fy_mpa=fy, alpha_deg=alpha, e_kpa=prop["E"],
-                                              nu=prop["nu"], basis=basis, **dimensions)
+                                              nu=prop["nu"], basis=basis, rigidity=hinge_stiffness_factor(), **dimensions)
             h = cache[key]
             review = nbc_lintel_review(h["design"], modal=modal, evidence=row, prop=prop,
                                         fck=geo["fck_mpa"], fy=fy, alpha=alpha, span=smax - smin, depth=zt - zb)

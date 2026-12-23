@@ -1,0 +1,24 @@
+{
+  "task": "Test a softer coupling-beam hinge before yield, as approved by the owner.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T16:16:39Z",
+  "branch": "main",
+  "base_sha": "ec51a126",
+  "edited_paths": [
+    "components/model/lintel_beam_hinge.py",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "components/sections/lintel_diagonal_design.py",
+    "docs/source/components/model/lintel_beam_hinge.py.md",
+    "docs/source/components/nonlinear_time_history/damped_outrigger.py.md",
+    "docs/source/tests/test_hinge_stiffness_factor.py.md",
+    "engineering/agent_edits/2026-12-23/hinge-stiffness-setting.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_hinge_stiffness_factor.py"
+  ],
+  "finding": "In M1 Kobe YX the rejections from 2.45 to 2.58 s sit at coupling-beam shear hinges. The one at 2.67 s sits at joints 113 (z 2.3 m) and 6079 (z 3.8 m), which connect coupling beam 597 to the wall and floor.",
+  "change": "Add a hinge stiffness factor to the nonlinear runner. The default stays 200 and 20 is the trial. The run configuration and result record it. Strength and plastic rotations do not change.",
+  "test_result": "92 related tests passed. On the real M1 export both factors build 100 hinges, and spandrel 454 keeps 1095.1 kN and its plastic rotations. The full suite is run on the combined code before pushing.",
+  "engineering_status": "Numerical trial. The M1 comparison run is in progress and has no result yet. All other runs keep 200."
+}

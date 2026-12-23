@@ -22,6 +22,7 @@ import traceback
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.model.lintel_beam_hinge import HINGE_STIFFNESS_FACTORS as HINGE_STIFFNESS
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
 from components.shared.file_hashing import sha256_file
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
@@ -476,7 +477,8 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         atomic_json(manifest, node_derived_manifest(payload, case.model_sha256))
         config.update(wall_boundary_manifest=str(manifest), expected_boundary_sha256=sha256_file(manifest))
     switches = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
-                    OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="")
+                    OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="",
+                    OPENSEES_LINTEL_HINGE_STIFFNESS=f"{plan['hinge_stiffness']:g}")
     previous = {key: os.environ.get(key) for key in switches}
     os.environ.update(switches)
     hinges = None
@@ -489,6 +491,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                 atomic_json(demand, strengths)
             hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
             os.environ.update(OPENSEES_LINTEL_BEAM_HINGE=HINGE_BASIS, OPENSEES_LINTEL_DEMAND_JSON=str(demand))
+            config["coupling_beam_hinge_stiffness_factor"] = plan["hinge_stiffness"]
             config["coupling_beam_demand_sha256"] = sha256_file(demand)
         (out / "NONLINEAR_RC").mkdir()
         atomic_json(out / "Nonlinear_RC_Config.json", config)
@@ -501,7 +504,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
-                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"],
+                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], hinge_stiffness=plan["hinge_stiffness"], wall_boundaries=plan["wall_boundaries"],
                 reinforcement=plan["reinforcement"], braces=plan["braces"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
@@ -510,7 +513,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE",
-              braces="BUCKLING", recovery="KRYLOV_ONLY"):
+              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=200.0):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -528,6 +531,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("Confined beam cores need confined column cores.")
     if level == "NONLINEAR_RC" and reinforcement == "DESIGNED" and (wall_boundaries, coupling_beams) != ("END_ZONES", "HINGE"):
         raise ValueError("The designed reinforcement needs wall end zones and coupling-beam hinges.")
+    if hinge_stiffness not in HINGE_STIFFNESS:
+        raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
     if not 0 < float(damping_percent) <= 5:
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
     if not 0 < float(tolerance) <= 1e-6:
@@ -535,7 +540,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
-                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery)
+                coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery,
+                hinge_stiffness=float(hinge_stiffness))
 
 
 def runs_folder(root):
@@ -644,6 +650,8 @@ def main(argv=None):
                         help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
     parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",
                         help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
+    parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=200.0,
+                        help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
     args = parser.parse_args(argv)
     failures = 0
     for event in args.event:
@@ -653,7 +661,7 @@ def main(argv=None):
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
-                             braces=args.braces, recovery=args.recovery,
+                             braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness,
                              reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)

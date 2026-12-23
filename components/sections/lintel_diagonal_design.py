@@ -119,7 +119,7 @@ def diagonal_design(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m, depth_m, tw_m,
 
 
 def hinge_for_demand(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m=2.0, depth_m=1.5, tw_m=0.6,
-                     e_kpa=33541020.0, nu=0.2, basis="TBI", tau_ve_mpa=None):
+                     e_kpa=33541020.0, nu=0.2, basis="TBI", tau_ve_mpa=None, rigidity=200.0):
     """Candidate strength for a research hinge. Modal demand is only a sizing proxy.
 
     [REF components/sections/coupling_beam_hinge.py shear_hinge_backbone]
@@ -128,5 +128,6 @@ def hinge_for_demand(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m=2.0, depth_m=1.5
                         ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, tau_ve_mpa=tau_ve_mpa)
     bf, sf = H.stiffness_factors(ln_m / depth_m, basis)
     kb = H.beam_shear_stiffness(e_kpa=e_kpa, nu=nu, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, bending_factor=bf, shear_factor=sf)
-    bb = H.shear_hinge_backbone(vn_kN=d["vn_nominal_kN"], ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, fc_mpa=fck_mpa, k_beam_kN_per_m=kb)
+    bb = H.shear_hinge_backbone(vn_kN=d["vn_nominal_kN"], ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, fc_mpa=fck_mpa, k_beam_kN_per_m=kb,
+                                rigidity=rigidity)
     return dict(design=d, backbone=bb, k_beam_kN_per_m=kb, stiffness_basis=basis)

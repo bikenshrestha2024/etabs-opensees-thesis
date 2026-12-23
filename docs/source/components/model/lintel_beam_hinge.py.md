@@ -87,3 +87,14 @@ The one-metre study accepts a two-column lintel mesh with the verified central t
 ## Wall-edge links (23 December 2026)
 
 The two links at each beam end are pinned at the wall and pass only the beam end forces: the end moment as a horizontal couple, the shear once. A tie at mid-depth (`LINTEL_JAMB_SHEAR_TIE`) carries the shear where the beam end is not on a wall node. The earlier fixed links acted as a second wall edge and took load from the panels beside the opening. Saved Vu results carry `jamb_connection`, and a result from the earlier links is rejected. On a damped layout the result must also have been solved without the braces that the dampers replace. See the [comparison with a fine shell wall](../../../validation/20261223_JAMB_LINK_LOAD_SHEDDING.md).
+
+## Hinge stiffness before yield
+
+`OPENSEES_LINTEL_HINGE_STIFFNESS` sets the shear-hinge stiffness before yield as a multiple of the beam's own shear stiffness. It also sets the unloading stiffness.
+
+| Factor | Extra shear flexibility of the beam | Use |
+| --- | --- | --- |
+| 200 | 0.5% | Default |
+| 20 | 5% | [Convergence trial](../../../validation/20261223_WALL_TANGENT/README.md) |
+
+Neither factor is a published value. Strength and the Naish (2013) plastic rotations are the same for both.

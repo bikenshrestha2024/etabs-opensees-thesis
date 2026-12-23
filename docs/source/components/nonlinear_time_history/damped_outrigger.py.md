@@ -71,3 +71,7 @@ M2 with 20 FVDs, ULS, nonlinear RC, confined cores and coupling-beam hinges comp
 ## Trial with every confinement option, 23 December 2026
 
 M6 with 40 FVDs, ULS, Kobe XY, nonlinear RC, confined beams, columns and wall ends, completed 0.05 s with no failed attempt. All recorders returned complete files. The energy error was 1.3 %. The recorders added about 0.5 s per step to a 7.5 s solver step. The elastic tower completed 0.1 s on M0 and M2 with an energy error of 0.33 %.
+
+## Coupling-beam hinge stiffness
+
+`--hinge-stiffness 20` starts the convergence trial with a softer hinge before yield. The default is 200. The factor is saved in the run configuration and result. See [the hinge guide](../model/lintel_beam_hinge.py.md#hinge-stiffness-before-yield).
