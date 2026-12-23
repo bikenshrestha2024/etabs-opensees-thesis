@@ -479,7 +479,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     ledger = require_unlinked_export_path(case.root / "NBC105_ESM_Story_Weights_Assembled_V118.csv")
     story_sha = sha256_file(ledger)
     stories = read_story_csv(ledger)
-    rows = build_schedule(case.payload, config, state=state, zoning=site["Z"],
+    rows = build_schedule(case.payload, config, state=state, zoning=site["Z"], review_root=case.root,
                           model_sha256=case.model_sha256, model_config_sha256=case.config_sha256)
     if any(r["status"] in ("REVIEW_LATERAL_SYSTEM", "REVIEW_SOURCE_PATTERNS", "MISSING_DEAD_LOAD")
            for r in rows):

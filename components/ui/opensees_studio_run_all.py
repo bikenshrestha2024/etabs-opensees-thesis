@@ -49,6 +49,15 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     return args + (["--update-case-code"] if update_code else [])
 
 
+def studio_command(folder, digest, stamp):
+    """[REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.model.outrigger_layout import PRESETS
+    label = folder.name if folder.name in PRESETS else "Case"
+    name = f"Linear_{label}_{digest[:8]}_{stamp}"
+    return [sys.executable, "-m", "components.ui.opensees_studio", "--save-case-projects", str(folder),
+            "--project-name", name]
+
+
 def site_values(texts):
     """Checked site values, or None when every field is empty and the matched workbook is to be used.
 
@@ -94,6 +103,7 @@ def open_run_all(parent, case, *, linear=False):
     win.geometry(f"{min(1240, win.winfo_screenwidth() - 60)}x{min(790, win.winfo_screenheight() - 110)}")
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
+    trial = json.loads(case.config_path.read_bytes()).get("core_trial")
     ttk.Label(win, wraplength=1060, justify="left", text=(
         f"{case.root.name}  ·  32 physical supports  ·  P-Delta on, except the first-order load combinations  ·  "
         "a finished stage is solver output, not design acceptance")).pack(anchor="w", padx=10, pady=(10, 4))
@@ -104,8 +114,10 @@ def open_run_all(parent, case, *, linear=False):
     stages.grid(row=0, column=0, sticky="nsew")
     ticks = {}
     for i, (key, title) in enumerate(runner.STAGES.items()):
-        ticks[key] = tk.BooleanVar(win, value=key in runner.DEFAULT_STAGES)
-        ttk.Checkbutton(stages, text=title, variable=ticks[key]).grid(row=i // 2, column=i % 2, sticky="w", padx=4)
+        ticks[key] = tk.BooleanVar(win, value=key in (runner.LINEAR_STAGES if trial else runner.DEFAULT_STAGES))
+        disabled = trial and key.startswith(("LTHA", "NLTHA"))
+        ttk.Checkbutton(stages, text=title, variable=ticks[key], state="disabled" if disabled else "normal").grid(
+            row=i // 2, column=i % 2, sticky="w", padx=4)
     states = {}
     for i, state in enumerate(runner.STATES):
         states[state] = tk.BooleanVar(win, value=source in (None, state))
@@ -122,7 +134,9 @@ def open_run_all(parent, case, *, linear=False):
     for i, (key, title) in enumerate(FIELDS):
         texts[key] = tk.StringVar(win, value=str(known.get(key, "")))
         ttk.Label(site, text=title).grid(row=i % 4, column=2 * (i // 4), sticky="w")
-        ttk.Entry(site, textvariable=texts[key], width=10).grid(row=i % 4, column=2 * (i // 4) + 1, padx=4)
+        ttk.Entry(site, textvariable=texts[key], width=10,
+                  state="readonly" if trial and key.startswith("aw_") else "normal").grid(
+                      row=i % 4, column=2 * (i // 4) + 1, padx=4)
     ttk.Label(site, text="Leave all empty to use the matched workbook.").grid(row=4, column=0, columnspan=4, sticky="w")
 
     history = ttk.LabelFrame(form, text="Time histories", padding=6)
@@ -186,14 +200,15 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report():
+    def report(core=False):
         folder = layouts()
         if not folder:
             return
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
         with log.open("wb") as stream:
             process = subprocess.Popen(
-                [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open"],
+                [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open",
+                 *(["--core"] if core else [])],
                 cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         review.configure(state="disabled", text="Checking files…")
@@ -205,6 +220,35 @@ def open_run_all(parent, case, *, linear=False):
             review.configure(state="normal", text="Compare M0–M6")
             if process.returncode:
                 messagebox.showerror(LABEL, log.read_text(encoding="utf-8", errors="replace")[-500:] + f"\n{log}", parent=win)
+
+        poll()
+
+    def save_studios():
+        try:
+            _same_case(case)
+            args = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
+            log = Path(tempfile.mkdtemp(prefix="studio-pair-")) / "save.log"
+            with log.open("wb") as stream:
+                process = subprocess.Popen(args, cwd=runner.ROOT,
+                                           env={**_native_worker_environment(), "PYTHONUTF8": "1"},
+                                           stdout=stream, stderr=subprocess.STDOUT,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror(LABEL, str(exc), parent=win)
+            return
+        save_pair.configure(state="disabled", text="Saving projects…")
+
+        def poll():
+            if process.poll() is None:
+                win.after(500, poll)
+                return
+            save_pair.configure(state="normal", text="Save both Studio projects")
+            output = log.read_text(encoding="utf-8", errors="replace")
+            if process.returncode:
+                messagebox.showerror(LABEL, output[-500:] + f"\n{log}", parent=win)
+                return
+            detail.set(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
+            open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
 
         poll()
 
@@ -228,7 +272,9 @@ def open_run_all(parent, case, *, linear=False):
     review.pack(side="left", padx=5)
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
-    ttk.Label(actions, text="  Compare includes separate reruns. Log below is one batch.").pack(side="left")
+    ttk.Button(actions, text="Pier, coupling & pending loads", command=lambda: report(True)).pack(side="left", padx=4)
+    if trial:
+        ttk.Label(actions, text="Section trial only", foreground="#963b14").pack(side="left")
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)
@@ -250,6 +296,12 @@ def open_run_all(parent, case, *, linear=False):
         process = live["process"]
         try:
             run, status = read_status(case.root)
+            other_active = []
+            for other in others:
+                current = read_status(other)[1]
+                if current and current["status"] == "RUNNING":
+                    keys = [j["key"] for j in current["jobs"] if j["status"] == "RUNNING"]
+                    other_active.append(other.name + " " + ", ".join(keys))
         except (OSError, ValueError, KeyError) as error:
             note.set(f"Status not readable yet: {error}")
             return
@@ -259,10 +311,11 @@ def open_run_all(parent, case, *, linear=False):
                 lines = live["log"].read_text(encoding="utf-8", errors="replace").strip().splitlines()
                 messagebox.showerror(LABEL, lines[-1] if lines else "The run did not start.", parent=win)
         active = live["process"] is not None or (status or {}).get("status") == "RUNNING"
-        start_button.configure(state="disabled" if active else "normal")
+        start_button.configure(state="disabled" if active or (every.get() and other_active) else "normal")
         stop_button.configure(state="normal" if active else "disabled")
+        elsewhere = ("  ·  Running " + " / ".join(other_active)) if other_active else ""
         if status is None:
-            note.set("No run yet.")
+            note.set(case.root.name + " has no run yet." + elsewhere)
             return
         if run != live["run"]:
             table.delete(*table.get_children())
@@ -277,7 +330,7 @@ def open_run_all(parent, case, *, linear=False):
             else:
                 table.insert("", "end", iid=key, values=values, tags=(job["status"],))
         note.set(f"{case.root.name}: {status['status']}  ·  {run.name}  ·  double-click a stage to open its result folder"
-                 + ("  ·  the other layouts are running" if live["process"] and status["status"] != "RUNNING" else ""))
+                 + elsewhere)
         show_selected()
 
     def show_selected(_event=None):
@@ -289,6 +342,9 @@ def open_run_all(parent, case, *, linear=False):
             current = _same_case(case)
             values = site_values({key: text.get() for key, text in texts.items()})
             also = others if every.get() else []
+            busy = [p.name for p in (current.root, *also) if (read_status(p)[1] or {}).get("status") == "RUNNING"]
+            if busy:
+                raise ValueError("Already running in " + ", ".join(busy) + ". Open the pier and load review for progress.")
             old = [name for root in (current.root, *also) for name in outdated_files(root, runner.ROOT)]
             if old and not messagebox.askyesno(LABEL, f"The selected exports hold older analysis code ({len(old)} files). "
                                                "Update it first? The model does not change and the old copy is kept.",
@@ -332,6 +388,8 @@ def open_run_all(parent, case, *, linear=False):
 
     start_button = ttk.Button(bar, text="Start", command=start)
     stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
+    save_pair = ttk.Button(bar, text="Save both Studio projects", command=save_studios)
+    save_pair.pack(side="right")
     for button in (start_button, stop_button, ttk.Button(bar, text="Open result folder", command=open_selected),
                    ttk.Button(bar, text="Open log", command=open_log),
                    ttk.Button(bar, text="Open run folder", command=lambda: live["run"] and open_folder(

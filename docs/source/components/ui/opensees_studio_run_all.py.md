@@ -1,4 +1,6 @@
 # Run all checks window
+**Save both Studio projects** publishes a time-stamped pair for the current layout, even when the batch includes other layouts. Run both ESM drift stages first to include the signed earthquake loads for both states. Reopen with the matching .cmd files in OpenSees_Studio. Use the linked checks to retrieve the audited solver results. The Studio spectrum tree shows centred review cases only.
+
 
 **Select M0–M6 linear stages** selects both states, one worker and the [linear stages and comparison](../model/linear_layout_matrix.py.md). Neither LTHA nor NLTHA starts with this preset. Use the linked Studio dock to share the same conda runner and project files.
 
@@ -11,3 +13,8 @@ The run is a separate process. Closing the window does not stop it, and reopenin
 In OpenSeesPy Studio the **Run All** button opens this window when the review is linked to a saved export.
 
 **Then run the same stages for M0…M6** adds the other layouts beside the open export. They run one after another with the same choices. The table follows the open export, and each layout keeps its own run folder.
+
+
+## Linear core trials
+
+Choose **Pier, coupling & pending loads** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear below the stage list. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.

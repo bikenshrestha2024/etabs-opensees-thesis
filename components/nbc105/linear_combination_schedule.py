@@ -20,6 +20,7 @@ METHODS = {"ESM": "Signed equivalent-static action", "MRSM": "Directional CQC pe
 SYSTEMS = {"parallel": "§3.6.1", "nonparallel": "§3.6.2"}
 ADDITIONAL = {"snow": "SNOW", "static liquid": "LIQUID", "earth pressure": "EARTH"}
 FILENAME = "NBC105_2025_Linear_Load_Combinations.csv"
+APPLICABILITY = Path("09_SOFTWARE_DIAGNOSTICS") / "Linear_Applicability.json"
 FOUNDATION_STATE = "LINEAR_FOUNDATION_ULS"
 FOUNDATION_STATES = {"ULS": FOUNDATION_STATE, "SLS": "LINEAR_FOUNDATION_SLS"}
 FOUNDATION_RECEIPT = "Linear_Combination_Source.json"
@@ -97,7 +98,7 @@ def _orthogonal_system_geometry(payload):
 
 
 def build_schedule(payload, config, *, method=None, state=None, zoning=None,
-                   model_sha256=None, model_config_sha256=None):
+                   model_sha256=None, model_config_sha256=None, review_root=None):
     """Return pattern-level factors and case readiness for the elastic stages.
 
     [REF docs/source/components/nbc105/linear_combination_schedule.py.md]
@@ -125,6 +126,11 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
             name not in source_patterns or kind not in ADDITIONAL for name, kind in additional.items()):
         raise ValueError("Bind snow, static liquid, or earth pressure to a named source pattern.")
     patterns = _patterns(source_patterns, config, additional)
+    excluded = settings.get("excluded_additional_actions", {})
+    if not isinstance(excluded, dict) or any(
+            kind not in ADDITIONAL or kind in additional.values() or not isinstance(note, str) or not note.strip()
+            for kind, note in excluded.items()):
+        raise ValueError("Each exclusion needs a distinct unassigned action and a documented project basis.")
     unknown = [name for name, category in patterns.items() if category == "UNCLASSIFIED"]
     has_dead = "DEAD" in patterns.values()
     rows = []
@@ -160,8 +166,8 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
             missing = kind is not None and kind not in patterns.values()
             name = "ULS_GRAVITY_" + ADDITIONAL[kind] if kind else "ULS_GRAVITY"
             add(name, "ULS", "Static", "", "§3.6.1–3.6.2", terms,
-                "CONDITIONAL_SOURCE_LOAD" if missing else "STATIC_LOADS_BOUND",
-                "Confirm applicability and bind the unfactored source action." if missing else "",
+                "NOT_APPLICABLE" if kind in excluded else "CONDITIONAL_SOURCE_LOAD" if missing else "STATIC_LOADS_BOUND",
+                excluded.get(kind, "Confirm applicability and bind the unfactored source action." if missing else ""),
                 action=kind or "", action_factor=coefficient["S"])
 
     for analysis in METHODS if method is None else (method,):
@@ -206,7 +212,34 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
                         factors, status,
                         "Use (1.1 + 2Z/3) DL and the combined horizontal and vertical earthquake effect.",
                         combined_e=sign)
+    if review_root is not None:
+        path = Path(review_root) / APPLICABILITY
+        if path.is_file():
+            _apply_exclusions(rows, json.loads(path.read_bytes()), model_sha256, model_config_sha256,
+                              additional, vertical)
     return rows
+
+
+def _apply_exclusions(rows, record, model, config, additional, vertical):
+    """Only relabel unassigned conditional cases. Never change loads or existing solver cases."""
+    if (not model or not config or not isinstance(record, dict) or record.get("model_sha256") != model
+            or record.get("model_config_sha256") != config):
+        raise ValueError("Linear applicability belongs to a different export. Check the model and configuration.")
+    notes = record.get("not_applicable")
+    if not isinstance(notes, dict) or not notes or any(
+            name not in (*ADDITIONAL, "vertical") or not isinstance(reason, str) or not reason.strip()
+            or name in additional.values() or (name == "vertical" and vertical is True)
+            for name, reason in notes.items()):
+        raise ValueError("Invalid or conflicting linear applicability statement.")
+    for row in rows:
+        if row["status"] == "CONDITIONAL_SOURCE_LOAD":
+            key = row["additional_action"]
+        elif row["status"] == "REVIEW_VERTICAL_APPLICABILITY":
+            key = "vertical"
+        else:
+            continue
+        if key in notes:
+            row.update(status="NOT_APPLICABLE", note=notes[key])
 
 
 def write_schedule(directory, rows):

@@ -195,6 +195,7 @@ def linked_linear_combinations(case, *, method=None, state=None, zoning=None):
     if not case.payload.get("unfactored_patterns"):
         return []
     return build_schedule(case.payload, _verified_config(case), method=method, state=state, zoning=zoning,
+                          review_root=getattr(case, "root", None),
                           model_sha256=case.model_sha256, model_config_sha256=case.config_sha256)
 
 
@@ -226,7 +227,7 @@ def _load_catalog(case):
             continue  # The GUI needs a reviewed classification before this case can be defined.
         if terms:
             profiles.append(dict(name=name, terms=terms))
-    schedule = build_schedule(case.payload, config, model_sha256=case.model_sha256,
+    schedule = build_schedule(case.payload, config, model_sha256=case.model_sha256, review_root=getattr(case, "root", None),
                               model_config_sha256=case.config_sha256)
     for row in schedule:
         if row["status"] == "STATIC_LOADS_BOUND":

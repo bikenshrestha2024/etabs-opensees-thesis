@@ -52,3 +52,10 @@ The [linear foundation solver](linear_foundation_combinations.py.md)
 uses this schedule to compute and publish the corresponding ULS support reactions.
 
 `FOUNDATION_STATES` names the published result stage of each limit state, one for ULS and one for SLS.
+
+
+## Linear core trials
+
+For an existing run preserve the original inputs. In the case's `09_SOFTWARE_DIAGNOSTICS/Linear_Applicability.json`, record `model_sha256`, `model_config_sha256` and a `not_applicable` object mapping each confirmed exclusion (snow, static liquid, earth pressure or vertical) to a dated statement of authority and basis. Both Studio lists, the combined report and future foundation schedules use this decision only for previously unresolved cases. A conflicting positive declaration or different model identity fails the review. Omission leaves the question open. Historical solver schedules remain unchanged.
+
+In `nbc105_linear_combinations`, use `additional_load_patterns` to map existing unfactored pattern names to `snow`, `static liquid` or `earth pressure`. Each key in `excluded_additional_actions` must be an unassigned action with its own nonempty project justification. Omit unknown actions. Set `vertical_applicable` only after a documented §4.3 review. A positive decision still requires a vertical response. Exclusions never create numerical reactions.

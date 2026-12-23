@@ -90,3 +90,6 @@ The Run outputs tab shows **Diagrams…** for member-action tables and for the c
 **Run damped NLTHA** opens the shared [run form](studio_damped_nltha.py.md) through `DAMPED_NLTHA`.
 
 **Run all checks** (`RUN_ALL_CHECKS`) opens the [combined run window](opensees_studio_run_all.py.md) for the linked export. The combinations dialog runs the export's own limit state with its matched workbook and offers the same window for entered site values.
+
+
+The Direct OpenSeesPy heading identifies the layout and linear section trial. Choose Run all checks to see active neighbouring layouts and review published pier and coupling demands.

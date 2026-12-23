@@ -92,6 +92,18 @@ def design_rows(root, sha):
     clause = dict(beams="A 4.1", columns="A 4.2-4.3", joints="A 4.4", walls="A 5.1-5.7", coupling_beams="A 5.5", braces="IS 800 7.1")
     for group, r in data["summary"].items():
         if r["designed"]:
+            members = data.get(group, [])
+            if group in ("walls", "coupling_beams") and members and "is_shear_use" in members[0]:
+                failed = sum(m["is_shear_use"] > 1 for m in members)
+                rows.append(_row("Design", group.replace("_", " ") + " nominal shear", "IS 16700 8.5.8",
+                                 f"{failed} of {len(members)} over limit", "0", FAIL if failed else REVIEW,
+                                 "Confirm full axial envelope." if group == "walls" else
+                                 "Gross depth lower bound. Verify bearing width, effective depth and joint detailing."))
+                other = [m for m in members if set(m["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR"}]
+                rows.append(_row("Design", group.replace("_", " ") + " other section checks", clause[group],
+                                 f"{len(other)} of {len(members)} not satisfied", "0", not other,
+                                 "See the section table for individual reasons. Joint detailing remains open."))
+                continue
             note = f"highest use {r['highest_use']:.2f} at {r['highest_use_member']}, z {r['highest_use_z_m']:.1f} m" if r.get("highest_use") else ""
             reasons = ", ".join(f"{k} {v}" for k, v in (r.get("reasons") or {}).items())
             rows.append(_row("Design", group.replace("_", " "), clause[group], f"{r['not_satisfied']} of {r['designed']} not satisfied", "0",

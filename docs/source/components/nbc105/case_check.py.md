@@ -22,3 +22,6 @@ Give several exports and `--compare Layouts.csv` to set them side by side.
 `REVIEW` marks a partial record, a value that an older run did not record, or a point that needs judgement. `NOT RUN` marks a missing result. The table is a screen. The engineer decides on acceptance.
 
 The command reports the checks available for a single export. For a cross-layout comparison with per-case file checks use [Linear comparison](../model/linear_layout_matrix.py.md).
+
+
+Core trial results list the IS 16700 §8.5.8 shear screen separately. Even a stress below the limit carries a review item for the complete axial envelope or actual coupled-beam geometry.

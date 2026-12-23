@@ -90,22 +90,31 @@ def site_ok(site):
     return all(site.get(k) == v for k, v in sweep.SYSTEM.items() if k != "damping")
 
 
-def combinations(folder, cfg, model, config, supports):
+def combinations(folder, cfg, model, config, supports, *, allow_missing=False):
     """Check the signed pattern factors, receipt and support rows for each applicable combination.
 
     [REF docs/source/components/model/linear_layout_matrix.py.md]
     """
-    schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"])
+    schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"], review_root=folder,
+                              model_sha256=model, model_config_sha256=config)
     for row in schedule:
         method = "MRSM" if row["method"] == "MRSM" else "ESM"
         state, case = row["state"], row["case"]
         entry = dict(layout=folder.name, state=state, case=case, clause=row["clause"], status=row["status"],
                      patterns=json.dumps(row["load_pattern_factors"], sort_keys=True), Ex=row["Ex_factor"],
-                     Ey=row["Ey_factor"], X_ecc=row["X_eccentricity"], Y_ecc=row["Y_eccentricity"], file="")
+                     Ey=row["Ey_factor"], X_ecc=row["X_eccentricity"], Y_ecc=row["Y_eccentricity"],
+                     E=row["E_factor"], additional=row["additional_action"],
+                     additional_factor=row["additional_factor"], note=row["note"], file="")
         if row["status"] in ("REQUIRES_RESPONSE_BASIS", "STATIC_LOADS_BOUND"):
             parent = folder / ("05_MRSM" if method == "MRSM" else "03_ESM") / "RUNS" / ("LINEAR_FOUNDATION_" + state)
+            if allow_missing and not any((parent / case).glob("*/02_RESULTS/Linear_Combination_Source.json")):
+                entry.update(status="AWAITING_SOLVER")
+                yield entry
+                continue
             src = latest(parent / case, "*/02_RESULTS/Linear_Combination_Source.json")
             card, terms = read(src), read(src.with_name(case + ".json"))
+            if "core_trial" in cfg:
+                check(card["wall"]["aw_candidate_m2"] == cfg["core_trial"]["aw_m2"], f"Stale Aw in {src}")
             for item in (card, terms):
                 bound(item, model, config)
             check(site_ok(card["site"]) and set(card["physical_supports"]) == supports and
@@ -172,6 +181,40 @@ def direct(folder, state, model, config, tags):
                    drift_screen="ABOVE" if max(peak, es["design_drift"]) > limit else "WITHIN")
 
 
+
+def gravity_check(folder, model, config, tables):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    name = folder.name
+    grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
+    g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
+    ids = result["model_input_sha256"]
+    supports = set(result["support_node_tags"])
+    load = g["applied_downward_load_kN"]
+    reaction = g["total_vertical_reaction_kN"]
+    check(ids[MODEL] == model and ids[CONFIG] == config and g["ok"] and result["ok"] and
+          g["profile"] == "GRAVITY_1.0D_1.0L" and g["support_case"] == "PHYSICAL_32" and
+          len(supports) == g["support_count"] == 32 and load > 0 and abs(reaction-load) < .05,
+          f"Check gravity for {name}")
+    tables["Gravity"].append(dict(layout=name, load_kN=load, reaction_kN=reaction,
+                                  residual_kN=reaction-load, supports=32, file=str(grav)))
+    return supports
+
+
+def initial_check(folder, model, config, tables):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    name = folder.name
+    candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
+    if candidates:
+        path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
+        item = read(path)
+        bound(item, model, config)
+        check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
+        for axis in "XY":
+            row = item["summary"][axis]
+            tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
+                elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
+
+
 def collect(root):
     """Rebuild the overview from the solver files. Failed batch logs remain unmodified.
 
@@ -200,29 +243,9 @@ def collect(root):
             if name == "M0" or PRESETS[name][2]:
                 check(src[name] == model, f"Stale {name} in {st} sweep")
             tables["Direct"].extend(direct(folder, st, model, config, tables["Sources"]))
-        grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
-        g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
-        ids = result["model_input_sha256"]
-        supports = set(result["support_node_tags"])
-        load = g["applied_downward_load_kN"]
-        reaction = g["total_vertical_reaction_kN"]
-        check(ids[MODEL] == model and ids[CONFIG] == config and g["ok"] and result["ok"] and
-              g["profile"] == "GRAVITY_1.0D_1.0L" and g["support_case"] == "PHYSICAL_32" and
-              len(supports) == g["support_count"] == 32 and load > 0 and abs(reaction-load) < .05,
-              f"Check gravity for {name}")
-        tables["Gravity"].append(dict(layout=name, load_kN=load, reaction_kN=reaction,
-                                      residual_kN=reaction-load, supports=32, file=str(grav)))
+        supports = gravity_check(folder, model, config, tables)
         tables["Combinations"].extend(combinations(folder, cfg, model, config, supports))
-        candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
-        if candidates:
-            path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
-            item = read(path)
-            bound(item, model, config)
-            check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
-            for axis in "XY":
-                row = item["summary"][axis]
-                tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
-                    elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
+        initial_check(folder, model, config, tables)
     return tables
 
 
@@ -250,6 +273,8 @@ def render(out, tables):
     Vertical response, wind, conditional loads, joint capacities, wall geometry and Indian site criteria need separate assessment.
     The signed static checks and CQC envelopes do not establish time-history performance.</p><nav>"""]
     notes = {
+        "Progress": "Snapshot of available runs. Widths in metres follow end pier, centre pier, Y pier and header. Projection assumes centred axes. The NBC §4.3 screen counts beam objects ≥20 m, possible unsupported ends on objects >5 m and possible transfer nodes. Check actual spans, cantilevers, prestressing and base isolation separately. Rebuild to refresh.",
+        "Core": "Gravity and 16 factored MRSM combinations. NBC 105 Annex A §§5.1–5.2 use rectangular strips. IS 16700 §8.5.8 halves the IS 456 Table 20 limit for tension or coupling. Beam gross depth gives a lower bound only. Verify steel depth, joint bearing, anchorage, opening reinforcement and missing actions. A width conflict means the thickness needed for shear exceeds length/4 at the same force. Reanalyse any change.",
         "Gravity": "Full dead plus live load, 32 physical supports. Global balance does not verify each ETABS joint.",
         "Direct": "ULS and SLS. W is the seismic weight. ESM includes P–Delta. MRSM uses the worst drift over centred and ±5% eccentricity. Shears and scale are for the centred case. The §7.5 force scale is excluded from drift. M2, M4 and M6 omit host braces without added damping.",
         "Initial": f"{len(tables['Initial']) // 2} of 7 layouts. IS 16700:2023 §7.2(d) sensitivity with 1.2D + 0.5L ± 1.5E and NBC ULS static E. Ratio is second to first order at the governing level. These elastic drifts have no NBC design multiplier. IS §§6.3 and 7.3.10 remain separate.",
@@ -259,8 +284,9 @@ def render(out, tables):
         "Sources": "Matched model and configuration hashes. The modal reference belongs to the actual MRSM run. Original failed batch logs are retained."
     }
     count = sum(r["status"] == "SOLVER_OUTPUT" for r in tables["Combinations"])
+    excluded = sum(r["status"] == "NOT_APPLICABLE" for r in tables["Combinations"])
     pieces.append(f'<p>Saved review {out.name} · {count} signed or gravity cases with reactions · '
-                  f'{len(tables["Combinations"]) - count} conditional or unresolved entries. '
+                  f'{excluded} excluded by declaration · {len(tables["Combinations"]) - count - excluded} conditional or unresolved entries. '
                   'This review uses separate reruns where available. Earlier failed logs stay in the batch record.</p>')
     pieces.extend(f'<a href="#{k}">{k}</a>' for k in tables)
     pieces.append("</nav></header>")
@@ -306,9 +332,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     args = parser.parse_args(argv)
     root = args.layouts.resolve()
-    tables = collect(root)
+    if args.core or "core_trial" in read(root / "M0" / CONFIG):
+        from components.model.core_review import collect as core_tables
+        tables = core_tables(root)
+    else:
+        tables = collect(root)
     out = root / "Linear_review" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
     path = render(out, tables)

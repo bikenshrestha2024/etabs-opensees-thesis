@@ -25,3 +25,10 @@ The program reads local results and writes a new Linear_review subfolder. Filter
 [DUDBC, NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf), printed pp. 17–21, §§3.2.1, 3.4–3.6 and Table 3-1, p. 30 Table 5-1, pp. 37–41 §§5.5.3, 5.6, 6 and 7. ULS ESM is a comparison and base-shear reference for this tower. The drift screens are 2.5% ULS and 0.6% SLS. The assumed cracked-wall modulus multipliers are 0.50 and 0.70 respectively. A uniform change to E in a shell can also affect axial and shear stiffness.
 
 [BIS, IS 16700:2023](https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=9), §§6.3, 7.2(d), 7.3.3, 7.3.6 and 7.3.9–12. The separate initial check borrows the load factors and uses NBC static earthquake action. A Nepal Z value does not assign an Indian zone. Wind, IS seismic input, minimum shear, the IS period cap, diaphragm flexibility, cracked properties, stability coefficient and local wall opening checks require independent assessment. No claim of dual-code approval is made.
+
+
+## Linear core trials
+
+Use `--core` or select a core trial to read partial M0–M6 runs without the older placement study. See [Core review](core_review.py.md). The table reports missing and explicitly excluded actions separately.
+
+The combinations table includes dated decisions from the optional [applicability record](../nbc105/linear_combination_schedule.py.md) and shows the original path only for a numerical case.

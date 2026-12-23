@@ -25,3 +25,8 @@ Run the ULS load combinations first, or use **Run all checks**, which does both.
 - Wall piers shorter than four times their thickness fall outside Annex A §5.1(3). `length_over_thickness` shows them.
 
 The public command links here for the selection procedure. Compare any failed capacity checks alongside the [linear placement results](../model/linear_layout_matrix.py.md).
+
+
+## Linear core trials
+
+The [core section screen](../model/core_review.py.md) records the shear case and face independently of bending, axial tension and the IS 16700 §8.5.8 limit. The separate moment-equivalent shear remains a reinforcement-sizing demand. Gross-depth coupling stress is a lower bound. A clean numerical screen leaves actual joint design open.
