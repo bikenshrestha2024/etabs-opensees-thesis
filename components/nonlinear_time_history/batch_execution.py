@@ -36,6 +36,61 @@ def _native_worker_environment():
     return os.environ | _NATIVE_THREAD_ENV
 
 
+def _cpu_sets():
+    """(logical processor, efficiency class) of processor group 0, or an empty list off Windows."""
+    if sys.platform != "win32":
+        return []
+    import ctypes
+
+    query = ctypes.WinDLL("kernel32").GetSystemCpuSetInformation
+    query.argtypes = (ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong), ctypes.c_void_p, ctypes.c_ulong)
+    needed = ctypes.c_ulong()
+    query(None, 0, ctypes.byref(needed), None, 0)
+    data = ctypes.create_string_buffer(needed.value)
+    if not needed.value or not query(data, needed.value, ctypes.byref(needed), None, 0):
+        return []
+    rows, at = [], 0
+    while at + 19 <= needed.value:
+        size = int.from_bytes(data.raw[at:at + 4], "little")
+        if size < 19:
+            break
+        if not int.from_bytes(data.raw[at + 12:at + 14], "little"):
+            rows.append((data.raw[at + 14], data.raw[at + 18]))
+        at += size
+    return rows
+
+
+def fast_cores(rows=None):
+    """Logical processors of the fastest core type. Empty when all cores are alike or unknown.
+
+    [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
+    """
+    try:
+        rows = _cpu_sets() if rows is None else rows
+    except (OSError, AttributeError):
+        return []
+    classes = {kind for _, kind in rows}
+    return sorted(core for core, kind in rows if kind == max(classes)) if len(classes) > 1 else []
+
+
+def use_fast_cores(pid):
+    """Keep one long solver process on the fast cores. Timing only; the results do not change.
+
+    [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
+    """
+    cores = fast_cores()
+    try:
+        import psutil
+    except ImportError:
+        return []
+    try:
+        if cores:
+            psutil.Process(pid).cpu_affinity(cores)
+    except (AttributeError, OSError, ValueError, psutil.Error):
+        return []
+    return cores
+
+
 def _memory_sample(process_ids):
     try:
         import psutil

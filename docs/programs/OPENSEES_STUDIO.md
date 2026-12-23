@@ -29,6 +29,8 @@ See the [guide](../source/components/model/run_all_checks.py.md).
 4. Watch progress in the table. **Open run folder** shows the histories and device results.
 5. Select a finished run and press **Result figures** for its drift, storey force, damper and energy figures. To compare layouts, select one finished run of each with Ctrl and press **Compare layouts**.
 
+For every beam, column, wall, coupling beam, brace and FVD nonlinear in all layouts, press **Nonlinear M0–M6** in **Run all checks**, then **Set all M0–M6 nonlinear** and **Start**. The runs go on after the window closes. [My own checks](MY_OWN_CHECKS.md#run-the-full-nonlinear-m0-to-m6-series-yourself) has the same from a terminal.
+
 This form runs now and saves research results. **Production NLTHA** is the separate gated form and still needs its 16 engineering checks.
 
 If a window asks to update the case code, choose **Yes**. Older cases carry an old copy of the code. The model is unchanged and the old copy is kept. See [case code updates](../source/components/model/case_runtime.py.md) and the [runner guide](../source/components/nonlinear_time_history/damped_outrigger.py.md).

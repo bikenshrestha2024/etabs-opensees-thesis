@@ -31,7 +31,7 @@ With `TEMPLATE` the hoops are assumed and not taken from project drawings. The b
 
 ## Solver choice
 
-`AUTO` uses Krylov–Newton with FVDs and one kept factorization (`ModifiedNewton -factorOnce`) without them. The convergence tolerance is a displacement increment of 1e-7 and is never relaxed. A rejected step gets a fresh tangent, then the other solvers, then a halved step.
+`AUTO` uses Krylov–Newton with FVDs and one kept factorization (`ModifiedNewton -factorOnce`) without them. The convergence tolerance is a displacement increment of 1e-7 for the elastic tower and 1e-6 for nonlinear RC runs. It is never relaxed during a run. For nonlinear RC, 1e-7 gave the same response but could stall. See the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). `--tolerance` sets another value up to 1e-6. A rejected step gets a fresh tangent, then the other solvers, then a halved step.
 
 Measured on 22 December 2026 with Kobe at 0.01 s, up to four processes at once:
 
@@ -74,4 +74,4 @@ M6 with 40 FVDs, ULS, Kobe XY, nonlinear RC, confined beams, columns and wall en
 
 ## Coupling-beam hinge stiffness
 
-`--hinge-stiffness 20` starts the convergence trial with a softer hinge before yield. The default is 200. The factor is saved in the run configuration and result. See [the hinge guide](../model/lintel_beam_hinge.py.md#hinge-stiffness-before-yield).
+The hinge starts at 20 times the beam stiffness in every building run. `--hinge-stiffness 200` repeats the earlier stiffer start. The factor is saved in the run configuration and result. See [the hinge guide](../model/lintel_beam_hinge.py.md#hinge-stiffness-before-yield).

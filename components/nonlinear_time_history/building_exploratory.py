@@ -23,7 +23,7 @@ import json,math,time,csv,shutil,hashlib,datetime
 import traceback
 import numpy as np
 PROFILE='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
-TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral')
+TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral','Pardiso')
 
 
 def exploratory_convergence_test(config):
@@ -176,6 +176,10 @@ def configure_transient_system(ops,system):
     if system not in TRANSIENT_SYSTEMS:
         raise ValueError('transient_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
     if system=='SparseGeneral':ops.system('SparseGeneral','-piv')
+    elif system=='Pardiso':
+        # [REF docs/source/components/nonlinear_time_history/pardiso_system.py.md]
+        from components.nonlinear_time_history.pardiso_system import use
+        use(ops)
     else:ops.system('UmfPack')
 
 def profile_for_config(config):

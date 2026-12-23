@@ -256,6 +256,10 @@ def open_run_all(parent, case, *, linear=False):
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=5)
 
+    def nonlinear():
+        from components.ui import studio_device_workflow as devices
+        devices.open_workflow(win, case, tab=3)
+
     def saved():
         folder = layouts()
         if folder:
@@ -272,6 +276,7 @@ def open_run_all(parent, case, *, linear=False):
     review.pack(side="left", padx=5)
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
+    ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
     ttk.Button(actions, text="Pier, coupling & pending loads", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
         ttk.Label(actions, text="Section trial only", foreground="#963b14").pack(side="left")

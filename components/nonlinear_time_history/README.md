@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [batch_execution.py](batch_execution.py)
 - [damped_outrigger.py](damped_outrigger.py)
+- [pardiso_system.py](pardiso_system.py)
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [full_recorders.py](full_recorders.py)
 - [result_book.py](result_book.py)

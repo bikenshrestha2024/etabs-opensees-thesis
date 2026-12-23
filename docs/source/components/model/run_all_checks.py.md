@@ -56,3 +56,5 @@ LTHA was repeated for 0.5 s with the UmfPack solver. All 184 channels matched th
 The linear preset also runs the ULS reinforcement screen. Isolated core trials require the saved grouped wall areas. Only linear stages are supported on these section copies.
 
 Before launching a damped core trial the runner requires a matching sizing review and checks the number of distinct host frames. Rebuild it after changing the model or configuration. Retained-steel controls cannot represent these layouts.
+
+NLTHA stages run on the fast processor cores where the processor has two core types. `NLTHA_RC` takes its hinge start stiffness, tolerance and time step from the defaults of the [damped-outrigger runner](../nonlinear_time_history/damped_outrigger.py.md).
