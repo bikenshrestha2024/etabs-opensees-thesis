@@ -1,6 +1,6 @@
 # Speed and accuracy of the nonlinear building runs
 
-23 December 2026. Research evidence for the numerical settings of the `NONLINEAR_RC` runs. It is not design approval, and no full nonlinear record had finished when this page was written.
+23 December 2026, extended on 24 December. Research evidence for the numerical settings of the `NONLINEAR_RC` runs. It is not design approval, and no full nonlinear record had finished when this page was written.
 
 ## Settings chosen
 
@@ -8,13 +8,17 @@
 |---|---|---|---|
 | Equation solver | UmfPack | PARDISO, 2 threads | Same equations and same convergence test, less time |
 | Cover layers in designed beams and columns | 8 | 2 | Same member and building response, less time and memory |
-| Core fibres | 16 × 16 | 16 × 16 | Fewer fibres change the column after its peak |
+| Core fibres, columns | 16 × 16 | Unchanged | Fewer fibres change the column after its peak |
+| Core fibres, beams | 16 × 16 | 2 across, 24 over the depth | Same beam response, about a quarter of the fibres |
 | Integration points | 5 | 5 | Three or four points miss or delay the column's softening |
-| Beam element length | 0.5–1.5 m | Unchanged | 0.75 m elements change the beam shear by about 2% |
+| Beam element length | 0.5–1.5 m | Unchanged | 0.75 m elements change the beam shear by less than 1% |
 | Wall mesh | 1.5, 2.3 and 3.8 m high, 5 strips per panel | Unchanged | Finer meshes change the shear by about 2% |
 | Hinge start stiffness | 200 × beam | 20 × beam | Removes the coupling-beam rejections ([trial](../20261223_WALL_TANGENT/README.md)) |
 | Tolerance, largest norm of the last displacement change | 1e-7 | 1e-6 | Same response, and the step at 2.67 s no longer stalls |
-| Time step | 0.01 s | Unchanged | This is the record step. A run with 0.005 s is in progress, see below |
+| Time step | 0.01 s | 0.005 s | Drift and base shear hardly change, but the largest floor acceleration was 9% too low |
+| Iterations before a step is halved | 100, then 300 | 45, then 60 | Accepted steps needed at most 32. The smallest step keeps the long limits |
+| Response recording | 0.5 s per step | 0.3 s per step | Reactions were computed twice and the energy sum ran in a Python loop |
+| Memory per run | 6.1 GB | 2.1 GB | Six runs fit side by side instead of three |
 
 ## Building runs
 
@@ -57,7 +61,42 @@ The tolerance is the norm over all joints, so no joint moved by more than 0.001 
 
 These largest values agree within about 1%. Single storeys differ more: peak drift by up to 4% (storey 23, X; median 0.2%) and peak acceleration by up to 10% (storey 7, X; median 0.5%). Compare layouts only with the same factor.
 
-**Time step.** The comparison run with 0.005 s has not reached the strong shaking yet. Its result will be added here.
+**Time step.** M1 YX with 0.01 s against 0.005 s, all other settings equal, up to 2.70 s:
+
+| Largest value over all storeys | 0.005 s | 0.01 s | Change |
+|---|---|---|---|
+| Drift X | 0.1386% | 0.1387% | 0.0% |
+| Drift Y | 0.1653% | 0.1656% | +0.2% |
+| Base shear X | 19,759 kN | 19,952 kN | +1.0% |
+| Base shear Y | 19,806 kN | 19,846 kN | +0.2% |
+| Floor acceleration X | 4.09 m/s² | 3.72 m/s² | −9.0% |
+| Floor acceleration Y | 5.40 m/s² | 5.39 m/s² | −0.2% |
+| Roof twist | 5.58e-5 rad | 5.68e-5 rad | +1.8% |
+
+Single storeys differ by up to 1.2% in drift and 12% in acceleration. The gap lies at 10–20 Hz, where a step of 0.01 s covers a fifth to a tenth of the period. The method (average acceleration) has an error that falls with the square of the step. By that rule about 3% error should remain in the largest acceleration with 0.005 s. This is an estimate. A run with 0.0025 s is in progress to check it.
+
+**Leaner beams.** M1 YX with 2 × 24 against 16 × 16 core fibres, both with 0.01 s, up to 2.71 s. This includes the first yield of the coupling beams. Largest gap at any time as a share of the peak:
+
+| Response | Largest gap | Change of the largest value |
+|---|---|---|
+| Storey drift | 0.05% | 0.02% |
+| Base shear | 0.08% | 0.02% |
+| Floor acceleration | 0.09% | 0.01% |
+| Storey twist | 0.05% | 0.04% |
+
+**Where a step spends its time.** M1 YX in the first 0.4 s, two iterations per step, seconds:
+
+| Part | 16 × 16 beam fibres | 2 × 24 beam fibres and faster recording |
+|---|---|---|
+| Whole step | 2.3–2.5 | 1.4–1.5 |
+| One iteration | 0.50 | 0.27 |
+| Commit after the last iteration | 1.1–1.2 | 0.60 |
+| Recording | 0.5–0.6 | 0.3 |
+| Factoring and solving the equations | 0.1 | 0.1 |
+
+The equations are a small part, so a faster solver would not help further. Most of the time goes into the fibre sections and wall panels.
+
+**Hard steps.** The first series with 0.01 s met a hard step at 3.41–3.43 s in M0, M2 and M6. Both attempts ran to their limits of 100 and 300 iterations, which took several minutes. In M0 and M6 the halved step then converged at once. The two limits are now 45 and 60.
 
 ## Member and wall checks
 
@@ -86,7 +125,21 @@ The half-width mesh alone stopped in the 0.5% cycle because it did not converge.
 
 Up to 0.5% drift the choices agree within 5% from five points on. After the peak, the shear depends on the element and fibre choice by 20–50%. This comes from softening concrete, which has no mesh-independent answer in this element. Do not use column shear beyond its peak as a design value.
 
-**Cover and core fibres.** Column energy with 16 × 16 core fibres is 706.3 kNm with either eight or two cover layers, and the shear agrees within 0.1%. With 10 × 10 core fibres the energy is 760 kNm. For a designed 600 × 800 mm beam both cover choices give 212.6 kN at 2% drift.
+**Cover and core fibres of the column.** The energy with 16 × 16 core fibres is 706.3 kNm with either eight or two cover layers, and the shear agrees within 0.1%. With 10 × 10 core fibres the energy is 760 kNm.
+
+**Beam, 600 × 800 mm, 6 m, vertical bending.** Shear in kN and energy to the end of the cycles, four elements with five points:
+
+| Core fibres (width × depth), cover layers (side, top and bottom) | 0.25% | 0.5% | 1% | 2% | Energy, kNm | Time, s |
+|---|---|---|---|---|---|---|
+| 16 × 16, 2 and 8 | 183.0 | 265.4 | 291.7 | 318.7 | 75.7 | 2.2 |
+| 16 × 16, 2 and 2 | 183.0 | 265.4 | 291.7 | 318.7 | 75.7 | 1.7 |
+| 2 × 12, 1 and 2 | 183.1 | 264.8 | 291.0 | 318.0 | 75.6 | 0.6 |
+| **2 × 24, 1 and 2** | 183.0 | 265.6 | 292.2 | 319.3 | 75.7 | 0.7 |
+| 2 × 48, 1 and 2 | 183.0 | 265.8 | 292.4 | 319.6 | 75.8 | 1.0 |
+
+The fibres across the width do not matter, because both ends of all 3,300 beams belong to the same rigid floor and cannot bend sideways. Three to seven points and element lengths of 0.75 to 3 m change the shear by up to 3%.
+
+**Correction.** The beam rows published on 23 December bent the beam sideways, about its weak axis. They are replaced. The choice of points, element length and cover layers stays the same.
 
 ## Repeat the checks
 
@@ -104,7 +157,7 @@ python docs/validation/20261223_NLTHA_SPEED/members.py COLUMN 5 1 "D:\Thesis\M1\
 python docs/validation/20261223_NLTHA_SPEED/compare_runs.py RUN_A\Building_Nonlinear_history.csv RUN_B\Building_Nonlinear_history.csv
 ```
 
-Mesh names are `coarse`, `building`, `half_height`, `quarter_height`, `half_width` and `half_both`. The number after the mesh is the strips per panel. For members the numbers are integration points, elements, core fibres per side and cover layers.
+Mesh names are `coarse`, `building`, `half_height`, `quarter_height`, `half_width` and `half_both`. The number after the mesh is the strips per panel. For members the numbers are integration points and elements. A column then takes core fibres per side and cover layers. A beam takes core fibres across the width x over the depth x side-cover layers, for example `2x24x1`, and the top and bottom cover layers.
 
 ## Limits
 

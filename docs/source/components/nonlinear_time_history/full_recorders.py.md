@@ -27,6 +27,8 @@ The recorder asks each element for a response first and records only what the el
 | `Brace_History.csv` | Axial force and extension of every brace. For [buckling braces](buckling_braces.py.md) the extension is the change of distance between the frame joints |
 | `Storey_Force_Envelopes.csv` | Peaks of the storey forces with their times |
 
+The building runner has already asked OpenSees for the reactions at each step, so it passes `reactions_ready=True` and they are not computed twice.
+
 `Full_Recorder_Index.json` lists the channels, element tags, source member names, units and signs.
 
 ## Storey forces

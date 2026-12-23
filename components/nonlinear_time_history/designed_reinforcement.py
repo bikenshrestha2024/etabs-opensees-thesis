@@ -28,6 +28,10 @@ MATERIAL_TAG_BASE = 310000
 PANEL_TAG_BASE = 330000
 # Fibre layers through the 40-50 mm cover. Two gave the response of eight. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
 COVER_LAYERS = 2
+# (core fibres across the width, core fibres over the depth, side-cover layers) of a beam. A rigid floor holds both
+# beam ends sideways, so only the division over the depth matters.
+# [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+BEAM_FIBRES = (2, 24, 1)
 STATUS = "CALCULATED_DESIGN_NOT_PROJECT_DRAWINGS_NOT_APPROVED"
 
 
@@ -136,19 +140,22 @@ class DesignedModel:
         tag = self.sections[key] = FRAME_TAG_BASE + len(self.sections)
         template = next(v for k, v in RC_SECTION_CONFIG.items() if ("BEAM" in k) == (kind == "BEAM"))
         n, m = int(template["core_fibers"]), COVER_LAYERS
+        across, over, side = BEAM_FIBRES if kind == "BEAM" else (n, n, m)
+        cover_over = over if kind == "BEAM" else 2 * n
         nu = float(template.get("poisson_ratio", .2))
         torsion = grade["Ec_mpa"] / (2 * (1 + nu)) * rectangular_torsion_J(width, depth) * 1e-9
         h, b = width / 2e3, depth / 2e3
         inset = (cover + hoop / 2) / 1e3
         cy, cz = h - inset, b - inset
         ops.section("Fiber", tag, "-GJ", torsion)
-        ops.patch("rect", core_tag, n, n, -cy, -cz, cy, cz)
-        for ny, nz, *corners in ((m, 2 * n, -h, -b, -cy, b), (m, 2 * n, cy, -b, h, b), (n, m, -cy, -b, cy, -cz), (n, m, -cy, cz, cy, b)):
+        ops.patch("rect", core_tag, across, over, -cy, -cz, cy, cz)
+        for ny, nz, *corners in ((side, cover_over, -h, -b, -cy, b), (side, cover_over, cy, -b, h, b),
+                                 (across, m, -cy, -b, cy, -cz), (across, m, -cy, cz, cy, b)):
             ops.patch("rect", cover_tag, ny, nz, *corners)
         for y, z, area in bars:
             ops.fiber(y / 1e3, z / 1e3, area * 1e-6, bar_tag)
         self.rows.append(dict(section_tag=tag, kind=kind, width_mm=width, depth_mm=depth, fck_MPa=fck, bars=len(bars),
-                              core_fibres=n * n, cover_layers=m,
+                              core_fibres=across * over, cover_layers=m,
                               steel_ratio=sum(a for *_, a in bars) / (width * depth), hoop_mm=hoop, spacing_mm=spacing,
                               fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"]))
         return tag

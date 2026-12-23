@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nonlinear_time_history/wall_coupling_checks.py) · [Runner](damped_outrigger.py.md) · [Beam hinges](../model/lintel_beam_hinge.py.md)
 
-`PierForces` adds up the wall forces of every pier cut at each accepted step. `attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.
+`PierForces` adds up the wall forces of every pier cut at each accepted step. It writes its file every 50 steps and at the end or a stop of the run. `attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.
 
 - **Walls with openings.** The signed forces on each cut are summed for each pier between openings and compared with the NBC 105:2025 wall shear review. Web steel is the project layout, two curtains of 20 mm bars at 200 mm, Fe550. Runs with designed steel use the bars of that design.
 - **Coupling beams.** Hinge rotation is compared with the plastic rotation limits of the selected backbone.

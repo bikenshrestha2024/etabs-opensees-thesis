@@ -4,7 +4,7 @@
 
 Builds the nonlinear sections of a run from a saved [reinforcement design](../nbc105/reinforcement_design.py.md) of the same model hash.
 
-- **Beams and columns.** One fibre section per distinct layout, with every bar at its place and a core confined by the designed hoops (Mander et al. 1988). The core has 16 × 16 fibres and the cover two layers. Eight cover layers gave the same member response in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md).
+- **Beams and columns.** One fibre section per distinct layout, with every bar at its place and a core confined by the designed hoops (Mander et al. 1988). Columns have 16 × 16 core fibres and two cover layers. Beams have 2 × 24 core fibres (`BEAM_FIBRES`), 24 of them over the depth. A rigid floor holds both ends of every beam sideways, so the division across the width does not change the result. In the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md) this grid gave the beam response of 16 × 16 fibres within 0.2%, and two cover layers gave that of eight.
 - **Walls.** Web and end-zone panels with the designed horizontal and vertical ratios. End zones use the confinement of their hoops.
 - **Coupling beams.** The hinge strength is 2 Asd fy sin α of the designed diagonals.
 

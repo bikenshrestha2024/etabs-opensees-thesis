@@ -198,8 +198,11 @@ class FullRecorders:
         np.add.at(out, (self.storey, self.group), part)
         return out, f[self.column_rows, 2]
 
-    def sample(self, time_s):
-        """Write one row per history file for the current accepted state."""
+    def sample(self, time_s, reactions_ready=False):
+        """Write one row per history file for the current accepted state.
+
+        ``reactions_ready`` says that the static support reactions of this state are already calculated.
+        """
         ops = self.ops
         state, axial = self.storey_actions()
         if not np.isfinite(state).all():
@@ -209,7 +212,8 @@ class FullRecorders:
             self.when[side][better] = time_s
         self.low, self.high = np.minimum(self.low, change), np.maximum(self.high, change)
         full = np.concatenate([change.sum(axis=1, keepdims=True), change], axis=1)
-        ops.reactions()
+        if not reactions_ready:
+            ops.reactions()
         rows = {STOREY: full.ravel(), COLUMNS: axial,
                 REACTIONS: [ops.nodeReaction(n, d) for n in self.supports for d in (1, 2, 3)]}
         if self.hinges:

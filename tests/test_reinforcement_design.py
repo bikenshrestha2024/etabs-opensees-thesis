@@ -185,11 +185,51 @@ def _moments(layers, monkeypatch):
     return np.array(out)
 
 
+def _beam_moments(fibres, monkeypatch):
+    """Vertical bending moment of a designed 600 x 800 mm beam over one curvature cycle."""
+    monkeypatch.setattr(model, "BEAM_FIBRES", fibres)
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    built = model.DesignedModel(ops, dict(steel_fy_MPa=FY, beams=[], columns=[], cover_mm=dict(BEAM=40., COLUMN=40.)))
+    bars = model.beam_bars(600., 800., (5, 25., 1), (4, 20., 1), (2, 16.), 52.)
+    tag = built.section("BEAM", 600., 800., FCK, bars, 40., 12., 100., 20., 4, 4)
+    assert built.rows[-1]["core_fibres"] == fibres[0] * fibres[1]
+    ops.node(1, 0, 0, 0)
+    ops.node(2, 0, 0, 0)
+    ops.fix(1, *[1] * 6)
+    ops.fix(2, 0, 1, 1, 1, 0, 1)
+    ops.element("zeroLengthSection", 1, 1, 2, tag)
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(2, 0, 0, 0, 0, 1., 0)
+    ops.constraints("Plain")
+    ops.numberer("Plain")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", 1e-9, 50)
+    ops.algorithm("Newton")
+    out = []
+    for step, count in ((2e-4, 60), (-2e-4, 120), (2e-4, 60)):
+        ops.integrator("DisplacementControl", 2, 5, step)
+        ops.analysis("Static", "-noWarnings")
+        for _ in range(count):
+            assert ops.analyze(1) == 0
+            out.append(ops.getLoadFactor(1))
+    ops.wipe()
+    return np.array(out)
+
+
 def test_two_cover_layers_give_the_moments_of_eight(monkeypatch):
     chosen = model.COVER_LAYERS
     few, many = _moments(chosen, monkeypatch), _moments(8, monkeypatch)
     assert chosen < 8 and many.max() > 1000
     assert np.abs(few - many).max() < .02 * many.max()
+
+
+def test_beam_grid_bends_vertically_like_a_full_grid(monkeypatch):
+    chosen = model.BEAM_FIBRES
+    few, many = _beam_moments(chosen, monkeypatch), _beam_moments((16, 48, 4), monkeypatch)
+    assert chosen[0] * chosen[1] < 60 and np.abs(many).max() > 300
+    assert np.abs(few - many).max() < .01 * np.abs(many).max()
 
 
 def test_model_must_receive_steel_for_every_member():

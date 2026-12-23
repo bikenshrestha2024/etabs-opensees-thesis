@@ -71,7 +71,7 @@ python -m components.model.run_all_checks "D:\Thesis\M6" --stages GRAVITY COMBIN
 
 ## Run the full nonlinear M0 to M6 series yourself
 
-Open **Run all checks**, press **Nonlinear M0–M6**, then **Set all M0–M6 nonlinear** and **Start**. The same tab 4, **Run damped NLTHA**, opens from the FVD window of the main GUI and both Studios. Link the M0–M6 folder in tab 2 first. With **Keep running when this window closes** ticked, the runs continue without the window. Each run needs about 4 GB of free memory, and the next one waits until that is free.
+Open **Run all checks**, press **Nonlinear M0–M6**, then **Set all M0–M6 nonlinear** and **Start**. The same tab 4, **Run damped NLTHA**, opens from the FVD window of the main GUI and both Studios. Link the M0–M6 folder in tab 2 first. With **Keep running when this window closes** ticked, the runs continue without the window. Each run needs about 2.5 GB of free memory, and the next one waits until that is free. **Parallel runs** can be set up to 6. More runs at once are slower each but finish the set sooner.
 
 The same from a terminal, first as a list and then for real:
 
@@ -80,7 +80,7 @@ python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --dry-run
 ```
 
 ```powershell
-python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --workers 2
+python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --workers 4
 ```
 
 One layout and direction:
@@ -89,7 +89,7 @@ One layout and direction:
 python -m components.nonlinear_time_history.damped_outrigger "D:\Thesis\M6" --event Kobe --orientation XY --limit-state ULS --duration 0 --level NONLINEAR_RC --reinforcement DESIGNED --braces BUCKLING
 ```
 
-The solver, tolerance, time step and mesh were chosen in the [speed and accuracy study](../validation/20261223_NLTHA_SPEED/README.md).
+The time step is 0.005 s unless you give `--dt`. The solver, tolerance, time step, fibres and mesh were chosen in the [speed and accuracy study](../validation/20261223_NLTHA_SPEED/README.md).
 
 No full nonlinear record had finished on 23 December 2026. A run can stop early. `RUN_HEALTH` shows how far each layout got.
 

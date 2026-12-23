@@ -23,6 +23,7 @@ HINGE_FORCE = "Coupling_Beam_Peak_Force.out"
 HINGE_SLIP = "Coupling_Beam_Peak_Deformation.out"
 CHECKS = "Wall_Coupling_Checks.json"
 SECTIONS = "Wall_Pier_Section_Forces.json"
+SAVE_EVERY = 50     # accepted steps between two writes of the pier peaks
 SCOPE = "SCREEN_NOT_ENGINEERING_ACCEPTANCE"
 
 
@@ -139,15 +140,17 @@ class PierForces:
         rows = np.column_stack([now[:, 0] + now[:, 2], now[:, 1] + now[:, 3], now[:, 2], now[:, 3]])
         self.low, self.high = np.minimum(self.low, rows), np.maximum(self.high, rows)
         self.samples += 1
-        self.save(time_s)
+        self.time_s = time_s
+        if self.samples % SAVE_EVERY == 1:
+            self.save()
 
-    def save(self, time_s):
-        """Write the peaks so far."""
+    def save(self):
+        """Write the peaks so far. The run also calls this when it ends or stops."""
         names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN")
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]
-        atomic_json(self.path, dict(samples=self.samples, through_s=float(time_s), cuts=rows))
+        atomic_json(self.path, dict(samples=self.samples, through_s=float(self.time_s), cuts=rows))
 
 
 def _pier_shear(folder, peak, located, nodes, pier):
