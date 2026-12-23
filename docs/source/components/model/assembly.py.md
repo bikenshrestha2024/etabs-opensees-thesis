@@ -242,3 +242,5 @@ With an elastic wall-edge plan, skipped lintel shells still advance the element 
 ## Damped layouts
 
 `build_complete_model(..., damper_hosts="AUTO")` leaves out the steel braces that the dampers of a damped layout replace. Element tags of the other members do not change. The build report lists them under `damper_hosts`. See [damper hosts](damper_hosts.py.md).
+
+The element map is replaced in one step, and only when its content changed. Other stages copy and hash this file, so a partly written map stopped them.

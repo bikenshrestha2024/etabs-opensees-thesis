@@ -71,7 +71,8 @@ def test_a_step_that_never_converges_stops_the_run():
 
 @pytest.mark.parametrize("bad", [dict(orientation="X"), dict(limit_state="SLE"), dict(method="LINEAR"),
                                  dict(damping_percent=6), dict(tolerance=1e-3), dict(host_policy="HALF"),
-                                 dict(level="FULL")])
+                                 dict(level="FULL"), dict(beam_core="PARTIAL"),
+                                 dict(level="NONLINEAR_RC", column_core="UNCONFINED")])
 def test_plan_refuses_invalid_choices(bad):
     with pytest.raises(ValueError):
         d.make_plan(**{**dict(event="Kobe", orientation="XY", limit_state="ULS"), **bad})

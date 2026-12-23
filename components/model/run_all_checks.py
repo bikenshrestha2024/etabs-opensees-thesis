@@ -169,7 +169,13 @@ class Runner:
             return True
         if len(self.active) >= self.workers:
             return False
-        if job["stage"] in EXCLUSIVE and any(self.by_key[key]["stage"] in EXCLUSIVE for key in self.active):
+        same = [self.by_key[key] for key in self.active]
+        if job["stage"] in EXCLUSIVE and any(other["stage"] in EXCLUSIVE for other in same):
+            return False
+        # The first writer creates the element map that the other stages copy and hash, so it runs alone.
+        written = any(other["stage"] in EXCLUSIVE and other["status"] in FINISHED
+                      for other in self.jobs)
+        if same and not written and any(other["stage"] in EXCLUSIVE for other in (job, *same)):
             return False
         budget = max(MEMORY[self.by_key[key]["stage"]] for key in (job["key"], *self.active))
         return _can_start_parallel_worker(*_memory_sample([p.pid for p in self.active.values()]), budget)
@@ -296,6 +302,31 @@ def prepare(folder, *, site=None, update_code=False, **choices):
                            site_basis="ENTERED" if site else "MATCHED_WORKBOOK")
 
 
+def layout_folders(folder):
+    """The exports M0 to M6 that lie next to ``folder``, with ``folder`` first.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    folder = Path(folder).resolve()
+    others = [folder.parent / f"M{k}" for k in range(7)]
+    return [folder, *(p for p in others if p != folder and (p / "OpenSees_Complete_Model_Data_V118.json").is_file())]
+
+
+def write_layout_summary(target, runs):
+    """One table with the results of every stage of every layout. ``runs`` maps a layout to its run folder.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    with Path(target).open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("Layout", "Stage", "Limit state", "Status", "Seconds", "Results", "Output"))
+        for name, run in runs.items():
+            for job in json.loads((Path(run) / STATUS).read_text(encoding="utf-8"))["jobs"]:
+                writer.writerow((name, job["title"], job["state"], job["status"], job.get("seconds", ""),
+                                 " | ".join(job["results"]), job.get("output") or ""))
+    return target
+
+
 def latest_run(folder):
     """Newest run folder of an export, or None. [REF docs/source/components/model/run_all_checks.py.md]"""
     runs = sorted((Path(folder) / FOLDER).glob("*/" + STATUS))
@@ -305,7 +336,7 @@ def latest_run(folder):
 def main(argv=None):
     """Command line entry. [REF docs/source/components/model/run_all_checks.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("export", type=Path)
+    parser.add_argument("export", type=Path, nargs="+", help="One or more exports; they run one after another")
     parser.add_argument("--stages", nargs="+", choices=tuple(STAGES), default=list(DEFAULT_STAGES))
     parser.add_argument("--states", nargs="+", choices=STATES, default=list(STATES))
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional wall areas")
@@ -317,20 +348,35 @@ def main(argv=None):
     parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")
     parser.add_argument("--dry-run", action="store_true", help="List the jobs and stop")
     args = parser.parse_args(argv)
-    site = json.loads(args.site.read_text(encoding="utf-8")) if args.site else study_site_values(args.export) or None
+    entered = json.loads(args.site.read_text(encoding="utf-8")) if args.site else None
     choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
                    events=args.event or ["Kobe"], duration=args.duration,
                    orientations=("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
-    print("[SITE]", json.dumps(site) if site else "from the matched workbook", flush=True)
-    if args.dry_run:
-        for job in make_jobs(args.export, Path("RUN"), site=site, **choices):
-            print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
-        return 0
-    run, jobs, info = prepare(args.export, site=site, update_code=args.update_case_code, **choices)
-    print("[RUN]", run, flush=True)
-    final = Runner(run, jobs, workers=args.workers, info=info).work()
-    print(f"[{final}]", run / "Summary.csv", flush=True)
-    return 0 if final == "FINISHED" else 1
+    runs, good = {}, True
+    for export in args.export:
+        site = entered or study_site_values(export) or None
+        print("[SITE]", export.name, json.dumps(site) if site else "from the matched workbook", flush=True)
+        if args.dry_run:
+            for job in make_jobs(export, Path("RUN"), site=site, **choices):
+                print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
+            continue
+        try:
+            run, jobs, info = prepare(export, site=site, update_code=args.update_case_code, **choices)
+        except (OSError, ValueError, RuntimeError) as error:
+            if len(args.export) == 1:
+                raise
+            print(f"[NOT STARTED] {export.name}: {error}", flush=True)
+            good = False
+            continue
+        print("[RUN]", run, flush=True)
+        final = Runner(run, jobs, workers=args.workers, info=info).work()
+        print(f"[{final}]", run / "Summary.csv", flush=True)
+        runs[export.name], good = run, good and final == "FINISHED"
+        if final == "STOPPED":
+            break
+    if len(runs) > 1:
+        print("[ALL LAYOUTS]", write_layout_summary(next(iter(runs.values())) / "All_Layouts_Summary.csv", runs), flush=True)
+    return 0 if good else 1
 
 
 if __name__ == "__main__":

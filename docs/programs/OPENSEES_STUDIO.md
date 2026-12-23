@@ -23,6 +23,7 @@ See the [guide](../source/components/model/run_all_checks.py.md).
 2. Pick the ground-motion pairs, direction and limit state. Tick **All linked M0–M6** to compare the layouts.
 3. Leave **Solver** on AUTO and press **Start** with 0.3 s. When the trial finishes, set **Seconds** to 0 for the full record.
 4. Watch progress in the table. **Open run folder** shows the histories and device results.
+5. Select a finished run and press **Result figures** for its drift, storey force, damper and energy figures. To compare layouts, select one finished run of each with Ctrl and press **Compare layouts**.
 
 This form runs now and saves research results. **Production NLTHA** is the separate gated form and still needs its 16 engineering checks.
 

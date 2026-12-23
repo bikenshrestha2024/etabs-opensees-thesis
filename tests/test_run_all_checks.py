@@ -71,7 +71,11 @@ def test_stages_that_write_inside_the_export_never_overlap(tmp_path, roomy):
     queue = runner.Runner(tmp_path, jobs, workers=3)
     try:
         queue.pump()
-        assert [job["status"] for job in jobs] == ["RUNNING", "WAITING", "RUNNING"]
+        # The first writer creates the element map, so the stage that copies the sources waits as well.
+        assert [job["status"] for job in jobs] == ["RUNNING", "WAITING", "WAITING"]
+        queue.active["a"].wait(timeout=10)
+        queue.pump()
+        assert [job["status"] for job in jobs] == ["DONE", "RUNNING", "RUNNING"]
     finally:
         queue.stop()
 
@@ -142,6 +146,29 @@ def test_damping_modes_need_mass_in_both_directions():
     modal["first_mode_reaching_target"]["X"] = None
     with pytest.raises(ValueError, match="90%"):
         stages.damping_modes(modal)
+
+
+def test_layouts_beside_the_export_follow_it(tmp_path):
+    for name in ("M0", "M1", "M2", "Other"):
+        (tmp_path / name).mkdir()
+        if name != "M0":
+            (tmp_path / name / "OpenSees_Complete_Model_Data_V118.json").touch()
+    folders = runner.layout_folders(tmp_path / "M2")
+    assert [p.name for p in folders] == ["M2", "M1"]
+    line = window.command(folders[0], None, stages=["GRAVITY"], states=["ULS"], history_state="ULS", events=[],
+                          orientation="XY", duration="0", workers="1", update_code=False, others=folders[1:])
+    assert line[4:6] == [str(p) for p in folders] and line[6] == "--stages"
+
+
+def test_one_summary_covers_every_layout(tmp_path):
+    runs = {}
+    for name in ("M0", "M1"):
+        runs[name] = tmp_path / name
+        runs[name].mkdir()
+        job = dict(title="Gravity", state="", status="DONE", results=["Load 1 kN"], seconds=2)
+        (runs[name] / runner.STATUS).write_text(json.dumps(dict(jobs=[job])))
+    text = runner.write_layout_summary(tmp_path / "All.csv", runs).read_text(encoding="utf-8-sig").splitlines()
+    assert text[1:] == [f"{n},Gravity,,DONE,2,Load 1 kN," for n in runs]
 
 
 @pytest.mark.parametrize("edition", ["openseespy", "tcl"])

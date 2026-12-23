@@ -20,9 +20,10 @@ python -m components.model.run_all_checks "<export>" --duration 2
 
 - Results go to `09_SOFTWARE_DIAGNOSTICS/Run_All_Checks/<time>` in the export: `Status.json`, `Summary.csv`, the logs and the drift tables. Each stage also saves its own run folder.
 - `--duration 0` runs full records. Try 2 s first. `--stages`, `--states`, `--event`, `--orientation` and `--history-state` limit the work. `--dry-run` lists the jobs.
-- `--workers` sets how many stages may run together. A stage waits when memory is short. Gravity, modal, MRSM and LTHA write inside the export and never overlap.
+- `--workers` sets how many stages may run together. A stage waits when memory is short. Gravity, modal, MRSM and LTHA write inside the export and never overlap. The first of them runs alone, because it creates the element map that the other stages copy.
 - `--site` gives the site values. Without it the last entered values are used, then the values of the storey study for M0 to M6, then the matched workbook.
-- An empty file named `STOP` in the run folder ends the run. A failed stage blocks only the stages that need it.
+- Give several exports to run them one after another, for example M0 to M6. `All_Layouts_Summary.csv` in the first run folder then lists every stage of every layout. A layout that cannot start is reported and the next one runs.
+- An empty file named `STOP` in the run folder ends the run, including layouts that have not started. A failed stage blocks only the stages that need it.
 - Older analysis code inside an export stops the run until `--update-case-code` replaces it. See [case code updates](case_runtime.py.md).
 
 The ground motions were matched to the ULS target, so histories default to ULS. Vertical earthquake combinations stay marked for review. `DONE` means that the solver finished. It is not design acceptance, and production NLTHA keeps its own gate.

@@ -44,7 +44,8 @@ MAX_SUBDIVISION = 5
 CORES = {"CONFINED": dict(column_core_confinement="LITERATURE_CONSISTENT", column_core_model="Concrete04"),
          "UNCONFINED": dict(column_core_confinement="UNCONFINED")}
 COUPLING = ("HINGE", "WALL_ELEMENTS")
-BOUNDARIES = ("WEB", "END_ZONES")
+BOUNDARIES = ("END_ZONES", "WEB")
+BEAM_CORES = {"CONFINED": "LITERATURE_CONSISTENT", "UNCONFINED": ""}
 HINGE_BASIS = "TBI"
 
 
@@ -278,6 +279,11 @@ def run_elastic_tower(case, plan, devices, records, out):
                          if str(n) in case.payload["nodes"]])[:, :2] for f in floors]
     bounds = np.array([[xy.min(0), xy.max(0)] for xy in plan_xy])
     u0 = np.array([ops.nodeDisp(n) for n in masters])
+    from components.nonlinear_time_history.full_recorders import FullRecorders
+    from components.nonlinear_time_history.wall_coupling_checks import shell_tags
+    recorders = FullRecorders(ops, case.payload, out, supports=supports, devices=devices, wall_tags=shell_tags(
+        case.payload, json.loads((out / "Element_Map.json").read_bytes())).values())
+    recorders.sample(0.0)
     # Rayleigh damping skips the FVD links: twoNodeLink is created without -doRayleigh.
     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
     for direction, row in enumerate(records, 1):
@@ -292,6 +298,15 @@ def run_elastic_tower(case, plan, devices, records, out):
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
     ground = [(np.arange(r["npts"]) * r["dt"], np.loadtxt(r["samples_path"]) * GRAVITY_M_S2) for r in records]
+    from components.nonlinear_time_history.damping_regions import classify_elements
+    from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+
+    groups = classify_elements(ops, extra_excluded_tags=[r["tag"] for r in devices])
+    energy_balance = EnergyBalanceRecorder(
+        ops, structural_tags=groups["structural"], device_tags=groups["excluded"], alpha_m=alpha_m, beta_k=beta_kc,
+        append_only_history=True, ground_accel={axis + 1: (lambda t, g=g: float(np.interp(t, *g, right=0.0)))
+                                                for axis, g in enumerate(ground)})
+    energy_balance.start(0.0)
     count = len(floors)
     peak = {key: np.zeros((2, count, 2)) if key == "drift" else np.zeros((2, count)) for key in ("drift", "accel", "disp")}
     spring_k = np.array([r["parameters"]["K"] for r in devices])
@@ -338,6 +353,8 @@ def run_elastic_tower(case, plan, devices, records, out):
                     row.update({f"S{k+1}_{name}_disp_m": u[k, axis], f"S{k+1}_{name}_absolute_accel_m_s2": total[k],
                                 f"S{k+1}_{name}_edge1_drift": drift[axis][k, 0],
                                 f"S{k+1}_{name}_edge2_drift": drift[axis][k, 1]})
+            recorders.sample(t)
+            energy_balance.step(t)
             links = dict(time_s=t)
             for r, f, s in zip(devices, force, stroke):
                 links.update({f"{r['tag']}_force_kN": f, f"{r['tag']}_piston_stroke_m": s})
@@ -358,6 +375,9 @@ def run_elastic_tower(case, plan, devices, records, out):
                        iterations=stepper.iterations, tangent_refreshes=stepper.refreshes,
                        subdivisions=stepper.subdivisions,
                        peak_drift={n: float(peak["drift"][i].max()) for i, n in enumerate("XY")})
+    recorders.close()
+    balance = energy_balance.write(out)
+    ops.wipe()
     limit = DRIFT_LIMITS[state]
     complete = end >= full - 1e-9
     result = dict(
@@ -365,6 +385,7 @@ def run_elastic_tower(case, plan, devices, records, out):
         level="ELASTIC_TOWER", event=plan["event"], orientation=plan["orientation"], limit_state=state,
         model_sha256=case.model_sha256, method=method, tolerance=plan["tolerance"], dt_s=dt,
         accepted_steps=steps, accepted_s=end, record_s=full, devices=len(devices), hosts_removed=len(hosts),
+        energy_balance={k: balance.get(k) for k in ("status", "max_relative_error")},
         drift_limit=limit, drift_screen={}, base_shear_peak_kN=dict(zip("XY", map(float, shear_peak))),
         end_drift={n: float(abs(drift[i]).max()) for i, n in enumerate("XY")},
         storey_peaks=[dict(storey=k + 1, **{f"{n}_{key}": float(peak[key][i][k].max()) for i, n in enumerate("XY")
@@ -431,7 +452,8 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         supplemental_fvd=dict(devices=devices, host_policy=plan["host_policy"]))
     from components.nonlinear_time_history import wall_coupling_checks
 
-    config.update(CORES[plan["column_core"]], wall_coupling_checks=True)
+    config.update(CORES[plan["column_core"]], beam_core_confinement=BEAM_CORES[plan["beam_core"]],
+                  wall_coupling_checks=True, full_recorders=True, energy_balance=True)
     payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
     if plan["wall_boundaries"] == "END_ZONES":
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_manifest
@@ -461,13 +483,14 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
-                coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"], wall_checks=checks["summary"],
+                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], wall_boundaries=plan["wall_boundaries"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
-              cd=None, cd_factor=1.0, column_core="CONFINED", coupling_beams="HINGE", wall_boundaries="WEB"):
+              cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
+              coupling_beams="HINGE", wall_boundaries="END_ZONES"):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -475,16 +498,19 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
     for value, choices, label in ((orientation, ("XY", "YX"), "orientation"), (limit_state, tuple(DRIFT_LIMITS), "limit state"),
                                   (method, ("AUTO", *METHODS), "solver method"), (host_policy, HOSTS, "host policy"),
                                   (level, LEVELS, "model level"), (column_core, tuple(CORES), "column core"),
+                                  (beam_core, tuple(BEAM_CORES), "beam core"),
                                   (coupling_beams, COUPLING, "coupling-beam model"), (wall_boundaries, BOUNDARIES, "wall boundary zones")):
         if value not in choices:
             raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
+    if level == "NONLINEAR_RC" and beam_core == "CONFINED" and column_core != "CONFINED":
+        raise ValueError("Confined beam cores need confined column cores.")
     if not 0 < float(damping_percent) <= 5:
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
     if not 0 < float(tolerance) <= 1e-6:
         raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
-                modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core,
+                modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
                 coupling_beams=coupling_beams, wall_boundaries=wall_boundaries)
 
 
@@ -538,6 +564,13 @@ def run(export, plan, *, expected_model_sha256=None):
         raise
     atomic_json(out / "Completed.json", result)
     atomic_json(out / "Progress.json", {k: v for k, v in result.items() if k not in ("storey_peaks", "device_peaks", "summary")})
+    from components.nonlinear_time_history import result_book
+
+    try:
+        print("[RESULT BOOK]", result_book.build(out), flush=True)
+    except Exception:
+        # The solved run stays valid when only its figures fail.
+        print(f"[RESULT BOOK FAILED]\n{traceback.format_exc()}", flush=True)
     return out, result
 
 
@@ -578,8 +611,9 @@ def main(argv=None):
     parser.add_argument("--cd", type=float, help="A nominal Cd that passed the linked sizing grid")
     parser.add_argument("--cd-factor", type=float, choices=CD_FACTORS, default=1.0)
     parser.add_argument("--column-core", choices=tuple(CORES), default="CONFINED", help="Nonlinear RC level only")
+    parser.add_argument("--beam-core", choices=tuple(BEAM_CORES), default="CONFINED", help="Nonlinear RC level only")
     parser.add_argument("--coupling-beams", choices=COUPLING, default="HINGE", help="Nonlinear RC level only")
-    parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="WEB", help="Nonlinear RC level only")
+    parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="END_ZONES", help="Nonlinear RC level only")
     args = parser.parse_args(argv)
     failures = 0
     for event in args.event:
@@ -587,7 +621,7 @@ def main(argv=None):
             plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
                              duration_s=args.duration, dt_s=args.dt, method=args.method, host_policy=args.hosts,
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
-                             cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core,
+                             cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries)
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)

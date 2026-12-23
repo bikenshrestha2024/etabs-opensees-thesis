@@ -73,6 +73,16 @@ def _write(path, value):
         f.write(value if isinstance(value, str) else json.dumps(value, indent=2, ensure_ascii=False))
 
 
+def _write_element_map(path, element_map):
+    """Replace the map in one step, and only when it changed, because other stages may be hashing it."""
+    text = json.dumps(element_map, indent=2, ensure_ascii=False)
+    if path.is_file() and path.read_bytes() == text.encode('utf-8'):
+        return
+    partial = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+    _write(partial, text)
+    os.replace(partial, path)
+
+
 def _dot(a,b): return sum(x*y for x,y in zip(a,b))
 def _sub(a,b): return [x-y for x,y in zip(a,b)]
 def _cross(a,b): return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -2248,7 +2258,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         _write(folder/('Gravity_Profile_'+limit_state+'_'+profile+'_V142.json'),gravity_report)
         _write(folder/'OpenSees_Complete_Gravity_Check_V118.json',gravity_report)
         export_gravity_beam_actions(ops,data,folder,limit_state,mode)
-    _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
+    _write_element_map(Path(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json'),element_map)
     wall_review = None
     if mode == 'nonlinear':
         from components.nonlinear_time_history.wall_boundary_mapping import (

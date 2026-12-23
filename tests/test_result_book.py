@@ -1,0 +1,69 @@
+"""Result book and layout comparison from small saved runs. No solver is started."""
+import csv
+import json
+
+import numpy as np
+import pytest
+
+from components.nonlinear_time_history import full_recorders, result_book as book
+
+
+def _run(folder, scale=1.0, **plan):
+    folder.mkdir(parents=True)
+    plan = {**dict(event="Kobe", orientation="XY", limit_state="ULS", level="ELASTIC_TOWER", damping_percent=2.5), **plan}
+    time = np.arange(5) * 0.01
+    wave = scale * np.sin(100 * time)
+    data = dict(time_s=time, base_shear_X_kN=100 * wave, base_shear_Y_kN=50 * wave)
+    for k in (1, 2):
+        for a in "XY":
+            data.update({f"S{k}_{a}_disp_m": 0.01 * k * wave, f"S{k}_{a}_absolute_accel_m_s2": wave,
+                         f"S{k}_{a}_edge1_drift": 0.001 * k * wave, f"S{k}_{a}_edge2_drift": -0.002 * k * wave})
+    devices = {"time_s": time, "710001_force_kN": 10 * wave, "710001_piston_stroke_m": 0.001 * wave}
+    for name, columns in (("Story_and_Base_History.csv", data), ("Device_History.csv", devices)):
+        with (folder / name).open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(columns)
+            writer.writerows(zip(*columns.values()))
+    (folder / "Inputs.json").write_text(json.dumps(dict(plan=plan)))
+    (folder / "Completed.json").write_text(json.dumps(dict(status="COMPLETED_TRUNCATED_TRIAL", drift_limit=0.025)))
+    return folder
+
+
+def test_book_states_what_was_drawn_and_what_is_missing(tmp_path):
+    run = _run(tmp_path / "run")
+    out = book.build(run)
+    card = json.loads((out / "Result_Book.json").read_text(encoding="utf-8"))
+    assert "trial, first 0.04 s only" in card["run"] and card["design_acceptance"] == "NOT_VERIFIED"
+    assert "01_Storey_Drift" in card["figures"] and "Energy balance" in card["missing_data_for"]
+    assert {p.stem for p in out.glob("*.png")} == set(card["figures"]) and (out / "Result_Book.pdf").stat().st_size
+    rows = list(csv.DictReader((out / "Storey_Results.csv").open(encoding="utf-8-sig")))
+    peak = np.abs(np.sin(100 * np.arange(5) * 0.01)).max()
+    assert float(rows[1]["drift_X"]) == pytest.approx(0.004 * peak)
+    assert book.latest_book(run) == out
+    assert book.build(run) != out, "an earlier book is never overwritten"
+
+
+def test_storey_shear_is_drawn_from_the_recorder(tmp_path):
+    run = _run(tmp_path / "run")
+    names = [f"S{k}_{g}_{a}" for k in (1, 2) for g in ("total", *full_recorders.GROUPS) for a in full_recorders.ACTIONS]
+    with (run / full_recorders.STOREY).open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("time_s", *names))
+        writer.writerows([(0, *[0] * len(names)), (0.01, *[-7 if n == "S1_total_VX_kN" else 0 for n in names])])
+    out = book.build(run)
+    rows = list(csv.DictReader((out / "Storey_Results.csv").open(encoding="utf-8-sig")))
+    assert float(rows[0]["shear_total_X_kN"]) == 7 and (out / "04_Storey_Shear.png").is_file()
+
+
+def test_comparison_needs_the_same_settings(tmp_path):
+    same = {n: _run(tmp_path / n, s) for n, s in (("M0", 1.0), ("M2", 0.5))}
+    out = book.compare(same, tmp_path / "comparison")
+    rows = list(csv.DictReader((out / "Layout_Comparison.csv").open(encoding="utf-8-sig")))
+    assert [r["layout"] for r in rows] == ["M0", "M2"]
+    assert float(rows[1]["drift_X_percent"]) == pytest.approx(float(rows[0]["drift_X_percent"]) / 2)
+    other = _run(tmp_path / "other", limit_state="SLS")
+    with pytest.raises(ValueError, match="cannot be compared"):
+        book.compare(dict(M0=same["M0"], M1=other), tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
+    with pytest.raises(ValueError, match="at least two"):
+        book.compare(dict(M0=same["M0"]), tmp_path / "one")

@@ -290,3 +290,16 @@ class CasePairReportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_assumed_beam_hoops_follow_annex_a_minimum():
+    import pytest
+    from components.nonlinear_time_history.research_building_materials import code_minimum_beam_hoops
+    from components.sections.definitions import RC_SECTION_CONFIG
+
+    q = dict(RC_SECTION_CONFIG["RC_BEAM_600x800_FIBER"])
+    q.update(bars_along_y=q["bars_per_side"], bars_along_z=q["bars_per_side"])
+    hoops = code_minimum_beam_hoops(q)
+    assert hoops == dict(hoop_spacing_mm=100., vertical_legs=q["bars_per_side"], horizontal_legs=q["bars_per_side"])
+    with pytest.raises(ValueError, match="8 mm"):
+        code_minimum_beam_hoops(dict(q, tie_diameter_mm=6))

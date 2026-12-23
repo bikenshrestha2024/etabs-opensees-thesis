@@ -277,6 +277,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 - `reduced_fvd_reference.py`: Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.
 - `damped_outrigger.py`: Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.
 - `wall_coupling_checks.py`: Screens wall piers and coupling beams after research runs. Short trials only; not production NLTHA evidence.
+- `full_recorders.py`: Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.
+- `result_book.py`: Draws saved results of research runs. It adds no analysis and no acceptance.
 - `outrigger_rom.py`: Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.
 - `literature_demo.py`: Educational RC portal demo from published parameters; not part of the building NLTHA path.
 - `taylor_native_research.py`: Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.

@@ -17,6 +17,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [batch_execution.py](batch_execution.py)
 - [damped_outrigger.py](damped_outrigger.py)
 - [wall_coupling_checks.py](wall_coupling_checks.py)
+- [full_recorders.py](full_recorders.py)
+- [result_book.py](result_book.py)
 - [building_exploratory.py](building_exploratory.py)
 - [component_response.py](component_response.py)
 - [damped_nltha_input_register.py](damped_nltha_input_register.py)

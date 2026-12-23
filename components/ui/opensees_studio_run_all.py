@@ -24,7 +24,8 @@ FIELDS = (("soil", "Soil"), ("Z", "Z"), ("I", "I"), ("rmu", "Rμ"), ("omegau", "
 STALE_S = 60
 
 
-def command(folder, site_file, *, stages, states, history_state, events, orientation, duration, workers, update_code):
+def command(folder, site_file, *, stages, states, history_state, events, orientation, duration, workers, update_code,
+            others=()):
     """Build the command line of one run from the window choices.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -38,7 +39,7 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     seconds = float(duration)
     if not 0 <= seconds < float("inf"):
         raise ValueError("History seconds must be zero for the full record or a positive number.")
-    args = [sys.executable, "-u", "-m", runner.__name__, str(folder), "--stages", *stages, "--states", *states,
+    args = [sys.executable, "-u", "-m", runner.__name__, str(folder), *map(str, others), "--stages", *stages, "--states", *states,
             "--history-state", history_state, "--orientation", orientation, "--duration", str(seconds),
             "--workers", str(int(workers))]
     for event in events:
@@ -146,6 +147,12 @@ def open_run_all(parent, case):
                else ttk.Entry(history, textvariable=chosen[key], width=9))
         box.grid(row=i, column=2, sticky="w")
 
+    others = runner.layout_folders(case.root)[1:]
+    every = tk.BooleanVar(win, value=False)
+    ttk.Checkbutton(win, variable=every, state="normal" if others else "disabled", text=(
+        "Then run the same stages for " + ", ".join(p.name for p in others) if others
+        else "No other M0–M6 folders lie next to this one")).pack(anchor="w", padx=10, pady=(6, 0))
+
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)
@@ -193,7 +200,8 @@ def open_run_all(parent, case):
                 table.item(key, values=values, tags=(job["status"],))
             else:
                 table.insert("", "end", iid=key, values=values, tags=(job["status"],))
-        note.set(f"{status['status']}  ·  {run.name}  ·  double-click a stage to open its result folder")
+        note.set(f"{case.root.name}: {status['status']}  ·  {run.name}  ·  double-click a stage to open its result folder"
+                 + ("  ·  the other layouts are running" if live["process"] and status["status"] != "RUNNING" else ""))
         show_selected()
 
     def show_selected(_event=None):
@@ -204,8 +212,9 @@ def open_run_all(parent, case):
         try:
             current = _same_case(case)
             values = site_values({key: text.get() for key, text in texts.items()})
-            old = outdated_files(current.root, runner.ROOT)
-            if old and not messagebox.askyesno(LABEL, f"This export holds older analysis code ({len(old)} files). "
+            also = others if every.get() else []
+            old = [name for root in (current.root, *also) for name in outdated_files(root, runner.ROOT)]
+            if old and not messagebox.askyesno(LABEL, f"The selected exports hold older analysis code ({len(old)} files). "
                                                "Update it first? The model does not change and the old copy is kept.",
                                                parent=win):
                 return
@@ -216,7 +225,7 @@ def open_run_all(parent, case):
             line = command(current.root, site_file, stages=[k for k, v in ticks.items() if v.get()],
                            states=[k for k, v in states.items() if v.get()], history_state=chosen["state"].get(),
                            events=[events[i] for i in pairs.curselection()], orientation=chosen["direction"].get(),
-                           duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old))
+                           duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old), others=also)
             live["before"], live["log"] = runner.latest_run(case.root), work / "Run_All.log"
             with live["log"].open("xb") as stream:
                 live["process"] = subprocess.Popen(

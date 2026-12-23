@@ -214,6 +214,9 @@ def _frame_section_overrides(overrides, role):
     }
 
 
+BEAM_CORE_ENV = "OPENSEES_BEAM_CORE_CONFINEMENT"
+
+
 def _apply_frame_layout(section, layout):
     """Map the specimen bar area ratio to the existing section geometry."""
     if 'reference_section_area_mm2' in layout and 'bar_diameter_mm' not in layout:
@@ -284,6 +287,20 @@ def validate_frame_detailing_trial(trial):
                 raise ValueError(f"{key} does not meet the Annex A hoop diameter and pitch screen.")
         result["beam_core"] = dict(beam_core)
     return result
+
+
+def code_minimum_beam_hoops(section):
+    """Annex A minimum special hoops for a beam template, with every perimeter bar held by a leg.
+
+    The project has no beam hoop schedule, so the pitch and the leg count are ASSUMED. The pitch is
+    max(75, min(d/4, 8 db, 100)) mm, not above d/2.
+    [REF NBC105-2025 Annex A §4.1.3(d), (f), (g), printed pp. 62-63]
+    """
+    d = section["depth_mm"] - section["cover_mm"] - section["tie_diameter_mm"] - section["bar_diameter_mm"] / 2
+    if section["tie_diameter_mm"] < 8:
+        raise ValueError("Beam hoops need a diameter of at least 8 mm.")
+    return dict(hoop_spacing_mm=min(d / 2, max(75., min(d / 4, 8. * section["bar_diameter_mm"], 100.))),
+                vertical_legs=section["bars_along_y"], horizontal_legs=section["bars_along_z"])
 
 
 def _confined_beam_core(section, hoops, ecu_coefficient):
@@ -420,6 +437,12 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     confinement_sections = {}
     beam_confinement_sections = {}
     beam_hoops = detailing_trial.get("beam_core") if detailing_trial else None
+    beam_mode = os.environ.get(BEAM_CORE_ENV, "").strip().upper() or MODE_UNCONFINED_CONSISTENT
+    if beam_mode not in (MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT, "UNCONFINED"):
+        raise ValueError(f"Unknown beam core confinement {beam_mode!r}.")
+    assume_beam_hoops = beam_mode == MODE_CONSISTENT and not beam_hoops
+    if assume_beam_hoops and confinement_mode != MODE_CONSISTENT:
+        raise ValueError("Confined beam cores need the consistent confined column option.")
     saved=copy.deepcopy(sections.RC_SECTION_CONFIG)
     try:
         if reinforcement_evidence:
@@ -496,6 +519,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                 q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU','core_patch_boundary')})
                 confinement_sections[section_key]=lit
             q.update(section_overrides)
+            if role == "beam" and assume_beam_hoops:
+                for key in ("bars_along_y", "bars_along_z"):
+                    q.setdefault(key, q["bars_per_side"])
+                beam_hoops = code_minimum_beam_hoops(q)
             if role == "beam" and beam_hoops:
                 if layout or any(key.startswith("core_") for key in section_overrides):
                     raise ValueError("The source-bound confined beam trial disallows layout or core overrides.")
@@ -660,6 +687,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         frame_detailing_trial=detailing_trial,
         **({"beam_core_confinement": dict(sections=beam_confinement_sections,
                                           project_verified=False,
+                                          hoops=("ASSUMED_ANNEX_A_4_1_3_MINIMUM" if assume_beam_hoops else "SUPPLIED_TRIAL"),
                                           source="Mander et al. (1988), NBC 105:2025 Annex A §4.1.3")}
            if beam_confinement_sections else {}),
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',

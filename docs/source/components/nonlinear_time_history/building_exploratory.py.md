@@ -151,3 +151,5 @@ For the fixed 5 ms Kobe control, remove both refinement keys and set this switch
 ## Wall and coupling-beam recorders
 
 `wall_coupling_checks` starts the peak recorders of [the wall and coupling-beam checks](wall_coupling_checks.py.md) after the model is built.
+
+`full_recorders` starts the [full recorder set](full_recorders.py.md) after gravity. `beam_core_confinement` selects the beam core option of [the material module](research_building_materials.py.md). Both are off by default.

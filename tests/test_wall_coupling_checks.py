@@ -34,11 +34,12 @@ def test_wall_grade_is_read_from_the_material_name():
         checks._grade("CONC")
 
 
-def test_nonlinear_options_default_to_confined_columns_and_hinges():
+def test_nonlinear_options_default_to_confined_members_and_hinges():
     plan = runner.make_plan(event="Kobe", orientation="XY", limit_state="ULS")
-    assert (plan["column_core"], plan["coupling_beams"], plan["wall_boundaries"]) == ("CONFINED", "HINGE", "WEB")
+    assert (plan["column_core"], plan["beam_core"], plan["coupling_beams"], plan["wall_boundaries"]) == (
+        "CONFINED", "CONFINED", "HINGE", "END_ZONES")
     assert runner.CORES["CONFINED"]["column_core_confinement"] == "LITERATURE_CONSISTENT"
-    for key in ("column_core", "coupling_beams", "wall_boundaries"):
+    for key in ("column_core", "beam_core", "coupling_beams", "wall_boundaries"):
         with pytest.raises(ValueError):
             runner.make_plan(event="Kobe", orientation="XY", limit_state="ULS", **{key: "OTHER"})
 

@@ -151,3 +151,5 @@ headless_stage_runs,components/model/headless_stage_runs.py,NEW_WITH_JUSTIFICATI
 damper_hosts,components/model/damper_hosts.py,NEW_WITH_JUSTIFICATION,Leave braces replaced by dampers out of elastic models,CHECKED_AGAINST_STOREY_SWEEP
 esm_drift_pdelta,components/nbc105/esm_drift_pdelta.py,NEW_WITH_JUSTIFICATION,Storey drift of signed ESM combinations first order and with P-Delta,CHECKED_AGAINST_STOREY_SWEEP
 run_all_window,components/ui/opensees_studio_run_all.py,NEW_WITH_JUSTIFICATION,Shared run all checks window for the main GUI and both Studios,SOFTWARE_REGRESSION
+full_recorders,components/nonlinear_time_history/full_recorders.py,NEW_WITH_JUSTIFICATION,Member envelopes and storey force histories for both NLTHA levels,NATIVE_SHORT_TRIALS_ONLY
+result_book,components/nonlinear_time_history/result_book.py,NEW_WITH_JUSTIFICATION,Figures tables and layout comparison from saved NLTHA runs,SOFTWARE_REGRESSION

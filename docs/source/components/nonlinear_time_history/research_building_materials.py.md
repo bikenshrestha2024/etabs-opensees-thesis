@@ -98,3 +98,7 @@ does not establish capacity shear, ductile detailing or joint anchorage.
 [NBC 105:2025 Annex A §4.1.3, pp. 61–64 and Figs. 4-2, 4-4](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=84) ·
 [Mander, Priestley and Park (1988), pp. 1804–1826, Eqs. (5), (22)–(24), (29), Fig. 4](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)) ·
 [OpenSeesPy Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html)
+
+## Assumed beam hoops for the building runs
+
+`OPENSEES_BEAM_CORE_CONFINEMENT=LITERATURE_CONSISTENT` confines every beam core when the project has no hoop schedule. `code_minimum_beam_hoops` uses the template hoop diameter, one leg for each perimeter bar and the pitch max(75, min(d/4, 8 db, 100)) mm from NBC 105:2025 Annex A §4.1.3. For the 600x800 beam this gives 12 mm hoops at 100 mm with 4 legs. Pitch and legs are assumptions, not project reinforcement. The option needs the consistent confined column option. It is off unless the runner asks for it.

@@ -43,7 +43,7 @@ def job_command(job):
                "--event", p["event"], "--orientation", p["orientation"], "--limit-state", p["limit_state"],
                "--duration", repr(p["duration_s"]), "--method", p["method"], "--hosts", p["host_policy"],
                "--level", p["level"], "--damping", repr(p["damping_percent"]), "--tolerance", repr(p["tolerance"]),
-               "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"],
+               "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"], "--beam-core", p["beam_core"],
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"]]
     return command + (["--cd", repr(p["cd"])] if p["cd"] is not None else [])
 
@@ -150,6 +150,7 @@ def build_tab(tab, case, linked_cases, guarded):
     """
     import tkinter as tk
     from tkinter import messagebox, ttk
+    from components.nonlinear_time_history import result_book
     from components.ui import opensees_studio_inputs as inputs
     from components.ui.output_folder import open_folder
     from components.ui.studio_device_workflow import _receipt
@@ -205,9 +206,10 @@ def build_tab(tab, case, linked_cases, guarded):
     ttk.Checkbutton(form, text="All linked M0–M6", variable=every).grid(row=2, column=5, columnspan=2, sticky="w")
     choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)
     choice(4, 1, "Coupling beams", list(runner.COUPLING), "HINGE", 16)
-    choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "WEB", 10)
-    ttk.Label(form, foreground="#555555", text="Column core, coupling beams and wall ends apply to the nonlinear RC model. "
-              "Confinement assumes NBC 105 Annex A 4.3 minimum hoops.").grid(row=5, column=1, columnspan=6, sticky="w")
+    choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "END_ZONES", 12)
+    choice(5, 0, "Beam core", list(runner.BEAM_CORES), "CONFINED", 12)
+    ttk.Label(form, foreground="#555555", text="Cores, coupling beams and wall ends apply to the nonlinear RC model. Confinement "
+              "assumes NBC 105 Annex A 4.1.3 and 4.3 minimum hoops.").grid(row=5, column=3, columnspan=4, sticky="w")
 
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
@@ -243,6 +245,7 @@ def build_tab(tab, case, linked_cases, guarded):
                               host_policy=values["Host braces"].get(), level=LEVEL_TEXT[values["Model"].get()],
                               damping_percent=float(values["Damping %"].get()), cd=float(cd) if cd else None,
                               cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
+                              beam_core=values["Beam core"].get(),
                               coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get()))
         length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
         if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?", parent=win):
@@ -253,7 +256,7 @@ def build_tab(tab, case, linked_cases, guarded):
         nonlocal timer
         try:
             queue.pump()
-            picked = folders.get(next(iter(table.selection()), None))
+            picked = {folders.get(item) for item in table.selection()}
             table.delete(*table.get_children())
             folders.clear()
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
@@ -261,8 +264,8 @@ def build_tab(tab, case, linked_cases, guarded):
                 for saved in runner.saved_runs(root, digest):
                     item = table.insert("", "end", values=result_row(name, saved))
                     folders[item] = saved["folder"]
-                    if saved["folder"] == picked:
-                        table.selection_set(item)
+                    if saved["folder"] in picked:
+                        table.selection_add(item)
             bad = [j for j in queue.finished if j["process"].returncode]
             if queue.active or queue.waiting or queue.finished:
                 line.set(f"{len(queue.active)} running · {len(queue.waiting)} waiting · {len(queue.finished)} ended"
@@ -286,9 +289,24 @@ def build_tab(tab, case, linked_cases, guarded):
             raise ValueError("No runs are saved for this case yet.")
         open_folder(target, parent=win, title=TITLE)
 
+    def figures():
+        picked = folders.get(next(iter(table.selection()), None))
+        if picked is None or not (Path(picked) / "Completed.json").is_file():
+            raise ValueError("Select a finished run first.")
+        open_folder(result_book.latest_book(picked) or result_book.build(picked), parent=win, title=TITLE)
+
+    def compare():
+        picked = [folders[i] for i in table.selection()]
+        runs = {json.loads((Path(p) / "Inputs.json").read_bytes())["layout"] or Path(p).parents[2].name: p for p in picked}
+        if len(picked) < 2 or len(runs) != len(picked):
+            raise ValueError("Tick All linked M0–M6, then select one finished run of each layout with Ctrl.")
+        target = result_book._next(Path(picked[0]).parent, "LAYOUT_COMPARISON")
+        open_folder(result_book.compare(dict(sorted(runs.items())), target), parent=win, title=TITLE)
+
     row = ttk.Frame(tab)
     row.pack(fill="x")
-    for text, fn in (("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Reload pairs", reload_pairs)):
+    for text, fn in (("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
+                     ("Compare layouts", compare), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()

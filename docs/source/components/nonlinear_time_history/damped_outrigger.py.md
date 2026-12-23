@@ -21,9 +21,10 @@ Options of the nonlinear RC level:
 |---|---|---|
 | `--column-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.3 minimum hoops, 12 mm at 100 mm with 5 legs for the 1100 mm column | `UNCONFINED` |
 | `--coupling-beams` | `HINGE`: elastic beam with a mid-span shear hinge, using a fresh demand analysis of the same case | `WALL_ELEMENTS`: header stays as wall elements |
-| `--wall-boundaries` | `WEB`: web steel everywhere | `END_ZONES`: boundary material at the wall ends |
+| `--beam-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.1.3 minimum hoops, 12 mm at 100 mm with 4 legs | `UNCONFINED` |
+| `--wall-boundaries` | `END_ZONES`: confined PEER boundary material at the wall ends | `WEB`: web material everywhere |
 
-The hoops are assumed and not taken from project drawings. Each run ends with the [wall and coupling-beam checks](wall_coupling_checks.py.md).
+The hoops are assumed and not taken from project drawings. The boundary material belongs to a test specimen ([mapping](wall_boundary_mapping.py.md)). Runs before 23 December 2026 used unconfined beams and web material at the wall ends by default, so do not compare them directly with later runs. Each run ends with the [wall and coupling-beam checks](wall_coupling_checks.py.md).
 
 ## Solver choice
 
@@ -50,7 +51,7 @@ Longest check so far: M2 with 20 FVDs, Kobe YX, 2.0 s, 200 steps, 981 iterations
 python -m components.nonlinear_time_history.damped_outrigger "<case folder>" --event Kobe --orientation BOTH --limit-state ULS --duration 0
 ```
 
-Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The two CSV files hold every accepted step.
+Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The CSV files hold every accepted step. All [member and storey recorders](full_recorders.py.md) and the energy balance are always on, and the [result book](result_book.py.md) is drawn when the run ends.
 
 ## Limits
 
@@ -63,3 +64,7 @@ When a layout has no current demand file, the runner solves one first and saves 
 ## Trials with corrected links, 23 December 2026
 
 M2 with 20 FVDs, ULS, nonlinear RC, confined cores and coupling-beam hinges completed 1.0 s of Kobe in both directions. Each run took 100 steps with no failed attempt and no split step, about 13 to 15 s per step. The highest pier stress was 0.062 of its limit in XY and 0.043 in YX. The motion is still weak at 1 s, so these values do not show the building's performance.
+
+## Trial with every confinement option, 23 December 2026
+
+M6 with 40 FVDs, ULS, Kobe XY, nonlinear RC, confined beams, columns and wall ends, completed 0.05 s with no failed attempt. All recorders returned complete files. The energy error was 1.3 %. The recorders added about 0.5 s per step to a 7.5 s solver step. The elastic tower completed 0.1 s on M0 and M2 with an energy error of 0.33 %.

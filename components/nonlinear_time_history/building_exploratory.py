@@ -632,6 +632,8 @@ def _run(config):
     # [REF Mander et al. (1988); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3]
     os.environ['OPENSEES_COLUMN_CORE_CONFINEMENT']=str(config.get(
         'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
+    # [REF Mander et al. (1988); NBC 105:2025 Annex A Cl. 4.1.3] beam hoops, off unless requested
+    os.environ['OPENSEES_BEAM_CORE_CONFINEMENT']=str(config.get('beam_core_confinement',''))
     os.environ['OPENSEES_COLUMN_CORE_MODEL']=str(config.get(
         'column_core_model',os.environ.get('OPENSEES_COLUMN_CORE_MODEL','Concrete01')))
     os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(
@@ -913,6 +915,7 @@ def _run(config):
                    assembled_report.get('lintel_hinge_tags'))
             pier_forces=PierForces(_wall_ops,data,assumptions['source_model_sha256'],
                                    json.loads(runtime_element_map.read_bytes()),case)
+        full_recorders=None
         hinges=[]
         labels={}
         if w42:
@@ -942,6 +945,12 @@ def _run(config):
                 status='SOURCE_MODEL_ASSEMBLED_NOT_ETABS_EQUIVALENT'),
                 indent=2,allow_nan=False),encoding='utf-8')
         base_reaction_reference=support_resultants(ops,support_nodes)
+        if config.get('full_recorders'):
+            from components.nonlinear_time_history.full_recorders import FullRecorders
+            from components.nonlinear_time_history.wall_coupling_checks import shell_tags
+            full_recorders=FullRecorders(
+                ops,data,case,wall_tags=shell_tags(data,json.loads(runtime_element_map.read_bytes())).values(),
+                supports=support_nodes,devices=supplemental_devices,hinges=assembled_report.get('lintel_hinge_tags'))
         if full_wall:
             material_file=case/'Research_Material_Assignment_V161.json'
             shutil.copy2(model/'Research_Material_Assignment_V161.json',material_file)
@@ -1278,6 +1287,8 @@ def _run(config):
                     stage="LAST_ACCEPTED_COMMITTED")
             if pier_forces is not None:
                 pier_forces.sample(row['time_s'])
+            if full_recorders is not None:
+                full_recorders.sample(row['time_s'])
             rows.append(row)
             timing["capture_s"]+=time.perf_counter()-capture_started
             timing["accepted_rows"]+=1
@@ -1336,6 +1347,8 @@ def _run(config):
         (case/'Transient_Performance.json').write_text(json.dumps(dict(timing,physical_time_s=ops.getTime(),target_time_s=end,estimated_remaining_s=0.),indent=2),encoding='utf-8')
         _set_run_stage('response_postprocessing',orientation=orientation,case_output_dir=str(case),
                        accepted_history_rows=len(rows),completed_time_s=ops.getTime())
+        if full_recorders is not None:
+            full_recorders.close()
         (case/'NBC105_Exploratory_Time_History_RunConfig_V138.json').write_text(json.dumps(dict(model_script='../isolated_model/OpenSees_Complete_Model_Data_V118.json',scope=assumptions['scope'])),encoding='utf-8')
         edge_peaks=export_history_checks(rows,stories,case,'EXPLORATORY_'+orientation,config.get('limit_state','ULS'),model_script=str(model/'OpenSees_Complete_Model_Data_V118.json'))
         base_curve_path=write_base_shear_roof_curve(
@@ -1412,6 +1425,10 @@ def _run(config):
         recorder_files.append((tracked_element_path.name,[
             'selected frame/brace/device tag axial force and gravity-relative projected axial extension',
             'local force vector retained as JSON in native OpenSees local-end ordering']))
+        if full_recorders is not None:
+            from components.nonlinear_time_history import full_recorders as recorder_set
+            recorder_files.extend((name,['see Full_Recorder_Index.json for channels, tags and signs'])
+                                  for name in (recorder_set.INDEX,recorder_set.STOREY_PEAKS,*full_recorders.writers))
         response_artifacts={}
         if w42:
             from components.nonlinear_time_history.coupling_beam_probe import _check_newmark
