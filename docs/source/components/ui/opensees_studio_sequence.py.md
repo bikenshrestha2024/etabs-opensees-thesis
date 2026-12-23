@@ -21,3 +21,5 @@ Selecting a stage shows its NBC 105:2025 clauses and receipt screens below the t
 ([stage_checks.py](../nbc105/stage_checks.py.md)). These are screens, not acceptance.
 
 **Run damped NLTHA** opens the shared [run form](studio_damped_nltha.py.md) through `DAMPED_NLTHA`.
+
+**Run all checks** opens the [combined run window](opensees_studio_run_all.py.md).

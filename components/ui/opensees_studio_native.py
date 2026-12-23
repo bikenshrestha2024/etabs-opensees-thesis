@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 from components.inputs.export_mirror import require_unlinked_export_path
-from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nbc105.linear_combination_schedule import FOUNDATION_STATES
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.shared.file_hashing import sha256_file
@@ -31,6 +31,7 @@ from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL
 from components.ui import etabs_grid_display
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
+from components.ui import opensees_studio_run_all as run_all_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import studio_device_workflow as devices_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
@@ -53,7 +54,7 @@ _ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMB
                      SLAB_TRANSFER_ACTION: SLAB_TRANSFER_LABEL, coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                      core_wall_history.ACTION: core_wall_history.LABEL,
                      outrigger.ACTION: outrigger.LABEL, wall_sets_ui.ACTION: wall_sets_ui.LABEL,
-                     sequence_ui.ACTION: sequence_ui.LABEL,
+                     sequence_ui.ACTION: sequence_ui.LABEL, run_all_ui.ACTION: run_all_ui.LABEL,
                      devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                      devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL,
                      nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL, **_REFERENCE_ACTIONS,
@@ -66,7 +67,7 @@ _MRSM_FOLDERS = frozenset([canonical_stage_folder("MRSM")])
 def _linked_run_picker(window):
     from PySide6.QtWidgets import QInputDialog
 
-    stages = (*STAGES, _NBC_COMBINATIONS, sequence_ui.ACTION, *devices_ui.ACTIONS)
+    stages = (*STAGES, _NBC_COMBINATIONS, sequence_ui.ACTION, run_all_ui.ACTION, *devices_ui.ACTIONS)
     choices = {_ANALYSIS_ACTIONS[stage]: stage for stage in stages}
     picked, accepted = QInputDialog.getItem(
         window, "Run linked thesis analysis",
@@ -161,7 +162,8 @@ def _analysis_dock(window, case):
     heading.setWordWrap(True)
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
-    for key, label in ((sequence_ui.ACTION, "Model & readiness"), (_NBC_COMBINATIONS, "Cases & combinations"),
+    for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
+                        (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
                        (devices_ui.RUN_ACTION, "Run damped NLTHA"),
                        *STAGES.items(), (wall_sets_ui.ACTION, "Wall assignments"),
@@ -189,7 +191,18 @@ def _install_ogunc_run_routes(controller):
 
     controller.run = bind(controller.run, None)
     controller.run_selected = bind(controller.run_selected, None)
-    controller.run_all = bind(controller.run_all, sequence_ui.ACTION)
+    controller.run_all = bind(controller.run_all, run_all_ui.ACTION)
+
+
+def _start_stage_window(case, stage):
+    subprocess.Popen(
+        [sys.executable, "-m", "components.ui.opensees_studio_module",
+         "--export", str(case.root), "--config-sha256", case.config_sha256,
+         "--source-edb-sha256", case.source_edb_sha256 or "",
+         "--model-sha256", case.model_sha256, "--stage", stage],
+        cwd=Path(__file__).resolve().parents[2],
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
 
 
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
@@ -205,7 +218,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         return _show_live_nltha(window, case, runs)
     if not runs.current() or not (case.can_launch_analyses or stage == nbc_coverage_ui.ACTION) or stage not in (
             *STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, coupled_wall_history.ACTION,
-            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, *devices_ui.ACTIONS,
+            core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, run_all_ui.ACTION, *devices_ui.ACTIONS,
             nbc_coverage_ui.ACTION, CONTINUE_ACTION):
         return
     try:
@@ -213,14 +226,7 @@ def _open_gui_stage(window, case, runs, stage, *, edition=None):
         if (current.model_sha256, current.config_sha256, current.source_edb_sha256) != (
                 case.model_sha256, case.config_sha256, case.source_edb_sha256):
             raise ValueError("The export changed. Reopen the linked project from Module 37.")
-        subprocess.Popen(
-            [sys.executable, "-m", "components.ui.opensees_studio_module",
-             "--export", str(case.root), "--config-sha256", case.config_sha256,
-             "--source-edb-sha256", case.source_edb_sha256 or "",
-             "--model-sha256", case.model_sha256, "--stage", stage],
-            cwd=Path(__file__).resolve().parents[2],
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        _start_stage_window(case, stage)
     except (OSError, ValueError) as error:
         QMessageBox.warning(window, "Linked GUI analysis", str(error))
 
@@ -255,6 +261,8 @@ def _stage_action(key):
         return "Choose wall set modes"
     if key == f"stage:{sequence_ui.ACTION}":
         return "Open sequence"
+    if key == f"stage:{run_all_ui.ACTION}":
+        return "Run all checks"
     if key == f"stage:{devices_ui.ACTION}":
         return "FVD sizing & motions"
     if key == f"stage:{devices_ui.RUN_ACTION}":
@@ -364,8 +372,9 @@ def _show_linear_combinations(window, case):
     solve = buttons.addButton("Run first-order ESM and MRSM combinations",
                               QDialogButtonBox.ButtonRole.ActionRole)
     state, _ = source_limit_state(current.root)
-    solve.setEnabled(current.can_launch_analyses and state != "SLS")
-    solve.setToolTip("OpenSeesPy ULS reactions and frame actions including the MRSM residual-mass check.")
+    solve.setEnabled(current.can_launch_analyses and state in ("ULS", "SLS"))
+    solve.setToolTip("Uses the matched NBC workbook. Use Run all checks to enter site values or run both limit states. "
+                     "OpenSeesPy reactions and frame actions including the MRSM residual-mass check.")
     timer = QTimer(dialog)
     timer.setInterval(1500)
 
@@ -380,7 +389,7 @@ def _show_linear_combinations(window, case):
                 worker = subprocess.Popen(
                     [sys.executable, "-u", "-X", "utf8", "-m",
                      "components.nbc105.linear_foundation_combinations", str(current.root),
-                     str(work / "Results"), "--publish", "--expected-source",
+                     str(work / "Results"), "--publish", "--state", state, "--expected-source",
                      *(value or "" for value in case_fingerprints(current))],
                     cwd=Path(__file__).resolve().parents[2],
                     stdout=stream, stderr=subprocess.STDOUT,
@@ -390,7 +399,7 @@ def _show_linear_combinations(window, case):
             QMessageBox.warning(dialog, title, str(error))
             return
         solve.setEnabled(False)
-        note.setText(f"OpenSeesPy ULS combinations running. Log at {log}")
+        note.setText(f"OpenSeesPy {state} combinations running. Log at {log}")
 
         def refresh():
             result = worker.poll()
@@ -408,6 +417,9 @@ def _show_linear_combinations(window, case):
         timer.start()
 
     solve.clicked.connect(start)
+    everything = buttons.addButton("Run all checks…", QDialogButtonBox.ButtonRole.ActionRole)
+    everything.setEnabled(current.can_launch_analyses)
+    everything.clicked.connect(lambda: _start_stage_window(current, run_all_ui.ACTION))
     buttons.rejected.connect(dialog.reject)
     layout.addWidget(buttons)
     dialog.exec()
@@ -620,7 +632,7 @@ def _linked_runs(window, case, current_model):
                       FIVE_SECOND_STATE: "Five-second Kobe solver check",
                       coupled_wall_history.STATE: coupled_wall_history.LABEL,
                       **dict.fromkeys(core_wall_history.STATES, core_wall_history.LABEL),
-                      FOUNDATION_STATE: "32-support linear combination"}.get(row["state"], "Thesis GUI")
+                      **dict.fromkeys(FOUNDATION_STATES.values(), "32-support linear combination")}.get(row["state"], "Thesis GUI")
             label = row.get("case_label", row["case_id"])
             return f"{stage} · {label} · {row['state']} · {row['run_id']} ({source})"
 
@@ -803,7 +815,7 @@ def _result_controls(tabs, case, runs):
                     if row["state"] in MODEL_CHECK_PREVIEWS:
                         filename, _ = MODEL_CHECK_PREVIEWS[row["state"]]
                         index = next((i for i, path in enumerate(paths) if path.name == filename), 0)
-                    elif row["state"] == FOUNDATION_STATE:
+                    elif row["state"] in FOUNDATION_STATES.values():
                         index = next((i for i, path in enumerate(paths)
                                       if path.name == row["case_id"] + ".csv"), 0)
                     elif row["state"] in (PILOT_STATE, PILOT_MODAL_STATE):

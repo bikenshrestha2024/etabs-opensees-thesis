@@ -21,6 +21,7 @@ SYSTEMS = {"parallel": "§3.6.1", "nonparallel": "§3.6.2"}
 ADDITIONAL = {"snow": "SNOW", "static liquid": "LIQUID", "earth pressure": "EARTH"}
 FILENAME = "NBC105_2025_Linear_Load_Combinations.csv"
 FOUNDATION_STATE = "LINEAR_FOUNDATION_ULS"
+FOUNDATION_STATES = {"ULS": FOUNDATION_STATE, "SLS": "LINEAR_FOUNDATION_SLS"}
 FOUNDATION_RECEIPT = "Linear_Combination_Source.json"
 COLUMNS = ("case", "state", "method", "system", "clause", "load_pattern_factors",
            "Ex_factor", "Ey_factor", "E_factor", "X_eccentricity", "Y_eccentricity",

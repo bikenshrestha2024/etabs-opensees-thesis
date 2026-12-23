@@ -73,7 +73,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 602 | 17 | yes | NBC105-2025 | 15 |
+| `damped_outrigger` | 603 | 17 | yes | NBC105-2025 | 15 |
 | `damping_regions` | 178 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
@@ -112,7 +112,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
-| `wall_coupling_checks` | 274 | 7 | yes | NBC105-2025 | 6 |
+| `wall_coupling_checks` | 280 | 7 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |

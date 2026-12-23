@@ -68,10 +68,14 @@ class T(unittest.TestCase):
         self.assertTrue(all(t >= LB.RIGID_LINK_TAG_BASE for t, v in labels.items() if v["category"] == "LINTEL_RIGID_LINK"))
         for k in ("left_bottom", "left_top"):
             ops.fix(r[k], 1, 1, 1, 1, 1, 1)
+        # No wall is built here. Move the right jamb as one block, as the pier would.
+        ops.equalDOF(r["right_bottom"], r["right_top"], 3)
+        for k in ("right_bottom", "right_top"):
+            ops.fix(r[k], 1, 1, 0, 1, 1, 1)
         ops.timeSeries("Linear", 1); ops.pattern("Plain", 1, 1)
         for k in ("right_bottom", "right_top"):
             ops.load(r[k], 0, 0, -100.0, 0, 0, 0)
-        ops.system("BandGeneral"); ops.numberer("RCM"); ops.constraints("Plain")
+        ops.system("BandGeneral"); ops.numberer("RCM"); ops.constraints("Transformation")
         ops.test("NormDispIncr", 1e-8, 20); ops.algorithm("Newton"); ops.integrator("LoadControl", 1); ops.analysis("Static")
         self.assertEqual(ops.analyze(1), 0)
         w = ops.nodeDisp(r["right_top"], 3)
@@ -103,6 +107,7 @@ class T(unittest.TestCase):
             ops.fix(r[k], 1, 1, 1, 1, 1, 1)
         for k in ("right_bottom", "right_top"):
             ops.fix(r[k], 1, 1, 0, 1, 1, 1)
+        ops.equalDOF(r["right_bottom"], r["right_top"], 3)
         ops.fix(r["mid_top"], *[1 if d == 4 - ax else 0 for d in range(6)])   # slab bending: in-plane rotation
         p = 1000.0
         ops.timeSeries("Linear", 1); ops.pattern("Plain", 1, 1)
@@ -177,8 +182,13 @@ class RigidLinkSectionTests(unittest.TestCase):
         links = [v for v in labels.values() if v["category"] == "LINTEL_RIGID_LINK"]
         self.assertEqual(len(links), 6)
         expected = LB.rigid_link_section(r["tw_m"], r["depth_m"])
-        for v in links:
-            self.assertEqual(v["section"], expected)
+        jamb = {n for side in ("left", "right") for n in (r[side + "_bottom"], r[side + "_top"])}
+        free = [v for v in links if v["section"] != expected]
+        self.assertEqual(len(free), 2)      # the upper jamb links must not brace the wall edge
+        for v in free:
+            self.assertTrue(jamb & set(v["nodes"]))
+            self.assertAlmostEqual(v["section"]["area"], expected["area"] * LB.JAMB_LINK_FREE_FACTOR)
+            self.assertEqual((v["section"]["iy"], v["section"]["iz"]), (expected["iy"], expected["iz"]))
         ops.wipe()
 
 

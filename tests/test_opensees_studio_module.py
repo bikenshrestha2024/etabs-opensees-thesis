@@ -155,7 +155,7 @@ def test_tcl_time_history_offers_a_native_trial_from_run_controls(monkeypatch):
 
 
 @pytest.mark.parametrize("action, stage", [
-    ("run", None), ("run_selected", None), ("run_all", studio.sequence_ui.ACTION),
+    ("run", None), ("run_selected", None), ("run_all", studio.run_all_ui.ACTION),
 ])
 def test_portable_studio_run_actions_use_the_bound_workflow(monkeypatch, action, stage):
     from components.ui import opensees_studio_native as native

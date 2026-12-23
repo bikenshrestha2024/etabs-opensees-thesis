@@ -2582,6 +2582,8 @@ class App:
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
         action(group_1_1,text="NBC 105:2025 coverage register — open items",
                command=lambda:self._open_linked_studio_stage("NBC105_COVERAGE_REGISTER"))
+        action(group_1_1,text="Run all checks — gravity, ESM, MRSM, LTHA, NLTHA, ULS/SLS",
+               command=lambda:self._open_linked_studio_stage("RUN_ALL_CHECKS"))
         action(group_1_1,text="Full analysis sequence — gravity to nonlinear time history",
                command=lambda:self._open_linked_studio_stage("ANALYSIS_SEQUENCE"))
         action(group_4_1,text="Outrigger layouts M0–M6 — move outrigger, belt and cap trusses",

@@ -61,3 +61,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [story_mass_operator.py](story_mass_operator.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/model/` where available.
+
+- [run_all_checks.py](run_all_checks.py) — Gravity, combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA in one queue.
+- [headless_stage_runs.py](headless_stage_runs.py) — Modal, MRSM and LTHA without opening a form.
+- [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.

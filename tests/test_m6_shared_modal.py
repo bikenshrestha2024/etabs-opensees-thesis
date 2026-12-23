@@ -194,6 +194,7 @@ def test_fitted_gravity_and_signed_demand_join(tmp_path):
         "nmodes": 96,
         "input_identity": ids,
         "gravity_patterns_removed": True,
+        "jamb_connection": "DETERMINATE_JAMB_LINKS",
         "shared_gravity_sha256": gravity,
         "site_reference_sha256": site,
         "model_data_sha256": model,

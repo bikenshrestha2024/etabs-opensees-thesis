@@ -70,8 +70,8 @@ class PierForces:
     """Peak simultaneous force of every pier cut, sampled at accepted steps.
 
     A cut lies just above the lower nodes of one element row. Its shear is the signed sum of the lower-node
-    forces, so in-plane stresses that balance inside the pier cancel. Coupling-beam links start at the pier
-    edge nodes and run beside the wall, so their lower end belongs to the same cut.
+    forces, so in-plane stresses that balance inside the pier cancel. Coupling-beam links and shear ties start
+    at the pier edge nodes and run beside the wall, so their force on the lower jamb node belongs to the same cut.
     [REF docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md]
     """
 
@@ -82,8 +82,14 @@ class PierForces:
         tags = shell_tags(payload, element_map)
         starts = defaultdict(list)
         for tag in ops.getEleTags():
-            if RIGID_LINK_TAG_BASE < tag < RIGID_LINK_TAG_END and len(ops.eleNodes(tag)) == 2:
-                a, b = (int(n) for n in ops.eleNodes(tag))
+            if not RIGID_LINK_TAG_BASE < tag < RIGID_LINK_TAG_END:
+                continue
+            ends = [int(n) for n in ops.eleNodes(tag)]
+            if len(ends) == 5:      # jamb shear tie: beam end, lower jamb node, upper jamb node, two of zero weight
+                if ops.nodeCoord(ends[0], 3) > ops.nodeCoord(ends[1], 3) + 1e-6:
+                    starts[ends[1]].append((tag, 6))
+            elif len(ends) == 2:
+                a, b = ends
                 low, first = (a, True) if ops.nodeCoord(a, 3) < ops.nodeCoord(b, 3) else (b, False)
                 starts[low].append((tag, 0 if first else 6))
         terms, self.cuts = [], []
@@ -115,7 +121,7 @@ class PierForces:
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
             value = self.ops.eleResponse(tag, "globalForce") or self.ops.eleResponse(tag, "globalForces")
-            table[row, :len(value)] = value
+            table[row, :min(len(value), 24)] = value[:24]
         out = np.zeros((len(self.cuts), 4))
         shear = table[self.rows, self.start + self.axis[self.cut]]
         for column, value in ((0, shear), (1, table[self.rows, self.start + 2])):

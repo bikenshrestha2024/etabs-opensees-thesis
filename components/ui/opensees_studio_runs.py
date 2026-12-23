@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
 from components.inputs.output_contract import atomic_json, inspect_case_manifest, iter_stage_case_runs
 from components.inputs.output_layout import canonical_stage_folder, export_root_for
-from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATE
+from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT, FOUNDATION_STATES
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import (
     FIVE_SECOND_STATE, PILOT_RESULT, PILOT_STATE,
@@ -60,7 +60,8 @@ MODEL_CHECK_PREVIEWS = {
     COMBINED_COMPONENT_TRIAL_STATE: ("Combined_Trial_Envelopes.csv", "Kobe XY isolated component envelopes"),
     SIGNED_ETABS_AUDIT_STATE: ("ETABS_EQ_Combination_Signs.csv", "ETABS signed EQ combination check"),
 }
-_BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS, FOUNDATION_STATE: FOUNDATION_RECEIPT,
+_BOUND_RECEIPTS = {DIRECT_HISTORY_STATE: DIRECT_INPUTS,
+                   **dict.fromkeys(FOUNDATION_STATES.values(), FOUNDATION_RECEIPT),
                    PHYSICAL_FOUNDATION_AUDIT_STATE: PHYSICAL_FOUNDATION_AUDIT_RECEIPT,
                    SLAB_WEIGHT_AUDIT_STATE: SLAB_WEIGHT_AUDIT_RECEIPT,
                    COMBINED_COMPONENT_TRIAL_STATE: COMBINED_COMPONENT_TRIAL_RECEIPT,

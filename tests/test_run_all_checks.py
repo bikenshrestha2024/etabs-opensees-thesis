@@ -1,0 +1,169 @@
+"""Queue, commands and window choices of the run-all route. No solver is started here."""
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from components.model import headless_stage_runs as stages
+from components.model import run_all_checks as runner
+from components.ui import opensees_studio_run_all as window
+
+SITE = dict(soil="C", Z=.35, I=1., rmu=3.5, omegau=1.4, omegas=1.2, aw_x_m2=1.9, aw_y_m2=2.2)
+
+
+def _jobs(tmp_path, **options):
+    return {job["key"]: job for job in runner.make_jobs(tmp_path / "case", tmp_path, **options)}
+
+
+def test_every_stage_and_limit_state_is_listed_with_its_inputs(tmp_path):
+    jobs = _jobs(tmp_path, stages=tuple(runner.STAGES), site=SITE, duration=2)
+    assert {job["stage"] for job in jobs.values()} == set(runner.STAGES)
+    for state in ("ULS", "SLS"):
+        assert jobs[f"MRSM_{state}"]["needs"] == [f"DRIFT_{state}"]
+        for stage in ("COMBINATIONS", "DRIFT"):
+            command = jobs[f"{stage}_{state}"]["command"]
+            assert command[command.index("--state") + 1] == state and "--site" in command
+    assert jobs["GRAVITY"]["command"][-1] == "GRAVITY_1.0D_1.0L"
+    assert jobs["LTHA_Kobe_YX_ULS"]["needs"] == ["DRIFT_ULS", "MODAL_ULS"]
+    rc = jobs["NLTHA_RC_Kobe_XY_ULS"]["command"]
+    assert rc[rc.index("--level") + 1] == "NONLINEAR_RC" and rc[rc.index("--duration") + 1] == "2"
+
+
+def test_needed_stages_are_added_once(tmp_path):
+    jobs = _jobs(tmp_path, stages=("LTHA",), states=("SLS",), events=("Kobe", "Loma Prieta"))
+    assert sorted(jobs) == ["DRIFT_ULS", "LTHA_Kobe_XY_ULS", "LTHA_Kobe_YX_ULS", "LTHA_Loma_Prieta_XY_ULS",
+                            "LTHA_Loma_Prieta_YX_ULS", "MODAL_ULS"]
+    with pytest.raises(ValueError, match="earthquake pair"):
+        _jobs(tmp_path, stages=("LTHA",), events=())
+    with pytest.raises(ValueError, match="Unknown"):
+        _jobs(tmp_path, stages=("GRAVITTY",))
+
+
+def _job(tmp_path, key, code, stage="DRIFT", needs=()):
+    return dict(key=key, stage=stage, title=key, state="ULS", command=[sys.executable, "-c", code], needs=list(needs),
+                status="WAITING", results=[], log=str(tmp_path / f"{key}.log"))
+
+
+@pytest.fixture
+def roomy(monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (10**12, [0] * len(pids)))
+
+
+def test_failure_blocks_only_the_stages_that_need_it(tmp_path, roomy):
+    jobs = [_job(tmp_path, "bad", "print('Traceback',flush=True);raise SystemExit('no wall area')"),
+            _job(tmp_path, "after_bad", "print(1)", needs=["bad"]),
+            _job(tmp_path, "good", "print('[RESULT] drift 1%');print('[OUTPUT] here')")]
+    assert runner.Runner(tmp_path, jobs).work(pause=.02) == "FINISHED WITH ERRORS"
+    saved = {job["key"]: job for job in json.loads((tmp_path / runner.STATUS).read_text())["jobs"]}
+    assert [saved[k]["status"] for k in ("bad", "after_bad", "good")] == ["FAILED", "BLOCKED", "DONE"]
+    assert saved["bad"]["results"][-1] == "no wall area"
+    assert saved["good"]["results"] == ["[RESULT] drift 1%"] and saved["good"]["output"] == "here"
+    assert "BLOCKED" in (tmp_path / "Summary.csv").read_text(encoding="utf-8-sig")
+
+
+def test_stages_that_write_inside_the_export_never_overlap(tmp_path, roomy):
+    sleep = "import time;time.sleep(.6)"
+    jobs = [_job(tmp_path, "a", sleep, "MODAL"), _job(tmp_path, "b", sleep, "MRSM"), _job(tmp_path, "c", sleep, "DRIFT")]
+    queue = runner.Runner(tmp_path, jobs, workers=3)
+    try:
+        queue.pump()
+        assert [job["status"] for job in jobs] == ["RUNNING", "WAITING", "RUNNING"]
+    finally:
+        queue.stop()
+
+
+def test_low_memory_runs_one_stage_at_a_time(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**30, [0] * len(pids)))
+    jobs = [_job(tmp_path, key, "import time;time.sleep(.6)") for key in "ab"]
+    queue = runner.Runner(tmp_path, jobs, workers=2)
+    try:
+        queue.pump()
+        assert [job["status"] for job in jobs] == ["RUNNING", "WAITING"]
+    finally:
+        queue.stop()
+
+
+def test_stop_file_ends_the_active_solver_and_its_child(tmp_path, roomy):
+    import psutil
+
+    child = "import subprocess,sys;p=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);print(p.pid,flush=True);p.wait()"
+    jobs = [_job(tmp_path, "long", child), _job(tmp_path, "later", "print(1)", needs=["long"])]
+    queue = runner.Runner(tmp_path, jobs)
+    queue.pump()
+    log = tmp_path / "long.log"
+    while not log.read_text().strip():
+        pass
+    pid = int(log.read_text().split()[0])
+    (tmp_path / runner.STOP).touch()
+    assert queue.work(pause=.02) == "STOPPED"
+    assert [job["status"] for job in jobs] == ["STOPPED", "STOPPED"]
+    assert not psutil.pid_exists(pid) or not psutil.Process(pid).is_running()
+
+
+def test_site_values_are_only_prefilled_for_the_study_layouts(tmp_path):
+    config = tmp_path / "OpenSees_Complete_Model_Config_V118.json"
+    config.write_text("{}")
+    assert runner.study_site_values(tmp_path) == {}
+    config.write_text(json.dumps(dict(outrigger_layout=dict(variant="M2"))))
+    assert runner.study_site_values(tmp_path)["Z"] == .35
+    saved = tmp_path / runner.FOLDER / runner.SITE
+    saved.parent.mkdir(parents=True)
+    saved.write_text(json.dumps(dict(SITE, Z=.3)))
+    assert runner.study_site_values(tmp_path)["Z"] == .3
+
+
+def test_window_choices_become_one_command(tmp_path):
+    options = dict(stages=["DRIFT", "LTHA"], states=["SLS"], history_state="ULS", events=["Loma Prieta"],
+                   orientation="XY", duration="2", workers="1", update_code=True)
+    line = window.command(tmp_path, tmp_path / "site.json", **options)
+    text = " ".join(line)
+    assert "--states SLS" in text and "--event Loma Prieta" in text and line[-1] == "--update-case-code"
+    for change, message in ((dict(stages=[]), "stage"), (dict(states=[]), "ULS"), (dict(events=[]), "pair"),
+                            (dict(duration="-1"), "seconds")):
+        with pytest.raises(ValueError, match=message):
+            window.command(tmp_path, None, **{**options, **change})
+    assert window.site_values({key: "" for key, _ in window.FIELDS}) is None
+    assert window.site_values({key: str(SITE[key]) for key, _ in window.FIELDS})["rmu"] == 3.5
+    with pytest.raises(ValueError, match="Missing"):
+        window.site_values({"Z": "0.35"})
+
+
+def test_damping_modes_need_mass_in_both_directions():
+    modal = dict(first_mode_reaching_target=dict(X=3, Y=2),
+                 rows=[dict(mode=i, period_s=3 / i) for i in range(1, 5)])
+    assert stages.damping_modes(modal) == dict(damping_period_1_s=3., damping_period_2_s=1., modes_to_check=3,
+                                               Tn_x_s=1., Tn_y_s=1.5)
+    modal["first_mode_reaching_target"]["X"] = None
+    with pytest.raises(ValueError, match="90%"):
+        stages.damping_modes(modal)
+
+
+@pytest.mark.parametrize("edition", ["openseespy", "tcl"])
+def test_both_studios_start_the_same_window(monkeypatch, tmp_path, edition):
+    pytest.importorskip("PySide6")
+    from components.ui import opensees_studio_module as module
+    from components.ui import opensees_studio_native as native
+
+    case = SimpleNamespace(root=tmp_path, model_sha256="m", config_sha256="c", source_edb_sha256="e",
+                           can_launch_analyses=True, edition=edition)
+    monkeypatch.setattr(native, "load_case", lambda folder: case)
+    started = []
+    monkeypatch.setattr(native.subprocess, "Popen", lambda args, **options: started.append(args))
+    native._open_gui_stage(None, case, SimpleNamespace(current=lambda: True), window.ACTION, edition=edition)
+    assert started[0][-2:] == ["--stage", window.ACTION]
+    opened = []
+    monkeypatch.setattr(module.run_all_ui, "open_run_all", lambda parent, item: opened.append(item))
+    module._launch_analysis(None, case, window.ACTION)
+    assert opened == [case]
+
+
+def test_main_gui_and_sequence_window_offer_run_all():
+    root = Path(runner.__file__).resolve().parents[2]
+    for name in ("application.py", "opensees_studio_sequence.py"):
+        assert f'"{window.ACTION}"' in (root / "components" / "ui" / name).read_text(encoding="utf-8")

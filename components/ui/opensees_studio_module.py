@@ -18,7 +18,7 @@ from components.inputs.output_contract import inspect_case_manifest
 from components.inputs.output_layout import canonical_stage_folder, existing_export_root, export_root_for
 from components.inputs.project_output_layout import has_incomplete_import
 from components.inputs.project_workbooks import _source_edb_path, source_limit_state
-from components.nbc105.linear_combination_schedule import FOUNDATION_STATE
+from components.nbc105.linear_combination_schedule import FOUNDATION_STATES
 from components.nonlinear_time_history import core_wall_history, coupled_wall_history
 from components.nonlinear_time_history.taylor_uls_pilot import FIVE_SECOND_METRICS, FIVE_SECOND_STATE, PILOT_STATE
 from components.ui import etabs_grid_display, opensees_studio, studio_workflow
@@ -33,6 +33,7 @@ from components.ui.opensees_studio_inputs import (
 from components.ui.opensees_studio_pilot import PILOT_ACTION, PILOT_LABEL, open_pilot_controls
 from components.ui import opensees_studio_outrigger as outrigger
 from components.ui import opensees_studio_wall_sets as wall_sets_ui
+from components.ui import opensees_studio_run_all as run_all_ui
 from components.ui import opensees_studio_sequence as sequence_ui
 from components.ui import studio_device_workflow as devices_ui
 from components.ui import opensees_studio_nbc_coverage as nbc_coverage_ui
@@ -94,7 +95,7 @@ def _saved_result_rows(path, state):
     if not preview:
         return [], [], clipped
     header, *rows = preview
-    if state == FOUNDATION_STATE and "support_tag" in header:
+    if state in FOUNDATION_STATES.values() and "support_tag" in header:
         columns = ("support_tag", "Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")
         headings = ("Support", "Fx (kN)", "Fy (kN)", "Fz (kN)", "Mx (kN·m)", "My (kN·m)", "Mz (kN·m)")
         numeric_start, precision = 1, ",.4f"
@@ -142,7 +143,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
         if default not in files:
             raise ValueError("The saved foundation mapping table could not be verified.")
         scope = "Physical foundations · ETABS and OpenSees restraints"
-    elif state == FOUNDATION_STATE:
+    elif state in FOUNDATION_STATES.values():
         default = run["case_id"] + ".csv"
         if default not in files:
             raise ValueError("The saved reaction table could not be verified.")
@@ -203,7 +204,7 @@ def _show_saved_reaction_or_pilot_results(parent, case, run):
 
     status = tk.StringVar(dialog)
     ttk.Label(dialog, textvariable=status).grid(row=3, column=0, sticky="w", padx=8, pady=4)
-    if state != FOUNDATION_STATE or len(files) > 1:
+    if state not in FOUNDATION_STATES.values() or len(files) > 1:
         ttk.Button(dialog, text="Open run files", command=lambda: open_folder(
             Path(run["run"]) / "02_RESULTS", parent=dialog, title=scope)
         ).grid(row=4, column=0, sticky="w", padx=8, pady=(0, 8))
@@ -480,6 +481,8 @@ def _launch_analysis(parent, case: StudioCase, stage):
         return wall_sets_ui.open_sets(parent, case)
     if stage == sequence_ui.ACTION:
         return sequence_ui.open_sequence(parent, case)
+    if stage == run_all_ui.ACTION:
+        return run_all_ui.open_run_all(parent, case)
     if stage in devices_ui.ACTIONS:
         return devices_ui.open_workflow(parent, case, tab=devices_ui.ACTIONS[stage])
     if stage == coupled_wall_history.ACTION:
@@ -631,7 +634,7 @@ class StudioModule:
         builds.pack(fill="x")
         quick = ttk.Frame(view)
         quick.pack(fill="x", pady=3)
-        for title, stage in (("Analysis & readiness", sequence_ui.ACTION),
+        for title, stage in (("Run all checks", run_all_ui.ACTION), ("Analysis & readiness", sequence_ui.ACTION),
                              ("FVD sizing & motions", devices_ui.ACTION),
                              ("Run damped NLTHA", devices_ui.RUN_ACTION),
                              ("Outrigger storey study", devices_ui.STUDY_ACTION),
@@ -1178,7 +1181,7 @@ class StudioModule:
                 if saved["entry"] not in (*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION, LINEAR_COMBINATIONS_ACTION,
                                           coupled_wall_history.ACTION,
                                           core_wall_history.ACTION, outrigger.ACTION, wall_sets_ui.ACTION,
-                                          sequence_ui.ACTION, *devices_ui.ACTIONS, nbc_coverage_ui.ACTION):
+                                          sequence_ui.ACTION, run_all_ui.ACTION, *devices_ui.ACTIONS, nbc_coverage_ui.ACTION):
                     raise ValueError("The saved analysis stage is unavailable in this runtime.")
                 self._open_analysis(saved["entry"])
             else:
@@ -1194,6 +1197,7 @@ class StudioModule:
                       coupled_wall_history.ACTION: coupled_wall_history.LABEL,
                       core_wall_history.ACTION: core_wall_history.LABEL, outrigger.ACTION: outrigger.LABEL,
                       wall_sets_ui.ACTION: wall_sets_ui.LABEL, sequence_ui.ACTION: sequence_ui.LABEL,
+                      run_all_ui.ACTION: run_all_ui.LABEL,
                       devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                       devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL,
                       nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
@@ -1384,7 +1388,7 @@ class StudioModule:
             run = current[selection[0]]
             if (run["stage"] in (canonical_stage_folder("ESM"), canonical_stage_folder("MRSM"),
                                  canonical_stage_folder("LTHA")) or run["state"] in (
-                    FOUNDATION_STATE, PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
+                    *FOUNDATION_STATES.values(), PILOT_STATE, PILOT_MODAL_STATE, FIVE_SECOND_STATE,
                     PHYSICAL_FOUNDATION_AUDIT_STATE, RC_STARTUP_STATE, RC_COUPLING_PILOT_STATE,
                     coupled_wall_history.STATE, *MODEL_CHECK_PREVIEWS,
                     *core_wall_history.STATES)):
@@ -1485,7 +1489,7 @@ def main(argv=None):
     parser.add_argument("--source-edb-sha256")
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
-                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, *devices_ui.ACTIONS,
+                                             outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, run_all_ui.ACTION, *devices_ui.ACTIONS,
                                              nbc_coverage_ui.ACTION, etabs_grid_display.ACTION,
                                              studio_workflow.CONTINUE_ACTION), required=True)
     args = parser.parse_args(argv)

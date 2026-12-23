@@ -201,3 +201,22 @@ def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     saved["result"] = dict(status="RUNNING", accepted_s=1, target_s=2, remaining_hours=.5)
     assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1)[4] == "RUNNING"
     assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1e4)[4] == "NO RECENT UPDATE"
+
+
+def test_coupling_demand_solves_and_saves_when_no_current_file_exists(tmp_path, monkeypatch):
+    """A layout without a saved demand must reach the real solver signature, then reuse the file."""
+    from types import SimpleNamespace
+    from unittest.mock import create_autospec
+
+    from components.model import lintel_beam_hinge, lintel_demand_opensees
+    from components.nonlinear_time_history import damped_outrigger as runner
+
+    solver = create_autospec(lintel_demand_opensees.run_lintel_demand, return_value={"lintels": {}})
+    monkeypatch.setattr(lintel_demand_opensees, "run_lintel_demand", solver)
+    monkeypatch.setattr(lintel_beam_hinge, "validate_modal_demand", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runner, "runs_folder", lambda root: tmp_path)
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64)
+    path = runner.coupling_demand(case, "SLS")
+    assert path.is_file() and runner.coupling_demand(case, "SLS") == path
+    solver.assert_called_once()
+    assert solver.call_args.kwargs["basis"] == runner.HINGE_BASIS

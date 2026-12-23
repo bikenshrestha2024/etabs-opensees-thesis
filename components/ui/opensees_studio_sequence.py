@@ -263,7 +263,7 @@ def open_sequence(parent, case):
 
     actions = ttk.Frame(win)
     actions.grid(row=2, column=0, columnspan=2, sticky="w", padx=10, pady=6)
-    for index, (text, command) in enumerate((("Open selected stage", open_selected), ("Open next stage", open_next),
+    for index, (text, command) in enumerate((("Run all checks", lambda: open_stage("RUN_ALL_CHECKS")), ("Open selected stage", open_selected), ("Open next stage", open_next),
                           ("Check model & readiness", model_review),
                           ("FVD sizing & motions", lambda: open_stage("FVD_MOTIONS")),
                           ("Run damped NLTHA", lambda: open_stage("DAMPED_NLTHA")),

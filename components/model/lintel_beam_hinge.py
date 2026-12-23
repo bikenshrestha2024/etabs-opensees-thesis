@@ -36,6 +36,8 @@ FY_MPA_DEFAULT = 500.0               # user-confirmed Fe500
 ALPHA_DEG_DEFAULT = 33.0             # atan((1.5 - 0.2) / 2.0), the assumed diagonal angle
 RIGID_AREA_M2 = 10.0                 # fixed arm section kept for coupling_beam_probe; the builder uses rigid_link_section
 RIGID_INERTIA_M4 = 10.0
+JAMB_CONNECTION = "DETERMINATE_JAMB_LINKS"   # saved with the Vu demand, so a demand from the earlier links is not reused
+JAMB_LINK_FREE_FACTOR = 1.0e-6       # area and torsion factor of a jamb link that must not brace the wall edge
 RIGID_LINK_SECTION_FACTOR = 10.0     # builder link section = factor x the lintel's gross section (A, Iy, Iz, J)
 HINGE_RIGID_STIFFNESS = 1.0e8        # kN/m and kN m/rad for the non-shear hinge components
 
@@ -107,6 +109,8 @@ def validate_modal_demand(demand, *, model_dir=None, basis=None, limit_state=Non
     [REF NBC105-2025 §7.3, p. 40]
     """
     from components.nbc105.clause_07_modal_response_spectrum import MODAL_MASS_THRESHOLD_PERCENT
+    if demand.get("jamb_connection") != JAMB_CONNECTION:
+        raise ValueError("Lintel Vu was solved with the earlier coupling-beam wall links. Rerun for the corrected connection.")
     ratios = demand.get("effective_modal_mass_ratio", {})
     if demand.get("modal_mass_gate") != "PASS_90_PERCENT" or any(
         type(ratios.get(axis)) not in (float, int) or
@@ -117,7 +121,18 @@ def validate_modal_demand(demand, *, model_dir=None, basis=None, limit_state=Non
         raise ValueError("Rerun lintel Vu with gravity patterns removed")
     expected = dict(basis=basis, support_case=support_case, seismic_mass_policy=mass_policy)
     if model_dir is not None:
-        expected.update(model_identity(model_dir))
+        identity = model_identity(model_dir)
+        expected.update(identity)
+        from components.model.damper_hosts import find_hosts
+        config = Path(model_dir) / "OpenSees_Complete_Model_Config_V118.json"
+        layout = json.loads(config.read_bytes()).get("outrigger_layout") if config.is_file() else None
+        if (layout or {}).get("damped"):
+            hosts = find_hosts(model_dir, model_sha256=identity["model_data_sha256"],
+                               config_sha256=identity["model_config_sha256"], layout=layout)
+            used = demand.get("damper_hosts") or {}
+            # A staged run copy has no sizing review beside it, so only the saved status can be checked there.
+            if used.get("status") != "OMITTED" or (hosts["frames"] and used != hosts):
+                raise ValueError("Lintel Vu was solved with other steel braces in the damper bays. Rerun for this layout.")
     for key, value in expected.items():
         if value is not None and demand.get(key) != value:
             raise ValueError(f"Lintel Vu {key} mismatch. Rerun for the selected model.")
@@ -474,7 +489,68 @@ def rigid_link_section(tw_m, depth_m, factor=None):
     return dict(area=f * tw_m * depth_m, j=f * (iy + iz), iy=f * iy, iz=f * iz)
 
 
-def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
+def jamb_link(arm, lower, end_on_wall, connection=JAMB_CONNECTION):
+    """Section and end release of one link between a beam end and the wall edge.
+
+    The two links at a jamb run along the wall edge. Fixed at the wall and stiff in tension and
+    compression, they form a column beside the wall over the beam depth: on their own, with no beam,
+    they stiffen the pier and unload the panels next to the opening. Here they only pass the beam end
+    forces: the end moment as a horizontal couple over the beam depth, and the end shear once.
+
+    A beam end on a wall node, or tied to the wall edge at mid-depth, passes its shear there, so both
+    links are free along the edge. Without either, the lower link takes the shear. Wall ends are pinned. ``RIGID_ARMS`` keeps the earlier
+    links for comparison only.
+
+    [REF PEER-TBI-v2.03 §4.2.1, p. 34; docs/validation/20261223_JAMB_LINK_LOAD_SHEDDING.md]
+    """
+    if connection == "RIGID_ARMS":
+        return arm, (), "elasticBeamColumn rigid"
+    if connection != JAMB_CONNECTION:
+        raise ValueError(f"Unknown coupling-beam jamb connection {connection!r}")
+    free = end_on_wall or not lower
+    section = dict(arm, area=arm["area"] * JAMB_LINK_FREE_FACTOR, j=arm["j"] * JAMB_LINK_FREE_FACTOR) if free else arm
+    wall_end = 1 if lower else 2
+    return (section, ("-releasey", wall_end, "-releasez", wall_end),
+            "elasticBeamColumn jamb link, wall end pinned" + (", free along the wall edge" if free else ""))
+
+
+def _jamb_tie_nodes(data, plan, edges, present):
+    """Four retained nodes for a tie at mid-height of each jamb edge: the edge, a pier node and a node off the wall.
+
+    Only the edge nodes have a weight. The last two complete a tetrahedron: the three-node form without
+    ``-rot`` drops global Z, so on a vertical edge it would send the whole shear to one node.
+    Returns {edge: nodes} for the edges that have a pier panel and an off-plane node.
+
+    [REF OpenSees SRC/element/CEqElement/ASDEmbeddedNodeElement.cpp TRI_3D_U, TET_3D_U]
+    """
+    import numpy as np
+    xyz = {int(n): np.array(p, dtype=float) for n, p in data["nodes"].items()}
+    tags = np.array(sorted({int(n) for s in data.get("shells", ()) for n in s["nodes"]} & present), dtype=int)
+    if not len(tags):
+        return {}
+    points = np.array([xyz[n] for n in tags])
+    panel = {}
+    for shell in data["shells"]:
+        if shell["category"] == "SHEAR WALL" and str(shell["object"]) not in plan and present.issuperset(shell["nodes"]):
+            for a in shell["nodes"]:
+                for b in shell["nodes"]:
+                    if a != b and (a, b) in edges:
+                        panel.setdefault((a, b), next(int(n) for n in shell["nodes"] if n not in (a, b)))
+    found = {}
+    for (bottom, top), third in panel.items():
+        origin = xyz[bottom]
+        normal = np.cross(xyz[top] - origin, xyz[third] - origin)
+        distance = np.linalg.norm(points - origin, axis=1)
+        offset = (points - origin) @ (normal / np.linalg.norm(normal))
+        distance[np.abs(offset) < 0.1 * np.linalg.norm(xyz[top] - origin)] = np.inf
+        best = int(np.argmin(distance))
+        if np.isfinite(distance[best]):
+            off = int(tags[best])
+            found[bottom, top] = (bottom, top, third, off) if offset[best] > 0 else (bottom, top, off, third)
+    return found
+
+
+def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=(), connection=JAMB_CONNECTION):
     """Create nodes, elements and materials in the open domain; returns {object id: [element tags]} and a label dict per element tag.
 
     New node tags start above the source nodes and above reserved_nodes, the tags another plan adds later.
@@ -499,6 +575,9 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
             ops.geomTransf("Linear", tr, 0.0, 0.0, 1.0)
         return transf_h[ax]
     transf_v = {}
+    ties = {} if connection != JAMB_CONNECTION else _jamb_tie_nodes(data, plan, {
+        (r[side + "_bottom"], r[side + "_top"]) for r in plan.values() if not r.get("header_stations") for side in ("left", "right")},
+        {int(n) for n in ops.getNodeTags()})
 
     def vt(ax):
         nonlocal tr
@@ -537,6 +616,23 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
             for bottom, center, top in (stations[1], stations[3]):
                 connections.append((center, (bottom, top)))
                 interior.append((data["nodes"][str(center)][ax], center))
+        on_wall = {nl, nr} if stations else set()
+        if not stations and connection == JAMB_CONNECTION:
+            # Hold the beam end at mid-height of the pier panel edge, so the end shear goes half to each jamb
+            # node and no stiff column is added.
+            # [REF OpenSees ASDEmbeddedNodeElement; docs/validation/20261223_JAMB_LINK_LOAD_SHEDDING.md]
+            for beam_node, side in ((nl, "left"), (nr, "right")):
+                retained = ties.get((r[side + "_bottom"], r[side + "_top"]))
+                if retained is None:
+                    print(f"[COUPLING BEAMS] {oid} {side} jamb has no pier panel to tie to. "
+                          "Its full shear goes to the lower jamb node.", flush=True)
+                    continue
+                link += 1; tags.append(link); on_wall.add(beam_node)
+                ops.element("ASDEmbeddedNodeElement", link, beam_node, *retained[:3], str(retained[3]), "-K", RIGID_LINK_SECTION_FACTOR * e)
+                if list(ops.eleNodes(link)) != [beam_node, *retained]:
+                    raise RuntimeError(f"OpenSees did not build the jamb tie of coupling beam {oid} as planned.")
+                labels[link] = dict(source_object=oid, category="LINTEL_JAMB_SHEAR_TIE", property="ASDEmbeddedNodeElement",
+                                    nodes=[beam_node, *retained], lintel_beam_hinge=True)
         upper_xyz = {}
         for station in r.get("top_edge", ()):
             center, upper = next_node, next_node + 1
@@ -581,9 +677,10 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
                 link += 1; tags.append(link)
                 point = upper_xyz[pn] if pn in upper_xyz else data["nodes"][str(pn)]
                 a, b = (pn, beam_node) if point[2] < zmid else (beam_node, pn)
-                release = ()
-                prop_text = "elasticBeamColumn rigid"
-                if beam_node not in (nl, nr) and point[2] > zmid and int(pn) in held_nodes:
+                section, release, prop_text = arm, (), "elasticBeamColumn rigid"
+                if beam_node in (nl, nr):
+                    section, release, prop_text = jamb_link(arm, point[2] < zmid, beam_node in on_wall, connection)
+                elif point[2] > zmid and int(pn) in held_nodes:
                     # A top node held by the floor (diaphragm slave or floor shell): mid_top, or the top of an
                     # interior grid station. A moment-rigid link (lever h/2) would let the diaphragm hold the
                     # section rotation there and remove the guided beam's mid-span inflection point (assembled V156:
@@ -592,9 +689,9 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=()):
                     # [REF docs/validation/20261221_LINTEL_TBI_MIDSPAN_RESTRAINT_DIAGNOSIS.md]
                     release = ("-releasey", 3)
                     prop_text = "elasticBeamColumn rigid, in-plane moment released at both ends (floor tie)"
-                ops.element("elasticBeamColumn", link, a, b, arm["area"], e, g, arm["j"], arm["iy"], arm["iz"], vt(ax), *release)
+                ops.element("elasticBeamColumn", link, a, b, section["area"], e, g, section["j"], section["iy"], section["iz"], vt(ax), *release)
                 labels[link] = dict(source_object=oid, category="LINTEL_RIGID_LINK", property=prop_text, nodes=[a, b],
-                                    section=arm, lintel_beam_hinge=True)
+                                    section=section, lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
 

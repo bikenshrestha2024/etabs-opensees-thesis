@@ -1654,7 +1654,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
                         native_edge_gravity=False, element_map_output=None, diagnostic_w42=False,
                         first_order=False, lintel_top_edge_fractions=None, wall_corner_transfer=None,
-                        thin_floor_audit=None, before_preload=None):
+                        thin_floor_audit=None, before_preload=None, damper_hosts='AUTO'):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1684,6 +1684,14 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     data = _read(folder/'OpenSees_Complete_Model_Data_V118.json')
     cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
     elastic_edge_plan = cfg.get("elastic_wall_edge_plan") if mode == "elastic" else None
+    # The nonlinear and damped runners install the dampers and remove these braces themselves.
+    from components.model import damper_hosts as damper_host_rules
+    from components.shared.file_hashing import sha256_file as _file_sha256
+    damper_host_plan = damper_host_rules.resolve(
+        folder, data, cfg, damper_hosts if mode == 'elastic' else damper_host_rules.KEEP,
+        model_sha256=_file_sha256(folder/'OpenSees_Complete_Model_Data_V118.json'),
+        config_sha256=_file_sha256(folder/'OpenSees_Complete_Model_Config_V118.json'))
+    omitted_hosts = set(damper_host_plan['frames'])
     from components.model.input_identity import verify_assembly_identity
     identity = verify_assembly_identity(data, report)
     floor_trial = (_thin_floor_trial(data["shells"], thin_floor_audit, cfg, limit_state)
@@ -1925,6 +1933,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
+        if str(e['object']) in omitted_hosts: continue
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
             nodes=e['nodes'], property=p.get('section'))
@@ -2254,6 +2263,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     return dict(mode=mode,input_identity=identity,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 **({"thin_floor_trial": floor_trial} if floor_trial is not None else {}),
                 geometric_transformation='Linear' if first_order else 'PDelta',
+                damper_hosts=damper_host_plan,
                 nbc_wall_review=wall_review,
                 wall_corner_transfer=corner_transfer, elastic_wall_edges=elastic_wall_edges,
                 lintel_nbc105_5_5={oid:r.get('nbc105_5_5') for oid,r in beam_hinge_plan.items()},

@@ -1,7 +1,7 @@
 # lintel_beam_hinge.py — Optional beam-plus-shear-hinge lintel (default OFF)
 
 **Python source:** [components/model/lintel_beam_hinge.py](../../../../components/model/lintel_beam_hinge.py)
-**Current Git blob SHA:** 0f50201b3451d37c0a03959bf5539b9ddca5b3f3
+**Current Git blob SHA:** cdc6518ab5810f184cbb6ffd707a21bff64ec1a4
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
 ## What this file currently implements
@@ -83,3 +83,7 @@ The one-metre study accepts a two-column lintel mesh with the verified central t
 ## Reserved node tags
 
 `reserved_nodes` lists node tags that a wall-edge plan will create later. Hinge nodes are numbered above them, so both options can be used in one model.
+
+## Wall-edge links (23 December 2026)
+
+The two links at each beam end are pinned at the wall and pass only the beam end forces: the end moment as a horizontal couple, the shear once. A tie at mid-depth (`LINTEL_JAMB_SHEAR_TIE`) carries the shear where the beam end is not on a wall node. The earlier fixed links acted as a second wall edge and took load from the panels beside the opening. Saved Vu results carry `jamb_connection`, and a result from the earlier links is rejected. On a damped layout the result must also have been solved without the braces that the dampers replace. See the [comparison with a fine shell wall](../../../validation/20261223_JAMB_LINK_LOAD_SHEDDING.md).

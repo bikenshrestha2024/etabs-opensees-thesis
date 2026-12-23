@@ -317,7 +317,7 @@ def _solve(case, inputs, periods, out, duration, method="Newton"):
     atomic_json(status, dict(status="BUILDING", orientation=orientation, duration_s=duration, **identity))
     wall_clock = time.perf_counter()
     native = build_complete_model(case.root, limit_state="SLS", preload=False,
-                                  element_map_output=out / "Native_Element_Map.json")
+                                  element_map_output=out / "Native_Element_Map.json", damper_hosts="KEEP")
     if (native["elastic_wall_edges"] != inputs["wall_edges"] or native["model_config_sha256"] != case.config_sha256
             or native["geometric_transformation"] != "PDelta" or native["wall_stiffness_factor"] != .70
             or native["fvd_parameters"]):

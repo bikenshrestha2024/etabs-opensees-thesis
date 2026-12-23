@@ -49,7 +49,7 @@ class T(unittest.TestCase):
             p = Path(d) / "v.json"; p.write_text(json.dumps(dict(
                 **LB.model_identity(DATA.parent), source="OpenSees elastic analysis", geometry=dict(fck_mpa=55.8), lintels=rows,
                 modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio={"X": .9, "Y": .91},
-                gravity_patterns_removed=True, basis="TBI", seismic_mass_policy="SOURCE_DISTRIBUTED")))
+                gravity_patterns_removed=True, jamb_connection=LB.JAMB_CONNECTION, basis="TBI", seismic_mass_policy="SOURCE_DISTRIBUTED")))
             with patch.dict(os.environ, OPENSEES_LINTEL_DEMAND_JSON=str(p),
                             OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED"):
                 plan = LB.lintel_beam_hinge_plan(data, "TBI", model_dir=DATA.parent)
@@ -87,7 +87,7 @@ def test_model_bound_two_diagonal_groups_and_gui(tmp_path, monkeypatch):
     demand = dict(LB.model_identity(tmp_path), geometry=dict(fck_mpa=45.), basis="TBI",
                   lintels=[dict(object="a", story="Story1", bay="W21", vu_kN=2000.)],
                   modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio={"X": .9, "Y": .91},
-                  gravity_patterns_removed=True, seismic_mass_policy="SOURCE_DISTRIBUTED",
+                  gravity_patterns_removed=True, jamb_connection=LB.JAMB_CONNECTION, seismic_mass_policy="SOURCE_DISTRIBUTED",
                   nbc105_5_5_evidence={"a": evidence})
     path = tmp_path / LB.DEMAND_FILENAME
     def plan():
@@ -179,7 +179,7 @@ def test_cqc_uses_shared_damping_limit():
 def test_mass_gate_is_not_just_a_label():
     for ratios in ({"X": .89999, "Y": .99}, {"X": .95}, {"X": .9, "Y": float("nan")}):
         with pytest.raises(ValueError, match="90%"):
-            LB.validate_modal_demand(dict(modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio=ratios))
+            LB.validate_modal_demand(dict(jamb_connection=LB.JAMB_CONNECTION, modal_mass_gate="PASS_90_PERCENT", effective_modal_mass_ratio=ratios))
 
 
 def test_gui_passes_actual_run_choices(monkeypatch):
@@ -253,10 +253,10 @@ def test_result_identity_and_axis_checks(tmp_path):
                    limit_state="ULS")
     result = dict(LB.model_identity(tmp_path), basis="TBI", support_case="PHYSICAL_32",
                   seismic_mass_policy="SOURCE_DISTRIBUTED", spectrum_config={"limit_state": "ULS"},
-                  gravity_patterns_removed=True, effective_modal_mass_ratio={"X": .9, "Y": .92},
+                  gravity_patterns_removed=True, jamb_connection=LB.JAMB_CONNECTION, effective_modal_mass_ratio={"X": .9, "Y": .92},
                   modal_mass_gate="PASS_90_PERCENT")
     LB.validate_modal_demand(result, **context)
-    for key, value in [("gravity_patterns_removed", False), ("basis", "NAISH"), ("support_case", "SOURCE_76"),
+    for key, value in [("gravity_patterns_removed", False), ("jamb_connection", None), ("basis", "NAISH"), ("support_case", "SOURCE_76"),
                        ("model_data_sha256", "stale"), ("model_config_sha256", "stale"),
                        ("spectrum_config", {"limit_state":"SLS"}), ("seismic_mass_policy", "STORY_LUMPED_NBC"),
                        ("effective_modal_mass_ratio", {"X": True, "Y": .91})]:
@@ -273,7 +273,7 @@ def test_spectrum_validation_and_stale_selection(tmp_path):
     spectrum = tmp_path / "spectrum.json"
     spectrum.write_text(json.dumps({**cfg, "Z": .4}))
     result = dict(spectrum_config=D.spectrum_inputs(cfg), modal_mass_gate="PASS_90_PERCENT",
-                  gravity_patterns_removed=True, effective_modal_mass_ratio={"X": .9, "Y": .92})
+                  gravity_patterns_removed=True, jamb_connection=LB.JAMB_CONNECTION, effective_modal_mass_ratio={"X": .9, "Y": .92})
     with pytest.raises(ValueError, match="spectrum mismatch"):
         LB.validate_modal_demand(result, spectrum=spectrum)
 

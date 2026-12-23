@@ -145,3 +145,9 @@ outrigger_storey_extract,components/model/outrigger_storey_extract.py,NEW_WITH_J
 wall_coupling_checks,components/nonlinear_time_history/wall_coupling_checks.py,NEW_WITH_JUSTIFICATION,Peak recorders and screens for wall piers and coupling beams,NATIVE_SHORT_TRIALS_ONLY
 fvd_replacement_review,components/sections/fvd_replacement_review.py,NEW_WITH_JUSTIFICATION,Evidence for brace replacement joint and damper ratings with blank decisions,SCREENING_ONLY
 outrigger_study_tab,components/ui/studio_outrigger_study.py,NEW_WITH_JUSTIFICATION,Shared sweep and damper review tab for the main GUI and both Studios,SOFTWARE_REGRESSION
+
+run_all_checks,components/model/run_all_checks.py,NEW_WITH_JUSTIFICATION,One queue for gravity combinations drift modal MRSM LTHA and NLTHA of a saved export,NATIVE_MODEL_RUN
+headless_stage_runs,components/model/headless_stage_runs.py,NEW_WITH_JUSTIFICATION,Modal MRSM and LTHA with the GUI run folders but no form,NATIVE_MODEL_RUN
+damper_hosts,components/model/damper_hosts.py,NEW_WITH_JUSTIFICATION,Leave braces replaced by dampers out of elastic models,CHECKED_AGAINST_STOREY_SWEEP
+esm_drift_pdelta,components/nbc105/esm_drift_pdelta.py,NEW_WITH_JUSTIFICATION,Storey drift of signed ESM combinations first order and with P-Delta,CHECKED_AGAINST_STOREY_SWEEP
+run_all_window,components/ui/opensees_studio_run_all.py,NEW_WITH_JUSTIFICATION,Shared run all checks window for the main GUI and both Studios,SOFTWARE_REGRESSION

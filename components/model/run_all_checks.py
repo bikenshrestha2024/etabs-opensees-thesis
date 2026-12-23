@@ -1,0 +1,337 @@
+"""Run gravity, load combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA for one saved export.
+
+[REF docs/source/components/model/run_all_checks.py.md]
+
+This starts the same programs as the separate forms, in the right order, and keeps one status table and one log
+per stage. A finished stage is solver output. It is not design acceptance.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "Run_All_Checks"
+STATUS, STOP, SITE = "Status.json", "STOP", "Site_Values.json"
+STATES = ("ULS", "SLS")
+STAGES = dict(
+    GRAVITY="Gravity 1.0D + 1.0L", COMBINATIONS="NBC load combinations (ESM and MRSM)",
+    DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
+    NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers")
+DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER")
+# These build inside the export folder and write its gravity files, so only one may run at a time.
+EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
+GIB = 2**30
+MEMORY = dict(GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
+              NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=6 * GIB)
+FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
+HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
+
+
+def study_site_values(folder):
+    """Site values to show first: the last ones entered here, else those of the storey study for M0 to M6.
+
+    Exports without either return an empty dictionary, so nothing is assumed for another building.
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    saved = Path(folder) / FOLDER / SITE
+    if saved.is_file():
+        return json.loads(saved.read_text(encoding="utf-8"))
+    config = json.loads((Path(folder) / "OpenSees_Complete_Model_Config_V118.json").read_text(encoding="utf-8-sig"))
+    if not config.get("outrigger_layout"):
+        return {}
+    from components.model.outrigger_storey_sweep import SYSTEM, WALL_AREA_M2
+
+    return {**{key: SYSTEM[key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")},
+            "aw_x_m2": WALL_AREA_M2["X"], "aw_y_m2": WALL_AREA_M2["Y"]}
+
+
+def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
+              events=("Kobe",), orientations=("XY", "YX"), duration=0.0):
+    """List the jobs in run order, each with its command and the jobs it must wait for.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    folder, run = Path(folder).resolve(), Path(run)
+    unknown = (set(stages) - set(STAGES)) | (set(states) - set(STATES)) | (set(orientations) - {"XY", "YX"})
+    if unknown or not stages or not states or history_state not in STATES:
+        raise ValueError(f"Choose known stages, limit states and directions. Unknown: {sorted(unknown)}")
+    stages, states = set(stages), [s for s in STATES if s in states]
+    if {"LTHA", "NLTHA_TOWER", "NLTHA_RC"} & stages and (not events or not orientations):
+        raise ValueError("Choose at least one earthquake pair and one direction.")
+    py, jobs = [sys.executable, "-u", "-m"], {}
+    site_args = ["--site", str(run / SITE)] if site else []
+
+    def add(key, stage, state, command, needs=()):
+        jobs[key] = dict(key=key, stage=stage, title=STAGES[stage], state=state, command=[*py, *map(str, command)],
+                         needs=list(needs), status="WAITING", results=[], log=str(run / f"{key}.log"))
+
+    def drift(state):
+        key = f"DRIFT_{state}"
+        if key not in jobs:
+            add(key, "DRIFT", state, ["components.nbc105.esm_drift_pdelta", folder, run / key, "--state", state, *site_args])
+        return key, run / key / "ESM_Drift_and_PDelta.json"
+
+    def modal(state):
+        key = f"MODAL_{state}"
+        if key not in jobs:
+            add(key, "MODAL", state, ["components.model.headless_stage_runs", "MODAL", folder, "--state", state])
+        return key
+
+    if "GRAVITY" in stages:
+        add("GRAVITY", "GRAVITY", "", ["components.gravity.direct_opensees", "--model-script",
+                                       folder / "OpenSees_Complete_Gravity_Model.py", "--profile", "GRAVITY_1.0D_1.0L"])
+    for state in states:
+        if "COMBINATIONS" in stages:
+            # The solver needs an output outside the export, then publishes the checked files into it.
+            add(f"COMBINATIONS_{state}", "COMBINATIONS", state,
+                ["components.nbc105.linear_foundation_combinations", folder, "{scratch}", "--publish", "--state", state, *site_args])
+        if "DRIFT" in stages:
+            drift(state)
+        if "MODAL" in stages:
+            modal(state)
+        if "MRSM" in stages:
+            key, static = drift(state)
+            add(f"MRSM_{state}", "MRSM", state, ["components.model.headless_stage_runs", "MRSM", folder, "--state", state,
+                                                 "--static", static], [key])
+    for event in events:
+        for direction in orientations:
+            name = f"{event.replace(' ', '_')}_{direction}_{history_state}"
+            if "LTHA" in stages:
+                key, static = drift(history_state)
+                add(f"LTHA_{name}", "LTHA", history_state,
+                    ["components.model.headless_stage_runs", "LTHA", folder, "--state", history_state, "--static", static,
+                     "--modal", "{modal}", "--event", event, "--orientation", direction, "--duration", duration],
+                    [key, modal(history_state)])
+            for stage, level in (("NLTHA_TOWER", "ELASTIC_TOWER"), ("NLTHA_RC", "NONLINEAR_RC")):
+                if stage in stages:
+                    add(f"{stage}_{name}", stage, history_state,
+                        ["components.nonlinear_time_history.damped_outrigger", folder, "--event", event, "--orientation",
+                         direction, "--limit-state", history_state, "--level", level, "--duration", duration])
+    return list(jobs.values())
+
+
+def _output(log, marker="[OUTPUT]"):
+    lines = Path(log).read_text(encoding="utf-8", errors="replace").splitlines() if Path(log).is_file() else []
+    found = [line[len(marker):].strip() for line in lines if line.startswith(marker)]
+    return found[-1] if found else None
+
+
+def headlines(job):
+    """Short result lines of one finished stage. [REF docs/source/components/model/run_all_checks.py.md]"""
+    text = Path(job["log"]).read_text(encoding="utf-8", errors="replace") if Path(job["log"]).is_file() else ""
+    lines = [line.strip() for line in text.splitlines()]
+    if job["stage"] == "GRAVITY" and "{" in text:
+        try:
+            row = json.loads(text[text.index("{"):text.rindex("}") + 1])
+            return [f"Load {row['applied_downward_load_kN']:,.0f} kN · residual {row['global_vertical_residual_kN']:.3f} kN"]
+        except (ValueError, KeyError, TypeError):
+            pass
+    kept = sorted((line for line in lines if line.startswith(HEADLINES)), key=lambda line: line.startswith("[ESM]"))
+    if job["status"] == "FAILED":
+        kept += [line for line in lines if line][-1:]
+    return list(dict.fromkeys(kept))[-6:]
+
+
+class Runner:
+    """Start jobs when their inputs and enough memory are ready. It stops only the processes it started.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+
+    def __init__(self, run, jobs, *, workers=2, popen=subprocess.Popen, info=None):
+        if workers < 1:
+            raise ValueError("Use at least one worker.")
+        self.run, self.jobs, self.workers, self.popen = Path(run), jobs, workers, popen
+        self.info, self.active = dict(info or {}), {}
+        self.by_key = {job["key"]: job for job in jobs}
+
+    def save(self, state="RUNNING"):
+        """Write the table that the window and the summary read. [REF docs/source/components/model/run_all_checks.py.md]"""
+        atomic_json(self.run / STATUS, dict(self.info, status=state, updated=time.time(), jobs=self.jobs,
+                                            design_acceptance="NOT_VERIFIED"))
+
+    def _room(self, job):
+        from components.nonlinear_time_history.batch_execution import _can_start_parallel_worker, _memory_sample
+
+        if not self.active:
+            return True
+        if len(self.active) >= self.workers:
+            return False
+        if job["stage"] in EXCLUSIVE and any(self.by_key[key]["stage"] in EXCLUSIVE for key in self.active):
+            return False
+        budget = max(MEMORY[self.by_key[key]["stage"]] for key in (job["key"], *self.active))
+        return _can_start_parallel_worker(*_memory_sample([p.pid for p in self.active.values()]), budget)
+
+    def _start(self, job):
+        from components.nonlinear_time_history.batch_execution import _native_worker_environment
+
+        command = list(job["command"])
+        if "{modal}" in command:
+            source = _output(self.by_key[f"MODAL_{job['state']}"]["log"])
+            command[command.index("{modal}")] = str(Path(source) / "02_RESULTS" / "NBC105_Modal_V111.json")
+        if "{scratch}" in command:
+            job["scratch"] = tempfile.mkdtemp(prefix="nbc-run-all-")
+            command[command.index("{scratch}")] = str(Path(job["scratch"]) / "result")
+        with Path(job["log"]).open("xb") as stream:
+            self.active[job["key"]] = self.popen(
+                command, cwd=ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
+                stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        job.update(status="RUNNING", started=time.time(), pid=self.active[job["key"]].pid)
+
+    def _close(self, job, status):
+        job.update(status=status, seconds=round(time.time() - job["started"], 1), output=_output(job["log"]))
+        job["results"] = headlines(job)
+        if job.get("scratch"):
+            shutil.rmtree(job.pop("scratch"), ignore_errors=True)
+        print(f"[{status}] {job['key']} {job['seconds']:.0f} s", *job["results"], sep="\n   ", flush=True)
+
+    def pump(self):
+        """Collect finished jobs and start what is ready. Return True while work remains.
+
+        [REF docs/source/components/model/run_all_checks.py.md]
+        """
+        for key, process in list(self.active.items()):
+            if process.poll() is not None:
+                del self.active[key]
+                self._close(self.by_key[key], "FAILED" if process.returncode else "DONE")
+        for job in self.jobs:
+            if job["status"] != "WAITING":
+                continue
+            before = [self.by_key[key]["status"] for key in job["needs"]]
+            if any(status in ("FAILED", "BLOCKED", "STOPPED") for status in before):
+                job.update(status="BLOCKED", results=["An earlier stage that this one needs did not finish."])
+            elif all(status == "DONE" for status in before) and self._room(job):
+                self._start(job)
+        self.save()
+        return bool(self.active) or any(job["status"] == "WAITING" for job in self.jobs)
+
+    def stop(self):
+        """End the started processes and their solver children. [REF docs/source/components/model/run_all_checks.py.md]"""
+        import psutil
+
+        for key, process in self.active.items():
+            try:
+                parent = psutil.Process(process.pid)
+                family = [*parent.children(recursive=True), parent]
+            except psutil.NoSuchProcess:
+                family = []
+            for member in family:
+                try:
+                    member.terminate()
+                except psutil.NoSuchProcess:
+                    pass
+            process.wait(timeout=30)
+            self._close(self.by_key[key], "STOPPED")
+        self.active.clear()
+        for job in self.jobs:
+            if job["status"] == "WAITING":
+                job["status"] = "STOPPED"
+
+    def work(self, pause=1.0):
+        """Run to the end, or until a STOP file appears. [REF docs/source/components/model/run_all_checks.py.md]"""
+        try:
+            while self.pump():
+                if (self.run / STOP).is_file():
+                    self.stop()
+                    break
+                time.sleep(pause)
+        except BaseException:
+            self.stop()
+            self.save("FAILED")
+            raise
+        statuses = {job["status"] for job in self.jobs}
+        final = "STOPPED" if "STOPPED" in statuses else "FINISHED WITH ERRORS" if statuses - {"DONE"} else "FINISHED"
+        self.save(final)
+        with (self.run / "Summary.csv").open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("Stage", "Limit state", "Status", "Seconds", "Results", "Output", "Log"))
+            writer.writerows((job["title"], job["state"], job["status"], job.get("seconds", ""),
+                              " | ".join(job["results"]), job.get("output") or "", job["log"]) for job in self.jobs)
+        return final
+
+
+def prepare(folder, *, site=None, update_code=False, **choices):
+    """Check the choices, create the run folder and return it with its jobs.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    from components.inputs.project_workbooks import source_limit_state
+    from components.model.case_runtime import outdated_files, update_case_runtime
+    from components.nbc105.linear_foundation_combinations import entered_site
+    from components.ui.opensees_studio_case import load_case
+
+    case = load_case(folder)
+    if site:
+        entered_site(site)
+    label = source_limit_state(case.root)[0]
+    wanted = {*choices.get("states", STATES), choices.get("history_state", "ULS")}
+    if label in STATES and wanted != {label}:
+        raise ValueError(f"This export was built for {label}. Choose only {label} for the stages and histories.")
+    old = outdated_files(case.root, ROOT)
+    if old and not update_code:
+        raise ValueError(f"This export holds older analysis code ({len(old)} files). Update its code first, so every "
+                         "stage uses the same program.")
+    parent = require_unlinked_export_path(case.root / FOLDER)
+    run = parent / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    jobs = make_jobs(case.root, run, site=site, **choices)
+    if old:
+        print("[CODE] Previous case code kept in", update_case_runtime(case.root, ROOT), flush=True)
+    run.mkdir(parents=True)
+    if site:
+        atomic_json(run / SITE, site)
+        atomic_json(parent / SITE, site)
+    return run, jobs, dict(export=str(case.root), model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                           site_basis="ENTERED" if site else "MATCHED_WORKBOOK")
+
+
+def latest_run(folder):
+    """Newest run folder of an export, or None. [REF docs/source/components/model/run_all_checks.py.md]"""
+    runs = sorted((Path(folder) / FOLDER).glob("*/" + STATUS))
+    return runs[-1].parent if runs else None
+
+
+def main(argv=None):
+    """Command line entry. [REF docs/source/components/model/run_all_checks.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("export", type=Path)
+    parser.add_argument("--stages", nargs="+", choices=tuple(STAGES), default=list(DEFAULT_STAGES))
+    parser.add_argument("--states", nargs="+", choices=STATES, default=list(STATES))
+    parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional wall areas")
+    parser.add_argument("--history-state", choices=STATES, default="ULS")
+    parser.add_argument("--event", action="append", help="Linked earthquake pair; repeat for several (default Kobe)")
+    parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
+    parser.add_argument("--duration", type=float, default=0.0, help="History seconds; 0 runs the full record")
+    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")
+    parser.add_argument("--dry-run", action="store_true", help="List the jobs and stop")
+    args = parser.parse_args(argv)
+    site = json.loads(args.site.read_text(encoding="utf-8")) if args.site else study_site_values(args.export) or None
+    choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
+                   events=args.event or ["Kobe"], duration=args.duration,
+                   orientations=("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
+    print("[SITE]", json.dumps(site) if site else "from the matched workbook", flush=True)
+    if args.dry_run:
+        for job in make_jobs(args.export, Path("RUN"), site=site, **choices):
+            print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
+        return 0
+    run, jobs, info = prepare(args.export, site=site, update_code=args.update_case_code, **choices)
+    print("[RUN]", run, flush=True)
+    final = Runner(run, jobs, workers=args.workers, info=info).work()
+    print(f"[{final}]", run / "Summary.csv", flush=True)
+    return 0 if final == "FINISHED" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

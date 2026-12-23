@@ -64,3 +64,5 @@ coupling-beam or brace table over the building height
 ([component transfer](../shared/component_transfer.py.md)).
 
 `DAMPED_NLTHA` opens the [damped run form](studio_damped_nltha.py.md). Other stage forms first offer to [update old case code](../model/case_runtime.py.md).
+
+**Run all checks** (`RUN_ALL_CHECKS`) opens the [combined run window](opensees_studio_run_all.py.md) for the linked export.

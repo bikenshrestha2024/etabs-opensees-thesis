@@ -74,3 +74,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [taylor_design.py](taylor_design.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/ui/` where available.
+
+- [opensees_studio_run_all.py](opensees_studio_run_all.py) — Run all checks window for the main GUI and both Studios.

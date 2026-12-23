@@ -20,6 +20,7 @@ from components.inputs.output_contract import atomic_json, record_gui_analysis_o
 from components.inputs.project_workbooks import import_project_inputs, require_source_state
 from components.model.assembly import build_complete_model
 from components.model.load_case_purpose import require_seismic_build_report
+from components.model.damper_hosts import hosts_for_case
 from components.model.support_case_contract import require_runtime_support_case, solver_reaction_support_tags
 from components.nbc105.clause_05_dynamic_characteristics import (
     RC_DUAL_SHEAR_WALL_ROW, adopted_period_s, empirical_period_s, rayleigh_period_s,
@@ -29,7 +30,7 @@ from components.nbc105.clause_07_missing_mass import MISSING_MASS_CUTOFF_HZ, zpa
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 from components.nbc105.linear_combination_schedule import (
-    FOUNDATION_RECEIPT, FOUNDATION_STATE, build_schedule, write_schedule,
+    FOUNDATION_RECEIPT, FOUNDATION_STATES, build_schedule, write_schedule,
 )
 from components.nonlinear_time_history.source_model_handoff import (
     source_file_fingerprints, stage_existing_model_sources,
@@ -126,17 +127,51 @@ def _esm_loads(esm, axis_index, widths, ecc_sign):
     return loads
 
 
-def _site_inputs(case, state):
+def entered_site(values):
+    """Check site and system values typed by the user. They replace workbook values for that run only.
+
+    [REF NBC105-2025 §§4.1.2, 4.1.4, 4.1.5, 5.1.2, 5.4.1 and
+    docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
+    from components.nbc105.clause_04_seismic_hazard import validate_zoning_factor
+
+    unknown = set(values) - {*SITE_KEYS, "aw_x_m2", "aw_y_m2"}
+    missing = [key for key in SITE_KEYS if values.get(key) in (None, "")]
+    if unknown or missing:
+        raise ValueError(f"Site inputs need {', '.join(SITE_KEYS)}. Missing: {missing}. Unknown: {sorted(unknown)}.")
+    site = {key: float(values[key]) for key in SITE_KEYS if key != "soil"}
+    site["soil"] = str(values["soil"]).strip().upper()
+    if site["soil"] not in ("A", "B", "C", "D"):
+        raise ValueError("Soil type must be A, B, C or D.")
+    validate_zoning_factor(site["Z"])
+    areas = {axis: values.get(f"aw_{axis.lower()}_m2") for axis in AXES}
+    areas = {axis: float(area) for axis, area in areas.items() if area not in (None, "")}
+    if not all(np.isfinite(v) and v > 0 for k, v in {**site, **areas}.items() if k != "soil"):
+        raise ValueError("Site, system and wall-area inputs must be positive numbers.")
+    return site, areas
+
+
+def _site_inputs(case, state, entered=None):
     source = _source_snapshot(case.root, state)
     if (source["source_edb_sha256"] != case.source_edb_sha256
             or source["assembled_model_sha256"] != case.model_sha256):
         raise ValueError("The NBC period inputs do not match the selected export.")
-    values = import_project_inputs(Path(__file__).resolve().parents[2], case.root, state,
-                                   structural_system_row=RC_DUAL_SHEAR_WALL_ROW)["values"]
-    site = {k: float(values[k]) for k in SITE_KEYS if k != "soil"}
-    site.update(soil=values["soil"], structural_system_rows=values["structural_system_rows"],
-                structural_system_basis=values["structural_system_basis"])
-    areas = source["aw_candidate_m2"]
+    areas = dict(source["aw_candidate_m2"])
+    if entered is None:
+        values = import_project_inputs(Path(__file__).resolve().parents[2], case.root, state,
+                                       structural_system_row=RC_DUAL_SHEAR_WALL_ROW)["values"]
+        missing = [key for key in SITE_KEYS if values.get(key) in (None, "")]
+        if missing:
+            raise ValueError(f"No matched workbook gives {', '.join(missing)} for this export. "
+                             "Enter the site values (--site FILE, or Run all checks).")
+        site = {k: float(values[k]) for k in SITE_KEYS if k != "soil"}
+        site.update(soil=values["soil"], structural_system_rows=values["structural_system_rows"],
+                    structural_system_basis=values["structural_system_basis"])
+    else:
+        site, typed = entered_site(entered)
+        areas.update(typed)
+        source = dict(source, aw_candidate_m2=areas)
+        site["basis"] = "ENTERED_BY_USER"
     if not all(areas.get(a, 0) for a in AXES):
         raise ValueError("The selected case has no source-screened wall Aw in both directions.")
     return site, {key: source[key] for key in
@@ -356,7 +391,7 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
         scope = ("Component-wise gravity ± CQC with residual-mass correction" if row["method"] == "MRSM"
                  else "Signed first-order equilibrium")
         if row["method"] == "ESM" and not all(r["eligible"] for r in report["esm_axes"].values()):
-            scope += " · ULS ESM comparison under §3.2.1"
+            scope += f" · {row['state']} ESM comparison under §3.2.1"
         entries = [dict(combination=row["case"], support_tag=n, scope=scope, **dict(zip(COMPONENTS, v)))
                    for n, v in zip(supports, result, strict=True)]
         entries.append(dict(combination=row["case"], support_tag="GLOBAL_RESULTANT", scope=scope,
@@ -380,7 +415,7 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
             additional.append(member_path)
         if publish:
             saved = record_gui_analysis_outputs(
-                case.root, stage, row["case"], FOUNDATION_STATE,
+                case.root, stage, row["case"], FOUNDATION_STATES[row["state"]],
                 model_sha256=case.model_sha256, status="COMPLETED_SOLVER_ONLY",
                 files=[path, inputs, receipt, *additional], snapshot=True,
             )
@@ -392,8 +427,10 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
 
 
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None):
-    """Recover source-bound first-order ULS reactions at the 32 physical supports.
+        expected_source=None, state="ULS", site=None):
+    """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
+
+    ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
 
     [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
     """
@@ -404,15 +441,18 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
         case.model_sha256, case.config_sha256 or "", case.source_edb_sha256 or ""
     ):
         raise ValueError("The linked source changed. Reopen the converted model before solving.")
-    state = "ULS"
+    state = str(state).strip().upper()
+    if state not in FOUNDATION_STATES:
+        raise ValueError("Select ULS or SLS.")
     require_source_state(case.root, state)
     out = require_unlinked_export_path(Path(output).expanduser().absolute())
     if out == case.root or case.root in out.parents:
         raise ValueError("Choose a fresh working folder outside the converted export.")
     out.mkdir(parents=True, exist_ok=False)
     fingerprint = source_file_fingerprints(case.root)
+    hosts = hosts_for_case(case)
     config = json.loads(case.config_path.read_bytes())
-    site, wall = _site_inputs(case, state)
+    site, wall = _site_inputs(case, state, site)
     ledger = require_unlinked_export_path(case.root / "NBC105_ESM_Story_Weights_Assembled_V118.csv")
     story_sha = sha256_file(ledger)
     stories = read_story_csv(ledger)
@@ -435,7 +475,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             stage_existing_model_sources(case.root, local, expected_fingerprints=fingerprint)
             os.environ.update(overrides)
             assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
-                                             first_order=True)
+                                             first_order=True, damper_hosts=hosts)
             require_seismic_build_report(assembled)
             require_runtime_support_case("PHYSICAL_32", assembled)
             supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
@@ -483,11 +523,11 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
-            receipt = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+            receipt = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,
-                           geometry="First-order elastic", equilibrium_scope="32 physical supports",
+                           geometry="First-order elastic", damper_hosts_left_out=hosts, equilibrium_scope="32 physical supports",
                            esm_direct_recheck_max_residual=float(np.max(abs(alternate - expected))),
                            esm_member_direct_recheck_max_residual=member_residual,
                            esm_member_segments=len(targets),
@@ -529,13 +569,16 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--state", choices=tuple(FOUNDATION_STATES), default="ULS")
+    parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional aw_x_m2, aw_y_m2")
     parser.add_argument("--expected-source", nargs=3, metavar=("MODEL", "CONFIG", "EDB"))
     method = parser.add_mutually_exclusive_group()
     method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
     method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
     run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
-        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source)
+        esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source, state=opts.state,
+        site=json.loads(opts.site.read_text(encoding="utf-8")) if opts.site else None)
 
 
 if __name__ == "__main__":

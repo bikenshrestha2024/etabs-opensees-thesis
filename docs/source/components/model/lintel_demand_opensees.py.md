@@ -1,7 +1,7 @@
 # Lintel shear demand in OpenSees
 
 **Python source:** [lintel_demand_opensees.py](../../../../components/model/lintel_demand_opensees.py)
-**Current Git blob SHA:** 771230bcc58fa3e04b5f8af1fbfdcca623d1be49
+**Current Git blob SHA:** 8cbaca08c98b6b08952b1567537de3ea92fa6eed
 
 ## Running a case
 
@@ -50,3 +50,5 @@ Reducing area alone reversed the sign of the T1 difference from the shell case. 
 ## Coupling beam review
 
 The result includes the model and configuration SHA-256 hashes and the geometric input identity. The [nonlinear plan](lintel_beam_hinge.py.md) requires those hashes to match. Its §5.5 earthquake stress screen uses the directional CQC envelope over the gross section. The modal result lacks the factored design combination required for steel sizing. The 55.8 MPa concrete value is a candidate assumption and must be reconciled with the actual material.
+
+The result also stores `jamb_connection`, the wall-link formulation, and `damper_hosts`, the steel braces left out of a damped layout. The nonlinear stage rejects a result that does not match. See [damper hosts](damper_hosts.py.md).

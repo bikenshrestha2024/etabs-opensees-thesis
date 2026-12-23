@@ -28,3 +28,7 @@ The first version added absolute node peaks. Weight makes a wall panel push side
 The stiff links made the hinge model look worse. They tie each coupling beam to the pier edge with ten times the beam section and run beside the wall over the beam depth. In the first 0.08 s of a repeated hinge trial the links carried 7,984 of 14,607 kN beside the beams of the central base pier, about 55 %. The peak shear of a side pier was 273 kN on both cuts, below and beside the beams, which confirms the balance. In a five-storey elastic pier test the links raised axial stiffness by 4 % and changed lateral stiffness by about 1 % compared with links that carry no axial force through. They move force locally and have little effect on the building response. Read wall stresses beside the coupling beams with care, because the elements there carry less than the full pier force.
 
 On a small wall with known loads, the new sum returns the applied shear and weight at every cut, including the row beside a stiff link.
+
+## Corrected links, 23 December 2026
+
+The links no longer run load past the wall, so stresses beside the beams can be read again. On a small coupled wall the edge strip was 0.54 to 0.79 of a fine shell mesh before and is 1.10 to 1.12 now. Pier totals stay the better number for design checks. The pier cut counts the shear tie as well. See the [validation note](../../../validation/20261223_JAMB_LINK_LOAD_SHEDDING.md).

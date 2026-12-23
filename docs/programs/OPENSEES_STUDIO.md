@@ -1,5 +1,22 @@
 # 37 — OpenSees Studio
 
+## Run every check yourself
+
+1. Open **Run all checks** from the main GUI, Module 37 or the dock of either Studio.
+2. Tick the stages and ULS, SLS or both. Check the site values. M0 to M6 start with the study values.
+3. Pick the earthquake pairs. Enter 2 s for a first try and 0 for the full record.
+4. Press **Start**. The table shows each stage, its time and its main result. Double-click a row to open its folder.
+
+The stages are gravity, all NBC 105:2025 load combinations, ESM drift with P-Delta, modal, response spectrum, linear time history and NLTHA with dampers. The nonlinear RC stage is off at first because a full record takes many hours. The run goes on when the window is closed.
+
+From a terminal:
+
+```powershell
+python -m components.model.run_all_checks "<export folder>" --duration 2
+```
+
+See the [guide](../source/components/model/run_all_checks.py.md).
+
 ## Run a damped-outrigger NLTHA
 
 1. Open **Run damped-outrigger NLTHA with FVDs** from the main GUI, or **Run damped NLTHA** in Module 37 or the dock of either Studio.

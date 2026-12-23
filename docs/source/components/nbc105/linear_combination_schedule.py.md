@@ -50,3 +50,5 @@ method eligibility follows §3.2.1. The schedule is input and coverage
 evidence and leaves the existing solver and engineering gates in force.
 The [linear foundation solver](linear_foundation_combinations.py.md)
 uses this schedule to compute and publish the corresponding ULS support reactions.
+
+`FOUNDATION_STATES` names the published result stage of each limit state, one for ULS and one for SLS.

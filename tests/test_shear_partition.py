@@ -119,6 +119,10 @@ def test_guided_end_unit_load_through_real_builder(assembly, fraction):
             left, _, right = (s[1] for s in r["header_stations"])
             op.fix(left, 1, 1, 1, 1, 1, 1)
             op.fix(right, 1, 1, 0, 1, 1, 1)
+            # The pier that would hold the other jamb nodes is not built here.
+            for stations, fixed in ((r["header_stations"][0], 1), (r["header_stations"][-1], 0)):
+                for n in (stations[0], stations[2]):
+                    op.fix(n, 1, 1, fixed, 1, 1, 1)
             op.load(right, 0.0, 0.0, forces[oid], 0.0, 0.0, 0.0)
         op.constraints("Transformation")
         op.numberer("RCM")

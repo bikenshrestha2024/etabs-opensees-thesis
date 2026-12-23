@@ -55,3 +55,11 @@ Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<directi
 ## Limits
 
 The host-brace removal, beam midpoint joint, extender stiffness, device qualification and high-drift behaviour are open engineering items. NBC 105:2025 drift limits used for the screen are 0.025 (ULS) and 0.006 (SLS). See [ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html).
+
+## Coupling-beam demand
+
+When a layout has no current demand file, the runner solves one first and saves it in `Coupling_Beam_Demand`. The solve leaves out the steel braces that the dampers replace ([damper hosts](../model/damper_hosts.py.md)). The runner itself builds with `damper_hosts="KEEP"`, installs the dampers and removes the braces under `REPLACE`.
+
+## Trials with corrected links, 23 December 2026
+
+M2 with 20 FVDs, ULS, nonlinear RC, confined cores and coupling-beam hinges completed 1.0 s of Kobe in both directions. Each run took 100 steps with no failed attempt and no split step, about 13 to 15 s per step. The highest pier stress was 0.062 of its limit in XY and 0.043 in YX. The motion is still weak at 1 s, so these values do not show the building's performance.

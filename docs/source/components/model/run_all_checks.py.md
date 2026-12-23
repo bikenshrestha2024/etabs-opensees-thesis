@@ -1,0 +1,46 @@
+# Run all checks
+
+[Source](../../../../components/model/run_all_checks.py) · [Window](../ui/opensees_studio_run_all.py.md) · [Stage runner](headless_stage_runs.py.md)
+
+Runs the whole analysis of one saved export in order, with one table and one log per stage.
+
+| Stage | Program | Needs |
+|---|---|---|
+| Gravity 1.0D + 1.0L | [direct gravity](../gravity/direct_opensees.py.md) | |
+| NBC load combinations, ULS and SLS | [combinations](../nbc105/linear_foundation_combinations.py.md) | |
+| ESM drift and P-Delta, ULS and SLS | [drift check](../nbc105/esm_drift_pdelta.py.md) | |
+| Modal, ULS and SLS | [stage runner](headless_stage_runs.py.md) | |
+| Response spectrum, ULS and SLS | [stage runner](headless_stage_runs.py.md) | ESM periods |
+| Linear time history | [stage runner](headless_stage_runs.py.md) | ESM periods, modal |
+| NLTHA, elastic tower or nonlinear RC, with dampers | [damped runner](../nonlinear_time_history/damped_outrigger.py.md) | |
+
+```powershell
+python -m components.model.run_all_checks "<export>" --duration 2
+```
+
+- Results go to `09_SOFTWARE_DIAGNOSTICS/Run_All_Checks/<time>` in the export: `Status.json`, `Summary.csv`, the logs and the drift tables. Each stage also saves its own run folder.
+- `--duration 0` runs full records. Try 2 s first. `--stages`, `--states`, `--event`, `--orientation` and `--history-state` limit the work. `--dry-run` lists the jobs.
+- `--workers` sets how many stages may run together. A stage waits when memory is short. Gravity, modal, MRSM and LTHA write inside the export and never overlap.
+- `--site` gives the site values. Without it the last entered values are used, then the values of the storey study for M0 to M6, then the matched workbook.
+- An empty file named `STOP` in the run folder ends the run. A failed stage blocks only the stages that need it.
+- Older analysis code inside an export stops the run until `--update-case-code` replaces it. See [case code updates](case_runtime.py.md).
+
+The ground motions were matched to the ULS target, so histories default to ULS. Vertical earthquake combinations stay marked for review. `DONE` means that the solver finished. It is not design acceptance, and production NLTHA keeps its own gate.
+
+## Native check on M2, 23 December 2026
+
+All 13 stages finished with 2 s histories, three workers and two other solvers running.
+
+| Stage | Result |
+|---|---|
+| Gravity 1.0D + 1.0L | 310,315 kN, residual 0.000 kN |
+| Modal ULS | T1 2.903 s, mass X 94.5 %, Y 93.5 % in 40 modes |
+| Modal SLS | T1 2.331 s, mass X 94.5 %, Y 93.6 % in 40 modes |
+| ESM drift ULS, limit 2.5 % | X 0.888 %, Y 1.773 % |
+| ESM drift SLS, limit 0.6 % | X 0.152 %, Y 0.267 % |
+| MRSM drift ULS, limit 2.5 % | X 0.627 % at storey 14, Y 0.864 % at storey 13 |
+| MRSM drift SLS, limit 0.6 % | X 0.116 %, Y 0.161 %, both at storey 13 |
+| Load combinations | ULS and SLS sets solved and saved for ESM and MRSM |
+| LTHA and damped tower, Kobe XY and YX | First 2 s completed. Not a full-record demand |
+
+LTHA was repeated for 0.5 s with the UmfPack solver. All 184 channels matched the earlier SuperLU run within 4.4e-11 of their peak.

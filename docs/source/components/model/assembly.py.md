@@ -238,3 +238,7 @@ with 20 steps. The export report also names the NBC 105:2025 Table 3-1 wall basi
 ## Coupling beams with wall edges
 
 With an elastic wall-edge plan, skipped lintel shells still advance the element tag and the planned edge nodes are reserved for the hinge builder. Before this change the two options stopped with a colliding node tag.
+
+## Damped layouts
+
+`build_complete_model(..., damper_hosts="AUTO")` leaves out the steel braces that the dampers of a damped layout replace. Element tags of the other members do not change. The build report lists them under `damper_hosts`. See [damper hosts](damper_hosts.py.md).

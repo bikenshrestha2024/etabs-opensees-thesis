@@ -1,0 +1,259 @@
+"""Run all checks window for the main GUI and both Studios.
+
+[REF docs/source/components/ui/opensees_studio_run_all.py.md]
+
+The window only starts ``components.model.run_all_checks`` and reads its status file, so a run goes on when the
+window closes and can be watched or stopped again later.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+from components.model import run_all_checks as runner
+
+ACTION = "RUN_ALL_CHECKS"
+LABEL = "Run all checks (gravity, ESM, MRSM, LTHA, NLTHA)"
+FIELDS = (("soil", "Soil"), ("Z", "Z"), ("I", "I"), ("rmu", "Rμ"), ("omegau", "Ωu"), ("omegas", "Ωs"),
+          ("aw_x_m2", "Aw X m²"), ("aw_y_m2", "Aw Y m²"))
+STALE_S = 60
+
+
+def command(folder, site_file, *, stages, states, history_state, events, orientation, duration, workers, update_code):
+    """Build the command line of one run from the window choices.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    if not stages:
+        raise ValueError("Tick at least one stage.")
+    if not states:
+        raise ValueError("Tick ULS, SLS or both.")
+    if any(stage.startswith(("LTHA", "NLTHA")) for stage in stages) and not events:
+        raise ValueError("Select at least one earthquake pair.")
+    seconds = float(duration)
+    if not 0 <= seconds < float("inf"):
+        raise ValueError("History seconds must be zero for the full record or a positive number.")
+    args = [sys.executable, "-u", "-m", runner.__name__, str(folder), "--stages", *stages, "--states", *states,
+            "--history-state", history_state, "--orientation", orientation, "--duration", str(seconds),
+            "--workers", str(int(workers))]
+    for event in events:
+        args += ["--event", event]
+    if site_file:
+        args += ["--site", str(site_file)]
+    return args + (["--update-case-code"] if update_code else [])
+
+
+def site_values(texts):
+    """Checked site values, or None when every field is empty and the matched workbook is to be used.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    from components.nbc105.linear_foundation_combinations import entered_site
+
+    given = {key: text.strip() for key, text in texts.items() if text.strip()}
+    if not given:
+        return None
+    values = {key: text if key == "soil" else float(text) for key, text in given.items()}
+    entered_site(values)
+    return values
+
+
+def read_status(folder):
+    """Latest run folder with its status table. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    run = runner.latest_run(folder)
+    if run is None:
+        return None, None
+    status = json.loads((run / runner.STATUS).read_text(encoding="utf-8"))
+    if status["status"] == "RUNNING" and time.time() - status["updated"] > STALE_S:
+        status["status"] = "NO RECENT UPDATE"
+    return run, status
+
+
+def open_run_all(parent, case):
+    """Open the form, start or stop a run and show the live table.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    import tkinter as tk
+    from tkinter import messagebox, ttk
+    from components.inputs.project_workbooks import source_limit_state
+    from components.model.case_runtime import outdated_files
+    from components.nonlinear_time_history.batch_execution import _native_worker_environment
+    from components.ui.opensees_studio_inputs import linked_gui_pairs
+    from components.ui.opensees_studio_module import _same_case
+    from components.ui.output_folder import open_folder
+
+    win = tk.Toplevel(parent)
+    win.title(LABEL)
+    win.geometry(f"{min(1120, win.winfo_screenwidth() - 60)}x{min(720, win.winfo_screenheight() - 110)}")
+    label = source_limit_state(case.root)[0]
+    source = label if label in runner.STATES else None
+    ttk.Label(win, wraplength=1060, justify="left", text=(
+        f"{case.root.name}  ·  32 physical supports  ·  P-Delta on, except the first-order load combinations  ·  "
+        "a finished stage is solver output, not design acceptance")).pack(anchor="w", padx=10, pady=(10, 4))
+
+    form = ttk.Frame(win)
+    form.pack(fill="x", padx=10)
+    stages = ttk.LabelFrame(form, text="Stages", padding=6)
+    stages.grid(row=0, column=0, sticky="nsew")
+    ticks = {}
+    for i, (key, title) in enumerate(runner.STAGES.items()):
+        ticks[key] = tk.BooleanVar(win, value=key in runner.DEFAULT_STAGES)
+        ttk.Checkbutton(stages, text=title, variable=ticks[key]).grid(row=i // 2, column=i % 2, sticky="w", padx=4)
+    states = {}
+    for i, state in enumerate(runner.STATES):
+        states[state] = tk.BooleanVar(win, value=source in (None, state))
+        ttk.Checkbutton(stages, text=state, variable=states[state],
+                        state="normal" if source in (None, state) else "disabled").grid(row=4, column=i, sticky="w", padx=4)
+
+    site = ttk.LabelFrame(form, text="NBC 105 site and system values", padding=6)
+    site.grid(row=0, column=1, sticky="nsew", padx=8)
+    texts = {}
+    try:
+        known = runner.study_site_values(case.root)
+    except (OSError, ValueError):
+        known = {}
+    for i, (key, title) in enumerate(FIELDS):
+        texts[key] = tk.StringVar(win, value=str(known.get(key, "")))
+        ttk.Label(site, text=title).grid(row=i % 4, column=2 * (i // 4), sticky="w")
+        ttk.Entry(site, textvariable=texts[key], width=10).grid(row=i % 4, column=2 * (i // 4) + 1, padx=4)
+    ttk.Label(site, text="Leave all empty to use the matched workbook.").grid(row=4, column=0, columnspan=4, sticky="w")
+
+    history = ttk.LabelFrame(form, text="Time histories", padding=6)
+    history.grid(row=0, column=2, sticky="nsew")
+    try:
+        events = [pair["pair_id"].replace("-", " ") for pair in linked_gui_pairs(case)]
+    except (OSError, ValueError):
+        events = []
+    pairs = tk.Listbox(history, selectmode="extended", height=4, width=20, exportselection=False)
+    pairs.insert("end", *events)
+    if events:
+        pairs.selection_set(events.index("Kobe") if "Kobe" in events else 0)
+    pairs.grid(row=0, column=0, rowspan=4)
+    chosen = dict(state=tk.StringVar(win, value=source or "ULS"), direction=tk.StringVar(win, value="BOTH"),
+                  seconds=tk.StringVar(win, value="0"), workers=tk.StringVar(win, value="2"))
+    for i, (key, title, values) in enumerate((("state", "Limit state", (source,) if source else runner.STATES),
+                                              ("direction", "Direction", ("XY", "YX", "BOTH")),
+                                              ("seconds", "Seconds, 0 = full record", None),
+                                              ("workers", "Runs at the same time", ("1", "2", "3", "4")))):
+        ttk.Label(history, text=title).grid(row=i, column=1, sticky="w", padx=(8, 2))
+        box = (ttk.Combobox(history, textvariable=chosen[key], values=values, width=7, state="readonly") if values
+               else ttk.Entry(history, textvariable=chosen[key], width=9))
+        box.grid(row=i, column=2, sticky="w")
+
+    bar = ttk.Frame(win)
+    bar.pack(fill="x", padx=10, pady=6)
+    note = tk.StringVar(win)
+    columns = dict(stage=230, state=50, status=90, time=70, result=600)
+    table = ttk.Treeview(win, columns=tuple(columns), show="headings", height=12, selectmode="browse")
+    for (key, width), title in zip(columns.items(), ("Stage", "State", "Status", "Time s", "Result"), strict=True):
+        table.heading(key, text=title)
+        table.column(key, width=width, stretch=key == "result")
+    for status, colour in (("DONE", "#256442"), ("RUNNING", "#095D8C"), ("FAILED", "#9C2C24"), ("BLOCKED", "#9C2C24")):
+        table.tag_configure(status, foreground=colour)
+    table.pack(fill="both", expand=True, padx=10)
+    ttk.Label(win, textvariable=note, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=6)
+    detail = tk.StringVar(win)
+    ttk.Label(win, textvariable=detail, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+    live = dict(run=None, jobs={}, process=None, log=None, timer=None)
+
+    def refresh():
+        live["timer"] = win.after(2000, refresh)
+        process = live["process"]
+        try:
+            run, status = read_status(case.root)
+        except (OSError, ValueError, KeyError) as error:
+            note.set(f"Status not readable yet: {error}")
+            return
+        if process is not None and process.poll() is not None:
+            live["process"] = None
+            if process.returncode and (run is None or run == live["before"]):
+                lines = live["log"].read_text(encoding="utf-8", errors="replace").strip().splitlines()
+                messagebox.showerror(LABEL, lines[-1] if lines else "The run did not start.", parent=win)
+        active = live["process"] is not None or (status or {}).get("status") == "RUNNING"
+        start_button.configure(state="disabled" if active else "normal")
+        stop_button.configure(state="normal" if active else "disabled")
+        if status is None:
+            note.set("No run yet.")
+            return
+        if run != live["run"]:
+            table.delete(*table.get_children())
+        live.update(run=run, jobs={job["key"]: job for job in status["jobs"]})
+        for key, job in live["jobs"].items():
+            seconds = job.get("seconds") or (time.time() - job["started"] if job["status"] == "RUNNING" else "")
+            history_name = key.removeprefix(job["stage"]).strip("_").removesuffix(job["state"]).strip("_").replace("_", " ")
+            values = (f"{job['title']} {history_name}".strip(), job["state"], job["status"],
+                      f"{seconds:.0f}" if seconds != "" else "", "  |  ".join(job["results"]))
+            if table.exists(key):
+                table.item(key, values=values, tags=(job["status"],))
+            else:
+                table.insert("", "end", iid=key, values=values, tags=(job["status"],))
+        note.set(f"{status['status']}  ·  {run.name}  ·  double-click a stage to open its result folder")
+        show_selected()
+
+    def show_selected(_event=None):
+        job = live["jobs"].get(next(iter(table.selection()), None))
+        detail.set("\n".join(job["results"]) if job else "Select a stage to read its full result here.")
+
+    def start():
+        try:
+            current = _same_case(case)
+            values = site_values({key: text.get() for key, text in texts.items()})
+            old = outdated_files(current.root, runner.ROOT)
+            if old and not messagebox.askyesno(LABEL, f"This export holds older analysis code ({len(old)} files). "
+                                               "Update it first? The model does not change and the old copy is kept.",
+                                               parent=win):
+                return
+            work = Path(tempfile.mkdtemp(prefix="run-all-window-"))
+            site_file = work / "site.json" if values else None
+            if values:
+                site_file.write_text(json.dumps(values), encoding="utf-8")
+            line = command(current.root, site_file, stages=[k for k, v in ticks.items() if v.get()],
+                           states=[k for k, v in states.items() if v.get()], history_state=chosen["state"].get(),
+                           events=[events[i] for i in pairs.curselection()], orientation=chosen["direction"].get(),
+                           duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old))
+            live["before"], live["log"] = runner.latest_run(case.root), work / "Run_All.log"
+            with live["log"].open("xb") as stream:
+                live["process"] = subprocess.Popen(
+                    line, cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
+                    stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            start_button.configure(state="disabled")
+            note.set("Starting…")
+        except (OSError, ValueError, RuntimeError) as error:
+            messagebox.showerror(LABEL, str(error), parent=win)
+
+    def stop():
+        if live["run"] and messagebox.askyesno(LABEL, "Stop this run? Finished stages stay saved.", parent=win):
+            (live["run"] / runner.STOP).touch()
+            note.set("Stopping…")
+
+    def open_selected(_event=None):
+        job = live["jobs"].get(next(iter(table.selection()), None))
+        if job:
+            folder = Path(job.get("output") or live["run"] / job["key"])
+            open_folder(folder if folder.is_dir() else live["run"], parent=win, title=job["title"])
+
+    def open_log():
+        job = live["jobs"].get(next(iter(table.selection()), None))
+        if job and Path(job["log"]).is_file():
+            os.startfile(job["log"])
+        else:
+            messagebox.showinfo(LABEL, "Select a stage that has started.", parent=win)
+
+    start_button = ttk.Button(bar, text="Start", command=start)
+    stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
+    for button in (start_button, stop_button, ttk.Button(bar, text="Open result folder", command=open_selected),
+                   ttk.Button(bar, text="Open log", command=open_log),
+                   ttk.Button(bar, text="Open run folder", command=lambda: live["run"] and open_folder(
+                       live["run"], parent=win, title=LABEL))):
+        button.pack(side="left", padx=(0, 6))
+    table.bind("<Double-1>", open_selected)
+    table.bind("<<TreeviewSelect>>", show_selected)
+    win.bind("<Destroy>", lambda event: win.after_cancel(live["timer"]) if event.widget is win and live["timer"] else None)
+    refresh()
+    return win

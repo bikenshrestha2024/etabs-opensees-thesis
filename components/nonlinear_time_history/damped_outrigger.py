@@ -242,7 +242,8 @@ def run_elastic_tower(case, plan, devices, records, out):
         print("[PROGRESS]", json.dumps(row), flush=True)
 
     report("BUILDING")
-    native = build_complete_model(case.root, limit_state=state, preload=False, element_map_output=out / "Element_Map.json")
+    native = build_complete_model(case.root, limit_state=state, preload=False, element_map_output=out / "Element_Map.json",
+                                  damper_hosts="KEEP")
     if native["geometric_transformation"] != "PDelta" or native["fvd_parameters"]:
         raise ValueError("The tower needs P-Delta transformations and no other active device file.")
     hosts = install_devices(ops, case.payload, devices, plan["host_policy"])
@@ -401,7 +402,7 @@ def coupling_demand(case, limit_state):
         except ValueError:
             pass
     print("[COUPLING BEAMS] Solving elastic shear for hinge sizing", flush=True)
-    result = run_lintel_demand(case.root, spectrum, HINGE_BASIS, nmodes=40)
+    result = run_lintel_demand(case.root, spectrum, basis=HINGE_BASIS, nmodes=40)
     validate_modal_demand(result, model_dir=case.root, basis=HINGE_BASIS, limit_state=limit_state,
                           support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED")
     atomic_json(path, result)

@@ -128,6 +128,7 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
     result.update(identity, basis=basis, spectrum_config=cfg, support_case=built["gravity_support_strategy"],
                   seismic_mass_policy=built["seismic_mass_policy"], stiffness_status=built.get("stiffness_basis"))
     result["input_identity"] = case
+    result["damper_hosts"] = built.get("damper_hosts")
     result["etabs_comparison"] = compare_etabs_envelope(result["lintels"], identity=case, model_dir=folder)
     if output_json:
         atomic_json(output_json, result)
@@ -135,7 +136,7 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
 
 
 def _solve(ops, built, cfg, nmodes, axes):
-    from components.model.lintel_beam_hinge import lintel_objects
+    from components.model.lintel_beam_hinge import JAMB_CONNECTION, lintel_objects
     from components.nbc105.clause_07_modal_response_spectrum import modal_participation_profile, modal_combination_readiness
     from components.nbc105.constants import GRAVITY_M_S2
     from components.response_spectrum.model_analysis import design_cd
@@ -208,7 +209,7 @@ def _solve(ops, built, cfg, nmodes, axes):
         nmodes=len(omegas), periods_s=periods,
         effective_modal_mass_ratio={a: p["total_percent"] / 100 for a, p in profiles.items()},
         first_mode_at_90_percent={a: p["first_mode_meeting_90_percent"] for a, p in profiles.items()},
-        modal_mass_gate=gate, gravity_patterns_removed=True,
+        modal_mass_gate=gate, gravity_patterns_removed=True, jamb_connection=JAMB_CONNECTION,
         geometry=dict(ln_m=2.0, depth_m=1.5, tw_m=0.6, fck_mpa=55.8), lintels=rows,
         limits="No NBC 7.5 scaling, gravity shear, P-Delta or accidental eccentricity. Candidate only.")
 

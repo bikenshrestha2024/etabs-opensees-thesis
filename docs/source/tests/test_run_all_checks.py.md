@@ -1,0 +1,5 @@
+# Run all checks tests
+
+[Test](../../../tests/test_run_all_checks.py) · [Module](../components/model/run_all_checks.py.md)
+
+Checks the job list for every stage and limit state, blocking after a failure, the rule against overlapping stages inside an export, low memory, the STOP file, the site values and the window command. Both Studios and the main GUI must open the same window. No solver runs.
