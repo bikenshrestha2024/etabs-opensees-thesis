@@ -156,7 +156,10 @@ def headlines(job):
             return [f"Load {row['applied_downward_load_kN']:,.0f} kN · residual {row['global_vertical_residual_kN']:.3f} kN"]
         except (ValueError, KeyError, TypeError):
             pass
-    kept = sorted((line for line in lines if line.startswith(HEADLINES)), key=lambda line: line.startswith("[ESM]"))
+    kept = sorted((line for line in lines if line.startswith((*HEADLINES, "[MRSM] saved "))),
+                  key=lambda line: line.startswith("[ESM]"))
+    if job["stage"] == "COMBINATIONS":
+        kept.sort(key=lambda line: "saved " not in line)
     if job["status"] == "FAILED":
         kept += [line for line in lines if line][-1:]
     return list(dict.fromkeys(kept))[-6:]

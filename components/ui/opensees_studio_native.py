@@ -155,7 +155,9 @@ def _analysis_dock(window, case):
     scroll.setWidgetResizable(True)
     body = QWidget()
     layout = QVBoxLayout(body)
-    state = source_limit_state(case.root)[0]
+    state = source_limit_state(case.root)[0] or "ULS + SLS"
+    if json.loads(case.config_path.read_bytes()).get("core_trial"):
+        state = f"{case.root.name} · linear section trial"
     policy = case.payload.get("etabs_beam_weight_policy", "Unknown beam weight basis")
     heading = QLabel(f"{state} · {case.model_sha256[:12]}\n{policy.replace('_', ' ').title()}\n"
                      "Run the saved assembly here. The model tree shows the review copy.")

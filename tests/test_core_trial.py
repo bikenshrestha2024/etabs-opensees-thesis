@@ -74,3 +74,26 @@ def test_no_silent_exclusions():
     settings["excluded_additional_actions"]["snow"] = ""
     with pytest.raises(ValueError):
         statuses()
+
+
+def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
+    from components.nbc105 import case_check
+
+    path = tmp_path / "design.json"
+    path.write_text(json.dumps(dict(
+        walls=[dict(length_mm=2000, thickness_mm=500, length_over_thickness=4, is_shear_use=1.2,
+                    reason="IS_16700_8_5_8_SHEAR")],
+        coupling_beams=[dict(is_shear_use=.95, reason="")],
+        summary=dict(walls=dict(designed=1), coupling_beams=dict(designed=1)))))
+    monkeypatch.setattr(case_check, "latest_design", lambda *_: path)
+    rows = case_check.design_rows(tmp_path, "digest")
+    assert [r["item"] for r in rows if r["result"] == "FAIL"] == ["walls nominal shear"]
+    assert [r["item"] for r in rows if r["result"] == "REVIEW"] == ["coupling beams nominal shear"]
+
+
+def test_headlines_include_both_methods(tmp_path):
+    from components.model.run_all_checks import headlines
+
+    log = tmp_path / "cases.log"
+    log.write_text("[ESM] saved 17 numerical combinations.\n[MRSM] saved 16 numerical combinations.")
+    assert len(headlines(dict(log=log, stage="COMBINATIONS", status="DONE"))) == 2

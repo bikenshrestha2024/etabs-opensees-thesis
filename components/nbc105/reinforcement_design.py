@@ -71,7 +71,7 @@ def combination_folders(root, model_sha256, *, include_esm=False, source=None):
                 raise ValueError("The combination folder belongs to another model.")
     else:
         found = {**_latest(root, "03_ESM", model_sha256), **_latest(root, "05_MRSM", model_sha256)}
-    found = {k: v for k, v in found.items() if k == "ULS_GRAVITY" or k.startswith("MRSM_ULS") or include_esm and k.startswith("ESM_ULS")}
+    found = {k: v for k, v in found.items() if k.startswith(("ULS_GRAVITY", "MRSM_ULS")) or include_esm and k.startswith("ESM_ULS")}
     if "ULS_GRAVITY" not in found or not any(k.startswith("MRSM_ULS") for k in found):
         raise ValueError("Run the NBC load combinations for ULS on this export first (gravity and MRSM).")
     old = [name for name, path in found.items() if not (path / WALL_ACTIONS).is_file()]
@@ -106,6 +106,15 @@ class Actions:
         self.names, frame, wall = ["ULS_GRAVITY"], [(frame0, 0 * frame0)], [(wall0, 0 * wall0)]
         self.signed = [True]
         for name in sorted(folders):
+            if name.startswith("ULS_GRAVITY_"):
+                (frames, fg), (walls, wg) = load(name)
+                if len(frames) != len(self.frames) or len(walls) != len(self.walls):
+                    raise ValueError(f"{name} lists other members than the gravity case.")
+                frame.append((fg, np.zeros_like(fg)))
+                wall.append((wg, np.zeros_like(wg)))
+                self.names.append(name)
+                self.signed.append(True)
+                continue
             if "_POS_" not in name:
                 continue
             pair = [load(n) for n in (name, name.replace("_POS_", "_NEG_"))]
@@ -654,7 +663,7 @@ def design(payload, model_sha256, folders):
     beams = design_beams(payload, actions, place)
     columns, joints = design_columns(payload, actions, place, beams)
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
-                  basis="NBC 105:2025 Annex A with IS 456:2000 section strength", approved=False,
+                  basis="NBC 105:2025 Annex A, IS 456:2000 section strength and IS 16700:2023 §8.5.8 screen", approved=False,
                   beams=beams, columns=columns, joints=joints, walls=design_walls(actions),
                   coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
     result["summary"] = summarize(result)

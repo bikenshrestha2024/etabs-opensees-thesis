@@ -180,6 +180,40 @@ def direct(folder, state, model, config, tags):
                    drift_screen="ABOVE" if max(peak, es["design_drift"]) > limit else "WITHIN")
 
 
+
+def gravity_check(folder, model, config, tables):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    name = folder.name
+    grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
+    g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
+    ids = result["model_input_sha256"]
+    supports = set(result["support_node_tags"])
+    load = g["applied_downward_load_kN"]
+    reaction = g["total_vertical_reaction_kN"]
+    check(ids[MODEL] == model and ids[CONFIG] == config and g["ok"] and result["ok"] and
+          g["profile"] == "GRAVITY_1.0D_1.0L" and g["support_case"] == "PHYSICAL_32" and
+          len(supports) == g["support_count"] == 32 and load > 0 and abs(reaction-load) < .05,
+          f"Check gravity for {name}")
+    tables["Gravity"].append(dict(layout=name, load_kN=load, reaction_kN=reaction,
+                                  residual_kN=reaction-load, supports=32, file=str(grav)))
+    return supports
+
+
+def initial_check(folder, model, config, tables):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    name = folder.name
+    candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
+    if candidates:
+        path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
+        item = read(path)
+        bound(item, model, config)
+        check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
+        for axis in "XY":
+            row = item["summary"][axis]
+            tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
+                elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
+
+
 def collect(root):
     """Rebuild the overview from the solver files. Failed batch logs remain unmodified.
 
@@ -208,29 +242,9 @@ def collect(root):
             if name == "M0" or PRESETS[name][2]:
                 check(src[name] == model, f"Stale {name} in {st} sweep")
             tables["Direct"].extend(direct(folder, st, model, config, tables["Sources"]))
-        grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
-        g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
-        ids = result["model_input_sha256"]
-        supports = set(result["support_node_tags"])
-        load = g["applied_downward_load_kN"]
-        reaction = g["total_vertical_reaction_kN"]
-        check(ids[MODEL] == model and ids[CONFIG] == config and g["ok"] and result["ok"] and
-              g["profile"] == "GRAVITY_1.0D_1.0L" and g["support_case"] == "PHYSICAL_32" and
-              len(supports) == g["support_count"] == 32 and load > 0 and abs(reaction-load) < .05,
-              f"Check gravity for {name}")
-        tables["Gravity"].append(dict(layout=name, load_kN=load, reaction_kN=reaction,
-                                      residual_kN=reaction-load, supports=32, file=str(grav)))
+        supports = gravity_check(folder, model, config, tables)
         tables["Combinations"].extend(combinations(folder, cfg, model, config, supports))
-        candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
-        if candidates:
-            path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
-            item = read(path)
-            bound(item, model, config)
-            check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
-            for axis in "XY":
-                row = item["summary"][axis]
-                tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
-                    elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
+        initial_check(folder, model, config, tables)
     return tables
 
 
@@ -259,7 +273,7 @@ def render(out, tables):
     The signed static checks and CQC envelopes do not establish time-history performance.</p><nav>"""]
     notes = {
         "Progress": "Snapshot of available runs. Widths in metres follow end pier, centre pier, Y pier and header. Projection assumes centred axes. The NBC §4.3 screen counts beam objects ≥20 m, possible unsupported ends on objects >5 m and possible transfer nodes. Check actual spans, cantilevers, prestressing and base isolation separately. Rebuild to refresh.",
-        "Core": "Gravity and 16 factored MRSM combinations. NBC 105 Annex A §§5.1–5.2 use rectangular strips. IS 16700 §8.5.8 halves the IS 456 Table 20 limit for tension or coupling. Beam gross depth gives a lower bound only. Verify steel depth, joint bearing, anchorage, opening reinforcement and missing actions. Fixed-force dimensions are diagnostic. Reanalyse any change.",
+        "Core": "Gravity and 16 factored MRSM combinations. NBC 105 Annex A §§5.1–5.2 use rectangular strips. IS 16700 §8.5.8 halves the IS 456 Table 20 limit for tension or coupling. Beam gross depth gives a lower bound only. Verify steel depth, joint bearing, anchorage, opening reinforcement and missing actions. A width conflict means the thickness needed for shear exceeds length/4 at the same force. Reanalyse any change.",
         "Gravity": "Full dead plus live load, 32 physical supports. Global balance does not verify each ETABS joint.",
         "Direct": "ULS and SLS. W is the seismic weight. ESM includes P–Delta. MRSM uses the worst drift over centred and ±5% eccentricity. Shears and scale are for the centred case. The §7.5 force scale is excluded from drift. M2, M4 and M6 omit host braces without added damping.",
         "Initial": f"{len(tables['Initial']) // 2} of 7 layouts. IS 16700:2023 §7.2(d) sensitivity with 1.2D + 0.5L ± 1.5E and NBC ULS static E. Ratio is second to first order at the governing level. These elastic drifts have no NBC design multiplier. IS §§6.3 and 7.3.10 remain separate.",

@@ -54,6 +54,8 @@ def envelopes(name, entries):
         yield dict(layout=name, member=member, kind=kind, z_m=float(key[2]), V_kN=force,
                    width_mm=width, D_or_length_mm=height, N_min_kN=minimum, **limit,
                    length_ratio=None if beam else height / width,
+                   max_width_at_ratio_4_mm=None if beam else height / 4,
+                   width_conflict_at_fixed_V=None if beam else limit["is_min_width_at_fixed_V_mm"] > height / 4,
                    NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade), case=case, face=key[4])
 
 
@@ -83,7 +85,7 @@ def vertical_screen(payload):
 
 def collect(root):
     """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
-    tables = dict(Progress=[], Core=[], Direct=[], Combinations=[], Sources=[], Initial=[])
+    tables = dict(Progress=[], Core=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
     for name in PRESETS:
         folder = root / name
         row = dict(layout=name, batch="No batch", stages="", ULS="", SLS="", reactions=0, pending="", core="")
@@ -121,6 +123,13 @@ def collect(root):
                 row[state] = "Awaiting direct outputs" if str(exc).startswith("Missing ") else str(exc)[:95]
         supports = set(map(int, PROJECT_PRIMARY_32))
         try:
+            matrix.initial_check(folder, model, config, tables)
+            tags = matrix.gravity_check(folder, model, config, tables)
+            matrix.check(tags == supports, "Gravity restraints differ from the physical supports")
+            row["gravity"] = "Reconciled"
+        except (OSError, ValueError, KeyError) as exc:
+            row["gravity"] = "Awaiting gravity" if str(exc).startswith("Missing ") else str(exc)[:95]
+        try:
             cases = list(matrix.combinations(folder, cfg, model, config, supports, allow_missing=True))
             tables["Combinations"].extend(cases)
             row["reactions"] = sum(bool(e["file"]) for e in cases)
@@ -135,6 +144,7 @@ def collect(root):
             tables["Core"].extend(members)
             row["core"] = "325 members screened"
             row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)
+            row["fixed_V_width_conflicts"] = sum(bool(m["width_conflict_at_fixed_V"]) for m in members)
             for kind in ("PIER", "COUPLING_BEAM"):
                 subset = [m for m in members if m["kind"] == kind]
                 row[kind + "_IS_over"] = sum(m["is_shear_use"] > 1 for m in subset)
