@@ -11,6 +11,19 @@ ops = pytest.importorskip("openseespy.opensees")
 FCK, FY = 45., 500.
 
 
+def test_large_column_hoop_fit_precedes_flexural_selection():
+    cages = rc.column_cages(1250., 56.)
+    def hoops(n, db):
+        cage = next(c for c in cages if c.count == n and c.diameter == db)
+        return rc.select_column_hoops(588., -856., size=1250., edge=56., cover=40., cage=cage,
+                                      fck=FCK, fy=FY, clear_mm=3000.)
+    assert hoops(16, 36.)["reason"] == "NO_HOOP_CHOICE"
+    selected = hoops(36, 25.)
+    assert not selected["reason"]
+    assert selected["link_mm"] == pytest.approx(243.6)
+    assert selected["ash_provided_mm2"] >= selected["ash_needed_mm2"]
+
+
 def test_beam_and_column_strength_match_hand_calculation():
     face = rc.Face(5, 32., 1)
     curve = rc.beam_curve(600., 800., face, face, 50., FCK, FY)
@@ -248,3 +261,28 @@ def test_check_table_lists_missing_runs_and_never_passes_them(tmp_path):
     rows = case_check.static_rows(tmp_path, "x") + case_check.design_rows(tmp_path, "x") + case_check.history_rows(tmp_path, "x")
     assert {r["result"] for r in rows} == {case_check.NOT_RUN, case_check.FAIL}
     assert [r["item"] for r in rows if r["result"] == case_check.FAIL] == ["Earthquake pairs with a full nonlinear run"]
+
+
+@pytest.mark.parametrize("length", [2000., 4000., 6000.])
+def test_ends_without_a_required_zone_get_code_hoops_and_confined_concrete(space, monkeypatch, length):
+    """Same web bars, more strain capacity. The web panel and the bar ratio must stay as designed."""
+    from components.nonlinear_time_history import wall_boundary_mapping
+
+    zone = .2 * length
+    row = dict(pier="P", fck_MPa=FCK, horizontal_ratio=.004, web_ratio=.005, end_ratio=0., end_bars=None, end_hoops=None, web_bars=[16., 150.],
+               thickness_mm=600., end_zone_mm=zone)
+    monkeypatch.setattr(wall_boundary_mapping, "node_derived_pier_layout", lambda *a: dict(piers=[dict(id="P", source_shell_indices=[0])]))
+    hoops = reinforcement_design.end_zone_hoops(zone, 600., 16., FCK)
+    assert hoops["ash_provided_mm2"] >= hoops["ash_needed_mm2"] and hoops["spacing_mm"] <= min(zone / 4, 8 * 16., 100.)
+    design = dict(steel_fy_MPa=FY, walls=[row])
+    plain = model.DesignedModel(ops, design)
+    web, end = plain.walls({}, "x")[0]
+    assert web == end and plain.added_ends == 0
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    built = model.DesignedModel(ops, design, confine_all_ends=True)
+    web, end = built.walls({}, "x")[0]
+    rows = {r["panel_tag"]: r for r in built.rows}
+    assert web != end and built.added_ends == 1
+    assert rows[web]["vertical_ratio"] == rows[end]["vertical_ratio"] == .005
+    assert rows[end]["fcc_MPa"] > .8 * FCK and rows[end]["eps_cu"] > .0035

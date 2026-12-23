@@ -6,11 +6,12 @@ Both levels of the damped-outrigger runner use this one recorder set. It starts 
 
 ## Peak values of every member
 
-Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html) write the minimum, maximum and absolute peak of each channel when the run ends. `read_peaks` reads one file.
+Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html) write the minimum, maximum and absolute peak of each channel, but only when the recorder is removed. `PeakRecorders` therefore removes and restarts them every 100 accepted steps and adds each part to the file. A run that is stopped or killed keeps its peaks up to the last part, at most 100 steps back. `read_peaks` reads one file, also while the run goes on. A file that another program holds open is written at the next save.
 
 | Members | Values |
 |---|---|
 | Columns and beams | Local end forces. The nonlinear model adds chord rotation, plastic rotation and the section strain and curvature at both ends |
+| Bars (designed sections) | Stress and strain of the corner bars at both ends of every column and beam. A `.first_time` file beside it gives the end of the part in which each bar first yielded, so the time is known to within 100 steps, 0.5 s at the usual step |
 | Steel braces | Axial force and deformation. The elastic tower gives local end forces |
 | Walls (nonlinear model) | Shear deformation, curvature, and the strain and stress of the first and last panel |
 
@@ -25,7 +26,10 @@ The recorder asks each element for a response first and records only what the el
 | `Support_Reaction_History.csv` | Forces at the 32 physical supports |
 | `Coupling_Beam_History.csv` | Shear and mid-span slip of every coupling-beam hinge |
 | `Brace_History.csv` | Axial force and extension of every brace. For [buckling braces](buckling_braces.py.md) the extension is the change of distance between the frame joints |
-| `Storey_Force_Envelopes.csv` | Peaks of the storey forces with their times |
+| `Storey_Force_Envelopes.csv` | Peaks of the storey forces with their times, saved with the member peaks |
+| `Device_Accepted_Step_History.csv`, `Energy_Balance.csv` | Damper response and energy, written during the run by `LiveTable` |
+
+[Member histories](member_histories.py.md) hold the hysteresis of every member, and [member states](member_states.py.md) say which members yielded.
 
 The building runner has already asked OpenSees for the reactions at each step, so it passes `reactions_ready=True` and they are not computed twice.
 
@@ -39,4 +43,4 @@ Storey 1 is close to the base reaction but not equal to it. The support reaction
 
 ## Checks
 
-A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.
+A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.

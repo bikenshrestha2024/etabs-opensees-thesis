@@ -409,6 +409,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "DesignFiles": "Latest matching strength tables by layout. The batch column retains original worker failures even when a separate design rerun has saved all tables. Section checks are for review.",
         "Storeys": "Filter by layout, limit state, axis or storey. Storey 25 is the roof. ESM signed elastic master motion excludes gravity. MRSM design motion is a peak. Shear, rotation, displacement and edge drift are independent envelopes. Never sum peak drifts to obtain roof displacement.",
         "Recorders": "Open the original CSV files. Member actions include axial force, shears, torsion and moments for SFD and BMD. Component-wise CQC envelopes are nonconcurrent. Native combination forces use first-order analysis. P-Delta floor response is separate.",
         "Anchorage": "NBC Annex A §§5.5–5.6. Each diagonal uses a trial 1.5 × 36 bar diameters. Compare horizontal projection with the shortest pier. Centred straight bars give the centroid distance to the edge. Verify development length, confinement, crossing cages, cover, all opening edges and simultaneous axial demand from actual details.",

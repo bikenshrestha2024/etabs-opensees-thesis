@@ -29,7 +29,7 @@ SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC
 # Every beam, column, wall, coupling beam, steel brace and FVD nonlinear, over the full record. An empty Cd keeps each layout's own size.
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
-                 "Wall ends": "END_ZONES", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
+                 "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
            "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
@@ -406,7 +406,7 @@ def build_tab(tab, case, linked_cases, guarded):
     ttk.Checkbutton(form, text="All linked M0–M6", variable=every).grid(row=2, column=5, columnspan=2, sticky="w")
     choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)
     choice(4, 1, "Coupling beams", list(runner.COUPLING), "HINGE", 16)
-    choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "END_ZONES", 12)
+    choice(4, 2, "Wall ends", list(runner.BOUNDARIES), "ALL_ENDS", 12)
     choice(3, 2, "Steel", list(runner.REINFORCEMENT), "DESIGNED", 12)
     choice(5, 0, "Beam core", list(runner.BEAM_CORES), "CONFINED", 12)
     choice(6, 0, "Steel braces", list(runner.BRACES), "BUCKLING", 12)
@@ -536,9 +536,11 @@ def build_tab(tab, case, linked_cases, guarded):
 
     def figures():
         picked = folders.get(next(iter(table.selection()), None))
-        if picked is None or not (Path(picked) / "Completed.json").is_file():
-            raise ValueError("Select a finished run first.")
-        open_folder(result_book.latest_book(picked) or result_book.build(picked), parent=win, title=TITLE)
+        if picked is None or not (Path(picked) / "Inputs.json").is_file():
+            raise ValueError("Select a run first.")
+        # A running or stopped run is drawn again each time, because it may have saved more steps.
+        done = (Path(picked) / "Completed.json").is_file()
+        open_folder(done and result_book.latest_book(picked) or result_book.build(picked), parent=win, title=TITLE)
 
     def compare():
         picked = [folders[i] for i in table.selection()]

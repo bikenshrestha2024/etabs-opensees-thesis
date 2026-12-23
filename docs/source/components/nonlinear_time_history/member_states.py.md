@@ -1,0 +1,17 @@
+# Nonlinear inventory and member states
+
+[Source](../../../../components/nonlinear_time_history/member_states.py) · [Recorders](full_recorders.py.md) · [Designed steel](designed_reinforcement.py.md)
+
+`inventory` looks at the assembled model before the earthquake starts. It asks every beam and column for the stress of a bar fibre, every brace for that of a steel fibre, every wall element for a panel strain, and every coupling-beam hinge and damper for its own response. It then checks that each beam and column section has a hoop-confined core and that each wall shell belongs to a pier with confined ends. `Nonlinear_Member_Inventory.json` holds the counts. A run with designed steel, `ALL_ENDS` and buckling braces stops here when a member is elastic or unconfined. Floor shells and rigid links stay elastic and are listed as other elements.
+
+`states` compares saved peak strains with two limits:
+
+| State | Meaning |
+|---|---|
+| `ELASTIC` | No corner bar or wall edge reached the yield strain |
+| `YIELDED` | The strain reached fy / E of the bars in tension or compression |
+| `CORE_STRAIN_LIMIT` | Compression reached the ultimate strain of the hoop-confined core (Mander et al. 1988) |
+
+The strain at a corner bar stands for the edge of the confined core beside it. A wall strain is the average over one edge panel. `Member_States.csv` has one row per member and `Member_States_by_Storey.csv` the counts. `first_yield_before_s` is the end of the recorder part in which the bar yielded, see [recorders](full_recorders.py.md).
+
+This is a strain screen. It is not a performance level of ASCE 41 or NBC 105:2025 and not code acceptance.

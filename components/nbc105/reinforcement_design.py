@@ -322,8 +322,21 @@ def design_columns(payload, actions, place, beams):
                 raise ValueError("Only square columns are designed here.")
             fck = _grade(frame["properties"]["E"])
             values, where = actions.sets("frame", place[i], [0, 4, 5])
+            # A longitudinal layout with too few tie positions may pass flexure
+            # yet fail the outer link dimension in Annex A §4.3(c). Screen before
+            # strength, vertical continuity and joint capacity select a cage.
+            g, e = actions.frame_g[:, place[i]], actions.frame_e[:, place[i]]
+            analysis = float((np.abs(g[..., 1:3]) + np.abs(e[..., 1:3])).max())
+            sides = [s for node in frame["nodes"] for s in joints.get(node, {}).values()]
+            capacity = rc.OVERSTRENGTH * max(map(_beam_sum, sides), default=0.) / frame["length"]
+            beam_depth = max((s["depth_mm"] for side in sides for s in side.values()), default=0.)
+            menu = rc.column_cages(size, edge)
+            options = {cage: rc.select_column_hoops(
+                max(analysis, capacity), float((-values[:, 0]).min()), size=size, edge=edge, cover=COVER["COLUMN"],
+                cage=cage, fck=fck, fy=FY, clear_mm=1e3 * frame["length"] - beam_depth) for cage in menu}
+            feasible = tuple(cage for cage in menu if not options[cage]["reason"])
             store.append(dict(index=i, frame=frame, size=size, fck=fck, N=-values[:, 0], My=values[:, 1], Mz=values[:, 2], case=where,
-                              menu=rc.column_cages(size, edge), pick=0))
+                              menu=feasible or menu, pick=0, options=options, analysis=analysis, capacity=capacity))
 
         def used(c, k):
             return rc.column_use(c["menu"][k], c["N"], c["My"], c["Mz"], size=c["size"], edge=edge, fck=c["fck"], fy=FY,
@@ -364,12 +377,7 @@ def design_columns(payload, actions, place, beams):
             ratio = used(c, c["pick"])
             worst = int(np.argmax(ratio))
             g, e = actions.frame_g[:, place[c["index"]]], actions.frame_e[:, place[c["index"]]]
-            analysis = float((np.abs(g[..., 1:3]) + np.abs(e[..., 1:3])).max())
-            sums = [_beam_sum(s) for node in frame["nodes"] for s in joints.get(node, {}).values()]
-            capacity = rc.OVERSTRENGTH * max(sums, default=0.) / frame["length"]
-            beam_depth = max((s["depth_mm"] for node in frame["nodes"] for side in joints.get(node, {}).values() for s in side.values()), default=0.)
-            hoops = rc.select_column_hoops(max(analysis, capacity), float(c["N"].min()), size=c["size"], edge=edge,
-                                           cover=COVER["COLUMN"], cage=cage, fck=c["fck"], fy=FY, clear_mm=1e3 * frame["length"] - beam_depth)
+            analysis, capacity, hoops = c["analysis"], c["capacity"], c["options"][cage]
             c["hoops"], c["shear"] = hoops, max(analysis, capacity)
             rows.append(dict(
                 column=str(frame["object"]), segment=c["index"], x_m=xy[0], y_m=xy[1],
@@ -463,6 +471,17 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
                 core_flags=";".join(reasons))
 
 
+def end_zone_hoops(zone, thickness, bar, fck):
+    """Smallest hoop that confines a wall end, sizes in mm. None when no listed hoop is enough.
+
+    [REF NBC105-2025 Annex A §4.3(c), with a hoop link of at most 300 mm on 12 or 16 mm hoops]
+    """
+    pitch = float(25 * math.floor(min(min(zone, thickness) / 4, 8 * bar, 100.) / 25))
+    term = max(.18 * (zone * thickness / ((zone - 80) * (thickness - 80)) - 1), .05) * pitch * fck / FY
+    return next((dict(hoop_mm=d, link_mm=h, spacing_mm=pitch, ash_needed_mm2=term * h, ash_provided_mm2=rc.bar_area(d))
+                 for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
+
+
 def design_walls(actions):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8]"""
     piers = defaultdict(list)
@@ -545,16 +564,8 @@ def design_walls(actions):
                                               factored_shear_kn=.999 * c["v"] * shear["maximum_shear_strength_mpa"] / shear["shear_stress_mpa"],
                                               )["required_horizontal_mm2"]
             level = rc.horizontal_bars(needed / 100, c["t"], c["length"])
-            zone_area = c["t"] * c["zone"]
             push, strength = c["push"], short(c, c["pick"])
-            hoops = None
-            if ends:
-                # §4.3(c) with a hoop link of at most 250 mm on 12 or 16 mm hoops.
-                pitch = float(25 * math.floor(min(min(c["zone"], c["t"]) / 4, 8 * ends[1], 100.) / 25))
-                core = (c["zone"] - 80) * (c["t"] - 80)
-                term = max(.18 * (zone_area / core - 1), .05) * pitch * c["fck"] / FY
-                hoops = next((dict(hoop_mm=d, link_mm=h, spacing_mm=pitch, ash_needed_mm2=term * h, ash_provided_mm2=rc.bar_area(d))
-                              for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
+            hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
             sideways = across(c, c["pick"])
             core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()))
             reasons = [core["core_flags"], "SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", "OUT_OF_PLANE_BENDING" if sideways > 1 else "",
@@ -695,18 +706,23 @@ def run(export, output=None, *, include_esm=False, source=None, figures=True):
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = Path(output) if output else Path(case.root) / "09_SOFTWARE_DIAGNOSTICS" / STATE / stamp
     out.mkdir(parents=True, exist_ok=False)
-    atomic_json(out / DESIGN, _clean(result))
     files = [out / DESIGN]
     for group, name in (("beams", "Beam_Design.csv"), ("columns", "Column_Design.csv"), ("joints", "Joint_Checks.csv"),
                         ("walls", "Wall_Pier_Design.csv"), ("coupling_beams", "Coupling_Beam_Design.csv"), ("braces", "Brace_Checks.csv")):
         if result[group]:
             rows = _flat(result[group])
+            for row in rows:
+                if "NO_HOOP_CHOICE" in str(row.get("reason", "")).split(";"):
+                    for key in ("hoops_use", "use"):
+                        if row.get(key) == math.inf:
+                            row[key] = "UNAVAILABLE_NO_HOOP_CHOICE"
             write_table(out / name, rows, columns=tuple(rows[0]))
             files.append(out / name)
     if figures:
         from components.nbc105.reinforcement_figures import draw
 
         files += draw(case.payload, result, actions, place, out)
+    atomic_json(out / DESIGN, _clean(result))
     for group, row in result["summary"].items():
         text = f"{row['designed']} designed · {row['not_satisfied']} not satisfied"
         if row.get("highest_use"):

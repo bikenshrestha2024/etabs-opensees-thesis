@@ -5,9 +5,9 @@
 Builds the nonlinear sections of a run from a saved [reinforcement design](../nbc105/reinforcement_design.py.md) of the same model hash.
 
 - **Beams and columns.** One fibre section per distinct layout, with every bar at its place and a core confined by the designed hoops (Mander et al. 1988). Columns have 16 × 16 core fibres and two cover layers. Beams have 2 × 24 core fibres (`BEAM_FIBRES`), 24 of them over the depth. A rigid floor holds both ends of every beam sideways, so the division across the width does not change the result. In the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md) this grid gave the beam response of 16 × 16 fibres within 0.2%, and two cover layers gave that of eight.
-- **Walls.** Web and end-zone panels with the designed horizontal and vertical ratios. End zones use the confinement of their hoops.
+- **Walls.** Web and end-zone panels with the designed horizontal and vertical ratios. End zones use the confinement of their hoops. With `ALL_ENDS` every pier end is confined. An end that needs no zone by Annex A §5.3 keeps its web bars and gets the hoops of §4.3(c). This is more detailing than the design asks for, and the report counts these piers. The web between the ends stays unconfined.
 - **Coupling beams.** The hinge strength is 2 Asd fy sin α of the designed diagonals.
 
 Strengths are the design grades: M45 as a cylinder strength of 36 MPa, and Fe500. Only the curve shapes come from the PEER 2015/12 card. Guidelines for performance assessment use expected strengths, which are higher. No verified factor for Fe500 is on file, so none is applied.
 
-`Designed_Reinforcement_In_Model.json` in the run folder lists every section and panel. A member without a design stops the run.
+`Designed_Reinforcement_In_Model.json` in the run folder lists every section and panel, and the section of every member. A member without a design stops the run.

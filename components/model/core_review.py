@@ -213,6 +213,16 @@ def collect(root):
                 data = matrix.read(design)
                 if data["combinations"] == sorted(e["case"] for e in selected):
                     items = data["braces"]
+                    available = ["Beam_Design", "Column_Design", "Joint_Checks", "Wall_Pier_Design",
+                                 "Coupling_Beam_Design"] + (["Brace_Checks"] if items else [])
+                    captured = all(design.with_name(stem + ".csv").is_file() for stem in available)
+                    row["design_tables"] = design.parent.name if captured else "Incomplete design tables"
+                    row["column_flags"] = data["summary"]["columns"]["not_satisfied"]
+                    row["joint_flags"] = sum("FAIL" in (j["strong_column"], j["joint_shear"]) for j in data["joints"])
+                    if captured:
+                        tables.setdefault("DesignFiles", []).extend(
+                            dict(layout=name, table=stem, file=str(design.with_name(stem + ".csv")))
+                            for stem in available)
                     beams = data["coupling_beams"]
                     matrix.check(len(beams) == 100, "Expected 100 coupling beam designs")
                     row["header_wall_screen_over"] = sum(

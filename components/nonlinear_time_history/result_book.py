@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 from pathlib import Path
 import sys
@@ -19,8 +20,9 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json
 from components.nbc105.constants import GRAVITY_M_S2
-from components.nonlinear_time_history import full_recorders as recorders
+from components.nonlinear_time_history import full_recorders as recorders, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
+from components.nonlinear_time_history.designed_reinforcement import REPORT as DESIGNED
 
 COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 INK, MUTED, GRID = "#191919", "#666666", "#dddddd"
@@ -28,6 +30,8 @@ FOLDER = "RESULT_BOOK"
 AXES = "XY"
 LEVELS = {"ELASTIC_TOWER": "elastic tower with nonlinear dampers", "NONLINEAR_RC": "nonlinear RC model"}
 SCOPE = "Research result. A finished solution is not a design approval."
+RESIDUAL_S = 5.0        # residual drift is the mean over this last part of a full record
+MEMBERS = (("COLUMN", "Columns"), ("BEAM", "Beams"), ("WALL", "Walls"))
 
 
 def _table(path):
@@ -35,11 +39,11 @@ def _table(path):
     path = Path(path)
     if not path.is_file():
         return None
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        names = next(csv.reader(stream))
-        data = np.loadtxt(stream, delimiter=",", ndmin=2)
-    if data.size == 0:
+    text = path.read_text(encoding="utf-8-sig")
+    head, _, body = text[:text.rfind("\n") + 1].partition("\n")      # a line that is still being written is left out
+    if not body.strip():
         return None
+    names, data = next(csv.reader([head])), np.loadtxt(io.StringIO(body), delimiter=",", ndmin=2)
     if data.shape[1] != len(names) or not np.isfinite(data[:, 0]).all():
         raise ValueError(f"{path.name} is incomplete.")
     return dict(zip(names, data.T))
@@ -60,15 +64,21 @@ def _stack(table, pattern, axis):
     return np.array([table[pattern.format(k=k + 1, a=axis)] for k in range(storeys)]) if storeys else None
 
 
+def _mean_of_end(time, drift):
+    """Size of the mean drift over the last RESIDUAL_S seconds, so the swing at the last step does not count."""
+    return abs(drift[:, time >= time[-1] - RESIDUAL_S].mean(axis=1))
+
+
 def load_run(folder):
-    """Read one finished run of either level into the same shape.
+    """Read one run of either level into the same shape. A stopped or running run gives the part it has saved.
 
     [REF docs/source/components/nonlinear_time_history/result_book.py.md]
     """
     folder = Path(folder).resolve()
     plan = json.loads((folder / "Inputs.json").read_text(encoding="utf-8"))["plan"]
-    result = json.loads((folder / "Completed.json").read_text(encoding="utf-8"))
-    run = dict(folder=folder, plan=plan, result=result, drift={}, disp={}, accel={}, shear={}, end_drift={}, dampers=[])
+    ended = next((folder / n for n in ("Completed.json", "Failed.json") if (folder / n).is_file()), None)
+    result = {"status": "NOT_FINISHED", **(json.loads(ended.read_text(encoding="utf-8")) if ended else {})}
+    run = dict(folder=folder, plan=plan, result=result, drift={}, disp={}, accel={}, shear={}, end_drift={}, residual={}, dampers=[])
     if plan["level"] == "ELASTIC_TOWER":
         data, h = folder, _table(folder / "Story_and_Base_History.csv")
         names = dict(disp="S{k}_{a}_disp_m", accel="S{k}_{a}_absolute_accel_m_s2")
@@ -76,6 +86,7 @@ def load_run(folder):
             edges = [_stack(h, "S{k}_{a}_edge%d_drift" % e, a) for e in (1, 2)]
             run["drift"][a] = np.max([abs(e).max(axis=1) for e in edges], axis=0)
             run["end_drift"][a] = np.max([abs(e[:, -1]) for e in edges], axis=0)
+            run["residual"][a] = np.max([_mean_of_end(h["time_s"], e) for e in edges], axis=0)
         d = _table(folder / "Device_History.csv") or {}
         for name in d:
             if name.endswith("_force_kN"):
@@ -84,11 +95,14 @@ def load_run(folder):
     else:
         data = folder / "NONLINEAR_RC" / plan["orientation"]
         h = _table(data / "Building_Nonlinear_history.csv")
+        if h is None:
+            raise ValueError("This run has not saved any earthquake step yet.")
         names = dict(disp="Storey_{k}_U{a}_m", accel="Storey_{k}_U{a}_absolute_accel_m_s2")
         edges = _rows(next(iter(data.glob("Floor_Edge_Drift_*.csv")), data / "none"))
         for a in AXES:
             master = _stack(h, "Storey_{k}_drift_{a}", a)
             run["end_drift"][a] = abs(master[:, -1])
+            run["residual"][a] = _mean_of_end(h["time_s"], master)
             run["drift"][a] = abs(master).max(axis=1)
             for row in edges:
                 if row["axis"] == a:
@@ -113,6 +127,13 @@ def load_run(folder):
     run["energy"] = _table(data / "Energy_Balance.csv")
     run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
     run["pier_checks"] = _rows(data / "Wall_Pier_Checks.csv")
+    run["states"], run["state_counts"] = _rows(data / member_states.STATES), _rows(data / member_states.STOREYS)
+    steel = data / DESIGNED
+    if not run["states"] and steel.is_file() and (data / recorders.INDEX).is_file():
+        # The run did not reach its end, so its member table comes from the peaks it has saved.
+        _, run["states"], run["state_counts"] = member_states.tables(data, json.loads(steel.read_text(encoding="utf-8")))
+    saved = (data / member_histories.INDEX).is_file() and (data / member_histories.DATA).is_file()
+    run["members"] = member_histories.SavedHistories(data) if saved else None
     run["index"] = json.loads((data / recorders.INDEX).read_text(encoding="utf-8")) if (data / recorders.INDEX).is_file() else None
     return run
 
@@ -334,6 +355,129 @@ def _frame_rotation(run):
     return fig
 
 
+def _yielded(run):
+    """Share of the members of each storey whose bars or core passed a strain limit."""
+    if not run["state_counts"]:
+        return None
+    fig, axes = _figure()
+    for ax, (label, names) in zip(axes, (("Members with yielded steel (%)", (member_states.YIELDED, member_states.CRUSHED)),
+                                         ("Members past the core strain limit (%)", (member_states.CRUSHED,)))):
+        for colour, (category, title) in zip(COLOURS, MEMBERS):
+            rows = [r for r in run["state_counts"] if r["category"] == category]
+            ax.plot([100 * sum(int(r[n]) for n in names) / int(r["members"]) for r in rows], [int(r["storey"]) for r in rows],
+                    color=colour, linewidth=2, label=title)
+        ax.set(xlabel=label, ylabel="Storey", ylim=(0.5, None), xlim=(0, max(1.0, ax.get_xlim()[1])))
+    _legend(axes[0], loc="best")
+    return fig
+
+
+def _yield_sequence(run):
+    if not run["states"]:
+        return None
+    fig, (ax,) = _figure(1)
+    for colour, (category, title) in zip(COLOURS, MEMBERS[:2]):
+        rows = [r for r in run["states"] if r["category"] == category]
+        when = np.sort([float(r["first_yield_before_s"]) for r in rows if r["first_yield_before_s"]])
+        ax.step([0, *when, run["time"][-1]], [0, *(100 * np.arange(1, len(when) + 1) / len(rows)), 100 * len(when) / len(rows)],
+                where="post", color=colour, linewidth=2, label=title)
+    ax.set(xlabel="Time (s)", ylabel="Members with yielded bars (%)", ylim=(0, max(1.0, ax.get_ylim()[1])))
+    _legend(ax)
+    return fig
+
+
+def _member_loop(run, category, label):
+    """Moment against chord rotation at the member end with the widest swing, both bending directions for a column."""
+    if run["members"] is None or not len(run["members"].time):
+        return None
+    try:
+        names, channels, data = run["members"].group(category)
+    except KeyError:
+        return None
+    data = np.array(data)
+    axes_of = [a for a in ("y", "z") if f"theta_{a}_I" in channels]
+    fig, axes = _figure(len(axes_of))
+    for ax, a in zip(axes, axes_of):
+        ends = [channels.index(f"theta_{a}_{e}") for e in "IJ"]
+        swing = np.ptp(data[:, :, ends], axis=0)        # the range leaves out the rotation under gravity
+        member, end = np.unravel_index(swing.argmax(), swing.shape)
+        ax.plot(1000 * data[:, member, ends[end]], data[:, member, channels.index(f"M{a.upper()}_{'IJ'[end]}")], color=COLOURS[0], linewidth=0.9)
+        ax.set(xlabel="Chord rotation (mrad)", ylabel=f"Moment M{a} (kN·m)", title=f"{label} {names[member]}, end {'IJ'[end]}, widest rotation range")
+        ax.title.set(color=INK, fontsize=9)
+    return fig
+
+
+def _beam_member_loop(run):
+    return _member_loop(run, "BEAM", "Beam")
+
+
+def _column_loop(run):
+    return _member_loop(run, "COLUMN", "Column")
+
+
+def _wall_strain(run):
+    if run["members"] is None or not len(run["members"].time):
+        return None
+    try:
+        names, channels, data = run["members"].group("WALL")
+    except KeyError:
+        return None
+    edges = np.array(data[:, :, [channels.index("first_vertical_strain"), channels.index("last_vertical_strain")]])
+    fig, (ax,) = _figure(1)
+    for colour, label, pick in ((COLOURS[0], "Largest tension", edges.max(axis=0)), (COLOURS[1], "Largest compression", -edges.min(axis=0))):
+        wall, side = np.unravel_index(pick.argmax(), pick.shape)
+        ax.plot(run["members"].time, 1000 * edges[:, wall, side], color=colour, linewidth=1.2, label=f"{label}, wall element {names[wall]}")
+    ax.set(xlabel="Time (s)", ylabel="Vertical strain at the wall edge (‰)")
+    _legend(ax)
+    return fig
+
+
+def _pier_path(run):
+    if run["members"] is None or not len(run["members"].time):
+        return None
+    try:
+        names, _, data = run["members"].group("PIER")
+    except KeyError:
+        return None
+    fig, axes = _figure()
+    for ax, a in zip(axes, AXES):
+        own = [k for k, n in enumerate(names) if n.startswith(a)]
+        if not own:
+            continue
+        values = np.array(data[:, own])
+        k = int(abs(values[:, :, 2]).max(axis=0).argmax())
+        ax.plot(values[:, k, 2] / 1000, values[:, k, 1] / 1000, color=COLOURS[0], linewidth=0.9)
+        ax.set(xlabel="In-plane moment (MN·m)", ylabel="Axial force, compression positive (MN)", title=f"{names[own[k]]} m")
+        ax.title.set(color=INK, fontsize=8)
+    return fig
+
+
+def _floor_spectra(run):
+    """5 % damped spectra of the floor accelerations. [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md]"""
+    from components.response_spectrum.site_spectrum_and_scaling import response_spectrum_5pct
+
+    time = run["time"]
+    if len(time) < 20:
+        return None
+    step = float(np.median(np.diff(time)))
+    even, periods = np.arange(time[0], time[-1], step), np.geomspace(max(0.05, 5 * step), 5.0, 60)
+    fig, axes = _figure()
+    for ax, a in zip(axes, AXES):
+        for colour, share in zip(COLOURS, (0.25, 0.5, 1.0)):
+            k = max(1, round(share * run["storeys"]))
+            motion = np.interp(even, time, run["accel"][a][k - 1]) / GRAVITY_M_S2
+            ax.plot(periods, response_spectrum_5pct(motion, step, periods), color=colour, linewidth=1.8,
+                    label="Roof" if k == run["storeys"] else f"Floor {k}")
+        ax.set(xlabel="Period (s)", ylabel=f"Spectral acceleration {a} (g), 5 % damping", ylim=(0, None), xlim=(0, None))
+    _legend(axes[0])
+    return fig
+
+
+def _residual(run):
+    if not run["complete"]:
+        return None
+    return _profile({"Residual": {a: 100 * run["residual"][a] for a in AXES}}, f"Mean drift of the last {RESIDUAL_S:g} s (%)")
+
+
 FIGURES = (
     ("01_Storey_Drift", "Peak storey drift at the floor edges", _drift),
     ("02_Floor_Displacement", "Peak floor displacement", _displacement),
@@ -351,12 +495,21 @@ FIGURES = (
     ("14_Pier_Shear", "Wall pier shear stress ratio", _pier_shear),
     ("15_Member_Rotation", "Beam and column plastic rotation", _frame_rotation),
     ("16_End_Drift", "Drift at the last step of the run", _end_drift),
+    ("17_Residual_Drift", "Residual drift after a full record", _residual),
+    ("18_Yielded_Members", "Members past yield and past the core strain limit", _yielded),
+    ("19_Yield_Sequence", "Order in which beams and columns yield", _yield_sequence),
+    ("20_Beam_Loop", "Moment and rotation of the beam with the widest rotation range", _beam_member_loop),
+    ("21_Column_Loop", "Moment and rotation of the column with the widest rotation range", _column_loop),
+    ("22_Wall_Edge_Strain", "Vertical strain at the wall edges", _wall_strain),
+    ("23_Pier_Force_Path", "Axial force and moment of the pier with the largest moment", _pier_path),
+    ("24_Floor_Spectra", "Floor response spectra", _floor_spectra),
 )
 
 
 def _title(run):
     p, r = run["plan"], run["result"]
-    part = "full record" if run["complete"] else f"trial, first {run['time'][-1]:g} s only"
+    word = "run not finished" if r["status"] == "NOT_FINISHED" else "trial"
+    part = "full record" if run["complete"] else f"{word}, first {run['time'][-1]:g} s only"
     return f"{p['event']} {p['orientation']}, {p['limit_state']}, {LEVELS[p['level']]}, {part}"
 
 
@@ -390,7 +543,7 @@ def _next(folder, name):
 
 
 def build(folder, target=None):
-    """Write the result book of one finished run and return its folder.
+    """Write the result book of one run and return its folder. An unfinished run is named so on every figure.
 
     [REF docs/source/components/nonlinear_time_history/result_book.py.md]
     """
@@ -404,6 +557,7 @@ def build(folder, target=None):
     columns = {}
     for a in AXES:
         columns.update({f"drift_{a}": run["drift"][a], f"end_drift_{a}": run["end_drift"][a],
+                        **({f"residual_drift_{a}": run["residual"][a]} if run["complete"] else {}),
                         f"displacement_{a}_m": abs(run["disp"][a]).max(axis=1),
                         f"acceleration_{a}_m_s2": abs(run["accel"][a]).max(axis=1)})
     if run["forces"] is not None:
@@ -464,13 +618,17 @@ def compare(layouts, target):
     with (target / "Layout_Comparison.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(("layout", "dampers", "drift_X_percent", "drift_Y_percent", "drift_limit_percent", "base_shear_X_kN",
-                         "base_shear_Y_kN", "roof_X_mm", "roof_Y_mm", "damper_force_kN", "damper_stroke_mm", "run"))
+                         "base_shear_Y_kN", "roof_X_mm", "roof_Y_mm", "damper_force_kN", "damper_stroke_mm", "residual_drift_X_percent", "residual_drift_Y_percent",
+                         *(f"{t.lower()}_{s}" for _, t in MEMBERS for s in ("yielded", "past_core_strain")), "run"))
         for name, r in runs.items():
             writer.writerow((name, len(r["dampers"]), *(100 * float(r["drift"][a].max()) for a in AXES), limit,
                              *(float(abs(r["shear"][a]).max()) for a in AXES),
                              *(1000 * float(abs(r["disp"][a][-1]).max()) for a in AXES),
                              max((float(abs(d[3]).max()) for d in r["dampers"]), default=""),
-                             max((1000 * float(abs(d[2]).max()) for d in r["dampers"]), default=""), r["folder"].name))
+                             max((1000 * float(abs(d[2]).max()) for d in r["dampers"]), default=""),
+                             *(100 * float(r["residual"][a].max()) if r["complete"] else "" for a in AXES),
+                             *(sum(int(row[n]) for row in r["state_counts"] if row["category"] == c) if r["state_counts"] else ""
+                               for c, _ in MEMBERS for n in (member_states.YIELDED, member_states.CRUSHED)), r["folder"].name))
     return target
 
 

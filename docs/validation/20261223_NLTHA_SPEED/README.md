@@ -75,14 +75,14 @@ These largest values agree within about 1%. Single storeys differ more: peak dri
 
 Single storeys differ by up to 1.2% in drift and 12% in acceleration. The gap lies at 10–20 Hz, where a step of 0.01 s covers a fifth to a tenth of the period. The method (average acceleration) has an error that falls with the square of the step. By that rule about 3% error should remain in the largest acceleration with 0.005 s. This is an estimate. A run with 0.0025 s is in progress to check it.
 
-**Leaner beams.** M1 YX with 2 × 24 against 16 × 16 core fibres, both with 0.01 s, up to 2.71 s. This includes the first yield of the coupling beams. Largest gap at any time as a share of the peak:
+**Leaner beams.** M1 YX with 2 × 24 against 16 × 16 core fibres, both with 0.01 s, up to 3.20 s, the end of the trial. This includes the first yield of the coupling beams. Largest gap at any time as a share of the peak:
 
 | Response | Largest gap | Change of the largest value |
 |---|---|---|
-| Storey drift | 0.05% | 0.02% |
+| Storey drift | 0.08% | 0.06% |
 | Base shear | 0.08% | 0.02% |
-| Floor acceleration | 0.09% | 0.01% |
-| Storey twist | 0.05% | 0.04% |
+| Floor acceleration | 0.20% | 0.01% |
+| Storey twist | 0.12% | 0.06% |
 
 **Where a step spends its time.** M1 YX in the first 0.4 s, two iterations per step, seconds:
 

@@ -24,3 +24,7 @@ NBC §§3.6 and 4.3, pp. 19–21 and 27 govern conditional actions. The geometry
 ## Fixed core and initial analysis
 
 The Core table reports the NBC Annex A §5.2 rectangular pier stress ceiling separately from the IS 16700 §8.5.8 tension screen. The latter uses the minimum signed axial force across gravity and 16 ULS MRSM cases. It remains a limited envelope. The beam wall-limit comparison is a project sensitivity. NBC §5.5 uses diagonal design and confinement. The Anchorage table uses the trial 33° inclination and 36 diameter development assumption, 1.5 times that length into the piers. It checks centred straight-bar end positions and horizontal projections against the shortest pier, without allowing for transverse steel, adjacent openings or cover. Verify actual anchorage, simultaneous axial interaction and replacement steel on every edge under §§5.5–5.6 before design use.
+
+## Column hoop selection and results
+
+DesignFiles links the latest matching strength tables. Report original batch status independently of subsequent design exports, with column and joint flag counts.

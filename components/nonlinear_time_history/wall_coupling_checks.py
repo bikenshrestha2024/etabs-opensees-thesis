@@ -45,8 +45,11 @@ def shell_tags(payload, element_map):
     return found
 
 
-def attach(ops, payload, element_map, folder, hinges=None):
+def attach(ops, payload, element_map, folder, hinges=None, peaks=None):
     """Start peak recorders on walls and coupling-beam hinges. Return the saved target list.
+
+    ``peaks`` is the recorder set of the run, which saves the peaks in parts. Without it the files are written
+    when the model is wiped.
 
     [REF docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md]
     """
@@ -56,13 +59,19 @@ def attach(ops, payload, element_map, folder, hinges=None):
     if not shells or not set(shells.values()) <= present:
         raise ValueError("Wall elements are missing from the assembled model.")
     walls = [[index, tag, [int(n) for n in ops.eleNodes(tag)]] for index, tag in sorted(shells.items(), key=lambda v: v[1])]
-    ops.recorder("EnvelopeElement", "-file", str(folder / WALLS), "-ele", *(row[1] for row in walls), "globalForce")
+    def record(file, tags, request):
+        if peaks is not None:
+            peaks.add(file, tags, (request,))
+        else:
+            ops.recorder("EnvelopeElement", "-file", str(folder / file), "-ele", *tags, request)
+
+    record(WALLS, [row[1] for row in walls], "globalForce")
     hinges = {str(k): int(v) for k, v in (hinges or {}).items()}
     order = sorted(hinges, key=hinges.get)
     if order:
         tags = [hinges[k] for k in order]
-        ops.recorder("EnvelopeElement", "-file", str(folder / HINGE_FORCE), "-ele", *tags, "force")
-        ops.recorder("EnvelopeElement", "-file", str(folder / HINGE_SLIP), "-ele", *tags, "deformation")
+        record(HINGE_FORCE, tags, "force")
+        record(HINGE_SLIP, tags, "deformation")
     atomic_json(folder / TARGETS, dict(walls=walls, hinges=order))
     return walls, order
 
@@ -116,9 +125,18 @@ class PierForces:
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
         self.samples = 0
+        # In-plane moment about the middle of the cut, from the vertical forces and the nodal couples.
+        node_of = {(tag, start): int(ops.eleNodes(tag)[start // 6]) for tag, start, *_ in terms}
+        along = np.array([ops.nodeCoord(node_of[t[0], t[1]], int(self.axis[t[2]]) + 1) for t in terms])
+        ends = [along[(self.cut == c) & (self.part == 0)] for c in range(len(self.cuts))]
+        self.arm = along - np.array([(v.min() + v.max()) / 2 for v in ends])[self.cut]
+        self.latest = None
 
     def forces(self):
-        """Shear and axial force of each cut now, walls then links, in kN."""
+        """Shear and axial force of each cut now, walls then links, in kN.
+
+        ``latest`` keeps the totals of shear, axial force and in-plane moment in kN and m.
+        """
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
             value = self.ops.eleResponse(tag, "globalForce") or self.ops.eleResponse(tag, "globalForces")
@@ -127,6 +145,10 @@ class PierForces:
         shear = table[self.rows, self.start + self.axis[self.cut]]
         for column, value in ((0, shear), (1, table[self.rows, self.start + 2])):
             np.add.at(out, (self.cut, column + 2 * self.part), value)
+        in_x = self.axis[self.cut] == 0
+        couple = np.where(in_x, -table[self.rows, self.start + 4], table[self.rows, self.start + 3])
+        moment = np.bincount(self.cut, self.arm * table[self.rows, self.start + 2] + couple, len(self.cuts))
+        self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment])
         return out
 
     def sample(self, time_s):
