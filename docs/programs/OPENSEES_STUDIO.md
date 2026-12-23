@@ -2,6 +2,8 @@
 
 ## Run every check yourself
 
+For the seven-layout study, open **Run all checks → Select M0–M6 linear stages**. Check the site values, then press **Start**. **Storeys 3–23** opens the placement study. **Compare M0–M6** reads the individual solver files and separate reruns. See the [result guide](../source/components/model/linear_layout_matrix.py.md). Use the linked project launcher so both editions have the thesis dock.
+
 1. Open **Run all checks** from the main GUI, Module 37 or the dock of either Studio.
 2. Tick the stages and ULS, SLS or both. Check the site values. M0 to M6 start with the study values.
 3. Pick the earthquake pairs. Enter 2 s for a first try and 0 for the full record.

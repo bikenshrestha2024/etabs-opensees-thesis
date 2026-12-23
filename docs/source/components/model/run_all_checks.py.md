@@ -1,5 +1,7 @@
 # Run all checks
 
+The optional `IS_INITIAL` stage uses ULS and is included in the [seven-layout linear preset](linear_layout_matrix.py.md). A linear-only request ignores unused history-state controls. The CLI accepts `--stages GRAVITY COMBINATIONS DRIFT MODAL MRSM IS_INITIAL CHECK --states ULS SLS --workers 1`.
+
 [Source](../../../../components/model/run_all_checks.py) · [Window](../ui/opensees_studio_run_all.py.md) · [Stage runner](headless_stage_runs.py.md)
 
 Runs the whole analysis of one saved export in order, with one table and one log per stage.

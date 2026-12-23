@@ -30,12 +30,13 @@ STAGES = dict(
     DESIGN="Reinforcement design (NBC 105 Annex A)",
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
     NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
-    CHECK="NBC 105 result check")
+    IS_INITIAL="IS 16700 initial P-Delta (NBC E sensitivity)", CHECK="NBC 105 result check")
+LINEAR_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "CHECK")
 DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
 GIB = 2**30
-MEMORY = dict(GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
+MEMORY = dict(IS_INITIAL=2 * GIB, GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
               NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=6 * GIB)
 FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
@@ -110,6 +111,11 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
             key, static = drift(state)
             add(f"MRSM_{state}", "MRSM", state, ["components.model.headless_stage_runs", "MRSM", folder, "--state", state,
                                                  "--static", static], [key])
+    if "IS_INITIAL" in stages:
+        if "ULS" not in states:
+            raise ValueError("Include ULS to request the initial IS 16700 sensitivity.")
+        add("IS_INITIAL", "IS_INITIAL", "ULS", ["components.nbc105.esm_drift_pdelta", folder, run / "IS_INITIAL",
+                                                "--state", "ULS", "--is-initial", *site_args])
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
             [key for key in ("COMBINATIONS_ULS",) if key in jobs])
@@ -294,7 +300,9 @@ def prepare(folder, *, site=None, update_code=False, **choices):
     if site:
         entered_site(site)
     label = source_limit_state(case.root)[0]
-    wanted = {*choices.get("states", STATES), choices.get("history_state", "ULS")}
+    wanted = set(choices.get("states", STATES))
+    if {"LTHA", "NLTHA_TOWER", "NLTHA_RC"}.intersection(choices.get("stages", DEFAULT_STAGES)):
+        wanted.add(choices.get("history_state", "ULS"))
     if label in STATES and wanted != {label}:
         raise ValueError(f"This export was built for {label}. Choose only {label} for the stages and histories.")
     old = outdated_files(case.root, ROOT)

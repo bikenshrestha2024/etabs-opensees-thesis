@@ -24,7 +24,10 @@ WALL_STRIPS = 4      # fibres along a wall, across the bending direction
 
 
 def square_tube(area, inertia):
-    """Outer width and wall of the square tube that has exactly this area and second moment of area."""
+    """Outer width and wall of the square tube that has exactly this area and second moment of area.
+
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
     outer2, inner2 = 6 * inertia / area + area / 2, 6 * inertia / area - area / 2
     if inner2 <= 0:
         raise ValueError("These properties do not belong to a square tube.")
@@ -33,7 +36,10 @@ def square_tube(area, inertia):
 
 
 def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_element, camber_ratio=CAMBER_RATIO):
-    """Build one brace between two existing nodes. The lower half keeps ``tag``. Units kN and m."""
+    """Build one brace between two existing nodes. The lower half keeps ``tag``. Units kN and m.
+
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
     lower, upper = sorted(nodes, key=lambda n: ops.nodeCoord(n)[2])
     a, b = np.array(ops.nodeCoord(lower)), np.array(ops.nodeCoord(upper))
     length = float(np.linalg.norm(b - a))
@@ -72,7 +78,10 @@ def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_ele
 
 
 def install_buckling_braces(ops, payload, *, fy):
-    """Replace every axial steel brace that is still in the assembled model. Call before gravity."""
+    """Replace every axial steel brace that is still in the assembled model. Call before gravity.
+
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
     present = {int(t) for t in ops.getEleTags()}
     # Beam and column tags stay as they are, so saved element maps remain valid.
     found = [(tag, f) for tag, f in enumerate(payload["frames"], FRAME_SOLVER_TAG_BASE)
@@ -94,6 +103,9 @@ def install_buckling_braces(ops, payload, *, fy):
 
 
 def extension(ops, brace):
-    """Change of the distance between the two source end nodes, in metres."""
+    """Change of the distance between the two source end nodes, in metres.
+
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
     a, b = (np.array(ops.nodeCoord(n)) + np.array(ops.nodeDisp(n)[:3]) for n in brace["ends"])
     return float(np.linalg.norm(b - a)) - brace["length_m"]

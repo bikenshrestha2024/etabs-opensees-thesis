@@ -1488,6 +1488,8 @@ def main(argv=None):
     parser.add_argument("--model-sha256", required=True)
     parser.add_argument("--config-sha256")
     parser.add_argument("--source-edb-sha256")
+    parser.add_argument("--linear-layouts", action="store_true",
+                        help="Select the seven-layout linear preset without starting a solver")
     parser.add_argument("--stage", choices=(*_STAGES, PILOT_ACTION, SLAB_TRANSFER_ACTION,
                                              coupled_wall_history.ACTION, core_wall_history.ACTION,
                                              outrigger.ACTION, wall_sets_ui.ACTION, sequence_ui.ACTION, run_all_ui.ACTION, *devices_ui.ACTIONS,
@@ -1501,7 +1503,11 @@ def main(argv=None):
         if ((args.config_sha256 is not None and args.config_sha256 != case.config_sha256)
                 or (args.source_edb_sha256 is not None and args.source_edb_sha256 != (case.source_edb_sha256 or ""))):
             raise ValueError("The configuration or ETABS source changed. Reopen the current Studio case.")
-        if args.stage == studio_workflow.CONTINUE_ACTION:
+        if args.linear_layouts:
+            if args.stage != run_all_ui.ACTION:
+                raise ValueError("Use --linear-layouts with RUN_ALL_CHECKS.")
+            run_all_ui.open_run_all(root, case, linear=True)
+        elif args.stage == studio_workflow.CONTINUE_ACTION:
             launch(root, case.root, expected_model_sha256=case.model_sha256,
                    show_operations=True, continue_saved=True)
         else:

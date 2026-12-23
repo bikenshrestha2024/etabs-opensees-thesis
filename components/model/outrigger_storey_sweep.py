@@ -44,6 +44,9 @@ class Tower:
         self.card = json.loads((folder / "Unit_Responses.json").read_text(encoding="utf-8"))
         if self.card["model_sha256"] != sha256_file(m0 / MODEL):
             raise ValueError("The unit responses belong to another M0 model.")
+        from components.model.outrigger_layout import CONFIG
+        if self.card.get("config_sha256") != sha256_file(m0 / CONFIG) or self.card["limit_state"] != folder.name:
+            raise ValueError("The unit response configuration or limit state changed.")
         if self.card["responses_sha256"] != sha256_file(folder / "Unit_Responses.npz"):
             raise ValueError("The unit responses changed after they were written.")
         self.state = self.card["limit_state"]
@@ -307,10 +310,14 @@ def added_damping_by_axis(layout, spectrum, legs, roof, tables):
         eta = 1.0
         for _ in range(60):
             found = added_damping(mode, legs, t.coordinates, top, axis, roof[axis] * eta, tables, BETA_BAND)
+            if not math.isfinite(found["xi_maxwell"]) or found["xi_maxwell"] < 0:
+                raise ValueError("Invalid added damping in placement screen")
             new = max(0.55, math.sqrt(10 / (5 + 100 * (SYSTEM["damping"] + found["xi_maxwell"]))))
             if abs(new - eta) < 1e-6:
                 break
             eta = (new + eta) / 2
+        else:
+            raise ValueError(f"FVD reduction did not converge for {axis}")
         largest = max(d["amplitude_m"] for d in found["devices"])
         working = [d for d in found["devices"] if d["amplitude_m"] >= 0.05 * largest]
         result[axis] = dict(added_damping_percent=float(100 * found["xi_maxwell"]), reduction=eta,

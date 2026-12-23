@@ -1,0 +1,27 @@
+# Linear comparison for M0 through M6
+
+[Source](../../../../components/model/linear_layout_matrix.py) · [Run all checks](../ui/opensees_studio_run_all.py.md) · [Placement method](outrigger_storey_sweep.py.md)
+
+Open **Run all checks** from the main GUI, Module 37 or the thesis dock in either linked Studio. Choose **Select M0–M6 linear stages**. From an unrelated export, select the parent containing all seven layouts. Check the site and wall areas before pressing **Start**. A single worker limits peak memory. Histories are deliberately deselected. Use **Storeys 3–23** to run the separate placement study, then **Compare M0–M6**. Use **Last saved review** to open a previous snapshot without rechecking it.
+
+The same comparison is available from the repository root.
+
+```powershell
+python -m components.model.linear_layout_matrix "<folder containing M0 to M6>" --open
+```
+
+The program reads local results and writes a new Linear_review subfolder. Filter tables by terms such as `M5 ULS Y`. Open links go to local inputs, analysis files or support reactions. CSV files retain full precision and can include local paths. Keep them with the private study. A failed historical batch remains visible even when a later independent run provides the missing evidence. The audit checks the latest available result file per case. It does not infer successful execution from a green stage label or treat old results as proof of a newer attempt.
+
+## What is checked
+
+- Seven full gravity 1D + 1L runs with 32 physical supports and a global vertical residual below 0.05 kN. This numerical tolerance is a study choice. Seismic weight is separate. Joint-by-joint ETABS equivalence remains open.
+- Two states, two directions and three accidental eccentricities. The comparison uses the actual modal reference stored with each spectrum run. It checks the 25 storeys, configuration and model identities, at least 90% directional mass, force floor relative to ESM and no §7.5 scaling of displacement. It reports the worst edge drift separately from the centred base shear.
+- Each applicable horizontal or gravity combination must match its regenerated load pattern factors, signed earthquake factors, eccentricities and 32 finite reaction rows. The checks do not establish reinforcement or foundation capacity. The report keeps conditional and vertical actions visible.
+- The study assumes soil C, Z 0.35, I 1, Rμ 3.5, Ωu 1.4, Ωs 1.2 and 5% damping. It checks the M0 response archive and the common parent model. M1 to M6 each have 11 odd placements from 3 through 23. M0 is one fixed reference, giving 67 distinct arrangements and 536 directional rows. The placement screen uses the existing reduced linear method. Only the reference layouts at 13 have the full set of direct results here. Separate the unscaled screen shear from the direct design force.
+- The ranking minimises the larger X/Y peak drift within a method and state. Near means within 1% of that minimum, a study tolerance. Roof displacement is ranked independently. M2, M4 and M6 retain the host weight but exclude the host brace stiffness. The extra MRSM estimate applies the review's harmonic equivalent damping rule. It cannot qualify an FVD, a connection, or the final optimum.
+
+## Standards and boundaries
+
+[DUDBC, NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf), printed pp. 17–21, §§3.2.1, 3.4–3.6 and Table 3-1, p. 30 Table 5-1, pp. 37–41 §§5.5.3, 5.6, 6 and 7. ULS ESM is a comparison and base-shear reference for this tower. The drift screens are 2.5% ULS and 0.6% SLS. The assumed cracked-wall modulus multipliers are 0.50 and 0.70 respectively. A uniform change to E in a shell can also affect axial and shear stiffness.
+
+[BIS, IS 16700:2023](https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=9), §§6.3, 7.2(d), 7.3.3, 7.3.6 and 7.3.9–12. The separate initial check borrows the load factors and uses NBC static earthquake action. A Nepal Z value does not assign an Indian zone. Wind, IS seismic input, minimum shear, the IS period cap, diaphragm flexibility, cracked properties, stability coefficient and local wall opening checks require independent assessment. No claim of dual-code approval is made.

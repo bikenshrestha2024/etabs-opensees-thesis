@@ -190,6 +190,7 @@ def compare(tables, target):
 
 
 def main(argv=None):
+    """[REF docs/source/components/nbc105/case_check.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("export", type=Path, nargs="+")
     parser.add_argument("--compare", type=Path, help="CSV that sets the given exports side by side")

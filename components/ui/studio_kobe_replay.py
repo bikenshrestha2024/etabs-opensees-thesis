@@ -173,7 +173,10 @@ def _differences(reference, candidate, groups, steps):
 
 
 def drift_runs(case):
-    """Return the newest matching 9 s run for each direction and method, including failures."""
+    """Return the newest matching 9 s run for each direction and method, including failures.
+
+    [REF docs/source/components/ui/studio_kobe_replay.py.md]
+    """
     digest = sha256_file(link_path(case))
     folder = case.root / "07_NONLINEAR_TIME_HISTORY" / STATE
     runs = {}

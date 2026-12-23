@@ -31,6 +31,7 @@ COLUMN_BEAM_RATIO = 1.2                  # Eq. 4.4.4
 
 
 def bar_area(diameter):
+    """[REF docs/source/components/nbc105/rc_section_design.py.md]"""
     return math.pi * diameter ** 2 / 4
 
 
@@ -65,12 +66,18 @@ def interaction(width, depth, layers, fck, fy):
 
 
 def moment_capacity(curve, axial):
-    """Moment strength at each axial force. NaN marks a force beyond the section."""
+    """Moment strength at each axial force. NaN marks a force beyond the section.
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     return np.interp(axial, *curve, left=np.nan, right=np.nan)
 
 
 def use(demand, capacity):
-    """Demand over capacity. No strength left gives infinity."""
+    """Demand over capacity. No strength left gives infinity.
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     demand, capacity = np.broadcast_arrays(np.asarray(demand, float), np.asarray(capacity, float))
     out = np.full(demand.shape, np.inf)
     good = np.isfinite(capacity) & (capacity > 0)
@@ -87,7 +94,10 @@ def table_19(percent):
 
 @dataclass(frozen=True)
 class Face:
-    """Bars on one face of a beam, at most two equal layers."""
+    """Bars on one face of a beam, at most two equal layers.
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     count: int
     diameter: float
     layers: int
@@ -104,7 +114,10 @@ class Face:
 
 @lru_cache(None)
 def beam_faces(width, edge):
-    """Bar choices for one face, by rising area. Clear gaps are at least the bar size and 25 mm (IS 456 §26.3.2)."""
+    """Bar choices for one face, by rising area. Clear gaps are at least the bar size and 25 mm (IS 456 §26.3.2).
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     found = []
     for db in (16., 20., 25., 32.):
         fit = int((width - 2 * edge + max(db, 25.)) // (db + max(db, 25.)))
@@ -125,6 +138,7 @@ def side_bars(width, depth):
 
 @lru_cache(None)
 def beam_curve(width, depth, tension, compression, edge, fck, fy):
+    """[REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]"""
     layers = [(depth - y, a) for y, a in tension.positions(edge)] + compression.positions(edge)
     rows, size = side_bars(width, depth)
     layers += [(depth * (k + 1) / (rows + 1), 2 * bar_area(size)) for k in range(rows)]
@@ -132,6 +146,7 @@ def beam_curve(width, depth, tension, compression, edge, fck, fy):
 
 
 def effective_depth(depth, face, edge):
+    """[REF docs/source/components/nbc105/rc_section_design.py.md]"""
     return depth - sum(y for y, _ in face.positions(edge)) / face.layers
 
 
@@ -223,7 +238,10 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
 
 @dataclass(frozen=True)
 class Cage:
-    """Square column cage with the same bars on every side."""
+    """Square column cage with the same bars on every side.
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     per_side: int
     diameter: float
 
@@ -252,6 +270,7 @@ def column_cages(size, edge):
 
 @lru_cache(None)
 def column_curve(size, cage, edge, fck, fy):
+    """[REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]"""
     ys = np.linspace(edge + cage.diameter / 2, size - edge - cage.diameter / 2, cage.per_side)
     a = bar_area(cage.diameter)
     return interaction(size, size, [(y, a * (cage.per_side if k in (0, cage.per_side - 1) else 2))
@@ -315,11 +334,15 @@ EDGE_RATIOS = (.008, .01, .0125, .015, .02, .025, .03, .035, .04, .05, .06)
 
 
 def web_ratio(bars, thickness):
+    """[REF docs/source/components/nbc105/rc_section_design.py.md]"""
     return 2 * bar_area(bars[0]) / (bars[1] * thickness)
 
 
 def edge_bars(ratio, thickness, length):
-    """Bars of one wall end zone for at least this ratio: (count, diameter, provided ratio)."""
+    """Bars of one wall end zone for at least this ratio: (count, diameter, provided ratio).
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     choices = []
     for db in (16., 20., 25., 32., 36.):
         count = max(6, 2 * math.ceil(ratio * thickness * length / bar_area(db) / 2))
@@ -334,7 +357,10 @@ def edge_bars(ratio, thickness, length):
 
 @lru_cache(None)
 def wall_curve(length, thickness, web, edge, zone, fck, fy):
-    """In-plane curve with web steel between the end zones."""
+    """In-plane curve with web steel between the end zones.
+
+    [REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]
+    """
     inner = np.linspace(zone, length - zone, 41)
     inner = (inner[1:] + inner[:-1]) / 2
     ends = (np.arange(8) + .5) * zone / 8
@@ -345,13 +371,19 @@ def wall_curve(length, thickness, web, edge, zone, fck, fy):
 
 @lru_cache(None)
 def wall_weak_curve(length, thickness, steel, fck, fy):
-    """Out-of-plane curve: the two curtains are the tension and compression steel."""
+    """Out-of-plane curve: the two curtains are the tension and compression steel.
+
+    [REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]
+    """
     return interaction(length, thickness, [(60., steel / 2), (thickness - 60., steel / 2)], fck, fy)
 
 
 @lru_cache(None)
 def wall_choices(length, thickness, zone):
-    """(steel area, web bars, web ratio, end bars or None, end ratio) by rising area."""
+    """(steel area, web bars, web ratio, end bars or None, end ratio) by rising area.
+
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
     from components.nbc105.annex_a_rc_detailing import WALL_WEB_MIN_RATIO
 
     found = []

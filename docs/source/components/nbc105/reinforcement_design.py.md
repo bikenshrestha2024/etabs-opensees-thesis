@@ -23,3 +23,5 @@ Run the ULS load combinations first, or use **Run all checks**, which does both.
 - Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam design.
 - Slabs, foundations, anchorage lengths and brace connections are not designed.
 - Wall piers shorter than four times their thickness fall outside Annex A §5.1(3). `length_over_thickness` shows them.
+
+The public command links here for the selection procedure. Compare any failed capacity checks alongside the [linear placement results](../model/linear_layout_matrix.py.md).

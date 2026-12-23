@@ -677,6 +677,7 @@ def latest_design(root, model_sha256):
 
 
 def main(argv=None):
+    """[REF docs/source/components/nbc105/reinforcement_design.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("export", type=Path)
     parser.add_argument("output", type=Path, nargs="?")

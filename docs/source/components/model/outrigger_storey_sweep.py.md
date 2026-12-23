@@ -1,5 +1,7 @@
 # Outrigger storey sweep
 
+The unit-response cache must match M0 model, configuration, limit state and archived response digest. Nonfinite or unconverged added damping stops the sweep. [Compare M0–M6](linear_layout_matrix.py.md) reports independent elastic and FVD estimates.
+
 [Source](../../../../components/model/outrigger_storey_sweep.py) · [Unit responses](outrigger_storey_extract.py.md) · [Study tab](../ui/studio_outrigger_study.py.md) · [Damper review](../sections/fvd_replacement_review.py.md)
 
 Finds the best outrigger storey among 3, 5, … 23 for M1 to M6 with NBC 105:2025 ESM and MRSM, for ULS and SLS. M0 is the reference.

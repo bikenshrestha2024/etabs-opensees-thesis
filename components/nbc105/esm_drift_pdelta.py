@@ -20,6 +20,7 @@ import numpy as np
 from components.equivalent_static.calculation_and_gui import read_story_csv
 from components.inputs.output_contract import atomic_json, write_table
 from components.inputs.project_workbooks import require_source_state
+from components.model.analysis_basis import IS16700_INITIAL_PDELTA_FACTORS
 from components.model.assembly import build_complete_model
 from components.model.damper_hosts import hosts_for_case
 from components.model.support_case_contract import require_runtime_support_case, solver_reaction_support_tags
@@ -162,7 +163,25 @@ def evaluate(rows, solutions, *, groups, corners, gravity_above, base_z, r_mu, l
     return table, summary, dict(kd=kd, amplifier=amplifier, r_mu=r_mu)
 
 
-def run(source, output, *, state="ULS", site=None):
+def initial_rows(patterns):
+    """IS 16700:2023 §7.2(d) factors with NBC earthquake action for a separate sensitivity.
+
+    [REF IS 16700:2023 §7.2(d), components/model/analysis_basis.py IS16700_INITIAL_PDELTA_FACTORS]
+    """
+    basis = IS16700_INITIAL_PDELTA_FACTORS
+    lateral = basis["EL_or_WL"]
+    factors = {"DEAD": basis["DL"], "STORAGE_LIVE": basis["IL"],
+               "OTHER_LIVE": basis["IL"], "ROOF_LIVE": basis["IL"]}
+    if "DEAD" not in patterns.values() or set(patterns.values()) - factors.keys():
+        raise ValueError("Review dead and imposed load categories for the IS initial combination.")
+    gravity = {name: factors[category] for name, category in patterns.items()}
+    return [dict(case=f"IS_INITIAL_{axis}_{sign}_{ecc}", load_pattern_factors=gravity,
+                 Ex_factor=value if axis == "X" else 0, Ey_factor=value if axis == "Y" else 0,
+                 X_eccentricity=ecc if axis == "X" else "", Y_eccentricity=ecc if axis == "Y" else "")
+            for axis in AXES for sign, value in (("POS", lateral), ("NEG", -lateral)) for ecc in ("Eminus", "Eplus")]
+
+
+def run(source, output, *, state="ULS", site=None, is_initial=False):
     """Solve every signed ESM combination in both geometries and save the drift table.
 
     [REF NBC105-2025 §§3.6, 5.5.3, 5.6, 6 and docs/source/components/nbc105/esm_drift_pdelta.py.md]
@@ -182,6 +201,11 @@ def run(source, output, *, state="ULS", site=None):
             if r["status"] == "REQUIRES_RESPONSE_BASIS"]
     if not rows:
         raise ValueError("No signed ESM combination is ready. Open Cases & combinations and resolve its notes.")
+    if is_initial:
+        from components.nbc105.linear_combination_schedule import _patterns
+        if state != "ULS" or any(r["system"] != "parallel" for r in rows):
+            raise ValueError("This separate sensitivity requires ULS and an orthogonal layout.")
+        rows = initial_rows(_patterns(case.payload["unfactored_patterns"], json.loads(case.config_path.read_bytes()), {}))
     groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
     masters = [int(g["master_tag"]) for g in groups]
     levels, base_z = [g["master_xyz"][2] for g in groups], case.payload["base_z_m"]
@@ -241,6 +265,22 @@ def run(source, output, *, state="ULS", site=None):
         raise ValueError("The selected export changed while the drift check was running.")
     table, summary, factors = evaluate(rows, solutions, groups=groups, corners=corners, gravity_above=gravity_above,
                                        base_z=base_z, r_mu=site_values["rmu"], limit_state=state)
+    if is_initial:
+        # Keep factored elastic response out of the NBC design drift envelope.
+        for item in table:
+            for field in ("design_drift", "use", "limit", "screen"):
+                del item[field]
+        peaks = {axis: max((r for r in table if r["axis"] == axis), key=lambda r: r["elastic_drift_pdelta"])
+                 for axis in AXES}
+        result = dict(scope="IS 16700:2023 7.2(d) sensitivity using NBC ULS static E, no wind or IS spectrum",
+                      model_sha256=case.model_sha256, config_sha256=case.config_sha256, limit_state=state,
+                      site=site_values, esm_axes=axes, combinations=rows, summary=peaks,
+                      theta_reference="Elastic P*drift/V only. No IS 7.3.10 assessment.", design_acceptance="NOT_VERIFIED")
+        write_table(out / "Initial.csv", table, columns=tuple(table[0]))
+        atomic_json(out / "Initial.json", result)
+        for axis, row in peaks.items():
+            print(f"[RESULT] Initial sensitivity {axis} at storey {row['storey']} P-Delta x{row['pdelta_ratio']:.4f}")
+        return result
     write_table(out / TABLE, table, columns=tuple(table[0]))
     result = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                   site=site_values, esm_axes=axes, factors=factors, damper_hosts_left_out=hosts, combinations=len(rows), summary=summary,
@@ -261,8 +301,9 @@ def main(argv=None):
     parser.add_argument("output")
     parser.add_argument("--state", choices=("ULS", "SLS"), default="ULS")
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional wall areas")
+    parser.add_argument("--is-initial", action="store_true", help="Separate IS 16700 7.2(d) sensitivity with NBC ULS E")
     opts = parser.parse_args(argv)
-    run(opts.export, opts.output, state=opts.state,
+    run(opts.export, opts.output, state=opts.state, is_initial=opts.is_initial,
         site=json.loads(opts.site.read_text(encoding="utf-8")) if opts.site else None)
     return 0
 

@@ -32,3 +32,5 @@ After buckling the compression force falls to about 2,000 kN at 80 mm shortening
 - Gusset plates, beam midpoint joints and connections are not modelled or designed.
 
 `Buckling_Braces.json` in the run folder lists the size, camber, slenderness, yield force and buckling force of each brace. `Brace_History.csv` gives the axial force and the change of length between the frame joints. `--braces YIELD_ONLY` keeps the earlier axial bar.
+
+The section reconstruction, member installation and extension functions reference this model description. The linear placement sweep uses elastic members and cannot establish buckling resistance.

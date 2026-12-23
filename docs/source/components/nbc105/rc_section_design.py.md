@@ -15,3 +15,5 @@ Strength and bar choice for one section. It holds no project data.
 | Coupling beams | Annex A Eq. 5.5.2(b), diagonal bars |
 
 The bar menus hold common sizes. The first menu entry that meets every rule is taken, so the result is a small choice and not an optimum.
+
+The public section functions link to this table. The references identify the calculation basis. Confirm actual bar layouts and connection capacities separately.

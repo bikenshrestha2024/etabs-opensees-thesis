@@ -1,5 +1,9 @@
 # Supplemental Kobe SLS history
 
+## Matched 9.00 s trial
+
+The two 900-step prefixes started at zero with the same 48 supplemental devices, 10 ms steps and convergence controls. Newton and Krylov–Newton transient solver seconds were 11504.83 and 2676.29 in XY (4.30×), 11721.72 and 2681.97 in YX (4.37×). Maximum absolute pointwise differences across the pair were below 0.0041 kN for device force, 0.0045 kN for base shear and 8 nm for stroke. Timings exclude setup and reflect different concurrent laptop workloads. Neither speed nor accuracy transfers automatically to the nonlinear RC tower or the production FVD layouts. Full-record drift acceptance is separate.
+
 [Source](../../../../components/ui/studio_kobe_replay.py) · [Operator guide](../../../programs/OPENSEES_STUDIO.md)
 
 ## Solver comparison on the first 0.10 s
