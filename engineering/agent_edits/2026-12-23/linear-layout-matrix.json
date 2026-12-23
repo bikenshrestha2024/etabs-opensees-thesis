@@ -7,6 +7,7 @@
   "base_sha": "fbf5b9c76d438c2a067ad0f6f8ac8c8fb504f348",
   "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/812",
   "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
     "components/model/README.md",
     "components/model/linear_layout_matrix.py",
     "components/model/outrigger_storey_sweep.py",
@@ -40,6 +41,7 @@
     "docs/validation/20261223_LAYOUT_RESULTS/Optimum.csv",
     "docs/validation/20261223_LAYOUT_RESULTS/Placements.csv",
     "docs/validation/20261223_LAYOUT_RESULTS/README.md",
+    "docs/validation/20261223_LAYOUT_RESULTS/Validation.csv",
     "engineering/agent_edits/2026-12-23/linear-layout-matrix.json",
     "engineering/agent_edits/INDEX.csv",
     "engineering/agent_edits/INDEX.md",
@@ -48,6 +50,6 @@
   ],
   "finding": "Batch logs hid separate ULS retries. MRSM placement estimates included supplemental damping absent in the direct runs. Finite differences for passive integrals triggered warnings.",
   "change": "Add a linear-only preset and read-only solver evidence review in the GUI and both Studio docks, initial factor sensitivity, separate placement rankings and analytic Maxwell cycle Jacobian. Use the shared IS factor registry and complete source tags for inherited design, case and replay functions. Integrate concurrent own-check launcher and add missing reference tags to brace docstrings only. Require the exact 45_MY_OWN_CHECKS.py launcher and contiguous numbering through 45 in the repository audit.",
-  "test_result": "172 targeted tests and 2 subtests passed. Reconciled seven direct layouts, 343 support tables and 14 modal references. Recomputed 536 placement rows with runtime warnings fatal. Ran 56 initial factor cases. Checked 14 project receipts, opened two M0 Studio adapters and inspected their controls. Original failed batches retained. Shared factors matched all 56 saved cases. Largest relative drift differences between screen and direct models at reference locations were 0.430% ESM and 0.045% MRSM.",
+  "test_result": "172 targeted tests and 2 subtests passed. Reconciled seven direct layouts, 343 support tables and 14 modal references. Recomputed 536 placement rows with runtime warnings fatal. Ran 56 initial factor cases. Checked 14 project receipts, opened two M0 Studio adapters and inspected their controls. Original failed batches retained. Shared factors matched all 56 saved cases. Largest relative drift differences between screen and direct models at reference locations were 0.430% ESM and 0.045% MRSM. Repeated full ESM and MRSM at M5 storey 11, both states, and reconciled 64 direct vs reduced drift pairs. All 11 literature-use tests passed after rebuilding the generated map.",
   "engineering_status": "Research only. IS factors with NBC earthquake input do not demonstrate two-code compliance. Vertical action, special loads, capacity, current NLTHA readiness and full history performance remain open."
 }

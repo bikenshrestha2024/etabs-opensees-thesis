@@ -67,7 +67,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 235 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `buckling_braces` | 100 | 2 | yes | L053 | 1 |
+| `buckling_braces` | 112 | 6 | yes | L053 | 5 |
 | `building_exploratory` | 1754 | 26 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 10 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `core_wall_history` | 607 | 11 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 4 |
