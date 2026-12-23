@@ -35,4 +35,6 @@ The tested Windows extension SHA-256 was `6489088a018c13ee72b2c4f15d80c36b9b1fa3
 
 Both source checks passed on a disposable copy and rejected the opposite version. A Clang 19.1.7 standalone harness used the actual method bodies with an inert base class. Setting prior temporary stress and tangent to (0, 0), (50, 10⁶) or (10⁵², 0) changed the original response. The exact diff produced identical candidate histories for all three pairs. Four longer private strut histories also agreed with independent calculations at 343 states in the standalone harness.
 
-**Pending** — a separately rebuilt OpenSeesPy regression, other branch checks, coupled FSAM and building validation. This test cannot attribute a specific building rejection, establish experimental validity or authorize a production change.
+**Update, 24 December 2026.** [A second error](concretecm_curve_choice.diff) in the same file causes the very large stresses. Both corrections are now applied in memory by [the correction module](../../../docs/source/components/nonlinear_time_history/concretecm_correction.py.md), and [a build of the corrected source](compare_source_build.py.md) gives the same response. The [evidence page](../../../docs/validation/20261224_WALL_CONCRETE/README.md) has the results.
+
+**Pending** — a separately rebuilt OpenSeesPy library, an answer from the OpenSees developers, and experimental validation. This test cannot establish design acceptance.

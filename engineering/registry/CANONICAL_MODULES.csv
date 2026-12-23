@@ -171,3 +171,4 @@ opensees_studio_cases,components/ui/opensees_studio_cases.py,NEW_WITH_JUSTIFICAT
 core_trial,components/model/core_trial.py,NEW_WITH_JUSTIFICATION,Build isolated pier and header alternatives with new mass and trial identity,NATIVE_TESTED
 core_review,components/model/core_review.py,NEW_WITH_JUSTIFICATION,Compare direct results signed pier actions and pending combinations across layouts,NATIVE_TESTED
 pardiso_system,components/nonlinear_time_history/pardiso_system.py,NEW_WITH_JUSTIFICATION,Multi-core solution of the building equations with oneMKL PARDISO,NATIVE_TESTED
+concretecm_correction,components/nonlinear_time_history/concretecm_correction.py,NEW_WITH_JUSTIFICATION,Correct two ConcreteCM programming errors in memory before nonlinear wall runs,NATIVE_TESTED

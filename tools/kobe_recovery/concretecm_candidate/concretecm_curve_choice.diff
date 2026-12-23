@@ -1,0 +1,12 @@
+diff --git a/SRC/material/uniaxial/ConcreteCM.cpp b/SRC/material/uniaxial/ConcreteCM.cpp
+--- a/SRC/material/uniaxial/ConcreteCM.cpp
++++ b/SRC/material/uniaxial/ConcreteCM.cpp
+@@ -4066,6 +4066,8 @@
+ 				A=1.0e300;
+ 			}
+ 		}
++		// No smooth curve joins the two ends. Keep the straight line in every later call.
++		if (R<0.0)	A=1.0e300;
+ 	}
+ 
+ 	void ConcreteCM::fcEturf(double es, double esi, double fi, double esf, double ff, double Ei, double Ef, double A, double R)

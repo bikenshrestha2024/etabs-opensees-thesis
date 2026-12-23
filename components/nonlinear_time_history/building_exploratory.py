@@ -880,6 +880,12 @@ def _run(config):
             assumptions['frame_materials'] = (
                 'Concrete01 and Steel02 with explicit research overrides. '
                 'See Research_Material_Assignment_V161.json for applied frame sections.')
+    if full_wall:
+        import openseespy.opensees as _concrete_ops
+        from components.nonlinear_time_history import concretecm_correction
+        assumptions['wall_concrete_library']=concretecm_correction.prepare(
+            _concrete_ops,config.get('concretecm_correction','REQUIRED'))
+        _safe_print('[WALL CONCRETE]',assumptions['wall_concrete_library']['status'],flush=True)
     from Define_Section_V109 import RC_SECTION_CONFIG
     assumptions['RC_template_inputs']=RC_SECTION_CONFIG
     (out/'ASSUMPTIONS_NOT_DESIGN.json').write_text(json.dumps(assumptions,indent=2),encoding='utf-8');(out/'RunConfig.json').write_text(json.dumps(config,indent=2),encoding='utf-8');summary=[]
@@ -1607,6 +1613,7 @@ def _run(config):
             limit_state=config.get('limit_state','ULS'),
             record_sha256=record_pair_sha256,
             model_sha256=assumptions['source_model_sha256'],
+            wall_concrete_library=assumptions.get('wall_concrete_library',{}).get('status'),
             wall_model='E_SFI_MVLEM_3D_W42_831_PINCHING4' if w42 else 'E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
             frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
                          else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall

@@ -283,6 +283,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 - `buckling_braces.py`: Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.
 - `rejected_steps.py`: Lists the joint and members behind each rejected solver attempt. Evidence only; it changes no result.
 - `pardiso_system.py`: Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.
+- `concretecm_correction.py`: Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.
 - `run_health.py`: Reads saved runs and says where they stand. It adds no analysis and no acceptance.
 - `designed_reinforcement.py`: Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.
 - `result_book.py`: Draws saved results of research runs. It adds no analysis and no acceptance.

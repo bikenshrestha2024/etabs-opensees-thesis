@@ -159,3 +159,7 @@ With `full_recorders` the damper and energy tables are written during the run, a
 ## Rejected steps in models with FVDs
 
 After a rejected step OpenSees returns to the last accepted state with a zero time increment. Each `ViscousDamper` then divides by zero and reports NaN until the next positive step. Its accepted history is intact. When FVDs are present, the runner now passes their tags and a rebuild step to [the stepper](runner_and_gui.py.md). The analysis objects are rebuilt and the step is tried again. The run still stops if any other element or joint is not finite, or if a damper force is not finite after the next accepted step.
+
+## Wall concrete
+
+Runs with nonlinear walls first call [the ConcreteCM correction](concretecm_correction.py.md). `concretecm_correction` is `REQUIRED` by default. `OFF` repeats older runs with the original concrete. The evidence is saved as `wall_concrete_library`.
