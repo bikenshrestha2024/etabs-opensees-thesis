@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nonlinear_time_history/result_book.py) · [Recorders](full_recorders.py.md) · [Run form](../ui/studio_damped_nltha.py.md)
 
-Draws the figures of a finished run from its saved files. Each new run creates its book when it ends. The run stays valid if only the figures fail.
+Draws the figures of a run from its saved files. A run that was stopped or still runs is drawn as far as it was saved, and every title says so. Each new run creates its book when it ends. The run stays valid if only the figures fail.
 
 ```powershell
 python -m components.nonlinear_time_history.result_book "<run folder>"
@@ -19,9 +19,13 @@ python -m components.nonlinear_time_history.result_book --compare "<new folder>"
 | Damper loops, peak force and displacement of every damper | Both, damped layouts |
 | Energy balance, column axial force range | Both |
 | Coupling-beam rotation and shear loop, pier shear ratio, beam and column plastic rotation | Nonlinear RC |
+| Residual drift, the mean of the last 5 s | Both, full records only |
+| Floor response spectra at 5 % damping | Both |
+| Share of yielded members by storey, order of yielding | Nonlinear RC with designed steel |
+| Moment and rotation of the beam and column with the widest rotation range, wall edge strain, axial force and moment of the critical pier | Nonlinear RC |
 
-A figure without recorded data is listed under `missing_data_for`. It is never drawn from other data. Titles state when a run covers only part of the record. Damper velocity is the slope of the saved displacement. Drift at the last step is a residual drift only after the building has come to rest.
+A figure without recorded data is listed under `missing_data_for`. It is never drawn from other data. Titles state when a run covers only part of the record. Damper velocity is the slope of the saved displacement. Drift at the last step still holds the swing of the building. The mean of the last 5 s is the better measure of residual drift, but a record that ends while the building moves strongly does not give a true residual.
 
-`compare` accepts runs with the same earthquake pair, direction, limit state, level, damping, material options and length. It refuses all others.
+`compare` accepts runs with the same earthquake pair, direction, limit state, level, damping, material options and length. It refuses all others. `Layout_Comparison.csv` also counts the yielded columns, beams and wall elements.
 
 The energy terms follow Uang and Bertero (1990), see [energy balance](energy_balance.py.md). Colours come from a palette checked for colour-blind readers.

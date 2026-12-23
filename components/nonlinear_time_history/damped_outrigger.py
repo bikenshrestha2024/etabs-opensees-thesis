@@ -46,7 +46,7 @@ MAX_SUBDIVISION = 5
 CORES = {"CONFINED": dict(column_core_confinement="LITERATURE_CONSISTENT", column_core_model="Concrete04"),
          "UNCONFINED": dict(column_core_confinement="UNCONFINED")}
 COUPLING = ("HINGE", "WALL_ELEMENTS")
-BOUNDARIES = ("END_ZONES", "WEB")
+BOUNDARIES = ("ALL_ENDS", "END_ZONES", "WEB")
 REINFORCEMENT = ("DESIGNED", "TEMPLATE")
 BRACES = ("BUCKLING", "YIELD_ONLY")
 RECOVERY = ("KRYLOV_ONLY", "KRYLOV_FIRST")
@@ -469,7 +469,8 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     from components.nonlinear_time_history import wall_coupling_checks
 
     config.update(CORES[plan["column_core"]], beam_core_confinement=BEAM_CORES[plan["beam_core"]],
-                  wall_coupling_checks=True, full_recorders=True, energy_balance=True, brace_model=plan["braces"])
+                  wall_coupling_checks=True, full_recorders=True, member_histories=True,
+                  all_members_nonlinear=(plan["reinforcement"], plan["wall_boundaries"], plan["braces"]) == ("DESIGNED", "ALL_ENDS", "BUCKLING"), energy_balance=True, brace_model=plan["braces"])
     payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
     design = None
     if plan["reinforcement"] == "DESIGNED":
@@ -480,7 +481,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         design = load_design(saved, case.model_sha256)
         shutil.copyfile(saved, out / DESIGN)
         config.update(reinforcement_design=str(out / DESIGN), expected_reinforcement_sha256=sha256_file(out / DESIGN))
-    if plan["wall_boundaries"] == "END_ZONES":
+    if plan["wall_boundaries"] != "WEB":
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_manifest
 
         manifest = out / "Wall_Boundary_Zones.json"
@@ -488,6 +489,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         config.update(wall_boundary_manifest=str(manifest), expected_boundary_sha256=sha256_file(manifest))
     switches = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                     OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="",
+                    OPENSEES_CONFINE_ALL_WALL_ENDS="1" if plan["wall_boundaries"] == "ALL_ENDS" else "",
                     OPENSEES_LINTEL_HINGE_STIFFNESS=f"{plan['hinge_stiffness']:g}")
     previous = {key: os.environ.get(key) for key in switches}
     os.environ.update(switches)
@@ -522,7 +524,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
-              coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE",
+              coupling_beams="HINGE", wall_boundaries="ALL_ENDS", reinforcement="TEMPLATE",
               braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START):
     """Validate the run choices shared by the command line and the Studio form.
 
@@ -539,7 +541,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
             raise ValueError(f"Choose {label} from " + ", ".join(choices) + ".")
     if level == "NONLINEAR_RC" and beam_core == "CONFINED" and column_core != "CONFINED":
         raise ValueError("Confined beam cores need confined column cores.")
-    if level == "NONLINEAR_RC" and reinforcement == "DESIGNED" and (wall_boundaries, coupling_beams) != ("END_ZONES", "HINGE"):
+    if level == "NONLINEAR_RC" and reinforcement == "DESIGNED" and (wall_boundaries == "WEB" or coupling_beams != "HINGE"):
         raise ValueError("The designed reinforcement needs wall end zones and coupling-beam hinges.")
     if hinge_stiffness not in HINGE_STIFFNESS:
         raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
@@ -658,7 +660,8 @@ def main(argv=None):
     parser.add_argument("--coupling-beams", choices=COUPLING, default="HINGE", help="Nonlinear RC level only")
     parser.add_argument("--reinforcement", choices=REINFORCEMENT, default="DESIGNED",
                         help="Nonlinear RC level only: bars designed from the ULS combinations, or the earlier fixed template")
-    parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="END_ZONES", help="Nonlinear RC level only")
+    parser.add_argument("--wall-boundaries", choices=BOUNDARIES, default="ALL_ENDS",
+                        help="Nonlinear RC level only: confine every pier end, or only the ends where the design needs it, or none")
     parser.add_argument("--braces", choices=BRACES, default="BUCKLING",
                         help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
     parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",

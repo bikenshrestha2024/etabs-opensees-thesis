@@ -4,6 +4,7 @@
 [REF https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html]
 
 Peak values of all members come from native envelope recorders, so they cost almost nothing per step.
+They are saved every PART_SAMPLES steps, so a stopped run keeps them.
 Storey forces, column axial forces, support reactions, coupling beams and braces are sampled at each
 accepted step. Units are kN, m, rad and s.
 """
@@ -11,8 +12,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 import csv
+import io
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +37,94 @@ LEVEL_TOLERANCE_M = 1e-3
 LOCAL = ("N", "Vy", "Vz", "T", "My", "Mz")
 
 
+PART_SAMPLES = 100      # accepted steps between two saves of the member peaks
+CORNER_M = 10.0         # a point far outside the section, so OpenSees picks the corner bar
+
+
+def _quietly(action, *args):
+    """Skip a file that another program holds open. The values stay in memory and are written at the next save."""
+    try:
+        action(*args)
+    except PermissionError:
+        return False
+    return True
+
+
+class PeakRecorders:
+    """Native envelope recorders that are saved in parts, so a stopped run keeps the peaks up to its last part.
+
+    OpenSees writes an envelope only when its recorder is removed. ``save`` removes each recorder, adds its
+    minimum, maximum and absolute values to those of the earlier parts and starts it again.
+    [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
+    [REF https://github.com/OpenSees/OpenSees/blob/master/SRC/recorder/EnvelopeElementRecorder.cpp (written by the destructor)]
+    """
+
+    def __init__(self, ops, folder):
+        self.ops, self.folder, self.rows = ops, Path(folder), []
+
+    def add(self, file, tags, request, limit=None):
+        """Record ``request`` of every tag. ``limit`` also keeps the time when a value first reaches it."""
+        row = dict(file=file, tags=[int(t) for t in tags], request=list(request), limit=limit, peaks=None, reached=None)
+        self.rows.append(row)
+        self._start(row)
+
+    def _start(self, row):
+        row["recorder"] = int(self.ops.recorder(
+            "EnvelopeElement", "-file", str(self.folder / (row["file"] + ".part")), "-precision", 7, "-ele", *row["tags"], *row["request"]))
+
+    def save(self, time_s, restart=True):
+        """Bring every peak file up to date with the accepted steps so far."""
+        for row in self.rows:
+            if row["recorder"] is None:
+                continue
+            part = self.folder / (row["file"] + ".part")
+            self.ops.remove("recorder", row["recorder"])
+            row["recorder"] = None
+            text = part.read_text(encoding="ascii")
+            _quietly(part.unlink)
+            if text.strip():
+                self._merge(row, np.loadtxt(io.StringIO(text), ndmin=2), time_s)
+            if restart:
+                self._start(row)
+
+    def _merge(self, row, new, time_s):
+        if new.shape[0] != 3 or not np.isfinite(new).all():
+            raise ValueError(f"{row['file']} holds an incomplete part.")
+        old = row["peaks"]
+        row["peaks"] = new if old is None else np.stack([np.minimum(old[0], new[0]), np.maximum(old[1], new[1]), np.maximum(old[2], new[2])])
+        if row["limit"] is not None:
+            if row["reached"] is None:
+                row["reached"] = np.full(new.shape[1], np.nan)
+            row["reached"][np.isnan(row["reached"]) & (new[2] >= row["limit"])] = time_s
+            np.savetxt(self.folder / (row["file"] + ".first_time"), row["reached"][None], fmt="%.6g")
+        target = self.folder / row["file"]
+        np.savetxt(target.with_name(target.name + ".new"), row["peaks"], fmt="%.7g")
+        _quietly(os.replace, target.with_name(target.name + ".new"), target)
+
+
+class LiveTable:
+    """CSV that grows with the run and is flushed every 20 rows.
+
+    [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
+    """
+
+    def __init__(self, path):
+        self.stream, self.writer, self.count = Path(path).open("w", newline="", encoding="utf-8"), None, 0
+
+    def add(self, rows):
+        for row in rows:
+            if self.writer is None:
+                self.writer = csv.DictWriter(self.stream, fieldnames=list(row), extrasaction="ignore")
+                self.writer.writeheader()
+            self.writer.writerow(row)
+        self.count += 1
+        if self.count % 20 == 0:
+            self.stream.flush()
+
+    def close(self):
+        self.stream.close()
+
+
 def _response(ops, tag, *names):
     for name in names:
         value = ops.eleResponse(tag, *([name] if isinstance(name, str) else name))
@@ -42,11 +133,12 @@ def _response(ops, tag, *names):
     return []
 
 
-def native_plan(ops, frames, walls, hinges=()):
+def native_plan(ops, frames, walls, bar_material=None):
     """List the native envelope recorders that this assembled model can serve.
 
     ``frames`` maps a category to solver tags. Each row holds a file name, tags, the response request and
     the channel names of one element. A response is requested only when the element returns it now.
+    ``bar_material`` is the material tag of the bars. It adds the strain of the corner bars at both member ends.
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
     plan = []
@@ -76,6 +168,14 @@ def native_plan(ops, frames, walls, hinges=()):
         for section, end in ((1, "I"), (5, "J")):
             add(f"{name}_Peak_Section_Strain_{end}", tags, ("section", section, "deformation"),
                 ["axial_strain", "kappa_z_1_per_m", "kappa_y_1_per_m", "twist_1_per_m"])
+            if bar_material is None:
+                continue
+            # A rigid floor keeps beams from bending sideways, so one top and one bottom corner bar are enough.
+            for y, z, corner in ((1, 1, "Top"), (1, -1, "Bottom"), (-1, 1, "Top2"), (-1, -1, "Bottom2")):
+                if category == "COLUMN" or y > 0:
+                    add(f"{name}_Peak_Bar_{end}_{corner}", tags,
+                        ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(bar_material), "stressStrain"),
+                        ["bar_stress_kN_m2", "bar_strain"])
     add("Wall_Peak_Shear_Deformation", walls, ("ShearDef",), ["shear_deformation"])
     add("Wall_Peak_Curvature", walls, ("Curvature",), ["curvature_1_per_m"])
     panels = defaultdict(list)
@@ -99,7 +199,8 @@ class FullRecorders:
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
 
-    def __init__(self, ops, payload, folder, *, wall_tags, supports, devices=(), hinges=None, braces=()):
+    def __init__(self, ops, payload, folder, *, wall_tags, supports, devices=(), hinges=None, braces=(), peaks=None,
+                 bar_material=None, yield_strain=None):
         self.ops, self.folder = ops, Path(folder)
         present = set(ops.getEleTags())
         frames = defaultdict(list)
@@ -109,7 +210,9 @@ class FullRecorders:
                 frames[frame["category"]].append(tag)
                 self.source[tag] = str(frame["object"])
         self.devices = [int(d["tag"]) for d in devices]
-        self.walls = sorted(set(wall_tags) & present)
+        # ``wall_tags`` is a list of solver tags, or a mapping of the export's shell index to its tag.
+        self.shells = {str(k): int(v) for k, v in wall_tags.items()} if isinstance(wall_tags, dict) else {}
+        self.walls = sorted(set(self.shells.values() if self.shells else wall_tags) & present)
         self.hinges = {str(k): int(v) for k, v in (hinges or {}).items()}
         self.supports = [int(n) for n in supports]
         self.fibre_braces = {int(b["tag"]): b for b in braces}
@@ -119,10 +222,11 @@ class FullRecorders:
         self.origin = np.array(floors[0]["master_xyz"][:2], dtype=float)
         self._find_cuts(present)
         self.braces = self.frames.get("BRACE", [])
-        self.native = native_plan(ops, self.frames, self.walls)
+        self.native = native_plan(ops, self.frames, self.walls, bar_material)
+        self.peaks = peaks or PeakRecorders(ops, folder)
         for row in self.native:
-            ops.recorder("EnvelopeElement", "-file", str(self.folder / row["file"]), "-precision", 7, "-ele", *row["tags"],
-                         *row["request"])
+            self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
+        self.time_s = 0.0
         self.streams, self.writers = [], {}
         storey = [f"S{k + 1}_{g}_{a}" for k in range(len(self.base)) for g in ("total", *GROUPS) for a in ACTIONS]
         self._open(STOREY, storey)
@@ -153,7 +257,8 @@ class FullRecorders:
         kind.update(dict.fromkeys(self.walls, "walls"))
         kind.update(dict.fromkeys(self.devices, "dampers"))
         level = np.array(self.base)
-        xyz = {}
+        xyz, self.storey_of = {}, {}
+        members = {t for tags in self.frames.values() for t in tags} | set(self.walls)
         terms, self.column_cuts, self.unread = [], [], []
         for tag in sorted(present):
             nodes = [int(n) for n in ops.eleNodes(tag)]
@@ -161,6 +266,9 @@ class FullRecorders:
                 if n not in xyz:
                     xyz[n] = ops.nodeCoord(n)
             z = np.array([xyz[n][2] for n in nodes])
+            if tag in members:
+                # A beam belongs to the storey below its floor.
+                self.storey_of[tag] = max(0, int(np.searchsorted(level, z.mean() - LEVEL_TOLERANCE_M, side="right")) - 1)
             storey = int(np.argmin(abs(level - z.min())))
             if abs(level[storey] - z.min()) > LEVEL_TOLERANCE_M or z.max() - z.min() <= LEVEL_TOLERANCE_M:
                 continue
@@ -223,9 +331,12 @@ class FullRecorders:
         for name, values in rows.items():
             self.writers[name].writerow([f"{time_s:.6g}", *(f"{v:.6g}" for v in values)])
         self.samples += 1
+        self.time_s = time_s
         if self.samples % 20 == 0:
             for stream in self.streams:
                 stream.flush()
+        if self.samples % PART_SAMPLES == 0:
+            _quietly(self.save)
 
     def _hinge(self, tag):
         # The mid-span spring lists vertical shear as its first direction.
@@ -241,16 +352,16 @@ class FullRecorders:
 
     def _index(self, status):
         atomic_json(self.folder / INDEX, dict(
-            status=status, samples=self.samples, storey_base_z_m=self.base, origin_xy_m=self.origin.tolist(),
+            status=status, samples=self.samples, through_s=self.time_s, storey_base_z_m=self.base, origin_xy_m=self.origin.tolist(),
             gravity_storey_actions=dict(groups=GROUPS, actions=ACTIONS, values=self.gravity.tolist()),
+            frame_tag_base=FRAME_SOLVER_TAG_BASE, storey_of=self.storey_of, wall_shell_tags=self.shells,
             unread_elements=self.unread, native=[dict(r, source=[self.source.get(t) for t in r["tags"]]) for r in self.native],
             histories=list(self.writers), units="kN, m, rad, s",
             sign="Storey forces are changes from gravity: the force of the structure below on the part above. N and column axial are positive in compression."))
 
-    def close(self):
-        """Flush the files and write the storey envelopes."""
-        for stream in self.streams:
-            stream.close()
+    def save(self, restart=True):
+        """Save the member and storey peaks up to now."""
+        self.peaks.save(self.time_s, restart)
         with (self.folder / STOREY_PEAKS).open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream)
             writer.writerow(("storey", "group", "action", "min", "min_time_s", "max", "max_time_s"))
@@ -258,7 +369,13 @@ class FullRecorders:
                 s, g, a = index
                 writer.writerow((s + 1, GROUPS[g], ACTIONS[a], self.low[index], self.when[0][index],
                                  self.high[index], self.when[1][index]))
-        self._index("COMPLETE")
+        self._index("RECORDING" if restart else "COMPLETE")
+
+    def close(self):
+        """Save the peaks and close the files. Also called when a run stops early."""
+        for stream in self.streams:
+            stream.close()
+        self.save(restart=False)
 
 
 def read_peaks(folder, file):

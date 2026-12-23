@@ -22,7 +22,7 @@ Options of the nonlinear RC level:
 | `--column-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.3 minimum hoops, 12 mm at 100 mm with 5 legs for the 1100 mm column | `UNCONFINED` |
 | `--coupling-beams` | `HINGE`: elastic beam with a mid-span shear hinge, using a fresh demand analysis of the same case | `WALL_ELEMENTS`: header stays as wall elements |
 | `--beam-core` | `CONFINED`: Mander core with Concrete04 and the assumed NBC 105 Annex A 4.1.3 minimum hoops, 12 mm at 100 mm with 4 legs | `UNCONFINED` |
-| `--wall-boundaries` | `END_ZONES`: confined PEER boundary material at the wall ends | `WEB`: web material everywhere |
+| `--wall-boundaries` | `ALL_ENDS`: confined concrete at both ends of every pier. Where the [design](../nbc105/reinforcement_design.py.md) needs no end zone, the web bars stay and code hoops are added | `END_ZONES`: only where the design needs an end zone. `WEB`: web material everywhere |
 | `--reinforcement` | `DESIGNED`: [bars and hoops of every member](designed_reinforcement.py.md) from the NBC 105 Annex A design of this export. The design is made first when none is saved | `TEMPLATE`: one layout per section size |
 | `--braces` | `BUCKLING`: [fibre braces with camber](buckling_braces.py.md) that yield in tension and buckle in compression | `YIELD_ONLY`: axial bar with the same yield force both ways |
 | `--recovery` | `KRYLOV_ONLY`: [Krylov iterations from the start of each step](../../../validation/20261223_WALL_TANGENT/README.md) | `KRYLOV_FIRST`: Newton first, as in earlier runs |

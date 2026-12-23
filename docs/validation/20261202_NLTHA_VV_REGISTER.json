@@ -868,6 +868,8 @@
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",
     "full_recorders.py": "Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
+    "member_histories.py": "Saves member responses of research runs for hysteresis loops. It changes no result.",
+    "member_states.py": "Counts nonlinear and confined members and compares saved strains with yield. A screen, not acceptance.",
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
     "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",

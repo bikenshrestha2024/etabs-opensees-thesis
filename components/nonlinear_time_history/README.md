@@ -19,6 +19,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [pardiso_system.py](pardiso_system.py)
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [full_recorders.py](full_recorders.py)
+- [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
+- [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.
 - [result_book.py](result_book.py)
 - [buckling_braces.py](buckling_braces.py)
 - [rejected_steps.py](rejected_steps.py)

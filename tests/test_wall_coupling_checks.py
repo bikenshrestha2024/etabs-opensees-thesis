@@ -37,7 +37,7 @@ def test_wall_grade_is_read_from_the_material_name():
 def test_nonlinear_options_default_to_confined_members_and_hinges():
     plan = runner.make_plan(event="Kobe", orientation="XY", limit_state="ULS")
     assert (plan["column_core"], plan["beam_core"], plan["coupling_beams"], plan["wall_boundaries"]) == (
-        "CONFINED", "CONFINED", "HINGE", "END_ZONES")
+        "CONFINED", "CONFINED", "HINGE", "ALL_ENDS")
     assert runner.CORES["CONFINED"]["column_core_confinement"] == "LITERATURE_CONSISTENT"
     for key in ("column_core", "beam_core", "coupling_beams", "wall_boundaries"):
         with pytest.raises(ValueError):
@@ -107,6 +107,9 @@ def test_pier_force_is_the_applied_load_at_every_cut(tmp_path, monkeypatch):
     now = pier.forces()
     np.testing.assert_allclose(np.abs(now[:, 0] + now[:, 2]), 30., rtol=1e-6)
     np.testing.assert_allclose(np.abs(now[:, 1] + now[:, 3]), 3000., rtol=1e-6)
+    # 30 kN at 3.5 m bends every cut about its middle. The vertical loads are symmetric.
+    np.testing.assert_allclose(np.abs(pier.latest[:, 2]), [30. * 3.5, 30. * 2.5, 30. * 1.], rtol=1e-6)
+    np.testing.assert_allclose(np.abs(pier.latest[:, 0]), 30., rtol=1e-6)
     # The link beside the middle row takes a real share, so walls alone do not balance there.
     assert abs(now[1, 3]) > 300 and now[0, 3] == now[2, 3] == 0
     # Adding absolute node forces, as the first version did, invents shear from balanced in-plane stress.

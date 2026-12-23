@@ -154,6 +154,8 @@ For the fixed 5 ms Kobe control, remove both refinement keys and set this switch
 
 `full_recorders` starts the [full recorder set](full_recorders.py.md) after gravity. `beam_core_confinement` selects the beam core option of [the material module](research_building_materials.py.md). Both are off by default.
 
+With `full_recorders` the damper and energy tables are written during the run, and [member states](member_states.py.md) takes stock of the nonlinear members before the first step. `all_members_nonlinear` stops the run when a member is elastic or unconfined. `member_histories` saves [the response of every member](member_histories.py.md). When a run ends or fails, each recorder is closed on its own, so one file that cannot be written does not cost the others.
+
 ## Rejected steps in models with FVDs
 
 After a rejected step OpenSees returns to the last accepted state with a zero time increment. Each `ViscousDamper` then divides by zero and reports NaN until the next positive step. Its accepted history is intact. When FVDs are present, the runner now passes their tags and a rebuild step to [the stepper](runner_and_gui.py.md). The analysis objects are rebuilt and the step is tried again. The run still stops if any other element or joint is not finite, or if a damper force is not finite after the next accepted step.

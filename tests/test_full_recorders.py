@@ -84,3 +84,69 @@ def test_native_envelope_keeps_every_member(frame, tmp_path):
     (tmp_path / "Column_Peak_Local_Force.out").write_text("1 2 3\n")
     with pytest.raises(ValueError, match="incomplete"):
         f.read_peaks(tmp_path, "Column_Peak_Local_Force.out")
+
+
+def test_peaks_saved_in_parts_equal_one_recorder_over_the_whole_run(frame, tmp_path):
+    """The extreme values lie in different parts, and every part must be on disk while the run goes on."""
+    columns = [BASE, BASE + 1]
+    ops.recorder("EnvelopeElement", "-file", str(tmp_path / "whole.out"), "-precision", 7, "-ele", *columns, "localForce")
+    peaks = f.PeakRecorders(ops, tmp_path)
+    peaks.add("parts.out", columns, ("localForce",), limit=250.)
+    ops.timeSeries("Path", 5, "-time", 0, 2, 3, 4, 5, 6, 7, "-values", 0, 0, 5, -8, 2, 1, 0)
+    ops.pattern("Plain", 5, 5)
+    ops.load(21, PUSH, 0, 0, 0, 0, 0)
+    for step in range(5):
+        assert ops.analyze(1) == 0
+        if step % 2:
+            peaks.save(ops.getTime())
+            assert np.loadtxt(tmp_path / "parts.out").shape == (3, 24)
+    peaks.save(ops.getTime(), restart=False)
+    first = np.loadtxt(tmp_path / "parts.out.first_time")
+    ops.wipe()
+    np.testing.assert_allclose(np.loadtxt(tmp_path / "parts.out"), np.loadtxt(tmp_path / "whole.out"), rtol=1e-5, atol=1e-5)
+    reached = np.loadtxt(tmp_path / "parts.out")[2] >= 250.
+    assert reached.any() and np.array_equal(np.isfinite(first), reached)
+    assert not list(tmp_path.glob("*.part")) and not list(tmp_path.glob("*.new"))
+
+
+def test_a_stopped_run_keeps_member_and_storey_peaks(frame, tmp_path, monkeypatch):
+    monkeypatch.setattr(f, "PART_SAMPLES", 2)
+    recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
+    for step in range(3):
+        assert ops.analyze(1) == 0
+        recorder.sample(step + 1.0)
+    # Nothing is closed here, as after a power cut. The third step is in the open part.
+    index = f.json.loads((tmp_path / f.INDEX).read_text(encoding="utf-8"))
+    assert (index["status"], index["through_s"]) == ("RECORDING", 2.0)
+    assert f.read_peaks(tmp_path, "Column_Peak_Local_Force.out")[1].shape == (3, 4, 12)
+    assert (tmp_path / f.STOREY_PEAKS).is_file()
+    # A beam belongs to the storey below its floor.
+    assert [index["storey_of"][str(BASE + k)] for k in range(6)] == [0, 0, 0, 1, 1, 1]
+    recorder.close()
+
+
+def test_live_table_is_readable_before_it_is_closed(tmp_path):
+    table = f.LiveTable(tmp_path / "live.csv")
+    for k in range(20):
+        table.add([dict(time_s=k, force=2 * k)])
+    assert len(list(csv.DictReader((tmp_path / "live.csv").open()))) == 20
+    table.close()
+
+
+def test_a_file_held_open_by_another_program_does_not_stop_the_run(frame, tmp_path, monkeypatch):
+    """Windows refuses to replace a file that a viewer has open. The peaks must reach the disk at the next save."""
+    peaks = f.PeakRecorders(ops, tmp_path)
+    peaks.add("held.out", [BASE], ("localForce",))
+    replace = f.os.replace
+
+    def refuse(*_):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(f.os, "replace", refuse)
+    assert ops.analyze(1) == 0
+    peaks.save(1.)
+    assert not (tmp_path / "held.out").exists()
+    monkeypatch.setattr(f.os, "replace", replace)
+    assert ops.analyze(1) == 0
+    peaks.save(2., restart=False)
+    assert np.loadtxt(tmp_path / "held.out").shape == (3, 12)

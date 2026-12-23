@@ -951,11 +951,16 @@ def _run(config):
             'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
             'coupling_beams':assembled_report.get('lintel_nbc105_5_5'), 'code_accepted':False})
         pier_forces=None
+        peak_recorders=None
+        if config.get('full_recorders'):
+            import openseespy.opensees as _peak_ops
+            from components.nonlinear_time_history.full_recorders import PeakRecorders
+            peak_recorders=PeakRecorders(_peak_ops,case)
         if config.get('wall_coupling_checks'):
             import openseespy.opensees as _wall_ops
             from components.nonlinear_time_history.wall_coupling_checks import PierForces, attach
             attach(_wall_ops,data,json.loads(runtime_element_map.read_bytes()),case,
-                   assembled_report.get('lintel_hinge_tags'))
+                   assembled_report.get('lintel_hinge_tags'),peak_recorders)
             pier_forces=PierForces(_wall_ops,data,assumptions['source_model_sha256'],
                                    json.loads(runtime_element_map.read_bytes()),case)
         full_recorders=None
@@ -988,13 +993,37 @@ def _run(config):
                 status='SOURCE_MODEL_ASSEMBLED_NOT_ETABS_EQUIVALENT'),
                 indent=2,allow_nan=False),encoding='utf-8')
         base_reaction_reference=support_resultants(ops,support_nodes)
+        member_histories=None
+        steel_report=None
+        live_tables={}
         if config.get('full_recorders'):
-            from components.nonlinear_time_history.full_recorders import FullRecorders
+            from components.nonlinear_time_history import member_states
+            from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+            from components.nonlinear_time_history.designed_reinforcement import REPORT as STEEL_REPORT
+            from components.nonlinear_time_history.full_recorders import FullRecorders, LiveTable
             from components.nonlinear_time_history.wall_coupling_checks import shell_tags
+            if (model/STEEL_REPORT).is_file():
+                steel_report=json.loads((model/STEEL_REPORT).read_bytes())
+                shutil.copy2(model/STEEL_REPORT,case/STEEL_REPORT)
             full_recorders=FullRecorders(
-                ops,data,case,wall_tags=shell_tags(data,json.loads(runtime_element_map.read_bytes())).values(),
+                ops,data,case,wall_tags=shell_tags(data,json.loads(runtime_element_map.read_bytes())),
                 supports=support_nodes,devices=supplemental_devices,hinges=assembled_report.get('lintel_hinge_tags'),
-                braces=buckling_braces)
+                braces=buckling_braces,peaks=peak_recorders,
+                bar_material=steel_report['bar_material_tag'] if steel_report else None,
+                yield_strain=steel_report['steel_fy_MPa']/steel_report['steel_E_MPa'] if steel_report else None)
+            if steel_report:
+                members=member_states.inventory(
+                    ops,case,frames={k:v for k,v in full_recorders.frames.items() if k!='BRACE'},walls=full_recorders.walls,
+                    hinges=full_recorders.hinges.values(),devices=full_recorders.devices,braces=full_recorders.braces,
+                    report=steel_report,frame_tag_base=FRAME_SOLVER_TAG_BASE,
+                    required=config.get('all_members_nonlinear',False))
+                _safe_print('[NONLINEAR MEMBERS]',members['status'],
+                            json.dumps({r['category']:r['nonlinear'] for r in members['members']}),flush=True)
+            if config.get('member_histories'):
+                from components.nonlinear_time_history.member_histories import MemberHistories
+                member_histories=MemberHistories(
+                    ops,case,frames=full_recorders.frames,walls=full_recorders.walls,
+                    source={**full_recorders.source,**{v:k for k,v in full_recorders.shells.items()}},piers=pier_forces)
         if full_wall:
             material_file=case/'Research_Material_Assignment_V161.json'
             shutil.copy2(model/'Research_Material_Assignment_V161.json',material_file)
@@ -1320,8 +1349,8 @@ def _run(config):
                     axial_force_kN=forces[0],
                     local_force_vector_json=json.dumps(forces,separators=(',',':')),
                 ))
-            for sample_device in device_samplers:
-                device_rows.append(sample_device())
+            sampled=[sample_device() for sample_device in device_samplers]
+            device_rows.extend(sampled)
             # Check every accepted step immediately, not only after an entire
             # record has consumed hours of CPU time. A zero solver return
             # code does NOT imply every recorder response is finite.
@@ -1339,13 +1368,36 @@ def _run(config):
             if full_recorders is not None:
                 # append_base_shear has just calculated the static reactions of this state.
                 full_recorders.sample(row['time_s'],reactions_ready=True)
+                if member_histories is not None:
+                    member_histories.sample(row['time_s'])
+                if sampled:
+                    if 'devices' not in live_tables:
+                        live_tables['devices']=LiveTable(case/'Device_Accepted_Step_History.csv')
+                    live_tables['devices'].add(sampled)
             if energy_recorder is not None:
                 # Last, because it replaces the static reactions by the Rayleigh part.
                 if energy_recorder.rows:energy_recorder.step(row['time_s'])
                 else:energy_recorder.start(row['time_s'])
+                if full_recorders is not None:
+                    if 'energy' not in live_tables:
+                        live_tables['energy']=LiveTable(case/'Energy_Balance.csv')
+                    live_tables['energy'].add(energy_recorder.rows[-1:])
             rows.append(row)
             timing["capture_s"]+=time.perf_counter()-capture_started
             timing["accepted_rows"]+=1
+        def close_recorders():
+            # One file that cannot be written must not cost a long run its other results.
+            actions=[table.close for table in live_tables.values()]
+            actions+=[member_histories.close] if member_histories is not None else []
+            actions+=[pier_forces.save] if pier_forces is not None else []
+            actions+=[full_recorders.close] if full_recorders is not None else []
+            if steel_report and full_recorders is not None:
+                actions.append(lambda:_safe_print('[MEMBER STATES]',json.dumps(member_states.write(case,steel_report)),flush=True))
+            for action in actions:
+                try:
+                    action()
+                except (OSError,ValueError,KeyError) as recorder_error:
+                    _safe_print('[RECORDER CLOSE ERROR]',repr(recorder_error),flush=True)
         history=case/'Building_Nonlinear_history.csv'
         _set_run_stage('transient_analysis',orientation=orientation,case_output_dir=str(case),
                        requested_duration_s=end,record_duration_s=record_end,
@@ -1387,8 +1439,7 @@ def _run(config):
                             flush=True)
             except Exception as exc:
                 try:
-                    if pier_forces is not None:
-                        pier_forces.save()
+                    close_recorders()
                     (case/'Transient_Performance.json').write_text(json.dumps(dict(
                         timing,status='INCOMPLETE',physical_time_s=rows[-1]['time_s'],
                         target_time_s=end,estimated_remaining_s=None),indent=2),encoding='utf-8')
@@ -1404,10 +1455,7 @@ def _run(config):
         (case/'Transient_Performance.json').write_text(json.dumps(dict(timing,physical_time_s=ops.getTime(),target_time_s=end,estimated_remaining_s=0.),indent=2),encoding='utf-8')
         _set_run_stage('response_postprocessing',orientation=orientation,case_output_dir=str(case),
                        accepted_history_rows=len(rows),completed_time_s=ops.getTime())
-        if pier_forces is not None:
-            pier_forces.save()
-        if full_recorders is not None:
-            full_recorders.close()
+        close_recorders()
         (case/'NBC105_Exploratory_Time_History_RunConfig_V138.json').write_text(json.dumps(dict(model_script='../isolated_model/OpenSees_Complete_Model_Data_V118.json',scope=assumptions['scope'])),encoding='utf-8')
         edge_peaks=export_history_checks(rows,stories,case,'EXPLORATORY_'+orientation,config.get('limit_state','ULS'),model_script=str(model/'OpenSees_Complete_Model_Data_V118.json'))
         base_curve_path=write_base_shear_roof_curve(

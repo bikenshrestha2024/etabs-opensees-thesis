@@ -22,6 +22,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 
 ENV_DESIGN = "OPENSEES_REINFORCEMENT_DESIGN"
+ENV_CONFINE_ALL_ENDS = "OPENSEES_CONFINE_ALL_WALL_ENDS"     # "1" confines every pier end, also where the design needs no end zone
 REPORT = "Designed_Reinforcement_In_Model.json"
 FRAME_TAG_BASE = 300000          # sections 300000+, uniaxial materials 310000+, wall panels 330000+
 MATERIAL_TAG_BASE = 310000
@@ -94,12 +95,13 @@ class DesignedModel:
     [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
     """
 
-    def __init__(self, ops, design):
+    def __init__(self, ops, design, confine_all_ends=False):
         from components.nonlinear_time_history.material_source_sets import peer_single_source
         from components.nonlinear_time_history.wall_boundary_mapping import peer_boundary_materials
         from components.sections.column_confinement_option import resolve_ecu_coefficient
 
         self.ops, self.design, self.fy = ops, design, float(design["steel_fy_MPa"])
+        self.confine_all_ends, self.added_ends = confine_all_ends, 0
         self.card, self.end_card = peer_single_source(), peer_boundary_materials()
         self.coefficient = resolve_ecu_coefficient()
         self.materials, self.sections, self.panels, self.rows = {}, {}, {}, []
@@ -210,6 +212,7 @@ class DesignedModel:
 
     def walls(self, payload, model_sha256):
         """(web tag, end-zone tag) of every pier shell, by position in the export's shell list."""
+        from components.nbc105.reinforcement_design import end_zone_hoops
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
         rows, out = {r["pier"]: r for r in self.design["walls"]}, {}
@@ -217,15 +220,21 @@ class DesignedModel:
             row = rows.pop(pier["id"])
             fck, level = row["fck_MPa"], row["horizontal_ratio"]
             web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], {})
-            end = web
-            if row["end_bars"]:
-                hoops, cover, grade = row["end_hoops"], 40., self._grade(fck)
+            end, bar, hoops = web, row["end_bars"][1] if row["end_bars"] else None, row["end_hoops"]
+            if bar is None and self.confine_all_ends:
+                # The web bars run through the end. Only hoops are added, by the rule for a required end zone.
+                bar, self.added_ends = row["web_bars"][0], self.added_ends + 1
+                hoops = end_zone_hoops(row["end_zone_mm"], row["thickness_mm"], bar, fck)
+            if bar is not None:
+                if not hoops:
+                    raise ValueError(f"No hoop confines the ends of pier {pier['id']}.")
+                cover, grade = 40., self._grade(fck)
                 gaps = lambda side: max(2, math.ceil((side - 2 * cover) / hoops["link_mm"]) + 1)
-                core = confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], row["end_bars"][1],
+                core = confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], bar,
                                          gaps(row["thickness_mm"]), gaps(row["end_zone_mm"]), grade["fc_cylinder_mpa"], abs(grade["eps_c0"]),
                                          self.fy, self.coefficient)
-                end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"],
-                                  dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"]))
+                end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"] if row["end_bars"] else row["web_ratio"],
+                                  dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"]))
             out.update((i, (web, end)) for i in pier["source_shell_indices"])
         if rows:
             raise ValueError(f"{len(rows)} designed wall piers are not in this model.")
@@ -242,12 +251,15 @@ def install(ops, payload, folder, model_sha256):
         return None
     from components.shared.file_hashing import sha256_file
 
-    model = DesignedModel(ops, load_design(path, model_sha256))
+    model = DesignedModel(ops, load_design(path, model_sha256), os.environ.get(ENV_CONFINE_ALL_ENDS) == "1")
     frames, walls = model.frames(payload), model.walls(payload, model_sha256)
     summary = dict(status=STATUS, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
-                   wall_shells=len(walls), wall_panels=len(model.panels), steel_fy_MPa=model.fy)
+                   wall_shells=len(walls), wall_panels=len(model.panels),
+                   pier_ends_confined_beyond_the_design=model.added_ends, steel_fy_MPa=model.fy,
+                   steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar())
     atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",
-                                            layouts=model.rows))
+                                            layouts=model.rows, frame_section={str(k): v for k, v in frames.items()},
+                                            wall_panels_by_shell={str(k): v for k, v in walls.items()}))
     print("[DESIGNED REINFORCEMENT]", json.dumps(summary), flush=True)
     return dict(frames=frames, walls=walls)
 

@@ -463,6 +463,17 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
                 core_flags=";".join(reasons))
 
 
+def end_zone_hoops(zone, thickness, bar, fck):
+    """Smallest hoop that confines a wall end, sizes in mm. None when no listed hoop is enough.
+
+    [REF NBC105-2025 Annex A §4.3(c), with a hoop link of at most 300 mm on 12 or 16 mm hoops]
+    """
+    pitch = float(25 * math.floor(min(min(zone, thickness) / 4, 8 * bar, 100.) / 25))
+    term = max(.18 * (zone * thickness / ((zone - 80) * (thickness - 80)) - 1), .05) * pitch * fck / FY
+    return next((dict(hoop_mm=d, link_mm=h, spacing_mm=pitch, ash_needed_mm2=term * h, ash_provided_mm2=rc.bar_area(d))
+                 for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
+
+
 def design_walls(actions):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8]"""
     piers = defaultdict(list)
@@ -545,16 +556,8 @@ def design_walls(actions):
                                               factored_shear_kn=.999 * c["v"] * shear["maximum_shear_strength_mpa"] / shear["shear_stress_mpa"],
                                               )["required_horizontal_mm2"]
             level = rc.horizontal_bars(needed / 100, c["t"], c["length"])
-            zone_area = c["t"] * c["zone"]
             push, strength = c["push"], short(c, c["pick"])
-            hoops = None
-            if ends:
-                # §4.3(c) with a hoop link of at most 250 mm on 12 or 16 mm hoops.
-                pitch = float(25 * math.floor(min(min(c["zone"], c["t"]) / 4, 8 * ends[1], 100.) / 25))
-                core = (c["zone"] - 80) * (c["t"] - 80)
-                term = max(.18 * (zone_area / core - 1), .05) * pitch * c["fck"] / FY
-                hoops = next((dict(hoop_mm=d, link_mm=h, spacing_mm=pitch, ash_needed_mm2=term * h, ash_provided_mm2=rc.bar_area(d))
-                              for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
+            hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
             sideways = across(c, c["pick"])
             core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()))
             reasons = [core["core_flags"], "SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", "OUT_OF_PLANE_BENDING" if sideways > 1 else "",

@@ -67,3 +67,37 @@ def test_comparison_needs_the_same_settings(tmp_path):
     assert not (tmp_path / "bad").exists()
     with pytest.raises(ValueError, match="at least two"):
         book.compare(dict(M0=same["M0"]), tmp_path / "one")
+
+
+def test_a_stopped_run_is_drawn_and_named_as_not_finished(tmp_path):
+    run = _run(tmp_path / "run")
+    (run / "Completed.json").unlink()
+    with (run / "Story_and_Base_History.csv").open("a", newline="") as stream:
+        stream.write("0.05,1.0")        # the line that was being written when the run stopped
+    card = json.loads((book.build(run) / "Result_Book.json").read_text(encoding="utf-8"))
+    assert card["status"] == "NOT_FINISHED" and "run not finished, first 0.04 s only" in card["run"]
+    assert "Residual drift after a full record" in card["missing_data_for"]
+
+
+def test_residual_drift_leaves_out_the_last_swing(tmp_path):
+    time = np.arange(0, 40, 0.01)
+    drift = 0.002 + 0.001 * np.sin(2 * np.pi * time / 2.5)      # two full swings in the last 5 s
+    assert book._mean_of_end(time, drift[None])[0] == pytest.approx(0.002, rel=0.01)
+
+
+def test_member_figures_come_from_the_saved_member_tables(tmp_path):
+    from components.nonlinear_time_history import member_states as states
+
+    run = _run(tmp_path / "run")
+    rows = [dict(category=c, first_yield_before_s=t) for c, t in (("COLUMN", "0.02"), ("COLUMN", ""), ("BEAM", "0.01"))]
+    storeys = [dict(storey=1, category=c, members=2, ELASTIC=1, YIELDED=1, CORE_STRAIN_LIMIT=0) for c in ("BEAM", "COLUMN", "WALL")]
+    for name, table in ((states.STATES, rows), (states.STOREYS, storeys)):
+        with (run / name).open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, list(table[0]))
+            writer.writeheader()
+            writer.writerows(table)
+    out = book.build(run)
+    assert {"18_Yielded_Members", "19_Yield_Sequence"} <= {p.stem for p in out.glob("*.png")}
+    both = book.compare(dict(M0=run, M1=_run(tmp_path / "other")), tmp_path / "comparison")
+    table = list(csv.DictReader((both / "Layout_Comparison.csv").open(encoding="utf-8-sig")))
+    assert [r["columns_yielded"] for r in table] == ["1", ""]
