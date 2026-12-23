@@ -28,6 +28,21 @@ Two separate programming errors were found in `ConcreteCM.cpp` (OpenSees 3.8.0, 
 
 Repeat the source comparison with [this script](../../../tools/kobe_recovery/concretecm_candidate/compare_source_build.py.md).
 
+## Effect on the building runs
+
+Kobe, XY, ULS, the same models, steel and settings, 0.005 s step, tolerance 10⁻⁵ m. The correction is the only change to the solver code. **No run has reached the end of the 40.94 s record yet.**
+
+| Layout | Original concrete: rejected attempts | Corrected concrete | Time to reach 5 s, original / corrected |
+|---|---|---|---|
+| M0 | 108, stopped at 5.975 s | 0 through 6.0 s | 1.6 |
+| M1 | 198 by 5.825 s | 0 through 6.0 s | 1.7 |
+| M2 | 171 by 5.975 s | 0 through 6.0 s | 2.0 |
+| M3 | 236 by 5.105 s | 0 through 6.0 s | 3.3 |
+| M4 | 177 by 5.935 s | 0 through 6.0 s | 1.6 |
+| M6 | 170 by 6.120 s | 0 through 6.1 s | 1.5 |
+
+M5 had not started. Peak drift, base shear and floor acceleration changed by 0.2% or less up to about 6 s. At single moments the change reached 1.4% in drift, 2.3% in base shear and 17% in floor acceleration. The energy balance closes within 0.02%.
+
 ## What stays
 
 When cracked concrete reverses while its crack is opening (Rule 8 or 88 to Rule 4), the stress still jumps, usually by about 50 kPa and never by more than 490 kPa in these histories. This follows from the published rules and was left alone. Such a jump can still cost iterations.

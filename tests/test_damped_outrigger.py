@@ -341,3 +341,61 @@ def test_fast_cores_are_used_only_when_core_types_differ():
 
     assert fast_cores([(0, 1), (1, 1), (2, 0)]) == [0, 1]
     assert fast_cores([(0, 0), (1, 0)]) == [] == fast_cores([])
+
+
+def _case(root, sha="a" * 64):
+    model = root / "model.json"
+    model.write_text(json.dumps(dict(nodes={})))
+    config = root / "config.json"
+    config.write_text(json.dumps(dict(outrigger_layout=dict(variant="M0", damped=False))))
+    return SimpleNamespace(root=root, model_path=model, config_path=config, model_sha256=sha, config_sha256="b" * 64,
+                           source_edb_sha256="c" * 64, can_launch_analyses=True)
+
+
+def test_a_run_that_stops_still_gets_its_result_book(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import result_book
+    from components.ui import opensees_studio_case, opensees_studio_inputs
+
+    record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
+    monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
+
+    def stops(*_):
+        raise RuntimeError("Nonlinear step failed at t=5.97875s")
+    monkeypatch.setattr(d, "run_nonlinear_rc", stops)
+    drawn = []
+    monkeypatch.setattr(result_book, "build", lambda out: drawn.append((out / "Failed.json").is_file()))
+    plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC")
+    with pytest.raises(RuntimeError, match="5.97875"):
+        d.run(tmp_path, plan)
+    assert drawn == [True]
+
+    def no_figure(out):
+        raise ValueError("This run has not saved any earthquake step yet.")
+    monkeypatch.setattr(result_book, "build", no_figure)
+    with pytest.raises(RuntimeError, match="5.97875"):
+        d.run(tmp_path, plan)
+
+
+def test_partial_checks_use_the_saved_design_of_the_same_model(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import wall_coupling_checks as checks
+    from components.ui import opensees_studio_case
+
+    out = tmp_path / "run"
+    out.mkdir()
+    sha = "a" * 64
+    config = dict(model_folder=str(tmp_path), expected_model_sha256=sha, material_basis="PEER", reinforcement_design="set")
+    (out / "Nonlinear_RC_Config.json").write_text(json.dumps(config))
+    (out / "Inputs.json").write_text(json.dumps(dict(plan=dict(orientation="YX", coupling_beams="HINGE", limit_state="ULS"))))
+    (out / "Reinforcement_Design.json").write_text(json.dumps(dict(model_sha256=sha, summary={})))
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
+    used = {}
+    monkeypatch.setattr(checks, "hinge_plan", lambda payload, basis, demand, root, state: used.update(demand=demand) or {"L1": {}})
+    monkeypatch.setattr(checks, "review", lambda payload, model, folder, **k: used.update(k, folder=folder) or used)
+    d.partial_checks(out)
+    assert used["demand"] == out / "Coupling_Beam_Strength.json" and used["plan"] == {"L1": {}}
+    assert used["complete"] is False and used["folder"] == out / "NONLINEAR_RC" / "YX" and used["design"]["model_sha256"] == sha
+    (out / "Nonlinear_RC_Config.json").write_text(json.dumps(dict(config, expected_model_sha256="e" * 64)))
+    with pytest.raises(ValueError, match="model changed"):
+        d.partial_checks(out)

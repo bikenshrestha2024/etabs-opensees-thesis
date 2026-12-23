@@ -521,6 +521,34 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                 summary=summary if isinstance(summary, dict) else None)
 
 
+def partial_checks(out):
+    """Wall and coupling-beam checks of a run that did not finish, from the peaks it has saved.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    from components.nonlinear_time_history import wall_coupling_checks
+    from components.ui.opensees_studio_case import load_case
+
+    out = Path(out)
+    plan = json.loads((out / "Inputs.json").read_bytes())["plan"]
+    config = json.loads((out / "Nonlinear_RC_Config.json").read_bytes())
+    case = load_case(Path(config["model_folder"]))
+    if case.model_sha256 != config["expected_model_sha256"]:
+        raise ValueError("The model changed after this run was started.")
+    payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
+    design = hinges = None
+    if config.get("reinforcement_design"):
+        from components.nbc105.reinforcement_design import DESIGN
+        from components.nonlinear_time_history.designed_reinforcement import load_design
+
+        design = load_design(out / DESIGN, case.model_sha256)
+    if plan["coupling_beams"] == "HINGE":
+        demand = out / "Coupling_Beam_Strength.json" if design else coupling_demand(case, plan["limit_state"])
+        hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
+    return wall_coupling_checks.review(payload, case.model_sha256, out / "NONLINEAR_RC" / plan["orientation"], plan=hinges,
+                                       material_basis=config["material_basis"], complete=False, design=design)
+
+
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
@@ -561,6 +589,16 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
 def runs_folder(root):
     """[REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]"""
     return require_unlinked_export_path(Path(root) / "07_NONLINEAR_TIME_HISTORY" / STATE)
+
+
+def _draw_book(out):
+    """Draw the result book. The run and its error stay as they are when only the figures fail."""
+    from components.nonlinear_time_history import result_book
+
+    try:
+        print("[RESULT BOOK]", result_book.build(out), flush=True)
+    except Exception:
+        print(f"[RESULT BOOK FAILED]\n{traceback.format_exc()}", flush=True)
 
 
 def run(export, plan, *, expected_model_sha256=None):
@@ -605,16 +643,11 @@ def run(export, plan, *, expected_model_sha256=None):
     except Exception as error:
         (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
         atomic_json(out / "Failed.json", dict(status="FAILED", reason=str(error), scope=SCOPE))
+        _draw_book(out)
         raise
     atomic_json(out / "Completed.json", result)
     atomic_json(out / "Progress.json", {k: v for k, v in result.items() if k not in ("storey_peaks", "device_peaks", "summary")})
-    from components.nonlinear_time_history import result_book
-
-    try:
-        print("[RESULT BOOK]", result_book.build(out), flush=True)
-    except Exception:
-        # The solved run stays valid when only its figures fail.
-        print(f"[RESULT BOOK FAILED]\n{traceback.format_exc()}", flush=True)
+    _draw_book(out)
     return out, result
 
 
