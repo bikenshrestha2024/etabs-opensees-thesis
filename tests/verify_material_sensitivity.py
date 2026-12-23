@@ -98,11 +98,21 @@ class MaterialSensitivityTests(unittest.TestCase):
 
         for solver in TRANSIENT_SYSTEMS:
             ops = FakeOps()
+            if solver == "Pardiso":
+                with patch("components.nonlinear_time_history.pardiso_system.Pardiso") as backend:
+                    configure_transient_system(ops, solver)
+                    self.assertEqual(ops.calls, [("PythonSparse", {"solver": backend.return_value, "scheme": "CSR"})])
+                continue
             configure_transient_system(ops, solver)
             expected = ("SparseGeneral", "-piv") if solver == "SparseGeneral" else ("UmfPack",)
             self.assertEqual(ops.calls, [expected])
         with self.assertRaisesRegex(ValueError, "transient_system"):
             configure_transient_system(FakeOps(), "Mumps")
+        ops = FakeOps()
+        with patch("components.nonlinear_time_history.pardiso_system.library", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "oneMKL"):
+                configure_transient_system(ops, "Pardiso")
+        self.assertEqual(ops.calls, [])
 
     def test_incomplete_report_profile_matches_wall_configuration(self):
         self.assertEqual(

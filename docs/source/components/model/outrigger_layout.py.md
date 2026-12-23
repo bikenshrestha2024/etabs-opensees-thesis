@@ -67,3 +67,7 @@ Supplemental Damping for Design and Retrofit of RC Buildings with FVDs*,
 Buildings 16(4), 711. Section 3.1 and Table 4 link damper force capacity,
 damping coefficient and computed stroke demand for the analyzed layouts.
 [DOI 10.3390/buildings16040711](https://doi.org/10.3390/buildings16040711)
+
+## Fixed core and initial analysis
+
+The fixed-footprint trial changes the 20 M1 steel diagonals to a nominal 400 × 400 × 20 mm hollow square. The source rows remain intact. Assembly recomputes the trial area, stiffness and weight. This uses ideal sharp corners. Obtain the product properties and check buckling class, local slenderness, connection capacity and clearance. Other layouts keep their original steel and device host rules.

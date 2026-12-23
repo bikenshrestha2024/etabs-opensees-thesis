@@ -42,6 +42,6 @@
   ],
   "finding": "On M1 YX to 2.71 s with a 0.01 s step, 2 x 24 instead of 16 x 16 beam core fibres changed drift by at most 0.05%, base shear by 0.08% and floor acceleration by 0.09% of the peak. A step in the first 0.4 s takes 1.4-1.5 s instead of 2.3-2.5 s and a run holds 2.1 GB instead of 3.5 GB. A 0.01 s step gave the same drift within 0.2% and base shear within 1% as 0.005 s, but the largest floor acceleration was 9% lower.",
   "change": "Use 2 x 24 core fibres in designed beams, record reactions once per step, add up the energy with numpy, stop the two Krylov attempts after 45 and 60 iterations except at the smallest step, and use a 0.005 s step for nonlinear RC runs. Lower the memory need per run to 2.5 GiB and allow six parallel runs. Replace the beam rows of the study that bent the beam sideways.",
-  "test_result": "Full suite: 6187 passed, 2 known failures from Windows line endings (test_lu_wall_archive, test_sparse_modal_archive). Guide tests: 1157 passed.",
+  "test_result": "648 of 768 test files: 6187 passed, 2 known failures from Windows line endings (test_lu_wall_archive, test_sparse_modal_archive). Guide tests: 1157 passed. The other 120 test files were not run for this change. They were run later the same day on the code merged with pull request 816; see nltha-research-tolerance.json.",
   "engineering_status": "Numerical study over a short window of one record. No fully nonlinear record is complete. Not design approval."
 }

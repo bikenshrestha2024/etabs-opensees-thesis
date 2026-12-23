@@ -105,8 +105,9 @@ def open_run_all(parent, case, *, linear=False):
     source = label if label in runner.STATES else None
     trial = json.loads(case.config_path.read_bytes()).get("core_trial")
     ttk.Label(win, wraplength=1060, justify="left", text=(
-        f"{case.root.name}  ·  32 physical supports  ·  P-Delta on, except the first-order load combinations  ·  "
-        "a finished stage is solver output, not design acceptance")).pack(anchor="w", padx=10, pady=(10, 4))
+        f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
+        "Run IS initial and ULS drift together to save eight signed P-Delta cases in both Studio projects. "
+        "Review design flags separately.")).pack(anchor="w", padx=10, pady=(10, 4))
 
     form = ttk.Frame(win)
     form.pack(fill="x", padx=10)
@@ -196,7 +197,7 @@ def open_run_all(parent, case, *, linear=False):
             tick.set(key in runner.LINEAR_STAGES)
         for tick in states.values():
             tick.set(True)
-        chosen["workers"].set("1")
+        # Retain the user's worker choice. Runner still applies memory and writer limits.
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
@@ -276,10 +277,22 @@ def open_run_all(parent, case, *, linear=False):
     review.pack(side="left", padx=5)
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
-    ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
-    ttk.Button(actions, text="Pier, coupling & pending loads", command=lambda: report(True)).pack(side="left", padx=4)
+    ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
-        ttk.Label(actions, text="Section trial only", foreground="#963b14").pack(side="left")
+        def history_case():
+            from components.ui.opensees_studio_case import load_case
+            path = filedialog.askdirectory(parent=win, title="Choose a separately prepared history export")
+            if path:
+                try:
+                    other = load_case(Path(path))
+                    if json.loads(other.config_path.read_bytes()).get("core_trial"):
+                        raise ValueError("This section trial has no verified history assignments. Choose a history model.")
+                    open_run_all(win, other)
+                except (OSError, ValueError, KeyError, RuntimeError) as exc:
+                    messagebox.showerror(LABEL, str(exc), parent=win)
+        ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
+    else:
+        ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)

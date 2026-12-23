@@ -21,6 +21,6 @@
   ],
   "finding": "In the first 3.4 s of six building runs the second attempt solved 9 of 31 rejected attempts and cost 60 iterations each time it failed. Halving the time step from 0.005 to 0.0025 s changes drift and base shear by at most 0.3% and the largest floor acceleration by 2.5% up to 2.675 s.",
   "change": "Halve a rejected step at once. Try the initial stiffness, NewtonLineSearch and Newton only at the smallest step. Allow seven parallel runs, one per layout. Report the 0.0025 s run in the speed study.",
-  "test_result": "Full suite: 6,197 passed, 2 failed. Both failures are the known Windows line-ending cases in test_lu_wall_archive and test_sparse_modal_archive. Guide tests: 1,157 passed. The damper test shows that a rejected step gives the response of the same two half steps.",
+  "test_result": "648 of 768 test files: 6,197 passed, 2 failed. Both failures are the known Windows line-ending cases in test_lu_wall_archive and test_sparse_modal_archive. Guide tests: 1,157 passed. The damper test shows that a rejected step gives the response of the same two half steps. The other 120 test files were not run for this change. They were run later the same day on the code merged with pull request 816; see nltha-research-tolerance.json.",
   "engineering_status": "Solver order and run scheduling only. Tolerance, materials and elements are unchanged. No fully nonlinear record is complete. Not design approval."
 }

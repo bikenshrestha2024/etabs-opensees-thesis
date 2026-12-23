@@ -48,7 +48,26 @@ def sections(model, digest, widths):
     return mapped
 
 
-def build_template(source, dest, widths, declarations=None, transfer_y=None):
+FRAME_TRIAL = {
+    "Beam 600*800": ("Beam 700*1050", .70, 1.05),
+    "Col 1100*1100": ("Col 1250*1250", 1.25, 1.25),
+    "Col 1250*1250": ("Col 1400*1400", 1.40, 1.40),
+}
+
+
+def _same_frame(before, after, enlarged):
+    key = before["properties"]["section"]
+    if not enlarged or key not in FRAME_TRIAL:
+        return before == after
+    section, width, depth = FRAME_TRIAL[key]
+    props = after["properties"]
+    return (after == dict(before, physical_width_m=width, physical_depth_m=depth, properties=props)
+            and props["section"] == section and math.isclose(props["A"], width * depth)
+            and all(props[k] == before["properties"][k] for k in ("E", "G", "weight"))
+            and all(props[k] > before["properties"][k] for k in ("Iy", "Iz", "J")))
+
+
+def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -65,6 +84,8 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None):
             or cfg["elastic_wall_edge_plan"]["geometry_sha256"] != geometry_sha256(model)):
         raise ValueError("Choose the original wall-edge export with matching configuration.")
     mapping = sections(model, digests[MODEL], widths)
+    if fixed and (list(widths) != [.5, .75, .7, .5] or transfer_y != 1.):
+        raise ValueError("Preserve trial C piers and use a flush 500 mm header.")
     sizes = {obj: widths[k] for obj, k in mapping.items()}
     if transfer_y is not None:
         if not widths[2] <= transfer_y <= 1.5:
@@ -95,6 +116,20 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None):
     cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas, transfer_y_m=transfer_y,
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
+    if fixed:
+        cfg["core_trial"]["fixed_footprint"] = True
+    if frame_trial is not None:
+        if not fixed or frame_trial not in ("control", "larger") or cfg.get("section_overrides"):
+            raise ValueError("Frame comparison needs the fixed trial with original frame assignments.")
+        # Revised offsets have no native ETABS quantity proof. Use the same gross
+        # convention on both sides and keep this pair out of the clear-span series.
+        cfg.update(etabs_beam_weight_policy="GROSS_SECTION_LENGTH", etabs_clear_beam_weight_confirmed=False)
+        cfg["core_trial"]["gross_frame_trial"] = frame_trial
+        if frame_trial == "larger":
+            if not set(FRAME_TRIAL) <= {f["properties"]["section"] for f in model["frames"]}:
+                raise ValueError("Reference beam and both column sizes required.")
+            cfg["section_overrides"] = {key: dict(assigned_section=name, width_m=w, depth_m=d)
+                                        for key, (name, w, d) in FRAME_TRIAL.items()}
     dest.mkdir(parents=True)
     for key in (TOPOLOGY, METADATA, LOADS):
         (dest / key).write_bytes(raw[key])
@@ -108,7 +143,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None):
         raise ValueError("Template assembly failed. Inspect the assembly report.")
     actual = json.loads((dest / MODEL).read_bytes())
     if (geometry_sha256(actual) != geometry_sha256(model) or actual["supports"] != model["supports"]
-            or actual["frames"] != model["frames"] or actual["diaphragms"] != model["diaphragms"]):
+            or any(not _same_frame(a, b, frame_trial == "larger")
+                   for a, b in zip(model["frames"], actual["frames"], strict=True))
+            or actual["diaphragms"] != model["diaphragms"]):
         raise ValueError("The trial changed reference geometry, supports, frames or diaphragms.")
     for s in actual["shells"]:
         if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != sizes[str(s["object"])]:
@@ -123,6 +160,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--widths", type=float, nargs=4, required=True, metavar=("END", "CENTRE", "Y", "HEADER"))
     parser.add_argument("--transfer-y", type=float, help="Trial thickness of the three level 13 Y walls, metres")
+    parser.add_argument("--fixed", action="store_true", help="Keep trial C piers, fit headers and test M1 SHS 400 x 20")
+    parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
     parser.add_argument("--sizing-archive", type=Path, help="Common inverted-V study root")
@@ -131,7 +170,8 @@ def main():
         parser.error("Provide both --motions and --sizing-archive to link the damped layouts.")
     template = args.output / "Template"
     settings = json.loads(args.declarations.read_bytes()) if args.declarations else None
-    digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y)
+    digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y,
+                            fixed=args.fixed, frame_trial=args.frame_trial)
     for name in ("M3", "M5", "M0", "M1", "M2", "M4", "M6"):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

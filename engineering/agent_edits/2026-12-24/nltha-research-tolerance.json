@@ -20,6 +20,6 @@
   ],
   "finding": "Against 1e-6, a tolerance of 1e-5 changes the largest drift by at most 0.003%, base shear by 0.04%, floor acceleration by 0.2% and twist by 0.13% through cracking and first yield. Rejected attempts fall from 16 to 0 in M0 and from 3 to 0 in M1.",
   "change": "Let research runs use a displacement-increment tolerance of 1e-5 and make it the default of the nonlinear RC building runs. THESIS_NLTHA still refuses it. Add the comparison to the speed study.",
-  "test_result": "Full suite: 6,199 passed, 2 failed. Both failures are the known Windows line-ending cases in test_lu_wall_archive and test_sparse_modal_archive. Guide tests: 1,158 passed. M0 and M1 XY ran to 3.2 s in OpenSees with the energy balance closed within 0.02%.",
+  "test_result": "All 768 test files on the code merged with pull request 816. 648 files: 6,205 passed, 2 failed (test_lu_wall_archive, test_sparse_modal_archive). 120 files missing from earlier runs: 1,036 passed, 1 failed (verify_v168_diagnostics). The three failures are Windows line-ending differences and also occur on older code. One test (verify_complete_export_v118) first failed on a locked temporary file and then passed three times. M0 and M1 XY ran to 3.2 s in OpenSees with the energy balance closed within 0.02%.",
   "engineering_status": "Research setting. Compared on M0 and M1, one record, first 3.2 s only. No fully nonlinear record is complete. Not design approval."
 }

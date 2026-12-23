@@ -142,6 +142,10 @@ def evaluate(rows, solutions, *, groups, corners, gravity_above, base_z, r_mu, l
                 shear = float(second["shear"][i][direction])
                 table.append(dict(
                     case=row["case"], axis=axis, storey=i + 1, height_m=float(levels[i] - base_z),
+                    master_first_mm=float(first["u"][i, direction]) * 1000,
+                    master_pdelta_mm=float(second["u"][i, direction]) * 1000,
+                    master_rz_rad=float(second["u"][i, 2]),
+                    base_overturning_abs_kNm=float(second["overturning"][axis]),
                     elastic_drift_first_order=d1, elastic_drift_pdelta=d2, pdelta_ratio=d2 / d1 if d1 else math.nan,
                     design_drift=d2 * amplifier, limit=limit, use=d2 * amplifier / limit,
                     storey_gravity_kN=float(gravity_above[row["case"]][i]), storey_shear_kN=shear,
@@ -179,6 +183,23 @@ def initial_rows(patterns):
                  Ex_factor=value if axis == "X" else 0, Ey_factor=value if axis == "Y" else 0,
                  X_eccentricity=ecc if axis == "X" else "", Y_eccentricity=ecc if axis == "Y" else "")
             for axis in AXES for sign, value in (("POS", lateral), ("NEG", -lateral)) for ecc in ("Eminus", "Eplus")]
+
+
+def checked_initial_rows(item, payload, config, *, static=None):
+    """Verify all eight signed §7.2(d) cases. [REF docs/source/components/nbc105/esm_drift_pdelta.py.md]"""
+    from components.nbc105.linear_combination_schedule import _patterns
+
+    expected = initial_rows(_patterns(payload["unfactored_patterns"], config, {}))
+    if item["limit_state"] != "ULS" or item["combinations"] != expected:
+        raise ValueError("Check IS 16700 §7.2(d) dead, imposed, earthquake and eccentricity factors.")
+    if static is not None:
+        if static["site"] != item["site"]:
+            raise ValueError("Initial and ULS ESM site inputs differ.")
+        for axis in AXES:
+            for key in ("base_shear_kN", "adopted_s"):
+                if not math.isclose(static["esm_axes"][axis][key], item["esm_axes"][axis][key], rel_tol=1e-6):
+                    raise ValueError(f"Initial and ULS ESM {axis} {key} differ.")
+    return expected
 
 
 def run(source, output, *, state="ULS", site=None, is_initial=False):

@@ -11,6 +11,19 @@ ops = pytest.importorskip("openseespy.opensees")
 FCK, FY = 45., 500.
 
 
+def test_large_column_hoop_fit_precedes_flexural_selection():
+    cages = rc.column_cages(1250., 56.)
+    def hoops(n, db):
+        cage = next(c for c in cages if c.count == n and c.diameter == db)
+        return rc.select_column_hoops(588., -856., size=1250., edge=56., cover=40., cage=cage,
+                                      fck=FCK, fy=FY, clear_mm=3000.)
+    assert hoops(16, 36.)["reason"] == "NO_HOOP_CHOICE"
+    selected = hoops(36, 25.)
+    assert not selected["reason"]
+    assert selected["link_mm"] == pytest.approx(243.6)
+    assert selected["ash_provided_mm2"] >= selected["ash_needed_mm2"]
+
+
 def test_beam_and_column_strength_match_hand_calculation():
     face = rc.Face(5, 32., 1)
     curve = rc.beam_curve(600., 800., face, face, 50., FCK, FY)
