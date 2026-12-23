@@ -2,10 +2,12 @@
 
 [Source](../../../../components/model/core_trial.py) · [Result review](core_review.py.md)
 
+[Seven-layout comparison and verified load-case inventory](../../../validation/20261223_CORE_TRIAL/README.md)
+
 Run from the repository in the thesis environment. Use the original 95 m clear-beam export with its wall-edge plan. Use a new short output path for each sensitivity. These are research parameters in metres.
 
 ```powershell
-python -m components.model.core_trial ORIGINAL NEW --widths .50 .75 .70 1.60 --transfer-y 1.00
+python -m components.model.core_trial ORIGINAL NEW --widths .50 .75 .70 1.60 --transfer-y 1.00 --motions REGISTERED_FOLDER --sizing-archive STUDY_ROOT
 python -m components.model.run_all_checks NEW/M3 NEW/M5 NEW/M0 NEW/M1 NEW/M2 NEW/M4 NEW/M6 --states ULS SLS --stages GRAVITY COMBINATIONS DRIFT MRSM DESIGN IS_INITIAL CHECK --workers 1 --update-case-code
 python -m components.model.linear_layout_matrix NEW --core --open
 ```
