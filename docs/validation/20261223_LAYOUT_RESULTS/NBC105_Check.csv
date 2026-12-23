@@ -1,0 +1,25 @@
+group,item,clause,M0,M1,M2,M3,M4,M5,M6
+ESM ULS,Storey drift X,5.5.3,0.888% PASS,0.735% PASS,0.888% PASS,0.712% PASS,0.775% PASS,0.698% PASS,0.756% PASS
+ESM ULS,Storey drift Y,5.5.3,1.772% PASS,1.365% PASS,1.773% PASS,1.322% PASS,1.538% PASS,1.311% PASS,1.529% PASS
+ESM ULS,Static method permitted,3.2.1,no REVIEW,no REVIEW,no REVIEW,no REVIEW,no REVIEW,no REVIEW,no REVIEW
+MRSM ULS,Storey drift X,5.5.3,0.627% PASS,0.555% PASS,0.627% PASS,0.542% PASS,0.581% PASS,0.552% PASS,0.578% PASS
+MRSM ULS,Modal mass X,7.3,94.5% PASS,94.5% PASS,94.5% PASS,94.5% PASS,94.5% PASS,94.7% PASS,94.6% PASS
+MRSM ULS,Base shear X against ESM,7.5,"24,068 kN PASS","25,174 kN PASS","24,088 kN PASS","26,059 kN PASS","24,394 kN PASS","26,894 kN PASS","24,857 kN PASS"
+MRSM ULS,Storey drift Y,5.5.3,0.864% PASS,0.759% PASS,0.864% PASS,0.751% PASS,0.800% PASS,0.765% PASS,0.805% PASS
+MRSM ULS,Modal mass Y,7.3,93.5% PASS,93.7% PASS,93.5% PASS,93.8% PASS,93.6% PASS,94.2% PASS,93.7% PASS
+MRSM ULS,Base shear Y against ESM,7.5,"25,528 kN PASS","25,549 kN PASS","25,549 kN PASS","25,587 kN PASS","25,587 kN PASS","25,647 kN PASS","25,647 kN PASS"
+ESM SLS,Storey drift X,5.5.3,0.151% PASS,0.138% PASS,0.152% PASS,0.135% PASS,0.143% PASS,0.134% PASS,0.142% PASS
+ESM SLS,Storey drift Y,5.5.3,0.267% PASS,0.227% PASS,0.267% PASS,0.222% PASS,0.246% PASS,0.219% PASS,0.244% PASS
+MRSM SLS,Storey drift X,5.5.3,0.116% PASS,0.106% PASS,0.116% PASS,0.105% PASS,0.110% PASS,0.106% PASS,0.110% PASS
+MRSM SLS,Modal mass X,7.3,94.5% PASS,94.6% PASS,94.5% PASS,94.6% PASS,94.6% PASS,94.7% PASS,94.6% PASS
+MRSM SLS,Base shear X against ESM,7.5,"23,345 kN PASS","24,729 kN PASS","23,358 kN PASS","25,362 kN PASS","24,333 kN PASS","25,823 kN PASS","24,561 kN PASS"
+MRSM SLS,Storey drift Y,5.5.3,0.161% PASS,0.147% PASS,0.161% PASS,0.146% PASS,0.153% PASS,0.146% PASS,0.153% PASS
+MRSM SLS,Modal mass Y,7.3,93.6% PASS,93.8% PASS,93.6% PASS,93.8% PASS,93.7% PASS,94.1% PASS,93.8% PASS
+MRSM SLS,Base shear Y against ESM,7.5,"20,848 kN PASS","20,865 kN PASS","20,865 kN PASS","20,896 kN PASS","20,896 kN PASS","20,945 kN PASS","20,945 kN PASS"
+Design,beams,A 4.1,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS,0 of 2250 not satisfied PASS
+Design,columns,A 4.2-4.3,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS,0 of 450 not satisfied PASS
+Design,coupling beams,A 5.5,0 of 100 not satisfied PASS,0 of 100 not satisfied PASS,0 of 100 not satisfied PASS,0 of 100 not satisfied PASS,0 of 100 not satisfied PASS,4 of 100 not satisfied FAIL,0 of 100 not satisfied PASS
+Design,joints,A 4.4,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS,0 of 900 not satisfied PASS
+Design,walls,A 5.1-5.7,0 of 225 not satisfied PASS,0 of 225 not satisfied PASS,0 of 225 not satisfied PASS,1 of 225 not satisfied FAIL,0 of 225 not satisfied PASS,0 of 225 not satisfied PASS,0 of 225 not satisfied PASS
+Design,Wall length over thickness,A 5.1(3),3.33 FAIL,3.33 FAIL,3.33 FAIL,3.33 FAIL,3.33 FAIL,3.33 FAIL,3.33 FAIL
+Design,braces,IS 800 7.1,,0 of 20 not satisfied PASS,,0 of 56 not satisfied PASS,0 of 36 not satisfied PASS,0 of 112 not satisfied PASS,0 of 72 not satisfied PASS

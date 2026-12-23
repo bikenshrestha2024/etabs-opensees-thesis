@@ -1,0 +1,25 @@
+{
+  "task": "Publish the gravity, static, spectrum and design results of M0 to M6 and compare layouts in one check table.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T03:30:36Z",
+  "branch": "main",
+  "base_sha": "c9bfbb3b",
+  "edited_paths": [
+    "components/nbc105/case_check.py",
+    "docs/source/components/nbc105/case_check.py.md",
+    "docs/validation/20261223_LAYOUT_RESULTS/MRSM_ULS_Drift.png",
+    "docs/validation/20261223_LAYOUT_RESULTS/NBC105_Check.csv",
+    "docs/validation/20261223_LAYOUT_RESULTS/README.md",
+    "docs/validation/20261223_LAYOUT_RESULTS/Reinforcement_Design_Summary.csv",
+    "docs/validation/20261223_LAYOUT_RESULTS/Static_and_Spectrum_Results.csv",
+    "engineering/agent_edits/2026-12-23/layout-results-static-design.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_reinforcement_design.py"
+  ],
+  "finding": "All drifts are below the NBC 105:2025 limits. One M3 wall pier and four M5 coupling beams are over a stress limit. The check table marked runs without an energy record as failed.",
+  "change": "Add the results page with CSV tables and one figure. Mark values that a run did not record as REVIEW. Add a layout comparison to the check table.",
+  "test_result": "Ten design tests pass. Full suite in ten parts: only the two known line-ending archive tests fail.",
+  "engineering_status": "Research output, not design approval. Time histories are still running."
+}

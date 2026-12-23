@@ -139,7 +139,9 @@ def history_rows(root, sha):
                 rows.append(_row(f"{title} {state}", f"{name}, storey drift {axis}", "5.5.3", _percent(drift), _percent(limit),
                                  (drift <= limit) if full else REVIEW, "full record" if full else "only a part of the record"))
             energy = (data.get("energy_balance") or {}).get("status") or case.get("energy_balance_status")
-            rows.append(_row(f"{title} {state}", f"{name}, energy balance", "numerical", energy or "", "PASS", energy == "PASS"))
+            rows.append(_row(f"{title} {state}", f"{name}, energy balance", "numerical", energy or "", "PASS",
+                             REVIEW if energy in (None, "", "NOT_RECORDED") else energy == "PASS",
+                             "not recorded in this run" if energy in (None, "", "NOT_RECORDED") else ""))
             checks = data.get("wall_checks")
             if checks:
                 above = sum(v for k, v in checks["pier_screens"].items() if k != "WITHIN_SCREEN")
@@ -173,10 +175,28 @@ def run(export):
     return out, rows
 
 
+def compare(tables, target):
+    """One line per check and one column per layout. ``tables`` maps a layout to its rows.
+
+    [REF docs/source/components/nbc105/case_check.py.md]
+    """
+    lines = {}
+    for name, rows in tables.items():
+        for r in rows:
+            line = lines.setdefault((r["group"], r["item"]), dict(group=r["group"], item=r["item"], clause=r["clause"]))
+            line[name] = f"{r['value']} {r['result']}".strip()
+    write_table(target, list(lines.values()), columns=("group", "item", "clause", *tables))
+    return target
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("export", type=Path)
-    run(parser.parse_args(argv).export)
+    parser.add_argument("export", type=Path, nargs="+")
+    parser.add_argument("--compare", type=Path, help="CSV that sets the given exports side by side")
+    args = parser.parse_args(argv)
+    tables = {export.name: run(export)[1] for export in args.export}
+    if args.compare:
+        print("[OUTPUT]", compare(tables, args.compare), flush=True)
 
 
 if __name__ == "__main__":

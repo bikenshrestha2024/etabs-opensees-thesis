@@ -17,4 +17,6 @@ python -m components.nbc105.case_check "<export>"
 | Wall shear and coupling-beam rotation of nonlinear runs | Annex A 5.2, PEER TBI |
 | Number of earthquake pairs with a full nonlinear run | 9.3.2.1 |
 
-`REVIEW` marks a partial record or a point that needs judgement. `NOT RUN` marks a missing result. The table is a screen. The engineer decides on acceptance.
+Give several exports and `--compare Layouts.csv` to set them side by side.
+
+`REVIEW` marks a partial record, a value that an older run did not record, or a point that needs judgement. `NOT RUN` marks a missing result. The table is a screen. The engineer decides on acceptance.

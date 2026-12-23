@@ -155,6 +155,12 @@ def test_model_must_receive_steel_for_every_member():
         built.frames(dict(frames=[dict(category="BEAM"), dict(category="BRACE")]))
 
 
+def test_layouts_are_set_side_by_side(tmp_path):
+    row = dict(group="Design", item="walls", clause="A 5", value="0 of 2", limit="0", result="PASS", note="")
+    path = case_check.compare(dict(M0=[row], M1=[dict(row, value="1 of 2", result="FAIL")]), tmp_path / "all.csv")
+    assert path.read_text(encoding="utf-8-sig").splitlines() == ["group,item,clause,M0,M1", "Design,walls,A 5,0 of 2 PASS,1 of 2 FAIL"]
+
+
 def test_check_table_lists_missing_runs_and_never_passes_them(tmp_path):
     rows = case_check.static_rows(tmp_path, "x") + case_check.design_rows(tmp_path, "x") + case_check.history_rows(tmp_path, "x")
     assert {r["result"] for r in rows} == {case_check.NOT_RUN, case_check.FAIL}
