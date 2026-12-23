@@ -38,7 +38,7 @@ class CompleteExportTests(unittest.TestCase):
         self.assertAlmostEqual(f[4],-f[10])
 
     def test_connected_export_equilibrium_and_autoselection(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/'tests',prefix='assembled_fixture_') as tmp:
+        with tempfile.TemporaryDirectory(prefix='assembled_fixture_') as tmp:
             p=Path(tmp)
             xyz={1:[0,0,0],2:[2,0,0],3:[0,0,3],4:[2,0,3],5:[2,2,3],6:[0,2,3],7:[1,0,3]}
             frames=[dict(etabs_object=str(i),dimension='line_2_node',category=c,node_tags=ns)

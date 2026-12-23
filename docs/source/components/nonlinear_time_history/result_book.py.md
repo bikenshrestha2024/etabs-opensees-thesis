@@ -9,7 +9,7 @@ python -m components.nonlinear_time_history.result_book "<run folder>"
 python -m components.nonlinear_time_history.result_book --compare "<new folder>" --layout M0="<run>" --layout M2="<run>"
 ```
 
-`RESULT_BOOK` holds one PNG per figure, `Result_Book.pdf`, `Storey_Results.csv` and `Result_Book.json`. A later book gets a new number and never replaces an earlier one.
+`RESULT_BOOK` holds one PNG per figure, `Result_Book.pdf`, `Storey_Results.csv`, `Energy_By_Part.csv` and `Result_Book.json`. A later book gets a new number and never replaces an earlier one.
 
 | Figure | Level |
 |---|---|
@@ -28,4 +28,6 @@ A figure without recorded data is listed under `missing_data_for`. It is never d
 
 `compare` accepts runs with the same earthquake pair, direction, limit state, level, damping, material options and length. It refuses all others. `Layout_Comparison.csv` also counts the yielded columns, beams and wall elements.
 
-The energy terms follow Uang and Bertero (1990), see [energy balance](energy_balance.py.md). Colours come from a palette checked for colour-blind readers.
+The energy terms follow Uang and Bertero (1990), see [energy balance](energy_balance.py.md). The `device_kJ` column of `Energy_Balance.csv` is not the damper energy alone. It holds every element without Rayleigh damping, so also coupling-beam slip, buckling braces and rigid links. `energy_parts` works out the first three from their own saved force and displacement and writes them to `Energy_By_Part.csv`. The rest, `links_kJ`, stayed below 0.1 % of the input in the M0, M4 and M6 nonlinear runs checked. Braces of the elastic tower are ordinary members, so their energy stays with the frame and wall members. `Layout_Comparison.csv` gives the input and damper energy at the last step.
+
+Colours come from a palette checked for colour-blind readers.

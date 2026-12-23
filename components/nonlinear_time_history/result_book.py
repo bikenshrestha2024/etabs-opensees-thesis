@@ -31,6 +31,9 @@ AXES = "XY"
 LEVELS = {"ELASTIC_TOWER": "elastic tower with nonlinear dampers", "NONLINEAR_RC": "nonlinear RC model"}
 SCOPE = "Research result. A finished solution is not a design approval."
 RESIDUAL_S = 5.0        # residual drift is the mean over this last part of a full record
+ENERGY = (("input_kJ", "Earthquake input"), ("kinetic_kJ", "Kinetic"), ("rayleigh_kJ", "Inherent damping"),
+          ("strain_hysteretic_kJ", "Frame and wall members"), ("dampers_kJ", "Fluid viscous dampers"),
+          ("coupling_beam_slip_kJ", "Coupling-beam shear slip"), ("braces_kJ", "Steel braces"))
 MEMBERS = (("COLUMN", "Columns"), ("BEAM", "Beams"), ("WALL", "Walls"))
 
 
@@ -47,6 +50,37 @@ def _table(path):
     if data.shape[1] != len(names) or not np.isfinite(data[:, 0]).all():
         raise ValueError(f"{path.name} is incomplete.")
     return dict(zip(names, data.T))
+
+
+def _work(times, histories):
+    """Running sum of force times displacement change (kJ) of several (time, displacement, force) histories."""
+    total = np.zeros(len(times))
+    for time, moved, force in histories:
+        steps = 0.5 * (force[1:] + force[:-1]) * np.diff(moved)
+        total += np.interp(times, time, np.concatenate(([0.0], np.cumsum(steps))))
+    return total
+
+
+def _pairs(table, force, moved):
+    """(time, displacement, force) of every member that has both columns saved. An elastic brace has no extension."""
+    names = [n[:-len(force)] for n in table or {} if n.endswith(force) and np.isfinite(table[n[:-len(force)] + moved]).all()]
+    return [(table["time_s"], table[n + moved], table[n + force]) for n in names]
+
+
+def energy_parts(energy, dampers, beams, braces):
+    """Energy balance with dampers, coupling-beam slip and braces apart.
+
+    The solver's ``device_kJ`` holds all elements without Rayleigh damping: dampers, coupling-beam
+    springs, braces and rigid links. The first three come from their own saved force and displacement.
+    [REF docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    if energy is None:
+        return None
+    time, device = energy["time_s"], energy["device_kJ"]
+    parts = dict(dampers_kJ=_work(time, [d[1:] for d in dampers]),
+                 coupling_beam_slip_kJ=_work(time, _pairs(beams, "_V_kN", "_slip_m")),
+                 braces_kJ=_work(time, _pairs(braces, "_N_kN", "_extension_m")))
+    return {**{n: v for n, v in energy.items() if n != "device_kJ"}, **parts, "links_kJ": device - sum(parts.values())}
 
 
 def _rows(path):
@@ -124,7 +158,8 @@ def load_run(folder):
     run["forces"] = _table(data / recorders.STOREY)
     run["columns"] = _table(data / recorders.COLUMNS)
     run["beams"] = _table(data / recorders.BEAMS)
-    run["energy"] = _table(data / "Energy_Balance.csv")
+    run["braces"] = _table(data / recorders.BRACES)
+    run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"])
     run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
     run["pier_checks"] = _rows(data / "Wall_Pier_Checks.csv")
     run["states"], run["state_counts"] = _rows(data / member_states.STATES), _rows(data / member_states.STOREYS)
@@ -281,9 +316,9 @@ def _energy(run):
     if e is None:
         return None
     fig, (ax,) = _figure(1)
-    names = [n for n in e if n.endswith("_kJ")]
-    for colour, name in zip(COLOURS, names):
-        ax.plot(e["time_s"], e[name] / 1000, color=colour, linewidth=1.8, label=name[:-3].replace("_", " ").capitalize())
+    for colour, (name, label) in zip(COLOURS, ENERGY):
+        if abs(e[name]).max() > 0:
+            ax.plot(e["time_s"], e[name] / 1000, color=colour, linewidth=1.8, label=label)
     ax.set(xlabel="Time (s)", ylabel="Energy (MJ)")
     _legend(ax)
     return fig
@@ -568,6 +603,11 @@ def build(folder, target=None):
         writer = csv.writer(stream)
         writer.writerow(("storey", *columns))
         writer.writerows((k + 1, *(float(v[k]) for v in columns.values())) for k in range(run["storeys"]))
+    if run["energy"] is not None:
+        with (target / "Energy_By_Part.csv").open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(run["energy"])
+            writer.writerows(zip(*run["energy"].values()))
     atomic_json(target / "Result_Book.json", dict(
         run=_title(run), status=run["result"]["status"], figures=[n for n, _, _ in drawn], missing_data_for=missing,
         peak_drift={a: float(run["drift"][a].max()) for a in AXES},
@@ -618,7 +658,7 @@ def compare(layouts, target):
     with (target / "Layout_Comparison.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(("layout", "dampers", "drift_X_percent", "drift_Y_percent", "drift_limit_percent", "base_shear_X_kN",
-                         "base_shear_Y_kN", "roof_X_mm", "roof_Y_mm", "damper_force_kN", "damper_stroke_mm", "residual_drift_X_percent", "residual_drift_Y_percent",
+                         "base_shear_Y_kN", "roof_X_mm", "roof_Y_mm", "damper_force_kN", "damper_stroke_mm", "input_energy_kJ", "damper_energy_kJ", "residual_drift_X_percent", "residual_drift_Y_percent",
                          *(f"{t.lower()}_{s}" for _, t in MEMBERS for s in ("yielded", "past_core_strain")), "run"))
         for name, r in runs.items():
             writer.writerow((name, len(r["dampers"]), *(100 * float(r["drift"][a].max()) for a in AXES), limit,
@@ -626,6 +666,7 @@ def compare(layouts, target):
                              *(1000 * float(abs(r["disp"][a][-1]).max()) for a in AXES),
                              max((float(abs(d[3]).max()) for d in r["dampers"]), default=""),
                              max((1000 * float(abs(d[2]).max()) for d in r["dampers"]), default=""),
+                             *(float(r["energy"][n][-1]) if r["energy"] is not None else "" for n in ("input_kJ", "dampers_kJ")),
                              *(100 * float(r["residual"][a].max()) if r["complete"] else "" for a in AXES),
                              *(sum(int(row[n]) for row in r["state_counts"] if row["category"] == c) if r["state_counts"] else ""
                                for c, _ in MEMBERS for n in (member_states.YIELDED, member_states.CRUSHED)), r["folder"].name))

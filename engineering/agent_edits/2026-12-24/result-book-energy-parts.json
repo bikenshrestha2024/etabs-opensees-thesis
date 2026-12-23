@@ -1,0 +1,25 @@
+{
+  "task": "Show the energy taken by the fluid viscous dampers apart from other elements in the result books.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T20:12:04Z",
+  "branch": "main",
+  "base_sha": "d0ce03b9",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/energy_balance.py",
+    "components/nonlinear_time_history/result_book.py",
+    "docs/source/components/nonlinear_time_history/energy_balance.py.md",
+    "docs/source/components/nonlinear_time_history/result_book.py.md",
+    "docs/source/tests/test_result_book.py.md",
+    "engineering/agent_edits/2026-12-24/result-book-energy-parts.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_result_book.py",
+    "tests/verify_complete_export_v118.py"
+  ],
+  "finding": "The device_kJ column of the energy balance covers every element without Rayleigh damping. In M6 at 4.17 s the dampers were 325 of 486 kJ, and M0 showed 76 kJ without any damper. The parts worked out from the saved force and displacement of dampers, coupling beams and braces match the column within 0.1 percent of the input energy.",
+  "change": "Split the device energy in the result book into dampers, coupling-beam slip, braces and links from their own saved histories. Add Energy_By_Part.csv and two energy columns to Layout_Comparison.csv. Correct the description of the energy module. Keep one test fixture out of the folder that other tests scan.",
+  "test_result": "All 768 test files: 7,313 passed, 4 failed. Three are the known Windows line-ending cases (test_lu_wall_archive, test_sparse_modal_archive, verify_v168_diagnostics). verify_complete_export_v118 failed because other tests running at the same time read its temporary copies of the code. After its fixture was moved to the system temporary folder, its 4 tests pass alone. The full set was not repeated after that one-line test change.",
+  "engineering_status": "Reporting change. Solver results are unchanged. Checked on running M0-M6 analyses, none of them complete. Not design approval."
+}

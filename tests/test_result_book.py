@@ -55,6 +55,39 @@ def test_storey_shear_is_drawn_from_the_recorder(tmp_path):
     assert float(rows[0]["shear_total_X_kN"]) == 7 and (out / "04_Storey_Shear.png").is_file()
 
 
+def test_damper_energy_leaves_out_coupling_beams_and_braces(tmp_path):
+    run = _run(tmp_path / "run")
+    time = np.arange(5) * 0.01
+    moved = np.array([0, 1, 2, 3, 4]) * 0.001
+
+    def save(name, columns):
+        with (run / name).open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(columns)
+            writer.writerows(zip(*columns.values()))
+
+    stroke, force = 0.001 * np.sin(100 * time), 10 * np.sin(100 * time)
+    damper = np.concatenate(([0], np.cumsum(0.5 * (force[1:] + force[:-1]) * np.diff(stroke))))
+    zero = np.zeros(5)
+    save(full_recorders.BEAMS, {"time_s": time, "L1_V_kN": zero + 100, "L1_slip_m": moved})
+    save(full_recorders.BRACES, {"time_s": time, "B1_N_kN": zero + 500, "B1_extension_m": moved,
+                                "B2_N_kN": zero + 500, "B2_extension_m": zero + np.nan})
+    save("Energy_Balance.csv", dict(
+        time_s=time, input_kJ=zero + 9, gravity_work_kJ=zero, kinetic_kJ=zero, rayleigh_kJ=zero, strain_hysteretic_kJ=zero,
+        device_kJ=damper + 600 * moved + 0.25, sum_kJ=zero, error_kJ=zero, relative_error=zero))
+    parts = book.load_run(run)["energy"]
+    assert "device_kJ" not in parts
+    assert parts["dampers_kJ"] == pytest.approx(damper)
+    assert parts["coupling_beam_slip_kJ"] == pytest.approx(100 * moved) and parts["braces_kJ"] == pytest.approx(500 * moved)
+    assert parts["links_kJ"] == pytest.approx(zero + 0.25)
+    out = book.build(run)
+    rows = list(csv.DictReader((out / "Energy_By_Part.csv").open(encoding="utf-8-sig")))
+    assert float(rows[-1]["braces_kJ"]) == pytest.approx(2.0) and (out / "10_Energy.png").is_file()
+    other = book.compare(dict(M0=run, M2=run), tmp_path / "comparison")
+    row = next(csv.DictReader((other / "Layout_Comparison.csv").open(encoding="utf-8-sig")))
+    assert float(row["input_energy_kJ"]) == 9 and float(row["damper_energy_kJ"]) == pytest.approx(damper[-1])
+
+
 def test_comparison_needs_the_same_settings(tmp_path):
     same = {n: _run(tmp_path / n, s) for n, s in (("M0", 1.0), ("M2", 0.5))}
     out = book.compare(same, tmp_path / "comparison")

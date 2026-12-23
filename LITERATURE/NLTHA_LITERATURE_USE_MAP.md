@@ -79,7 +79,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `designed_reinforcement` | 280 | 14 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 9 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
-| `energy_balance` | 261 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
+| `energy_balance` | 262 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `equilibrated_sparse` | 120 | 4 | yes | - | 4 |
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
@@ -105,7 +105,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 651 | 8 | yes | NBC105-2025 | 7 |
+| `result_book` | 692 | 9 | yes | NBC105-2025 | 8 |
 | `run_health` | 185 | 8 | yes | - | 8 |
 | `runner_and_gui` | 2113 | 27 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |

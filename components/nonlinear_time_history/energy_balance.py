@@ -16,7 +16,8 @@ W_G  work of constant gravity = P_g . (u - u_0); P_g is recovered at start()
 E_K  relative kinetic energy  = 1/2 sum_i m_i u'_i^2
 E_D  Rayleigh damping energy  = integral((C_R u') . u' dt)
 E_S  structural strain + hysteretic energy = sum_struct integral(F_e . du_e)
-E_V  device energy (FVD, BRB, braces)       = sum_device integral(F_e . du_e)
+E_V  elements without Rayleigh damping = sum_device integral(F_e . du_e): FVD, BRB,
+     braces, coupling-beam springs and rigid links, so not the dampers alone
 Balance error = |E_I + W_G - (E_K+E_D+E_S+E_V)| / max(|E_I| history).
 
 Element forces are ``ops.eleForce`` (static resisting force, global nodal
@@ -65,7 +66,7 @@ class EnergyBalanceRecorder:
     Inputs:
       ops                  OpenSeesPy module with a built, analysed domain.
       structural_tags      frame/core/slab element tags (E_S).
-      device_tags          FVD/BRB/brace/link element tags (E_V).
+      device_tags          FVD/BRB/brace/coupling-beam spring/link element tags (E_V).
       ground_accel         {dof(1-based): callable(t)->a_g in model units (m/s2)}.
       alpha_m, beta_k      Rayleigh coefficients in use (0 if none).
       rayleigh_tags        optional inventory of elements assigned stiffness damping.
