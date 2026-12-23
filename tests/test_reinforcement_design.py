@@ -149,6 +149,49 @@ def test_a_design_of_another_model_is_refused(tmp_path):
         model.load_design(path, "b")
 
 
+def _moments(layers, monkeypatch):
+    """Moment of a designed column section under 30 % axial load, at rising curvature."""
+    monkeypatch.setattr(model, "COVER_LAYERS", layers)
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    built = model.DesignedModel(ops, dict(steel_fy_MPa=FY, beams=[], columns=[], cover_mm=dict(BEAM=40., COLUMN=40.)))
+    tag = built.section("COLUMN", 1100., 1100., FCK, model.column_bars(1100., 8, 25., 56.), 40., 12., 100., 25., 4, 4)
+    assert (built.rows[-1]["cover_layers"], built.rows[-1]["core_fibres"]) == (layers, 256)
+    ops.node(1, 0, 0, 0)
+    ops.node(2, 0, 0, 0)
+    ops.fix(1, *[1] * 6)
+    ops.fix(2, 0, 1, 1, 1, 1, 0)
+    ops.element("zeroLengthSection", 1, 1, 2, tag)
+    ops.timeSeries("Constant", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(2, -.3 * 36e3 * 1.1 ** 2, 0, 0, 0, 0, 0)
+    ops.constraints("Plain")
+    ops.numberer("Plain")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", 1e-9, 50)
+    ops.algorithm("Newton")
+    ops.integrator("LoadControl", 0.)
+    ops.analysis("Static", "-noWarnings")
+    assert ops.analyze(1) == 0
+    ops.timeSeries("Linear", 2)
+    ops.pattern("Plain", 2, 2)
+    ops.load(2, 0, 0, 0, 0, 0, 1.)
+    out = []
+    ops.integrator("DisplacementControl", 2, 6, 2e-4)
+    for _ in range(60):
+        assert ops.analyze(1) == 0
+        out.append(ops.getLoadFactor(2))
+    ops.wipe()
+    return np.array(out)
+
+
+def test_two_cover_layers_give_the_moments_of_eight(monkeypatch):
+    chosen = model.COVER_LAYERS
+    few, many = _moments(chosen, monkeypatch), _moments(8, monkeypatch)
+    assert chosen < 8 and many.max() > 1000
+    assert np.abs(few - many).max() < .02 * many.max()
+
+
 def test_model_must_receive_steel_for_every_member():
     built = model.DesignedModel(None, dict(steel_fy_MPa=FY, beams=[], columns=[], cover_mm=dict(BEAM=40., COLUMN=40.)))
     with pytest.raises(ValueError, match="0 of 1"):

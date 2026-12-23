@@ -67,6 +67,6 @@ No wall panel was at the worst joint in any of the four. Each step passed on the
 | Peak base shear Y | 19,811 kN | 19,846 kN |
 | Largest hinge slip (to 2.64 s) | 0.50 mm | 0.55 mm |
 
-The softer start removed the hinge rejections and changed peak drift and base shear by about 1% or less. It did not remove the rejection at 2.67 s. That joint connects coupling beam 597 to the wall panel beside it, near the base. The run was stopped by request at 2.67 s while the solver was still retrying that step. Response values for factor 200 come from an earlier run of the same case that passed 2.7 s. The default stays 200.
+The softer start removed the hinge rejections and changed peak drift and base shear by about 1% or less. It did not remove the rejection at 2.67 s. That joint connects coupling beam 597 to the wall panel beside it, near the base. The run was stopped by request at 2.67 s while the solver was still retrying that step. Response values for factor 200 come from an earlier run of the same case that passed 2.7 s. The default was changed to 20 on 23 December 2026. See the [speed and accuracy study](../20261223_NLTHA_SPEED/README.md).
 
 **Limits.** The panels use the PEER 2015/12 test-specimen materials and no neighbouring members. They show that the solver sequence matters. They do not prove that a full building record finishes.

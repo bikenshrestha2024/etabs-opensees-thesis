@@ -37,7 +37,7 @@ DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM",
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
 GIB = 2**30
 MEMORY = dict(IS_INITIAL=2 * GIB, GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
-              NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=6 * GIB)
+              NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=int(4.5 * GIB))
 FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
 
@@ -202,7 +202,7 @@ class Runner:
         return _can_start_parallel_worker(*_memory_sample([p.pid for p in self.active.values()]), budget)
 
     def _start(self, job):
-        from components.nonlinear_time_history.batch_execution import _native_worker_environment
+        from components.nonlinear_time_history.batch_execution import _native_worker_environment, use_fast_cores
 
         command = list(job["command"])
         if "{modal}" in command:
@@ -215,6 +215,8 @@ class Runner:
             self.active[job["key"]] = self.popen(
                 command, cwd=ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if job["stage"].startswith("NLTHA"):
+            use_fast_cores(self.active[job["key"]].pid)
         job.update(status="RUNNING", started=time.time(), pid=self.active[job["key"]].pid)
 
     def _close(self, job, status):

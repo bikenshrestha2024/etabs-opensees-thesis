@@ -231,6 +231,13 @@ def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     saved["result"] = dict(status="RUNNING", accepted_s=1, target_s=2, remaining_hours=.5)
     assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1)[4] == "RUNNING"
     assert ui.result_row("M2", saved, now=progress.stat().st_mtime + 1e4)[4] == "NO RECENT UPDATE"
+    # A nonlinear RC run reports its time in its own folder. A stopped process must not look like a starting one.
+    inner = tmp_path / "NONLINEAR_RC" / "Kobe"
+    inner.mkdir(parents=True)
+    (inner / "Transient_Performance.json").write_text('{"physical_time_s": 2.68, "target_time_s": 40.94}')
+    saved["result"] = {}
+    row = lambda alive: ui.result_row("M2", saved, alive=lambda folder: alive)[4:6]
+    assert row(True) == ("RUNNING", "2.68 / 40.94") and row(False) == ("Ended early", "2.68 / 40.94")
 
 
 def test_coupling_demand_solves_and_saves_when_no_current_file_exists(tmp_path, monkeypatch):
@@ -250,3 +257,83 @@ def test_coupling_demand_solves_and_saves_when_no_current_file_exists(tmp_path, 
     assert path.is_file() and runner.coupling_demand(case, "SLS") == path
     solver.assert_called_once()
     assert solver.call_args.kwargs["basis"] == runner.HINGE_BASIS
+
+
+def _saved_plans(tmp_path):
+    return ui.make_jobs([("M2", tmp_path / "M2", "abc")], ["Kobe"], ("XY", "YX"),
+                        dict(limit_state="ULS", level="NONLINEAR_RC", dt_s=.005, tolerance=1e-6, cd=5200.0))
+
+
+def test_each_model_level_has_its_own_tolerance():
+    pick = lambda **k: d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", **k)["tolerance"]
+    assert pick() == 1e-7 and pick(level="NONLINEAR_RC") == 1e-6 and pick(level="NONLINEAR_RC", tolerance=1e-7) == 1e-7
+    assert float(ui.ALL_NONLINEAR["Tolerance m"]) == 1e-6
+
+
+def test_command_carries_hinge_tolerance_step_and_damper_size(tmp_path):
+    job = _saved_plans(tmp_path)[0]
+    assert job["plan"]["hinge_stiffness"] == d.HINGE_START == 20.0
+    command = ui.job_command(job)
+    for name, value in (("--hinge-stiffness", "20.0"), ("--dt", "0.005"), ("--tolerance", "1e-06"), ("--cd", "5200.0")):
+        assert command[command.index(name) + 1] == value
+
+
+def test_queue_without_a_window_runs_all_jobs_and_records_each_result(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+    from components.ui import opensees_studio_case
+
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: root)
+    monkeypatch.setattr(workflow, "_receipt", lambda root: tmp_path / "links/review.json")
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**40, [2**30] * len(pids)))
+    monkeypatch.setattr(batch_execution, "fast_cores", lambda: [])
+    codes = iter((0, 1))
+
+    class Ends(Process):
+        def poll(self):
+            self.returncode = self.code
+            return self.code
+
+    def start(*_args, **_options):
+        process = Ends()
+        process.code = next(codes)
+        return process
+
+    jobs = _saved_plans(tmp_path)
+    final, folder = ui.run_queue(jobs, 2, queue=ui.Queue(popen=start), pause=0)
+    status = json.loads((folder / "Status.json").read_text())
+    assert final == status["status"] == "FINISHED" and folder.parent == tmp_path / ui.QUEUE_FOLDER
+    assert [(r["direction"], r["status"]) for r in status["jobs"]] == [("XY", "DONE"), ("YX", "FAILED")]
+    assert ui.live_queues(tmp_path) == []
+
+
+def test_stop_file_ends_a_queue_and_a_live_queue_is_listed(tmp_path):
+    folder = tmp_path / ui.QUEUE_FOLDER / "now"
+    listed = []
+
+    class Waiting(ui.Queue):
+        def pump(self):
+            listed.append(True)
+            (folder / "STOP").touch()
+
+    final, _ = ui.run_queue(_saved_plans(tmp_path), 1, folder=folder, queue=Waiting(), pause=0)
+    status = json.loads((folder / "Status.json").read_text())
+    assert final == status["status"] == "STOPPED" and listed == [True]
+    (folder / "Status.json").write_text(json.dumps(dict(status, status="RUNNING")))
+    assert [q["folder"] for q in ui.live_queues(tmp_path)] == [folder]
+    assert ui.live_queues(tmp_path, now=status["updated"] + 120) == []
+
+
+def test_form_hands_the_exact_plans_to_the_windowless_queue(tmp_path, monkeypatch):
+    jobs, seen = _saved_plans(tmp_path), {}
+    ui.start_queue(jobs, 2, popen=lambda command, **_: seen.update(command=command))
+    listed = seen["command"][seen["command"].index("--jobs") + 1]
+    monkeypatch.setattr(ui, "still_needed", lambda found: seen.update(jobs=found) or [])
+    assert ui.main(["--jobs", listed]) == 0
+    assert seen["jobs"] == jobs
+
+
+def test_fast_cores_are_used_only_when_core_types_differ():
+    from components.nonlinear_time_history.batch_execution import fast_cores
+
+    assert fast_cores([(0, 1), (1, 1), (2, 0)]) == [0, 1]
+    assert fast_cores([(0, 0), (1, 0)]) == [] == fast_cores([])

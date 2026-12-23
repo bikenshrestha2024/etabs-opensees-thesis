@@ -52,6 +52,7 @@ UNMAPPED = {
     "full_recorders.py": "Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.",
     "buckling_braces.py": "Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.",
     "rejected_steps.py": "Lists the joint and members behind each rejected solver attempt. Evidence only; it changes no result.",
+    "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",
     "result_book.py": "Draws saved results of research runs. It adds no analysis and no acceptance.",

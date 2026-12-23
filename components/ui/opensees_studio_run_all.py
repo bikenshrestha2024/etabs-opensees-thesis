@@ -257,6 +257,10 @@ def open_run_all(parent, case, *, linear=False):
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=5)
 
+    def nonlinear():
+        from components.ui import studio_device_workflow as devices
+        devices.open_workflow(win, case, tab=3)
+
     def saved():
         folder = layouts()
         if folder:
@@ -287,6 +291,8 @@ def open_run_all(parent, case, *, linear=False):
                 except (OSError, ValueError, KeyError, RuntimeError) as exc:
                     messagebox.showerror(LABEL, str(exc), parent=win)
         ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
+    else:
+        ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)

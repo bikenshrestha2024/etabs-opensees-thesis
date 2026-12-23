@@ -869,6 +869,7 @@
     "full_recorders.py": "Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
+    "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "rejected_steps.py": "Lists the joint and members behind each rejected solver attempt. Evidence only; it changes no result.",
     "replay_prefix.py": "Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.",

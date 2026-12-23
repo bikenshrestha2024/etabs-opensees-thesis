@@ -32,9 +32,9 @@ def test_factor_is_read_from_the_run_settings(monkeypatch):
         hinge_stiffness_factor()
 
 
-def test_plan_keeps_200_unless_the_trial_is_chosen():
+def test_building_runs_start_at_20_and_200_stays_selectable():
     base = dict(event="Kobe", orientation="YX", limit_state="ULS")
-    assert make_plan(**base)["hinge_stiffness"] == 200.0
-    assert make_plan(**base, hinge_stiffness=20.0)["hinge_stiffness"] == 20.0
+    assert make_plan(**base)["hinge_stiffness"] == 20.0
+    assert make_plan(**base, hinge_stiffness=200.0)["hinge_stiffness"] == 200.0
     with pytest.raises(ValueError):
         make_plan(**base, hinge_stiffness=50.0)

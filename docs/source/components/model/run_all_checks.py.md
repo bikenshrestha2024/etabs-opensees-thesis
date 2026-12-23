@@ -60,3 +60,7 @@ Before launching a damped core trial the runner requires a matching sizing revie
 ## Fixed core and initial analysis
 
 The linear preset schedules the IS §7.2(d) run after the gravity entry and before the NBC states. Independent jobs can overlap. This is a separate elastic initial check with NBC ULS E. It leaves NBC gravity factors, modal mass, signed combinations and serviceability spectra unchanged. Include IS_INITIAL and DRIFT together to expose the eight matched cases to Studio.
+
+## Nonlinear jobs
+
+NLTHA stages run on the fast processor cores where the processor has two core types. `NLTHA_RC` takes its hinge start stiffness, tolerance and time step from the defaults of the [damped-outrigger runner](../nonlinear_time_history/damped_outrigger.py.md).

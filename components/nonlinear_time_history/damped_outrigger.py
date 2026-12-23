@@ -52,6 +52,13 @@ BRACES = ("BUCKLING", "YIELD_ONLY")
 RECOVERY = ("KRYLOV_ONLY", "KRYLOV_FIRST")
 BEAM_CORES = {"CONFINED": "LITERATURE_CONSISTENT", "UNCONFINED": ""}
 HINGE_BASIS = "TBI"
+# Coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness, for every M0 to M6 run.
+# [REF docs/validation/20261223_WALL_TANGENT/README.md]
+HINGE_START = 20.0
+# Largest accepted change of any displacement (m) in the last iteration of a step.
+# 1e-6 gave the nonlinear RC response of 1e-7 without its stalls. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+TOLERANCES = (1e-7, 1e-6)
+TOLERANCE = {"ELASTIC_TOWER": 1e-7, "NONLINEAR_RC": 1e-6}
 
 
 def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
@@ -441,7 +448,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
 
     [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
     """
-    from components.nonlinear_time_history import building_exploratory
+    from components.nonlinear_time_history import building_exploratory, pardiso_system
 
     dt, _, end, full = analysis_clock(*records, plan["duration_s"], plan.get("dt_s"))
     pair = records if plan["orientation"] == "XY" else records[::-1]
@@ -450,7 +457,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
         y_path=pair[1]["source"], dt_s=dt, duration_s=None if end >= full - 1e-9 else end, scale=1.0,
         orientations=[plan["orientation"]], limit_state=plan["limit_state"], tracked_frame_tag=FRAME_SOLVER_TAG_BASE,
         nonlinear_walls=True, material_basis="PEER_2015_12_SINGLE_SOURCE", steelmpf_transition="PEER_APPENDIX_EXACT",
-        gravity_system="UmfPack", transient_system="UmfPack",
+        gravity_system="UmfPack", transient_system="Pardiso" if pardiso_system.library() else "UmfPack",
         inherent_damping_ratio=plan["damping_percent"] / 100,
         inherent_damping_five_percent=plan["damping_percent"] > 2.5,
         recovery_strategy=plan["recovery"], convergence_tolerance=plan["tolerance"], final_relaxed_tolerance=None,
@@ -510,10 +517,10 @@ def run_nonlinear_rc(case, plan, devices, records, out):
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",
-              host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=1e-7,
+              host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="END_ZONES", reinforcement="TEMPLATE",
-              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=200.0):
+              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -535,6 +542,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
     if not 0 < float(damping_percent) <= 5:
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
+    tolerance = TOLERANCE[level] if tolerance is None else tolerance
     if not 0 < float(tolerance) <= 1e-6:
         raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),
@@ -637,7 +645,8 @@ def main(argv=None):
     parser.add_argument("--hosts", choices=HOSTS, default="REPLACE")
     parser.add_argument("--level", choices=LEVELS, default="ELASTIC_TOWER")
     parser.add_argument("--damping", type=float, default=2.5, help="Inherent damping, percent")
-    parser.add_argument("--tolerance", type=float, default=1e-7)
+    parser.add_argument("--tolerance", type=float,
+                        help="Largest displacement change, m. Default 1e-6 for NONLINEAR_RC and 1e-7 for ELASTIC_TOWER")
     parser.add_argument("--cd", type=float, help="A nominal Cd that passed the linked sizing grid")
     parser.add_argument("--cd-factor", type=float, choices=CD_FACTORS, default=1.0)
     parser.add_argument("--column-core", choices=tuple(CORES), default="CONFINED", help="Nonlinear RC level only")
@@ -650,7 +659,7 @@ def main(argv=None):
                         help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
     parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",
                         help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
-    parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=200.0,
+    parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=HINGE_START,
                         help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
     args = parser.parse_args(argv)
     failures = 0
