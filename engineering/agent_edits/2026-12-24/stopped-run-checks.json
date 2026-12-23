@@ -1,0 +1,28 @@
+{
+  "task": "Give stopped and unfinished nonlinear runs their wall, coupling-beam and result-book output.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T23:01:44Z",
+  "branch": "main",
+  "base_sha": "9508c547",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "components/nonlinear_time_history/result_book.py",
+    "docs/source/components/nonlinear_time_history/damped_outrigger.py.md",
+    "docs/source/components/nonlinear_time_history/full_recorders.py.md",
+    "docs/source/components/nonlinear_time_history/result_book.py.md",
+    "docs/source/tests/test_damped_outrigger.py.md",
+    "docs/source/tests/test_result_book.py.md",
+    "docs/validation/20261224_WALL_CONCRETE/README.md",
+    "engineering/agent_edits/2026-12-24/stopped-run-checks.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_damped_outrigger.py",
+    "tests/test_result_book.py"
+  ],
+  "finding": "A run that stopped on an error kept its raw recorder files but got no pier table, no coupling-beam table and no result book. A failed run was titled a trial.",
+  "change": "Add partial_checks, which calculates the pier and coupling-beam tables of an unfinished run from its saved peaks. The result book uses it, a run that stops on an error now draws its book, and its title says that it stopped early. Add the effect of the wall-concrete correction on six building runs to the evidence page.",
+  "test_result": "Full suite in 12 parts: 7328 passed, 3 failed. The three failures are the known Windows line-ending checks. Tables recalculated for two finished trials (M0, M6) equal the tables those trials saved.",
+  "engineering_status": "Recorder and reporting change. Solver code and the running M0-M6 series are unchanged. No full record is finished. Not design approval."
+}

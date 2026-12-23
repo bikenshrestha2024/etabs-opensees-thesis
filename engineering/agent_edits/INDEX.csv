@@ -881,3 +881,4 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,Remove the solver stalls of the nonlinear building runs at first yield without changing the response,engineering/agent_edits/2026-12-24/nltha-research-tolerance.json
 2026-12-24,Claude Code,claude-opus-5-6,"Shorten the nonlinear building runs without changing the tolerance, and check the 0.005 s time step",engineering/agent_edits/2026-12-24/nltha-sooner-halving-and-time-step.json
 2026-12-24,Claude Code,claude-opus-5-6,Show the energy taken by the fluid viscous dampers apart from other elements in the result books,engineering/agent_edits/2026-12-24/result-book-energy-parts.json
+2026-12-24,Claude Code,claude-opus-5-6,"Give stopped and unfinished nonlinear runs their wall, coupling-beam and result-book output",engineering/agent_edits/2026-12-24/stopped-run-checks.json

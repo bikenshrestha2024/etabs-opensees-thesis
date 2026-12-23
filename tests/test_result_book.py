@@ -134,3 +134,53 @@ def test_member_figures_come_from_the_saved_member_tables(tmp_path):
     both = book.compare(dict(M0=run, M1=_run(tmp_path / "other")), tmp_path / "comparison")
     table = list(csv.DictReader((both / "Layout_Comparison.csv").open(encoding="utf-8-sig")))
     assert [r["columns_yielded"] for r in table] == ["1", ""]
+
+
+def _nonlinear(folder, rows=5):
+    """A nonlinear run that was still going when its files were read."""
+    data = folder / "NONLINEAR_RC" / "XY"
+    data.mkdir(parents=True)
+    time = np.arange(rows) * 0.01
+    table = dict(time_s=time, base_shear_X_kN=time, base_shear_Y_kN=time)
+    for a in "XY":
+        table.update({f"Storey_1_U{a}_m": time, f"Storey_1_U{a}_absolute_accel_m_s2": time, f"Storey_1_drift_{a}": time})
+    with (data / "Building_Nonlinear_history.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(table)
+        writer.writerows(zip(*table.values()))
+    plan = dict(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", damping_percent=2.5)
+    (folder / "Inputs.json").write_text(json.dumps(dict(plan=plan)))
+    return data
+
+
+def test_an_unfinished_run_gets_its_wall_and_beam_checks_from_the_saved_peaks(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import damped_outrigger
+
+    run = tmp_path / "run"
+    data = _nonlinear(run)
+    (data / "Wall_Pier_Checks.csv").write_text("stress_ratio,z_min_m\n0.9,0\n")     # left by an earlier, shorter draw
+    now = dict(piers=[dict(stress_ratio=0.5, z_min_m=0.0)],
+               coupling_beams=[dict(storey="Story1", hinge_rotation_rad=0.01, plateau_rad=0.025)])
+    monkeypatch.setattr(damped_outrigger, "partial_checks", lambda folder: now)
+    out = book.build(run)
+    assert {"12_Coupling_Beam_Rotation", "14_Pier_Shear"} <= {p.stem for p in out.glob("*.png")}
+    assert book.load_run(run)["pier_checks"][0]["stress_ratio"] == 0.5
+
+    def unreadable(folder):
+        raise ValueError("The saved peaks are incomplete.")
+    monkeypatch.setattr(damped_outrigger, "partial_checks", unreadable)
+    assert book.load_run(run)["pier_checks"] == [], "old values must not be shown as the present ones"
+    assert "Wall pier shear stress ratio" in json.loads((book.build(run) / "Result_Book.json").read_text())["missing_data_for"]
+
+    (run / "Completed.json").write_text(json.dumps(dict(status="NONLINEAR_RC_PROCESS_FINISHED")))
+    assert float(book.load_run(run)["pier_checks"][0]["stress_ratio"]) == 0.9
+
+
+@pytest.mark.parametrize("status, words", [("FAILED", "run stopped early, first 0.04 s only"),
+                                           ("STOPPED BY USER", "run stopped early, first 0.04 s only"),
+                                           ("COMPLETED_TRUNCATED_TRIAL", "trial, first 0.04 s only")])
+def test_a_failed_run_is_not_called_a_trial(tmp_path, status, words):
+    run = _run(tmp_path / "run")
+    (run / "Completed.json").unlink()
+    (run / ("Completed.json" if "TRIAL" in status else "Failed.json")).write_text(json.dumps(dict(status=status)))
+    assert words in book._title(book.load_run(run))

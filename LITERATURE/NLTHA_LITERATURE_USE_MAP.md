@@ -76,7 +76,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 693 | 20 | yes | NBC105-2025 | 18 |
+| `damped_outrigger` | 726 | 21 | yes | NBC105-2025 | 19 |
 | `damping_regions` | 178 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `designed_reinforcement` | 280 | 14 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 9 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
@@ -107,7 +107,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 692 | 9 | yes | NBC105-2025 | 8 |
+| `result_book` | 709 | 9 | yes | NBC105-2025 | 8 |
 | `run_health` | 185 | 8 | yes | - | 8 |
 | `runner_and_gui` | 2113 | 27 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |

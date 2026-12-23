@@ -56,6 +56,8 @@ python -m components.nonlinear_time_history.damped_outrigger "<case folder>" --e
 
 Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The CSV files hold every accepted step. All [member and storey recorders](full_recorders.py.md) and the energy balance are always on, and the [result book](result_book.py.md) is drawn when the run ends.
 
+A run that stops on an error also gets its book. `partial_checks` then calculates the [wall and coupling-beam tables](wall_coupling_checks.py.md) from the peaks saved so far and marks them `PARTIAL_RECORD`. It refuses a model that changed after the run was started.
+
 ## Limits
 
 The host-brace removal, beam midpoint joint, extender stiffness, device qualification and high-drift behaviour are open engineering items. NBC 105:2025 drift limits used for the screen are 0.025 (ULS) and 0.006 (SLS). See [ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html).

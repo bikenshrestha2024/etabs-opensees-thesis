@@ -103,6 +103,18 @@ def _mean_of_end(time, drift):
     return abs(drift[:, time >= time[-1] - RESIDUAL_S].mean(axis=1))
 
 
+def _checks_so_far(folder):
+    """Coupling-beam and pier checks of an unfinished run, or two empty lists."""
+    from components.nonlinear_time_history import damped_outrigger
+
+    try:
+        checks = damped_outrigger.partial_checks(folder)
+    except (OSError, ValueError, KeyError) as error:
+        print("[WALL AND BEAM CHECKS NOT AVAILABLE]", repr(error), flush=True)
+        return [], []
+    return checks["coupling_beams"], checks["piers"]
+
+
 def load_run(folder):
     """Read one run of either level into the same shape. A stopped or running run gives the part it has saved.
 
@@ -160,8 +172,12 @@ def load_run(folder):
     run["beams"] = _table(data / recorders.BEAMS)
     run["braces"] = _table(data / recorders.BRACES)
     run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"])
-    run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
-    run["pier_checks"] = _rows(data / "Wall_Pier_Checks.csv")
+    if plan["level"] == "NONLINEAR_RC" and not (folder / "Completed.json").is_file():
+        # The two tables are saved at the end of a run. Before that they come from the peaks so far.
+        run["beam_checks"], run["pier_checks"] = _checks_so_far(folder)
+    else:
+        run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
+        run["pier_checks"] = _rows(data / "Wall_Pier_Checks.csv")
     run["states"], run["state_counts"] = _rows(data / member_states.STATES), _rows(data / member_states.STOREYS)
     steel = data / DESIGNED
     if not run["states"] and steel.is_file() and (data / recorders.INDEX).is_file():
@@ -543,7 +559,8 @@ FIGURES = (
 
 def _title(run):
     p, r = run["plan"], run["result"]
-    word = "run not finished" if r["status"] == "NOT_FINISHED" else "trial"
+    word = ("run not finished" if r["status"] == "NOT_FINISHED" else
+            "run stopped early" if r["status"].startswith(("FAILED", "STOPPED")) else "trial")
     part = "full record" if run["complete"] else f"{word}, first {run['time'][-1]:g} s only"
     return f"{p['event']} {p['orientation']}, {p['limit_state']}, {LEVELS[p['level']]}, {part}"
 

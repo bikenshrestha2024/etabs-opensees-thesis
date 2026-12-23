@@ -39,7 +39,7 @@ The building runner has already asked OpenSees for the reactions at each step, s
 
 The cut lies just above the lower floor of a storey. It adds the lower-end forces of every element that starts at that floor and rises above it. Links are the wall-edge connections. Moments are about the plan position of the first floor master and use the undeformed geometry. The gravity state is subtracted, so the values show the earthquake effect only.
 
-Storey 1 is close to the base reaction but not equal to it. The support reaction also holds Rayleigh damping forces, which an element force does not. The sign is opposite to the support reaction of the history file. In a 0.1 s check on M6 the difference was 0.23 % in X and 0.27 % in Y.
+Storey 1 is close to the base reaction but not equal to it. The support reaction also holds Rayleigh damping forces, which an element force does not. The sign is opposite to the support reaction of the history file. In a 0.1 s check on M6 the difference was 0.23 % in X and 0.27 % in Y. Under stronger shaking (Kobe XY, six layouts, first 5.8 to 6.6 s) it reached 1.3 to 4.0 % of the peak base shear at single moments. It followed the storey velocity, as a damping force does, and averaged about zero. The peaks differed by 0.2 to 1.3 %.
 
 ## Checks
 
