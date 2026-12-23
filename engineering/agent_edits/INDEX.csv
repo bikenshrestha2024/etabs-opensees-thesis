@@ -875,3 +875,4 @@ Date,Editor,Model,Title,Path
 2026-12-23,Claude Code,claude-opus-5-6,"Correct the coupling-beam links, run the full Kobe record on M2 and let the user run every check from the GUI and both Studios",engineering/agent_edits/2026-12-23/run-all-checks-and-links.json
 2026-12-23,Claude Code,claude-opus-5-6,Record the softer-hinge trial and correct the location of the first M6 rejection,engineering/agent_edits/2026-12-23/softer-hinge-trial.json
 2026-12-23,Claude Code,claude-opus-5-6,Show the FVD material and the full set of load combinations and analyses in both Studio project files,engineering/agent_edits/2026-12-23/studio-dampers-combinations.json
+2026-12-24,Claude Code,claude-opus-5-6,Make the fully nonlinear building runs faster without losing accuracy,engineering/agent_edits/2026-12-24/nltha-lean-sections-and-time-step.json

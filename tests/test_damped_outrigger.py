@@ -264,10 +264,14 @@ def _saved_plans(tmp_path):
                         dict(limit_state="ULS", level="NONLINEAR_RC", dt_s=.005, tolerance=1e-6, cd=5200.0))
 
 
-def test_each_model_level_has_its_own_tolerance():
-    pick = lambda **k: d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", **k)["tolerance"]
-    assert pick() == 1e-7 and pick(level="NONLINEAR_RC") == 1e-6 and pick(level="NONLINEAR_RC", tolerance=1e-7) == 1e-7
-    assert float(ui.ALL_NONLINEAR["Tolerance m"]) == 1e-6
+def test_each_model_level_has_its_own_tolerance_and_time_step():
+    def pick(**choice):
+        plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", **choice)
+        return plan["tolerance"], plan["dt_s"]
+
+    assert pick() == (1e-7, None) and pick(level="NONLINEAR_RC") == (1e-6, 0.005)
+    assert pick(level="NONLINEAR_RC", tolerance=1e-7, dt_s=0.01) == (1e-7, 0.01)
+    assert (float(ui.ALL_NONLINEAR["Tolerance m"]), float(ui.ALL_NONLINEAR["Time step s"])) == (1e-6, 0.005)
 
 
 def test_command_carries_hinge_tolerance_step_and_damper_size(tmp_path):

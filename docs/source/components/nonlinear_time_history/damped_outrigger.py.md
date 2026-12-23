@@ -31,7 +31,7 @@ With `TEMPLATE` the hoops are assumed and not taken from project drawings. The b
 
 ## Solver choice
 
-`AUTO` uses Krylov–Newton with FVDs and one kept factorization (`ModifiedNewton -factorOnce`) without them. The convergence tolerance is a displacement increment of 1e-7 for the elastic tower and 1e-6 for nonlinear RC runs. It is never relaxed during a run. For nonlinear RC, 1e-7 gave the same response but could stall. See the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). `--tolerance` sets another value up to 1e-6. A rejected step gets a fresh tangent, then the other solvers, then a halved step.
+`AUTO` uses Krylov–Newton with FVDs and one kept factorization (`ModifiedNewton -factorOnce`) without them. The convergence tolerance is a displacement increment of 1e-7 for the elastic tower and 1e-6 for nonlinear RC runs. It is never relaxed during a run. For nonlinear RC, 1e-7 gave the same response but could stall. See the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). `--tolerance` sets another value up to 1e-6. The time step (`--dt`) is 0.005 s for nonlinear RC runs and the record step for the elastic tower. Floor accelerations of the nonlinear model need the smaller step. A rejected step gets a fresh tangent, then the other solvers, then a halved step.
 
 Measured on 22 December 2026 with Kobe at 0.01 s, up to four processes at once:
 

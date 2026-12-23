@@ -17,10 +17,11 @@ from components.nonlinear_time_history import damped_outrigger as runner, run_he
 
 TITLE = "4   Run damped NLTHA"
 # A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
-# Bytes to keep free per run. Measured peaks: 3.5 GiB with designed steel, 6.1 GiB with the finer template sections.
-MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30, "DESIGNED": int(4.5 * 2**30)}
+# Bytes to keep free per run. Measured peaks: 2.0 GiB with designed steel, 6.1 GiB with the finer template sections.
+MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30, "DESIGNED": int(2.5 * 2**30)}
 ACTIVE = ("BUILDING", "GRAVITY", "MODAL", "RUNNING", "STARTING")
 STALE_S = 900
+WORKERS = (1, 2, 3, 4, 5, 6)
 QUEUE_FOLDER = "Nonlinear_Queue"
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
@@ -29,7 +30,7 @@ SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
                  "Wall ends": "END_ZONES", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
-                 "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": ""}
+                 "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
            "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
 
@@ -311,7 +312,7 @@ def main(argv=None):
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
-    parser.add_argument("--workers", type=int, choices=(1, 2, 3, 4), default=2)
+    parser.add_argument("--workers", type=int, choices=WORKERS, default=2)
     parser.add_argument("--dry-run", action="store_true", help="List the runs and stop")
     args = parser.parse_args(argv)
     if bool(args.jobs) == bool(args.layouts):
@@ -400,7 +401,7 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(2, 1, "Cd kN/(m/s)^α", [f"{v:g}" for v in sizes], f"{nominal:g}" if nominal else "", 12)
     choice(3, 1, "Cd factor", ["1.0", "0.85", "1.15"], "1.0", 12)
     choice(0, 2, "Damping %", ["2.5", "2", "1", "5"], "2.5", 6)
-    choice(1, 2, "Parallel runs", ["1", "2", "3", "4"], "2", 6)
+    choice(1, 2, "Parallel runs", [str(n) for n in WORKERS], "2", 6)
     every = tk.BooleanVar(win, value=False)
     ttk.Checkbutton(form, text="All linked M0–M6", variable=every).grid(row=2, column=5, columnspan=2, sticky="w")
     choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)
@@ -411,8 +412,14 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(6, 0, "Steel braces", list(runner.BRACES), "BUCKLING", 12)
     choice(6, 1, "Hinge start × beam", [f"{v:g}" for v in sorted(runner.HINGE_STIFFNESS)], f"{runner.HINGE_START:g}", 12)
     choice(6, 2, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 8)
-    values["Model"].trace_add("write", lambda *_: values["Tolerance m"].set(f"{runner.TOLERANCE[LEVEL_TEXT[values['Model'].get()]]:g}"))
-    choice(7, 0, "Time step s", ["", "0.005", "0.0025"], "", 12)
+    choice(7, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 12)
+
+    def follow_model(*_):
+        level = LEVEL_TEXT[values["Model"].get()]
+        values["Tolerance m"].set(f"{runner.TOLERANCE[level]:g}")
+        values["Time step s"].set(f"{runner.STEP_S[level]:g}" if runner.STEP_S[level] else "")
+
+    values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
     ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=7, column=3, columnspan=3, sticky="w")
     ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends, "

@@ -1,6 +1,10 @@
-"""Cycle one designed column or one designed 6 m beam with other integration points and element lengths.
+"""Cycle one designed column or one designed 6 m beam with other integration points, element lengths and fibres.
 
-Run from the repository root: python docs/validation/20261223_NLTHA_SPEED/members.py COLUMN 5 1 Reinforcement_Design.json 16 2
+The beam bends vertically, about the axis that its top and bottom bars resist.
+Run from the repository root, with the core fibres per side and the cover layers of a column, or the core fibres
+across the width x over the depth x side-cover layers of a beam:
+    python docs/validation/20261223_NLTHA_SPEED/members.py COLUMN 5 1 Reinforcement_Design.json 16 2
+    python docs/validation/20261223_NLTHA_SPEED/members.py BEAM 5 4 Reinforcement_Design.json 2x24x1 2
 """
 import json
 import sys
@@ -13,10 +17,13 @@ from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
 from components.nonlinear_time_history import designed_reinforcement
 from components.nonlinear_time_history.designed_reinforcement import DesignedModel as Build, beam_bars, column_bars
 kind, points, parts, design = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), json.loads(Path(sys.argv[4]).read_text(encoding="utf-8"))
-if len(sys.argv) > 5:                                         # core fibres per side, cover layers
+if len(sys.argv) > 5:
     designed_reinforcement.COVER_LAYERS = int(sys.argv[6])
-    for card in RC_SECTION_CONFIG.values():
-        card.update(core_fibers=int(sys.argv[5]))
+    if kind == "BEAM":
+        designed_reinforcement.BEAM_FIBRES = tuple(int(v) for v in sys.argv[5].split("x"))
+    else:
+        for card in RC_SECTION_CONFIG.values():
+            card.update(core_fibers=int(sys.argv[5]))
 ops.wipe(); ops.model("basic", "-ndm", 3, "-ndf", 6)
 b, cover = Build(ops, design), design["cover_mm"]
 if kind == "COLUMN":
@@ -26,20 +33,23 @@ else:
     row = max(design["beams"], key=lambda r: r["bending_use"]); h, L, N = row["hoops"], 6.0, 0.
     sec = b.section("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], beam_bars(row["width_mm"], row["depth_mm"], row["top"], row["bottom"], row["side"], cover["BEAM"] + HOOP_ALLOWANCE), cover["BEAM"], h["hoop_mm"], h["spacing_mm"], min(row["top"][1], row["bottom"][1]), h["legs"], 2 + row["side"][0])
 for i in range(parts + 1): ops.node(i + 1, L * i / parts, 0., 0.)
-ops.fix(1, 1, 1, 1, 1, 1, 1); ops.fix(parts + 1, 0, 0, 1, 1, 1, 1)
-for i in range(2, parts + 1): ops.fix(i, 0, 0, 1, 1, 1, 0)
+# Push along local y for the column and along local z, the depth, for the beam. Each bends in one plane.
+push = 2 if kind == "COLUMN" else 3
+turn = 8 - push
+ops.fix(1, 1, 1, 1, 1, 1, 1); ops.fix(parts + 1, *(int(d not in (1, push)) for d in range(1, 7)))
+for i in range(2, parts + 1): ops.fix(i, *(int(d not in (1, push, turn)) for d in range(1, 7)))
 ops.geomTransf("PDelta", 1, 0., 0., 1.); ops.beamIntegration("Lobatto", 1, sec, points)
 for i in range(1, parts + 1): ops.element("forceBeamColumn", i, i, i + 1, 1, 1, "-iter", 30, 1e-10)
 top = parts + 1
 ops.timeSeries("Linear", 1); ops.pattern("Plain", 1, 1); ops.load(top, -N, 0., 0., 0., 0., 0.)
 ops.constraints("Plain"); ops.numberer("RCM"); ops.system("UmfPack"); ops.test("NormDispIncr", 1e-9, 60); ops.algorithm("Newton")
 ops.integrator("LoadControl", .1); ops.analysis("Static", "-noWarnings"); assert ops.analyze(10) == 0
-ops.loadConst("-time", 0.); ops.timeSeries("Linear", 2); ops.pattern("Plain", 2, 2); ops.load(top, 0., 1., 0., 0., 0., 0.)
+ops.loadConst("-time", 0.); ops.timeSeries("Linear", 2); ops.pattern("Plain", 2, 2); ops.load(top, *(float(d == push) for d in range(1, 7)))
 now, out, step, t0, done = 0., [], 1e-4, time.perf_counter(), True
 for drift in (.0025, .005, .01, .02):
     for target in (drift, -drift, 0.):
         sign = 1 if target > now else -1
-        ops.integrator("DisplacementControl", top, 2, sign * step * L)
+        ops.integrator("DisplacementControl", top, push, sign * step * L)
         for _ in range(round(abs(target - now) / step)):
             if ops.analyze(1):
                 ops.algorithm("KrylovNewton"); bad = ops.analyze(1); ops.algorithm("Newton")

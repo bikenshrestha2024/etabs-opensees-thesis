@@ -6,7 +6,7 @@ import openseespy.opensees as ops
 import pytest
 
 from components.nonlinear_time_history.material_source_sets import peer_single_source
-from components.nonlinear_time_history.runner_and_gui import KRYLOV_METHODS, _advance_nonlinear_interval
+from components.nonlinear_time_history.runner_and_gui import KRYLOV_LIMITS, KRYLOV_METHODS, _advance_nonlinear_interval
 from components.validation.parameter_studies import CM, MPF
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -110,5 +110,13 @@ def test_strategy_uses_krylov_from_the_first_attempt_at_one_tolerance():
     _advance_nonlinear_interval(domain, 0.01, diagnostics=settings)
     assert domain.now == pytest.approx(0.01)
     assert {call[1] for call in domain.calls} == {1e-7}
-    first, second = KRYLOV_METHODS.values()
+    first, second = ((arguments, KRYLOV_LIMITS[name]) for name, (arguments, _) in KRYLOV_METHODS.items())
     assert [(c[0], c[2]) for c in domain.calls[:3]] == [first, second, first]
+
+
+def test_smallest_step_keeps_the_long_iteration_limits():
+    domain = Recorder(3)
+    settings = dict(recovery_strategy="KRYLOV_ONLY", efficient_recovery=True, convergence_tolerance=1e-6)
+    _advance_nonlinear_interval(domain, 0.01, max_depth=1, diagnostics=settings)
+    long, short = [limit for _, limit in KRYLOV_METHODS.values()], list(KRYLOV_LIMITS.values())
+    assert [c[2] for c in domain.calls[:4]] == [*short, *long] and max(short) < min(long)

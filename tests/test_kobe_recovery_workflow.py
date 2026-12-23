@@ -154,7 +154,8 @@ def test_packed_work_matches_independent_endpoint_sums():
                 sum(f * x for f, x in zip(force, du))
                 + sum(f * x for f, x in zip(ops.eleForce(t), du))
             )
-            assert totals[key] == rec.energy[key]
+            # The recorder sums the same products as one vector, so only the last digits may differ.
+            assert rec.energy[key] == pytest.approx(totals[key], rel=1e-13, abs=1e-13)
 
 
 def tool(name):

@@ -156,7 +156,7 @@ def open_run_all(parent, case, *, linear=False):
     for i, (key, title, values) in enumerate((("state", "Limit state", (source,) if source else runner.STATES),
                                               ("direction", "Direction", ("XY", "YX", "BOTH")),
                                               ("seconds", "Seconds, 0 = full record", None),
-                                              ("workers", "Runs at the same time", ("1", "2", "3", "4")))):
+                                              ("workers", "Runs at the same time", ("1", "2", "3", "4", "5", "6")))):
         ttk.Label(history, text=title).grid(row=i, column=1, sticky="w", padx=(8, 2))
         box = (ttk.Combobox(history, textvariable=chosen[key], values=values, width=7, state="readonly") if values
                else ttk.Entry(history, textvariable=chosen[key], width=9))

@@ -212,6 +212,10 @@ KRYLOV_METHODS = {
     'KrylovCurrentTangent': (('KrylovNewton', '-iterate', 'current', '-increment', 'current', '-maxDim', 20), 100),
     'KrylovInitialTangent': (('KrylovNewton', '-iterate', 'initial', '-increment', 'initial', '-maxDim', 20), 300),
 }
+# Iterations before the step is halved. Accepted building steps needed at most 32, and a step that fails here usually
+# converges at once with half the step. The smallest allowed step keeps the long limits above.
+# [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+KRYLOV_LIMITS = {'KrylovCurrentTangent': 45, 'KrylovInitialTangent': 60}
 
 
 def _reported_test_norm(ops):
@@ -363,6 +367,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                          f"test={test_name} tol={tolerance:.6g} relaxed={relaxed}")
         try:
             arguments, limit = KRYLOV_METHODS.get(algorithm, ((algorithm,), base_iters))
+            if depth < max_depth:
+                limit = min(limit, KRYLOV_LIMITS.get(algorithm, limit))
             ops.test(test_name, tolerance, limit, 0)
             if algorithm == M6_REVERSAL_METHOD:
                 args = diagnostics.get("m6_verified_newton", M6_REVERSAL_ARGS)

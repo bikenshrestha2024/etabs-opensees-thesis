@@ -59,6 +59,9 @@ HINGE_START = 20.0
 # 1e-6 gave the nonlinear RC response of 1e-7 without its stalls. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
 TOLERANCES = (1e-7, 1e-6)
 TOLERANCE = {"ELASTIC_TOWER": 1e-7, "NONLINEAR_RC": 1e-6}
+# Time step (s) when none is given. None keeps the step of the record. Floor accelerations of the nonlinear RC model
+# need the smaller step. [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+STEP_S = {"ELASTIC_TOWER": None, "NONLINEAR_RC": 0.005}
 
 
 def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
@@ -543,6 +546,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
     if not 0 < float(damping_percent) <= 5:
         raise ValueError("Inherent damping must be above 0% and at most 5% (NBC 105:2025 §8.1.1).")
     tolerance = TOLERANCE[level] if tolerance is None else tolerance
+    dt_s = STEP_S[level] if dt_s is None else float(dt_s)
     if not 0 < float(tolerance) <= 1e-6:
         raise ValueError("The displacement-increment tolerance must be at most 1e-6.")
     return dict(event=event, orientation=orientation, limit_state=limit_state, duration_s=float(duration_s),

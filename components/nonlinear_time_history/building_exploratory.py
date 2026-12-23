@@ -1322,9 +1322,6 @@ def _run(config):
                 ))
             for sample_device in device_samplers:
                 device_rows.append(sample_device())
-            if energy_recorder is not None:
-                if energy_recorder.rows:energy_recorder.step(row['time_s'])
-                else:energy_recorder.start(row['time_s'])
             # Check every accepted step immediately, not only after an entire
             # record has consumed hours of CPU time. A zero solver return
             # code does NOT imply every recorder response is finite.
@@ -1340,7 +1337,12 @@ def _run(config):
             if pier_forces is not None:
                 pier_forces.sample(row['time_s'])
             if full_recorders is not None:
-                full_recorders.sample(row['time_s'])
+                # append_base_shear has just calculated the static reactions of this state.
+                full_recorders.sample(row['time_s'],reactions_ready=True)
+            if energy_recorder is not None:
+                # Last, because it replaces the static reactions by the Rayleigh part.
+                if energy_recorder.rows:energy_recorder.step(row['time_s'])
+                else:energy_recorder.start(row['time_s'])
             rows.append(row)
             timing["capture_s"]+=time.perf_counter()-capture_started
             timing["accepted_rows"]+=1
@@ -1385,6 +1387,8 @@ def _run(config):
                             flush=True)
             except Exception as exc:
                 try:
+                    if pier_forces is not None:
+                        pier_forces.save()
                     (case/'Transient_Performance.json').write_text(json.dumps(dict(
                         timing,status='INCOMPLETE',physical_time_s=rows[-1]['time_s'],
                         target_time_s=end,estimated_remaining_s=None),indent=2),encoding='utf-8')
@@ -1400,6 +1404,8 @@ def _run(config):
         (case/'Transient_Performance.json').write_text(json.dumps(dict(timing,physical_time_s=ops.getTime(),target_time_s=end,estimated_remaining_s=0.),indent=2),encoding='utf-8')
         _set_run_stage('response_postprocessing',orientation=orientation,case_output_dir=str(case),
                        accepted_history_rows=len(rows),completed_time_s=ops.getTime())
+        if pier_forces is not None:
+            pier_forces.save()
         if full_recorders is not None:
             full_recorders.close()
         (case/'NBC105_Exploratory_Time_History_RunConfig_V138.json').write_text(json.dumps(dict(model_script='../isolated_model/OpenSees_Complete_Model_Data_V118.json',scope=assumptions['scope'])),encoding='utf-8')

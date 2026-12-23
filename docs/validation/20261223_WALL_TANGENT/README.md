@@ -18,7 +18,7 @@
 
 The source agrees: `getTangentStiff` uses the terms D00, D11 and D22 of each panel only ([OpenSees source](https://github.com/OpenSees/OpenSees/blob/master/SRC/element/mvlem/E_SFI_MVLEM_3D.cpp)).
 
-**Change.** `recovery_strategy: KRYLOV_ONLY` starts every step with Krylov–Newton on the current stiffness (up to 100 iterations), then Krylov–Newton on the initial stiffness (up to 300). Only then is the step halved. The convergence tolerance is the same for every attempt and is not relaxed. Material and element properties are unchanged.
+**Change.** `recovery_strategy: KRYLOV_ONLY` starts every step with Krylov–Newton on the current stiffness (up to 100 iterations), then Krylov–Newton on the initial stiffness (up to 300). Only then is the step halved. From 24 December 2026 the two attempts stop after 45 and 60 iterations, except at the smallest step ([reason](../20261223_NLTHA_SPEED/README.md)). The convergence tolerance is the same for every attempt and is not relaxed. Material and element properties are unchanged.
 
 `compare_solvers.py` cycles three panel sizes at 0, 3 and 6 MPa axial stress up to 2% drift, with a sliding top and a tolerance of 1e-6. Results are in `Panel_Results.csv`.
 
