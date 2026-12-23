@@ -151,6 +151,26 @@ def _initial_nonlinear_mode_audit(periods, props, *, model_sha256=None):
     return result
 
 
+def _damper_recovery(ops,diag,devices,system):
+    """Let a rejected step of a model with FVDs be retried.
+
+    The rollback uses a zero time increment, so each ViscousDamper reports NaN until the next positive step.
+    [REF OpenSees Domain::revertToLastCommit and ViscousDamper::setTrialStrain; failure_evidence.is_maxwell_rollback_response]
+    """
+    tags=sorted(d['tag'] for d in devices if d['kind']=='FVD')
+    if not tags:
+        return None
+    diag['maxwell_rollback_tags']=tags
+    from components.nonlinear_time_history.runner_and_gui import _rebuild_transient_after_rejection
+
+    def rebuild():
+        _rebuild_transient_after_rejection(ops,diag,tolerance=diag['convergence_tolerance'],
+                                           max_iterations=diag['convergence_max_iterations'],
+                                           convergence_test=diag['convergence_test'])
+        configure_transient_system(ops,system)
+    return rebuild
+
+
 def configure_transient_system(ops,system):
     """Select a supported transient matrix solver without silent fallbacks. [REF OpenSees documentation: system command (UmfPack, SparseGeneral)]"""
     if system not in TRANSIENT_SYSTEMS:
@@ -1150,6 +1170,7 @@ def _run(config):
             'convergence_max_iterations':convergence_iters,
             'final_relaxed_tolerance':final_relaxed_tol,
         };rows=[];last=time.perf_counter();case_start=last
+        on_reject=_damper_recovery(ops,diag,supplemental_devices,transient_system)
         if refine_from is not None:
             diag['newmark_reference_dt_s']=dt
         stories=[dict(node=g['master_tag'],story_name='Storey_'+str(g['storey_number']),height=g['master_xyz'][2]-(groups[i-1]['master_xyz'][2] if i else data['base_z_m'])) for i,g in enumerate(groups)]
@@ -1337,7 +1358,8 @@ def _run(config):
                             diag['w42_primary_line_search']=ops.getTime() >= line_search_from-1e-10
                             if diag['w42_primary_line_search']:
                                 diag.setdefault('w42_line_search_started_s',ops.getTime())
-                        _advance_nonlinear_interval(ops,interval,max_depth=max_subdivision_depth,on_accept=accept,diagnostics=diag)
+                        _advance_nonlinear_interval(ops,interval,max_depth=max_subdivision_depth,on_accept=accept,diagnostics=diag,
+                                                    on_reject=on_reject)
                     finally:
                         overhead = timing['capture_s'] + timing['csv_s'] - overhead_before
                         timing['solver_and_recovery_s']+=max(0.,time.perf_counter()-tick-overhead)

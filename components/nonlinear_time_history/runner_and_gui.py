@@ -555,7 +555,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             if diagnostics.get("report_recovery"):
                 recovery_log("[NLTHA RECOVERY] Zero-time Maxwell trial-force artifact. "
                              "Rebuilt analysis at the committed clock. Verifying the next positive step.")
-            if depth < max_depth:
+            # KRYLOV_ONLY tries its initial-tangent method on the same step before halving it.
+            if depth < max_depth and diagnostics.get('recovery_strategy') != 'KRYLOV_ONLY':
                 break
         if (diagnostics.get('bisect_after_line_search') is True
                 and depth == 0 and depth < max_depth and on_reject is not None

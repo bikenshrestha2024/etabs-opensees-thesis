@@ -147,3 +147,7 @@ At the top level, KrylovNewton follows line search unless all attempts through l
 ## Research runs from the blocked form
 
 The history form and its blocker dialog open the [damped NLTHA form](../ui/studio_damped_nltha.py.md) for the selected case. The production readiness gate is unchanged.
+
+## Damper rollback with `KRYLOV_ONLY`
+
+Other sequences halve the step after a damper rollback. `KRYLOV_ONLY` first tries its initial-tangent method on the full step. The tolerance and the finite-response checks are the same.
