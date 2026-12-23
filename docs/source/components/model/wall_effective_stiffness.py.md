@@ -27,6 +27,10 @@ export (`prepare_complete_export`), which also adds the cracked default when the
 
 ## Evidence
 
+An explicit fixed-opening sensitivity uses the [NBC 105:2025 §3.4 Table 3-1 beam factors, printed p. 19](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=39) for 100 geometrically identified header objects only. The ULS shell E multiplier becomes 0.35 instead of 0.50. Both SLS factors are 0.70. The change affects axial and shear stiffness along with flexure. This scalar approximation needs independent physical calibration before design use. The code table gives flexural factors. No shear-capacity change follows from a stiffness assumption.
+
+The solver validates the object set against both header and pier membership at build time. The original wall tags, mass, thickness, clear opening and wall-edge links remain. Reject combined shell overrides or competing hinge models. See [matched builds](core_trial.py.md).
+
 V156 sensitivity and the direct-build check: `docs/validation/20261221_WALL_STIFFNESS_MESH_TORSION_SENSITIVITY.md`.
 
 ## Tests

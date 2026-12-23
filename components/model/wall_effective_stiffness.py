@@ -37,3 +37,22 @@ def wall_stiffness_factor(basis, limit_state):
         return 1.0
     uls, sls = NBC105_TABLE_3_1_FLEXURAL[key]
     return float(uls if state == "ULS" else sls)
+
+
+def header_trial(cfg, data, state, model_sha256):
+    """Validate fixed opening IDs and return the scalar shell sensitivity.
+
+    [REF NBC105-2025 §3.4 Table 3-1, docs/source/components/model/wall_effective_stiffness.py.md]
+    """
+    trial = cfg.get("core_trial") or {}
+    if "beam_shell_objects" not in trial:
+        return {}
+    from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+    ids = trial["beam_shell_objects"]
+    layout = node_derived_pier_layout(data, model_sha256)
+    expected = {str(data["shells"][i]["object"]) for o in layout["openings"] for i in o["header_shell_indices"]}
+    piers = {str(data["shells"][i]["object"]) for p in layout["piers"] for i in p["source_shell_indices"]}
+    if (not trial.get("fixed_footprint") or len(layout["openings"]) != 100 or len(expected) != 100
+            or ids != sorted(expected) or piers & expected or state not in ("ULS", "SLS")):
+        raise ValueError("Beam shell sensitivity requires all 100 fixed headers and no pier objects.")
+    return dict.fromkeys(ids, NBC105_TABLE_3_1_FLEXURAL["beam"][int(state == "SLS")])

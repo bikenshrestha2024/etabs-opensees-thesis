@@ -1,5 +1,7 @@
 # Linear comparison for M0 through M6
 
+For the optional [header trial](core_trial.py.md), pass `--baseline WALL` to add the ShearChanges table. The reader checks model and configuration hashes, identical physical data, retained load inputs, and complete matched wall cuts in all seven layouts. Rebuild with no baseline for partial progress.
+
 [Source](../../../../components/model/linear_layout_matrix.py) · [Run all checks](../ui/opensees_studio_run_all.py.md) · [Placement method](outrigger_storey_sweep.py.md)
 
 Open **Run all checks** from the main GUI, Module 37 or the thesis dock in either linked Studio. Choose **Select M0–M6 linear stages**. From an unrelated export, select the parent containing all seven layouts. Check the site and wall areas before pressing **Start**. A single worker limits peak memory. Histories are deliberately deselected. Use **Storeys 3–23** to run the separate placement study, then **Compare M0–M6**. Use **Last saved review** to open a previous snapshot without rechecking it.

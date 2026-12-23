@@ -49,9 +49,16 @@ def envelopes(name, entries):
         grade = float(key[7].removeprefix("M"))
         width = float(key[6]) * 1000
         height = (float(key[3]) - float(key[2]) if beam else float(key[5])) * 1000
-        minimum = None if beam else min(r[1] for r in records)
+        _, low_n, axial_case, axial_key = min(records, key=lambda r: r[1])
+        minimum = None if beam else low_n
         limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
+        ceiling = limit["is_limit_MPa"] * width * height * (1. if beam else .8) / 1000
+        excess = max(0., force - ceiling)
         yield dict(layout=name, member=member, kind=kind, z_m=float(key[2]), V_kN=force,
+                   shear_ceiling_kN=ceiling, excess_kN=excess,
+                   required_drop_pct=100 * excess / force if force else 0.,
+                   axial_case=None if beam else axial_case, axial_face=None if beam else axial_key[4],
+                   axial_z_m=None if beam else float(axial_key[2]),
                    width_mm=width, D_or_length_mm=height, N_min_kN=minimum, **limit,
                    length_ratio=None if beam else height / width,
                    max_width_at_ratio_4_mm=None if beam else height / 4,
@@ -119,6 +126,57 @@ def vertical_screen(payload):
                 possible_cantilevers=len(free), possible_transfer_nodes=len((above & ends) - vertical))
 
 
+def compare_members(previous, current):
+    """Match cuts by member even when the critical face changes. [REF docs/source/components/model/core_review.py.md]"""
+    def index(items):
+        result = {(r["layout"], r["kind"], r["member"]): r for r in items}
+        matrix.check(len(result) == len(items), "Duplicate wall member in comparison")
+        return result
+
+    old, new = index(previous), index(current)
+    matrix.check(old.keys() == new.keys(), "Different wall member inventory")
+    rows = []
+    for key, b in new.items():
+        a = old[key]
+        matrix.check(all(a[k] == b[k] for k in ("D_or_length_mm", "width_mm")), "Changed wall section")
+        before, after = a["is_shear_use"] > 1, b["is_shear_use"] > 1
+        rows.append(dict(layout=key[0], kind=key[1], member=key[2],
+                         change=("STILL OVER" if after else "BELOW AFTER") if before else
+                                ("NEW EXCESS" if after else "WITHIN SCREEN"),
+                         old_V_kN=a["V_kN"], new_V_kN=b["V_kN"], delta_kN=b["V_kN"]-a["V_kN"],
+                         old_limit_MPa=a["is_limit_MPa"], new_limit_MPa=b["is_limit_MPa"],
+                         old_use=a["is_shear_use"], new_use=b["is_shear_use"],
+                         drop_needed_pct=b["required_drop_pct"], old_case=a["case"], new_case=b["case"]))
+    return rows
+
+
+def compare_shell_trial(root, baseline, tables):
+    """Require the same physical model and source settings on each side. [REF docs/source/components/model/core_review.py.md]"""
+    baseline = Path(baseline).resolve()
+    other = collect(baseline)
+    pairs = []
+    for name in PRESETS:
+        before, after = baseline / name, root / name
+        models, configs = [], []
+        for path in (before, after):
+            data, cfg = matrix.read(path / MODEL), matrix.read(path / CONFIG)
+            matrix.check(data.pop("config_sha256") == sha256_file(path / CONFIG), "Model and configuration mismatch")
+            models.append(data)
+            for field in ("source_export", "source_sha256"):
+                cfg["outrigger_layout"].pop(field)
+            configs.append(cfg)
+        ids = configs[1]["core_trial"].pop("beam_shell_objects", [])
+        matrix.check(len(set(ids)) == 100 and configs[0] == configs[1] and models[0] == models[1],
+                     f"{name} requires matched wall and header trials, including loads, nodes and members")
+        sides = []
+        for book, path in ((other, before), (tables, after)):
+            members = [r for r in book["Core"] if r["layout"] == name]
+            matrix.check(len(members) == 325, f"Incomplete wall actions for {path}")
+            sides.append(members)
+        pairs.extend(compare_members(*sides))
+    tables["ShearChanges"] = pairs
+
+
 def collect(root):
     """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
     tables = dict(Progress=[], Core=[], Anchorage=[], Braces=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
@@ -136,6 +194,7 @@ def collect(root):
         matrix.check(layout["variant"] == name and layout["storeys"] == ([] if name == "M0" else [13]),
                      f"Unexpected variant or level in {folder}")
         trial = cfg.get("core_trial", {})
+        row["header_basis"] = ("Beam shell E sensitivity" if "beam_shell_objects" in trial else "Wall model")
         row["sections_m"] = str(trial.get("widths_m", "Source"))
         row["transfer_Y_m"] = trial.get("transfer_y_m")
         row["beam_weight_policy"] = cfg.get("etabs_beam_weight_policy")

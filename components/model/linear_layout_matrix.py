@@ -409,6 +409,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "ShearChanges": "Matched section and load comparison. Positive delta means more shear in the beam shell sensitivity. The required drop is a lower bound at gross beam depth. Within screen does not establish capacity. Check Core for independent axial and shear cases.",
         "DesignFiles": "Latest matching strength tables by layout. The batch column retains original worker failures even when a separate design rerun has saved all tables. Section checks are for review.",
         "Storeys": "Filter by layout, limit state, axis or storey. Storey 25 is the roof. ESM signed elastic master motion excludes gravity. MRSM design motion is a peak. Shear, rotation, displacement and edge drift are independent envelopes. Never sum peak drifts to obtain roof displacement.",
         "Recorders": "Open the original CSV files. Member actions include axial force, shears, torsion and moments for SFD and BMD. Component-wise CQC envelopes are nonconcurrent. Native combination forces use first-order analysis. P-Delta floor response is separate.",
@@ -474,11 +475,15 @@ def main(argv=None):
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
+    parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
     args = parser.parse_args(argv)
     root = args.layouts.resolve()
-    if args.core or "core_trial" in read(root / "M0" / CONFIG):
+    if args.core or args.baseline or "core_trial" in read(root / "M0" / CONFIG):
         from components.model.core_review import collect as core_tables
         tables = core_tables(root)
+        if args.baseline:
+            from components.model.core_review import compare_shell_trial
+            compare_shell_trial(root, args.baseline, tables)
     else:
         tables = collect(root)
     recorder_tables(tables)
