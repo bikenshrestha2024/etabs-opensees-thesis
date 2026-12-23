@@ -38,3 +38,7 @@ For a damped core trial, compare the frame list in the ESM and combination recei
 ## Fixed core and initial analysis
 
 Initial rows are checked against the exact eight signed IS 16700:2023 §7.2(d) cases. Where a matching ULS drift file exists in the batch, both axes must reproduce its site, adopted periods and base shears. The separate Anchorage table records trial diagonal geometry. The NBC and supplementary IS screens are independent.
+
+## Floor and member recorders
+
+The Storeys export keeps signed elastic ESM master displacement and peak MRSM design displacement distinct. Independent maxima retain their own controlling case. Recorders links reaction, frame station, wall, coupling, diaphragm and shell outputs, with missing expected channels flagged. MRSM component peaks need not be concurrent. For older ESM outputs, rerun the stage with the same site and state into a fresh MasterReplay subfolder of DRIFT_ULS or DRIFT_SLS. A replay requires the same model, configuration, factors and host exclusions. Compare every case, storey, height, gravity, shear, first-order and second-order drift and design drift at relative tolerance 1e-6 and absolute tolerance 1e-10 before accepting extra columns.

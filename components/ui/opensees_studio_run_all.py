@@ -197,7 +197,7 @@ def open_run_all(parent, case, *, linear=False):
             tick.set(key in runner.LINEAR_STAGES)
         for tick in states.values():
             tick.set(True)
-        chosen["workers"].set("1")
+        # Retain the user's worker choice. Runner still applies memory and writer limits.
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
@@ -277,7 +277,7 @@ def open_run_all(parent, case, *, linear=False):
     review.pack(side="left", padx=5)
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
-    ttk.Button(actions, text="Pier, coupling & pending loads", command=lambda: report(True)).pack(side="left", padx=4)
+    ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
         def history_case():
             from components.ui.opensees_studio_case import load_case

@@ -8,7 +8,7 @@
   "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/816",
   "finding": "Projected headers exceeded pier width. The previous M1 brace trial exceeded unity. Tension reduced the supplementary wall shear limit.",
   "change": "Add fixed trials, separate NBC and IS screens, verify initial factors and bind signed cases to both Studio exports.",
-  "test_result": "136 targeted tests passed after integrating main. 12 solver and sensitivity tests plus 10 subtests passed after fixing the optional backend selection test.",
+  "test_result": "136 targeted tests passed after integrating main. 12 solver and sensitivity tests plus 10 subtests passed after fixing the optional backend selection test. 49 recorder and workflow tests passed.",
   "engineering_status": "Elastic research sensitivity with open joint and pier checks.",
   "edited_paths": [
     "components/model/core_review.py",
@@ -34,6 +34,8 @@
     "engineering/agent_edits/INDEX.csv",
     "engineering/agent_edits/INDEX.md",
     "tests/test_core_trial.py",
+    "tests/test_esm_drift_pdelta.py",
+    "tests/test_linear_layout_matrix.py",
     "tests/test_opensees_studio_cases.py",
     "tests/verify_material_sensitivity.py"
   ]

@@ -31,3 +31,7 @@ The ULS values equal the independent storey sweep. §3.2.1 does not allow ESM fo
 ## Fixed core and initial analysis
 
 The shared checked_initial_rows function compares every stored signed combination with the expected pattern categories and ±5% accidental eccentricities. IS 16700:2023 §7.2(d), printed p. 7, uses 1.2 DL + 0.5 IL ± 1.5 EL here. The project uses the NBC ULS static earthquake reference in this separate initial analysis. Site identity and both base shears and periods must agree with the same batch ULS drift basis within 1 part per million for the numerical values. No wind study is included.
+
+## Floor and member recorders
+
+Every signed row now includes the first-order and second-order elastic master motion in mm along the excitation axis, second-order Rz in radians and absolute base overturning moment in kN m. These come from the solved displacement and reaction vectors with the gravity baseline removed. They require no extra factorization. Edge drift remains the worst corner value and uses its original NBC multipliers.

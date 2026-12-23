@@ -142,6 +142,10 @@ def evaluate(rows, solutions, *, groups, corners, gravity_above, base_z, r_mu, l
                 shear = float(second["shear"][i][direction])
                 table.append(dict(
                     case=row["case"], axis=axis, storey=i + 1, height_m=float(levels[i] - base_z),
+                    master_first_mm=float(first["u"][i, direction]) * 1000,
+                    master_pdelta_mm=float(second["u"][i, direction]) * 1000,
+                    master_rz_rad=float(second["u"][i, 2]),
+                    base_overturning_abs_kNm=float(second["overturning"][axis]),
                     elastic_drift_first_order=d1, elastic_drift_pdelta=d2, pdelta_ratio=d2 / d1 if d1 else math.nan,
                     design_drift=d2 * amplifier, limit=limit, use=d2 * amplifier / limit,
                     storey_gravity_kN=float(gravity_above[row["case"]][i]), storey_shear_kN=shear,

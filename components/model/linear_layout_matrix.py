@@ -197,6 +197,115 @@ def direct(folder, state, model, config, tags):
 
 
 
+def _static_records(tag):
+    path = Path(tag["ESM"])
+    def load_rows(source):
+        with source.with_suffix(".csv").open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        check(bool(rows), f"No drift rows in {source}")
+        return rows
+
+    rows = load_rows(path)
+    replay = path.parent / "MasterReplay" / path.name
+    if "master_pdelta_mm" not in rows[0] and replay.is_file():
+        saved = read(replay)
+        bound(saved, tag["model"], tag["config"])
+        old = read(path)
+        check(all(saved[k] == old[k] for k in ("limit_state", "site", "factors", "damper_hosts_left_out")),
+              "Recorder replay changed the analysis basis")
+        new = load_rows(replay)
+        for a, b in zip(rows, new, strict=True):
+            check(all(a[k] == b[k] for k in ("case", "axis", "storey")) and
+                  all(math.isclose(float(a[k]), float(b[k]), rel_tol=1e-6, abs_tol=1e-10)
+                      for k in ("height_m", "design_drift", "elastic_drift_first_order",
+                                "elastic_drift_pdelta", "storey_gravity_kN", "storey_shear_kN")),
+                  "Recorder replay differs from saved ESM")
+        rows, path = new, replay
+    return path.with_suffix(".csv"), rows
+
+
+def _storey_records(tag, static, spectra):
+    axis = tag["axis"]
+    own = [r for r in static if r["axis"] == axis]
+    cases = {k: v["stories"] for k, v in spectra.items() if k.startswith(axis + "_")}
+    for level in range(1, 26):
+        rows = [r for r in own if int(r["storey"]) == level]
+        peaks = [(k, r) for k, group in cases.items() for r in group if int(r["story_number"]) == level]
+        check(len(rows) == len({r["case"] for r in own}) == len({r["case"] for r in rows}) > 0
+              and len(peaks) == len({k for k, r in peaks}) == 3, f"Missing or repeated floor {level}")
+        worst = max(rows, key=lambda r: float(r["design_drift"]))
+        peak, drift = max(peaks, key=lambda item: item[1]["design_drift_ratio"])
+        heading, disp = max(peaks, key=lambda item: abs(item[1]["design_displacement_m"]))
+        row = dict(layout=tag["layout"], state=tag["state"], axis=axis, storey=level,
+                   height_m=float(worst["height_m"]), ESM_edge_pct=100 * float(worst["design_drift"]),
+                   ESM_drift_case=worst["case"], ESM_shear_abs_kN=max(abs(float(r["storey_shear_kN"])) for r in rows),
+                   MRSM_edge_pct=100 * drift["design_drift_ratio"], MRSM_drift_case=peak,
+                   MRSM_design_mm=1000 * disp["design_displacement_m"], MRSM_disp_case=heading,
+                   MRSM_shear_kN=max(abs(r["scaled_story_shear_kN"]) for _, r in peaks),
+                   MRSM_Rz_rad=max(abs(r["diaphragm_Rz_envelope_rad"]) for _, r in peaks))
+        if "master_pdelta_mm" in worst:
+            master = max(rows, key=lambda r: abs(float(r["master_pdelta_mm"])))
+            row.update(ESM_elastic_signed_mm=float(master["master_pdelta_mm"]), ESM_disp_case=master["case"],
+                       ESM_Rz_abs_rad=max(abs(float(r["master_rz_rad"])) for r in rows))
+        check(all(math.isfinite(v) for v in row.values() if isinstance(v, float)), "Nonfinite storey response")
+        yield row
+
+
+def recorder_tables(tables):
+    """Index original recorder files without duplicating them. [REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    links, floors = [], []
+
+    def link(layout, state, case, kind, path):
+        ok = path.is_file() and path.stat().st_size > 0
+        links.append(dict(layout=layout, state=state, case=case, channel=kind, status="Saved" if ok else "Missing",
+                          file=str(path) if ok else ""))
+
+    for r in tables["Gravity"]:
+        root = Path(r["file"]).parent
+        expected = {root / "Gravity_Response" / f"Gravity_{k}.csv" for k in
+                    ("Load_Settlement", "Node_Displacements", "Support_Reactions")}
+        expected.update(root / f"Gravity_GRAVITY_1.0D_1.0L_{k}.csv" for k in
+                        ("Member_Actions", "Member_Action_Peaks", "Shell_Actions", "Wall_Pier_Actions",
+                         "Coupling_Beam_Actions", "Joint_Transfer", "Diaphragm_Transfer", "Brace_Damper_Demand"))
+        for path in sorted(expected.union(root.rglob("Gravity_*.csv"))):
+            link(r["layout"], "Gravity", "1D + 1L", path.stem.removeprefix("Gravity_GRAVITY_1.0D_1.0L_"), path)
+    for r in tables["Initial"]:
+        if r["axis"] == "X":
+            link(r["layout"], "Initial", "IS 7.2(d)", "Signed P-Delta", Path(r["file"]).with_suffix(".csv"))
+    for r in tables["Combinations"]:
+        if r["file"]:
+            path = Path(r["file"])
+            for kind, source in (("Reactions", path), ("Piers and coupling beams", path.with_name("Native_Wall_Section_Actions.csv")),
+                                 ("N, Vy, Vz, T, My, Mz", path.with_name("Native_Member_Component_Envelopes.csv"
+                                    if r["case"].startswith("MRSM_") else "Native_Member_Actions.csv"))):
+                link(r["layout"], r["state"], r["case"], kind, source)
+    seen = set()
+    for tag in tables["Sources"]:
+        layout, state = tag["layout"], tag["state"]
+        path = Path(tag["MRSM"])
+        first = (layout, state) not in seen
+        try:
+            source, rows = _static_records(tag)
+            floors.extend(list(_storey_records(tag, rows, read(path))))
+            if first:
+                link(layout, state, "ESM", "Drift, P-Delta and storey shear", source)
+        except (OSError, ValueError, KeyError) as exc:
+            links.append(dict(layout=layout, state=state, case=tag["axis"], channel="Storeys", status=str(exc), file=""))
+        if first:
+            expected = {path.parent / f"{state}_{axis}_{ecc}_{channel}.csv" for axis in "XY"
+                        for ecc in ("E0", "Eplus", "Eminus") for channel in
+                        ("CQC_Story_Response_Profile", "Support_Reactions_V132", "Member_Actions", "Shell_Actions",
+                         "Wall_Pier_Actions", "Coupling_Beam_Actions", "Joint_Transfer", "Diaphragm_Transfer",
+                         "Brace_Damper_Demand", "Modal_Force_Equilibrium_V132")}
+            for item in sorted(expected.union(path.parent.glob(f"{state}_*.csv"))):
+                if len(item.stem.split("_", 3)) < 4:
+                    continue
+                _, axis, ecc, channel = item.stem.split("_", 3)
+                link(layout, state, f"MRSM {axis} {ecc}", channel, item)
+            seen.add((layout, state))
+    tables.update(Storeys=floors, Recorders=links)
+
+
 def gravity_check(folder, model, config, tables):
     """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     name = folder.name
@@ -300,6 +409,8 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "Storeys": "Filter by layout, limit state, axis or storey. Storey 25 is the roof. ESM signed elastic master motion excludes gravity. MRSM design motion is a peak. Shear, rotation, displacement and edge drift are independent envelopes. Never sum peak drifts to obtain roof displacement.",
+        "Recorders": "Open the original CSV files. Member actions include axial force, shears, torsion and moments for SFD and BMD. Component-wise CQC envelopes are nonconcurrent. Native combination forces use first-order analysis. P-Delta floor response is separate.",
         "Anchorage": "NBC Annex A §§5.5–5.6. Each diagonal uses a trial 1.5 × 36 bar diameters. Compare horizontal projection with the shortest pier. Centred straight bars give the centroid distance to the edge. Verify development length, confinement, crossing cages, cover, all opening edges and simultaneous axial demand from actual details.",
         "Braces": "Steel braces from the saved design with matching model and ULS case names. Check buckling and yielding separately. In this elastic comparison damper bays omit the replaced steel legs. No supplemental damping is credited.",
         "Progress": "Snapshot of available runs. Widths in metres follow end pier, centre pier, Y pier and header. Projection assumes centred axes. The NBC §4.3 screen counts beam objects ≥20 m, possible unsupported ends on objects >5 m and possible transfer nodes. Check actual spans, cantilevers, prestressing and base isolation separately. Rebuild to refresh.",
@@ -369,6 +480,7 @@ def main(argv=None):
         tables = core_tables(root)
     else:
         tables = collect(root)
+    recorder_tables(tables)
     out = root / "Linear_review" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
     path = render(out, tables)
