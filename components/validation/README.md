@@ -18,6 +18,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [component_baselines.py](component_baselines.py)
 - [coupled_wall.py](coupled_wall.py)
 - [coupled_wall_report.py](coupled_wall_report.py)
+- [crack_friction_check.py](crack_friction_check.py)
+- [own_checks.py](own_checks.py)
 - [design_checks.py](design_checks.py)
 - [eq_pdelta_case_contract.py](eq_pdelta_case_contract.py)
 - [eq_pdelta_comparison.py](eq_pdelta_comparison.py)

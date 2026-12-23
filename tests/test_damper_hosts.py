@@ -34,6 +34,14 @@ def test_missing_or_foreign_review_is_reported_not_guessed(tmp_path, capsys):
     assert _resolve(tmp_path)["status"] == "KEPT_REVIEW_IS_FOR_ANOTHER_MODEL"
 
 
+def test_linear_history_stops_without_a_current_review(tmp_path):
+    with pytest.raises(ValueError, match="KEPT_NO_SIZING_REVIEW"):
+        hosts.require_hosts(tmp_path, layout=dict(damped=True), **SHA)
+    assert hosts.require_hosts(tmp_path, layout=dict(damped=False), **SHA)["frames"] == []
+    _review(tmp_path, ["7"])
+    assert hosts.require_hosts(tmp_path, layout=dict(damped=True), **SHA)["frames"] == ["7"]
+
+
 def test_a_beam_can_not_be_a_damper_host(tmp_path):
     with pytest.raises(ValueError, match="steel braces"):
         _resolve(tmp_path, ["9"])

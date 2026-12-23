@@ -202,7 +202,16 @@ def _rebuild_transient_after_rejection(ops, diagnostics, **analysis_settings):
 
 
 RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
-                       'LINE_SEARCH_ON_SUBDIVISION', 'SMART_ANALYZE')
+                       'LINE_SEARCH_ON_SUBDIVISION', 'SMART_ANALYZE', 'KRYLOV_ONLY')
+
+# The E_SFI_MVLEM_3D tangent leaves out the coupling of axial force and shear, so plain Newton stalls in
+# cracked walls at any step size. Krylov acceleration recovers the missing part from the residuals.
+# [REF docs/validation/20261223_WALL_TANGENT/README.md]
+# Name -> algorithm arguments and iteration limit.
+KRYLOV_METHODS = {
+    'KrylovCurrentTangent': (('KrylovNewton', '-iterate', 'current', '-increment', 'current', '-maxDim', 20), 100),
+    'KrylovInitialTangent': (('KrylovNewton', '-iterate', 'initial', '-increment', 'initial', '-maxDim', 20), 300),
+}
 
 
 def _reported_test_norm(ops):
@@ -272,6 +281,10 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         # [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md]
         # SmartAnalyze-style algorithm sweep before subdivision, with this runner's committed-time checks.
         algorithms = ('Newton', 'KrylovNewton', 'NewtonLineSearch', 'Broyden')
+    first_choice = 'Newton'
+    if diagnostics.get('recovery_strategy') == 'KRYLOV_ONLY':
+        first_choice = 'KrylovCurrentTangent'
+        algorithms = tuple(KRYLOV_METHODS) + (('NewtonLineSearch', 'Newton') if depth >= max_depth else ())
     if depth == 0 and (diagnostics.get('w42_primary_line_search')
                        or diagnostics.get('primary_algorithm') == 'NewtonLineSearch'):
         # [REF OpenSees NewtonLineSearch] Start the increment with a line
@@ -344,19 +357,20 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             raise RuntimeError('Nonfinite analysis clock before nonlinear transient retry; fresh-domain review required.')
         diagnostics['attempts']=diagnostics.get('attempts',0)+1
         diagnostics['algorithm_'+algorithm]=diagnostics.get('algorithm_'+algorithm,0)+1
-        if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
+        if diagnostics.get("report_recovery") and (depth or algorithm != first_choice):
             recovery_log(f"[NLTHA RECOVERY] algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} "
                          f"test={test_name} tol={tolerance:.6g} relaxed={relaxed}")
         try:
-            ops.test(test_name, tolerance, base_iters, 0)
+            arguments, limit = KRYLOV_METHODS.get(algorithm, ((algorithm,), base_iters))
+            ops.test(test_name, tolerance, limit, 0)
             if algorithm == M6_REVERSAL_METHOD:
                 args = diagnostics.get("m6_verified_newton", M6_REVERSAL_ARGS)
                 if args not in (M6_REVERSAL_ARGS, ("Newton", "-intialThenCurrent")):
                     raise ValueError("Invalid M6 Newton tangent option")
                 ops.algorithm(*args)
             else:
-                ops.algorithm(algorithm)
+                ops.algorithm(*arguments)
             rc = int(ops.analyze(1, float(dt)))
         except Exception as exc:
             rc = -999
@@ -411,7 +425,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 try:diagnostics['max_convergence_iterations']=max(
                     ops.testIter(),diagnostics.get('max_convergence_iterations',0))
                 except (AttributeError,TypeError):pass
-                if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
+                if diagnostics.get("report_recovery") and (depth or algorithm != first_choice):
                     recovery_log(f"[NLTHA RECOVERY ACCEPTED] algorithm={algorithm} "
                                  f"t_s={accepted_clock['end_time_s']:.12g} dt_s={dt:.12g} "
                                  f"test={test_name} tol={tolerance:.6g} {norm_label}={_reported_test_norm(ops)}")
@@ -444,6 +458,16 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 element_map_path=diagnostics.get("element_map_path"),
                 suspect_tags=diagnostics.get("suspect_tags"),scan_all=True,
                 include_equation_correction=diagnostics.get("capture_equation_correction", False))
+            if diagnostics.get("rejected_steps_path"):
+                # Extra evidence only. A problem here never changes the recovery.
+                try:
+                    from components.nonlinear_time_history import rejected_steps
+
+                    rejected_steps.append(diagnostics["rejected_steps_path"], rejected_steps.row(
+                        ops, report.get("last_iterate_correction") or {}, start=attempt_start, dt=float(dt),
+                        halvings=depth, algorithm=algorithm, tolerance=tolerance))
+                except Exception as exc:  # noqa: BLE001 - optional native queries raise build-specific errors
+                    recovery_log(f"[REJECTED STEP TABLE] not written: {exc}")
             archive_path = diagnostics.get("first_rejection_output_path")
             if archive_path and "first_rejected_step" not in diagnostics:
                 from components.inputs.output_contract import atomic_json
@@ -1537,6 +1561,7 @@ class NonlinearTimeHistoryGUI:
         ttk.Button(inputs,text="Run separate literature nonlinear demo (no building approval)",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.win)).pack(anchor="w")
         ttk.Button(inputs,text="Run damped-outrigger NLTHA with FVDs (research, runs now)",command=self._open_damped_nltha).pack(anchor="w")
         ttk.Button(inputs,text="Outrigger storey sweep and FVD review",command=lambda:self._open_damped_nltha("OUTRIGGER_STOREY_STUDY")).pack(anchor="w")
+        ttk.Button(inputs,text="My own checks (runs, walls, solver, braces, tests)",command=lambda:self._open_damped_nltha("MY_OWN_CHECKS")).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
         ttk.Button(inputs, text="Write CSV templates", command=self._templates).pack(anchor="e", pady=(5, 0))

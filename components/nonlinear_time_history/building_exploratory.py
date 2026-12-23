@@ -849,7 +849,7 @@ def _run(config):
     brace_fy=brace['fy_mpa']
     brace_b=brace['hardening_ratio']
     brace_e='source-section modulus' if brace['E_mpa'] is None else f'{brace["E_mpa"]:g} MPa'
-    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
+    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces='Fibre braces with camber that yield and buckle; see Buckling_Braces.json' if config.get('brace_model')=='BUCKLING' else f'hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
     if full_wall:
         assumptions.update(frame_materials=('PEER 2015/12 Appendix B.3 concrete (fpcc, epcc) and same-card steel in Steel02; Concrete01 post-peak terms assumed; bar-layout templates remain assumptions' if config.get('material_basis')=='PEER_2015_12_SINGLE_SOURCE' else 'Literature unconfined Concrete01 + nominal Fe500 Steel02; existing bar-layout templates remain assumptions'),wall_materials='Nonlinear E_SFI_MVLEM_3D + ConcreteCM / SteelMPF / FSAM; exact selected parameters exported per property',material_basis=config.get('material_basis','PUBLISHED_REFERENCE'),steelmpf_transition_profile=config.get('steelmpf_transition','OPENSEES_DOCUMENTED'),limitation='Research material transfer and reinforcement templates, not experimental building calibration or NBC design acceptance')
         if frame_overrides:
@@ -896,8 +896,16 @@ def _run(config):
                 raise ValueError('Supplemental FVDs need expected_model_sha256')
             from components.nonlinear_time_history.damped_outrigger import install_devices
             removed_hosts=[]
-            boundary_options['before_preload']=lambda domain,payload: removed_hosts.extend(
-                install_devices(domain,payload,supplemental_devices,supplemental['host_policy']))
+        buckling_braces=[]
+        if config.get('brace_model','YIELD_ONLY') not in ('YIELD_ONLY','BUCKLING'):
+            raise ValueError('Unknown steel-brace model')
+        def before_preload(domain,payload):
+            if supplemental_devices:
+                removed_hosts.extend(install_devices(domain,payload,supplemental_devices,supplemental['host_policy']))
+            if config.get('brace_model')=='BUCKLING':
+                from components.nonlinear_time_history.buckling_braces import install_buckling_braces
+                buckling_braces.extend(install_buckling_braces(domain,payload,fy=brace['fy_kN_m2']))
+        boundary_options['before_preload']=before_preload
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
@@ -910,6 +918,10 @@ def _run(config):
                 devices=supplemental_devices,host_policy=supplemental['host_policy'],
                 removed_host_element_tags=removed_hosts,installed_before_gravity=True,
                 scope='RESEARCH_NLTHA_NOT_ENGINEERING_ACCEPTANCE'))
+        if config.get('brace_model')=='BUCKLING':
+            from components.nonlinear_time_history.buckling_braces import MODEL as BRACE_MODEL, source_value
+            atomic_json(case/'Buckling_Braces.json',dict(model=BRACE_MODEL,braces=buckling_braces,units='kN, m',
+                limitation='No local wall buckling or fracture. Pinned ends; the connections are not designed.'))
         atomic_json(case/'NBC105_Annex_A_Walls.json', {
             'walls':assembled_report.get('nbc_wall_review'), 'basis':assembled_report.get('lintel_basis'),
             'w42_diagnostic': 'AREA:831 replaced in solver only. Source wall inventory retained. Lee transfer unverified.' if w42 else None,
@@ -957,11 +969,16 @@ def _run(config):
             from components.nonlinear_time_history.wall_coupling_checks import shell_tags
             full_recorders=FullRecorders(
                 ops,data,case,wall_tags=shell_tags(data,json.loads(runtime_element_map.read_bytes())).values(),
-                supports=support_nodes,devices=supplemental_devices,hinges=assembled_report.get('lintel_hinge_tags'))
+                supports=support_nodes,devices=supplemental_devices,hinges=assembled_report.get('lintel_hinge_tags'),
+                braces=buckling_braces)
         if full_wall:
             material_file=case/'Research_Material_Assignment_V161.json'
             shutil.copy2(model/'Research_Material_Assignment_V161.json',material_file)
             material_report=json.loads(material_file.read_text(encoding='utf-8'))
+            if buckling_braces:
+                material_report['brace_steel']=dict(material_report.get('brace_steel') or {},model=BRACE_MODEL,
+                    details='Buckling_Braces.json',hardening_ratio=source_value('uriz2008.steel02.b'))
+                material_file.write_text(json.dumps(material_report,indent=2),encoding='utf-8')
             if material_report.get('basis')!=config.get('material_basis','PUBLISHED_REFERENCE'):
                 raise ValueError('Assembled material basis differs from requested literature source')
             if material_report.get('serialized_model_sha256')!=stage_hashes['OpenSees_Complete_Model_Data_V118.json']:
@@ -1068,7 +1085,8 @@ def _run(config):
         # core-wall and slab elements; FVD/BRB/brace trusses excluded. The
         # GLOBAL_LEGACY scope reproduces the previous ops.rayleigh call and is
         # kept for regression comparison only.
-        excluded_tags=[*config.get('rayleigh_excluded_element_tags',[]),*(d['tag'] for d in supplemental_devices)]
+        excluded_tags=[*config.get('rayleigh_excluded_element_tags',[]),*(d['tag'] for d in supplemental_devices),
+                       *(t for b in buckling_braces for t in b['elements'])]
         rayleigh_scope=str(config.get('rayleigh_scope','STRUCTURAL_REGION')).upper()
         if rayleigh_scope not in ('STRUCTURAL_REGION','GLOBAL_LEGACY'):
             raise ValueError('rayleigh_scope must be STRUCTURAL_REGION or GLOBAL_LEGACY')
@@ -1117,6 +1135,8 @@ def _run(config):
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
             'first_rejection_output_path':str(case/'First_Rejected_Interval.json'),
             'element_map_path':str(runtime_element_map),
+            'capture_equation_correction':True,
+            'rejected_steps_path':str(case/'Rejected_Steps.csv'),
             'suspect_tags':focus_tags or suspect_tags or None,
             'preserve_first_step_failure_evidence':bool(focus_tags),
             'efficient_recovery':True,

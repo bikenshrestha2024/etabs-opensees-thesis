@@ -24,7 +24,7 @@ The recorder asks each element for a response first and records only what the el
 | `Column_Axial_History.csv` | Axial force of every column with gravity, compression positive |
 | `Support_Reaction_History.csv` | Forces at the 32 physical supports |
 | `Coupling_Beam_History.csv` | Shear and mid-span slip of every coupling-beam hinge |
-| `Brace_History.csv` | Axial force and extension of every brace |
+| `Brace_History.csv` | Axial force and extension of every brace. For [buckling braces](buckling_braces.py.md) the extension is the change of distance between the frame joints |
 | `Storey_Force_Envelopes.csv` | Peaks of the storey forces with their times |
 
 `Full_Recorder_Index.json` lists the channels, element tags, source member names, units and signs.

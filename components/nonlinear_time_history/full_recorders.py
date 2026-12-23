@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history.buckling_braces import extension
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
 INDEX = "Full_Recorder_Index.json"
@@ -66,6 +67,8 @@ def native_plan(ops, frames, walls, hinges=()):
             add("Brace_Peak_Axial_Force", tags, ("axialForce",), ["N_tension_positive_kN"])
             add("Brace_Peak_Axial_Deformation", tags, ("deformations",), ["extension_m"])
             add("Brace_Peak_Local_Force", tags, ("localForce",), ends)
+            add("Brace_Peak_Midspan_Strain", tags, ("section", 3, "deformation"),
+                ["axial_strain", "kappa_z_1_per_m", "kappa_y_1_per_m", "twist_1_per_m"])
             continue
         add(f"{name}_Peak_Local_Force", tags, ("localForce",), ends)
         add(f"{name}_Peak_Chord_Rotation", tags, ("chordRotation",), rotation)
@@ -96,7 +99,7 @@ class FullRecorders:
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
 
-    def __init__(self, ops, payload, folder, *, wall_tags, supports, devices=(), hinges=None):
+    def __init__(self, ops, payload, folder, *, wall_tags, supports, devices=(), hinges=None, braces=()):
         self.ops, self.folder = ops, Path(folder)
         present = set(ops.getEleTags())
         frames = defaultdict(list)
@@ -109,6 +112,7 @@ class FullRecorders:
         self.walls = sorted(set(wall_tags) & present)
         self.hinges = {str(k): int(v) for k, v in (hinges or {}).items()}
         self.supports = [int(n) for n in supports]
+        self.fibre_braces = {int(b["tag"]): b for b in braces}
         self.frames = dict(frames)
         floors = sorted(payload["diaphragms"], key=lambda f: f["master_xyz"][2])
         self.base = [float(payload["base_z_m"]), *(float(f["master_xyz"][2]) for f in floors[:-1])]
@@ -228,7 +232,8 @@ class FullRecorders:
         if force:
             return force[0], (self.ops.eleResponse(tag, "deformations") or [math.nan])[0]
         local = self.ops.eleResponse(tag, "localForce")
-        return -local[0], math.nan
+        brace = self.fibre_braces.get(tag)
+        return -local[0], extension(self.ops, brace) if brace else math.nan
 
     def _index(self, status):
         atomic_json(self.folder / INDEX, dict(

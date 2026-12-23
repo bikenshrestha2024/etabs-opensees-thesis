@@ -28,6 +28,7 @@ L012,INDEXED,Cumulative ductility and fatigue life of Buckling-Restrained Braces
 L031,INDEXED,Theoretical stress-strain model for confined concrete,source_purity,1
 L047,INDEXED,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls,material_draft,1
 L047,INDEXED,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls,wall_material_review,1
+L053,INDEXED,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,buckling_braces,1
 L053,INDEXED,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,device_recording,2
 L054,INDEXED,Loading protocols for qualification testing of BRBs considering global performance requirements,device_recording,2
 L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1,source_purity,1
