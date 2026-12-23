@@ -20,6 +20,7 @@ import numpy as np
 from components.equivalent_static.calculation_and_gui import read_story_csv
 from components.inputs.output_contract import atomic_json, write_table
 from components.inputs.project_workbooks import require_source_state
+from components.model.analysis_basis import IS16700_INITIAL_PDELTA_FACTORS
 from components.model.assembly import build_complete_model
 from components.model.damper_hosts import hosts_for_case
 from components.model.support_case_contract import require_runtime_support_case, solver_reaction_support_tags
@@ -163,15 +164,21 @@ def evaluate(rows, solutions, *, groups, corners, gravity_above, base_z, r_mu, l
 
 
 def initial_rows(patterns):
-    """IS 16700:2023 §7.2(d) factors with NBC earthquake action for a separate sensitivity."""
-    factors = {"DEAD": 1.2, "STORAGE_LIVE": .5, "OTHER_LIVE": .5, "ROOF_LIVE": .5}
+    """IS 16700:2023 §7.2(d) factors with NBC earthquake action for a separate sensitivity.
+
+    [REF IS 16700:2023 §7.2(d), components/model/analysis_basis.py IS16700_INITIAL_PDELTA_FACTORS]
+    """
+    basis = IS16700_INITIAL_PDELTA_FACTORS
+    lateral = basis["EL_or_WL"]
+    factors = {"DEAD": basis["DL"], "STORAGE_LIVE": basis["IL"],
+               "OTHER_LIVE": basis["IL"], "ROOF_LIVE": basis["IL"]}
     if "DEAD" not in patterns.values() or set(patterns.values()) - factors.keys():
         raise ValueError("Review dead and imposed load categories for the IS initial combination.")
     gravity = {name: factors[category] for name, category in patterns.items()}
     return [dict(case=f"IS_INITIAL_{axis}_{sign}_{ecc}", load_pattern_factors=gravity,
                  Ex_factor=value if axis == "X" else 0, Ey_factor=value if axis == "Y" else 0,
                  X_eccentricity=ecc if axis == "X" else "", Y_eccentricity=ecc if axis == "Y" else "")
-            for axis in AXES for sign, value in (("POS", 1.5), ("NEG", -1.5)) for ecc in ("Eminus", "Eplus")]
+            for axis in AXES for sign, value in (("POS", lateral), ("NEG", -lateral)) for ecc in ("Eminus", "Eplus")]
 
 
 def run(source, output, *, state="ULS", site=None, is_initial=False):

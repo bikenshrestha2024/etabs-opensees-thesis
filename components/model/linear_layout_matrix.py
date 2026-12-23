@@ -20,34 +20,46 @@ from components.shared.file_hashing import sha256_file
 
 
 def check(condition, message):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     if not condition:
         raise ValueError(message)
 
 
 def read(path):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def latest(folder, pattern):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     paths = list(folder.glob(pattern))
     check(paths, f"Missing {folder} / {pattern}")
     return max(paths, key=lambda p: (p.stat().st_mtime_ns, p.name))
 
 
 def bound(row, model, config):
-    """Reject stale outputs, including changes limited to analysis settings."""
+    """Reject stale outputs, including changes limited to analysis settings.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     check(row["model_sha256"] == model and row.get("config_sha256", row.get("model_config_sha256")) == config,
           "Model or configuration differs. Re-run this stage for the selected export.")
 
 
 def required():
-    """The control has no outrigger. Each moved configuration has eleven placements."""
+    """The control has no outrigger. Each moved configuration has eleven placements.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     return {(name, k, state, method, axis) for name in PRESETS for k in ((0,) if name == "M0" else STOREYS)
             for state in STATES for method in ("ESM", "MRSM") for axis in "XY"}
 
 
 def rankings(rows):
-    """Minimise the larger edge drift across axes. Report 1% neighbours and the optional FVD screen."""
+    """Minimise the larger edge drift across axes. Report 1% neighbours and the optional FVD screen.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     keys = {(r["layout"], r["storey"], r["limit_state"], r["method"], r["axis"]) for r in rows}
     check(len(keys) == len(rows) and keys == required(), "Missing or repeated placement, state, method or direction")
     for r in rows:
@@ -74,11 +86,15 @@ def rankings(rows):
 
 
 def site_ok(site):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     return all(site.get(k) == v for k, v in sweep.SYSTEM.items() if k != "damping")
 
 
 def combinations(folder, cfg, model, config, supports):
-    """Check the signed pattern factors, receipt and support rows for each applicable combination."""
+    """Check the signed pattern factors, receipt and support rows for each applicable combination.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"])
     for row in schedule:
         method = "MRSM" if row["method"] == "MRSM" else "ESM"
@@ -108,7 +124,10 @@ def combinations(folder, cfg, model, config, supports):
 
 
 def direct(folder, state, model, config, tags):
-    """Use the modal reference actually used in each spectrum run, including stand-alone retries."""
+    """Use the modal reference actually used in each spectrum run, including stand-alone retries.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     static_path = latest(folder / FOLDER, f"*/DRIFT_{state}/ESM_Drift_and_PDelta.json")
     path = latest(folder / "05_MRSM" / "RUNS" / state, "*/02_RESULTS/MRSM_Results_V132.json")
     modal_path = path.parent / "Modal_Reference" / state / "SEISMIC_SOURCE" / "NBC105_Modal_V111.json"
@@ -154,7 +173,10 @@ def direct(folder, state, model, config, tags):
 
 
 def collect(root):
-    """Rebuild the overview from the solver files. Failed batch logs remain unmodified."""
+    """Rebuild the overview from the solver files. Failed batch logs remain unmodified.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     study = read(root / sweep.STUDY / "Outrigger_Storey_Sweep.json")
     check(study["system"] == sweep.SYSTEM and study["wall_area_m2"] == sweep.WALL_AREA_M2, "Review site or wall areas")
     tables = dict(Gravity=[], Direct=[], Initial=[], Optimum=rankings(study["results"]),
@@ -205,7 +227,10 @@ def collect(root):
 
 
 def render(out, tables):
-    """Write a self-contained local review with relative CSV links and paths back to native results."""
+    """Write a self-contained local review with relative CSV links and paths back to native results.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    """
     pieces = ["""<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>M0–M6 · Linear checks</title>
