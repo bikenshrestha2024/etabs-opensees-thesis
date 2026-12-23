@@ -56,8 +56,9 @@ def study_site_values(folder):
         return {}
     from components.model.outrigger_storey_sweep import SYSTEM, WALL_AREA_M2
 
+    areas = config["core_trial"]["aw_m2"] if "core_trial" in config else WALL_AREA_M2
     return {**{key: SYSTEM[key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")},
-            "aw_x_m2": WALL_AREA_M2["X"], "aw_y_m2": WALL_AREA_M2["Y"]}
+            "aw_x_m2": areas["X"], "aw_y_m2": areas["Y"]}
 
 
 def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
