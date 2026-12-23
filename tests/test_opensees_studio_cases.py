@@ -84,6 +84,9 @@ def test_recorder_companion_rejects_cross_case_or_stale_results(tmp_path):
     src = path / "Sources.csv"
     src.write_text(f"layout,model,config,ESM\nM3,m,c,{case.root / 'drift.json'}\n", encoding="utf8")
     assert "#Storeys" in _recorder_links(case) and "#Recorders" in _recorder_links(case)
+    assert "#ShearChanges" not in _recorder_links(case)
+    (path / "ShearChanges.csv").touch()
+    assert "#ShearChanges" in _recorder_links(case)
     case.config_sha256 = "stale"
     assert not _recorder_links(case)
     case.config_sha256 = "c"
