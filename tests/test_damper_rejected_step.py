@@ -9,8 +9,11 @@ from components.nonlinear_time_history.runner_and_gui import _advance_nonlinear_
 DAMPER = 710001
 
 
-def _run(ops, folder, *, reject, recover):
-    """Free vibration of one mass with a spring and a damper. The third step can lose its first attempt."""
+def _run(ops, folder, *, reject, recover, halves=False):
+    """Free vibration of one mass with a spring and a damper. The third step can lose its first attempt.
+
+    With halves the third step is taken as two half steps, without a rejected attempt.
+    """
     folder.mkdir()
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
@@ -44,7 +47,8 @@ def _run(ops, folder, *, reject, recover):
                 return ops.test(name, tolerance, iterations, flag)
 
             proxy.test.side_effect = test
-        _advance_nonlinear_interval(proxy, 0.01, diagnostics=diag, on_reject=on_reject)
+        for dt in (0.005, 0.005) if halves and step == 2 else (0.01,):
+            _advance_nonlinear_interval(proxy, dt, diagnostics=diag, on_reject=on_reject)
         trace += [ops.nodeDisp(2, 1), ops.nodeVel(2, 1), ops.eleResponse(DAMPER, "basicForce")[0]]
     return trace, diag
 
@@ -52,14 +56,14 @@ def _run(ops, folder, *, reject, recover):
 def test_damped_model_recovers_from_a_rejected_step(tmp_path):
     ops = pytest.importorskip("openseespy.opensees")
     try:
-        clean, _ = _run(ops, tmp_path / "clean", reject=False, recover=True)
+        clean, _ = _run(ops, tmp_path / "clean", reject=False, recover=True, halves=True)
         with pytest.raises(RuntimeError, match="Non-finite trial response"):
             _run(ops, tmp_path / "old", reject=True, recover=False)
         recovered, diag = _run(ops, tmp_path / "new", reject=True, recover=True)
     finally:
         ops.wipe()
     assert diag["maxwell_rollback_recoveries"] == 1
-    assert diag.get("bisections", 0) == 0
+    assert diag["bisections"] == 1
     assert max(map(abs, clean)) > 1.0
     assert recovered == pytest.approx(clean, rel=1e-6, abs=1e-9)
 

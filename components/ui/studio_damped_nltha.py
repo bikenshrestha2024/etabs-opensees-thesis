@@ -21,7 +21,7 @@ TITLE = "4   Run damped NLTHA"
 MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30, "DESIGNED": int(2.5 * 2**30)}
 ACTIVE = ("BUILDING", "GRAVITY", "MODAL", "RUNNING", "STARTING")
 STALE_S = 900
-WORKERS = (1, 2, 3, 4, 5, 6)
+WORKERS = (1, 2, 3, 4, 5, 6, 7)
 QUEUE_FOLDER = "Nonlinear_Queue"
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}

@@ -215,7 +215,7 @@ KRYLOV_METHODS = {
 # Iterations before the step is halved. Accepted building steps needed at most 32, and a step that fails here usually
 # converges at once with half the step. The smallest allowed step keeps the long limits above.
 # [REF docs/validation/20261223_NLTHA_SPEED/README.md]
-KRYLOV_LIMITS = {'KrylovCurrentTangent': 45, 'KrylovInitialTangent': 60}
+KRYLOV_LIMITS = {'KrylovCurrentTangent': 45}
 
 
 def _reported_test_norm(ops):
@@ -288,7 +288,10 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
     first_choice = 'Newton'
     if diagnostics.get('recovery_strategy') == 'KRYLOV_ONLY':
         first_choice = 'KrylovCurrentTangent'
-        algorithms = tuple(KRYLOV_METHODS) + (('NewtonLineSearch', 'Newton') if depth >= max_depth else ())
+        # Before halving, the initial tangent rescued 9 of 31 rejected attempts and cost 60 iterations when it failed.
+        # So it waits for the smallest step, together with the other methods.
+        # [REF docs/validation/20261223_NLTHA_SPEED/README.md]
+        algorithms = tuple(KRYLOV_METHODS) + ('NewtonLineSearch', 'Newton') if depth >= max_depth else (first_choice,)
     if depth == 0 and (diagnostics.get('w42_primary_line_search')
                        or diagnostics.get('primary_algorithm') == 'NewtonLineSearch'):
         # [REF OpenSees NewtonLineSearch] Start the increment with a line
@@ -561,8 +564,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             if diagnostics.get("report_recovery"):
                 recovery_log("[NLTHA RECOVERY] Zero-time Maxwell trial-force artifact. "
                              "Rebuilt analysis at the committed clock. Verifying the next positive step.")
-            # KRYLOV_ONLY tries its initial-tangent method on the same step before halving it.
-            if depth < max_depth and diagnostics.get('recovery_strategy') != 'KRYLOV_ONLY':
+            if depth < max_depth:
                 break
         if (diagnostics.get('bisect_after_line_search') is True
                 and depth == 0 and depth < max_depth and on_reject is not None
