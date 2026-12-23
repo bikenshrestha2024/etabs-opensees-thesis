@@ -12,7 +12,7 @@ from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
 from components.model.run_all_checks import FOLDER, STATUS
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
-from components.nbc105.reinforcement_design import core_limits
+from components.nbc105.reinforcement_design import core_limits, latest_design
 from components.shared.file_hashing import sha256_file
 
 
@@ -101,7 +101,7 @@ def vertical_screen(payload):
 
 def collect(root):
     """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
-    tables = dict(Progress=[], Core=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
+    tables = dict(Progress=[], Core=[], Braces=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])
     for name in PRESETS:
         folder = root / name
         row = dict(layout=name, batch="No batch", stages="", ULS="", SLS="", reactions=0, pending="", core="")
@@ -171,4 +171,23 @@ def collect(root):
                 row[kind + "_max_MPa"] = max(m["is_shear_MPa"] for m in subset)
         except (OSError, ValueError, KeyError) as exc:
             row["core"] = "Check inputs " + str(exc)
+            continue
+        try:
+            design = latest_design(folder, model)
+            row["braces"] = "Awaiting matching design"
+            if design is not None:
+                data = matrix.read(design)
+                if data["combinations"] == sorted(e["case"] for e in selected):
+                    items = data["braces"]
+                    if trial:
+                        hosts = matrix.trial_hosts(folder, model, config, cfg)
+                        row["omitted_hosts"] = len(hosts)
+                        matrix.check(not set(hosts).intersection(str(b["brace"]) for b in items),
+                                     "Design includes replaced braces")
+                    tables["Braces"].extend(dict(layout=name, **b, file=str(design)) for b in items)
+                    row["braces"] = len(items)
+                    row["brace_flags"] = sum(bool(b["reason"]) for b in items)
+                    row["brace_max_use"] = max((b["use"] for b in items), default=None)
+        except (OSError, ValueError, KeyError) as exc:
+            row["braces"] = "Check inputs " + str(exc)
     return tables

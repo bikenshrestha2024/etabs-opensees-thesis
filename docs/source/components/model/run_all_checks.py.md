@@ -54,3 +54,5 @@ LTHA was repeated for 0.5 s with the UmfPack solver. All 184 channels matched th
 ## Linear core trials
 
 The linear preset also runs the ULS reinforcement screen. Isolated core trials require the saved grouped wall areas. Only linear stages are supported on these section copies.
+
+Before launching a damped core trial the runner requires a matching sizing review and checks the number of distinct host frames. Rebuild it after changing the model or configuration. Retained-steel controls cannot represent these layouts.

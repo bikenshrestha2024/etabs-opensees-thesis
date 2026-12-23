@@ -17,3 +17,5 @@ The original NBC §5.1.2 grouping uses four 6 m X lines and three 6 m Y walls. N
 Use `--declarations FILE` for a documented project combination mapping in new copies. See the [schedule](../nbc105/linear_combination_schedule.py.md). Keep undeclared actions pending. Use the linked GUI to run all linear stages. Time histories require their own assignments and verification. M2, M4 and M6 omit the damper host braces without supplemental damping in this elastic comparison.
 
 For both Studio files use `python -m components.ui.opensees_studio --save-case-projects NEW/M3 --project-name CoreC_M3` for each layout. Open the generated launchers to use the thesis dock. Native project files contain review geometry and loads. The shared OpenSeesPy runner owns the audited analysis.
+
+Pass both `--motions REGISTERED_FOLDER --sizing-archive STUDY_ROOT` to recheck the eight waveform pairs and rebuild the common inverted-V sizing review in each damped case. Alternatively use the linked device workflow to save that review before starting. The elastic comparison keeps host weight, omits host stiffness and adds no supplemental damping.

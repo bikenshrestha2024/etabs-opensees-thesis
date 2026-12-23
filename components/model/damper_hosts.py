@@ -76,6 +76,19 @@ def require_hosts(folder, *, model_sha256, config_sha256, layout):
     return found
 
 
+def trial_hosts(folder, model, config, settings):
+    """[REF docs/source/components/model/damper_hosts.py.md]"""
+    layout = settings.get("outrigger_layout") or {}
+    if not settings.get("core_trial"):
+        return []
+    name = layout.get("variant")
+    expected = {"M2": 20, "M4": 20, "M6": 40}.get(name, 0)
+    found = require_hosts(folder, model_sha256=model, config_sha256=config, layout=layout)
+    if len(found["frames"]) != expected:
+        raise ValueError(f"{name} needs {expected} distinct inverted-V host frames in this core trial.")
+    return found["frames"]
+
+
 def hosts_for_case(case):
     """Host frames of a loaded Studio case, for callers that build from a staged copy.
 
