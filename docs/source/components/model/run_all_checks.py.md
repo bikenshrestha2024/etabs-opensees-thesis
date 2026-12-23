@@ -49,3 +49,8 @@ All 13 stages finished with 2 s histories, three workers and two other solvers r
 | LTHA and damped tower, Kobe XY and YX | First 2 s completed. Not a full-record demand |
 
 LTHA was repeated for 0.5 s with the UmfPack solver. All 184 channels matched the earlier SuperLU run within 4.4e-11 of their peak.
+
+
+## Linear core trials
+
+The linear preset also runs the ULS reinforcement screen. Isolated core trials require the saved grouped wall areas. Only linear stages are supported on these section copies.

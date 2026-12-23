@@ -31,7 +31,7 @@ STAGES = dict(
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
     NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
     IS_INITIAL="IS 16700 initial P-Delta (NBC E sensitivity)", CHECK="NBC 105 result check")
-LINEAR_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "CHECK")
+LINEAR_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "DESIGN", "CHECK")
 DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
@@ -298,6 +298,12 @@ def prepare(folder, *, site=None, update_code=False, **choices):
     from components.ui.opensees_studio_case import load_case
 
     case = load_case(folder)
+    trial = json.loads(case.config_path.read_bytes()).get("core_trial")
+    if trial:
+        if {"LTHA", "NLTHA_TOWER", "NLTHA_RC"}.intersection(choices.get("stages", DEFAULT_STAGES)):
+            raise ValueError("This section trial has no verified history assignments. Select linear stages.")
+        if not site or any(site.get("aw_" + k.lower() + "_m2") != v for k, v in trial["aw_m2"].items()):
+            raise ValueError("Use the trial's recalculated grouped wall areas.")
     if site:
         entered_site(site)
     label = source_limit_state(case.root)[0]

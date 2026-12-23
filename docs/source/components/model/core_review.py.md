@@ -1,0 +1,18 @@
+# Pier and coupling force review
+
+[Source](../../../../components/model/core_review.py) · [Build the trial](core_trial.py.md)
+
+Use **Run all checks → Pier, coupling & pending loads** in the shared window. The snapshot reads published results across M0–M6. Missing runs, unassigned actions and excluded cases remain distinct. Check the batch column for live stage names and errors. The independent direct results include saved reruns if their model and configuration match. Placement rankings from the original core do not apply.
+
+The table uses the full gravity strength case and sixteen signed ULS MRSM cases. Every row is checked against the current model, source factors, 32 physical reaction tags and wall cut identities. V is the absolute envelope on both faces. Compression is positive in N_min. The case for peak shear can differ from the minimum axial case. Spectrum component extrema need not occur together. The ULS static comparison is ineligible as the sole earthquake design method here.
+
+| Check | Reference | Interpretation |
+|---|---|---|
+| Rectangular pier strips | [NBC 105:2025](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=99), Annex A §§5.1–5.2, pp. 76–77 | Minimum 300 mm in coupled walls, length/thickness ≥4. Adopt 0.8 times strip length for shear depth. No assumed flange credit. |
+| Wall geometry | BIS, IS 16700:2023 §8.5.1, p. 13 | At 3.8 m storey height the minimum is 190 mm. Recheck any changes to height. |
+| Nominal shear | IS 16700:2023 §8.5.8, p. 13 and [IS 456:2000 Table 20](https://nfrlyconstruction.org/uploads/File/Codes/17072023-23_147_IS-456-with-all-ammendments.pdf_504314034.pdf#page=74) | M45 limit 4 MPa, halved for tension under any combination and for coupling beams. A compression-only result is conditional on complete loads. |
+| Header detailing | NBC Annex A §§5.5–5.6, pp. 78–80, Fig. 5-1 and IS 16700 §§8.5.2, 8.5.4, 8.5.7 and 8.5.11, Table 7, pp. 13–14 | Actual diagonal anchorage, confinement, opening bars, gravity support and longitudinal steel limits require drawings. At span/depth 2/1.5 verify 1.2% at each face. |
+
+A gross-depth stress below 2 MPa cannot establish beam capacity. Check actual effective depth against the reported minimum using the effective bearing width. The trial width of 1.6 m projects 550 mm on each side of a centred 0.5 m pier. No cantilevered seat, embedded steel or local strut-and-tie system has been designed. No approval is inferred from the trial.
+
+NBC §§3.6 and 4.3, pp. 19–21 and 27 govern conditional actions. The geometry screen groups mesh segments by beam object. Review multi-object spans and cantilevers, prestress, column transfers and isolation against actual project documents. Missing liquid, snow or earth-pressure data do not establish zero load.

@@ -48,7 +48,7 @@ def sections(model, digest, widths):
     return mapped
 
 
-def build_template(source, dest, widths, declarations=None):
+def build_template(source, dest, widths, declarations=None, transfer_y=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -65,10 +65,23 @@ def build_template(source, dest, widths, declarations=None):
             or cfg["elastic_wall_edge_plan"]["geometry_sha256"] != geometry_sha256(model)):
         raise ValueError("Choose the original wall-edge export with matching configuration.")
     mapping = sections(model, digests[MODEL], widths)
+    sizes = {obj: widths[k] for obj, k in mapping.items()}
+    if transfer_y is not None:
+        if not widths[2] <= transfer_y <= 1.5:
+            raise ValueError("Check the 6 m transfer pier aspect ratio.")
+        levels = {}
+        for panel in model["shells"]:
+            obj = str(panel["object"])
+            if mapping.get(obj) == 2:
+                levels.setdefault(obj, set()).update(round(model["nodes"][str(tag)][2], 6) for tag in panel["nodes"])
+        transfer = [obj for obj, zs in levels.items() if min(zs) == 45.6 and max(zs) == 49.4]
+        if len(transfer) != 3:
+            raise ValueError("Expected three complete storey 13 Y wall objects.")
+        sizes.update(dict.fromkeys(transfer, transfer_y))
     for area in assignments["area_assignments"]:
         name = str(area["etabs_area_object"])
         if name in mapping:
-            t = widths[mapping[name]]
+            t = sizes[name]
             area["source_property_api"] = area.pop("raw_property_api", {})
             area.update(assigned_property=f"Trial wall {t:g} m", thickness_m=t,
                         extraction_status="RESEARCH SECTION OVERRIDE")
@@ -79,7 +92,7 @@ def build_template(source, dest, widths, declarations=None):
         raise ValueError("Reference height mismatch.")
     areas = {k: effective_wall_area_m2([(a, 6.)], h)
              for k, a in (("X", 8 * (widths[0] + widths[1])), ("Y", 18 * widths[2]))}
-    cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas,
+    cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas, transfer_y_m=transfer_y,
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
     dest.mkdir(parents=True)
@@ -98,7 +111,7 @@ def build_template(source, dest, widths, declarations=None):
             or actual["frames"] != model["frames"] or actual["diaphragms"] != model["diaphragms"]):
         raise ValueError("The trial changed reference geometry, supports, frames or diaphragms.")
     for s in actual["shells"]:
-        if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != widths[mapping[str(s["object"])]]:
+        if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != sizes[str(s["object"])]:
             raise ValueError("Trial thickness did not reach the solver model.")
     return sha256((dest / MODEL).read_bytes()).hexdigest()
 
@@ -109,9 +122,12 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--widths", type=float, nargs=4, required=True, metavar=("END", "CENTRE", "Y", "HEADER"))
+    parser.add_argument("--transfer-y", type=float, help="Trial thickness of the three level 13 Y walls, metres")
+    parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     args = parser.parse_args()
     template = args.output / "Template"
-    digest = build_template(args.source, template, args.widths)
+    settings = json.loads(args.declarations.read_bytes()) if args.declarations else None
+    digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y)
     for name in ("M3", "M5", "M0", "M1", "M2", "M4", "M6"):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

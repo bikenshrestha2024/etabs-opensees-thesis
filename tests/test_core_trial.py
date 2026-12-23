@@ -1,0 +1,76 @@
+"""Core section and applicability checks for linear research runs."""
+import json
+
+import pytest
+
+from components.model.core_review import vertical_screen
+from components.model.core_trial import sections
+from components.model.outrigger_layout import CONFIG
+from components.model.run_all_checks import study_site_values
+from components.nbc105.linear_combination_schedule import build_schedule
+from components.nbc105.reinforcement_design import core_limits
+
+
+def test_end_pier_geometry_and_tension_are_independent():
+    values = dict(fck=45, width=600, depth=2000, force=2200)
+    old = core_limits(**values, axial_min=100)
+    assert old["core_flags"] == "WALL_LENGTH_TO_THICKNESS_LT_4"
+    assert old["is_limit_MPa"] == 4
+    values["width"] = 500
+    revised = core_limits(**values, axial_min=-1)
+    assert revised["core_flags"] == "IS_16700_8_5_8_SHEAR"
+    assert revised["is_limit_MPa"] == 2
+    assert revised["is_shear_MPa"] == 2.75
+    assert revised["is_min_width_at_fixed_V_mm"] == 687.5
+
+
+def test_transfer_and_header_bounds():
+    pier = core_limits(fck=45, width=600, depth=6000, force=12394.236, axial_min=10)
+    assert pier["is_shear_MPa"] == pytest.approx(4.30355, abs=.00001)
+    beam = core_limits(fck=45, width=600, depth=1500, force=3778.18)
+    assert beam["is_limit_MPa"] == 2
+    assert beam["is_min_width_at_fixed_V_mm"] == pytest.approx(1259.393, abs=.001)
+    assert beam["is_shear_use"] > 2
+    assert "LOWER_BOUND" in beam["is_basis"]
+    with pytest.raises(ValueError):
+        core_limits(fck=45, width=600, depth=6000, force=1, axial_min=float("nan"))
+
+
+def test_trial_site_uses_recomputed_areas(tmp_path):
+    (tmp_path / CONFIG).write_text(json.dumps({"outrigger_layout": {"variant": "M3"},
+                                             "core_trial": {"aw_m2": {"X": 2.1, "Y": 2.3}}}))
+    site = study_site_values(tmp_path)
+    assert (site["aw_x_m2"], site["aw_y_m2"]) == (2.1, 2.3)
+
+
+def test_short_pier_refused_before_assembly(monkeypatch):
+    monkeypatch.setattr("components.model.core_trial.node_derived_pier_layout",
+                        lambda *_: dict(piers=[dict(id="X6", start_xy_m=[0, 0], end_xy_m=[2, 0],
+                                                   source_shell_indices=[])], openings=[]))
+    with pytest.raises(ValueError, match="short pier"):
+        sections({"shells": []}, "digest", [.6, .6, .6, .6])
+
+
+def test_segmented_long_beam_and_transfer_column():
+    model = dict(nodes={"3": [20, 0, 0], "4": [20, 0, 4]}, shells=[], frames=[
+        dict(category="BEAM", object="A", start=0, end=10, length=10, nodes=[1, 2]),
+        dict(category="BEAM", object="A", start=10, end=20, length=10, nodes=[2, 3]),
+        dict(category="COLUMN", nodes=[3, 4])])
+    result = vertical_screen(model)
+    assert result["long_objects"] == result["possible_transfer_nodes"] == result["possible_cantilevers"] == 1
+
+
+def test_no_silent_exclusions():
+    source = {"unfactored_patterns": {"Self Weight": {"1": [0, 0, -3]}}}
+    settings = {"system": "parallel"}
+    cfg = {"nbc105_linear_combinations": settings}
+    def statuses():
+        return {r["case"]: r["status"] for r in build_schedule(source, cfg, zoning=.35)}
+    assert statuses()["ULS_GRAVITY_SNOW"] == "CONDITIONAL_SOURCE_LOAD"
+    settings["excluded_additional_actions"] = {"snow": "Documented test basis"}
+    assert statuses()["ULS_GRAVITY_SNOW"] == "NOT_APPLICABLE"
+    assert statuses()["ULS_GRAVITY_EARTH"] == "CONDITIONAL_SOURCE_LOAD"
+    assert "REVIEW_VERTICAL_APPLICABILITY" in statuses().values()
+    settings["excluded_additional_actions"]["snow"] = ""
+    with pytest.raises(ValueError):
+        statuses()

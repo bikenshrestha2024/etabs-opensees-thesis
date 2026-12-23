@@ -1,0 +1,19 @@
+# Storey 13 core section trials
+
+[Source](../../../../components/model/core_trial.py) · [Result review](core_review.py.md)
+
+Run from the repository in the thesis environment. Use the original 95 m clear-beam export with its wall-edge plan. Use a new short output path for each sensitivity. These are research parameters in metres.
+
+```powershell
+python -m components.model.core_trial ORIGINAL NEW --widths .50 .75 .70 1.60 --transfer-y 1.00
+python -m components.model.run_all_checks NEW/M3 NEW/M5 NEW/M0 NEW/M1 NEW/M2 NEW/M4 NEW/M6 --states ULS SLS --stages GRAVITY COMBINATIONS DRIFT MRSM DESIGN IS_INITIAL CHECK --workers 1 --update-case-code
+python -m components.model.linear_layout_matrix NEW --core --open
+```
+
+The four values give X end, X centre, Y and header thickness. The optional transfer override covers all three Y panels at 45.6–49.4 m. Check the local thickness transition for stiffness irregularity and force transfer. No new supports, opening relocations or extra links are introduced. The template keeps source hashes and original section API results. It rebuilds member weights and mass, verifies centreline topology and reuses the unchanged corner and slab connection scheme. Recheck physical overlap, usable floor area, offsets, beam clear lengths, bearing and joint reinforcement for a real revision.
+
+The original NBC §5.1.2 grouping uses four 6 m X lines and three 6 m Y walls. Net first-storey areas are 8(t_end + t_centre) and 18t_Y in m². Multiply each by 0.2 + (6/95)² for the trial period input. No higher header or local thirteenth-storey thickening enters this first-storey area. The selected grouping remains a research interpretation.
+
+Use `--declarations FILE` for a documented project combination mapping in new copies. See the [schedule](../nbc105/linear_combination_schedule.py.md). Keep undeclared actions pending. Use the linked GUI to run all linear stages. Time histories require their own assignments and verification. M2, M4 and M6 omit the damper host braces without supplemental damping in this elastic comparison.
+
+For both Studio files use `python -m components.ui.opensees_studio --save-case-projects NEW/M3 --project-name CoreC_M3` for each layout. Open the generated launchers to use the thesis dock. Native project files contain review geometry and loads. The shared OpenSeesPy runner owns the audited analysis.

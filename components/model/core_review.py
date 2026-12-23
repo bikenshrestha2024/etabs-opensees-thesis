@@ -1,0 +1,144 @@
+"""Audit saved wall cuts directly, including partial M0 to M6 reruns.
+
+[REF docs/source/components/model/core_review.py.md]
+"""
+import csv
+import math
+from collections import defaultdict
+from pathlib import Path
+
+from components.model import linear_layout_matrix as matrix
+from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
+from components.model.run_all_checks import FOLDER, STATUS
+from components.model.support_case_contract import PROJECT_PRIMARY_32
+from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
+from components.nbc105.reinforcement_design import core_limits
+from components.shared.file_hashing import sha256_file
+
+
+def envelopes(name, entries):
+    """Recover signed axial extrema before testing both faces. [REF docs/source/components/model/core_review.py.md]"""
+    groups = defaultdict(list)
+    inventory = None
+    for entry in entries:
+        case = entry["case"]
+        seen = set()
+        with Path(entry["file"]).with_name(WALL_ACTIONS).open(encoding="utf-8-sig", newline="") as stream:
+            for r in csv.DictReader(stream):
+                key = (r["kind"], r["member"], r["z_low_m"], r["z_high_m"], r["cut"],
+                       r["length_m"], r["thickness_m"], r["material"])
+                n, v = -float(r["P_kN"]), abs(float(r["V_in_kN"]))
+                matrix.check(r["combination"] == case and key not in seen and math.isfinite(n) and math.isfinite(v),
+                             f"Repeated, invalid or mismatched cut in {case}")
+                seen.add(key)
+                groups[key[:2]].append((v, n, case, key))
+        if inventory is None:
+            inventory = seen
+        matrix.check(seen == inventory, f"Changed cut inventory in {case}")
+    matrix.check(len(groups) == 325 and sum(k == "PIER" for k, _ in groups) == 225 and
+                 sum(k == "COUPLING_BEAM" for k, _ in groups) == 100,
+                 "Expected all 225 piers and 100 coupling beams.")
+    for (kind, member), records in sorted(groups.items()):
+        force, _, case, key = max(records)
+        beam = kind == "COUPLING_BEAM"
+        faces = {"LEFT", "RIGHT"} if beam else {"BOTTOM", "TOP"}
+        cuts = {r[-1][2:5] for r in records}
+        matrix.check(all((lo, hi, face) in cuts for lo, hi, _ in cuts for face in faces)
+                     and {r[-1][4] for r in records} == faces and len({r[-1][5:] for r in records}) == 1,
+                     "Missing face or mixed properties in " + member)
+        grade = float(key[7].removeprefix("M"))
+        width = float(key[6]) * 1000
+        height = (float(key[3]) - float(key[2]) if beam else float(key[5])) * 1000
+        minimum = None if beam else min(r[1] for r in records)
+        limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
+        yield dict(layout=name, member=member, kind=kind, z_m=float(key[2]), V_kN=force,
+                   width_mm=width, D_or_length_mm=height, N_min_kN=minimum, **limit,
+                   length_ratio=None if beam else height / width,
+                   NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade), case=case, face=key[4])
+
+
+def vertical_screen(payload):
+    """Flag potential NBC §4.3 triggers without inferring omitted data. [REF docs/source/components/model/core_review.py.md]"""
+    beams = defaultdict(list)
+    above, below, ends = set(), set(), set()
+    xyz = payload["nodes"]
+    for member in payload["frames"]:
+        i, j = member["nodes"]
+        if member["category"] == "COLUMN":
+            low, high = sorted((i, j), key=lambda n: xyz[str(n)][2])
+            above.add(low)
+            below.add(high)
+        elif member["category"] == "BEAM":
+            beams[member["object"]].append(member)
+            ends.update((i, j))
+    vertical = below | {n for panel in payload["shells"] if panel["category"] == "SHEAR WALL"
+                        for n in panel["nodes"]}
+    spans = {k: sum(r["length"] for r in rows) for k, rows in beams.items()}
+    free = [k for k, rows in beams.items() if spans[k] > 5 and
+            (min(rows, key=lambda r: r["start"])["nodes"][0] not in vertical or
+             max(rows, key=lambda r: r["end"])["nodes"][1] not in vertical)]
+    return dict(max_beam_object_m=max(spans.values(), default=None), long_objects=sum(v >= 20 for v in spans.values()),
+                possible_cantilevers=len(free), possible_transfer_nodes=len((above & ends) - vertical))
+
+
+def collect(root):
+    """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
+    tables = dict(Progress=[], Core=[], Direct=[], Combinations=[], Sources=[], Initial=[])
+    for name in PRESETS:
+        folder = root / name
+        row = dict(layout=name, batch="No batch", stages="", ULS="", SLS="", reactions=0, pending="", core="")
+        tables["Progress"].append(row)
+        if not (folder / MODEL).is_file():
+            row["batch"] = "No export"
+            continue
+        model, config = sha256_file(folder / MODEL), sha256_file(folder / CONFIG)
+        cfg = matrix.read(folder / CONFIG)
+        row.update(vertical_screen(matrix.read(folder / MODEL)))
+        layout = cfg["outrigger_layout"]
+        matrix.check(layout["variant"] == name and layout["storeys"] == ([] if name == "M0" else [13]),
+                     f"Unexpected variant or level in {folder}")
+        trial = cfg.get("core_trial", {})
+        row["sections_m"] = str(trial.get("widths_m", "Source"))
+        row["transfer_Y_m"] = trial.get("transfer_y_m")
+        if trial:
+            end, centre, _, header = trial["widths_m"]
+            row["header_projection_each_side_mm"] = max(0., header - min(end, centre)) * 500
+            row["joint_review"] = "Verify beam seat, load spreading and reinforcement"
+        if list((folder / FOLDER).glob("*/" + STATUS)):
+            status = matrix.read(matrix.latest(folder / FOLDER, "*/" + STATUS))
+            matrix.bound(status, model, config)
+            row["batch"] = status["status"]
+            row["stages"] = " · ".join(j["key"] + " " + j["status"] for j in status["jobs"]
+                                       if j["status"] not in ("WAITING", "DONE"))
+        for state in ("ULS", "SLS"):
+            try:
+                tags = []
+                direct = list(matrix.direct(folder, state, model, config, tags))
+                tables["Direct"].extend(direct)
+                tables["Sources"].extend(tags)
+                row[state] = "ESM + MRSM"
+            except (FileNotFoundError, ValueError, KeyError) as exc:
+                row[state] = "Awaiting direct outputs" if str(exc).startswith("Missing ") else str(exc)[:95]
+        supports = set(map(int, PROJECT_PRIMARY_32))
+        try:
+            cases = list(matrix.combinations(folder, cfg, model, config, supports, allow_missing=True))
+            tables["Combinations"].extend(cases)
+            row["reactions"] = sum(bool(e["file"]) for e in cases)
+            row["pending"] = sum(e["status"] not in ("SOLVER_OUTPUT", "NOT_APPLICABLE") for e in cases)
+            selected = [e for e in cases if e["state"] == "ULS" and
+                        (e["case"].startswith("MRSM_") or e["case"].startswith("ULS_GRAVITY")) and e["file"]]
+            if not any(e["case"] == "ULS_GRAVITY" for e in selected) or sum(
+                    e["case"].startswith("MRSM_") for e in selected) != 16:
+                row["core"] = "Awaiting gravity + 16 MRSM cases"
+                continue
+            members = list(envelopes(name, selected))
+            tables["Core"].extend(members)
+            row["core"] = "325 members screened"
+            row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)
+            for kind in ("PIER", "COUPLING_BEAM"):
+                subset = [m for m in members if m["kind"] == kind]
+                row[kind + "_IS_over"] = sum(m["is_shear_use"] > 1 for m in subset)
+                row[kind + "_max_MPa"] = max(m["is_shear_MPa"] for m in subset)
+        except (OSError, ValueError, KeyError) as exc:
+            row["core"] = "Check inputs " + str(exc)
+    return tables

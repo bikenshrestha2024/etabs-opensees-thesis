@@ -125,6 +125,11 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
             name not in source_patterns or kind not in ADDITIONAL for name, kind in additional.items()):
         raise ValueError("Bind snow, static liquid, or earth pressure to a named source pattern.")
     patterns = _patterns(source_patterns, config, additional)
+    excluded = settings.get("excluded_additional_actions", {})
+    if not isinstance(excluded, dict) or any(
+            kind not in ADDITIONAL or kind in additional.values() or not isinstance(note, str) or not note.strip()
+            for kind, note in excluded.items()):
+        raise ValueError("Each exclusion needs a distinct unassigned action and a documented project basis.")
     unknown = [name for name, category in patterns.items() if category == "UNCLASSIFIED"]
     has_dead = "DEAD" in patterns.values()
     rows = []
@@ -160,8 +165,8 @@ def build_schedule(payload, config, *, method=None, state=None, zoning=None,
             missing = kind is not None and kind not in patterns.values()
             name = "ULS_GRAVITY_" + ADDITIONAL[kind] if kind else "ULS_GRAVITY"
             add(name, "ULS", "Static", "", "§3.6.1–3.6.2", terms,
-                "CONDITIONAL_SOURCE_LOAD" if missing else "STATIC_LOADS_BOUND",
-                "Confirm applicability and bind the unfactored source action." if missing else "",
+                "NOT_APPLICABLE" if kind in excluded else "CONDITIONAL_SOURCE_LOAD" if missing else "STATIC_LOADS_BOUND",
+                excluded.get(kind, "Confirm applicability and bind the unfactored source action." if missing else ""),
                 action=kind or "", action_factor=coefficient["S"])
 
     for analysis in METHODS if method is None else (method,):

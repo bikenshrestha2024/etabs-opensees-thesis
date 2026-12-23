@@ -11,3 +11,8 @@ The run is a separate process. Closing the window does not stop it, and reopenin
 In OpenSeesPy Studio the **Run All** button opens this window when the review is linked to a saved export.
 
 **Then run the same stages for M0…M6** adds the other layouts beside the open export. They run one after another with the same choices. The table follows the open export, and each layout keeps its own run folder.
+
+
+## Linear core trials
+
+Choose **Pier, coupling & pending loads** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear below the stage list. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
