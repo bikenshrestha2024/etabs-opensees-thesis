@@ -75,13 +75,13 @@ def read_status(folder):
     return run, status
 
 
-def open_run_all(parent, case):
+def open_run_all(parent, case, *, linear=False):
     """Open the form, start or stop a run and show the live table.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
     """
     import tkinter as tk
-    from tkinter import messagebox, ttk
+    from tkinter import filedialog, messagebox, ttk
     from components.inputs.project_workbooks import source_limit_state
     from components.model.case_runtime import outdated_files
     from components.nonlinear_time_history.batch_execution import _native_worker_environment
@@ -91,7 +91,7 @@ def open_run_all(parent, case):
 
     win = tk.Toplevel(parent)
     win.title(LABEL)
-    win.geometry(f"{min(1120, win.winfo_screenwidth() - 60)}x{min(720, win.winfo_screenheight() - 110)}")
+    win.geometry(f"{min(1240, win.winfo_screenwidth() - 60)}x{min(790, win.winfo_screenheight() - 110)}")
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
     ttk.Label(win, wraplength=1060, justify="left", text=(
@@ -153,6 +153,82 @@ def open_run_all(parent, case):
         "Then run the same stages for " + ", ".join(p.name for p in others) if others
         else "No other M0–M6 folders lie next to this one")).pack(anchor="w", padx=10, pady=(6, 0))
 
+    from components.model.outrigger_layout import MODEL, PRESETS
+
+    def layouts():
+        folder = case.root.parent
+        if case.root.name not in PRESETS or len(others) != 6:
+            selected = filedialog.askdirectory(parent=win, title="Choose the folder containing M0 through M6")
+            if not selected:
+                return None
+            folder = Path(selected)
+        if any(not (folder / name / MODEL).is_file() for name in PRESETS):
+            messagebox.showerror(LABEL, "Choose a parent folder with all seven exported layouts.", parent=win)
+            return None
+        return folder
+
+    def preset():
+        from components.ui.opensees_studio_case import load_case
+        folder = layouts()
+        if not folder:
+            return
+        if folder != case.root.parent or case.root.name not in PRESETS:
+            open_run_all(win, load_case(folder / "M0"), linear=True)
+            return
+        if source:
+            messagebox.showerror(LABEL, f"This export is restricted to {source}. Choose a dual-state layout.", parent=win)
+            return
+        for key, tick in ticks.items():
+            tick.set(key in runner.LINEAR_STAGES)
+        for tick in states.values():
+            tick.set(True)
+        chosen["workers"].set("1")
+        every.set(True)
+        detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
+
+    def report():
+        folder = layouts()
+        if not folder:
+            return
+        log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
+        with log.open("wb") as stream:
+            process = subprocess.Popen(
+                [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open"],
+                cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
+                stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        review.configure(state="disabled", text="Checking files…")
+
+        def poll():
+            if process.poll() is None:
+                win.after(500, poll)
+                return
+            review.configure(state="normal", text="Compare M0–M6")
+            if process.returncode:
+                messagebox.showerror(LABEL, log.read_text(encoding="utf-8", errors="replace")[-500:] + f"\n{log}", parent=win)
+
+        poll()
+
+    def placements():
+        from components.ui import studio_device_workflow as devices
+        devices.open_workflow(win, case, tab=5)
+
+    def saved():
+        folder = layouts()
+        if folder:
+            pages = list((folder / "Linear_review").glob("*/Review.html"))
+            if pages:
+                os.startfile(max(pages, key=lambda p: p.stat().st_mtime_ns))
+            else:
+                messagebox.showinfo(LABEL, "Press Compare M0–M6 to create the first review.", parent=win)
+
+    actions = ttk.Frame(win)
+    actions.pack(fill="x", padx=10, pady=4)
+    ttk.Button(actions, text="Select M0–M6 linear stages", command=preset).pack(side="left")
+    review = ttk.Button(actions, text="Compare M0–M6", command=report)
+    review.pack(side="left", padx=5)
+    ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
+    ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
+    ttk.Label(actions, text="  Compare includes separate reruns. Log below is one batch.").pack(side="left")
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)
@@ -265,4 +341,6 @@ def open_run_all(parent, case):
     table.bind("<<TreeviewSelect>>", show_selected)
     win.bind("<Destroy>", lambda event: win.after_cancel(live["timer"]) if event.widget is win and live["timer"] else None)
     refresh()
+    if linear:
+        preset()
     return win

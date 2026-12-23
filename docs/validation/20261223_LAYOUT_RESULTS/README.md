@@ -47,6 +47,24 @@ Bars were chosen for every beam, column, wall pier and coupling beam from the sp
 
 ## Files
 
+### Independent linear review
+
+The [operator guide](../../source/components/model/linear_layout_matrix.py.md) describes the new **Compare M0–M6** controls. This review reconciled saved OpenSees results, including the four ULS combination reruns and the separate M5 static and spectrum reruns. The original batch errors remain in the logs. All seven direct gravity cases had 32 supports and global vertical residuals below 0.000001 kN. Minimum modal mass coverage was 93.52%. The 343 applicable gravity and horizontal combination files had complete support rows. Another 28 vertical entries and 21 conditional source-load entries remain unresolved.
+
+The highest direct SLS Y drifts were 0.26671% static and 0.16100% spectrum, both in M2. These values do not establish a Kobe time-history pass. The separate [initial sensitivity](Initial.csv) covered 56 new signed cases. At the governing levels the second-to-first order ratios were 1.0104–1.0264. These use IS factors with Nepal static action. [Direct forces and drifts](Direct.csv) include the unscaled and scaled centred spectrum base shears.
+
+| Layout | SLS ESM | SLS MRSM | ULS ESM | ULS MRSM |
+|---|---:|---:|---:|---:|
+| M0 | Fixed | Fixed | Fixed | Fixed |
+| M1 | 13 | 13 | 13 | 13 |
+| M2 | 11 | 3 | 11 | 3 |
+| M3 | 13 | 13 | 13 | 13 |
+| M4 | 13 | 13 | 13 | 13 |
+| M5 | 13 | 13 | 13 | 11 |
+| M6 | 13 | 13 | 13 | 13 |
+
+These are numerical minima of the larger X/Y drift in the reduced elastic sweep. M2 is effectively tied across all 11 storeys within 1%. The separate FVD estimate favours 11 in M2 and 13 in M4 and M6 for MRSM in both states. Use [placement rows](Placements.csv) and [near minima](Optimum.csv) to compare alternatives. Repeating the 536 rows with the analytic Maxwell Jacobian and runtime warnings treated as errors changed the governing input drift ratios by less than 1e-13. Device benefit requires paired histories and connection review. M3 and M5 capacity findings above still apply.
+
 - [Static_and_Spectrum_Results.csv](Static_and_Spectrum_Results.csv)
 - [Reinforcement_Design_Summary.csv](Reinforcement_Design_Summary.csv)
 - [NBC105_Check.csv](NBC105_Check.csv), one line per check and one column per layout

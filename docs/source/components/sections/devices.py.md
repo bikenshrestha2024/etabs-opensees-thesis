@@ -1,5 +1,7 @@
 # devices.py — FVD and BRB nonlinear mechanics and demand helpers
 
+The harmonic Maxwell screen supplies the exact [Radau Jacobian](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html). With dimensionless force x, the signed dashpot rate has derivative |x|^(1/α−1)/α, equal to one for α = 1. Only the force column is nonzero. Work and heat are passive integrals. This avoids an overflow seen in finite-difference step selection. The OpenSees viscous material and history integrator are unchanged.
+
 **Python source:** [components/sections/devices.py](../../../../components/sections/devices.py)
 **Current Git blob SHA:** 25567223c27257a7ab0bd3382ef1021bbb571c96
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.

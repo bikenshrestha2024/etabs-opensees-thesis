@@ -1,5 +1,7 @@
 # OpenSees Studio workbench controller
 
+For linked M0–M6 exports, `--stage RUN_ALL_CHECKS --linear-layouts` opens the [linear preset](../model/linear_layout_matrix.py.md) without starting a run. It verifies the supplied model and optional config digests first.
+
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
 
 The scrollable model page groups input links and keeps the stage controls reachable. Link Kobe SLS study accepts XY and YX input receipts plus modal evidence from the same assembly. The case header shows the beam-weight basis.

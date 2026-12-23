@@ -1,5 +1,7 @@
 # ESM drift and P-Delta check
 
+Use `--is-initial --state ULS` for a separate [IS 16700 §7.2(d) sensitivity](../model/linear_layout_matrix.py.md). It evaluates 1.2D + 0.5 imposed ± 1.5 NBC static E, each axis and both accidental eccentricities, on orthogonal layouts. Initial.csv and Initial.json contain elastic responses after removing the corresponding gravity-only displacement. No NBC design amplifier or compliance label is applied to these results.
+
 [Source](../../../../components/nbc105/esm_drift_pdelta.py) · [Combinations](linear_foundation_combinations.py.md) · [Run all checks](../model/run_all_checks.py.md)
 
 Solves every signed ESM combination of the chosen limit state twice, first order and with P-Delta, on the same elastic model.

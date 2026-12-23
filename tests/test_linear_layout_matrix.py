@@ -1,0 +1,69 @@
+"""Regression checks for linear-only runs, evidence and ranking."""
+import pytest
+
+from components.model import run_all_checks as runner
+from components.nbc105 import esm_drift_pdelta as static
+
+
+def test_linear_preset_avoids_histories_and_adds_separate_initial_check(tmp_path):
+    jobs = runner.make_jobs(tmp_path, tmp_path, stages=runner.LINEAR_STAGES)
+    assert not any("THA" in job["stage"] for job in jobs)
+    initial, = [j for j in jobs if j["stage"] == "IS_INITIAL"]
+    assert "--is-initial" in initial["command"] and initial["state"] == "ULS"
+    assert len([j for j in jobs if j["stage"] == "DRIFT"]) == 2
+
+
+def test_initial_check_preserves_signed_accidental_cases_and_gravity():
+    rows = static.initial_rows({"Self Weight": "DEAD", "Roof": "ROOF_LIVE", "LL": "OTHER_LIVE"})
+    assert len({r["case"] for r in rows}) == 8
+    assert {r["Ex_factor"] for r in rows} == {-1.5, 0, 1.5}
+    assert {r["Y_eccentricity"] for r in rows if r["Ey_factor"]} == {"Eminus", "Eplus"}
+    assert rows[0]["load_pattern_factors"] == {"Self Weight": 1.2, "Roof": .5, "LL": .5}
+    with pytest.raises(ValueError):
+        static.initial_rows({"DL": "DEAD", "Other": "UNCLASSIFIED"})
+
+
+def test_matrix_rejects_missing_or_duplicate_and_separates_damper_estimates():
+    from components.model import linear_layout_matrix as matrix
+    rows = [dict(layout=name, storey=k, limit_state=state, method=method, axis=axis,
+                 drift=.002 if name == "M0" else .001 + k * .00001,
+                 roof_mm=90., mass_percent=94., base_shear_kN=500., limit=.025 if state == "ULS" else .006,
+                 **(dict(damped_drift=.0009 - k * .00001, reduction=.8) if
+                    name in ("M2", "M4", "M6") and method == "MRSM" else {}))
+            for name, k, state, method, axis in matrix.required()]
+    ranks = matrix.rankings(rows)
+    assert len(ranks) == 24
+    assert all(r["best"] == 3 for r in ranks)
+    assert {r["fvd_estimate"] for r in ranks if r["layout"] == "M2" and r["method"] == "MRSM"} == {23}
+    for bad in (rows[:-1], rows + rows[:1], [dict(rows[0], drift=float("nan")), *rows[1:]]):
+        with pytest.raises(ValueError):
+            matrix.rankings(bad)
+
+
+def test_stale_config_and_mixed_sources_do_not_count():
+    from components.model.linear_layout_matrix import bound
+    with pytest.raises(ValueError):
+        bound({"model_sha256": "a", "config_sha256": "old"}, "a", "current")
+    with pytest.raises(ValueError):
+        bound({"model_sha256": "b", "config_sha256": "current"}, "a", "current")
+
+
+def test_cycle_jacobian_matches_both_force_signs_and_reversal(monkeypatch):
+    import numpy as np
+    import scipy.integrate
+    from components.sections.devices import maxwell_harmonic_cycle
+
+    original = scipy.integrate.solve_ivp
+
+    def verify(rhs, *args, **kwargs):
+        for x in (-.45, 0., .45):
+            y = np.array([x, 0., 0.])
+            jac = kwargs["jac"](.3, y)
+            for j, step in enumerate(1e-6 * np.eye(3)):
+                numeric = (np.array(rhs(.3, y+step)) - rhs(.3, y-step)) / 2e-6
+                np.testing.assert_allclose(np.asarray(jac)[:, j], numeric, rtol=1e-6, atol=1e-7)
+        return original(rhs, *args, **kwargs)
+
+    monkeypatch.setattr(scipy.integrate, "solve_ivp", verify)
+    for exponent in (.3, 1.):
+        maxwell_harmonic_cycle(amplitude_m=.04, period_s=3., K_kN_m=25000., Cd_kN_s_m_alpha=369., alpha=exponent)

@@ -1,0 +1,297 @@
+"""Reconcile saved solver cases and independent placement screens without editing runs.
+
+[REF docs/source/components/model/linear_layout_matrix.py.md]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime
+from html import escape
+import json
+import math
+from pathlib import Path
+
+from components.model import outrigger_storey_sweep as sweep
+from components.model.outrigger_layout import CONFIG, MODEL, PRESETS, STOREYS
+from components.model.run_all_checks import FOLDER, STATES
+from components.nbc105.linear_combination_schedule import build_schedule
+from components.shared.file_hashing import sha256_file
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def latest(folder, pattern):
+    paths = list(folder.glob(pattern))
+    check(paths, f"Missing {folder} / {pattern}")
+    return max(paths, key=lambda p: (p.stat().st_mtime_ns, p.name))
+
+
+def bound(row, model, config):
+    """Reject stale outputs, including changes limited to analysis settings."""
+    check(row["model_sha256"] == model and row.get("config_sha256", row.get("model_config_sha256")) == config,
+          "Model or configuration differs. Re-run this stage for the selected export.")
+
+
+def required():
+    """The control has no outrigger. Each moved configuration has eleven placements."""
+    return {(name, k, state, method, axis) for name in PRESETS for k in ((0,) if name == "M0" else STOREYS)
+            for state in STATES for method in ("ESM", "MRSM") for axis in "XY"}
+
+
+def rankings(rows):
+    """Minimise the larger edge drift across axes. Report 1% neighbours and the optional FVD screen."""
+    keys = {(r["layout"], r["storey"], r["limit_state"], r["method"], r["axis"]) for r in rows}
+    check(len(keys) == len(rows) and keys == required(), "Missing or repeated placement, state, method or direction")
+    for r in rows:
+        fields = ["drift", "roof_mm", "base_shear_kN"]
+        if r["method"] == "MRSM":
+            check(90 <= r["mass_percent"] <= 100.001, "Review directional mass")
+            if PRESETS[r["layout"]][2]:
+                fields.extend(("damped_drift", "reduction"))
+        check(all(math.isfinite(r[k]) and r[k] > 0 for k in fields), "Invalid placement result")
+    raw = [{k: v for k, v in r.items() if k not in ("damped_drift", "reduction")} for r in rows]
+    estimates = {(r["layout"], r["limit_state"], r["method"]): r for r in sweep.optimum(rows)
+                 if r["axis"] == "GOVERNING"}
+    output = []
+    for r in sweep.optimum(raw):
+        if r["axis"] != "GOVERNING":
+            continue
+        name, state, method = r["layout"], r["limit_state"], r["method"]
+        extra = estimates[name, state, method] if PRESETS[name][2] and method == "MRSM" else {}
+        output.append(dict(layout=name, state=state, method=method, best=r["storey"],
+                           drift_pct=100*r["drift"], gain_vs_M0_pct=r["reduction_from_M0_percent"],
+                           near=" ".join(map(str, r["within_one_percent"])), roof_best=r["roof_storey"],
+                           fvd_estimate=extra.get("storey", ""), fvd_drift_pct=100*extra["drift"] if extra else ""))
+    return output
+
+
+def site_ok(site):
+    return all(site.get(k) == v for k, v in sweep.SYSTEM.items() if k != "damping")
+
+
+def combinations(folder, cfg, model, config, supports):
+    """Check the signed pattern factors, receipt and support rows for each applicable combination."""
+    schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"])
+    for row in schedule:
+        method = "MRSM" if row["method"] == "MRSM" else "ESM"
+        state, case = row["state"], row["case"]
+        entry = dict(layout=folder.name, state=state, case=case, clause=row["clause"], status=row["status"],
+                     patterns=json.dumps(row["load_pattern_factors"], sort_keys=True), Ex=row["Ex_factor"],
+                     Ey=row["Ey_factor"], X_ecc=row["X_eccentricity"], Y_ecc=row["Y_eccentricity"], file="")
+        if row["status"] in ("REQUIRES_RESPONSE_BASIS", "STATIC_LOADS_BOUND"):
+            parent = folder / ("05_MRSM" if method == "MRSM" else "03_ESM") / "RUNS" / ("LINEAR_FOUNDATION_" + state)
+            src = latest(parent / case, "*/02_RESULTS/Linear_Combination_Source.json")
+            card, terms = read(src), read(src.with_name(case + ".json"))
+            for item in (card, terms):
+                bound(item, model, config)
+            check(site_ok(card["site"]) and set(card["physical_supports"]) == supports and
+                  card["method"] == method and card["limit_state"] == state, f"Combination basis differs in {src}")
+            check(all(terms[key] == row[key] for key in ("case", "load_pattern_factors", "Ex_factor", "Ey_factor",
+                                                          "X_eccentricity", "Y_eccentricity")), f"Factors differ in {src}")
+            table = src.with_name(case + ".csv")
+            with table.open(encoding="utf-8-sig") as stream:
+                data = [v for v in csv.DictReader(stream) if v["support_tag"] != "GLOBAL_RESULTANT"]
+            check({int(v["support_tag"]) for v in data} == supports and len(data) == 32 and
+                  all(v["combination"] == case and all(math.isfinite(float(v[k])) for k in
+                      ("Fx_kN", "Fy_kN", "Fz_kN", "Mx_kNm", "My_kNm", "Mz_kNm")) for v in data),
+                  f"Invalid reactions in {table}")
+            entry.update(status="SOLVER_OUTPUT", file=str(table))
+        yield entry
+
+
+def direct(folder, state, model, config, tags):
+    """Use the modal reference actually used in each spectrum run, including stand-alone retries."""
+    static_path = latest(folder / FOLDER, f"*/DRIFT_{state}/ESM_Drift_and_PDelta.json")
+    path = latest(folder / "05_MRSM" / "RUNS" / state, "*/02_RESULTS/MRSM_Results_V132.json")
+    modal_path = path.parent / "Modal_Reference" / state / "SEISMIC_SOURCE" / "NBC105_Modal_V111.json"
+    modal, static, spectrum = read(modal_path), read(static_path), read(path)
+    for item in (modal, static):
+        bound(item, model, config)
+    check(static["limit_state"] == state and site_ok(static["site"]), f"Wrong ESM site or state in {static_path}")
+    check(set(spectrum) == {a+"_"+e for a in "XY" for e in ("E0", "Eplus", "Eminus")}, f"Incomplete MRSM in {path}")
+    inputs = read(path.parents[1] / "00_INPUT_SOURCE/MRSM_Config_V132.json")
+    check(site_ok(inputs) and inputs["damping"] == sweep.SYSTEM["damping"], f"Wrong MRSM site in {path}")
+    for axis in "XY":
+        cases = {k: v for k, v in spectrum.items() if k.startswith(axis)}
+        esm = static["esm_axes"][axis]
+        es = static["summary"][axis]
+        limit = sweep.DRIFT_LIMITS[state]
+        for k, value in cases.items():
+            check(value["axis"] == axis and value["model_sha256"] == model and value["limit_state"] == state
+                  and value["modal_numeric_sha256"] == modal["modal_numeric_sha256"]
+                  and value["support_case"] == "PHYSICAL_32" and value["gravity_profile"] == "SEISMIC_SOURCE"
+                  and value["mass_participation_percent"] >= 90 and value["displacement_scale_from_7_5"] == 1
+                  and math.isclose(value["reference_ESM_base_shear_kN"], esm["base_shear_kN"], rel_tol=1e-6)
+                  and value["scaled_modal_base_shear_kN"] >= .999999 * esm["base_shear_kN"]
+                  and value["wall_stiffness_factor"] == (.5 if state == 'ULS' else .7)
+                  and len(value["stories"]) == 25 and {v["story_number"] for v in value["stories"]} == set(range(1,26))
+                  and all(math.isfinite(v["design_drift_ratio"]) and v["design_drift_ratio"] >= 0 for v in value["stories"]),
+                  f"Review {k} mass, scaling, model, stiffness or storey coverage in {path}")
+        peak, level, case = max((v["design_drift_ratio"], v["story_number"], k)
+                                for k, c in cases.items() for v in c["stories"])
+        centre = cases[axis + "_E0"]
+        check(es["limit"] == limit and math.isfinite(es["design_drift"]) and es["design_drift"] > 0,
+              f"Invalid ESM drift in {static_path}")
+        tags.append(dict(layout=folder.name, state=state, axis=axis, model=model, config=config,
+                         ESM=str(static_path), MRSM=str(path), modal=str(modal_path)))
+        yield dict(layout=folder.name, state=state, axis=axis, T1_s=modal["rows"][0]["period_s"],
+                   mass_pct=centre["mass_participation_percent"], W_kN=esm["seismic_weight_kN"],
+                   T_ESM_s=esm["adopted_s"], Cd=esm["base_shear_kN"]/esm["seismic_weight_kN"],
+                   ESM_kN=esm["base_shear_kN"], ESM_pct=100*es["design_drift"], ESM_level=es["storey"],
+                   PDelta=es["pdelta_ratio_at_worst_storey"], theta_elastic=es["theta_max"],
+                   MRSM_raw_kN=centre["unscaled_modal_base_shear_kN"], scale=centre["force_scale"],
+                   MRSM_kN=centre["scaled_modal_base_shear_kN"], MRSM_pct=100*peak, MRSM_level=level,
+                   governing=case, limit_pct=100*limit, ESM_eligible=esm["eligible"],
+                   drift_screen="ABOVE" if max(peak, es["design_drift"]) > limit else "WITHIN")
+
+
+def collect(root):
+    """Rebuild the overview from the solver files. Failed batch logs remain unmodified."""
+    study = read(root / sweep.STUDY / "Outrigger_Storey_Sweep.json")
+    check(study["system"] == sweep.SYSTEM and study["wall_area_m2"] == sweep.WALL_AREA_M2, "Review site or wall areas")
+    tables = dict(Gravity=[], Direct=[], Initial=[], Optimum=rankings(study["results"]),
+                  Placements=study["results"], Combinations=[], Sources=[])
+    for name in PRESETS:
+        folder = root / name
+        cfg = read(folder / CONFIG)
+        model, config = sha256_file(folder / MODEL), sha256_file(folder / CONFIG)
+        layout = cfg["outrigger_layout"]
+        check(layout["variant"] == name and layout["storeys"] == ([] if name == "M0" else [13]),
+              f"Wrong layout or storey in {folder}")
+        for st in STATES:
+            src = study["sources"][st]
+            card = read(root / sweep.STUDY / st / "Unit_Responses.json")
+            check(card["limit_state"] == st and card["parent_model_sha256"] == layout["source_sha256"][MODEL]
+                  and card["responses_sha256"] == src["responses"], f"Stale unit response for {name} {st}")
+            if name == "M0":
+                bound(card, model, config)
+                check(sha256_file(root / sweep.STUDY / st / "Unit_Responses.npz") == src["responses"],
+                      f"Changed {st} unit responses")
+            if name == "M0" or PRESETS[name][2]:
+                check(src[name] == model, f"Stale {name} in {st} sweep")
+            tables["Direct"].extend(direct(folder, st, model, config, tables["Sources"]))
+        grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
+        g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
+        ids = result["model_input_sha256"]
+        supports = set(result["support_node_tags"])
+        load = g["applied_downward_load_kN"]
+        reaction = g["total_vertical_reaction_kN"]
+        check(ids[MODEL] == model and ids[CONFIG] == config and g["ok"] and result["ok"] and
+              g["profile"] == "GRAVITY_1.0D_1.0L" and g["support_case"] == "PHYSICAL_32" and
+              len(supports) == g["support_count"] == 32 and load > 0 and abs(reaction-load) < .05,
+              f"Check gravity for {name}")
+        tables["Gravity"].append(dict(layout=name, load_kN=load, reaction_kN=reaction,
+                                      residual_kN=reaction-load, supports=32, file=str(grav)))
+        tables["Combinations"].extend(combinations(folder, cfg, model, config, supports))
+        candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
+        if candidates:
+            path = max(candidates, key=lambda f: f.stat().st_mtime_ns)
+            item = read(path)
+            bound(item, model, config)
+            check(site_ok(item["site"]) and len(item["combinations"]) == 8, f"Check {path}")
+            for axis in "XY":
+                row = item["summary"][axis]
+                tables["Initial"].append(dict(layout=name, axis=axis, storey=row["storey"], case=row["case"],
+                    elastic_pct=100*row["elastic_drift_pdelta"], ratio=row["pdelta_ratio"], file=str(path)))
+    return tables
+
+
+def render(out, tables):
+    """Write a self-contained local review with relative CSV links and paths back to native results."""
+    pieces = ["""<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>M0–M6 · Linear checks</title>
+    <style>
+    body{font:16px/1.5 system-ui;color:#19354b;background:#f1f6f7;max-width:1300px;margin:2rem auto;padding:0 2%}
+    section,header{background:white;border-top:4px solid #137568;border-radius:6px;padding:1rem 1.4rem;margin-bottom:1rem}
+    h1,h2{line-height:1.2;margin:.6rem 0}a{color:#076859}nav a{margin-right:1rem}
+    div{overflow:auto;max-height:62vh}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+    th,td{text-align:right;padding:.45rem .6rem;white-space:nowrap;border-bottom:1px solid #dae3e7}
+    th{position:sticky;top:0;color:white;background:#19354b}tr:nth-child(even){background:#f2f7f7}
+    strong{color:#903514}input{padding:.5rem;margin-bottom:.6rem}small{color:#456}
+    </style><header><small>OPENSEESPY &nbsp; / &nbsp; NBC 105:2025 &nbsp; / &nbsp; RESEARCH</small>
+    <h1>Gravity, static and spectrum checks</h1>
+    <p>Storey 13 layouts with the cap truss at 25 where applicable. M0 has no outrigger. Soil C · Z 0.35 · I 1 ·
+    Rμ 3.5 · Ωu 1.4 · Ωs 1.2 · damping 5%. Units are kN, m and s. Each table has a full-precision CSV.</p>
+    <p><strong>Design review remains open.</strong> ULS ESM is a comparison and base shear reference under NBC §3.2.1.
+    Vertical response, wind, conditional loads, joint capacities, wall geometry and Indian site criteria need separate assessment.
+    The signed static checks and CQC envelopes do not establish time-history performance.</p><nav>"""]
+    notes = {
+        "Gravity": "Full dead plus live load, 32 physical supports. Global balance does not verify each ETABS joint.",
+        "Direct": "ULS and SLS. W is the seismic weight. ESM includes P–Delta. MRSM uses the worst drift over centred and ±5% eccentricity. Shears and scale are for the centred case. The §7.5 force scale is excluded from drift. M2, M4 and M6 omit host braces without added damping.",
+        "Initial": f"{len(tables['Initial']) // 2} of 7 layouts. IS 16700:2023 §7.2(d) sensitivity with 1.2D + 0.5L ± 1.5E and NBC ULS static E. Ratio is second to first order at the governing level. These elastic drifts have no NBC design multiplier. IS §§6.3 and 7.3.10 remain separate.",
+        "Optimum": "Lowest maximum X/Y drift across eleven placements. Near lists all within 1% of the minimum. M2 is effectively tied when device damping is omitted. FVD estimate uses a separate equivalent damping approximation for MRSM. Validate by history. Roof best minimises displacement.",
+        "Placements": "Reduced elastic screening from M0 unit responses. Storey 0 denotes the fixed control. Drift is a ratio. MRSM base shear here is unscaled. Damped drift is an estimate. Use the direct table for storey 13.",
+        "Combinations": "First-order reaction files with all 32 supports. Unbound or conditional entries remain open. The modal signs describe component envelopes.",
+        "Sources": "Matched model and configuration hashes. The modal reference belongs to the actual MRSM run. Original failed batch logs are retained."
+    }
+    count = sum(r["status"] == "SOLVER_OUTPUT" for r in tables["Combinations"])
+    pieces.append(f'<p>Saved review {out.name} · {count} signed or gravity cases with reactions · '
+                  f'{len(tables["Combinations"]) - count} conditional or unresolved entries. '
+                  'This review uses separate reruns where available. Earlier failed logs stay in the batch record.</p>')
+    pieces.extend(f'<a href="#{k}">{k}</a>' for k in tables)
+    pieces.append("</nav></header>")
+    for title, items in tables.items():
+        pieces.append(f'<section id="{title}"><h2>{title}</h2><p>{escape(notes[title])}</p>')
+        if items:
+            keys = list(dict.fromkeys(k for row in items for k in row))
+            with (out / (title + ".csv")).open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=keys)
+                writer.writeheader()
+                writer.writerows(items)
+            pieces.append(f'<input placeholder="Filter, e.g. M5 ULS" aria-label="Filter {title}"> '
+                          f'<a href="{title}.csv">Save {len(items)} rows</a><div><table><thead><tr>')
+            pieces.extend(f'<th>{escape(k.replace("_", " "))}</th>' for k in keys)
+            pieces.append("</tr></thead><tbody>")
+            for row in items:
+                pieces.append("<tr>")
+                for k in keys:
+                    val = row.get(k, "")
+                    cell = escape(f"{val:.6g}" if isinstance(val, float) else str(val))
+                    if val and k in {"file", "modal", "MRSM", "ESM"}:
+                        cell = f'<a href="{escape(Path(val).as_uri())}">Open</a>'
+                    pieces.append(f"<td>{cell}</td>")
+                pieces.append("</tr>")
+            pieces.append("</tbody></table></div>")
+        pieces.append("</section>")
+    pieces.append(r"""<script>
+    document.querySelectorAll('input').forEach(input=>input.oninput=()=>{
+        const words=input.value.trim().toLowerCase().split(/\s+/)
+        input.parentNode.querySelectorAll('tbody tr').forEach(row=>{
+            const text=Array.from(row.cells,c=>c.textContent).join(' ').toLowerCase()
+            row.hidden=!words.every(w=>text.includes(w))
+        })
+    })
+    </script></html>""")
+    path = out / "Review.html"
+    path.write_text("".join(pieces), encoding="utf-8")
+    return path
+
+
+def main(argv=None):
+    """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("layouts", type=Path)
+    parser.add_argument("--open", action="store_true")
+    args = parser.parse_args(argv)
+    root = args.layouts.resolve()
+    tables = collect(root)
+    out = root / "Linear_review" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    out.mkdir(parents=True)
+    path = render(out, tables)
+    print(path, flush=True)
+    if args.open:
+        import webbrowser
+        webbrowser.open(path.as_uri())
+
+
+if __name__ == "__main__":
+    main()

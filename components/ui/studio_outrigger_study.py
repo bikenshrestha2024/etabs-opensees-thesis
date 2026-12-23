@@ -46,9 +46,9 @@ def current(study, folder):
     """
     from components.shared.file_hashing import sha256_file
 
-    names = {name: digest for part in study["sources"].values() for name, digest in part.items() if name in sweep.PRESETS}
+    names = [(name, digest) for part in study["sources"].values() for name, digest in part.items() if name in sweep.PRESETS]
     return bool(names) and all((folder / n / sweep.MODEL).is_file() and sha256_file(folder / n / sweep.MODEL) == d
-                               for n, d in names.items())
+                               for n, d in set(names))
 
 
 def build_tab(tab, case, linked_cases, guarded):
@@ -60,7 +60,8 @@ def build_tab(tab, case, linked_cases, guarded):
     win = tab.winfo_toplevel()
     ttk.Label(tab, wraplength=960, justify="left", text=(
         "Outrigger at Storeys 3 to 23, NBC 105 ESM and MRSM, ULS and SLS. M2, M4 and M6 use dampers in place of their host braces.\n"
-        "Elastic screening. The damper review collects evidence and leaves the decisions to the engineer.")).pack(anchor="w")
+        "MRSM below includes estimated FVD damping. Compare M0–M6 in Run all checks for separate elastic rankings. "
+        "ULS static results are for comparison.")).pack(anchor="w")
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
     table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=14)

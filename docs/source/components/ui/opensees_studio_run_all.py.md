@@ -1,5 +1,7 @@
 # Run all checks window
 
+**Select M0–M6 linear stages** selects both states, one worker and the [linear stages and comparison](../model/linear_layout_matrix.py.md). Neither LTHA nor NLTHA starts with this preset. Use the linked Studio dock to share the same conda runner and project files.
+
 [Source](../../../../components/ui/opensees_studio_run_all.py) · [Queue](../model/run_all_checks.py.md)
 
 The same window opens from the main GUI, Module 37 and both Studios through `RUN_ALL_CHECKS`. Tick the stages and limit states, check the site values, pick the earthquake pairs and press **Start**.

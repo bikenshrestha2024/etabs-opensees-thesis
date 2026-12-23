@@ -1,5 +1,7 @@
 # Outrigger storey and FVD review tab
 
+The tab displays the equivalent damping estimate for the three damped MRSM layouts. Use [Compare M0–M6](../model/linear_layout_matrix.py.md) to see the elastic ranking alongside it.
+
 [Source](../../../../components/ui/studio_outrigger_study.py) · [Sweep](../model/outrigger_storey_sweep.py.md) · [Damper review](../sections/fvd_replacement_review.py.md)
 
 Tab 6 of the FVD window. The stage name is `OUTRIGGER_STOREY_STUDY`. The main GUI, Module 37 and the dock of both Studio editions open the same tab.

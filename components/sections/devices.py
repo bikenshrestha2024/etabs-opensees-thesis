@@ -483,8 +483,14 @@ def maxwell_harmonic_cycle(*, amplitude_m, period_s, K_kN_m, Cd_kN_s_m_alpha,
         x=float(y[0])
         vd=dashpot_rate(x)
         return [gain*(math.cos(phi)-vd),x*math.cos(phi),x*vd]
+    def jac(phi,y):
+        # Only force drives the ODE. Accumulated work and heat are passive states.
+        # [REF docs/source/components/sections/devices.py.md]
+        x=float(y[0])
+        slope=1.0 if a==1.0 else abs(x)**(1/a-1)/a
+        return [[-gain*slope,0.,0.],[math.cos(phi),0.,0.],[dashpot_rate(x)+x*slope,0.,0.]]
     def solve(x0, dense=False):
-        sol=solve_ivp(rhs,(0,tau),[x0,0.,0.],method="Radau",
+        sol=solve_ivp(rhs,(0,tau),[x0,0.,0.],method="Radau",jac=jac,
             rtol=rtol,atol=atol,dense_output=dense)
         if not sol.success or not all(math.isfinite(float(x)) for x in sol.y[:,-1]):
             raise RuntimeError("Finite-K Maxwell integration failed: "+str(sol.message))
