@@ -5,8 +5,9 @@
   "utc": "2026-12-23T14:36:38Z",
   "branch": "feat/linear-layout-matrix",
   "base_sha": "fbf5b9c76d438c2a067ad0f6f8ac8c8fb504f348",
-  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/feat/linear-layout-matrix",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/812",
   "edited_paths": [
+    "components/model/README.md",
     "components/model/linear_layout_matrix.py",
     "components/model/outrigger_storey_sweep.py",
     "components/model/run_all_checks.py",

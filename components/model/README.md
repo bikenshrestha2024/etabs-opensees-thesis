@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner:** `components/model/` · **Current Python modules:** 30 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner** `components/model/` · 49 Python modules · Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
+- [linear_layout_matrix.py](linear_layout_matrix.py) · [Seven-layout solver and placement review](../../docs/source/components/model/linear_layout_matrix.py.md)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
 - [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
 - [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.
