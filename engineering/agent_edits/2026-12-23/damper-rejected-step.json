@@ -1,0 +1,26 @@
+{
+  "task": "Let the full nonlinear building run retry a rejected step when the model has FVDs.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-23T16:04:41Z",
+  "branch": "main",
+  "base_sha": "e706b107",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.csv",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "docs/source/components/nonlinear_time_history/building_exploratory.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "docs/source/tests/test_damper_rejected_step.py.md",
+    "docs/validation/20261223_WALL_TANGENT/README.md",
+    "engineering/agent_edits/2026-12-23/damper-rejected-step.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_damper_rejected_step.py"
+  ],
+  "finding": "M6 Kobe XY stopped at its first rejected step (2.54 s). OpenSees rolls back with a zero time increment, so all 40 ViscousDamper links reported NaN. The stepper already had a checked recovery, but the building runner never passed the damper tags or the rebuild step.",
+  "change": "Pass the FVD tags and a rebuild step from the building runner. With KRYLOV_ONLY, try the initial-tangent method on the full step before halving. Any other non-finite response still stops the run. Tolerance, materials and layouts without FVDs are unchanged.",
+  "test_result": "Full suite: 6161 passed, 2 known Windows line-ending failures (test_sparse_modal_archive, test_lu_wall_archive). Guide tests: 1157 passed. The new damper test stops without the recovery and matches the clean run with it.",
+  "engineering_status": "Solver recovery only. Tested on a small damped model; the M6 building run must be repeated from zero and is not a completed record."
+}

@@ -860,6 +860,7 @@ Date,Editor,Model,Title,Path
 2026-12-22,OpenAI Codex desktop,GPT-6,Save an immutable named project bundle for both Studio editions and report the built wall stiffness in LTHA,engineering/agent_edits/20261222_sls_kobe_named_studio_projects.json
 2026-12-23,Claude Code,claude-opus-5-6,"Make the fully nonlinear M0 to M6 series startable from the GUI and both Studios, and show every layout that has no run",engineering/agent_edits/2026-12-23/all-layout-nonlinear-coverage.json
 2026-12-23,Claude Code,claude-opus-5-6,"Confine beams, columns and wall ends in every nonlinear layout, record every member and storey, draw the result figures and queue all layout",engineering/agent_edits/2026-12-23/confinement-recorders-result-book.json
+2026-12-23,Claude Code,claude-opus-5-6,Let the full nonlinear building run retry a rejected step when the model has FVDs,engineering/agent_edits/2026-12-23/damper-rejected-step.json
 2026-12-23,Claude Code,claude-opus-5-6,"Publish the finished full Kobe records of the elastic-tower comparison runs, M0 to M5",engineering/agent_edits/2026-12-23/elastic-tower-kobe-records.json
 2026-12-23,Claude Code,claude-opus-5-6,"Publish the gravity, static, spectrum and design results of M0 to M6 and compare layouts in one check table",engineering/agent_edits/2026-12-23/layout-results-static-design.json
 2026-12-23,Codex,GPT-6,"Integrate M0 to M6 linear checks and reconcile gravity, ESM, MRSM, P-Delta and placement results",engineering/agent_edits/2026-12-23/linear-layout-matrix.json

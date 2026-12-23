@@ -153,3 +153,7 @@ For the fixed 5 ms Kobe control, remove both refinement keys and set this switch
 `wall_coupling_checks` starts the peak recorders of [the wall and coupling-beam checks](wall_coupling_checks.py.md) after the model is built.
 
 `full_recorders` starts the [full recorder set](full_recorders.py.md) after gravity. `beam_core_confinement` selects the beam core option of [the material module](research_building_materials.py.md). Both are off by default.
+
+## Rejected steps in models with FVDs
+
+After a rejected step OpenSees returns to the last accepted state with a zero time increment. Each `ViscousDamper` then divides by zero and reports NaN until the next positive step. Its accepted history is intact. When FVDs are present, the runner now passes their tags and a rebuild step to [the stepper](runner_and_gui.py.md). The analysis objects are rebuilt and the step is tried again. The run still stops if any other element or joint is not finite, or if a damper force is not finite after the next accepted step.
