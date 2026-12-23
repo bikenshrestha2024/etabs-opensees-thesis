@@ -15,4 +15,6 @@ The table uses the full gravity strength case and sixteen signed ULS MRSM cases.
 
 A gross-depth stress below 2 MPa cannot establish beam capacity. Check actual effective depth against the reported minimum using the effective bearing width. The trial width of 1.6 m projects 550 mm on each side of a centred 0.5 m pier. No cantilevered seat, embedded steel or local strut-and-tie system has been designed. No approval is inferred from the trial.
 
+Two fixed-demand sensitivities quantify this concern. For the reference trial grid only, the no-spread column divides shear by the narrower of the two adjacent pier widths or header width, times the gross header depth. This hypothetical area illustrates dependence on the support detail. It cannot determine actual joint or bearing stresses. For piers at b = L/4 and d = 0.8L, solving 1000V/(0.2L²) ≤ τ gives L ≥ √(5000V/τ) in mm with V in kN and τ in MPa. Changing strip length changes clear openings, mass and force distribution. Any proposed length needs a new model.
+
 NBC §§3.6 and 4.3, pp. 19–21 and 27 govern conditional actions. The geometry screen groups mesh segments by beam object. Review multi-object spans and cantilevers, prestress, column transfers and isolation against actual project documents. Missing liquid, snow or earth-pressure data do not establish zero load.

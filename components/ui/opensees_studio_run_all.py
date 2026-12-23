@@ -49,6 +49,15 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     return args + (["--update-case-code"] if update_code else [])
 
 
+def studio_command(folder, digest, stamp):
+    """[REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.model.outrigger_layout import PRESETS
+    label = folder.name if folder.name in PRESETS else "Case"
+    name = f"Linear_{label}_{digest[:8]}_{stamp}"
+    return [sys.executable, "-m", "components.ui.opensees_studio", "--save-case-projects", str(folder),
+            "--project-name", name]
+
+
 def site_values(texts):
     """Checked site values, or None when every field is empty and the matched workbook is to be used.
 
@@ -214,6 +223,35 @@ def open_run_all(parent, case, *, linear=False):
 
         poll()
 
+    def save_studios():
+        try:
+            _same_case(case)
+            args = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
+            log = Path(tempfile.mkdtemp(prefix="studio-pair-")) / "save.log"
+            with log.open("wb") as stream:
+                process = subprocess.Popen(args, cwd=runner.ROOT,
+                                           env={**_native_worker_environment(), "PYTHONUTF8": "1"},
+                                           stdout=stream, stderr=subprocess.STDOUT,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror(LABEL, str(exc), parent=win)
+            return
+        save_pair.configure(state="disabled", text="Saving projects…")
+
+        def poll():
+            if process.poll() is None:
+                win.after(500, poll)
+                return
+            save_pair.configure(state="normal", text="Save both Studio projects")
+            output = log.read_text(encoding="utf-8", errors="replace")
+            if process.returncode:
+                messagebox.showerror(LABEL, output[-500:] + f"\n{log}", parent=win)
+                return
+            detail.set(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
+            open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
+
+        poll()
+
     def placements():
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=5)
@@ -350,6 +388,8 @@ def open_run_all(parent, case, *, linear=False):
 
     start_button = ttk.Button(bar, text="Start", command=start)
     stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
+    save_pair = ttk.Button(bar, text="Save both Studio projects", command=save_studios)
+    save_pair.pack(side="right")
     for button in (start_button, stop_button, ttk.Button(bar, text="Open result folder", command=open_selected),
                    ttk.Button(bar, text="Open log", command=open_log),
                    ttk.Button(bar, text="Open run folder", command=lambda: live["run"] and open_folder(

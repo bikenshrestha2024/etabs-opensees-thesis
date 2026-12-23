@@ -59,6 +59,22 @@ def envelopes(name, entries):
                    NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade), case=case, face=key[4])
 
 
+def fit_check(member, widths):
+    """Fixed-force redesign bounds only. [REF docs/source/components/model/core_review.py.md]"""
+    if member["kind"] == "PIER":
+        # For rectangular strips, b <= L/4 and d = 0.8L, hence b*d <= 0.2L².
+        length = math.sqrt(5000 * member["V_kN"] / member["is_limit_MPa"])
+        return dict(min_length_at_ratio_4_mm=length,
+                    length_shortfall_at_ratio_4_mm=max(0., length - member["D_or_length_mm"]))
+    if not widths:
+        return {}
+    # Each opening in this fixed grid lies between an end and a centre pier.
+    seat = min(member["width_mm"], 1000 * min(widths[:2]))
+    bound = 1000 * member["V_kN"] / (seat * member["D_or_length_mm"])
+    return dict(no_spread_width_mm=seat, no_spread_gross_MPa=bound,
+                no_spread_gross_over=bound > member["is_limit_MPa"])
+
+
 def vertical_screen(payload):
     """Flag potential NBC §4.3 triggers without inferring omitted data. [REF docs/source/components/model/core_review.py.md]"""
     beams = defaultdict(list)
@@ -141,6 +157,10 @@ def collect(root):
                 row["core"] = "Awaiting gravity + 16 MRSM cases"
                 continue
             members = list(envelopes(name, selected))
+            for member in members:
+                member.update(fit_check(member, trial.get("widths_m")))
+            if trial:
+                row["headers_over_if_no_spread"] = sum(m.get("no_spread_gross_over", False) for m in members)
             tables["Core"].extend(members)
             row["core"] = "325 members screened"
             row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)

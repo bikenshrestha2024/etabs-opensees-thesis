@@ -36,6 +36,20 @@ def test_transfer_and_header_bounds():
         core_limits(fck=45, width=600, depth=6000, force=1, axial_min=float("nan"))
 
 
+def test_geometry_and_joint_bounds_are_fixed_force_sensitivities():
+    from components.model.core_review import fit_check
+
+    member = dict(kind="PIER", V_kN=1600, is_limit_MPa=2, D_or_length_mm=2000)
+    assert fit_check(member, None)["length_shortfall_at_ratio_4_mm"] == 0
+    member.update(V_kN=1936)
+    assert fit_check(member, None)["length_shortfall_at_ratio_4_mm"] == pytest.approx(200)
+    member.update(kind="COUPLING_BEAM", V_kN=4306.393, D_or_length_mm=1500, width_mm=1600)
+    assert not fit_check(member, None)
+    seat = fit_check(member, [.5, .75, .7, 1.6])
+    assert seat["no_spread_gross_MPa"] == pytest.approx(5.74186, abs=.00001)
+    assert seat["no_spread_gross_over"]
+
+
 def test_trial_site_uses_recomputed_areas(tmp_path):
     (tmp_path / CONFIG).write_text(json.dumps({"outrigger_layout": {"variant": "M3"},
                                              "core_trial": {"aw_m2": {"X": 2.1, "Y": 2.3}}}))
@@ -76,6 +90,30 @@ def test_no_silent_exclusions():
         statuses()
 
 
+def test_project_exclusions_preserve_all_numerical_rows(tmp_path):
+    from components.nbc105.linear_combination_schedule import APPLICABILITY
+
+    source = {"unfactored_patterns": {"Self Weight": {"1": [0, 0, -3]}}}
+    cfg = {"nbc105_linear_combinations": {"system": "parallel"}}
+    options = dict(model_sha256="m", model_config_sha256="c", review_root=tmp_path, zoning=.35)
+    original = build_schedule(source, cfg, **options)
+    path = tmp_path / APPLICABILITY
+    path.parent.mkdir()
+    record = dict(model_sha256="m", model_config_sha256="c",
+                  not_applicable={name: "Dated site decision" for name in ("snow", "static liquid", "earth pressure", "vertical")})
+    path.write_text(json.dumps(record))
+    reviewed = build_schedule(source, cfg, **options)
+    assert len(reviewed) == len(original) == 56
+    assert sum(r["status"] == "NOT_APPLICABLE" for r in reviewed) == 7
+    assert [r for r in reviewed if r["status"] != "NOT_APPLICABLE"] == [
+        r for r in original if r["status"] in ("REQUIRES_RESPONSE_BASIS", "STATIC_LOADS_BOUND")]
+    with pytest.raises(ValueError, match="different export"):
+        build_schedule(source, cfg, **dict(options, model_sha256="wrong"))
+    cfg["nbc105_linear_combinations"]["vertical_applicable"] = True
+    with pytest.raises(ValueError, match="conflicting"):
+        build_schedule(source, cfg, **options)
+
+
 def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
     from components.nbc105 import case_check
 
@@ -97,3 +135,11 @@ def test_headlines_include_both_methods(tmp_path):
     log = tmp_path / "cases.log"
     log.write_text("[ESM] saved 17 numerical combinations.\n[MRSM] saved 16 numerical combinations.")
     assert len(headlines(dict(log=log, stage="COMBINATIONS", status="DONE"))) == 2
+
+
+def test_studio_projects_identify_selected_layout(tmp_path):
+    from components.ui.opensees_studio_run_all import studio_command
+
+    folder = tmp_path / "core trial" / "M5"
+    args = studio_command(folder, "abcdef123456", "20261223_210000")
+    assert args[-4:] == ["--save-case-projects", str(folder), "--project-name", "Linear_M5_abcdef12_20261223_210000"]

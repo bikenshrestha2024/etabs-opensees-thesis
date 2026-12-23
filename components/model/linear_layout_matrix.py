@@ -95,7 +95,8 @@ def combinations(folder, cfg, model, config, supports, *, allow_missing=False):
 
     [REF docs/source/components/model/linear_layout_matrix.py.md]
     """
-    schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"])
+    schedule = build_schedule(read(folder / MODEL), cfg, zoning=sweep.SYSTEM["Z"], review_root=folder,
+                              model_sha256=model, model_config_sha256=config)
     for row in schedule:
         method = "MRSM" if row["method"] == "MRSM" else "ESM"
         state, case = row["state"], row["case"]

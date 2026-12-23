@@ -14,7 +14,9 @@
     "components/model/run_all_checks.py",
     "components/nbc105/case_check.py",
     "components/nbc105/linear_combination_schedule.py",
+    "components/nbc105/linear_foundation_combinations.py",
     "components/nbc105/reinforcement_design.py",
+    "components/ui/opensees_studio_inputs.py",
     "components/ui/opensees_studio_native.py",
     "components/ui/opensees_studio_run_all.py",
     "docs/source/components/model/core_review.py.md",
@@ -23,7 +25,9 @@
     "docs/source/components/model/run_all_checks.py.md",
     "docs/source/components/nbc105/case_check.py.md",
     "docs/source/components/nbc105/linear_combination_schedule.py.md",
+    "docs/source/components/nbc105/linear_foundation_combinations.py.md",
     "docs/source/components/nbc105/reinforcement_design.py.md",
+    "docs/source/components/ui/opensees_studio_inputs.py.md",
     "docs/source/components/ui/opensees_studio_native.py.md",
     "docs/source/components/ui/opensees_studio_run_all.py.md",
     "engineering/agent_edits/2026-12-23/core-trial.json",
@@ -34,6 +38,6 @@
   ],
   "finding": "100 short pier strips per layout. A single NBC wall shear threshold masked IS tension and coupling checks. Thickening the entire Y wall worsened M3 transfer demand.",
   "change": "Reassemble isolated research sections, recalculate first-storey wall areas and mass, check signed cut envelopes and pending load applicability, and link partial-result review to the shared GUI and Studio docks.",
-  "test_result": "82 targeted checks passed and four reference tests passed. Confirmed both formats for all seven models against their project, model and config hashes. The Studio and runner suite passed 124 tests with one skip. Verified both adapters launched M3 and saw the live linear GUI. Rechecked the 18 section and core tests. Trial C M3 and M5 ULS solved. M3 transfer 3.544 MPa, M5 gross coupling 1.794 MPa.",
-  "engineering_status": "Research only. Tension pier overstress persists. Check effective beam width and depth, reinforcement, anchorage, local transitions, conditional actions and missing vertical inputs before acceptance."
+  "test_result": "82 targeted checks passed and four reference tests passed. Confirmed both formats for all seven models against their project, model and config hashes. The Studio and runner suite passed 124 tests with one skip. Verified both adapters launched M3 and saw the live linear GUI. Rechecked the 18 section and core tests. Trial C M3 and M5 ULS solved. M3 transfer 3.544 MPa, M5 gross coupling 1.794 MPa. Owner confirmed seven exclusions per layout. Compared 343 retained case definitions with original inputs and confirmed unchanged factors. Rechecked no-spread and aspect-ratio bounds and Studio project saving.",
+  "engineering_status": "Research only. Tension pier overstress persists. Check effective beam width and depth, reinforcement, anchorage, and local transitions before acceptance."
 }

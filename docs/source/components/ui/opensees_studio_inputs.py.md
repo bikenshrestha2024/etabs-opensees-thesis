@@ -18,3 +18,5 @@ In Module 37, use **Link registered ground motions** to select the original file
 The Analysis controls open the original thesis forms for gravity, modal, equivalent static, response spectrum, linear history, and nonlinear history. The same motion bindings are used by the Converter's history forms when opened from the main GUI. Existing results retain their own run IDs and are selected in the native Results viewers. Open a fresh linked Studio project after attaching records or reconverting the model.
 
 [OpenSees Plain load pattern](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/plainPattern.html) · [OpenSees Path time series](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/timeseries/pathTimeSeries.html)
+
+The case list and both project publishers read the same export-bound [applicability record](../nbc105/linear_combination_schedule.py.md). Each excluded case retains the project statement in the load schedule.

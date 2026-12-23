@@ -30,3 +30,5 @@ The program reads local results and writes a new Linear_review subfolder. Filter
 ## Linear core trials
 
 Use `--core` or select a core trial to read partial M0–M6 runs without the older placement study. See [Core review](core_review.py.md). The table reports missing and explicitly excluded actions separately.
+
+The combinations table includes dated decisions from the optional [applicability record](../nbc105/linear_combination_schedule.py.md) and shows the original path only for a numerical case.

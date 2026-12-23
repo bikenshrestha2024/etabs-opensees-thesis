@@ -1,4 +1,6 @@
 # Run all checks window
+**Save both Studio projects** publishes a time-stamped pair for the current layout, even when the batch includes other layouts. Run both ESM drift stages first to include the signed earthquake loads for both states. Reopen with the matching .cmd files in OpenSees_Studio. Use the linked checks to retrieve the audited solver results. The Studio spectrum tree shows centred review cases only.
+
 
 **Select M0–M6 linear stages** selects both states, one worker and the [linear stages and comparison](../model/linear_layout_matrix.py.md). Neither LTHA nor NLTHA starts with this preset. Use the linked Studio dock to share the same conda runner and project files.
 

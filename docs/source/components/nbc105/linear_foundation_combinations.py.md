@@ -76,3 +76,5 @@ site classification and separate P-Delta checks remain design review items.
 ## Limit state and entered site values
 
 `--state SLS` solves the service combinations on the SLS stiffness. It has its own published stage beside the ULS one. `--site FILE` takes `soil`, `Z`, `I`, `rmu`, `omegau`, `omegas` and optional `aw_x_m2`, `aw_y_m2` for exports without a matched workbook, such as M0 to M6. The receipt records these values as `ENTERED_BY_USER`. On a damped layout the replaced steel braces are left out ([damper hosts](../model/damper_hosts.py.md)). For P-Delta see the [drift check](esm_drift_pdelta.py.md).
+
+An export-bound [applicability record](linear_combination_schedule.py.md) can close conditional entries in the schedule. It leaves solver factors and the set of numerical cases unchanged.
