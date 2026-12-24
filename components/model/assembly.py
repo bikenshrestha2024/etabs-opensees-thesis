@@ -2010,6 +2010,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
                                                     build_lintel_beam_hinges, plan_lintel_top_edges)
     beam_hinge_basis=lintel_beam_hinge_basis()
+    if mode == 'elastic' and 'beam_shell_objects' in (cfg.get('core_trial') or {}):
+        from components.model.wall_effective_stiffness import header_trial
+        if beam_hinge_basis or comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls:
+            raise ValueError("Do not combine the opening shell sensitivity with other wall overrides.")
+        lintel_factors=header_trial(cfg,data,limit_state,_file_sha256(folder/'OpenSees_Complete_Model_Data_V118.json'))
+        print('[HEADER SHELL E TRIAL]', limit_state, len(lintel_factors), next(iter(lintel_factors.values())), flush=True)
     if lintel_top_edge_fractions is not None and not beam_hinge_basis:
         raise ValueError('Distributed lintel top-edge transfer requires an explicit coupling-beam model')
     # [REF L189 Lee (2022) §2.6, Fig. 2-19 and Tables 2-17 / 2-19]

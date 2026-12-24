@@ -22,26 +22,26 @@ The [guide](../../source/components/model/beam_axial_release.py.md) lists the ef
 
 ## M0 building
 
-Kobe, XY, ULS, 0.005 s step, same steel, damping, hinges and code settings. Only the beams differ. Both runs to 3.10 s:
+Kobe, XY, ULS, 0.005 s step, same steel, damping, hinges and code settings. Only the beams differ. Both runs to 3.67 s:
 
 | Quantity | Held | Released | Change |
 |---|---:|---:|---:|
-| Peak storey drift X (%) | 0.163 | 0.192 | +17 % |
-| Peak base shear X (MN) | 22.4 | 18.2 | -19 % |
-| Peak roof displacement X (mm) | 103 | 118 | +14 % |
-| Peak storey drift Y (%) | 0.189 | 0.264 | +40 % |
-| Peak base shear Y (MN) | 18.4 | 17.8 | -4 % |
-| Peak roof displacement Y (mm) | 124 | 169 | +36 % |
-| Largest beam end moment (kN·m) | 1,464 | 1,106 | -24 % |
-| Largest beam chord rotation (mrad) | 1.85 | 2.42 | +31 % |
-| Largest column end moment (kN·m) | 2,489 | 1,871 | -25 % |
-| Largest column chord rotation (mrad) | 0.63 | 0.482 | -24 % |
+| Peak storey drift X (%) | 0.315 | 0.321 | +2 % |
+| Peak base shear X (MN) | 28.6 | 18.2 | -36 % |
+| Peak roof displacement X (mm) | 243 | 222 | -9 % |
+| Peak storey drift Y (%) | 0.353 | 0.384 | +9 % |
+| Peak base shear Y (MN) | 30.9 | 21.8 | -29 % |
+| Peak roof displacement Y (mm) | 264 | 266 | +1 % |
+| Largest beam end moment (kN·m) | 2,167 | 1,537 | -29 % |
+| Largest beam chord rotation (mrad) | 3.13 | 4.13 | +32 % |
+| Largest column end moment (kN·m) | 4,887 | 2,688 | -45 % |
+| Largest column chord rotation (mrad) | 1.18 | 0.935 | -21 % |
 
 ![Held and released beams in the M0 building](Beam_Release_Comparison.png)
 
-The largest axial force in any released beam was 0.11 kN. No step was rejected in either run.
+The largest axial force in any released beam was 0.21 kN. No step was rejected in either run.
 
-The release lowers the beam moments, so the frame takes less of the load and the building moves more. Base shear can go down or up, because the building also becomes softer and answers the record in another way.
+With held beams the frame takes too much load. The released beams carry smaller moments and turn more, the columns carry smaller moments, and the base shear is lower. Storey drift is slightly higher.
 
 This is the weak start of the record. It shows the direction of the change and not the final results. The full runs of all layouts are repeated with released beams.
 

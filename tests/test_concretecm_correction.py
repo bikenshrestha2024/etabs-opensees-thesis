@@ -122,6 +122,8 @@ def test_another_library_is_accepted_only_when_its_concrete_is_right(monkeypatch
 
 
 def test_unexpected_code_in_the_registered_library_is_refused(monkeypatch):
+    # Keep the registered Windows path under test on Linux CI without changing the interpreter platform.
+    monkeypatch.setattr(cc, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(cc, "library_identity", lambda ops: dict(sha256=cc.LIBRARY_SHA256, name="opensees.pyd"))
     monkeypatch.setattr(cc, "_read", lambda ops, address, size: b"\0" * size)
     monkeypatch.setattr(cc, "_write", lambda *a: pytest.fail("must not write"))

@@ -1,5 +1,7 @@
 # Tests of the Studio earthquake cases and dampers
 
+The linked companion test checks that the matched shear comparison link appears only with a saved table, correct case path and current model and configuration hashes.
+
 [Source](../../../tests/test_opensees_studio_cases.py) · [Module guide](../components/ui/opensees_studio_cases.py.md)
 
 The tests check that:

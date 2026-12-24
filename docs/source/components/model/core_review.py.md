@@ -1,5 +1,9 @@
 # Pier and coupling force review
 
+The Core table records the shear case, independent axial minimum case and both cut locations. Positive axial minimum denotes compression. IS 16700:2023 §8.5.8, printed p. 13, requires a reduced ceiling if any checked combination puts the pier in tension. Every coupling beam uses the reduced ceiling. For M45 the IS 456 Table 20 maximum of 4 MPa becomes 2 MPa. At fixed section the excess is max(0, V − limit × b × d / 1000) in kN for mm and MPa. The required drop divides this excess by V. For headers, using overall D gives an optimistic ceiling and a lower bound on the required reduction. A cage or diagonal detail cannot cancel an exceedance.
+
+ShearChanges matches layout, member and type across the two runs, allowing the critical face or load case to change. A reduction in shear can coincide with higher utilization if the axial sign changes. Demand and axial peaks are independent component envelopes. Keep the 16 MRSM cases and factored gravity distinct from diagnostic ESM. This is an earthquake screen with no wind envelope.
+
 The Braces table includes saved design actions and member utilization where both model hash and strength case names match the wall review. A blank maximum indicates that there is no matching brace result. See Progress for member counts.
 
 [Source](../../../../components/model/core_review.py) · [Build the trial](core_trial.py.md)
@@ -22,6 +26,8 @@ Two fixed-demand sensitivities quantify this concern. For the reference trial gr
 NBC §§3.6 and 4.3, pp. 19–21 and 27 govern conditional actions. The geometry screen groups mesh segments by beam object. Review multi-object spans and cantilevers, prestress, column transfers and isolation against actual project documents. Missing liquid, snow or earth-pressure data do not establish zero load.
 
 ## Fixed core and initial analysis
+
+For every member, compare the largest absolute in-plane shear in ULS_GRAVITY with the same limit used for its full envelope. The gravity maximum may occur at a different face or elevation. Do not subtract these peaks to estimate the seismic component. A separate unfactored gravity run checks global equilibrium.
 
 The Core table reports the NBC Annex A §5.2 rectangular pier stress ceiling separately from the IS 16700 §8.5.8 tension screen. The latter uses the minimum signed axial force across gravity and 16 ULS MRSM cases. It remains a limited envelope. The beam wall-limit comparison is a project sensitivity. NBC §5.5 uses diagonal design and confinement. The Anchorage table uses the trial 33° inclination and 36 diameter development assumption, 1.5 times that length into the piers. It checks centred straight-bar end positions and horizontal projections against the shortest pier, without allowing for transverse steel, adjacent openings or cover. Verify actual anchorage, simultaneous axial interaction and replacement steel on every edge under §§5.5–5.6 before design use.
 

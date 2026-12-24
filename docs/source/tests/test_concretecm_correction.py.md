@@ -1,5 +1,7 @@
 # Tests of the wall-concrete correction
 
+The unexpected-code test supplies the Windows platform to the module alongside the simulated library identity on every CI host. Reads return unexpected bytes and any attempted write fails the test. The interpreter platform and real library are untouched.
+
 [Source](../../../tests/test_concretecm_correction.py) · [Module guide](../components/nonlinear_time_history/concretecm_correction.py.md)
 
 - The installed library shows both errors, and the corrected copy gives the values of the corrected source.

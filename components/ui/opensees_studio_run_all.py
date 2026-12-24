@@ -201,15 +201,20 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False):
+    def report(core=False, compare=False):
         folder = layouts()
         if not folder:
             return
+        baseline = None
+        if compare:
+            baseline = filedialog.askdirectory(parent=win, title="Choose the original wall-shell M0–M6 parent folder")
+            if not baseline:
+                return
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
         with log.open("wb") as stream:
             process = subprocess.Popen(
                 [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open",
-                 *(["--core"] if core else [])],
+                 *(["--core"] if core else []), *(["--baseline", baseline] if baseline else [])],
                 cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         review.configure(state="disabled", text="Checking files…")
@@ -279,6 +284,9 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
+        if "beam_shell_objects" in trial:
+            ttk.Button(win, text="Compare header shear with original M0–M6…",
+                       command=lambda: report(True, True)).pack(anchor="w", padx=10)
         def history_case():
             from components.ui.opensees_studio_case import load_case
             path = filedialog.askdirectory(parent=win, title="Choose a separately prepared history export")

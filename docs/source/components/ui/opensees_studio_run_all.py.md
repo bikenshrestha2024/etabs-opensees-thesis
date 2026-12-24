@@ -1,4 +1,6 @@
 # Run all checks window
+
+With a fixed header trial loaded, choose **Compare header shear with original M0–M6** and select the original seven-layout parent. Open **ShearChanges** and filter for **NEW EXCESS**, **STILL OVER** or a member name. The [trial procedure](../model/core_trial.py.md) keeps the two sets separate. Use the companion controls in either Studio to run OpenSeesPy. Native Studio files are review models and do not reproduce the shell sensitivity with their own Run command.
 **Save both Studio projects** publishes a time-stamped pair for the current layout, even when the batch includes other layouts. Run both ESM drift stages first to include the signed earthquake loads for both states. Reopen with the matching .cmd files in OpenSees_Studio. Use the linked checks to retrieve the audited solver results. The Studio spectrum tree shows centred review cases only.
 
 
