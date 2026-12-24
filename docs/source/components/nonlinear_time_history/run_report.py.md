@@ -29,3 +29,5 @@ The report is a research output. It is not a design approval.
 ## Yielding and softening
 
 The main results name the order in which the member types yield and the share of the early stiffness that is left at the largest roof displacement. The report also has figure 25 and the table of members past yield.
+
+The dashboard and the Word report also show how many whole walls are above the shear limit on the planes through their openings.

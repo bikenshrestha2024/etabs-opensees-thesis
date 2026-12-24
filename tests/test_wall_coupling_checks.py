@@ -172,3 +172,73 @@ def test_old_records_fall_back_to_signed_sums(tmp_path):
     value[0, :2, 0], value[1, :2, 0] = [-500, 480], [-490, 510]
     shear, basis = checks._pier_shear(tmp_path, {0: ([1, 2, 3, 4], value)}, {"X0": [0]}, nodes, "X0")
     assert shear == 20 and basis.startswith("SIGNED")
+
+
+PIERS = ["X6_Z0-2.3_X6-8", "X6_Z0-2.3_X10-14", "X6_Z0-2.3_X16-18", "Y6_Z0-3.8_X6-12"]
+
+
+def test_piers_beside_an_opening_make_one_wall_plane():
+    joined = checks.wall_planes(PIERS, ["X6_Z2.3_gap8-10", "X6_Z2.3_gap14-16"])
+    assert joined == {"X6_Z0-2.3_X6-18": PIERS[:3], "Y6_Z0-3.8_X6-12": PIERS[3:]}
+    # Two walls in one line without an opening between them stay two walls.
+    apart = checks.wall_planes(PIERS, ["X6_Z2.3_gap8-10"])
+    assert list(apart) == ["X6_Z0-2.3_X6-14", "X6_Z0-2.3_X16-18", "Y6_Z0-3.8_X6-12"]
+
+
+def test_plane_shear_is_the_simultaneous_sum_of_its_piers(tmp_path, monkeypatch):
+    import json
+
+    ops = pytest.importorskip("openseespy.opensees")
+    payload, element_map = _loaded_pier(ops)
+    names = ["X0_Z0-3.5_X0-2", "X0_Z0-3.5_X2-4"]
+    monkeypatch.setattr(checks, "_pier_shells", lambda *a: {names[0]: [0, 2, 4], names[1]: [1, 3, 5]})
+    pier = checks.PierForces(ops, payload, "x", element_map, tmp_path)
+    pier.sample(.5)
+    saved = json.loads((tmp_path / checks.SECTIONS).read_text())["planes"]
+    assert [(p["line"], p["piers"], p["z_m"]) for p in saved] == [("X0_Z0-3.5", names, z) for z in (0., 1., 2.5)]
+    np.testing.assert_allclose([p["shear_kN"] for p in saved], 30., rtol=1e-6)
+    assert {p["peak_shear_time_s"] for p in saved} == {.5}
+    ops.wipe()
+
+
+def _pier_rows():
+    sizes = {PIERS[0]: (2000., 500.), PIERS[1]: (4000., 1000.), PIERS[2]: (2000., 500.), PIERS[3]: (6000., 800.)}
+    return [dict(pier=p, z_min_m=0., length_mm=l, thickness_mm=t, stress_limit_MPa=4., stress_ratio=1.) for p, (l, t) in sizes.items()]
+
+
+def test_plane_stress_uses_the_net_area_between_the_openings(tmp_path):
+    import json
+
+    planes = [dict(line="X6_Z0-2.3", piers=PIERS[:3], z_m=z, shear_kN=v, peak_shear_time_s=t) for z, v, t in ((0., 9600., 3.), (1.15, 24000., 4.))]
+    planes.append(dict(line="Y6_Z0-3.8", piers=PIERS[3:], z_m=0., shear_kN=7680., peak_shear_time_s=5.))
+    (tmp_path / checks.SECTIONS).write_text(json.dumps(dict(cuts=[], planes=planes)))
+    core, solid = checks.plane_rows(tmp_path, _pier_rows(), ["X6_Z2.3_gap8-10", "X6_Z2.3_gap14-16"])
+    # 24,000 kN over 0.8 x (0.5 x 2 + 1.0 x 4 + 0.5 x 2) m2 is 5.0 MPa against 4.0 MPa.
+    assert core == dict(plane="X6_Z0-2.3_X6-18", z_min_m=0., piers=3, net_area_m2=pytest.approx(6.), shear_kN=24000., peak_shear_time_s=4.,
+                        stress_MPa=pytest.approx(5.), stress_limit_MPa=4., stress_ratio=pytest.approx(1.25), screen="STRESS_ABOVE_LIMIT")
+    assert solid["stress_ratio"] == pytest.approx(.5) and solid["screen"] == "WITHIN_SCREEN"
+
+
+def test_runs_made_before_the_plane_peaks_use_the_saved_histories(tmp_path, monkeypatch):
+    import json
+    from components.nonlinear_time_history import member_histories
+
+    (tmp_path / checks.SECTIONS).write_text(json.dumps(dict(cuts=[])))
+    assert checks.plane_rows(tmp_path, _pier_rows(), []) == []          # nothing saved to add up
+    for name in (member_histories.INDEX, member_histories.DATA):
+        (tmp_path / name).write_bytes(b"")
+    shear = np.array([[3000., 9000., -2000., 100.], [-1000., 8000., 5000., -7680.]])
+
+    class Saved:
+        time = np.array([0.02, 0.04])
+
+        def __init__(self, folder):
+            assert folder == tmp_path
+
+        def group(self, kind):
+            return [p + "@0" for p in PIERS], ["N_kN", "V_kN"], np.stack([0 * shear, shear], axis=2)
+
+    monkeypatch.setattr(member_histories, "SavedHistories", Saved)
+    core, solid = checks.plane_rows(tmp_path, _pier_rows(), ["X6_Z2.3_gap8-10", "X6_Z2.3_gap14-16"])
+    assert (core["shear_kN"], core["peak_shear_time_s"]) == (12000., .04)      # 12,000 kN together, not 3,000 + 9,000 + 5,000
+    assert solid["shear_kN"] == 7680.

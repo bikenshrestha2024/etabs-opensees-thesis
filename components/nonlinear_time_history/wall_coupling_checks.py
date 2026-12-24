@@ -126,6 +126,13 @@ class PierForces:
         self.cut = np.array([t[2] for t in terms])
         self.part = np.array([t[3] for t in terms])
         self.axis = np.array([c["axis"] for c in self.cuts])
+        self.lines = defaultdict(list)       # cuts of one wall line at one height, added at the same instant
+        for k, c in enumerate(self.cuts):
+            self.lines[c["pier"].rsplit("_", 1)[0], c["z_m"]].append(k)
+        self.line_of = np.zeros(len(self.cuts), int)
+        for row, cuts in enumerate(self.lines.values()):
+            self.line_of[cuts] = row
+        self.line_peak, self.line_when = np.full(len(self.lines), -1.), np.zeros(len(self.lines))
         self.low = np.full((len(self.cuts), 4), np.inf)
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
@@ -172,6 +179,9 @@ class PierForces:
         total = np.abs(now[:, 0] + now[:, 2])
         best = np.maximum(np.abs(self.low[:, 0]), np.abs(self.high[:, 0])) if self.samples else np.full(len(total), -1.)
         self.when[total > best] = time_s
+        line = np.abs(np.bincount(self.line_of, now[:, 0] + now[:, 2], len(self.lines)))
+        self.line_when[line > self.line_peak] = time_s
+        self.line_peak = np.maximum(self.line_peak, line)
         rows = np.column_stack([now[:, 0] + now[:, 2], now[:, 1] + now[:, 3], now[:, 2], now[:, 3]])
         self.low, self.high = np.minimum(self.low, rows), np.maximum(self.high, rows)
         self.samples += 1
@@ -185,7 +195,9 @@ class PierForces:
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]
-        atomic_json(self.path, dict(samples=self.samples, through_s=float(self.time_s), cuts=rows))
+        planes = [dict(line=line, z_m=z, piers=[self.cuts[k]["pier"] for k in cuts], shear_kN=float(v), peak_shear_time_s=float(t))
+                  for ((line, z), cuts), v, t in zip(self.lines.items(), self.line_peak, self.line_when)]
+        atomic_json(self.path, dict(samples=self.samples, through_s=float(self.time_s), cuts=rows, planes=planes))
 
 
 def _cut_envelopes(folder):
@@ -199,6 +211,77 @@ def _cut_envelopes(folder):
             raise ValueError("Invalid pier shear envelope for " + cut["pier"])
         values[cut["pier"]].extend(map(abs, forces))
     return {name: max(forces) for name, forces in values.items()}
+
+
+def _span(name):
+    """Line, bottom, top, start and end of a pier name such as X6_Z0-2.3_X6-8."""
+    line, height, along = name.split("_")
+    return line, *map(float, re.findall(r"[\d.]+", height)), *map(float, re.findall(r"[\d.]+", along))
+
+
+def wall_planes(piers, openings):
+    """Piers of one wall that an opening separates, {plane: [piers]}. A wall without openings is a plane of one pier.
+
+    [REF NBC105-2025 Annex A §5.6(1), printed p. 79: shear strength at the horizontal planes through the openings]
+    """
+    gaps, joined = set(openings), []
+    for name in sorted(piers, key=_span):
+        line, bottom, top, start, end = _span(name)
+        last = _span(joined[-1][-1]) if joined else None
+        if last and last[:3] == (line, bottom, top) and f"{line}_Z{top:g}_gap{last[4]:g}-{start:g}" in gaps:
+            joined[-1].append(name)
+        else:
+            joined.append([name])
+    return {f"{group[0].rsplit('-', 1)[0]}-{_span(group[-1])[4]:g}": group for group in joined}
+
+
+def _plane_peaks(folder):
+    """Largest simultaneous shear of each wall line and height: [(piers, z, shear kN, time s)].
+
+    Runs made before the live sum use the saved member histories. Those hold one value every 0.02 s.
+    """
+    from components.nonlinear_time_history import member_histories
+
+    path = folder / SECTIONS
+    if path.is_file():
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        if "planes" in saved:
+            return [(p["piers"], p["z_m"], p["shear_kN"], p["peak_shear_time_s"]) for p in saved["planes"]]
+    if not all((folder / name).is_file() for name in (member_histories.INDEX, member_histories.DATA)):
+        return []
+    histories, cuts = member_histories.SavedHistories(folder), defaultdict(list)
+    names, channels, data = histories.group("PIER")
+    for k, name in enumerate(names):
+        pier, z = name.split("@")
+        cuts[pier.rsplit("_", 1)[0], float(z)].append((pier, k))
+    shear, found = np.asarray(data[:, :, list(channels).index("V_kN")], float), []
+    for (_, z), parts in cuts.items():
+        total = np.abs(shear[:, [k for _, k in parts]].sum(axis=1))
+        found.append(([pier for pier, _ in parts], z, float(total.max()), float(histories.time[int(total.argmax())])))
+    return found
+
+
+def plane_rows(folder, piers, openings):
+    """Shear stress of each whole wall on the planes through its openings, over the net area of its piers.
+
+    [REF NBC105-2025 Annex A §5.2(1), §5.2(3)-(4) and §5.6(1), printed pp. 76-77 and 79]
+    """
+    size, rows = {p["pier"]: p for p in piers}, []
+    peaks = _plane_peaks(Path(folder))
+    for plane, members in wall_planes(size, openings).items():
+        top = _span(members[0])[2]
+        # A cut at the top of the openings runs through the coupling beams, so it is not a plane through openings.
+        found = [(v, t) for names, z, v, t in peaks if set(names) == set(members) and z < top - 1e-3]
+        if not found:
+            continue
+        shear, when = max(found)
+        area = sum(size[m]["length_mm"] * size[m]["thickness_mm"] for m in members) / 1e6
+        limit = min(size[m]["stress_limit_MPa"] for m in members)
+        stress = shear / (0.8 * area) / 1000
+        rows.append(dict(plane=plane, z_min_m=size[members[0]]["z_min_m"], piers=len(members), net_area_m2=area, shear_kN=shear,
+                         peak_shear_time_s=when, stress_MPa=stress, stress_limit_MPa=limit, stress_ratio=stress / limit,
+                         screen="STRESS_ABOVE_LIMIT" if stress >= limit else "WITHIN_SCREEN"))
+    return rows
 
 
 def _pier_shear(folder, peak, located, nodes, pier, *, sections=...):
@@ -280,6 +363,7 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
             shear_kN=given["factored_shear_kn"], stress_MPa=tau, stress_limit_MPa=limit, stress_ratio=tau / limit,
             steel_needed_mm2=needed, steel_provided_mm2=provided,
             screen="STRESS_ABOVE_LIMIT" if tau >= limit else "MORE_HORIZONTAL_STEEL" if needed > provided else "WITHIN_SCREEN"))
+    planes = plane_rows(folder, piers, [o["id"] for o in checked["openings"]])
     beams = []
     if targets["hinges"]:
         count = len(targets["hinges"])
@@ -298,15 +382,17 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel="CALCULATED_DESIGN" if design else steel,
         shear_basis=shear_basis,
         openings=len(checked["openings"]), openings_without_edge_steel=sum(o["detailing"] is None for o in checked["openings"]),
-        piers=piers, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
+        piers=piers, planes=planes, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
         summary=dict(piers=len(piers), pier_screens=_count(piers), beams=len(beams), beam_screens=_count(beams),
                      highest_pier_stress_ratio=max(p["stress_ratio"] for p in piers),
+                     planes=len(planes), plane_screens=_count(planes),
+                     highest_plane_stress_ratio=max((p["stress_ratio"] for p in planes), default=None),
                      highest_beam_rotation_rad=max((b["hinge_rotation_rad"] for b in beams), default=None)),
         missing=checked["missing_evidence"])
     if not save:
         return result
     atomic_json(folder / CHECKS, result)
-    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Coupling_Beam_Checks.csv", beams)):
+    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Wall_Plane_Checks.csv", planes), ("Coupling_Beam_Checks.csv", beams)):
         if rows:
             with (folder / stem).open("w", newline="", encoding="utf-8-sig") as stream:
                 writer = csv.DictWriter(stream, rows[0])

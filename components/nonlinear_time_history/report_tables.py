@@ -27,9 +27,9 @@ AXES = "XY"
 CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
-NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
+NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Wall planes", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
          "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Run time", "Checks")
-LATER = ("Run time",)      # runs before 24 December 2026 did not save it
+LATER = ("Run time", "Wall planes")      # runs before 24 December 2026 did not save them
 
 
 class Column(NamedTuple):
@@ -300,6 +300,22 @@ def _piers(run):
         Column("ratio", "Shear stress / limit", "0.00", "{stress}/{limit}"), Column("needed", "Horizontal steel needed (mm²)", "#,##0"),
         Column("provided", "Horizontal steel provided (mm²)", "#,##0"), Column("screen", "Shear screen", "@")), rows,
         "The name gives the direction and the wall line, the height range and the length range in metres. Axial force includes gravity.")
+
+
+def _planes(run):
+    """Shear of each whole wall on the planes through its openings. [REF NBC105-2025 Annex A §5.6(1), printed p. 79]"""
+    if not run["plane_checks"]:
+        return None
+    base = np.array(run["index"]["storey_base_z_m"])
+    rows = [dict(storey=int(np.searchsorted(base, float(r["z_min_m"]) + 1e-3)), plane=r["plane"], piers=int(r["piers"]), area=_number(r["net_area_m2"]),
+                 shear_kN=_number(r["shear_kN"]), time=_number(r["peak_shear_time_s"]), stress=_number(r["stress_MPa"]), limit=_number(r["stress_limit_MPa"]),
+                 ratio=_number(r["stress_ratio"]), screen=str(r["screen"]).replace("_", " ").capitalize()) for r in run["plane_checks"]]
+    return Table("Wall planes", "Shear of each whole wall on the planes through its openings", (
+        Column("storey", "Storey", "0"), Column("plane", "Wall", "@"), Column("piers", "Piers", "0"), Column("area", "Net area (m²)", "0.00"),
+        Column("shear_kN", "Shear of all piers together (kN)", "#,##0"), Column("time", "Time (s)", "0.00"), Column("stress", "Shear stress (MPa)", "0.00"),
+        Column("limit", "Stress limit (MPa)", "0.00"), Column("ratio", "Shear stress / limit", "0.00", "{stress}/{limit}"), Column("screen", "Shear screen", "@")), rows,
+        "NBC 105:2025 Annex A §5.6(1), p. 79, asks for the shear strength on the horizontal planes through the openings. The shear is the sum of the piers "
+        "at one instant. The Wall piers table grades each pier by itself.")
 
 
 def _coupling(run):
@@ -714,6 +730,7 @@ def build(run):
     if run["index"]:
         found.update(Beams=_frames(run, "BEAM"), Columns=_frames(run, "COLUMN"), Walls=_walls(run))
         run["pier_table"] = found["Wall piers"] = _piers(run)
+        found["Wall planes"] = _planes(run)
         found["Coupling beams"] = _coupling(run)
         found["Openings"] = _openings(run, found["Coupling beams"])
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))

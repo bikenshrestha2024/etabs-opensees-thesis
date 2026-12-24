@@ -377,9 +377,56 @@ def test_one_direction_is_accepted_and_the_nbc_rule_for_both_is_named(tmp_path):
     assert "project check" in rows[both]["note"] and "Kobe XY" in rows[number]["note"]
     wall = rows["Kobe XY, wall shear"]
     assert wall["result"] == "FAIL" and wall["value"] == "82 of 225 piers above the stress limit, 121 need more horizontal steel"
+    assert "Kobe XY, wall shear through the openings" not in rows           # this run saved no plane check
     finished("Northridge", "XY")
     rows = finished("Loma Prieta", "XY")
     assert (rows[number]["value"], rows[number]["result"], rows[both]["result"]) == ("3", "PASS", "REVIEW")
     for event in ("Kobe", "Northridge", "Loma Prieta"):
         rows = finished(event, "YX")
     assert (rows[both]["value"], rows[both]["result"]) == ("3 of 3", "PASS")
+
+
+def test_horizontal_wall_steel_covers_the_shear_of_a_strong_wall():
+    """The bars follow three times the analysis shear, up to the NBC stress limit. The NBC checks keep the analysis shear."""
+    from components.nbc105.reinforcement_design import WALL_SHEAR_FACTOR, design_walls
+
+    assert WALL_SHEAR_FACTOR == 3.
+    plain, strong = (design_walls(_core_actions("PIER", .5, 700., axial=500.), shear_factor=f)[0] for f in (1., 3.))
+    assert strong["horizontal_steel_shear_kN"] == pytest.approx(3 * plain["horizontal_steel_shear_kN"]) == pytest.approx(3 * strong["V_kN"])
+    assert strong["horizontal_ratio"] > plain["horizontal_ratio"]
+    assert (strong["shear_use"], strong["use"], strong["reason"]) == (plain["shear_use"], plain["use"], plain["reason"])
+    # 3 x 2,000 kN is above the limit of this section, so the bars stop at the limit: 4.16 MPa x 0.8 x 0.5 m x 2 m.
+    capped = design_walls(_core_actions("PIER", .5, 2000., axial=500.))[0]
+    assert capped["horizontal_steel_shear_kN"] == pytest.approx(3327, rel=2e-3) and capped["reason"] == plain["reason"]
+
+
+@pytest.mark.parametrize("thickness,length", [(500, 2000), (1000, 4000), (800, 6000), (1200, 6000)])
+def test_bars_exist_up_to_the_nbc_wall_shear_limit(thickness, length):
+    from components.nbc105 import rc_section_design as rc
+    from components.nbc105.annex_a_rc_detailing import rc_wall_shear_design
+
+    given = dict(thickness_mm=thickness, wall_length_mm=length, fck_mpa=45., fy_mpa=500., vertical_ratio=.0025, horizontal_spacing_mm=100.,
+                 rectangular=True)
+    limit = rc_wall_shear_design(factored_shear_kn=1000., **given)
+    most = 999. * limit["maximum_shear_strength_mpa"] / limit["shear_stress_mpa"]
+    needed = rc_wall_shear_design(factored_shear_kn=most, **given)["required_horizontal_mm2"] / 100
+    diameter, spacing = rc.horizontal_bars(needed, thickness, length)
+    assert 2 * rc.bar_area(diameter) / spacing >= needed
+
+
+def test_the_code_check_grades_whole_walls_through_their_openings(tmp_path):
+    """NBC 105:2025 Annex A 5.6(1), p. 79."""
+    folder = tmp_path / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER" / "Kobe_XY"
+    folder.mkdir(parents=True)
+    case = dict(completion_gate=dict(full_record_completed=True), max_floor_edge_drift_X=.006, max_floor_edge_drift_Y=.007, energy_balance_status="PASS")
+
+    def row(over):
+        walls = dict(piers=225, beams=100, highest_pier_stress_ratio=2.14, beam_screens={}, pier_screens=dict(STRESS_ABOVE_LIMIT=56), planes=125,
+                     plane_screens=dict(STRESS_ABOVE_LIMIT=over) if over else {}, highest_plane_stress_ratio=1.19 if over else .97)
+        (folder / "Completed.json").write_text(json.dumps(dict(
+            status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", event="Kobe", orientation="XY", limit_state="ULS", model_sha256="a",
+            summary=dict(cases=[case]), wall_checks=walls)))
+        return next(r for r in case_check.history_rows(tmp_path, "a") if r["item"] == "Kobe XY, wall shear through the openings")
+
+    assert (row(12)["result"], row(12)["value"], row(12)["clause"]) == ("FAIL", "12 of 125 walls above the stress limit", "A 5.6(1)")
+    assert "1.19" in row(12)["note"] and row(0)["result"] == "PASS"

@@ -14,6 +14,7 @@ In the GUI and both Studios open **Run all checks** and press **Sizes and load c
 |---|---|
 | Result | combinations passed, highest use and largest drift of each layout at ULS and SLS |
 | Sizes by storey | columns, beams, slab, walls, coupling beams, braces and dampers of storeys 1 to 25 |
+| Materials | concrete grade of each member group and the steel strengths; a layout with its own grade is named |
 | Steel by storey | for every size, the bars of the member with the most steel, and the highest use |
 | Load combinations | every saved case and member group |
 | Use by storey | governing member and combination |

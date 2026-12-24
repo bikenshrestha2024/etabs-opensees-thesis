@@ -93,9 +93,27 @@ def test_the_workbook_and_the_report_are_written(tmp_path):
     layouts = [_layout("M0", brace=None), _layout("M1")]
     out = sizing.write(layouts, tmp_path / "S", compare={"Present": [_layout("M0", wall=600., brace=None)]})
     book = openpyxl.load_workbook(out / sizing.WORKBOOK, data_only=True)
-    assert book.sheetnames == ["Result", "Sizes by storey", "Steel by storey", "Load combinations", "Use by storey", "Drift", "Dampers", "Size comparison", "Basis"]
+    assert book.sheetnames == ["Result", "Sizes by storey", "Materials", "Steel by storey", "Load combinations", "Use by storey", "Drift", "Dampers", "Size comparison", "Basis"]
     text = " ".join(str(c.value) for row in book["Size comparison"].iter_rows() for c in row if c.value is not None)
     assert "600" in text and "Present" in text
     from docx import Document
     words = "\n".join(p.text for p in Document(out / sizing.REPORT).paragraphs)
     assert "opening" in words and "p. 76" in words and "not a design approval" in words.lower()
+
+
+def test_the_schedule_names_the_concrete_and_steel_grades(tmp_path):
+    first, second = _layout("M0", brace=None), _layout("M3")
+    for layout in (first, second):
+        layout["design"].update(steel_fy_MPa=500., **{g: [dict(r, fck_MPa=45.) for r in layout["design"][g]] for g in ("beams", "columns", "walls", "coupling_beams")})
+        layout["slab_grades"] = ["M45"]
+    rows = sizing.material_rows([first, second])
+    assert rows[:2] == [dict(element="Beams", grade="M45"), dict(element="Columns", grade="M45")]
+    assert dict(element="Slab", grade="M45") in rows and dict(element="Reinforcement bars", grade="fy 500 MPa") in rows
+    assert rows[-1] == dict(element="Steel braces", grade="fy 345 MPa")
+    # A layout with its own grade is named.
+    second["design"]["walls"] = [dict(r, fck_MPa=60.) for r in second["design"]["walls"]]
+    assert dict(element="Shear walls", grade="M0: M45; M3: M60") in sizing.material_rows([first, second])
+    out = sizing.write([first, second], tmp_path / "out")
+    book = openpyxl.load_workbook(out / sizing.WORKBOOK)
+    assert "Materials" in book.sheetnames
+

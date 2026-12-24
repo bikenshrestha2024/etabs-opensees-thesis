@@ -193,10 +193,13 @@ def history_rows(root, sha):
             checks = data.get("wall_checks")
             if checks:
                 stress, steel = (checks["pier_screens"].get(k, 0) for k in ("STRESS_ABOVE_LIMIT", "MORE_HORIZONTAL_STEEL"))
-                above = stress + steel
+                above, walls = stress + steel, checks.get("plane_screens", {}).get("STRESS_ABOVE_LIMIT", 0)
                 lost = checks["beam_screens"].get("BEYOND_STRENGTH_LOSS", 0)
                 rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{stress} of {checks['piers']} piers above the stress limit, {steel} need more horizontal steel", "0",
                               (above == 0) if full or above else REVIEW, f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}"),
+                         *([_row(f"{title} {state}", f"{name}, wall shear through the openings", "A 5.6(1)", f"{walls} of {checks['planes']} walls above the stress limit", "0",
+                                 (walls == 0) if full or walls else REVIEW, f"highest stress ratio {checks['highest_plane_stress_ratio']:.2f}")]
+                           if checks.get("planes") else []),
                          _row(f"{title} {state}", f"{name}, coupling beams", HINGE, f"{lost} of {checks['beams']} past strength loss", "0",
                               (lost == 0) if full or lost else REVIEW)]
     # One direction is the project check, because each run is long. §9.3.2.3(c) asks for both, so the second stays visible.

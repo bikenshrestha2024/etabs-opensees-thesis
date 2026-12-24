@@ -21,7 +21,7 @@ import time
 
 from components.inputs.output_contract import atomic_json
 from components.nbc105.combination_checks import GROUPS, STATES, latest, run as run_combinations, storey
-from components.nbc105.reinforcement_design import latest_design
+from components.nbc105.reinforcement_design import BRACE_FY, latest_design
 
 FOLDER, WORKBOOK, REPORT, CARD = "Sizing_schedule", "Sizing_Schedule.xlsx", "Sizing_Schedule.docx", "Sizing_Schedule.json"
 SIZES = dict(columns="Columns (mm)", beams="Beams (mm)", slab="Slab (mm)", coupling="Coupling beams, span × depth × thickness (mm)",
@@ -34,6 +34,7 @@ BASIS = (
     ("Length of a wall", "NBC 105:2025 Annex A §5.1(3)", "p. 76", "The length of a wall is at least four times its thickness."),
     ("Walls with openings", "NBC 105:2025 Annex A §5.6(1)", "p. 79", "Shear strength is checked on the horizontal planes that pass through the openings."),
     ("Shear stress of walls", "NBC 105:2025 Annex A §5.2", "p. 77", "The mean shear stress stays below the largest value for the concrete grade."),
+    ("Horizontal wall bars", "ACI 318-19 Eq. 18.10.3.1, side reference", "–", "Sized for three times the analysis shear, up to the NBC stress limit. NBC 105:2025 has no such factor, and it only adds steel."),
     ("Coupling beams", "NBC 105:2025 Annex A §5.5", "pp. 78–79", "Diagonal bars carry the whole earthquake shear when the stress is high."),
     ("Beams and columns", "NBC 105:2025 Annex A §§4.1–4.3", "pp. 60–72", "Bending, capacity shear and confining hoops."),
 )
@@ -122,6 +123,26 @@ def joined(rows):
         else:
             out.append(dict(own=own, high=row["storey"], low=row["storey"]))
     return [dict(r["own"], storeys=f"{r['low']}–{r['high']}" if r["low"] < r["high"] else str(r["high"])) for r in out]
+
+
+def material_rows(layouts):
+    """Concrete and steel grade of every member group. [REF docs/source/components/nbc105/sizing_schedule.py.md]"""
+    rows = []
+
+    def add(element, values):
+        same = defaultdict(list)
+        for layout, value in zip(layouts, values):
+            if value:
+                same[value].append(layout["name"])
+        if same:
+            rows.append(dict(element=element, grade=next(iter(same)) if len(same) == 1 else "; ".join(f"{', '.join(n)}: {g}" for g, n in same.items())))
+
+    for group, element in (("beams", "Beams"), ("columns", "Columns"), ("walls", "Shear walls"), ("coupling_beams", "Coupling beams")):
+        add(element, [", ".join(f"M{v:g}" for v in sorted({r["fck_MPa"] for r in layout["design"][group] if r.get("fck_MPa")})) for layout in layouts])
+    add("Slab", [", ".join(layout.get("slab_grades", ())) for layout in layouts])
+    add("Reinforcement bars", [f"fy {layout['design']['steel_fy_MPa']:g} MPa" if layout["design"].get("steel_fy_MPa") else "" for layout in layouts])
+    add("Steel braces", [f"fy {BRACE_FY:g} MPa" if layout["design"]["braces"] else "" for layout in layouts])
+    return rows
 
 
 def _area(bars):
@@ -245,6 +266,7 @@ def tables(layouts, compare=None):
             C("highest_use", "Highest use", "0.00"), text("governing", "Governing member"), C("drift_pct", "Largest storey drift (%)", "0.000"), C("limit_pct", "Drift limit (%)", "0.0"),
             C("result", "Result", "@", 'IF(AND({passed}={combinations},{drift_pct}<={limit_pct}),"PASS","FAIL")')), result_rows(layouts), SCOPE),
         Table("Sizes by storey", "Sizes by storey for all layouts", (C("storey", "Storey", "0"), C("level_m", "Floor level (m)", "0.0"), *(text(k, _header(k)) for k in keys)), sizes, note),
+        Table("Materials", "Concrete and steel grades", (text("element", "Element"), text("grade", "Grade")), material_rows(layouts), "Mn is the cube strength fck of the concrete in MPa."),
         Table("Steel by storey", "Steel by storey", (
             C("storey", "Storey", "0"), text("group", "Members"), text("layout", "Layout"), C("members", "Members designed", "0"), text("size", "Size (mm)"), text("bars", "Main bars"),
             text("ties", "Hoops or horizontal bars"), C("use", "Highest use of this size", "0.00"), C("uls", "ULS, all members of the storey", "0.00"),
@@ -320,7 +342,7 @@ def _word(path, layouts, compare, results, sizes, different):
         (.9, .7, 1, 1, 1, 4.2, .9, .9, 1.2), (0, 1, 5, 8))
     if any(layout["checks"] for layout in layouts):
         word.table("Members that pass each load combination, and the highest use, over all layouts and both earthquake methods", ("State", "Combination", *_groups(layouts)),
-                   combination_summary(layouts), (.7, 2, *([2.1] * len(_groups(layouts)))), (0, 1))
+                   combination_summary(layouts), (.9, 2, *([2.1] * len(_groups(layouts)))), (0, 1))
         word.text("Use is demand divided by strength. Each count adds the static and the response spectrum cases of all layouts.")
     word.heading("Sizes")
     keys = [k for k in sizes[0] if k not in ("storey", "level_m")]
@@ -329,6 +351,7 @@ def _word(path, layouts, compare, results, sizes, different):
         rows = [r for r in joined([dict({k: row[k] for k in chosen}, storey=row["storey"], level_m=0) for row in sizes]) if any(r[k] for k in chosen)]
         word.table(caption + " by storey", ("Storeys", *(_header(k) for k in chosen)), [(r["storeys"], *(r[k] for k in chosen)) for r in rows],
                    (.8, *([2.] * len(chosen))), tuple(range(len(chosen) + 1)))
+    word.table("Concrete and steel grades", ("Element", "Grade"), [tuple(r.values()) for r in material_rows(layouts)], (2, 5), (0, 1))
     word.heading("Wall piers beside the openings")
     word.text("Each long core wall has a door opening, so the wall is a row of piers joined by coupling beams. NBC 105:2025 Annex A §5.1(3), p. 76, asks for a wall length of at least "
               "four times the thickness and does not say whether the length is that of the whole wall or of one pier. Annex A §5.6(1), p. 79, asks for the shear check on the "
@@ -401,13 +424,14 @@ def read_layout(folder, *, sizes_only=False):
     saved = latest_design(root, sha)
     if saved is None:
         raise ValueError(f"{Path(folder).name}: design the reinforcement of this layout first.")
-    levels, slabs = sorted(d["master_xyz"][2] for d in payload["diaphragms"]), defaultdict(set)
+    levels, slabs, grades = sorted(d["master_xyz"][2] for d in payload["diaphragms"]), defaultdict(set), set()
     for shell in payload["shells"]:
         if shell["category"] == "FLOOR":
             slabs[storey("beams", payload["nodes"][str(shell["nodes"][0])][2], levels)].add(round(shell["properties"]["thickness"], 4))
+            grades.add(str(shell["properties"].get("material") or ""))
     receipt = _receipt(case)
     devices = [dict(storey=leg["storey"], bay=leg["bay"], axis=leg["axis"], **leg["parameters"]) for leg in json.loads(receipt.read_bytes())["proposed"]] if receipt.is_file() else []
-    out = dict(name=Path(folder).name, folder=str(root), levels=levels, slabs=dict(slabs), design=json.loads(saved.read_bytes()), devices=devices, checks=[], storeys=[], drift=[], missing=missing)
+    out = dict(name=Path(folder).name, folder=str(root), levels=levels, slabs=dict(slabs), slab_grades=sorted(grades - {""}), design=json.loads(saved.read_bytes()), devices=devices, checks=[], storeys=[], drift=[], missing=missing)
     if sizes_only:
         return out
     check = latest(root, sha)

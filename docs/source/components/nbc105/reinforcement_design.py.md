@@ -40,3 +40,9 @@ Filter longitudinal cages through the hoop and shear checks before vertical cont
 ## ULS and SLS together
 
 NBC 105:2025 §5.3.2.2, printed p. 31, gives no ductility reduction at SLS, and the SLS model is stiffer. SLS forces therefore govern part of the beams and coupling beams. The design takes both limit states when both are saved. Without the SLS combinations it covers ULS only, prints a note and lists `ULS` alone in `limit_states`. The [load combination check](combination_checks.py.md) shows each combination by itself.
+
+## Horizontal wall bars for the earthquake shear, 24 December 2026
+
+`WALL_SHEAR_FACTOR` is 3. The horizontal bars of a pier are sized for three times the analysis shear, up to the NBC stress limit of Annex A §5.2(3), printed p. 77. The NBC checks of the section keep the analysis shear, so no use ratio changes. `horizontal_steel_shear_kN` holds the shear used for the bars.
+
+The ULS forces are divided by the ductility factor, but a wall that stays strong in bending takes more shear in the earthquake. In the M6 trial above, the pier shear in the Kobe run was 1.8 times the design shear in the middle of all piers, 2.65 times at the 95th percentile and 3.3 times at most, and 121 of 225 piers needed more horizontal steel. NBC 105:2025 gives no such factor. The value 3 is the upper limit of `Ve = Ωv ωv Vu` in ACI 318-19 Eq. 18.10.3.1, used as a side reference. It only adds steel. `--wall-shear-factor 1` gives the NBC minimum.

@@ -40,3 +40,24 @@ The links no longer run load past the wall, so stresses beside the beams can be 
 ## Recorder audit and stiffness review
 
 The section file is read once per review. Shear continues to use the largest absolute accepted-step cut value for the matching pier, including all elevations. An incomplete cut file is an error. With `save=False` the review returns data without replacing saved checks.
+
+## Whole walls on the planes through their openings, 24 December 2026
+
+NBC 105:2025 Annex A §5.6(1), printed p. 79, asks for the shear strength of a wall with openings at the critical horizontal planes through the openings. `plane_rows` makes this check beside the check of every single pier. NBC does not say how a single pier between two openings is graded, so both results are shown.
+
+- `wall_planes` joins the piers of one wall that an opening separates. A wall without openings is a plane of one pier.
+- The shear is the sum of the piers at one instant. `PierForces` updates the sum at every accepted step. Older runs use the saved member histories, which hold one value every 0.02 s.
+- The stress is this shear over 0.8 times the net area of the piers (§5.2(1), printed p. 76). The limit is the one of the piers (§5.2(3), printed p. 77).
+- A cut at the top of the openings runs through the coupling beams and is left out.
+
+`Wall_Plane_Checks.csv` holds the table. The summary adds `planes`, `plane_screens` and `highest_plane_stress_ratio`.
+
+M6 with FVDs, Kobe XY, ULS, first 9 s, M45 walls. These are trials and not an acceptance.
+
+| Walls | Highest pier ratio | Piers above the limit | Highest wall ratio | Walls above the limit |
+|---|---:|---:|---:|---:|
+| All 600 mm (14 s of the record) | 1.90 | 75 of 225 | 1.42 | 32 of 125 |
+| 500 mm end piers, 1,000 mm middle piers, 800 mm Y walls | 2.14 | 56 of 225 | 1.19 | 13 of 125 |
+| All 600 mm, coupling beams with half the strength | 1.64 | 59 of 225 | 1.30 | 24 of 125 |
+
+The side pier in compression takes most of the shear while the pier on the other side is in tension. The sum over the wall does not depend on how the piers share it.

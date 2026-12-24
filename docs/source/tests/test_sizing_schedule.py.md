@@ -11,3 +11,4 @@
 ```powershell
 python -m pytest -q tests/test_sizing_schedule.py
 ```
+- The grades of concrete and steel are listed, and a layout with its own grade is named.

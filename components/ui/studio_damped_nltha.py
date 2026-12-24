@@ -37,8 +37,8 @@ ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0
                  "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
                  "Beam axial × EA": f"{beam_axial_release.START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
-COLUMNS = {"Case": 40, "Pair": 62, "Dir": 30, "State": 38, "Status": 118, "Time s": 76, "Drift X %": 57,
-           "Drift Y %": 57, "Limit %": 51, "Vx kN": 50, "Vy kN": 50, "FVD kN": 50, "Stroke mm": 66, "Pier stress": 62, "Hinge rad": 60,
+COLUMNS = {"Case": 40, "Pair": 62, "Dir": 30, "State": 38, "Status": 114, "Time s": 76, "Drift X %": 57,
+           "Drift Y %": 57, "Limit %": 51, "Vx kN": 50, "Vy kN": 50, "FVD kN": 50, "Stroke mm": 66, "Wall/pier": 66, "Hinge rad": 60,
            "Pace": 88, "Left h": 44}
 
 
@@ -207,7 +207,9 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
             *(number(shear.get(n), ",.0f") for n in "XY"),
             *("no FVD" if no_fvd else number(max((d[key] for d in legs or ()), default=None), form)
               for key, form in (("force_kN", ",.0f"), ("stroke_mm", ".2f"))),
-            number(walls.get("highest_pier_stress_ratio"), ".2f"), number(walls.get("highest_beam_rotation_rad"), ".5f"),
+            # Shear stress over the NBC limit: whole walls through their openings, then the single piers.
+            "/".join(number(walls[k], ".2f") for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None),
+            number(walls.get("highest_beam_rotation_rad"), ".5f"),
             pace, number(left, ".2f") if active else "")
 
 

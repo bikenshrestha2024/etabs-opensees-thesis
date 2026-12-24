@@ -159,7 +159,7 @@ def test_an_unfinished_run_gets_its_wall_and_beam_checks_from_the_saved_peaks(tm
     run = tmp_path / "run"
     data = _nonlinear(run)
     (data / "Wall_Pier_Checks.csv").write_text("stress_ratio,z_min_m\n0.9,0\n")     # left by an earlier, shorter draw
-    now = dict(piers=[dict(stress_ratio=0.5, z_min_m=0.0)],
+    now = dict(piers=[dict(stress_ratio=0.5, z_min_m=0.0)], planes=[dict(stress_ratio=0.4)],
                coupling_beams=[dict(storey="Story1", hinge_rotation_rad=0.01, plateau_rad=0.025)])
     def preview(folder, *, save):
         assert save is False
@@ -168,6 +168,7 @@ def test_an_unfinished_run_gets_its_wall_and_beam_checks_from_the_saved_peaks(tm
     out = book.build(run)
     assert {"12_Coupling_Beam_Rotation", "14_Pier_Shear"} <= {p.stem for p in out.glob("*.png")}
     assert book.load_run(run)["pier_checks"][0]["stress_ratio"] == 0.5
+    assert book.load_run(run)["plane_checks"] == [dict(stress_ratio=0.4)]
 
     def unreadable(folder, *, save):
         assert save is False

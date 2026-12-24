@@ -108,15 +108,15 @@ def _mean_of_end(time, drift):
 
 
 def _checks_so_far(folder):
-    """Coupling-beam and pier checks of an unfinished run, or two empty lists."""
+    """Coupling-beam, pier and whole-wall checks of an unfinished run, or three empty lists."""
     from components.nonlinear_time_history import damped_outrigger
 
     try:
         checks = damped_outrigger.partial_checks(folder, save=False)
     except (OSError, ValueError, KeyError) as error:
         print("[WALL AND BEAM CHECKS NOT AVAILABLE]", repr(error), flush=True)
-        return [], []
-    return checks["coupling_beams"], checks["piers"]
+        return [], [], []
+    return checks["coupling_beams"], checks["piers"], checks.get("planes", [])
 
 
 NO_STEP = "This run has not saved any earthquake step yet."
@@ -214,10 +214,10 @@ def load_run(folder):
     run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"])
     if plan["level"] == "NONLINEAR_RC" and not (folder / "Completed.json").is_file():
         # The two tables are saved at the end of a run. Before that they come from the peaks so far.
-        run["beam_checks"], run["pier_checks"] = _checks_so_far(folder)
+        run["beam_checks"], run["pier_checks"], run["plane_checks"] = _checks_so_far(folder)
     else:
         run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
-        run["pier_checks"] = _rows(data / "Wall_Pier_Checks.csv")
+        run["pier_checks"], run["plane_checks"] = _rows(data / "Wall_Pier_Checks.csv"), _rows(data / "Wall_Plane_Checks.csv")
     run["states"], run["state_counts"] = _rows(data / member_states.STATES), _rows(data / member_states.STOREYS)
     steel = data / DESIGNED
     if not run["states"] and steel.is_file() and (data / recorders.INDEX).is_file():

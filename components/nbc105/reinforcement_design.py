@@ -32,6 +32,10 @@ SCOPE = "CALCULATED_FROM_NBC105_COMBINATIONS_NOT_PROJECT_DRAWINGS"
 FY = 500.                                 # user-confirmed Fe500, as in lintel_beam_hinge
 COVER = dict(BEAM=25., COLUMN=40.)        # clear cover to the hoop, from the section templates
 HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar position is set
+# Horizontal wall bars are sized for this many times the analysis shear, up to the NBC stress limit. A wall that stays strong in
+# bending takes more shear in an earthquake than the reduced ULS forces show. NBC 105:2025 has no such factor. 3 is the upper
+# limit of Ve = Omega_v x omega_v x Vu in ACI 318-19 Eq. 18.10.3.1. It only adds steel, and 1 gives the NBC minimum.
+WALL_SHEAR_FACTOR = 3.
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
@@ -521,8 +525,11 @@ def end_zone_hoops(zone, thickness, bar, fck):
                  for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
 
 
-def design_walls(actions):
-    """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]"""
+def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
+    """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]
+
+    The shear check uses the analysis shear. Only the horizontal bars follow ``shear_factor``.
+    """
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
         if row["kind"] == "PIER":
@@ -594,14 +601,13 @@ def design_walls(actions):
             shear = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
                                          vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100.,
                                          factored_shear_kn=c["v"], rectangular=True)
-            needed = shear["required_horizontal_mm2"]
-            too_small = needed is None
-            if too_small:
-                # The section is over its shear limit. It keeps the bars for that limit, and the reason stays on the row.
-                needed = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
-                                              vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
-                                              factored_shear_kn=.999 * c["v"] * shear["maximum_shear_strength_mpa"] / shear["shear_stress_mpa"],
-                                              )["required_horizontal_mm2"]
+            too_small = shear["required_horizontal_mm2"] is None
+            # A section over its shear limit keeps the bars for that limit, and the reason stays on the row.
+            most = .999 * c["v"] * shear["maximum_shear_strength_mpa"] / shear["shear_stress_mpa"] if c["v"] else 0.
+            strong = min(shear_factor * c["v"], most)
+            needed = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
+                                          vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
+                                          factored_shear_kn=strong)["required_horizontal_mm2"]
             level = rc.horizontal_bars(needed / 100, c["t"], c["length"])
             push, strength = c["push"], short(c, c["pick"])
             hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
@@ -619,6 +625,7 @@ def design_walls(actions):
                 edge_stress_MPa=c["stress"], end_zone_required=bool(c["edge"]), end_zone_mm=c["zone"],
                 web_bars=list(web_bars), web_ratio=web, end_bars=list(ends[:2]) if ends else None, end_ratio=edge, end_hoops=hoops,
                 horizontal_bars=list(level) if level else None, horizontal_ratio=rc.web_ratio(level, c["t"]) if level else None,
+                horizontal_steel_shear_kN=strong,
                 shear_stress_MPa=shear["shear_stress_mpa"], shear_stress_limit_MPa=shear["maximum_shear_strength_mpa"],
                 end_zone_push_kN=push, end_zone_strength_kN=strength, vertical_steel_mm2=steel, joint_steel_needed_mm2=c["joint"], bending_use=float(ratio.max()), out_of_plane_use=sideways,
                 shear_use=shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"],
@@ -702,7 +709,7 @@ def summarize(design):
     return out
 
 
-def design(payload, model_sha256, folders):
+def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTOR):
     """Design every member and return one dictionary. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
     actions = Actions(folders)
     place = {}
@@ -716,7 +723,8 @@ def design(payload, model_sha256, folders):
     columns, joints = design_columns(payload, actions, place, beams)
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
                   basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
-                  beams=beams, columns=columns, joints=joints, walls=design_walls(actions),
+                  beams=beams, columns=columns, joints=joints, walls=design_walls(actions, wall_shear_factor),
+                  wall_shear_factor=wall_shear_factor,
                   coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
     result["summary"] = summarize(result)
     return result, actions, place
@@ -732,7 +740,7 @@ def _clean(value):
     return None if isinstance(value, float) and not math.isfinite(value) else value
 
 
-def run(export, output=None, *, include_esm=True, source=None, figures=True):
+def run(export, output=None, *, include_esm=True, source=None, figures=True, wall_shear_factor=WALL_SHEAR_FACTOR):
     """Design one saved export and publish the result inside it.
 
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
@@ -742,7 +750,7 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True):
     started = time.perf_counter()
     case = load_case(export)
     folders = design_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
-    result, actions, place = design(case.payload, case.model_sha256, folders)
+    result, actions, place = design(case.payload, case.model_sha256, folders, wall_shear_factor=wall_shear_factor)
     result["earthquake_method"] = "MRSM and ESM" if any(name.startswith("ESM") for name in folders) else "MRSM scaled to the ESM base shear"
     result["limit_states"] = [state for state in ("ULS", "SLS") if any(f"{state}_" in name for name in folders)]
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -793,8 +801,11 @@ def main(argv=None):
     parser.add_argument("--combinations", type=Path, help="Working folder of the ULS combination stage")
     parser.add_argument("--spectrum-only", action="store_true", help="Leave the ESM combinations out of the design")
     parser.add_argument("--no-figures", action="store_true")
+    parser.add_argument("--wall-shear-factor", type=float, default=WALL_SHEAR_FACTOR,
+                        help="Horizontal wall bars for this many times the analysis shear (default %(default)g, NBC minimum 1)")
     args = parser.parse_args(argv)
-    run(args.export, args.output, include_esm=not args.spectrum_only, source=args.combinations, figures=not args.no_figures)
+    run(args.export, args.output, include_esm=not args.spectrum_only, source=args.combinations, figures=not args.no_figures,
+        wall_shear_factor=args.wall_shear_factor)
 
 
 if __name__ == "__main__":

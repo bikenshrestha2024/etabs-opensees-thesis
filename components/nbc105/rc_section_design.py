@@ -403,7 +403,7 @@ def wall_choices(length, thickness, zone):
 
 def horizontal_bars(needed_per_mm, thickness, length):
     """Smallest two-curtain horizontal bars. [REF NBC105-2025 Annex A §§5.1(4,8,9), 5.2(4), printed pp. 76–77]"""
-    for bars in WEB_BARS:
+    for bars in (*WEB_BARS, (28., 100.)):       # the last one is for walls thicker than 1.1 m at the shear limit
         if (2 * bar_area(bars[0]) / bars[1] >= needed_per_mm and bars[0] <= thickness / 10
                 and bars[1] <= min(length / 5, 3 * thickness, 450)):
             return bars

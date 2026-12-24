@@ -97,6 +97,9 @@ def run_folder(tmp_path):
     _csv(data / "Wall_Pier_Checks.csv", dict(
         pier=["X0_Z0-3_X0-2"], z_min_m=[0.], length_mm=[2000.], thickness_mm=[600.], shear_kN=[310.], stress_MPa=[5.], stress_limit_MPa=[4.],
         stress_ratio=[1.25], steel_needed_mm2=[""], steel_provided_mm2=[402.], screen=["STRESS_ABOVE_LIMIT"]))
+    _csv(data / "Wall_Plane_Checks.csv", dict(
+        plane=["X0_Z0-3_X0-8"], z_min_m=[0.], piers=[2], net_area_m2=[3.], shear_kN=[7200.], peak_shear_time_s=[.04], stress_MPa=[3.],
+        stress_limit_MPa=[4.], stress_ratio=[.75], screen=["WITHIN_SCREEN"]))
     blank = {f"{m.lower()}_{side}_strain": "" for m in material_states.MATERIALS for side in ("compression", "tension")}
     states = [("BEAM", "1", 100001, "STEEL_YIELDED", dict(CRACKED_s=.02, STEEL_YIELDED_s=.04)), ("BEAM", "2", 100002, "ELASTIC", {}),
               ("COLUMN", "11", 100011, "CRACKED", dict(CRACKED_s=.04)), ("COLUMN", "12", 100012, "ELASTIC", {}), ("WALL", "0", 103000, "ELASTIC", {})]
@@ -128,6 +131,8 @@ def test_pier_opening_brace_and_damper_tables(tables):
     assert pier["storey"] == 1 and [round(pier[k]) for k in ("compression_kN", "tension_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")] == [
         5000, 5000, 900, 20, 30, 40]
     assert pier["shear_kN"] == 310 and pier["ratio"] == pytest.approx(1.25)
+    wall = tables["Wall planes"].rows[0]
+    assert (wall["storey"], wall["plane"], wall["piers"], wall["ratio"], wall["screen"]) == (1, "X0_Z0-3_X0-8", 2, .75, "Within screen")
     beam = tables["Coupling beams"].rows[0]
     # The largest end moment is 10 + 90 x 2 / 2 at the peak of the wave.
     assert beam["end_moment_kNm"] == pytest.approx(100) and beam["N_kN"] == pytest.approx(5) and beam["slip_mm"] == pytest.approx(3)

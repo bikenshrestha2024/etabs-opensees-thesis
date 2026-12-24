@@ -229,6 +229,9 @@ class _Book:
         if "Wall piers" in tables and any(r["ratio"] for r in tables["Wall piers"].rows):
             tiles.append(("Wall piers above the shear limit", f'=COUNTIF({self.cells("Wall piers", "ratio")},">1")', sum((r["ratio"] or 0) > 1 for r in tables["Wall piers"].rows), "0",
                           f"of {len(tables['Wall piers'].rows)} piers"))
+        if "Wall planes" in tables:
+            tiles.append(("Whole walls above the shear limit", f'=COUNTIF({self.cells("Wall planes", "ratio")},">1")', sum(r["ratio"] > 1 for r in tables["Wall planes"].rows), "0",
+                          f"of {len(tables['Wall planes'].rows)} walls"))
         if "Coupling beams" in tables:
             cells = self.cells("Coupling beams", "state")
             tiles.append(("Coupling beams yielded", f'=COUNTA({cells})-COUNTIF({cells},"Elastic")', sum(r["state"] != "Elastic" for r in tables["Coupling beams"].rows), "0",
@@ -423,6 +426,10 @@ def findings(run):
         above, few = sum((r["ratio"] or 0) > 1 for r in some), sum(r["screen"] == "More horizontal steel" for r in some)
         out.append(f"{above} of {len(some)} wall piers are above the shear stress limit. The highest ratio is {worst['ratio']:.2f} in pier {worst['pier']}."
                    + (f" The horizontal bars are too few in {few} more." if few else ""))
+    if "Wall planes" in tables:
+        some, worst = tables["Wall planes"].rows, _best(tables["Wall planes"], "ratio")
+        out.append(f"On the planes through the openings, {sum(r['ratio'] > 1 for r in some)} of {len(some)} whole walls are above the shear stress limit "
+                   f"(NBC 105:2025 Annex A §5.6(1), p. 79). The highest ratio is {worst['ratio']:.2f} in wall {worst['plane']}.")
     if "Coupling beams" in tables:
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")
@@ -618,6 +625,10 @@ class _Word:
             self.top("Wall piers", "Ten wall piers with the highest shear stress", ranked, (
                 ("pier", "Pier", "", 2.3), ("storey", "Storey", "d", 1), ("compression_kN", "Compr. (kN)", ",.0f", 1.1), ("tension_kN", "Tension (kN)", ",.0f", 1.1), ("shear_kN", "Shear (kN)", ",.0f", 1),
                 ("M_kNm", "Moment (kN·m)", ",.0f", 1.1), ("M_OUT_kNm", "Out-of-plane (kN·m)", ",.0f", 1.2), ("T_kNm", "Torsion (kN·m)", ",.0f", 1.1), ("ratio", "Stress / limit", ".2f", .9)))
+        if "Wall planes" in tables:
+            self.top("Wall planes", "Ten whole walls with the highest shear stress through their openings", "ratio", (
+                ("plane", "Wall", "", 2.3), ("storey", "Storey", "d", 1), ("piers", "Piers", "d", .8), ("area", "Net area (m²)", ".2f", 1), ("shear_kN", "Shear (kN)", ",.0f", 1),
+                ("stress", "Stress (MPa)", ".2f", 1), ("ratio", "Stress / limit", ".2f", .9), ("time", "Time (s)", ".2f", .9)))
         if "Coupling beams" in tables or "Openings" in tables:
             self.heading("Wall openings and coupling beams")
             self.figure("40_Coupling_Peaks", "41_Coupling_Actions", "13_Coupling_Beam_Loop", "12_Coupling_Beam_Rotation")
