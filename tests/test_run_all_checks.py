@@ -28,7 +28,7 @@ def test_every_stage_and_limit_state_is_listed_with_its_inputs(tmp_path):
     assert jobs["GRAVITY"]["command"][-1] == "GRAVITY_1.0D_1.0L"
     assert jobs["LTHA_Kobe_YX_ULS"]["needs"] == ["DRIFT_ULS", "MODAL_ULS"]
     rc = jobs["NLTHA_RC_Kobe_XY_ULS"]["command"]
-    assert jobs["DESIGN"]["needs"] == ["COMBINATIONS_ULS"] and jobs["NLTHA_RC_Kobe_XY_ULS"]["needs"] == ["DESIGN"]
+    assert jobs["DESIGN"]["needs"] == ["COMBINATIONS_ULS", "COMBINATIONS_SLS"] and jobs["NLTHA_RC_Kobe_XY_ULS"]["needs"] == ["DESIGN"]
     assert jobs["CHECK"]["needs"] == [] and set(jobs["CHECK"]["after"]) == set(jobs) - {"CHECK"}
     assert rc[rc.index("--level") + 1] == "NONLINEAR_RC" and rc[rc.index("--duration") + 1] == "2"
 
@@ -215,3 +215,24 @@ def test_main_gui_and_sequence_window_offer_run_all():
     root = Path(runner.__file__).resolve().parents[2]
     for name in ("application.py", "opensees_studio_sequence.py"):
         assert f'"{window.ACTION}"' in (root / "components" / "ui" / name).read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows file compression")
+def test_new_results_are_compressed_when_the_layout_is_finished(tmp_path, roomy, monkeypatch):
+    import os
+
+    from components.shared import disk_space
+
+    export, run = tmp_path / "M6", tmp_path / "M6" / "09" / "run"
+    (export / "07_NONLINEAR_TIME_HISTORY").mkdir(parents=True)
+    run.mkdir(parents=True)
+    old, new, history = export / "old.csv", export / "05.csv", export / "07_NONLINEAR_TIME_HISTORY" / "active.csv"
+    for path in (old, history):
+        path.write_text("1.0,2.0\n" * 60_000)
+    os.utime(old, (1000., 1000.))
+    code = f"open({str(new)!r}, 'w').write('1.0,2.0\\n' * 60_000)"
+    monkeypatch.setattr(runner, "prepare", lambda folder, **k: (run, [_job(run, "MRSM", code)], {}))
+    monkeypatch.setattr(runner, "study_site_values", lambda folder: None)
+    assert runner.main([str(export)]) == 0
+    size = {p.name: disk_space.size_on_disk(p) / p.stat().st_size for p in (old, new, history)}
+    assert size["05.csv"] < .2 and size["old.csv"] >= 1 and size["active.csv"] >= 1

@@ -11,3 +11,5 @@ A 1250 mm column example checks that the 16 bar arrangement lacks hoop positions
 ## Directions of the nonlinear runs
 
 One full direction counts an earthquake pair. The row for both directions must stay `REVIEW` until XY and YX are finished, and a short record must not count.
+
+The combinations of both limit states and both earthquake methods are tested in [test_combination_checks](test_combination_checks.py.md).

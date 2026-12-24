@@ -52,3 +52,26 @@ def test_default_mode_preserves_mutable_history_compatibility():
     recorder.energy["input"] = 1.
     recorder._append(1.)
     assert recorder.rows[-1]["relative_error"] == 0.01
+
+
+def test_rayleigh_and_mass_share_one_velocity_read_per_node_and_state():
+    class Domain:
+        reads = []
+        def getNodeTags(self): return [8, 3, 7]
+        def nodeDisp(self, n): return [0.] * (2 if n == 3 else 1)
+        def nodeMass(self, n, d): return 0. if n == 8 else d
+        def nodeVel(self, n):
+            self.reads.append(n)
+            return [3., -2.] if n == 3 else [float(n)]
+        def reactions(self, flag): assert flag == "-rayleigh"
+        def nodeReaction(self, n): return [1.] * len(self.nodeDisp(n))
+
+    domain = Domain()
+    recorder = EnergyBalanceRecorder(domain, structural_tags=[], ground_accel={1: lambda t: 1.},
+                                     alpha_m=0.01, mass_nodes=[7, 3])
+    recorder.start()
+    recorder.step(.005)
+    assert domain.reads == [8, 3, 7] * 2
+    assert recorder._prev["kin"] == 33.
+    assert recorder._prev["p_in"] == -10.
+    assert recorder._prev["p_d"] == 16.

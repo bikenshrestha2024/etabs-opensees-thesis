@@ -183,3 +183,6 @@ report_tables,components/nonlinear_time_history/report_tables.py,NEW_WITH_JUSTIF
 report_figures,components/nonlinear_time_history/report_figures.py,NEW_WITH_JUSTIFICATION,Member and material figures of one saved NLTHA run,SOFTWARE_REGRESSION
 run_report,components/nonlinear_time_history/run_report.py,NEW_WITH_JUSTIFICATION,Excel and Word report of one saved NLTHA run,SOFTWARE_REGRESSION
 direct_script,components/model/direct_script.py,NEW_WITH_JUSTIFICATION,One plain OpenSeesPy script of the building that a nonlinear run analysed,NATIVE_MODEL_RUN
+combination_checks,components/nbc105/combination_checks.py,NEW_WITH_JUSTIFICATION,Every designed member against every saved NBC 105 load combination,FOCUSED_TESTS_PASSED
+sizing_schedule,components/nbc105/sizing_schedule.py,NEW_WITH_JUSTIFICATION,Sizes steel and code results of all layouts by storey,FOCUSED_TESTS_PASSED
+disk_space,components/shared/disk_space.py,NEW_WITH_JUSTIFICATION,In-place compression of finished run files with content check,FOCUSED_TESTS_PASSED

@@ -17,6 +17,7 @@ import time
 from components.inputs.output_contract import atomic_json, write_table
 from components.model.headless_stage_runs import LTHA_RESULT
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105 import combination_checks
 from components.nbc105.reinforcement_design import WALL_SCREEN, latest_design, nbc_failure
 from components.validation import report_sources
 
@@ -132,6 +133,23 @@ def design_rows(root, sha):
     return rows
 
 
+def combination_rows(root, sha, design):
+    """Every saved load combination with the final sizes and steel. [REF NBC105-2025 §3.6.1, printed pp. 19–20]"""
+    saved = combination_checks.latest(root, sha)
+    if saved is None or saved["design"] != design:
+        return [_row("Design", "Load combinations", "3.6.1", "", "", NOT_RUN, "Run the load combinations and the steel design, then this check again.")]
+    rows = []
+    for state in combination_checks.STATES:
+        own = [r for r in saved["rows"] if r["state"] == state]
+        if not own:
+            rows.append(_row("Design", f"Load combinations, {state}", "3.6.1", "", "", NOT_RUN, "; ".join(t for t in saved["missing"] if t.startswith(state))))
+            continue
+        cases, bad, worst = {r["case"] for r in own}, {r["case"] for r in own if r["result"] != PASS}, max(own, key=lambda r: r["highest_use"])
+        rows.append(_row("Design", f"Load combinations, {state}", "3.6.1", f"{len(cases) - len(bad)} of {len(cases)} pass for every member", "all", not bad,
+                         f"highest use {worst['highest_use']:.2f}, {worst['group']} {worst['member']}, storey {worst['storey']}, {worst['combination']}"))
+    return rows
+
+
 def history_rows(root, sha):
     """Linear and nonlinear time histories, newest full record first. [REF NBC105-2025 §§5.5.3, 8, 9.3, printed pp. 37, 42–43, 45–48]"""
     rows, turns = [], {}
@@ -198,7 +216,14 @@ def run(export):
 
     case = load_case(export)
     root = Path(case.root)
-    rows = static_rows(root, case.model_sha256) + design_rows(root, case.model_sha256) + history_rows(root, case.model_sha256)
+    design = latest_design(root, case.model_sha256)
+    name = design.parent.name if design else ""
+    if design and (combination_checks.latest(root, case.model_sha256) or {}).get("design") != name:
+        try:
+            combination_checks.run(export)
+        except ValueError as error:
+            print(f"[NOTE] The load combinations are not checked. {error}", flush=True)
+    rows = static_rows(root, case.model_sha256) + design_rows(root, case.model_sha256) + combination_rows(root, case.model_sha256, name) + history_rows(root, case.model_sha256)
     out = root / FOLDER / time.strftime("%Y%m%d_%H%M%S")
     out.mkdir(parents=True)
     count = Counter(r["result"] for r in rows)

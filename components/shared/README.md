@@ -1,6 +1,6 @@
 # Solver-independent shared utilities and runtime conventions
 
-**Active owner:** `components/shared/` · **Current Python modules:** 15 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/shared/` · **Current Python modules:** 16 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [eigen_solver.py](eigen_solver.py)
 - [execution_mode_boundary.py](execution_mode_boundary.py)
 - [file_hashing.py](file_hashing.py)
+- [disk_space.py](disk_space.py) — Compression of finished runs.
 - [gravity_transient_handoff.py](gravity_transient_handoff.py)
 - [legacy_solver_stack.py](legacy_solver_stack.py)
 - [member_actions.py](member_actions.py)

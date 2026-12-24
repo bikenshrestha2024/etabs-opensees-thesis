@@ -1,6 +1,6 @@
 # NBC 105:2025 reference rules (Clauses 1–10, Annex A/B)
 
-**Active owner:** `components/nbc105/` · **Current Python modules:** 18 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nbc105/` · **Current Python modules:** 20 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -50,3 +50,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [reinforcement_design.py](reinforcement_design.py) — Reinforcement of every member from the ULS combinations.
 - [reinforcement_figures.py](reinforcement_figures.py) — Figures of that design.
 - [case_check.py](case_check.py) — Table of results against NBC 105 limits.
+- [combination_checks.py](combination_checks.py) — Every member against every load combination.
+- [sizing_schedule.py](sizing_schedule.py) — Sizes, steel and checks of all layouts by storey.

@@ -87,6 +87,21 @@ def test_storey_actions_match_statics(frame, tmp_path):
     assert len(peaks) == 2 * len(f.GROUPS) * len(f.ACTIONS)
 
 
+def test_storey_uses_matching_pier_forces_only_in_current_step(frame, tmp_path, monkeypatch):
+    recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
+    expected = recorder.storey_actions()
+    read, calls = ops.eleResponse, []
+    tag = recorder.tags[0]
+    shared = {tag: read(tag, "globalForce")}
+    monkeypatch.setattr(ops, "eleResponse", lambda t, *a: calls.append(t) or read(t, *a))
+    for a, b in zip(expected, recorder.storey_actions(shared)):
+        np.testing.assert_array_equal(a, b)
+    assert tag not in calls and set(calls) == set(recorder.tags) - {tag}
+    recorder.storey_actions()
+    assert tag in calls
+    recorder.close()
+
+
 def test_slab_forces_per_metre_belong_to_the_storey_below_the_floor(frame, tmp_path):
     """A strip 2 m wide at the second floor is pulled with 80 kN, so its membrane force is 40 kN/m."""
     ops.section("ElasticMembranePlateSection", 1, 3e7, 0.0, 0.2, 0.0)

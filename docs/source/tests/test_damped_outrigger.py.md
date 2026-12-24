@@ -13,3 +13,7 @@ The preview test checks that the matched design can be screened with file output
 ## Finished nonlinear runs
 
 A finished fully nonlinear run must show as a full record with its drift and base shear, and the queue must not start it again. A short trial must stay a trial.
+
+## Damper columns, coupling-beam sizes and compression
+
+Peak damper force and stroke must be read from a finished and from a stopped run, and M0 must say that it has no FVD. A saved demand of another coupling-beam size must not be used again. A finished run must be compressed.

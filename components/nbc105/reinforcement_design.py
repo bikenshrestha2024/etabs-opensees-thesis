@@ -57,8 +57,8 @@ def _latest(root, stage, model_sha256, state="LINEAR_FOUNDATION_ULS"):
     return found
 
 
-def combination_folders(root, model_sha256, *, include_esm=False, source=None):
-    """Folder of every combination used for the design.
+def combination_folders(root, model_sha256, *, include_esm=True, source=None, state="ULS"):
+    """Folder of every combination used for the design (ULS) or for the serviceability check (SLS).
 
     ``source`` is a working folder of the combination stage; without it the published runs are used.
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
@@ -71,14 +71,28 @@ def combination_folders(root, model_sha256, *, include_esm=False, source=None):
             if json.loads(path.with_suffix(".json").read_bytes())["model_sha256"] != model_sha256:
                 raise ValueError("The combination folder belongs to another model.")
     else:
-        found = {**_latest(root, "03_ESM", model_sha256), **_latest(root, "05_MRSM", model_sha256)}
-    found = {k: v for k, v in found.items() if k.startswith(("ULS_GRAVITY", "MRSM_ULS")) or include_esm and k.startswith("ESM_ULS")}
-    if "ULS_GRAVITY" not in found or not any(k.startswith("MRSM_ULS") for k in found):
-        raise ValueError("Run the NBC load combinations for ULS on this export first (gravity and MRSM).")
+        found = {**_latest(root, "03_ESM", model_sha256, f"LINEAR_FOUNDATION_{state}"), **_latest(root, "05_MRSM", model_sha256, f"LINEAR_FOUNDATION_{state}")}
+    found = {k: v for k, v in found.items() if k.startswith((f"{state}_GRAVITY", f"MRSM_{state}")) or include_esm and k.startswith(f"ESM_{state}")}
+    if state == "ULS" and "ULS_GRAVITY" not in found or not any(k.startswith(f"MRSM_{state}") for k in found):
+        raise ValueError(f"Run the NBC load combinations for {state} on this export first (gravity and MRSM).")
     old = [name for name, path in found.items() if not (path / WALL_ACTIONS).is_file()]
     if old:
-        raise ValueError(f"{len(old)} saved combinations hold no wall section forces. Run the ULS combinations again.")
+        raise ValueError(f"{len(old)} saved combinations hold no wall section forces. Run the {state} combinations again.")
     return found
+
+
+def design_folders(root, model_sha256, *, include_esm=True, source=None):
+    """ULS combinations, and the SLS combinations when they are saved. Without them the design covers ULS only.
+
+    The serviceability forces have no ductility reduction (R = 1) and a stiffer model, so they govern some members.
+    [REF NBC105-2025 §§2.1.3, 4.2, 5.3.2.2, printed pp. 10, 27, 31]
+    """
+    found = combination_folders(root, model_sha256, include_esm=include_esm, source=source)
+    try:
+        return found | combination_folders(root, model_sha256, include_esm=include_esm, state="SLS")
+    except ValueError as error:
+        print(f"[NOTE] The steel covers ULS only. {error}", flush=True)
+        return found
 
 
 class Actions:
@@ -103,9 +117,11 @@ class Actions:
             member = folder / (MEMBER_ENVELOPES if name.startswith("MRSM") else MEMBER_ACTIONS)
             return table(member, MEMBER_COMPONENTS), table(folder / WALL_ACTIONS, WALL_COMPONENTS)
 
-        (self.frames, frame0), (self.walls, wall0) = load("ULS_GRAVITY")
-        self.names, frame, wall = ["ULS_GRAVITY"], [(frame0, 0 * frame0)], [(wall0, 0 * wall0)]
-        self.signed = [True]
+        # The serviceability state has no gravity-only combination, so its first earthquake pair gives the member list.
+        gravity = "ULS_GRAVITY" in folders
+        (self.frames, frame0), (self.walls, wall0) = load("ULS_GRAVITY" if gravity else next(n for n in sorted(folders) if "_POS_" in n))
+        self.names, self.signed = ["ULS_GRAVITY"] * gravity, [True] * gravity
+        frame, wall = [(frame0, 0 * frame0)] * gravity, [(wall0, 0 * wall0)] * gravity
         for name in sorted(folders):
             if name.startswith("ULS_GRAVITY_"):
                 (frames, fg), (walls, wg) = load(name)
@@ -129,7 +145,8 @@ class Actions:
             self.signed.append(name.startswith("ESM"))
         self.frame_g, self.frame_e = (np.array([v[k] for v in frame]) for k in (0, 1))    # case, member, end, component
         self.wall_g, self.wall_e = (np.array([v[k] for v in wall]) for k in (0, 1))
-        _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS)
+        if gravity:
+            _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS)
 
     def sets(self, which, index, components, *, at=None):
         """Every sign combination of the chosen components at both ends: (values, case numbers)."""
@@ -204,6 +221,27 @@ def beam_zones(payload):
     return out
 
 
+def zone_actions(payload, actions, place, span, kind):
+    """Axial force, hogging moment and torque of one beam zone at its supports' faces: (values, case numbers).
+
+    [REF NBC105-2025 Annex A §4.1.3(f), printed p. 63]
+    """
+    parts, cases = [], []
+    for i, zone in zip(span["segments"], span["zones"]):
+        if zone != kind:
+            continue
+        row, half = payload["frames"][i], span["half_width_m"]
+        size = row["end"] - row["start"]
+        # Moments are taken at the column face, not at the joint centre.
+        low = half[0] if i == span["segments"][0] and half[0] else 0.
+        high = size - (half[1] if i == span["segments"][-1] and half[1] else 0.)
+        for x in {min(low, size), max(high, 0.)}:
+            values, where = actions.sets("frame", place[i], [0, 4, 3], at=x / size)
+            parts.append(values)
+            cases.append(where)
+    return np.concatenate(parts), np.concatenate(cases)
+
+
 def design_beams(payload, actions, place):
     """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1, printed pp. 60–64; IS 456 §§38, 40, 41]"""
     edge = COVER["BEAM"] + HOOP_ALLOWANCE
@@ -215,25 +253,16 @@ def design_beams(payload, actions, place):
         clear = length - sum(h or 0. for h in span["half_width_m"])
         data = {}
         for kind in dict.fromkeys(span["zones"]):
-            parts, cases, shear, torque, axial = [], [], [], [], 0.
+            shear, torque, axial = [], [], 0.
             for i, zone in zip(span["segments"], span["zones"]):
                 if zone != kind:
                     continue
                 at = place[i]
-                row, half = payload["frames"][i], span["half_width_m"]
-                size = row["end"] - row["start"]
-                # Moments are taken at the column face, not at the joint centre.
-                low = half[0] if i == span["segments"][0] and half[0] else 0.
-                high = size - (half[1] if i == span["segments"][-1] and half[1] else 0.)
-                for x in {min(low, size), max(high, 0.)}:
-                    values, where = actions.sets("frame", at, [0, 4, 3], at=x / size)
-                    parts.append(values)
-                    cases.append(where)
                 g, e = actions.frame_g[:, at], actions.frame_e[:, at]
                 shear.append((np.abs(g[..., 2]) + np.abs(e[..., 2])).max())
                 torque.append((np.abs(g[..., 3]) + np.abs(e[..., 3])).max())
                 axial = max(axial, float((np.abs(e[..., 0]) - g[..., 0]).max()))
-            values, cases = np.concatenate(parts), np.concatenate(cases)
+            values, cases = zone_actions(payload, actions, place, span, kind)
             data[kind] = dict(N=-values[:, 0], M=values[:, 1], T=values[:, 2], case=cases, V=float(max(shear)),
                               Tmax=float(max(torque)), Nmax=axial)
         faces, floor = {}, 0.
@@ -703,7 +732,7 @@ def _clean(value):
     return None if isinstance(value, float) and not math.isfinite(value) else value
 
 
-def run(export, output=None, *, include_esm=False, source=None, figures=True):
+def run(export, output=None, *, include_esm=True, source=None, figures=True):
     """Design one saved export and publish the result inside it.
 
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
@@ -712,9 +741,10 @@ def run(export, output=None, *, include_esm=False, source=None, figures=True):
 
     started = time.perf_counter()
     case = load_case(export)
-    folders = combination_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
+    folders = design_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
     result, actions, place = design(case.payload, case.model_sha256, folders)
-    result["earthquake_method"] = "MRSM and ESM" if include_esm else "MRSM scaled to the ESM base shear"
+    result["earthquake_method"] = "MRSM and ESM" if any(name.startswith("ESM") for name in folders) else "MRSM scaled to the ESM base shear"
+    result["limit_states"] = [state for state in ("ULS", "SLS") if any(f"{state}_" in name for name in folders)]
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = Path(output) if output else Path(case.root) / "09_SOFTWARE_DIAGNOSTICS" / STATE / stamp
     out.mkdir(parents=True, exist_ok=False)
@@ -761,10 +791,10 @@ def main(argv=None):
     parser.add_argument("export", type=Path)
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--combinations", type=Path, help="Working folder of the ULS combination stage")
-    parser.add_argument("--include-esm", action="store_true", help="Also design for the ESM cases")
+    parser.add_argument("--spectrum-only", action="store_true", help="Leave the ESM combinations out of the design")
     parser.add_argument("--no-figures", action="store_true")
     args = parser.parse_args(argv)
-    run(args.export, args.output, include_esm=args.include_esm, source=args.combinations, figures=not args.no_figures)
+    run(args.export, args.output, include_esm=not args.spectrum_only, source=args.combinations, figures=not args.no_figures)
 
 
 if __name__ == "__main__":

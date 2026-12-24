@@ -1379,11 +1379,14 @@ def _run(config):
                     case/'Last_Accepted_Wall_State.json',
                     suspect_tags=suspect_tags,
                     stage="LAST_ACCEPTED_COMMITTED")
+            # Both cuts read the same signed global end forces. Scope reuse to
+            # this capture, even when recovery retries the same physical time.
+            shared = {} if pier_forces is not None and full_recorders is not None else None
             if pier_forces is not None:
-                pier_forces.sample(row['time_s'])
+                pier_forces.sample(row['time_s'], shared=shared)
             if full_recorders is not None:
                 # append_base_shear has just calculated the static reactions of this state.
-                full_recorders.sample(row['time_s'],reactions_ready=True)
+                full_recorders.sample(row['time_s'],reactions_ready=True,shared=shared)
                 if member_histories is not None:
                     member_histories.sample(row['time_s'])
                 if sampled:

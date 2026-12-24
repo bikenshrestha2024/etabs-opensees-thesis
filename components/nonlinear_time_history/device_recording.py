@@ -5,6 +5,7 @@ ViscousDamper and Steel02 manuals; Korkmaz & Kircil (2026),
 doi:10.3390/buildings16040711. Verify force sign in a device benchmark.
 [REF L010 Korkmaz & Kircil (2026) (FVD parameters); L012 Guerrero Bobadilla et al. (2025) (BRB cumulative ductility); L053, L054 (BRB literature cited at the Fatigue Material use); OpenSees documentation: ViscousDamper, Steel02, Corotational Truss]
 """
+import csv
 import json
 import math
 from collections import Counter
@@ -205,6 +206,46 @@ def _sample_on_axis(ops,device,axis,baseline):
         except Exception as exc:
             row["fatigue_recorder_status"]="UNAVAILABLE: "+str(exc)
     return row
+
+_PEAKS = {}                                     # history file -> [bytes read, columns, peaks so far]
+
+
+def saved_fvd_peaks(folder):
+    """Largest force (kN), stroke (mm) and speed (m/s) of each damper in a saved nonlinear case folder.
+
+    A finished run has its summary. A run that is going on or stopped early has only the accepted-step history. That file
+    is read from where the last call stopped, so a table can ask again without reading everything.
+    [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+    """
+    folder = Path(folder)
+    summary, history = folder / "Device_Demand_Summary.csv", folder / "Device_Accepted_Step_History.csv"
+    if summary.is_file():
+        with summary.open(encoding="utf-8-sig", newline="") as stream:
+            return [dict(tag=int(r["element_tag"]), force_kN=float(r["peak_force_kN"]),
+                         stroke_mm=1000 * float(r["peak_displacement_m"]), speed_m_s=float(r["peak_velocity_m_s"]))
+                    for r in csv.DictReader(stream) if r["device_kind"] == "FVD"]
+    if not history.is_file():
+        return []
+    state = _PEAKS.get(history)
+    if state is None or history.stat().st_size < state[0]:
+        state = _PEAKS[history] = [0, None, {}]
+    with history.open("rb") as stream:
+        stream.seek(state[0])
+        block = stream.read()
+    block = block[:block.rfind(b"\n") + 1]                     # leave a half-written line for the next call
+    state[0] += len(block)
+    for row in csv.reader(block.decode("utf-8-sig").splitlines()):
+        if state[1] is None:
+            state[1] = [row.index(k) for k in ("element_tag", "device_kind", "signed_force_kN", "relative_displacement_m",
+                                               "relative_velocity_m_s")]
+            continue
+        tag, kind, *values = (row[i] for i in state[1])
+        if kind == "FVD":
+            peak = state[2].setdefault(int(tag), [0., 0., 0.])
+            for i, value in enumerate(values):
+                peak[i] = max(peak[i], abs(float(value)))
+    return [dict(tag=tag, force_kN=f, stroke_mm=1000 * u, speed_m_s=v) for tag, (f, u, v) in sorted(state[2].items())]
+
 
 def summarize_device_demands(rows, *, device_catalog=None):
     """Summarize accepted device samples without changing integration order.

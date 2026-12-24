@@ -161,7 +161,9 @@ Both forms were timed in turn, ten steps each, inside one M6 run, so other progr
 
 Fewer iterations did not save time, because each new matrix costs more than the iterations it saves. Between sizes 3 and 20 the floor displacements and drifts differ by less than 0.02% of their peak and the base shear by 0.05%, but one floor acceleration differs by 2.6%. The size stays at 20.
 
-**Same results.** The new code repeated the saved M6 run without any difference in all 325 columns to 2.5 s, where the first yielding starts.
+**Same results.** The new code repeated the saved M6 run without any difference in all 325 columns over the first 3.0 s (600 steps), which includes the first yielding.
+
+**Preparation.** One elastic solve for each mode now serves both directions when the coupling beams are sized, and the recorders share one reading of the member forces. See the [timing check](../20261224_DAMPED_COST.md).
 
 **Windows.** A solver has no window, so Windows may slow it to save power. Each solver process now asks for full speed with [`SetProcessInformation`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation). Three pairs of a fixed calculation on the fast cores ran 4 to 6% faster with it. Without it and without the fast cores, the same calculation was about 20% slower. Only the queue used the fast cores before.
 

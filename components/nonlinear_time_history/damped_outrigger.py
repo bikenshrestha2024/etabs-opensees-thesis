@@ -25,6 +25,7 @@ from components.inputs.output_contract import atomic_json
 from components.model import beam_axial_release
 from components.model.lintel_beam_hinge import HINGE_STIFFNESS_FACTORS as HINGE_STIFFNESS
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
+from components.shared import disk_space
 from components.shared.file_hashing import sha256_file
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
@@ -436,8 +437,8 @@ def coupling_demand(case, limit_state):
 
     [REF docs/source/components/model/lintel_demand_opensees.py.md]
     """
-    from components.model.lintel_beam_hinge import validate_modal_demand
-    from components.model.lintel_demand_opensees import run_lintel_demand
+    from components.model.lintel_beam_hinge import lintel_objects, validate_modal_demand
+    from components.model.lintel_demand_opensees import lintel_geometry, run_lintel_demand
 
     spectrum = dict(limit_state=limit_state, soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
     folder = runs_folder(case.root) / "Coupling_Beam_Demand"
@@ -445,9 +446,12 @@ def coupling_demand(case, limit_state):
     path = folder / f"{limit_state}_{HINGE_BASIS}_{case.model_sha256[:12]}_{case.config_sha256[:12]}.json"
     if path.is_file():
         try:
-            validate_modal_demand(json.loads(path.read_bytes()), model_dir=case.root, basis=HINGE_BASIS, limit_state=limit_state,
+            saved = json.loads(path.read_bytes())
+            validate_modal_demand(saved, model_dir=case.root, basis=HINGE_BASIS, limit_state=limit_state,
                                   support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED")
-            return path
+            # Files before 24 December 2026 carry a fixed 0.6 m beam and 55.8 MPa instead of the sizes of the model.
+            if saved["geometry"] == lintel_geometry(case.payload, lintel_objects()):
+                return path
         except ValueError:
             pass
     print("[COUPLING BEAMS] Solving elastic shear for hinge sizing", flush=True)
@@ -660,10 +664,12 @@ def run(export, plan, *, expected_model_sha256=None):
         (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
         atomic_json(out / "Failed.json", dict(status="FAILED", reason=str(error), scope=SCOPE))
         _draw_book(out)
+        disk_space.after_run(out)
         raise
     atomic_json(out / "Completed.json", result)
     atomic_json(out / "Progress.json", {k: v for k, v in result.items() if k not in ("storey_peaks", "device_peaks", "summary")})
     _draw_book(out)
+    disk_space.after_run(out)
     return out, result
 
 

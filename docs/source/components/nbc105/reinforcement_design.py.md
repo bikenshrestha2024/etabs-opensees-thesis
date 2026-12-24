@@ -2,15 +2,15 @@
 
 [Source](../../../../components/nbc105/reinforcement_design.py) · [Section rules](rc_section_design.py.md) · [Wall forces](wall_section_actions.py.md) · [Use in the nonlinear model](../nonlinear_time_history/designed_reinforcement.py.md) · [Check table](case_check.py.md)
 
-Chooses bars and hoops for every beam zone, column storey, wall pier and coupling beam from the saved ULS combinations. It also checks joints and steel braces.
+Chooses bars and hoops for every beam zone, column storey, wall pier and coupling beam from the saved ULS and SLS combinations. It also checks joints and steel braces.
 
 ```powershell
 python -m components.nbc105.reinforcement_design "<export>"
 ```
 
-Run the ULS load combinations first, or use **Run all checks**, which does both.
+Run the load combinations of both limit states first, or use **Run all checks**, which does both.
 
-- **Demand.** 1.2D + 1.5L and the response-spectrum combinations scaled to the static base shear. N, V, M and T are taken together at each end. Spectrum values have no sign, so every sign set is tried. `--include-esm` adds the static cases.
+- **Demand.** 1.2D + 1.5L, and the static and response-spectrum combinations of ULS and SLS. The spectrum forces are scaled to the static base shear. N, V, M and T are taken together at each end. Spectrum values have no sign, so every sign set is tried. `--spectrum-only` leaves the static cases out.
 - **Capacity design.** Beam and column shear come from the bending strength of the chosen bars at 1.4, with the gravity shear of 1.0D + 0.5L.
 - **Materials.** Concrete grade of the export and Fe500.
 - **Result.** `Reinforcement_Design.json`, one CSV per member type and four figures in `09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/<time>`.
@@ -36,3 +36,7 @@ NBC 105:2025 Annex A decides. `reason` and `use` hold only Annex A results: leng
 ## Column hoop selection and results
 
 Filter longitudinal cages through the hoop and shear checks before vertical continuity, strength and joint checks. NBC 105:2025 Annex A §4.2.3(d), printed p.65, distinguishes leg centres from the outer link dimension under §4.3(c), pp.68–69. In the 1250 mm square example with 40 mm cover, five positions and a 12 mm link give (1170 − 12)/4 + 12 = 301.5 mm. Six positions give 243.6 mm. Verify arrangement, tie alignment, hooks, cover and clear spacing on drawings. If no cage works the failed reason remains visible and the CSV reports unavailable utilization. Write the design JSON after all tables and figures succeed.
+
+## ULS and SLS together
+
+NBC 105:2025 §5.3.2.2, printed p. 31, gives no ductility reduction at SLS, and the SLS model is stiffer. SLS forces therefore govern part of the beams and coupling beams. The design takes both limit states when both are saved. Without the SLS combinations it covers ULS only, prints a note and lists `ULS` alone in `limit_states`. The [load combination check](combination_checks.py.md) shows each combination by itself.

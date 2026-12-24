@@ -1,5 +1,13 @@
 # Run health
 
+The CLI and CSV show solver and recording costs from the selected run's
+`Transient_Performance.json`. Intervals count requested advances. Accepted
+steps include subdivisions and exclude the gravity row. Remaining hours
+appear only for advancing processes. They follow the last 100 steps when
+`Step_Performance.csv` exists, because steps take longer once the building
+is damaged. A truncated completion gate supersedes
+a request for the full duration. See [timing definitions](../../../validation/20261224_DAMPED_COST.md).
+
 [Source](../../../../components/nonlinear_time_history/run_health.py) · [Test](../../tests/test_own_checks.py.md) · [Guide](../../../programs/MY_OWN_CHECKS.md)
 
 Reads the files of every run in `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER` and gives one row per run: state, time reached, rejected attempts, energy error, peak drift and a short meaning. It builds no model and changes no run.

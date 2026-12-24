@@ -129,7 +129,11 @@ def test_pier_force_is_the_applied_load_at_every_cut(tmp_path, monkeypatch):
     # Adding absolute node forces, as the first version did, invents shear from balanced in-plane stress.
     base = [ops.eleResponse(t, "globalForce") for t in (1, 2)]
     assert sum(abs(v[0]) + abs(v[6]) for v in base) > 5 * 30
-    pier.sample(0.)
+    shared = {}
+    pier.sample(0., shared=shared)
+    assert set(shared) == set(pier.tags)
+    for t in shared:
+        assert shared[t] == (ops.eleResponse(t, "globalForce") or ops.eleResponse(t, "globalForces"))
     saved = json.loads((tmp_path / checks.SECTIONS).read_text())
     assert saved["samples"] == 1 and len(saved["cuts"]) == 3
     assert checks._pier_shear(tmp_path, {}, {}, {}, "X0_Z0-3.5_X0-4") == (pytest.approx(30.), "SIMULTANEOUS_AT_ACCEPTED_STEPS")

@@ -20,6 +20,7 @@ import time
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.shared import disk_space
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "Run_All_Checks"
@@ -119,7 +120,7 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
                                                  "--static", static, *(["--independent-axes"] if independent_axes else [])], [key])
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
-            [key for key in ("COMBINATIONS_ULS",) if key in jobs])
+            [key for key in ("COMBINATIONS_ULS", "COMBINATIONS_SLS") if key in jobs])
     for event in events:
         for direction in orientations:
             name = f"{event.replace(' ', '_')}_{direction}_{history_state}"
@@ -396,6 +397,7 @@ def main(argv=None):
             for job in make_jobs(export, Path("RUN"), site=site, **choices):
                 print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
             continue
+        started = time.time()
         try:
             run, jobs, info = prepare(export, site=site, update_code=args.update_case_code, **choices)
         except (OSError, ValueError, RuntimeError) as error:
@@ -407,6 +409,8 @@ def main(argv=None):
         print("[RUN]", run, flush=True)
         final = Runner(run, jobs, workers=args.workers, info=info).work()
         print(f"[{final}]", run / "Summary.csv", flush=True)
+        # Nonlinear and linear histories compress their own folders when they end.
+        disk_space.after_run(export, since=started, skip=("07_NONLINEAR_TIME_HISTORY",))
         runs[export.name], good = run, good and final == "FINISHED"
         if final == "STOPPED":
             break

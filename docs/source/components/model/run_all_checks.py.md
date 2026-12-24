@@ -66,3 +66,7 @@ The linear preset schedules the IS §7.2(d) run after the gravity entry and befo
 ## Nonlinear jobs
 
 NLTHA stages run on the fast processor cores where the processor has two core types. `NLTHA_RC` takes its hinge start stiffness, tolerance and time step from the defaults of the [damped-outrigger runner](../nonlinear_time_history/damped_outrigger.py.md).
+
+## Design inputs and file size
+
+The reinforcement design waits for the load combinations of every ticked limit state. After each layout the result files are [compressed in place](../shared/disk_space.py.md). The folder of the nonlinear runs is left to the nonlinear runner.

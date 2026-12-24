@@ -17,8 +17,9 @@ from components.nonlinear_time_history import rejected_steps, step_performance
 from components.nonlinear_time_history.damped_outrigger import outcome
 
 RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
-FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update", "pace", "hours_left",
-          "energy_error_percent", "peak_drift_x_percent", "peak_drift_y_percent", "meaning", "folder")
+FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update", "pace",
+          "energy_error_percent", "peak_drift_x_percent", "peak_drift_y_percent", "meaning", "folder",
+          "accepted_steps", "s_per_interval", "solver_hours", "capture_hours", "capture_percent", "remaining_hours")
 QUIET_FACTOR, QUIET_MIN_S = 20, 900
 
 
@@ -89,7 +90,9 @@ def describe(folder, now=None, alive=process_alive):
     rows = rejected_steps.read(pace_file.with_name(rejected_steps.NAME)) if pace_file else []
     result = outcome(done) if done else failed or progress
     reached = next((v for v in (result.get("accepted_s"), _find(done, "achieved_time_s"), pace.get("physical_time_s")) if v is not None), None)
-    full = plan.get("duration_s") == 0
+    full = plan.get("duration_s") == 0 and result.get("status") != "COMPLETED_TRUNCATED_TRIAL"
+    if done and done.get("status") == "NONLINEAR_RC_PROCESS_FINISHED":
+        full = result.get("status") == "COMPLETED_FULL_RECORD"
     target = result.get("target_s") or pace.get("target_time_s") or (None if full else plan.get("duration_s"))
     energy = _find(done, "max_relative_error")
     drift = result.get("peak_drift") or {k: v["ratio"] for k, v in (result.get("drift_screen") or {}).items()}
@@ -120,12 +123,26 @@ def describe(folder, now=None, alive=process_alive):
         meaning = f"{meaning} {step_performance.sentence(pace_file.parent)}".strip()
     show = lambda value, digits: "" if value is None else round(value, digits)
     speed = step_performance.pace(pace_file.parent, target) if pace_file else {}
+    # One interval may require multiple committed substeps. The initial gravity
+    # snapshot adds one row, but advances no physical time.
+    intervals = pace.get("intervals", 0)
+    solver = pace.get("solver_and_recovery_s", 0.)
+    capture = pace.get("capture_s", 0.) + pace.get("csv_s", 0.)
+    total = solver + capture
+    measured = intervals > 0 and total > 0
+    # The last steps tell more than the average, because steps take longer once the building is damaged.
+    hours = speed["hours_left"] if "hours_left" in speed else (pace.get("estimated_remaining_s") or 0.) / 3600
     return dict(layout=card.get("layout") or folder.parents[2].name, event=plan.get("event", ""), direction=plan.get("orientation", ""),
+                accepted_steps=pace["accepted_rows"] - 1 if pace.get("accepted_rows") else "",
+                s_per_interval=round(total / intervals, 4) if measured else "",
+                solver_hours=round(solver / 3600, 5) if measured else "",
+                capture_hours=round(capture / 3600, 5) if measured else "",
+                capture_percent=round(100 * capture / total, 2) if measured else "",
+                remaining_hours=round(hours, 2) if state == "ADVANCING" and hours > 0 else "",
                 model={"NONLINEAR_RC": "Fully nonlinear", "ELASTIC_TOWER": "Elastic tower"}.get(plan.get("level"), ""),
                 state=state, reached_s=show(reached, 3), target_s=show(target, 2) if target else "full record",
                 rejected=len(rows) if rows else "", minutes_since_update="" if done or failed else show(quiet / 60, 0),
                 pace=f"{speed['iterations']:.1f} iter, {speed['seconds']:.1f} s" if speed else "",
-                hours_left="" if done or failed else show(speed.get("hours_left"), 2),
                 energy_error_percent="" if energy is None else round(100 * energy, 3),
                 peak_drift_x_percent=show(None if "X" not in drift else 100 * drift["X"], 3),
                 peak_drift_y_percent=show(None if "Y" not in drift else 100 * drift["Y"], 3), meaning=meaning, folder=str(folder))
@@ -175,8 +192,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     rows = scan(args.export)
     for r in rows:
+        pace = f"  {r['s_per_interval']} s/interval, recording {r['capture_percent']}%" if r["s_per_interval"] != "" else ""
         print(f"{r['layout']:<4}{r['event']:<8}{r['direction']:<3} {r['model']:<16}{r['state']:<18}{r['reached_s']} of {r['target_s']} s"
-              f"  {r['meaning']}")
+              f"  {r['meaning']}{pace}")
     layouts = list(dict.fromkeys(next((r["layout"] for r in rows if Path(r["folder"]).parents[2] == Path(e)), Path(e).name)
                                  for e in args.export))
     print(coverage_text(coverage(layouts, rows)))

@@ -61,6 +61,8 @@ def cases(tmp_path):
     _write(base / "Linear_review/20261223_1/Review.html", b"old", 900)
     _write(base / "Linear_review/20261223_2/Review.html", b"new review")
     _write(base / "Linear_review/20261223_2/M0-M6.xlsx")
+    _write(base / "Sizing_schedule/20261224_1/Sizing_Schedule.xlsx")
+    _write(base / "M1/09_SOFTWARE_DIAGNOSTICS/COMBINATION_CHECK/20261224_1/Storey_Use.csv")
     _write(base / "Notes/private.docx", b"not a report of this program")
     return base
 
@@ -84,6 +86,7 @@ def test_every_report_is_collected_in_one_folder(cases):
         "M1/7_STEEL_DESIGN/Beam_Design.csv", "M1/8_CODE_CHECK/Code_Check.csv", "M1/9_MODEL_CHECKS/OpenSees_ID_and_Support_Audit.xlsx",
         "M2/6_NONLINEAR_TRIALS/M2_Kobe_XY_ULS_2_2/RUN_REPORT/Run_Report.xlsx",
         "ALL_LAYOUTS/LAYOUT_COMPARISON/Layout_Comparison_XY/Layout_Comparison.csv", "ALL_LAYOUTS/LAYOUT_COMPARISON/Layout_Comparison_XY/Result_Book.pdf",
+        "M1/8_LOAD_COMBINATIONS/Storey_Use.csv", "ALL_LAYOUTS/SIZING_SCHEDULE/Sizing_Schedule.xlsx",
         "ALL_LAYOUTS/LINEAR_REVIEW/Review.html", "ALL_LAYOUTS/LINEAR_REVIEW/M0-M6.xlsx"}, "raw histories, model data and unknown files stay where they are"
     assert (cases / "REPORTS/M1/3_MODAL/ULS/NBC105_Modal_V111.xlsx").read_bytes() == b"newest"
     assert (cases / "REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/Review.html").read_bytes() == b"new review"
@@ -247,6 +250,7 @@ def test_the_public_copy_holds_no_private_path_and_no_node_table(cases, tmp_path
         "M1/2_STATIC/LINEAR_FOUNDATION_ULS/ESM_ULS_E_X.csv", "M1/3_MODAL/ULS/NBC105_Modal_V111.xlsx", "M1/3_MODAL/SLS/NBC105_Modal_V111.pdf",
         f"M1/6_NONLINEAR/{RUN}/RUN_REPORT_2/Run_Report.docx", f"M1/6_NONLINEAR/{RUN}/RESULT_BOOK/Result_Book.pdf",
         f"M1/6_NONLINEAR/{RUN}/CHECK_TABLES/Wall_Pier_Checks.csv", "M1/7_STEEL_DESIGN/Beam_Design.csv", "M1/8_CODE_CHECK/Code_Check.csv",
+        "M1/8_LOAD_COMBINATIONS/Storey_Use.csv", "ALL_LAYOUTS/SIZING_SCHEDULE/Sizing_Schedule.xlsx",
         "ALL_LAYOUTS/LAYOUT_COMPARISON/Layout_Comparison_XY/Layout_Comparison.csv", "ALL_LAYOUTS/LAYOUT_COMPARISON/Layout_Comparison_XY/Result_Book.pdf",
         "ALL_LAYOUTS/LINEAR_REVIEW/Review.html", "ALL_LAYOUTS/LINEAR_REVIEW/M0-M6.xlsx", "ALL_LAYOUTS/LINEAR_REVIEW/Validation.csv"}, (
         "trials, figures already in the Word file, node tables and model checks stay local")

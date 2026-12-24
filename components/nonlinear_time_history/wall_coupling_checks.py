@@ -137,7 +137,7 @@ class PierForces:
         self.arm = along - np.array([(v.min() + v.max()) / 2 for v in ends])[self.cut]
         self.latest = None
 
-    def forces(self):
+    def forces(self, shared=None):
         """Shear and axial force of each cut now, walls then links, in kN.
 
         ``latest`` keeps the totals of shear, axial force and in-plane moment, then of the shear and the moment across the
@@ -146,6 +146,8 @@ class PierForces:
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
             value = self.ops.eleResponse(tag, "globalForce") or self.ops.eleResponse(tag, "globalForces")
+            if shared is not None and value:
+                shared[tag] = value
             table[row, :min(len(value), 24)] = value[:24]
         out = np.zeros((len(self.cuts), 4))
         shear = table[self.rows, self.start + self.axis[self.cut]]
@@ -162,10 +164,10 @@ class PierForces:
         self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
         return out
 
-    def sample(self, time_s):
+    def sample(self, time_s, *, shared=None):
         """Update the peaks from the current accepted state."""
-        now = self.forces()
-        if not np.isfinite(now).all():
+        now = self.forces(shared)
+        if not np.isfinite(now).all() or not np.isfinite(self.latest).all():
             raise ValueError("A pier force is not finite.")
         total = np.abs(now[:, 0] + now[:, 2])
         best = np.maximum(np.abs(self.low[:, 0]), np.abs(self.high[:, 0])) if self.samples else np.full(len(total), -1.)

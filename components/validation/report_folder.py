@@ -53,10 +53,12 @@ STAGES = (
     Stage("5_LINEAR_HISTORY", "Linear time history", "06_LINEAR_TIME_HISTORY/RUNS/*/*", -2, PUBLISHED),
     Stage("7_STEEL_DESIGN", "Designed steel, NBC 105:2025", "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/*", None, ("*.csv", "*.png")),
     Stage("8_CODE_CHECK", "Code check table, NBC 105:2025", "09_SOFTWARE_DIAGNOSTICS/CODE_CHECK/*", None, ("*.csv",)),
+    Stage("8_LOAD_COMBINATIONS", "Load combinations, NBC 105:2025", "09_SOFTWARE_DIAGNOSTICS/COMBINATION_CHECK/*", None, ("*.csv",)),
     Stage("9_MODEL_CHECKS", "Model check", ".", None, ("*.xlsx", "OpenSees_ID_Lookup.html")),
 )
 BESIDE = (      # reviews of all layouts, saved beside the cases
     Stage("LINEAR_REVIEW", "Linear review of all layouts", "Linear_review/*", None, ("*.xlsx", "*.docx", "*.html", "*.csv")),
+    Stage("SIZING_SCHEDULE", "Sizes and code checks of all layouts", "Sizing_schedule/*", None, ("*.xlsx", "*.docx")),
     Stage("OUTRIGGER_STOREY_STUDY", "Outrigger storey study", "Outrigger_Storey_Study", None, ("*.csv", "*.md", "*.png")),
 )
 

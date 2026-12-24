@@ -113,6 +113,26 @@ def test_model_bound_two_diagonal_groups_and_gui(tmp_path, monkeypatch):
         plan()
 
 
+def _header(*thicknesses, material="M45"):
+    """One coupling beam of two shell panels for each thickness, 2 m long and 1.5 m deep."""
+    nodes, shells = {}, []
+    for k, t in enumerate(thicknesses):
+        at = 6 * k
+        nodes.update({str(at + 2 * i + j + 1): [1. * i, 5. * k, 1.5 * j] for i in range(3) for j in range(2)})
+        shells += [dict(object=str(k + 1), category="SHEAR WALL", nodes=[at + n + 2 * i for n in (1, 3, 4, 2)],
+                        properties=dict(thickness=t, material=material)) for i in range(2)]
+    return dict(nodes=nodes, shells=shells)
+
+
+def test_coupling_beam_size_and_concrete_come_from_the_model():
+    assert D.lintel_geometry(_header(.5), ["1"]) == dict(ln_m=2., depth_m=1.5, tw_m=.5, fck_mpa=45.)
+    assert D.lintel_geometry(_header(.6, material="M70"), ["1"])["fck_mpa"] == 70.
+    # Sizes that change over the height are read from each beam later, so no single value is written.
+    assert D.lintel_geometry(_header(.5, .6), ["1", "2"]) == dict(ln_m=2., depth_m=1.5, fck_mpa=45.)
+    with pytest.raises(ValueError, match="no shell"):
+        D.lintel_geometry(_header(.5), ["1", "9"])
+
+
 def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
     """Uncoupled vertical spring under 12 kN gravity must see zero horizontal RSA shear."""
     ops = pytest.importorskip("openseespy.opensees")
@@ -143,16 +163,26 @@ def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
     objects = tmp_path / "objects.json"
     objects.write_text('{"objects":[{"id":"1","story":"Story1","bay":"W21"}]}')
     monkeypatch.setenv("OPENSEES_LINTEL_OBJECTS_JSON", str(objects))
-    (tmp_path / DATA.name).write_text("{}")
+    (tmp_path / DATA.name).write_text(json.dumps(_header(.5)))
     (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("{}")
     cfg = dict(soil="C", Z=.3, I=1, rmu=3, omegau=1.5, omegas=1, limit_state="ULS")
     try:
+        calls, analyze = [], ops.analyze
+        monkeypatch.setattr(ops, "analyze", lambda n: calls.append(n) or analyze(n))
         result = D.run_lintel_demand(tmp_path, cfg, nmodes=2)
+        assert calls == [1, 1]  # one elastic solve per mode for both horizontal directions
         assert result["lintels"][0]["vu_kN"] == 0.0
         assert result["modal_mass_gate"] == "PASS_90_PERCENT"
+        assert result["geometry"] == dict(ln_m=2., depth_m=1.5, tw_m=.5, fck_mpa=45.)
         assert os.environ["OPENSEES_LINTEL_BEAM_HINGE"] == "OFF"
     finally:
         ops.wipe()
+
+
+def test_signed_modal_factors_keep_both_directions():
+    assert D._modal_scale({"X": -2., "Y": 4.}) == (4., {"X": -.5, "Y": 1.})
+    assert D._modal_scale({"X": -1., "Y": 0.}) == (-1., {"X": 1., "Y": 0.})
+    assert D._modal_scale({"X": 0., "Y": 0.}) == (0., {"X": 0., "Y": 0.})
 
 
 def test_invalid_overrides_never_fall_back_to_etabs(monkeypatch, tmp_path):
