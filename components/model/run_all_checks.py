@@ -118,6 +118,13 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     site_args = ["--site", str(run / SITE)] if site else []
 
     def add(key, stage, state, command, needs=(), after=()):
+        # Project sequencing, not a transfer of the factored IS state into NBC mass or stiffness.
+        # MRSM depends transitively on DRIFT. A failed prerequisite blocks its dependants.
+        if "IS_INITIAL" in stages:
+            if stage == "IS_INITIAL" and "GRAVITY" in stages:
+                needs = (*needs, "GRAVITY")
+            elif stage in {"COMBINATIONS", "RAYLEIGH", "DRIFT", "MODAL"}:
+                needs = (*needs, "IS_INITIAL")
         jobs[key] = dict(key=key, stage=stage, title=STAGES[stage], state=state, command=[*py, *map(str, command)],
                          needs=list(needs), after=list(after), status="WAITING", results=[], log=str(run / f"{key}.log"))
 
@@ -556,7 +563,8 @@ def main(argv=None):
         print("[SITE]", export.name, json.dumps(site) if site else "from the matched workbook", flush=True)
         if args.dry_run:
             for job in make_jobs(export, Path("RUN"), site=site, **choices):
-                print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
+                print(job["key"], "requires", ", ".join(job["needs"]) or "no prerequisites",
+                      "waits for completion of " + ", ".join(job["after"]) if job["after"] else "")
             continue
         started = time.time()
         try:
