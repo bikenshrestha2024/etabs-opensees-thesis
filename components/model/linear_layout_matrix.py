@@ -407,14 +407,17 @@ def render(out, tables):
     The signed static checks and CQC envelopes do not establish time-history performance.</p>
     <p>NBC Annex A §5.2 sets the pier shear ceiling. The header wall screen compares coupling demand with
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
-    IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
+    IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
+        "Sizing": "M5 only. ULS gravity and MRSM screens, independent of the seven-layout comparison. Wall widths run from end pier to centre pier, transverse wall and coupling beam. Beam dimensions give width and depth in mm.",
         "PeakActions": "Six actions by member family, retained with their saved sign at maximum magnitude. Frame stations use source distance. Wall and opening cuts use lower elevation. Open the linked CSV for all cuts. The extrema are independent.",
         "HistoryScope": "These separate history models have their own assignments. Compare the saved and target times before using peaks. A blank cell denotes missing or inapplicable evidence. See the workbook for material events, hinge checks and axial damper demands.",
         "ShearByMethod": "Same supplementary reference for every row, set by the ULS gravity and 16 ULS MRSM axial envelope. Gravity is factored. ESM and SLS ratios are diagnostics. Counts overlap. No nonlinear actions in this table.",
         "Locations": "One row per physical location. Old and new over count the layouts above the limit, from 0 to 7. M0 to M6 show current demand / limit. Locations common to all layouts come first. Beam screening uses gross depth.",
         "ShearSummary": "Member checks across alternative layouts. New excess and below after count individual changes, even when the net count stays constant. Use above 1 exceeds the IS screen. Check the separate NBC and detailing flags.",
-        "ShearChanges": "Matched section and load comparison. Positive delta means more shear in the beam shell sensitivity. The required drop is a lower bound at gross beam depth. Within screen does not establish capacity. Check Core for independent axial and shear cases.",
+        "Sections": "Cut dimensions and supplementary shear counts with and without tension in the checked combinations. NBC Annex A §5.1(3) is screened per pier. Confirm classification at openings. Geometry and shear flags can overlap.",
+        "ShearChanges": "Matched location comparison. Positive delta means more shear in the new run. Check both widths, axial cases and shear limits. The required drop is a lower bound at gross beam depth.",
         "DesignFiles": "Latest matching strength tables by layout. The batch column retains original worker failures even when a separate design rerun has saved all tables. Section checks are for review.",
         "Storeys": "Filter by layout, limit state, axis or storey. Storey 25 is the roof. ESM signed elastic master motion excludes gravity. MRSM design motion is a peak. Shear, rotation, displacement and edge drift are independent envelopes. Never sum peak drifts to obtain roof displacement.",
         "Recorders": "Open the original CSV files. Member actions include axial force, shears, torsion and moments for SFD and BMD. Component-wise CQC envelopes are nonconcurrent. Native combination forces use first-order analysis. P-Delta floor response is separate.",
@@ -439,7 +442,13 @@ def render(out, tables):
         pieces.append('<p><strong>Research sensitivity.</strong> The 2 × 1 opening mesh matches one fixed-end transverse stiffness from PEER TBI Table 4-3. '
                       'The multiplier affects all shell actions. Axial and rotational stiffness require independent checks. '
                       'The baseline for paired results is the NBC beam-factor trial.</p>')
-    if any("compatibility_beams" in r for r in tables.get("Progress", [])):
+    if any("section_review" in r for r in tables.get("Progress", [])):
+        r = next(r for r in tables["Progress"] if "section_review" in r)
+        pieces.append(f'<p><strong>Section study.</strong> {escape(r["section_review"])} '
+                      f'Frame beams {escape(r["beam_mm"])} mm. Slab {r["slab_mm"]} mm. '
+                      'Both sides of the Fixed G comparison use 10% J on the same 42 candidate beams. '
+                      'See Sections for actual pier widths, opening beams and separate geometry flags.</p>')
+    elif any("compatibility_beams" in r for r in tables.get("Progress", [])):
         pieces.append('<p>NBC §3.4 trial only. J at 10% for 42 candidate RC beams. Verify equilibrium torsion independently. '
                       'The paired reference retains gross J with the same opening shells.</p>')
     if (out / "Recorders.xlsx").is_file() and (out / "Recorders.docx").is_file():
@@ -492,16 +501,19 @@ def main(argv=None):
     parser.add_argument("--history", type=Path, action="append", help="Separate history folder to audit with --reports")
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
+    parser.add_argument("--m5-trial", type=Path, action="append", help="M5 sizing study parent, repeat for each pilot")
     args = parser.parse_args(argv)
     if args.history and not args.reports:
         parser.error("--history requires --reports")
+    if args.m5_trial and not args.baseline:
+        parser.error("--m5-trial requires the Fixed G --baseline")
     root = args.layouts.resolve()
     if args.core or args.baseline or "core_trial" in read(root / "M0" / CONFIG):
         from components.model.core_review import collect as core_tables
         tables = core_tables(root)
         if args.baseline:
             from components.model.core_review import compare_shell_trial
-            compare_shell_trial(root, args.baseline, tables)
+            compare_shell_trial(root, args.baseline, tables, args.m5_trial or ())
     else:
         tables = collect(root)
     recorder_tables(tables)

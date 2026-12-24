@@ -22,7 +22,7 @@ BASES = {
 DEFAULT_NEW_EXPORT_BASIS = "NBC_TABLE_3_1_CRACKED"  # user decision 2026-12-21
 
 
-def compatibility_candidates(data):
+def compatibility_candidates(data, *, section="Beam 600*800"):
     """Screen whole beam objects for a sensitivity only. [REF NBC105-2025 §3.4, printed p. 19]"""
     from collections import Counter, defaultdict
 
@@ -53,7 +53,7 @@ def compatibility_candidates(data):
         elevations = {round(data["nodes"][str(n)][2] - data["base_z_m"], 6) for n in degree}
         if len(elevations) != 1 or elevations & {45.6, 49.4, 91.2, 95.0}:
             continue
-        if all(f["properties"]["section"] == "Beam 600*800" and 0 < f["properties"]["E"] < 1e8
+        if all(f["properties"]["section"] == section and 0 < f["properties"]["E"] < 1e8
                and f["properties"]["J"] > 0 and not f.get("release_i") and not f.get("release_j")
                and edges[tuple(sorted(f["nodes"]))] == 2 for f in segments):
             selected.append(obj)
@@ -65,8 +65,9 @@ def torsion_trial(cfg, data):
     from components.equivalent_static.code_basis import NBC105_NLTHA_STIFFNESS_POLICY
     trial = cfg["core_trial"]
     ids = trial["compatibility_candidates"]
+    section = "Beam 480*1000" if trial.get("resize", {}).get("beam_m") == [.48, 1.] else "Beam 600*800"
     if (not trial.get("fixed_footprint") or not trial.get("beam_shell_objects") or trial.get("guided_header")
-            or not ids or ids != compatibility_candidates(data)):
+            or not ids or ids != compatibility_candidates(data, section=section)):
         raise ValueError("Check the compatibility torsion candidate IDs and NBC beam shell reference.")
     return dict.fromkeys(ids, NBC105_NLTHA_STIFFNESS_POLICY["beam_compatibility_torsion_only"])
 
