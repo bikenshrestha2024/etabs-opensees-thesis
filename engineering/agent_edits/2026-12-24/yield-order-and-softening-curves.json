@@ -1,0 +1,27 @@
+{
+  "task": "Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-24T07:33:03Z",
+  "branch": "main",
+  "base_sha": "d1a811cb",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/report_tables.py",
+    "components/nonlinear_time_history/result_book.py",
+    "components/nonlinear_time_history/run_report.py",
+    "docs/source/components/nonlinear_time_history/report_tables.py.md",
+    "docs/source/components/nonlinear_time_history/result_book.py.md",
+    "docs/source/components/nonlinear_time_history/run_report.py.md",
+    "docs/source/tests/test_run_report.py.md",
+    "engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_run_report.py"
+  ],
+  "finding": "The yield order covered beams and columns only. The loop of base shear and roof displacement did not show where yielding starts, and no figure showed the softening. The damper table did not separate the movement of the connecting arm. The layout comparison accepted runs that differ in hinge stiffness or in the soft axial part of the beams.",
+  "change": "first_yield() covers coupling beams, beams, columns, walls and steel braces. Figure 07 marks the first yield of each type, figure 19 has all types, figure 25 shows base shear and base moment against the largest roof displacement of every half cycle. New table of members past yield, damper arm movement, two sentences in the main results. compare() adds loops, softening and yielding by layout and refuses mixed hinge stiffness or beam release.",
+  "result": "On six finished 40.94 s Kobe XY runs of the earlier model (M0, M1, M2, M3, M4, M6) the wall elements past yield from the histories equal the strain screen exactly: 167, 146, 114, 143, 137 and 121. These runs hold the beams by the rigid floor, so they serve for comparison only.",
+  "test_result": "Full suite on Windows in 24 parts: 7405 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files): test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions. The new tests failed before the change.",
+  "engineering_status": "Report and comparison only. No model, solver setting or saved history changed. Not design approval."
+}

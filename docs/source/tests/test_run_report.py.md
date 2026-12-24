@@ -9,3 +9,5 @@ A run of the elastic tower has no rotations and no brace extension. It must stil
 Two floors that move and turn by known amounts check the drift at the floor edges of a run that is still going, the floor twist and the storey histories. Without saved twist the table must name the floor centre.
 
 A finished nonlinear run with a full and with a short record must be told apart. The report must name the direction, the NBC rule for both directions and the piers with too few horizontal bars.
+
+The yield tests use one small run where a beam, a column, a wall element and a brace yield and the coupling beam does not. They check the count and the first time of each type, the table, the sentence in the report, the half cycles, the stiffness that is left and the movement of the damper arm. The comparison test also checks that runs with another beam release or hinge stiffness are refused.

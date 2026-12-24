@@ -23,3 +23,7 @@ The Excel file needs the package `xlsxwriter` and the Word file `python-docx`. A
 The report names the direction of the run. One direction is a project check, because each run is long. NBC 105:2025 §9.3.2.3(c) asks for two analyses of each pair, with the two components interchanged.
 
 The report is a research output. It is not a design approval.
+
+## Yielding and softening
+
+The main results name the order in which the member types yield and the share of the early stiffness that is left at the largest roof displacement. The report also has figure 25 and the table of members past yield.

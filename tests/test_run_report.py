@@ -1,6 +1,7 @@
 """Tables, Excel workbook and Word report of one run, from small saved files. No solver is started."""
 import csv
 import json
+import shutil
 
 import numpy as np
 import pytest
@@ -341,3 +342,57 @@ def test_report_names_the_direction_and_the_piers_that_need_more_bars(run_folder
     assert (check["value"], check["result"]) == (1, "ABOVE LIMIT")
     direction = next(t for t in run_report._limits(run) if "9.3.2.3(c)" in t)
     assert "XY" in direction and "YX" in direction and "project check" in direction
+
+
+def _strain_screen(run_folder):
+    """The strain screen of a run: one beam and one column yield, and the wall passes its yield strain of 0.001 twice over."""
+    rows = [("BEAM", "1", 100001, "1", .005, -.001, 2., .04, "YIELDED"), ("BEAM", "2", 100002, "2", .001, -.001, .4, "", "ELASTIC"),
+            ("COLUMN", "11", 100011, "1", .003, -.001, 1.2, .06, "YIELDED"), ("COLUMN", "12", 100012, "2", .001, -.001, .4, "", "ELASTIC"),
+            ("WALL", "0", 103000, "1", .001, -.002, 2., "", "YIELDED")]
+    names = ("category", "member", "element", "storey", "tension_strain", "compression_strain", "yield_ratio", "first_yield_before_s", "state")
+    _csv(run_folder / "NONLINEAR_RC" / "XY" / "Member_States.csv", {n: [r[k] for r in rows] for k, n in enumerate(names)})
+
+
+def test_first_yield_of_every_member_type(run_folder):
+    _strain_screen(run_folder)
+    run = result_book.load_run(run_folder)
+    found = {c: (n, [round(float(t), 6) for t in when]) for c, (n, when) in result_book.first_yield(run).items()}
+    assert found == {"COUPLING BEAM": (1, []), "BEAM": (2, [.04]), "COLUMN": (2, [.06]), "WALL": (1, [.02]), "STEEL BRACE": (1, [.04])}
+    tables = {t.name: t for t in report_tables.build(run)}
+    rows = {r["members"]: r for r in tables["Yielding"].rows}
+    assert (rows["Beams"]["total"], rows["Beams"]["yielded"], rows["Beams"]["share"], rows["Beams"]["first_s"]) == (2, 1, .5, .04)
+    assert (rows["Coupling beams"]["yielded"], rows["Coupling beams"]["first_s"]) == (0, None)
+    run["tables"] = tables
+    text = next(t for t in run_report.findings(run) if t.startswith("Yielding starts"))
+    assert text.index("walls") < text.index("beams") < text.index("columns") and "coupling" not in text
+
+
+def test_half_cycles_give_the_softening_of_the_building(run_folder):
+    movement, force = np.array([0., 1., 2., 0., -1., -3., 0., .5]), np.array([0., 5., 4., 1., -6., -2., 1., 1.])
+    assert result_book.half_cycles(movement, force).tolist() == [[2., 5.], [3., 6.], [.5, 1.]]
+    assert result_book.half_cycles(movement, force[:4]).tolist() == [[2., 5.]], "the files of a run that still goes can differ in length"
+    run = result_book.load_run(run_folder)
+    curve = result_book.softening(run)["X"]
+    assert np.allclose(curve[-1], (.02, 800.))               # the largest roof movement with the largest base moment of its half cycle
+    assert result_book.stiffness_left(curve) == pytest.approx(1)
+    assert result_book.stiffness_left(np.array([(.001, 9.), (.02, 20.), (.1, 50.)])) == pytest.approx(.5)
+
+
+def test_damper_table_shows_the_movement_of_the_stiff_arm(tables):
+    assert tables["Dampers"].rows[0]["arm_mm"] == pytest.approx(2)
+
+
+def test_comparison_shows_loops_softening_and_yielding(run_folder, tmp_path):
+    _strain_screen(run_folder)
+    other = tmp_path / "M8" / "run"
+    shutil.copytree(run_folder, other)
+    out = result_book.compare(dict(M8=other, M9=run_folder), tmp_path / "comparison")
+    assert {"06_Base_Shear_Roof_Comparison", "07_Softening_Comparison", "08_Yielding_Comparison"} <= {p.stem for p in out.glob("*.png")}
+    row = next(csv.DictReader((out / "Layout_Comparison.csv").open(encoding="utf-8-sig")))
+    assert (row["coupling_beams_past_yield"], row["steel_braces_past_yield"], row["walls_past_yield"]) == ("0", "1", "1")
+    assert float(row["stiffness_left_X_percent"]) == pytest.approx(100)
+    inputs = json.loads((other / "Inputs.json").read_text())
+    for change in (dict(beam_axial=1.), dict(hinge_stiffness=5.)):
+        (other / "Inputs.json").write_text(json.dumps({**inputs, "plan": {**inputs["plan"], **change}}))
+        with pytest.raises(ValueError, match="cannot be compared"):
+            result_book.compare(dict(M8=other, M9=run_folder), tmp_path / "bad")

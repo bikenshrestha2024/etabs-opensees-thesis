@@ -24,3 +24,7 @@ A table without data is left out, and `missing` names it. A layout without brace
 The elastic tower saves forces but no rotations. Its critical beam and column are then the ones with the widest moment range, and its braces are listed without a strength or an extension.
 
 **Storeys** gives the peak drift at the floor edges, the drift at the floor centre and the peak floor twist. **Storey histories** follows the drift and the twist of every storey in time. The difference between edge and centre shows how much the asymmetric building turns.
+
+## Members past yield
+
+`Yielding` lists every member type with its number, the number past yield, the first time, the time when half of them had yielded, and the roof displacement and base shear at the first yield. The rules are in [first_yield](result_book.py.md). `Dampers` also gives the movement of the stiff arm alone, which is the largest force divided by the arm stiffness. That movement takes no energy.

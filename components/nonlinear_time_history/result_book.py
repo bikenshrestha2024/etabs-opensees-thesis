@@ -35,6 +35,9 @@ ENERGY = (("input_kJ", "Earthquake input"), ("kinetic_kJ", "Kinetic"), ("rayleig
           ("strain_hysteretic_kJ", "Frame and wall members"), ("dampers_kJ", "Fluid viscous dampers"),
           ("coupling_beam_slip_kJ", "Coupling-beam shear slip"), ("braces_kJ", "Steel braces"))
 MEMBERS = (("COLUMN", "Columns"), ("BEAM", "Beams"), ("WALL", "Walls"))
+YIELD_ORDER = (("COUPLING BEAM", "Coupling beams"), ("BEAM", "Beams"), ("COLUMN", "Columns"), ("WALL", "Walls"), ("STEEL BRACE", "Steel braces"))
+FIRST_CYCLE = 0.1       # the early stiffness comes from the first half cycle with at least this share of the largest movement
+PALE = "#a9c9ee"
 
 
 def _table(path):
@@ -291,11 +294,118 @@ def _roof(run):
     return fig
 
 
+def first_yield(run):
+    """{member type: (number of members, sorted first yield times)} for every type with a saved history.
+
+    Beams and columns: the bars pass their yield strain. Walls: the vertical strain at an edge of the element passes it.
+    Coupling beams: the shear reaches the hinge strength. Steel braces: the force reaches yield or the buckling load.
+    [REF docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    found = {}
+
+    def put(category, total, time, passed):
+        """``passed`` holds one yes or no per saved step and member."""
+        found[category] = (total, np.sort([time[np.argmax(p)] for p in passed if np.any(p)]))
+
+    beams, braces = run["beams"], run["braces"]
+    checks = [r for r in run["beam_checks"] or () if beams is not None and f"L{r['beam']}_V_kN" in beams]
+    if checks:
+        put("COUPLING BEAM", len(checks), beams["time_s"], [abs(beams[f"L{r['beam']}_V_kN"]) >= 0.999 * float(r["capacity_kN"]) for r in checks])
+    rows = {c: [r for r in run["states"] or () if r["category"] == c] for c, _ in MEMBERS}
+    for category in ("BEAM", "COLUMN"):
+        if rows[category]:
+            when = [float(r["first_yield_before_s"]) for r in rows[category] if r["first_yield_before_s"]]
+            found[category] = (len(rows[category]), np.sort(when))
+    strained = [r for r in rows["WALL"] if float(r["yield_ratio"] or 0) > 0]
+    if strained and run["members"] is not None and len(run["members"].time):
+        # The strain screen saves the peak strain and its ratio to the yield strain, so the yield strain follows from both.
+        limit = np.median([max(abs(float(r["tension_strain"])), abs(float(r["compression_strain"]))) / float(r["yield_ratio"]) for r in strained])
+        names, channels, data = run["members"].group("WALL")
+        edges = [channels.index("first_vertical_strain"), channels.index("last_vertical_strain")]
+        put("WALL", len(names), run["members"].time, (abs(np.asarray(data[:, :, edges])).max(axis=2) >= limit).T)
+    laws = run["data"] / "Buckling_Braces.json"
+    if braces is not None and laws.is_file():
+        some = json.loads(laws.read_text(encoding="utf-8"))["braces"]
+        force = [braces[f"B{b['source']}_N_kN"] for b in some]
+        put("STEEL BRACE", len(some), braces["time_s"], [(n >= b["yield_kN"]) | (-n >= b["buckling_kN"]) for n, b in zip(force, some)])
+    return found
+
+
+def half_cycles(movement, force):
+    """[largest movement, largest force] of every half cycle, both without sign. A half cycle ends where the movement changes sign.
+
+    [REF docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    size = min(len(movement), len(force))      # the two files of a run that still goes can differ by some steps
+    movement, force = movement[:size], force[:size]
+    side = np.sign(movement)
+    kept = np.maximum.accumulate(np.where(side != 0, np.arange(len(side)), 0))      # a step at zero stays with the half cycle before it
+    cuts = [0, *(np.flatnonzero(np.diff(side[kept]) * side[kept][:-1]) + 1), len(side)]
+    return np.array([(abs(movement[i:j]).max(), abs(force[i:j]).max()) for i, j in zip(cuts[:-1], cuts[1:])])
+
+
+def _base_moment(run, axis):
+    moment = run["forces"][f"S1_total_M{'Y' if axis == 'X' else 'X'}_kNm"]
+    return moment - moment[0]
+
+
+def softening(run):
+    """{axis: [roof movement (m), base moment (kNm)]} of the half cycles that move the roof further than all before them.
+
+    [REF docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    out = {}
+    for a in AXES:
+        rows = half_cycles(run["disp"][a][-1], _base_moment(run, a))
+        out[a] = rows[rows[:, 0] >= np.maximum.accumulate(rows[:, 0])]
+    return out
+
+
+def stiffness_left(curve):
+    """Base moment per roof movement at the largest movement, as a share of the same in the first larger half cycle.
+
+    [REF docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    curve = curve[curve[:, 0] >= FIRST_CYCLE * curve[-1, 0]]
+    return float(curve[-1, 1] / curve[-1, 0] / (curve[0, 1] / curve[0, 0])) if len(curve) and curve[0].all() else None
+
+
+def at_time(run, second):
+    """Index of the saved building step at a time. [REF docs/source/components/nonlinear_time_history/result_book.py.md]"""
+    return min(int(np.searchsorted(run["time"], second - 1e-9)), len(run["time"]) - 1)
+
+
 def _hysteresis(run):
     fig, axes = _figure()
+    found = first_yield(run)
+    marked = [(colour, title, found[c][1][0]) for colour, (c, title) in zip(COLOURS[1:], YIELD_ORDER) if c in found and len(found[c][1])]
     for ax, a in zip(axes, AXES):
-        ax.plot(1000 * run["disp"][a][-1], run["shear"][a] / 1000, color=COLOURS[0], linewidth=0.9)
+        moved, shear = 1000 * run["disp"][a][-1], run["shear"][a] / 1000
+        ax.plot(moved, shear, color=PALE if marked else COLOURS[0], linewidth=0.9)
+        steps = [at_time(run, second) for _, _, second in marked]
+        for number, (k, (colour, title, second)) in enumerate(zip(steps, marked)):
+            size = 8 + 6 * steps[number + 1:].count(k)      # two types that yield in the same step show as rings
+            ax.plot(moved[k], shear[k], "o", markersize=size, color=colour, markeredgecolor="white", markeredgewidth=1.2, label=f"{title}, first at {second:.1f} s")
         ax.set(xlabel=f"Roof displacement {a} (mm)", ylabel=f"Base shear {a} (MN)")
+    if marked:
+        for mark in axes[0].legend(frameon=False, fontsize=8, labelcolor=INK, loc="lower right").legend_handles:
+            mark.set_markersize(8)
+    return fig
+
+
+def _softening(run):
+    if run["forces"] is None:
+        return None
+    fig, axes = _figure(2, 2, (9.2, 6.6))
+    for col, a in enumerate(AXES):
+        roof = run["disp"][a][-1]
+        for row, (force, label) in enumerate(((run["shear"][a] / 1e3, "Largest base shear (MN)"), (_base_moment(run, a) / 1e6, "Largest base moment (GN·m)"))):
+            ax, rows = axes[2 * row + col], half_cycles(roof, force)
+            far = rows[rows[:, 0] >= np.maximum.accumulate(rows[:, 0])]
+            ax.plot(1000 * rows[:, 0], rows[:, 1], "o", markersize=4, color=PALE, label="Every half cycle")
+            ax.plot(1000 * far[:, 0], far[:, 1], "-o", color=COLOURS[0], linewidth=2, markersize=5, label="Further than all before")
+            ax.set(xlabel=f"Largest roof displacement {a} (mm)", ylabel=label, xlim=(0, None), ylim=(0, None))
+    _legend(axes[0], loc="lower right")
     return fig
 
 
@@ -459,16 +569,17 @@ def _yielded(run):
 
 
 def _yield_sequence(run):
-    if not run["states"]:
+    found = first_yield(run)
+    if not found:
         return None
     fig, (ax,) = _figure(1)
-    for colour, (category, title) in zip(COLOURS, MEMBERS[:2]):
-        rows = [r for r in run["states"] if r["category"] == category]
-        when = np.sort([float(r["first_yield_before_s"]) for r in rows if r["first_yield_before_s"]])
-        ax.step([0, *when, run["time"][-1]], [0, *(100 * np.arange(1, len(when) + 1) / len(rows)), 100 * len(when) / len(rows)],
-                where="post", color=colour, linewidth=2, label=title)
-    ax.set(xlabel="Time (s)", ylabel="Members with yielded bars (%)", ylim=(0, max(1.0, ax.get_ylim()[1])))
-    _legend(ax)
+    for colour, (category, title) in zip(COLOURS[1:], YIELD_ORDER):
+        if category in found:
+            total, when = found[category]
+            ax.step([0, *when, run["time"][-1]], [0, *(100 * np.arange(1, len(when) + 1) / total), 100 * len(when) / total],
+                    where="post", color=colour, linewidth=2, label=f"{title}, {len(when)} of {total:,}")
+    ax.set(xlabel="Time (s)", ylabel="Members past yield (%)", ylim=(0, max(1.0, ax.get_ylim()[1])))
+    _legend(ax, loc="best")
     return fig
 
 
@@ -585,12 +696,13 @@ FIGURES = (
     ("16_End_Drift", "Drift at the last step of the run", _end_drift),
     ("17_Residual_Drift", "Residual drift after a full record", _residual),
     ("18_Yielded_Members", "Members past yield and past the core strain limit", _yielded),
-    ("19_Yield_Sequence", "Order in which beams and columns yield", _yield_sequence),
+    ("19_Yield_Sequence", "Order in which the members yield", _yield_sequence),
     ("20_Beam_Loop", "Moment and rotation of the beam with the widest rotation range", _beam_member_loop),
     ("21_Column_Loop", "Moment and rotation of the column with the widest rotation range", _column_loop),
     ("22_Wall_Edge_Strain", "Vertical strain at the wall edges", _wall_strain),
     ("23_Pier_Force_Path", "Axial force and moment of the pier with the largest moment", _pier_path),
     ("24_Floor_Spectra", "Floor response spectra", _floor_spectra),
+    ("25_Softening", "Base shear and base moment against the largest roof displacement of every half cycle", _softening),
 )
 
 
@@ -676,6 +788,53 @@ def latest_book(folder):
     return books[-1].parent if books else None
 
 
+def _compare_loops(runs):
+    fig, axes = _figure(len(runs), 2, (max(9.2, 2.2 * len(runs)), 5.4))
+    far = 1000 * max(abs(r["disp"][a][-1]).max() for r in runs.values() for a in AXES)
+    high = max(abs(r["shear"][a]).max() for r in runs.values() for a in AXES) / 1000
+    for col, (name, run) in enumerate(runs.items()):
+        for row, a in enumerate(AXES):
+            ax = axes[row * len(runs) + col]
+            ax.plot(1000 * run["disp"][a][-1], run["shear"][a] / 1000, color=COLOURS[0], linewidth=0.6)
+            ax.set(xlim=(-1.05 * far, 1.05 * far), ylim=(-1.05 * high, 1.05 * high))
+            ax.set_title(f"{name}, direction {a}", fontsize=9, color=INK)
+            ax.locator_params(axis="x", nbins=4)
+            if row:
+                ax.set_xlabel("Roof displacement (mm)")
+            if not col:
+                ax.set_ylabel("Base shear (MN)")
+    return fig
+
+
+def _compare_softening(curves):
+    fig, axes = _figure()
+    for ax, a in zip(axes, AXES):
+        for colour, (name, curve) in zip(COLOURS, curves.items()):
+            ax.plot(1000 * curve[a][:, 0], curve[a][:, 1] / 1e6, "-o", color=colour, linewidth=2, markersize=4, label=name)
+        ax.set(xlabel=f"Largest roof displacement {a} (mm)", ylabel="Largest base moment (GN·m)", xlim=(0, None), ylim=(0, None))
+    _legend(axes[0], loc="best")
+    return fig
+
+
+def _compare_yielding(found):
+    """Share of the members past yield and the time of the first one, by layout and member type."""
+    from matplotlib.colors import LinearSegmentedColormap
+
+    fig, (ax,) = _figure(1, 1, (9.2, 3.8))
+    share = np.array([[100 * len(f[c][1]) / f[c][0] if c in f else np.nan for f in found.values()] for c, _ in YIELD_ORDER])
+    ax.grid(False)
+    ax.imshow(np.ma.masked_invalid(share), cmap=LinearSegmentedColormap.from_list("share", ("#eaf2fc", COLOURS[0], "#0f3d73")), vmin=0, vmax=100, aspect="auto")
+    for (row, col), value in np.ndenumerate(share):
+        when = found[list(found)[col]].get(YIELD_ORDER[row][0], (0, ()))[1]
+        text = "none in layout" if np.isnan(value) else f"{value:.0f} %\nfrom {when[0]:.1f} s" if len(when) else "0 %"
+        ax.text(col, row, text, ha="center", va="center", fontsize=8, color="white" if value > 45 else INK)
+    ax.set_xticks(range(len(found)), list(found))
+    ax.set_yticks(range(len(YIELD_ORDER)), [title for _, title in YIELD_ORDER])
+    ax.tick_params(length=0, labelsize=9)
+    ax.spines[:].set_visible(False)
+    return fig
+
+
 def compare(layouts, target):
     """Compare finished runs of several layouts. All must share the record, direction, state, level and length.
 
@@ -687,7 +846,9 @@ def compare(layouts, target):
     runs = {name: load_run(folder) for name, folder in layouts.items()}
     settings = ("event", "orientation", "limit_state", "level", "damping_percent", "column_core", "beam_core",
                 "coupling_beams", "wall_boundaries", "reinforcement", "braces")
-    keys = {name: (*(r["plan"].get(k) for k in settings), round(float(r["time"][-1]), 6)) for name, r in runs.items()}
+    later = dict(hinge_stiffness=1., beam_axial=1.)      # settings that older runs do not name, with the value they had
+    keys = {name: (*(r["plan"].get(k) for k in settings), *(r["plan"].get(k, v) for k, v in later.items()), round(float(r["time"][-1]), 6))
+            for name, r in runs.items()}
     if len(set(keys.values())) != 1:
         raise ValueError(f"The runs differ in their settings or length, so they cannot be compared: {keys}")
     target = _fresh(target)
@@ -708,12 +869,21 @@ def compare(layouts, target):
             data = {n: _group_peaks(r, action, 1e-3)["Total"] for n, r in runs.items()}
             figures.append((f"0{number}_{title.split()[1].capitalize()}_{title.split()[2].capitalize()}_Comparison", title,
                             _profile(data, label)))
+    figures.append(("06_Base_Shear_Roof_Comparison", "Base shear against roof displacement by layout", _compare_loops(runs)))
+    curves = {n: softening(r) for n, r in runs.items() if r["forces"] is not None}
+    if len(curves) == len(runs):
+        figures.append(("07_Softening_Comparison", "Base moment against the largest roof displacement by layout", _compare_softening(curves)))
+    found = {n: first_yield(r) for n, r in runs.items()}
+    if all(found.values()):
+        figures.append(("08_Yielding_Comparison", "Members past yield and time of the first one, by layout", _compare_yielding(found)))
     _publish(target, figures, _title(first))
     with (target / "Layout_Comparison.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(("layout", "dampers", "drift_X_percent", "drift_Y_percent", "drift_limit_percent", "base_shear_X_kN",
                          "base_shear_Y_kN", "roof_X_mm", "roof_Y_mm", "damper_force_kN", "damper_stroke_mm", "input_energy_kJ", "damper_energy_kJ", "residual_drift_X_percent", "residual_drift_Y_percent",
-                         *(f"{t.lower()}_{s}" for _, t in MEMBERS for s in ("yielded", "past_core_strain")), "run"))
+                         *(f"{t.lower()}_{s}" for _, t in MEMBERS for s in ("yielded", "past_core_strain")),
+                         *(f"{t.lower().replace(' ', '_')}_{s}" for _, t in YIELD_ORDER for s in ("past_yield", "first_yield_s")),
+                         *(f"stiffness_left_{a}_percent" for a in AXES), "run"))
         for name, r in runs.items():
             writer.writerow((name, len(r["dampers"]), *(100 * float(r["drift"][a].max()) for a in AXES), limit,
                              *(float(abs(r["shear"][a]).max()) for a in AXES),
@@ -723,7 +893,10 @@ def compare(layouts, target):
                              *(float(r["energy"][n][-1]) if r["energy"] is not None else "" for n in ("input_kJ", "dampers_kJ")),
                              *(100 * float(r["residual"][a].max()) if r["complete"] else "" for a in AXES),
                              *(sum(int(row[n]) for row in r["state_counts"] if row["category"] == c) if r["state_counts"] else ""
-                               for c, _ in MEMBERS for n in (member_states.YIELDED, member_states.CRUSHED)), r["folder"].name))
+                               for c, _ in MEMBERS for n in (member_states.YIELDED, member_states.CRUSHED)),
+                             *(v for c, _ in YIELD_ORDER for v in ((len(found[name][c][1]), float(found[name][c][1][0]) if len(found[name][c][1]) else "")
+                                                                   if c in found[name] else ("", ""))),
+                             *(100 * (stiffness_left(curves[name][a]) or 0) if name in curves else "" for a in AXES), r["folder"].name))
     return target
 
 

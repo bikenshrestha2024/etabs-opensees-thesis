@@ -412,6 +412,12 @@ def findings(run):
                f"The {run['plan']['limit_state']} limit is {x['limit']:.1%}.")
     shear = [float(abs(run["shear"][a]).max()) / 1000 for a in AXES]
     out.append(f"The peak base shear is {shear[0]:,.1f} MN in X and {shear[1]:,.1f} MN in Y.")
+    left = {a: result_book.stiffness_left(c) for a, c in result_book.softening(run).items()} if run["forces"] is not None else {}
+    if all(left.get(a) for a in AXES):
+        out.append(f"At the largest roof displacement the building keeps {left['X']:.0%} of its early stiffness in X and {left['Y']:.0%} in Y (base moment divided by roof displacement).")
+    order = sorted((r for r in tables["Yielding"].rows if r["yielded"]), key=lambda r: r["first_s"]) if "Yielding" in tables else []
+    if order:
+        out.append("Yielding starts " + ", then ".join(f"in the {r['members'].lower()} at {r['first_s']:.1f} s ({r['share']:.0%} by the end)" for r in order) + ".")
     if "Material state count" in tables:
         rows = tables["Material state count"].rows
         parts = []
@@ -603,7 +609,7 @@ class _Word:
                       if run["plan"].get("beam_axial", 1.) < 1 else "This run does not have the soft axial part. Its beam compression and beam strength are therefore too high.")
             self.figure("43_Beam_Fix")
         self.heading("Building response")
-        self.figure("01_Storey_Drift", "02_Floor_Displacement", "03_Floor_Acceleration", "04_Storey_Shear", "05_Overturning_Moment", "06_Roof_History", "07_Base_Shear_Roof", "17_Residual_Drift", "24_Floor_Spectra")
+        self.figure("01_Storey_Drift", "02_Floor_Displacement", "03_Floor_Acceleration", "04_Storey_Shear", "05_Overturning_Moment", "06_Roof_History", "07_Base_Shear_Roof", "25_Softening", "17_Residual_Drift", "24_Floor_Spectra")
         shears = any(c.key == "total_VX_kN" for c in tables["Storeys"].columns)
         self.table("Peak storey response", ("Storey", "Drift X (%)", "Drift Y (%)", "Disp. X (mm)", "Disp. Y (mm)", "Acc. X (m/s²)", "Acc. Y (m/s²)", *(("Shear X (MN)", "Shear Y (MN)") if shears else ())),
                    [(r["storey"], f"{100 * r['drift_X']:.3f}", f"{100 * r['drift_Y']:.3f}", f"{r['disp_X']:.0f}", f"{r['disp_Y']:.0f}", f"{r['accel_X']:.2f}", f"{r['accel_Y']:.2f}",
@@ -664,6 +670,10 @@ class _Word:
             self.heading("Yielded members")
             self.text("This run did not save what is needed for the state of every material. Its peak strains show which members yielded.")
             self.figure("18_Yielded_Members", "19_Yield_Sequence")
+        if "Yielding" in tables:
+            self.table("Members past yield, and the building when the first one yields", ("Members", "Number", "Past yield", "First at (s)", "Half by (s)", "Roof X (mm)", "Shear X (MN)", "Roof Y (mm)", "Shear Y (MN)"),
+                       [(r["members"], f"{r['total']:,}", f"{r['yielded']:,} ({r['share']:.0%})", *((f"{r['first_s']:.1f}", f"{r['half_s']:.1f}", *(v for a in AXES for v in (f"{r[f'roof_{a}_mm']:.0f}", f"{r[f'shear_{a}_MN']:.1f}")))
+                         if r["yielded"] else ("–",) * 6)) for r in tables["Yielding"].rows], (1.5, .9, 1.3, 1, 1, 1, 1.1, 1, 1.1))
         self.heading("Energy and checks")
         self.figure("10_Energy")
         show = lambda v, style: "" if v is None else format(v, ",.0f") if style in ("0", "#,##0") else f"{100 * v:.3g} %" if "%" in style else f"{v:.2f}"

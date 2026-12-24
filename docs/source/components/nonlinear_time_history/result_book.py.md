@@ -21,7 +21,8 @@ python -m components.nonlinear_time_history.result_book --compare "<new folder>"
 | Coupling-beam rotation and shear loop, pier shear ratio, beam and column plastic rotation | Nonlinear RC |
 | Residual drift, the mean of the last 5 s | Both, full records only. A nonlinear run is full when its saved completion gate says so |
 | Floor response spectra at 5 % damping | Both |
-| Share of yielded members by storey, order of yielding | Nonlinear RC with designed steel |
+| Share of yielded members by storey, order of yielding of coupling beams, beams, columns, walls and steel braces | Nonlinear RC with designed steel |
+| Base shear and base moment against the largest roof displacement of every half cycle | Runs with storey forces |
 | Moment and rotation of the beam and column with the widest rotation range, wall edge strain, axial force and moment of the critical pier | Nonlinear RC |
 
 A figure without recorded data is listed under `missing_data_for`. It is never drawn from other data. Titles state when a run covers only part of the record. Damper velocity is the slope of the saved displacement. Drift at the last step still holds the swing of the building. The mean of the last 5 s is the better measure of residual drift, but a record that ends while the building moves strongly does not give a true residual.
@@ -39,3 +40,20 @@ Previewing an unfinished history requests an in-memory wall and coupling check. 
 ## Drift at the floor edges
 
 `floor_edges()` gives the drift of both floor edges at every saved step: the movement of the reference point plus the floor twist times the distance to the edge. A finished run writes the same peaks itself in `Floor_Edge_Drift_*.csv`. On a finished M0 trial all 100 values agree exactly. A run that is still going has no such file, so its drift was taken at the floor centre until 24 December 2026. In the eight runs of that day the edge drift was 1 to 13 % larger. Without saved twist or floor geometry the drift stays at the floor centre and the table says so.
+
+## Yielding and softening of the building
+
+`first_yield()` gives, for every member type, the number of members and the time each one first passes yield. The source differs by type, because each recorder saves something else:
+
+| Members | First yield | Time step |
+|---|---|---|
+| Beams, columns | The bars pass their yield strain (strain screen of the run) | About 0.5 s |
+| Walls | The vertical strain at an edge of the element passes the yield strain | Saved member histories |
+| Coupling beams | The shear reaches 99.9 % of the hinge strength | Every step |
+| Steel braces | The force reaches yield or the buckling load | Every step |
+
+On five finished runs the wall count from the histories equals the count of the strain screen exactly. Figure 07 marks the first yield of each type on the loop of base shear and roof displacement. Types that yield in the same step show as rings.
+
+`half_cycles()` splits the history where the roof changes side and keeps the largest movement and the largest force of each part. `softening()` keeps the half cycles that move the roof further than all before them. The base moment is the better measure of softening. The base shear also holds the higher modes, so its largest value does not come at the largest roof displacement. `stiffness_left()` is the base moment divided by the roof movement at the end of that curve, as a share of the same ratio in the first half cycle with at least 10 % of the largest movement. This is a curve of one earthquake. It is not a pushover curve.
+
+`compare()` adds the loops, the softening curves and a chart of the members past yield for every layout, and writes the counts, first times and stiffness to `Layout_Comparison.csv`. It also refuses runs that differ in hinge stiffness or in the soft axial part of the beams. Until 24 December 2026 it accepted such a mix.

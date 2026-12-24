@@ -27,7 +27,7 @@ CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
 NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
-         "Material state count", "State timeline", "Material states", "Histories", "Energy", "Checks")
+         "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Checks")
 
 
 class Column(NamedTuple):
@@ -435,15 +435,17 @@ def _dampers(run):
         device = known.get(str(tag), {})
         rule, speed = device.get("parameters", {}), float(run["damper_speed"].get(str(tag), abs(np.gradient(stroke, time)).max() if len(time) > 1 else 0.))
         cd, alpha = rule.get("Cd"), rule.get("alpha")
+        peak = float(abs(force).max())
         rows.append(dict(storey=device.get("storey"), tag=int(tag), frame=str(device.get("source_frame", "")), axis=device.get("axis", ""), bay=device.get("bay", ""),
-                         Cd=cd, alpha=alpha, force_kN=float(abs(force).max()), stroke_mm=1000 * float(abs(stroke).max()), velocity_m_s=speed,
+                         Cd=cd, alpha=alpha, force_kN=peak, stroke_mm=1000 * float(abs(stroke).max()), arm_mm=1000 * peak / rule["K"] if rule.get("K") else None, velocity_m_s=speed,
                          law_kN=cd * speed ** alpha if cd else None, energy_kJ=float(_work(time, [(time, stroke, force)])[-1])))
     return Table("Dampers", "Peak response of every fluid viscous damper", (
         Column("storey", "Storey", "0"), Column("tag", "Damper", "0"), Column("frame", "Source frame", "@"), Column("axis", "Direction", "@"), Column("bay", "Bay", "@"),
         Column("Cd", "Cd (kN·(s/m)^α)", "#,##0"), Column("alpha", "α", "0.00"), Column("force_kN", "Force (kN)", "#,##0"), Column("stroke_mm", "Displacement (mm)", "0.0"),
-        Column("velocity_m_s", "Velocity (m/s)", "0.000"), Column("law_kN", "Cd·v^α (kN)", "#,##0", "{Cd}*{velocity_m_s}^{alpha}"),
+        Column("arm_mm", "Stiff arm alone (mm)", "0.0"), Column("velocity_m_s", "Velocity (m/s)", "0.000"), Column("law_kN", "Cd·v^α (kN)", "#,##0", "{Cd}*{velocity_m_s}^{alpha}"),
         Column("energy_kJ", "Energy taken (kJ)", "#,##0")), rows,
-        "The damper has a stiff arm in series, so its force can be a little below Cd·v^α of the total velocity.")
+        "The damper has a stiff arm in series, so its force can be a little below Cd·v^α of the total velocity. The arm takes the largest force divided by its stiffness as movement. "
+        "This part of the displacement takes no energy.")
 
 
 def _slabs(run):
@@ -604,6 +606,31 @@ def _energy(run):
                                               Column("error", "Balance error / peak input", "0.000%")), rows)
 
 
+def _yielding(run):
+    """How many members of each type pass yield, and the state of the building when the first one does."""
+    from components.nonlinear_time_history import result_book
+
+    rows, found = [], result_book.first_yield(run)
+    for category, title in result_book.YIELD_ORDER:
+        if category not in found:
+            continue
+        total, when = found[category]
+        row = dict(members=title, total=total, yielded=len(when), share=len(when) / total, first_s=float(when[0]) if len(when) else None,
+                   half_s=float(when[(len(when) - 1) // 2]) if len(when) else None)
+        for a in AXES:
+            k = result_book.at_time(run, when[0]) if len(when) else None
+            row.update({f"roof_{a}_mm": None if k is None else 1000 * float(run["disp"][a][-1][k]), f"shear_{a}_MN": None if k is None else float(run["shear"][a][k]) / 1000})
+        rows.append(row)
+    if not rows:
+        return None
+    return Table("Yielding", "Members past yield, and the building when the first one yields", (
+        Column("members", "Members", "@"), Column("total", "Number", "#,##0"), Column("yielded", "Past yield", "#,##0"), Column("share", "Share", "0.0%", "{yielded}/{total}"),
+        Column("first_s", "First at (s)", "0.00"), Column("half_s", "Half of them by (s)", "0.00"),
+        *(c for a in AXES for c in (Column(f"roof_{a}_mm", f"Roof {a} then (mm)", "0"), Column(f"shear_{a}_MN", f"Base shear {a} then (MN)", "0.0")))), rows,
+        "Beams and columns: the bars pass their yield strain. The run looks at the bars about every 0.5 s, so the time can be that much late. Walls: the vertical strain at an edge of an element passes it. "
+        "Coupling beams: the shear reaches the hinge strength. Steel braces: the force reaches yield or the buckling load.")
+
+
 def _checks(run, tables):
     plan, result, rows = run["plan"], run["result"], []
 
@@ -674,6 +701,7 @@ def build(run):
         found["Openings"] = _openings(run, found["Coupling beams"])
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))
         found.update({t.name: t for t in _material_tables(run)})
+        found["Yielding"] = _yielding(run)
     found.update(Dampers=_dampers(run), Energy=_energy(run))
     found["Checks"] = _checks(run, {k: t for k, t in found.items() if t})
     return [found[n] for n in NAMES if found.get(n) is not None]
