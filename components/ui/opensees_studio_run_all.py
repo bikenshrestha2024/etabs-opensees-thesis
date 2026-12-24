@@ -39,7 +39,14 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     seconds = float(duration)
     if not 0 <= seconds < float("inf"):
         raise ValueError("History seconds must be zero for the full record or a positive number.")
-    args = [sys.executable, "-u", "-m", runner.__name__, str(folder), *map(str, others), "--stages", *stages, "--states", *states,
+    targets = [str(folder), *map(str, others)]
+    if len(others) == 6 and set(stages) == set(runner.LINEAR_STAGES) and set(states) == set(runner.STATES):
+        from components.model.outrigger_layout import PRESETS
+
+        paths = list(map(Path, targets))
+        if set(paths) == {paths[0].parent / name for name in PRESETS}:
+            targets = [str(paths[0].parent), "--linear-layouts", "--only", *(p.name for p in paths)]
+    args = [sys.executable, "-u", "-m", runner.__name__, *targets, "--stages", *stages, "--states", *states,
             "--history-state", history_state, "--orientation", orientation, "--duration", str(seconds),
             "--workers", str(int(workers))]
     for event in events:
@@ -50,6 +57,180 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
         args.append("--independent-axes")
     return args + (["--update-case-code"] if update_code else [])
 
+
+def _study_preference():
+    from components.ui.opensees_studio import _studio_preference
+    path = _studio_preference()
+    return path.with_name("linear-layouts.json") if path else None
+
+
+def study_source(root):
+    """Require all seven named variants of one template, including its loads.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
+    load_files = {}
+    source = None
+    for name in PRESETS:
+        folder = Path(root) / name
+        if not (folder / MODEL).is_file() or not (folder / LOADS).is_file():
+            raise ValueError(f"Missing saved model or loads in {folder}")
+        info = json.loads(require_unlinked_export_path(folder / CONFIG).read_bytes()).get("outrigger_layout", {})
+        identity = info.get("source_sha256")
+        if (info.get("variant") != name or not isinstance(identity, dict)
+                or not identity.get(CONFIG) or not identity.get(LOADS)
+                or (source is not None and identity != source)):
+            raise ValueError(f"{name} does not match the layout study. Check its source and loads.")
+        source = identity
+        load_files[name] = sha256_file(require_unlinked_export_path(folder / LOADS))
+    return dict(template=source, loads=load_files)
+
+
+def linear_study(parent=None):
+    """Share the pinned GUI study with headless launches. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    saved = None
+    if parent is None:
+        path = _study_preference()
+        if not path or not path.is_file():
+            raise ValueError("Choose Saved layouts in the GUI or pass the M0 through M6 study parent.")
+        saved = json.loads(path.read_bytes())
+        parent = saved["root"]
+    root = Path(parent).resolve(strict=True)
+    source = study_source(root)
+    if saved is not None and source != saved["source"]:
+        raise ValueError("The study or loads changed. Review and reselect the study in Saved layouts.")
+    return root, source
+
+
+def remember_study(root):
+    """Only the local profile holds the private path. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.inputs.output_contract import atomic_json
+    root = Path(root).resolve(strict=True)
+    source = study_source(root)
+    path = _study_preference()
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json(path, dict(root=str(root), source=source))
+    return root, source
+
+
+def saved_layout(root, name, source):
+    """Load the actual saved domain and verify its own load file before switching.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    from components.model.outrigger_layout import PRESETS
+    from components.ui.opensees_studio_case import load_case
+    if name not in PRESETS or study_source(root) != source:
+        raise ValueError("The study changed. Select its M0–M6 parent again.")
+    case = load_case(root / name)
+    if not case.can_launch_analyses:
+        raise ValueError(f"{name} has no runnable assembly.")
+    return case
+
+
+def open_layout_project(case, edition):
+    """Reopen a bound project or write a new, distinctly named review of this model.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    from components.ui import opensees_studio as studio
+    label, suffix = {"openseespy": ("OpenSeesPy", ".osmodel"), "tcl": ("Tcl", ".ospj")}[edition]
+    folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
+    prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
+    project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
+    if project is None:
+        cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
+        if studio.main(cmd[3:]):
+            raise RuntimeError("Could not create the linked Studio projects.")
+        project = folder / (cmd[-1] + "_" + label + suffix)
+    return studio.reopen_linked_project(project, edition=edition, export=case.root)
+
+
+def layout_bar(parent, select, *, checks=None):
+    """Shared one-click selector for the main GUI and Module 37.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    import tkinter as tk
+    from tkinter import ttk, filedialog, messagebox
+    from components.model.outrigger_layout import PRESETS
+
+    bar = ttk.Frame(parent)
+    label = tk.StringVar(bar, value="Choose study…")
+    path = _study_preference()
+    current = {}
+    if path and path.is_file():
+        try:
+            saved = json.loads(path.read_bytes())
+            current.update(root=Path(saved["root"]), source=saved["source"])
+            label.set(current["root"].name + "…")
+        except (OSError, ValueError, KeyError, TypeError):
+            current.clear()
+
+    def activate(name, *, browse=False, batch=False):
+        import gc
+        from concurrent.futures import Future
+        from threading import Thread
+
+        if not current or browse:
+            result = filedialog.askdirectory(parent=bar, title="Select the parent containing M0 through M6")
+            if not result:
+                return
+            root, source = Path(result).resolve(), None
+        else:
+            root, source = current["root"], current["source"]
+        buttons = [child for child in bar.winfo_children() if isinstance(child, ttk.Button)]
+        before = label.get()
+        label.set("Loading " + name + "…")
+        for button in buttons:
+            button.state(["disabled"])
+        result_case = Future()
+
+        def read():
+            try:
+                expected = source or study_source(root)
+                case = saved_layout(root, name, expected)
+                result_case.set_result((case, expected))
+            except Exception as exc:
+                result_case.set_exception(exc)
+
+        def display():
+            if not result_case.done():
+                bar.after(60, display)
+                return
+            label.set(before)
+            for button in buttons:
+                button.state(["!disabled"])
+            try:
+                case, expected = result_case.result()
+                if source is None:
+                    if remember_study(root)[1] != expected:
+                        raise ValueError("Study changed while opening. Select the study again.")
+                    current.update(root=root, source=expected)
+                    label.set(root.name + "…")
+                (checks if batch else select)(case)
+                current["active"] = name
+            except Exception as exc:
+                messagebox.showerror("Load saved layout", str(exc), parent=bar)
+
+        # Collect closed Tk windows on their owning thread before loading a large model.
+        bar.update_idletasks()
+        gc.collect()
+        Thread(target=read, daemon=True).start()
+        bar.after(60, display)
+
+    ttk.Label(bar, text="Saved layouts").pack(side="left", padx=4)
+    ttk.Button(bar, textvariable=label, command=lambda: activate("M0", browse=True)).pack(side="left", padx=3)
+    for name in PRESETS:
+        ttk.Button(bar, text=name, width=4, command=lambda n=name: activate(n)).pack(side="left", padx=1)
+    if checks:
+        ttk.Button(bar, text="M0–M6 ESM / MRSM",
+                   command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
+    return bar
 
 def schedule_command(folder, output):
     """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
@@ -146,7 +327,19 @@ def read_status(folder):
     return run, status
 
 
-def open_run_all(parent, case, *, linear=False):
+def _layout_results(case, statuses, batch):
+    """Show which table is on screen, separately from the next run selection."""
+    name = case.root.name
+    status = statuses.get(name)
+    label = (f"{name} · Live results" if status and status["status"] == "RUNNING"
+             else f"{name} · Saved results" if status else f"{name} · No saved run")
+    if not batch:
+        return label
+    return label + "     |     Latest runs    " + "    ".join(
+        f"{n} {(s or {}).get('status', '—').replace('_', ' ').title()}" for n, s in sorted(statuses.items()))
+
+
+def open_run_all(parent, case, *, linear=False, single=False):
     """Open the form, start or stop a run and show the live table.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -160,25 +353,62 @@ def open_run_all(parent, case, *, linear=False):
     from components.ui.opensees_studio_module import _same_case
     from components.ui.output_folder import open_folder
 
+    direct = linear or single
+    name = case.root.name
+    scope = "M0–M6" if linear else f"{name} only"
+    key = (case.root, case.model_sha256, case.config_sha256, scope)
+    if direct:
+        for child in parent.winfo_children():
+            if getattr(child, "_direct_layout", None) == key:
+                child.deiconify()
+                child.lift()
+                child.focus_set()
+                return child
     win = tk.Toplevel(parent)
-    win.title(LABEL)
+    if direct:
+        win._direct_layout = key
+    win.title(f"Direct OpenSeesPy · {scope} · {case.root.parent.name} · Gravity / ESM / MRSM" if direct else LABEL)
     win.geometry(f"{min(1240, win.winfo_screenwidth() - 60)}x{min(790, win.winfo_screenheight() - 110)}")
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
     trial = json.loads(case.config_path.read_bytes()).get("core_trial")
     independent = tk.BooleanVar(win, value=False)
-    ttk.Label(win, wraplength=1060, justify="left", text=(
-        f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
-        "Run IS initial and ULS drift together to save eight signed P-Delta cases in both Studio projects. "
-        "Review design flags separately.")).pack(anchor="w", padx=10, pady=(10, 4))
+    if direct:
+        heading = ttk.Frame(win)
+        heading.pack(fill="x", padx=10, pady=(8, 2))
+        ttk.Label(heading, text=f"Direct OpenSeesPy   /   {scope}", font=("Segoe UI", 12, "bold")).pack(side="left")
+
+        def show_project(edition):
+            try:
+                open_layout_project(_same_case(case), edition)
+            except Exception as exc:
+                messagebox.showerror("Linked Studio", str(exc), parent=win)
+
+        for title, edition in (("Studio · Tcl", "tcl"), ("Studio · Py", "openseespy")):
+            ttk.Button(heading, text=title, command=lambda e=edition: show_project(e)).pack(side="right", padx=3)
+        ttk.Label(heading, text=f"Open {name} in 3D").pack(side="right", padx=6)
+        data = case.payload
+        ttk.Label(win, text=f"{case.root.parent.name} / {name}   ·   {len(data['nodes']):,} nodes   ·   "
+                  f"{len(data['frames']):,} frame segments   ·   {len(data['shells']):,} shell panels   ·   "
+                  f"Model {case.model_sha256[:10]}").pack(anchor="w", padx=10, pady=(0, 4))
+    else:
+        ttk.Label(win, wraplength=1060, justify="left", text=(
+            f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
+            "Run IS initial and ULS drift together to save eight signed P-Delta cases in both Studio projects. "
+            "Review design flags separately.")).pack(anchor="w", padx=10, pady=(10, 4))
 
     form = ttk.Frame(win)
     form.pack(fill="x", padx=10)
     stages = ttk.LabelFrame(form, text="Stages", padding=6)
     stages.grid(row=0, column=0, sticky="nsew")
     ticks = {}
-    for i, (key, title) in enumerate(runner.STAGES.items()):
-        ticks[key] = tk.BooleanVar(win, value=key in (runner.LINEAR_STAGES if trial else runner.DEFAULT_STAGES))
+    visible = 0
+    for key, title in runner.STAGES.items():
+        ticks[key] = tk.BooleanVar(win, value=key in (runner.LINEAR_STAGES if trial or direct else runner.DEFAULT_STAGES))
+        if direct and key not in runner.LINEAR_STAGES:
+            continue
+        i = visible
+        visible += 1
         disabled = trial and key.startswith(("LTHA", "NLTHA"))
         ttk.Checkbutton(stages, text=title, variable=ticks[key], state="disabled" if disabled else "normal").grid(
             row=i // 2, column=i % 2, sticky="w", padx=4)
@@ -208,9 +438,10 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Label(site, text=area_note, wraplength=350).grid(row=4, column=0, columnspan=4, sticky="w")
 
     history = ttk.LabelFrame(form, text="Time histories", padding=6)
-    history.grid(row=0, column=2, sticky="nsew")
+    if not direct:
+        history.grid(row=0, column=2, sticky="nsew")
     try:
-        events = [pair["pair_id"].replace("-", " ") for pair in linked_gui_pairs(case)]
+        events = [] if direct else [pair["pair_id"].replace("-", " ") for pair in linked_gui_pairs(case)]
     except (OSError, ValueError):
         events = []
     pairs = tk.Listbox(history, selectmode="extended", height=4, width=20, exportselection=False)
@@ -231,9 +462,18 @@ def open_run_all(parent, case, *, linear=False):
 
     others = runner.layout_folders(case.root)[1:]
     every = tk.BooleanVar(win, value=False)
-    ttk.Checkbutton(win, variable=every, state="normal" if others else "disabled", text=(
-        "Then run the same stages for " + ", ".join(p.name for p in others) if others
-        else "No other M0–M6 folders lie next to this one")).pack(anchor="w", padx=10, pady=(6, 0))
+    if direct:
+        row = ttk.Frame(win)
+        row.pack(fill="x", padx=10, pady=(6, 0))
+        run_order = " → ".join(p.name for p in (case.root, *others)) if linear else name
+        ttk.Label(row, text=f"Run order   {run_order}     ·     No time histories").pack(side="left")
+        ttk.Combobox(row, textvariable=chosen["workers"], values=("1", "2", "3", "4", "5", "6"),
+                     width=3, state="readonly").pack(side="right")
+        ttk.Label(row, text="Parallel jobs per layout  ").pack(side="right")
+    else:
+        ttk.Checkbutton(win, variable=every, state="normal" if others else "disabled", text=(
+            "Then run the same stages for " + ", ".join(p.name for p in others) if others
+            else "No other M0–M6 folders lie next to this one")).pack(anchor="w", padx=10, pady=(6, 0))
 
     from components.model.outrigger_layout import MODEL, PRESETS
 
@@ -407,20 +647,37 @@ def open_run_all(parent, case, *, linear=False):
 
     actions = ttk.Frame(win)
     actions.pack(fill="x", padx=10, pady=4)
-    ttk.Button(actions, text="Select M0–M6 linear stages", command=preset).pack(side="left")
+    if single:
+        ttk.Button(actions, text="M0–M6 ESM / MRSM", command=lambda: open_run_all(parent, case, linear=True)).pack(side="left")
+    elif not linear:
+        ttk.Button(actions, text="Select M0–M6 linear stages", command=preset).pack(side="left")
     review = ttk.Button(actions, text="Compare M0–M6", command=report)
     review.pack(side="left", padx=5)
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
-    exports = ttk.Frame(win)
+    tools = ttk.Frame(win)
+    if direct:
+        def toggle_tools():
+            if tools.winfo_manager():
+                tools.pack_forget()
+                toggle.configure(text="More tools ▾")
+            else:
+                tools.pack(fill="x", before=bar)
+                toggle.configure(text="Fewer tools ▴")
+        toggle = ttk.Button(actions, text="More tools ▾", command=toggle_tools)
+        toggle.pack(side="left")
+    else:
+        tools.pack(fill="x")
+    exports = ttk.Frame(tools)
     exports.pack(anchor="w", padx=10)
     ttk.Button(exports, text="Code clauses and papers", command=lambda: saved("References")).pack(side="left", padx=4)
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
     sizes = ttk.Button(exports, text="Sizes and load combinations · Excel + Word", command=schedule)
     sizes.pack(side="left", padx=4)
-    ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
-    mesh_tools = ttk.Frame(win)
+    if not direct:
+        ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
+    mesh_tools = ttk.Frame(tools)
     mesh_tools.pack(anchor="w", padx=10)
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="FVD pins", command=lambda: saved("PinActions")).pack(side="left", padx=4)
@@ -431,9 +688,9 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(mesh_tools, text="Storey sizes", command=lambda: saved("StoreySizes")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="M3 transfer study", command=lambda: report(True, reports=True, transfer=True)).pack(side="left", padx=4)
     if trial:
-        steel_tools = ttk.Frame(win)
+        steel_tools = ttk.Frame(tools)
         if trial.get("inner_jamb_opening_m") == 1.5:
-            doors = ttk.Frame(win)
+            doors = ttk.Frame(tools)
             doors.pack(anchor="w", padx=10)
             ttk.Button(doors, text="Compare 1.5 m with 2 m · Excel + Word",
                        command=lambda: report(True, reports=True, openings=True)).pack(side="left")
@@ -448,16 +705,16 @@ def open_run_all(parent, case, *, linear=False):
             shape = "V" if trial.get("v_steel") else "Inverted V" if trial.get("inverted_v_steel") else "X"
             ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active").pack(side="left")
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
-            ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
+            ttk.Checkbutton(tools, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)
         if "beam_shell_objects" in trial:
             if trial.get("resize"):
-                ttk.Label(win, text=trial["resize"]["review"], wraplength=950).pack(anchor="w", padx=10)
+                ttk.Label(tools, text=trial["resize"]["review"], wraplength=950).pack(anchor="w", padx=10)
             label = ("Compare sections with Fixed G · Excel + Word…" if trial.get("resize")
                      else "Compare 10% J with NBC beam trial…" if trial.get("compatibility_candidates")
                      else "Compare guided shells with NBC beam trial…" if trial.get("guided_header")
                      else "Compare header shear with original M0–M6…")
-            ttk.Button(win, text=label,
+            ttk.Button(tools, text=label,
                        command=lambda: report(True, True, reports=bool(trial.get("resize")))).pack(anchor="w", padx=10)
         def history_case():
             from components.ui.opensees_studio_case import load_case
@@ -470,20 +727,29 @@ def open_run_all(parent, case, *, linear=False):
                     open_run_all(win, other)
                 except (OSError, ValueError, KeyError, RuntimeError) as exc:
                     messagebox.showerror(LABEL, str(exc), parent=win)
-        ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
-    else:
+        if not direct:
+            ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
+    elif not direct:
         ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
     bar = ttk.Frame(win)
     bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)
+    if direct:
+        summary = tk.StringVar(win, value=f"{name} · Reading saved results…")
+        ttk.Label(win, textvariable=summary, foreground="#144d6c", wraplength=1120).pack(anchor="w", padx=10, pady=3)
+    results = ttk.Frame(win)
     columns = dict(stage=230, state=50, status=90, time=70, result=600)
-    table = ttk.Treeview(win, columns=tuple(columns), show="headings", height=12, selectmode="browse")
+    table = ttk.Treeview(results, columns=tuple(columns), show="headings", height=12, selectmode="browse")
     for (key, width), title in zip(columns.items(), ("Stage", "State", "Status", "Time s", "Result"), strict=True):
         table.heading(key, text=title)
         table.column(key, width=width, stretch=key == "result")
     for status, colour in (("DONE", "#256442"), ("RUNNING", "#095D8C"), ("FAILED", "#9C2C24"), ("BLOCKED", "#9C2C24")):
         table.tag_configure(status, foreground=colour)
-    table.pack(fill="both", expand=True, padx=10)
+    scrollbar = ttk.Scrollbar(results, orient="vertical", command=table.yview)
+    table.configure(yscrollcommand=scrollbar.set)
+    scrollbar.pack(side="right", fill="y")
+    table.pack(fill="both", expand=True)
+    results.pack(fill="both", expand=True, padx=10)
     ttk.Label(win, textvariable=note, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=6)
     detail = tk.StringVar(win)
     ttk.Label(win, textvariable=detail, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
@@ -495,8 +761,10 @@ def open_run_all(parent, case, *, linear=False):
         try:
             run, status = read_status(case.root)
             other_active = []
+            statuses = {name: status}
             for other in others:
                 current = read_status(other)[1]
+                statuses[other.name] = current
                 if current and current["status"] == "RUNNING":
                     keys = [j["key"] for j in current["jobs"] if j["status"] == "RUNNING"]
                     other_active.append(other.name + " " + ", ".join(keys))
@@ -512,7 +780,17 @@ def open_run_all(parent, case, *, linear=False):
         start_button.configure(state="disabled" if active or (every.get() and other_active) else "normal")
         stop_button.configure(state="normal" if active else "disabled")
         elsewhere = ("  ·  Running " + " / ".join(other_active)) if other_active else ""
+        if direct:
+            summary.set(_layout_results(case, statuses, linear))
+            if status and (status.get("model_sha256"), status.get("config_sha256")) != (case.model_sha256, case.config_sha256):
+                table.delete(*table.get_children())
+                live.update(run=None, jobs={})
+                summary.set(f"{name} · Previous results belong to a different model or configuration.")
+                note.set("Run the current model to see matching results.")
+                return
         if status is None:
+            table.delete(*table.get_children())
+            live.update(run=None, jobs={})
             note.set(case.root.name + " has no run yet." + elsewhere)
             return
         if run != live["run"]:
@@ -539,7 +817,11 @@ def open_run_all(parent, case, *, linear=False):
         try:
             current = _same_case(case)
             values = site_values({key: text.get() for key, text in texts.items()})
+            if direct and ticks["DESIGN"].get() and not (states["ULS"].get() and ticks["COMBINATIONS"].get()):
+                raise ValueError("Select ULS and load combinations for design, or clear Reinforcement design.")
             also = others if every.get() else []
+            if also and trial and len(also) == 6:
+                study_source(current.root.parent)
             busy = [p.name for p in (current.root, *also) if (read_status(p)[1] or {}).get("status") == "RUNNING"]
             if busy:
                 raise ValueError("Already running in " + ", ".join(busy) + ". Open the pier and load review for progress.")
@@ -585,7 +867,7 @@ def open_run_all(parent, case, *, linear=False):
         else:
             messagebox.showinfo(LABEL, "Select a stage that has started.", parent=win)
 
-    start_button = ttk.Button(bar, text="Start", command=start)
+    start_button = ttk.Button(bar, text=f"Start {scope}" if direct else "Start", command=start)
     stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
     save_pair = ttk.Button(bar, text="Save both Studio projects", command=save_studios)
     save_pair.pack(side="right")
@@ -600,6 +882,12 @@ def open_run_all(parent, case, *, linear=False):
     refresh()
     if linear:
         preset()
+        if not every.get():
+            win.destroy()
+            return None
+    if direct:
+        win.lift()
+        win.focus_set()
     return win
 
 

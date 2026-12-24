@@ -1,0 +1,24 @@
+{
+  "task": "Run M0–M6 directly through the linear OpenSeesPy workflow",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T17:06:53Z",
+  "branch": "feat/direct-linear-study",
+  "base_sha": "036ac29d0515053b5ac46547367a3e77e91f04e7",
+  "head_sha": "b097a27aca00a47a76fc7cb3e77e424f7ff65c80",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/827",
+  "finding": "The existing CLI expected explicit export paths and its default stages included histories. The GUI already had a saved linear selection.",
+  "change": "Reuse study_source, load_case, prepare, LINEAR_STAGES and Runner. Add direct selection, a no-write preview, checked site and load inputs, and a Windows launcher.",
+  "test_result": "64 passed in tests/test_run_all_checks.py and tests/test_core_trial.py. Four tests passed via tests/verify_ref_tags.py. Previewed M0 to M6 in the local Conda environment. The isolated M6 direct gravity run completed. Full batch evidence remains separate.",
+  "engineering_status": "Research only. No change to member properties or solver settings. No time histories. Native ETABS comparison and all-member design acceptance remain unverified.",
+  "edited_paths": [
+    "README.md",
+    "components/model/run_all_checks.py",
+    "components/ui/opensees_studio_run_all.py",
+    "docs/source/components/model/run_all_checks.py.md",
+    "docs/source/components/ui/opensees_studio_run_all.py.md",
+    "docs/source/tests/test_run_all_checks.py.md",
+    "tests/test_run_all_checks.py",
+    "tools/Direct_OpenSees.cmd"
+  ]
+}

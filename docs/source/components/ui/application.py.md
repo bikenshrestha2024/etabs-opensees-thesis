@@ -1,5 +1,7 @@
 # application.py — source documentation
 
+Click **M0** through **M6** under **Saved layouts** to open that model’s Direct OpenSeesPy controls and previous results. **M0–M6 ESM / MRSM** opens a separate seven-layout run. Neither action starts a solver. Skip ETABS export when using these saved models. [Instructions](opensees_studio_run_all.py.md#load-m0m6-directly).
+
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
 
 **Python source:** [components/ui/application.py](../../../../components/ui/application.py)

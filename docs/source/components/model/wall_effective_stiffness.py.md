@@ -1,5 +1,7 @@
 # wall_effective_stiffness.py — NBC 105:2025 Table 3-1 wall stiffness in the elastic model
 
+The compatibility trial accepts a 600 × 1050 mm frame beam only with a matching section override, matching assembled name and unchanged eligible beam IDs. Fail closed if the section is missing or geometry changes the candidate set. NBC 105:2025 §3.4, p. 19 informs the 0.10J trial. Verify torsion classification and the Annex A §4.1.1 clear span limit separately.
+
 **Python source:** [components/model/wall_effective_stiffness.py](../../../../components/model/wall_effective_stiffness.py)
 **Caller:** `components/model/assembly.py` (`build_complete_model`, elastic mode; default set in `prepare_complete_export`);
 `components/validation/stiffness_sensitivity.py` (`as_built_from_config`).

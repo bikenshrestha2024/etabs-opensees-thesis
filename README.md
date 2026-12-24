@@ -1,5 +1,7 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+Run [Direct OpenSeesPy](tools/Direct_OpenSees.cmd) to preview or run the saved M0–M6 linear study without opening ETABS or Studio. [Command line and case selection](docs/source/components/model/run_all_checks.py.md#direct-linear-workflow)
+
 Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the workbench.
 
 - Run [`37_OPENSEES_STUDIO.py`](37_OPENSEES_STUDIO.py) to inspect an assembled ETABS-to-OpenSees case in Studio and open its thesis analysis windows. It also opens native `.ospj` projects. [OpenSees Studio setup and usage](docs/programs/OPENSEES_STUDIO.md)

@@ -1,0 +1,24 @@
+{
+  "task": "Open individual M0–M6 results on click and distinguish the full linear batch",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T17:27:12Z",
+  "branch": "fix/layout-click",
+  "base_sha": "3f986cb98b9a62775127fd6faa43cdd05882a136",
+  "head_sha": "145f09fa7cb83e4cc9b2f7b8ad9549b9a15be6bd",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/828",
+  "finding": "Layout buttons changed only the shared folder and the batch form showed a single saved run without distinguishing the run scope.",
+  "change": "Open per-layout linear controls with saved results and Studio links. Separate batch controls label the visible model, summarize all seven and keep histories excluded.",
+  "test_result": "111 passed, 28 subtests passed and four reference checks passed. GUI exercised with all seven saved layouts, repeat click and both Studio targets intercepted.",
+  "engineering_status": "No model or solver changes. Native comparison and design approval remain unverified.",
+  "edited_paths": [
+    "components/ui/application.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_run_all.py",
+    "tests/test_run_all_checks.py",
+    "docs/source/components/ui/application.py.md",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "docs/source/components/ui/opensees_studio_run_all.py.md",
+    "docs/source/tests/test_run_all_checks.py.md"
+  ]
+}

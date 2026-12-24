@@ -584,14 +584,26 @@ class StudioModule:
         ttk.Entry(source, textvariable=self._folder, state="readonly").grid(row=0, column=0, sticky="ew")
         self._choose_button = ttk.Button(source, text="Select folder…", command=self._browse)
         self._choose_button.grid(row=0, column=1, padx=(6, 0))
+        def show_layout(case, *, batch=False):
+            if self._pending is not None:
+                raise ValueError("Wait for the current Studio operation to finish before switching layouts.")
+            export = existing_export_root(case.root)
+            self._stop_results_refresh()
+            self._results_open = False
+            self.export = export
+            self._show_case(case)
+            run_all_ui.open_run_all(self.window, case, single=not batch, linear=batch)
+
+        run_all_ui.layout_bar(source, show_layout, checks=lambda case: show_layout(case, batch=True)
+                              ).grid(row=1, column=0, columnspan=2, sticky="w", pady=3)
         references = ttk.Frame(source)
-        references.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        references.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
         for index, (label, module) in enumerate(desktop_references()):
             row, column = divmod(index, 5)
             ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
                        ).grid(row=row, column=column, sticky="w", padx=(0, 5), pady=1)
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(5, 0))
+            row=3, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))

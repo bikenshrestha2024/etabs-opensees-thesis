@@ -876,14 +876,17 @@ Date,Editor,Model,Title,Path
 2026-12-23,Claude Code,claude-opus-5-6,Record the softer-hinge trial and correct the location of the first M6 rejection,engineering/agent_edits/2026-12-23/softer-hinge-trial.json
 2026-12-23,Claude Code,claude-opus-5-6,Show the FVD material and the full set of load combinations and analyses in both Studio project files,engineering/agent_edits/2026-12-23/studio-dampers-combinations.json
 2026-12-24,Claude Code,claude-opus-5-6,"Stop the rigid floor from squeezing the nonlinear beams, save every action and material state of every member, and write an Excel and a Word",engineering/agent_edits/2026-12-24/beam-release-recorders-report.json
+2026-12-24,Codex,GPT-6,"Load the saved linear sizing studies directly in the main GUI, Module 37 and both linked Studios and check a larger common frame schedule",engineering/agent_edits/2026-12-24/common-size-launch.json
 2026-12-24,Codex,GPT-6,"Compare X, V and inverted V braces on the common M0 to M6 schedule with connected 12 m X wall lines and both updated Studios",engineering/agent_edits/2026-12-24/common-x-pier.json
 2026-12-24,Claude Code,claude-opus-5-6,Find why the M0 nonlinear run stopped at 5.975 s and correct the cause in the wall concrete,engineering/agent_edits/2026-12-24/concretecm-correction.json
+2026-12-24,Codex,GPT-6,Run M0–M6 directly through the linear OpenSeesPy workflow,engineering/agent_edits/2026-12-24/direct-linear-study.json
 2026-12-24,Claude Code,claude-opus-5-6,"Show the energy error of every time step as a share of the peak energy input, as the report check does",engineering/agent_edits/2026-12-24/energy-error-per-step.json
 2026-12-24,Claude Code,claude-opus-5-6,"Use what the seven full Kobe records showed to make the damped outrigger NLTHA faster without changing its results, and give every layout M0",engineering/agent_edits/2026-12-24/faster-nltha-and-direct-script.json
 2026-12-24,Codex,GPT-6,Investigate the 452 tension pier and 444 coupling shear flags without changing the fixed core or openings,engineering/agent_edits/2026-12-24/fixed-opening-shear.json
 2026-12-24,Claude Code,claude-opus-5-6,Improve the recorder output of the nonlinear runs so that the reports give the wanted results,engineering/agent_edits/2026-12-24/floor-edge-drift-and-twist-in-run-reports.json
 2026-12-24,Codex,GPT-6,"Check 442 pier and 428 coupling beam exceedances with the framing, footprint and openings fixed",engineering/agent_edits/2026-12-24/header-guided-check.json
 2026-12-24,Codex,GPT-6,Compare a 1.5 m clear opening with the 2 m V450 control across M0 to M6 in the direct linear workflow,engineering/agent_edits/2026-12-24/inner-jamb-comparison.json
+2026-12-24,Codex,GPT-6,Open individual M0–M6 results on click and distinguish the full linear batch,engineering/agent_edits/2026-12-24/layout-click.json
 2026-12-24,Codex,GPT-6,"Interlink code clauses, figures, publications and saved run evidence across the seven linear layouts and both Studio companions",engineering/agent_edits/2026-12-24/linear-citation-links.json
 2026-12-24,Claude Code,claude-opus-5-6,"Find why the wall pier stress is high, show the damper values, size all members alike in M0 to M6 for ULS and SLS, show every NBC 105:2025 l",engineering/agent_edits/2026-12-24/nbc-combinations-sizes-and-compression.json
 2026-12-24,Codex,GPT-6,Trace six component actions across M0 through M6 and test the NBC torsion recommendation without moving the openings or the framing,engineering/agent_edits/2026-12-24/nbc-torsion-audit.json
@@ -898,6 +901,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,"Confirm the Rayleigh period, lumped floor mass and mesh of M0 to M6 to NBC 105:2025 straight in OpenSeesPy, add the check to the programs an",engineering/agent_edits/2026-12-24/rayleigh-check-direct-openseespy.json
 2026-12-24,Claude Code,claude-opus-5-6,Show the energy taken by the fluid viscous dampers apart from other elements in the result books,engineering/agent_edits/2026-12-24/result-book-energy-parts.json
 2026-12-24,Codex,GPT-6,"Restore the 600 mm source wall and coupling widths, test alternate sections and compare M0 through M6 with Fixed G",engineering/agent_edits/2026-12-24/section-resizing-study.json
+2026-12-24,Claude Code,claude-opus-5-6,"Design slabs, joints and dampers with the frame from the ESM and MRSM forces, and allow one set of sizes for M0 to M6",engineering/agent_edits/2026-12-24/slab-joint-damper-sizing.json
 2026-12-24,Claude Code,claude-opus-5-6,"Give every check and code comment its clause, printed page, table, figure, title, authors and DOI, and open the saved results from the main ",engineering/agent_edits/2026-12-24/sources-with-pages-and-results-tab.json
 2026-12-24,Claude Code,claude-opus-5-6,"Give stopped and unfinished nonlinear runs their wall, coupling-beam and result-book output",engineering/agent_edits/2026-12-24/stopped-run-checks.json
 2026-12-24,Codex,GPT-6,"Compare M0 to M6 sizing, reconcile gravity and both linear seismic methods, and compress verified completed outputs",engineering/agent_edits/2026-12-24/wall-action-evidence.json

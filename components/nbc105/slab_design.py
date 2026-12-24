@@ -13,6 +13,7 @@ import math
 import numpy as np
 
 from components.nbc105 import rc_section_design as rc
+from components.nbc105.constants import GRAVITY_M_S2
 
 FILE = "Slab_Design.csv"
 COVER_MM = 20.
@@ -143,7 +144,7 @@ def frequency(lx, ly, thickness, mass_kN_m2, fck):
     [REF IS 16700:2023 §5.6.3 for the limit of 3 Hz]
     """
     rigidity = 5000 * math.sqrt(fck) * 1e6 * (thickness / 1e3) ** 3 / (12 * (1 - POISSON ** 2))
-    return math.pi / 2 * (1 / lx ** 2 + 1 / ly ** 2) * math.sqrt(rigidity / (mass_kN_m2 * 1e3 / 9.80665))
+    return math.pi / 2 * (1 / lx ** 2 + 1 / ly ** 2) * math.sqrt(rigidity / (mass_kN_m2 * 1e3 / GRAVITY_M_S2))
 
 
 def design_panel(lx, ly, *, case, thickness, dead, live, beam_width, fck, fy, cover=COVER_MM, self_weight=None):

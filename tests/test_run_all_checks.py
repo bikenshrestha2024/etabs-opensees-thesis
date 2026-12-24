@@ -245,6 +245,32 @@ def test_both_studios_start_the_same_window(monkeypatch, tmp_path, edition):
     assert opened == [case]
 
 
+def test_pinned_layouts_block_replaced_loads_and_mixed_templates(tmp_path, monkeypatch):
+    from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
+    from components.ui import opensees_studio_case as cases
+    pref = tmp_path / "prefs" / "study.json"
+    monkeypatch.setattr(window, "_study_preference", lambda: pref)
+    monkeypatch.setattr(cases, "load_case", lambda p: SimpleNamespace(root=p, can_launch_analyses=True))
+    for name in PRESETS:
+        d = tmp_path / name
+        d.mkdir()
+        (d / LOADS).write_text(name)
+        (d / MODEL).write_text("model")
+        (d / CONFIG).write_text(json.dumps(dict(outrigger_layout=dict(
+            variant=name, source_sha256={CONFIG: "settings", LOADS: "loads"}))))
+    root, source = window.remember_study(tmp_path)
+    assert json.loads(pref.read_bytes())["source"] == source
+    for name in PRESETS:
+        assert window.saved_layout(root, name, source).root.name == name
+    (root / "M4" / LOADS).write_text("changed")
+    with pytest.raises(ValueError, match="study changed"):
+        window.saved_layout(root, "M6", source)
+    bad = root / "M3" / CONFIG
+    bad.write_text(bad.read_text().replace("settings", "new"))
+    with pytest.raises(ValueError, match="M3"):
+        window.study_source(root)
+
+
 def test_main_gui_and_sequence_window_offer_run_all():
     root = Path(runner.__file__).resolve().parents[2]
     for name in ("application.py", "opensees_studio_sequence.py"):
@@ -270,3 +296,118 @@ def test_new_results_are_compressed_when_the_layout_is_finished(tmp_path, roomy,
     assert runner.main([str(export)]) == 0
     size = {p.name: disk_space.size_on_disk(p) / p.stat().st_size for p in (old, new, history)}
     assert size["05.csv"] < .2 and size["old.csv"] >= 1 and size["active.csv"] >= 1
+
+
+def test_direct_study_dry_run_uses_pinned_inputs_and_all_linear_jobs(tmp_path, monkeypatch, capsys):
+    pin = tmp_path / "study.json"
+    pin.write_text(json.dumps(dict(root=str(tmp_path), source={"loads": {}})))
+    monkeypatch.setattr(window, "_study_preference", lambda: pin)
+    monkeypatch.setattr(window, "study_source", lambda root: {"loads": {}})
+    monkeypatch.setattr(runner, "study_site_values", lambda folder: SITE)
+    seen = []
+
+    def plan(folder, *, preview, stages, states, **options):
+        assert preview and tuple(stages) == runner.LINEAR_STAGES and tuple(states) == runner.STATES
+        seen.append(folder.name)
+        return folder, _jobs(tmp_path, stages=stages, states=states).values(), dict(model_sha256="abc", config_sha256="def")
+
+    monkeypatch.setattr(runner, "prepare", plan)
+    assert runner.main(["--linear-layouts", "--dry-run"]) == 0
+    assert seen == [f"M{i}" for i in range(7)]
+    log = capsys.readouterr().out
+    assert "MRSM_SLS" in log and "COMBINATIONS_ULS" in log and "NLTHA" not in log
+    assert list(tmp_path.iterdir()) == [pin]
+    monkeypatch.setattr(window, "study_source", lambda root: {"loads": {"M1": "changed"}})
+    with pytest.raises(SystemExit):
+        runner.main(["--linear-layouts", "--dry-run"])
+    assert len(seen) == 7
+
+
+def test_direct_layouts_reject_unsafe_choices_before_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(window, "study_source", lambda root: {})
+    monkeypatch.setattr(runner, "study_site_values", lambda p: dict(SITE, Z=.4 if p.name == "M6" else .35))
+    monkeypatch.setattr(runner, "prepare", lambda *a, **kw: pytest.fail("unexpected start"))
+    for args in ([], ["--stages", "NLTHA_RC"], ["--only", "M1", "M1"], ["--states", "SLS"],
+                 ["--stages", "DESIGN"], ["--only", "M9"]):
+        with pytest.raises(SystemExit):
+            runner.main([str(tmp_path), "--linear-layouts", *args])
+    with pytest.raises(SystemExit):
+        runner.main([])
+
+
+def test_full_window_preset_and_direct_runner_share_one_plan(tmp_path, monkeypatch):
+    folders = [tmp_path / f"M{i}" for i in (6, 0, 1, 2, 3, 4, 5)]
+    cmd = window.command(folders[0], None, stages=runner.LINEAR_STAGES, states=runner.STATES,
+                         history_state="ULS", events=[], orientation="XY", duration=0,
+                         workers=1, update_code=False, others=folders[1:])
+    assert cmd[4:7] == [str(tmp_path), "--linear-layouts", "--only"]
+    monkeypatch.setattr(window, "study_source", lambda p: {"loads": {}})
+    monkeypatch.setattr(runner, "study_site_values", lambda p: SITE)
+    planned = []
+
+    def plan(folder, *, preview=False, **opts):
+        assert preview
+        planned.append(folder)
+        if folder.name == "M5":
+            raise ValueError("late case is stale")
+        return folder, [], dict(model_sha256="abc")
+
+    monkeypatch.setattr(runner, "prepare", plan)
+    with pytest.raises(SystemExit):
+        runner.main(cmd[4:])
+    assert planned == folders
+
+
+def test_direct_single_case_blocks_changed_load_after_plan(tmp_path, monkeypatch):
+    sources = iter([{"loads": "before"}, {"loads": "after"}])
+    monkeypatch.setattr(window, "study_source", lambda p: next(sources))
+    monkeypatch.setattr(runner, "study_site_values", lambda p: SITE)
+    monkeypatch.setattr(runner, "prepare", lambda folder, **kw: (folder, [], dict(model_sha256="abc")))
+    with pytest.raises(ValueError, match="changed after planning"):
+        runner.main([str(tmp_path), "--linear-layouts", "--only", "M6"])
+
+
+def test_layout_heading_distinguishes_displayed_results_from_batch(tmp_path):
+    case = SimpleNamespace(root=tmp_path / "M0")
+    statuses = {"M1": {"status": "RUNNING"}, "M0": {"status": "FINISHED"}}
+    assert window._layout_results(case, statuses, False) == "M0 · Saved results"
+    assert "M1 Running" in window._layout_results(case, statuses, True)
+    assert "No saved run" in window._layout_results(case, {}, False)
+
+
+def test_saved_case_opens_individual_results_and_distinct_batch(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    from components.model.outrigger_layout import MODEL
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Window display unavailable: {exc}")
+    root.withdraw()
+    for i in range(7):
+        folder = tmp_path / f"M{i}"
+        folder.mkdir()
+        (folder / MODEL).touch()
+    config = tmp_path / "config.json"
+    config.write_text('{"core_trial":{"v_steel":true}}')
+    case = SimpleNamespace(root=tmp_path / "M0", config_path=config, model_sha256="abc",
+                           config_sha256="cfg", payload=dict(nodes=[], frames=[], shells=[]))
+    monkeypatch.setattr(runner, "study_site_values", lambda folder: SITE)
+    monkeypatch.setattr(window, "read_status", lambda folder: (None, None))
+    monkeypatch.setattr(window.subprocess, "Popen", lambda *a, **kw: pytest.fail("unexpected process"))
+
+    def buttons(widget):
+        for child in widget.winfo_children():
+            if isinstance(child, ttk.Button):
+                yield child.cget("text")
+            yield from buttons(child)
+
+    try:
+        only = window.open_run_all(root, case, single=True)
+        assert "Start M0 only" in list(buttons(only))
+        assert only == window.open_run_all(root, case, single=True)
+        assert "Studio · Py" in list(buttons(only)) and "Studio · Tcl" in list(buttons(only))
+        batch = window.open_run_all(root, case, linear=True)
+        assert batch != only and "Start M0–M6" in list(buttons(batch))
+    finally:
+        root.destroy()

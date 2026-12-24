@@ -50,7 +50,7 @@ def test_least_steel_governs_a_lightly_loaded_panel():
 def test_frequency_of_a_hinged_square_plate():
     """pi / L^2 * sqrt(D / m) for a square plate, D = E t^3 / 12 (1 - nu^2)."""
     rigidity = 5000 * 45 ** .5 * 1e6 * .13 ** 3 / (12 * .96)
-    assert slab.frequency(6., 6., 130., 7.45, 45.) == pytest.approx(3.14159265 / 36 * (rigidity / (7450 / 9.80665)) ** .5)
+    assert slab.frequency(6., 6., 130., 7.45, 45.) == pytest.approx(3.14159265 / 36 * (rigidity / (7450 / 9.81)) ** .5)
 
 
 def test_panels_read_spans_loads_and_edges_from_the_model():

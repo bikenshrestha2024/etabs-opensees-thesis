@@ -180,6 +180,16 @@ def test_torsion_never_reduces_equilibrium_or_released_members():
                 shells=[dict(category="FLOOR", nodes=ids) for ids in ([1, 2, 5, 6], [2, 1, 7, 8])])
     cfg = dict(core_trial=dict(fixed_footprint=True, compatibility_candidates=["B"], beam_shell_objects=["X"]))
     assert torsion_trial(cfg, data) == {"B": .1}
+    enlarged = dict(core_trial=dict(cfg["core_trial"], resize={"beam_m": [.6, 1.05]}))
+    beam["properties"]["section"] = "Beam 600*1050"
+    with pytest.raises(ValueError, match="override"):
+        torsion_trial(enlarged, data)
+    enlarged["section_overrides"] = {"Beam 600*800": dict(
+        width_m=.6, depth_m=1.05, assigned_section="Beam 600*1050")}
+    assert torsion_trial(enlarged, data) == {"B": .1}
+    beam["properties"]["section"] = "Beam 600*800"
+    with pytest.raises(ValueError, match="candidate"):
+        torsion_trial(enlarged, data)
     beam["release_i"] = True
     assert not compatibility_candidates(data)
     beam["release_i"] = False
@@ -735,5 +745,7 @@ def test_the_torsion_rule_follows_the_chosen_beam_size(monkeypatch):
     monkeypatch.setattr(stiffness, "compatibility_candidates", lambda data, section="Beam 600*800": seen.append(section) or ["B"])
     trial = dict(fixed_footprint=True, beam_shell_objects=["h"], compatibility_candidates=["B"])
     for size in (None, [.6, .8], [.48, 1.], [.45, .9]):
-        stiffness.torsion_trial(dict(core_trial=dict(trial, **({"resize": {"beam_m": size}} if size else {}))), {})
+        width, depth = size or (.6, .8)
+        override = {"Beam 600*800": dict(assigned_section=f"Beam {1e3 * width:.0f}*{1e3 * depth:.0f}", width_m=width, depth_m=depth)}
+        stiffness.torsion_trial(dict(core_trial=dict(trial, **({"resize": {"beam_m": size}} if size else {})), section_overrides=override), {})
     assert seen == ["Beam 600*800", "Beam 600*800", "Beam 480*1000", "Beam 450*900"]
