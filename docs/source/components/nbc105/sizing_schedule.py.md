@@ -2,7 +2,7 @@
 
 The steel schedule reports V and inverted V orientations from the individual recorder tags. Neither describes the damper orientation.
 
-The brace review count uses the assembled layout in each design. Inverted V legs have no X lower bound. A pass in the ordinary schedule excludes the additional Annex B §6.2 action combinations. Read [AdjacentCapacity and TrialBars](../model/core_review.py.md) beside it.
+The brace review count uses the assembled layout in each design. Inverted V legs have no X lower bound. Beams and columns beside braces are designed with a raised earthquake part, limited to the brace strength (Annex B §§6.1–6.2, printed pp. 93–94). The use at the full 2.75 is a review value. Read [AdjacentCapacity and TrialBars](../model/core_review.py.md) beside it.
 
 [Source](../../../../components/nbc105/sizing_schedule.py) · [Test](../../tests/test_sizing_schedule.py.md) · [Load combination check](combination_checks.py.md) · [Reports folder](../validation/report_folder.py.md)
 
@@ -20,17 +20,20 @@ In the GUI and both Studios open **Run all checks** and press **Sizes and load c
 | Sizes by storey | columns, beams, slab, walls, coupling beams, braces and dampers of storeys 1 to 25 |
 | Materials | concrete grade of each member group and the steel strengths; a layout with its own grade is named |
 | Steel by storey | for every size, the bars of the member with the most steel, and the highest use |
+| Members | forces, clear cover, steel area and percentage of the governing member of each storey, from the [member table](member_design_table.py.md) |
 | Load combinations | every saved case and member group |
 | Use by storey | governing member and combination |
 | Drift | static and spectrum drift of each storey against 0.025 (ULS) and 0.006 (SLS), §5.5.3, printed p. 37 |
 | Dampers | place, Cd, α and stiffness of each FVD leg |
+| Slabs | governing floor panel of each size with its deflection and frequency, from [slab design](slab_design.py.md) |
+| Damper sizing | force and stroke of the dampers against their rating, from [damper sizing](../sections/damper_sizing.py.md) |
 | Size comparison | the same elements in other size sets |
 
 A concrete size that differs between layouts is written with the layout names, and the first lines of the report say so. Braces and dampers belong to their layout, so they are always named.
 
-## Wall piers beside openings
+## Walls with openings
 
-NBC 105:2025 Annex A §5.1(3), printed p. 76, asks for a wall length of at least four times the thickness. It does not say whether a wall with an opening counts as one wall or as separate piers. §5.6(1), printed p. 79, asks for the shear check on the planes through the openings. The schedule uses the stricter reading and compares the length of each pier.
+NBC 105:2025 Annex A §5.1(3), printed p. 76, asks for a wall length of at least four times the thickness. It does not say whether a wall with an opening counts as one wall or as separate piers. §5.6(1), printed p. 79, speaks of a wall with openings and asks for the shear check on the planes through them. Piers joined above the doors therefore count as one wall, 12 m long in X. The coupling beam is only the part above a door, so it has its own table with clear span, depth, width and the piers it joins. The shear check stays on each pier. The ratio of a single pier is listed for review.
 
 ## Limits
 

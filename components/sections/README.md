@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 60 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 61 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -25,6 +25,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)
+- [damper_sizing.py](damper_sizing.py)
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
 - [brace_lot_plan.py](brace_lot_plan.py)
 - [fvd_outrigger_integration.py](fvd_outrigger_integration.py)

@@ -14,6 +14,7 @@ python -m components.nbc105.case_check "<export>"
 | Static method allowed for ULS | 3.2.1 |
 | Modal mass, spectrum base shear | 7.3, 7.5 |
 | Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
+| Length over thickness of the connected wall with its openings, a single pier is `REVIEW` | Annex A 5.1(3), 5.6(1) |
 | Wall shear of nonlinear runs | Annex A 5.2 |
 | Coupling-beam rotation of nonlinear runs | [Naish et al. (2013)](https://doi.org/10.14359/51686161), Table 5 |
 | Number of earthquake pairs with a full nonlinear run, one direction is enough | 9.3.2.1 |

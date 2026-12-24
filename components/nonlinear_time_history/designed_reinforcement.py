@@ -67,12 +67,12 @@ def beam_bars(width, depth, top, bottom, side, edge):
     return out
 
 
-def column_bars(size, per_side, diameter, edge):
-    """Bars on the perimeter of a square cage. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+def column_bars(size, per_side, diameter, edge, bundle=1):
+    """Bars on the perimeter of a square cage. A pair in contact is one fibre. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
     from components.nbc105.rc_section_design import bar_area
 
     line = [float(v) for v in np.linspace(-1, 1, per_side) * (size / 2 - edge - diameter / 2)]
-    return [(y, z, bar_area(diameter)) for y in line for z in line if abs(y) == line[-1] or abs(z) == line[-1]]
+    return [(y, z, bundle * bar_area(diameter)) for y in line for z in line if abs(y) == line[-1] or abs(z) == line[-1]]
 
 
 @lru_cache(None)
@@ -193,7 +193,7 @@ class DesignedModel:
                                       (torsion or {}).get(str(payload["frames"][i].get("object")), 1.))
         for row in self.design["columns"]:
             hoops, size = row["hoops"], row["size_mm"]
-            bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover["COLUMN"] + HOOP_ALLOWANCE)
+            bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover["COLUMN"] + HOOP_ALLOWANCE, row.get("bundle", 1))
             out[row["segment"]] = self.section("COLUMN", size, size, row["fck_MPa"], bars, cover["COLUMN"], hoops["hoop_mm"],
                                                hoops["spacing_mm"], row["bar_mm"], hoops["legs"], hoops["legs"])
         wanted = {i for i, f in enumerate(payload["frames"]) if f["category"] in ("BEAM", "COLUMN")}

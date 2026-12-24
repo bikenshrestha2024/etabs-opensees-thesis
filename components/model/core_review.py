@@ -12,7 +12,7 @@ from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
 from components.model.run_all_checks import FOLDER, STATUS
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
-from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design, nbc_failure
+from components.nbc105.reinforcement_design import DIAGONAL_DEG, connected_lengths, core_limits, latest_design, nbc_failure
 from components.shared.file_hashing import sha256_file
 
 
@@ -38,6 +38,7 @@ def envelopes(name, entries):
     matrix.check(len(groups) == 325 and sum(k == "PIER" for k, _ in groups) == 225 and
                  sum(k == "COUPLING_BEAM" for k, _ in groups) == 100,
                  "Expected all 225 piers and 100 coupling beams.")
+    whole = connected_lengths([dict(kind=kind, member=member) for kind, member in groups])
     for (kind, member), records in sorted(groups.items()):
         force, _, case, key = max(records)
         beam = kind == "COUPLING_BEAM"
@@ -49,12 +50,13 @@ def envelopes(name, entries):
         grade = float(key[7].removeprefix("M"))
         width = float(key[6]) * 1000
         height = (float(key[3]) - float(key[2]) if beam else float(key[5])) * 1000
+        wall = whole.get(member)          # None for a coupling beam, which is only the part above a door
         _, low_n, axial_case, axial_key = min(records, key=lambda r: r[1])
         minimum = None if beam else low_n
         # NBC 105:2025 Annex A §§5.1–5.2, pp. 76–77 for piers and §§5.5–5.6,
         # pp. 78–80, Fig. 5-1 for coupling details. The ceiling below is a side
         # reference only (IS 16700:2023 §8.5.8, p. 13 and IS 456 Table 20, p. 73).
-        limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
+        limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum, wall_length=wall)
         ceiling = limit["is_limit_MPa"] * width * height * (1. if beam else .8) / 1000
         gravity_v = max((v for v, _, label, _ in records if label == "ULS_GRAVITY"), default=None)
         excess = max(0., force - ceiling)
@@ -66,8 +68,9 @@ def envelopes(name, entries):
                    axial_z_m=None if beam else float(axial_key[2]),
                    width_mm=width, D_or_length_mm=height, N_min_kN=minimum, **limit,
                    length_ratio=None if beam else height / width,
-                   max_width_at_ratio_4_mm=None if beam else height / 4,
-                   width_conflict_at_fixed_V=None if beam else limit["is_min_width_at_fixed_V_mm"] > height / 4,
+                   wall_length_mm=wall, wall_length_ratio=None if beam else wall / width,
+                   max_width_at_ratio_4_mm=None if beam else wall / 4,
+                   width_conflict_at_fixed_V=None if beam else limit["is_min_width_at_fixed_V_mm"] > wall / 4,
                    NBC_wall_limit_MPa=None if beam else .62 * math.sqrt(grade),
                    NBC_pier_over=None if beam else limit["is_shear_MPa"] > .62 * math.sqrt(grade),
                    tension_IS_over=not beam and minimum < 0 and limit["is_shear_use"] > 1,
@@ -231,12 +234,12 @@ def check_nodal_change(original, revised, change):
 
 def check_resize(models, configs):
     """Audit permitted section and weight changes only. [REF docs/source/components/model/core_review.py.md]"""
-    from components.model.core_trial import _same_frame, resize_plan
+    from components.model.core_trial import _same_frame, beam_name, resize_plan
     from components.model.wall_effective_stiffness import torsion_trial
     original, revised = models
     base, new = [cfg["core_trial"] for cfg in configs]
     plan = new["resize"]
-    deep = plan["beam_m"] == [.48, 1.]
+    deep = plan["beam_m"] if plan["beam_m"] != [.6, .8] else False
     changed_widths = dict(zip((.5, .75, .7, 1.), [*new["widths_m"][:3], new["transfer_y_m"]], strict=True))
     matrix.check("resize" not in base and base["widths_m"] == [.5, .75, .7, .5] and base["transfer_y_m"] == 1.
                  and plan == resize_plan(new["widths_m"], new["transfer_y_m"], plan["slab_m"], deep),
@@ -245,7 +248,7 @@ def check_resize(models, configs):
         matrix.check(len(torsion_trial(cfg, model)) == 42, "Unexpected torsion candidates")
     if deep:
         matrix.check(configs[1]["section_overrides"].pop("Beam 600*800") == dict(
-            assigned_section="Beam 480*1000", width_m=.48, depth_m=1.), "Unexpected beam override")
+            assigned_section=beam_name(deep), width_m=deep[0], depth_m=deep[1]), "Unexpected beam override")
     for field in ("aw_m2", "widths_m", "transfer_y_m", "resize"):
         new.pop(field)
         base.pop(field, None)
@@ -493,7 +496,7 @@ def adjacent_capacity(layout, method, data, actions, saved, neighbours):
             row = columns[index]
             matrix.check(row["column"] == key[1], "Wrong column design")
             p, my, mz = vectors.T
-            use = rc.column_use(rc.Cage(row["bars_per_side"], row["bar_mm"]), -p, my, mz,
+            use = rc.column_use(rc.Cage(row["bars_per_side"], row["bar_mm"], row.get("bundle", 1)), -p, my, mz,
                                 size=row["size_mm"], edge=COVER["COLUMN"] + HOOP_ALLOWANCE,
                                 fck=row["fck_MPa"], fy=FY, height_mm=1e3 * data["frames"][index]["length"])
             bars = f"{row['bars']}x{row['bar_mm']:g}"
@@ -915,8 +918,8 @@ def transfer_study(root, book, folders):
         a = next(m for m in members if m["member"] == "Y12_Z45.6-49.4_X6-12")
         factor = trial.get("m3_factor", "Common" if trial.get("common_shs") else "Reference")
         if factor == "Reference":
-            deep = trial["resize"]["beam_m"] == [.48, 1.]
-            thin = trial["resize"]["slab_m"] == .13
+            deep = trial["resize"]["beam_m"] != [.6, .8]
+            thin = trial["resize"]["slab_m"] < .15
             factor = "Beam + slab" if deep and thin else "Beam" if deep else "Slab" if thin else factor
         rows.append(dict(study=factor, transfer_mm=a["width_mm"], shear_kN=a["V_kN"], stress_MPa=a["is_shear_MPa"],
                          NBC_limit_MPa=a["NBC_wall_limit_MPa"], NBC_ratio=a["is_shear_MPa"] / a["NBC_wall_limit_MPa"],
@@ -1038,7 +1041,7 @@ def collect(root):
                     tables.setdefault("Sections", []).append(dict(
                         layout=name, kind=kind, length_or_depth_mm=round(size, 3), width_mm=width,
                         members=len(group), pier_L_over_t=size / width if pier else None,
-                        short_piers=len(group) if pier and size / width < 4 else 0,
+                        short_piers=sum("THICKNESS" in m["core_flags"] for m in group),
                         shear_flags=sum(m["is_shear_use"] > 1 for m in group),
                         tension_shear_flags=sum(m["tension_IS_over"] for m in group) if pier else None,
                         non_tension_shear_flags=sum(m["is_shear_use"] > 1 and not m["tension_IS_over"]

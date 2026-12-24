@@ -100,7 +100,8 @@ def design_rows(root, sha):
     if path is None:
         return [_row("Design", "Reinforcement", "Annex A", "", "", NOT_RUN)]
     data, rows = _json(path), []
-    clause = dict(beams="A 4.1", columns="A 4.2-4.3", joints="A 4.4", walls="A 5.1-5.7", coupling_beams="A 5.5", braces="IS 800 7.1")
+    clause = dict(beams="A 4.1", columns="A 4.2-4.3", joints="A 4.4", walls="A 5.1-5.7", coupling_beams="A 5.5", braces="IS 800 7.1",
+                  slabs="IS 456 22-24", dampers="Project rating")
     for group, r in data["summary"].items():
         if r["designed"]:
             members = data.get(group, [])
@@ -123,13 +124,18 @@ def design_rows(root, sha):
                                          "Project sensitivity. Check diagonal steel, axial interaction, development "
                                          "and confinement independently under Annex A 5.5."))
                 continue
-            note = f"highest use {r['highest_use']:.2f} at {r['highest_use_member']}, z {r['highest_use_z_m']:.1f} m" if r.get("highest_use") else ""
+            note = f"highest use {r['highest_use']:.2f} at {r['highest_use_member']}, " + ("" if r["highest_use_z_m"] is None else f"z {r['highest_use_z_m']:.1f} m") if r.get("highest_use") else ""
             reasons = ", ".join(f"{k} {v}" for k, v in (r.get("reasons") or {}).items())
             rows.append(_row("Design", group.replace("_", " "), clause[group], f"{r['not_satisfied']} of {r['designed']} not satisfied", "0",
                              r["not_satisfied"] == 0, "; ".join(v for v in (note, reasons) if v)))
-    short = sorted({(w["length_mm"], w["thickness_mm"]) for w in data["walls"] if w["length_over_thickness"] < WALL_RATIO})
-    rows.append(_row("Design", "Wall length over thickness", "A 5.1(3)", f"{min(w['length_over_thickness'] for w in data['walls']):.2f}",
-                     f"{WALL_RATIO:.0f}", not short, "; ".join(f"{a:.0f} x {b:.0f} mm piers" for a, b in short)))
+    whole = lambda w: w.get("wall_length_over_thickness", w["length_over_thickness"])      # designs saved earlier hold only the pier
+    short = sorted({(w.get("wall_length_mm", w["length_mm"]), w["thickness_mm"]) for w in data["walls"] if whole(w) < WALL_RATIO})
+    rows.append(_row("Design", "Wall length over thickness", "A 5.1(3)", f"{min(map(whole, data['walls'])):.2f}",
+                     f"{WALL_RATIO:.0f}", not short, "; ".join(f"{a:.0f} x {b:.0f} mm walls" for a, b in short)))
+    piers = sorted({(w["length_mm"], w["thickness_mm"]) for w in data["walls"] if w["length_over_thickness"] < WALL_RATIO <= whole(w)})
+    if piers:
+        rows.append(_row("Design", "Single pier over thickness", "A 5.1(3), 5.6(1)", f"{min(a / b for a, b in piers):.2f}", f"{WALL_RATIO:.0f}", REVIEW,
+                         "; ".join(f"{a:.0f} x {b:.0f} mm piers" for a, b in piers) + " beside openings. The connected wall meets the rule."))
     return rows
 
 

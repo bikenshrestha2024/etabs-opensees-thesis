@@ -701,9 +701,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
         for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
                                ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):
             ttk.Button(steel_tools, text=title, command=lambda key=section: saved(key)).pack(side="left", padx=4)
-        if trial.get("inverted_v_steel") or trial.get("v_steel"):
-            shape = "V" if trial.get("v_steel") else "Inverted V"
-            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · 20 mm wall where active").pack(side="left")
+        if trial.get("inverted_v_steel") or trial.get("v_steel") or trial.get("steel_width_mm"):
+            shape = "V" if trial.get("v_steel") else "Inverted V" if trial.get("inverted_v_steel") else "X"
+            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active").pack(side="left")
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(tools, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)

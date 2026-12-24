@@ -1010,6 +1010,10 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
             raise ValueError(f"Unknown wall evidence ID in {key}")
     expected = {p["shell_index"]:p["boundary_intervals_m"] for p in (manifest or {}).get("panels", [])}
     sections, membership = _connected_sections(data, layout["piers"])
+    from components.nbc105.reinforcement_design import connected_lengths
+    # Piers joined above the doors are one wall with openings, Annex A §§5.1(3), 5.6(1), printed pp. 76, 79.
+    whole = connected_lengths([dict(kind=kind, member=row["id"]) for kind, key in (("PIER", "piers"), ("COUPLING_BEAM", "openings"))
+                               for row in layout[key]])
     advisories = set()
     if any(corner["unmatched_node_tags"] for section in sections for corner in section["corner_lines"]):
         missing.add("5.1 verify native edge transfer at nonmatching wall-corner mesh nodes")
@@ -1027,12 +1031,17 @@ def review_nbc_wall_model(data, model_sha256, *, boundary_plan=None, wall_eviden
         p["isolated_strip_min_length_mm"] = p["minima"]["min_wall_length_over_thickness"] * p["thickness_mm"]
         p["connected_section"] = section["id"]
         p["short_connected_return"] = (len(section["strip_ids"]) > 1 and p["length_thickness_ratio"] < 4)
+        p["whole_wall_length_mm"] = whole[pier["id"]]
+        joined = p["length_thickness_ratio"] < 4 <= p["whole_wall_length_mm"] / p["thickness_mm"]
         if p["short_connected_return"]:
             # Preserve the isolated-strip result in minima. A flange return is
             # not automatically a standalone wall or a verified composite section.
-            p["violations"].remove("WALL_LENGTH_TO_THICKNESS_LT_4")
             p["missing_evidence"].append("5.1 confirm effective wall length of connected returns")
             advisories.add("SHORT_CONNECTED_RETURN_REVIEW_EFFECTIVE_LENGTH")
+        if joined:
+            advisories.add("SHORT_PIER_OF_WALL_WITH_OPENINGS")
+        if joined or p["short_connected_return"]:
+            p["violations"].remove("WALL_LENGTH_TO_THICKNESS_LT_4")
         if p["boundary"] and p["boundary"]["practical_ratio_exceeded"]:
             advisories.add("BOUNDARY_CONGESTION_ABOVE_4_PERCENT")
         piers.append(p)

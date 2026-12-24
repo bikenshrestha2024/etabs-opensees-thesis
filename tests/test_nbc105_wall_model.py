@@ -166,7 +166,8 @@ def test_short_wall_return_and_header_are_distinct():
     data["shells"][-1]["nodes"][-1] = 999
     r = wm.review_nbc_wall_model(data,"abc")
     assert r["summary"]["short_connected_returns"] == 0
-    assert "WALL_LENGTH_TO_THICKNESS_LT_4" in r["issues"]
+    # The pier still belongs to the 8 m wall with its door, so only the review note stays.
+    assert "WALL_LENGTH_TO_THICKNESS_LT_4" not in r["issues"] and "SHORT_PIER_OF_WALL_WITH_OPENINGS" in r["advisories"]
 
 
 def test_connected_c_section_keeps_directions_and_unmatched_corner_nodes():
@@ -300,3 +301,17 @@ def test_two_groups_use_smaller_area_and_header_own_thickness():
     row["tau_ve_mpa"] = 2
     with pytest.raises(ValueError, match="either"):
         wm.review_nbc_wall_model(data,"abc",wall_evidence=evidence)
+
+
+def test_piers_beside_a_door_are_one_wall_for_the_length_rule():
+    """The 2 m and 4 m piers with the 2 m door between them are one 8 m wall (Annex A 5.1(3), p. 76; 5.6(1), p. 79)."""
+    data = _mesh()
+    review = wm.review_nbc_wall_model(data, "abc")
+    assert [(p["wall_length_mm"], p["whole_wall_length_mm"]) for p in review["piers"]] == [(2000, 8000), (4000, 8000)]
+    assert "WALL_LENGTH_TO_THICKNESS_LT_4" not in review["issues"]
+    assert "SHORT_PIER_OF_WALL_WITH_OPENINGS" in review["advisories"] and review["summary"]["short_pier_count"] == 1
+    # Without the part above the door the piers are separate walls, and the short one is refused.
+    data["shells"] = [s for s in data["shells"] if s["object"] != "h"]
+    review = wm.review_nbc_wall_model(data, "abc")
+    assert {p["whole_wall_length_mm"] for p in review["piers"] if p["wall_length_mm"] == 2000} == {2000}
+    assert "WALL_LENGTH_TO_THICKNESS_LT_4" in review["issues"]

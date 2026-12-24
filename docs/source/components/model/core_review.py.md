@@ -52,6 +52,8 @@ NBC §§3.6 and 4.3, pp. 19–21 and 27 govern conditional actions. The geometry
 
 ## Fixed core and initial analysis
 
+The length rule of NBC 105:2025 Annex A §5.1(3), printed p. 76, uses the whole wall with its door openings, 12 m in X. `length_ratio` keeps the ratio of the single pier and `wall_length_ratio` that of the wall. Coupling beams are only the parts above the doors and have no wall length.
+
 For every member, compare the largest absolute in-plane shear in ULS_GRAVITY with the same limit used for its full envelope. The gravity maximum may occur at a different face or elevation. Do not subtract these peaks to estimate the seismic component. A separate unfactored gravity run checks global equilibrium.
 
 The Core table reports the NBC Annex A §5.2 rectangular pier stress ceiling separately from the IS 16700 §8.5.8 tension screen. The latter uses the minimum signed axial force across gravity and 16 ULS MRSM cases. It remains a limited envelope. The beam wall-limit comparison is a project sensitivity. NBC §5.5 uses diagonal design and confinement. The Anchorage table uses the trial 33° inclination and 36 diameter development assumption, 1.5 times that length into the piers. It checks centred straight-bar end positions and horizontal projections against the shortest pier, without allowing for transverse steel, adjacent openings or cover. Verify actual anchorage, simultaneous axial interaction and replacement steel on every edge under §§5.5–5.6 before design use.

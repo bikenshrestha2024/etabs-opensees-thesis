@@ -1,0 +1,143 @@
+"""Size of the fluid viscous dampers against the largest force and stroke of the damper study and of saved nonlinear runs.
+
+NBC 105:2025 has no design rules for dampers. The margins and the rated force and stroke are the project assumptions of the damper
+study: 15% on the damper constant, 30% on the piston speed, 3,000 kN and 125 mm with 10 mm spare travel. A maker must confirm them.
+[REF docs/source/components/sections/damper_sizing.py.md]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+from tools.kobe_recovery.diagonal_rating import ALLOWANCE, FORCE_LIMIT, STROKE_LIMIT
+from tools.kobe_recovery.inverted_design import LENGTH as LEG_LENGTH, SPEED_SCENARIO
+
+FILE = "Damper_Sizing.csv"
+PROPERTY_MARGIN = 1.15
+RUN, RISE = 3., 3.8                     # plan length and height of one leg in m
+
+
+def piston_speed(force_kN, card):
+    """Speed in m/s of the dashpot that gives this force, F = Cd v^alpha. [REF docs/source/components/sections/damper_sizing.py.md]"""
+    return (abs(force_kN) / card["Cd"]) ** (1 / card["alpha"])
+
+
+def design_force(force_kN, card):
+    """Force in kN with a 15% stronger damper at 1.3 times the recorded piston speed. [REF tools/kobe_recovery/inverted_design.py.md]"""
+    return max(abs(force_kN), PROPERTY_MARGIN * card["Cd"] * (SPEED_SCENARIO * piston_speed(force_kN, card)) ** card["alpha"])
+
+
+def _row(layout, axis, legs, card, source, *, peak_force, peak_stroke, force, stroke, eligible=True):
+    checks = dict(FORCE_ABOVE_RATING=force / FORCE_LIMIT, STROKE_ABOVE_RATING=stroke / STROKE_LIMIT)
+    return dict(
+        layout=layout, axis=axis, z_m=None, storey=" and ".join(map(str, sorted({leg["storey"] for leg in legs}))), legs=len(legs), Cd=card["Cd"], alpha=card["alpha"],
+        K_kN_m=card["K"], demand_from=source, peak_force_kN=peak_force, peak_stroke_mm=peak_stroke, design_force_kN=force, rated_force_kN=FORCE_LIMIT,
+        design_stroke_mm=stroke, rated_stroke_mm=STROKE_LIMIT, force_use=force / FORCE_LIMIT, stroke_use=stroke / STROKE_LIMIT, use=max(checks.values()),
+        beam_pull_each_side_kN=force * RUN / LEG_LENGTH, floor_steel_mm2=force * RUN / LEG_LENGTH * 1e3 / (.87 * 500), post_axial_kN=force * RISE / LEG_LENGTH,
+        reason=";".join([k for k, v in checks.items() if v > 1] + ([] if eligible else ["NOT_ELIGIBLE_IN_STUDY"])))
+
+
+def demand_rows(layout, devices, demand, source):
+    """One row per direction. ``demand`` is {device tag: (peak force kN, peak stroke m)}.
+
+    Two legs meet at the middle of a beam. Under sway one pushes and the other pulls, so their horizontal parts add and each half of
+    the beam takes the horizontal part of one leg. The vertical part of a leg goes to the joint at its foot.
+    [REF docs/source/components/sections/damper_sizing.py.md]
+    """
+    missing = [d["tag"] for d in devices if d["tag"] not in demand]
+    if missing:
+        raise ValueError(f"No recorded force for damper legs {missing}.")
+    rows = []
+    for axis in sorted({d["axis"] for d in devices}):
+        legs = [d for d in devices if d["axis"] == axis]
+        hard = max(legs, key=lambda d: design_force(demand[d["tag"]][0], d["parameters"]))
+        force, stroke = demand[hard["tag"]][0], 1e3 * max(demand[d["tag"]][1] for d in legs)
+        rows.append(_row(layout, axis, legs, hard["parameters"], source, peak_force=force, peak_stroke=stroke,
+                         force=design_force(force, hard["parameters"]), stroke=SPEED_SCENARIO * stroke + ALLOWANCE))
+    return rows
+
+
+def run_rows(run):
+    """Rows of one saved nonlinear run. A layout without dampers gives none. [REF docs/source/components/sections/damper_sizing.py.md]"""
+    run = Path(run)
+    card = json.loads((run / "Inputs.json").read_bytes())
+    if not card["devices"]:
+        return []
+    table, = run.glob("NONLINEAR_RC/*/Device_Demand_Summary.csv")
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        demand = {int(r["element_tag"]): (float(r["peak_force_kN"]), float(r["peak_displacement_m"])) for r in csv.DictReader(stream)}
+    plan = card["plan"]
+    return demand_rows(card["layout"], card["devices"], demand, f"Nonlinear run, {plan['event']} {plan['orientation']} {plan['limit_state']}")
+
+
+def study_rows(review):
+    """Row of the chosen damper in the reduced study of eight motion pairs. [REF tools/kobe_recovery/inverted_design.py.md]"""
+    if not review["proposed"]:
+        return []
+    card = review["selected"]
+    row, = [r for r in review["grid"] if r["layout"] == review["layout"] and r["cd"] == card["Cd"]]
+    peak = row["travel"] - ALLOWANCE
+    return [_row(review["layout"], "X and Y", review["proposed"], card, "Damper study, eight motion pairs, XY and YX", peak_force=row["force"], peak_stroke=peak,
+                 force=row["reserve"], stroke=SPEED_SCENARIO * peak + ALLOWANCE, eligible=row["eligible"])]
+
+
+def case_rows(case, runs=()):
+    """Rows of one saved layout: the damper study, then each given nonlinear run, else the newest finished run inside the case.
+
+    [REF docs/source/components/sections/damper_sizing.py.md]
+    """
+    from components.ui.studio_device_workflow import _receipt
+
+    path = _receipt(case)
+    if not path.is_file():
+        return []
+    review = json.loads(path.read_bytes())
+    rows = study_rows(review)
+    if not rows:
+        return []
+    if not runs:
+        done = [p.parents[2] for p in Path(case.root).glob("07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/*/NONLINEAR_RC/*/Device_Demand_Summary.csv")]
+        full = [r for r in done if (r / "Completed.json").is_file()]
+        runs = sorted(full, key=lambda r: (r / "Completed.json").stat().st_mtime_ns)[-1:]
+    for run in runs:
+        found = run_rows(run)
+        if {r["layout"] for r in found} != {review["layout"]}:
+            raise ValueError(f"The run {Path(run).name} belongs to another layout.")
+        rows += found
+    level = min(case.payload["nodes"][str(leg["node_j"])][2] for leg in review["proposed"])
+    return [dict(r, z_m=float(level)) for r in rows]
+
+
+def write(rows, folder):
+    """Save the table and return its path. [REF docs/source/components/sections/damper_sizing.py.md]"""
+    from components.inputs.output_contract import write_table
+
+    path = Path(folder) / FILE
+    write_table(path, rows, columns=tuple(rows[0]))
+    return path
+
+
+def main(argv=None):
+    """[REF docs/source/components/sections/damper_sizing.py.md]"""
+    from components.ui.opensees_studio_case import load_case
+
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("export", type=Path, help="Saved layout, M2, M4 or M6")
+    parser.add_argument("output", type=Path, help="Folder for the table")
+    parser.add_argument("--run", type=Path, action="append", default=[], help="Saved nonlinear run folder; repeat for several")
+    args = parser.parse_args(argv)
+    rows = case_rows(load_case(args.export), args.run)
+    if not rows:
+        parser.exit(0, "This layout has no dampers.\n")
+    args.output.mkdir(parents=True, exist_ok=True)
+    for r in rows:
+        print(f"{r['layout']} {r['axis']} | {r['legs']} legs | {r['demand_from']} | force {r['design_force_kN']:.0f} of {r['rated_force_kN']:.0f} kN | "
+              f"stroke {r['design_stroke_mm']:.0f} of {r['rated_stroke_mm']:.0f} mm | use {r['use']:.2f}")
+    print("[OUTPUT]", write(rows, args.output))
+
+
+if __name__ == "__main__":
+    main()

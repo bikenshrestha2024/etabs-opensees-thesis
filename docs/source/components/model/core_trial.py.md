@@ -24,6 +24,14 @@ python -m components.ui.opensees_studio_run_all "$study"
 
 For a second study add `--steel-width-mm 450` to the first command and repeat in another directory. For the original X control replace `--inverted-v-steel` with `--common-shs`. Use the same input evidence in all three runs. See [leg geometry](outrigger_layout.py.md) and [member checks](core_review.py.md).
 
+## One wall thickness
+
+`--widths` may repeat one value for the X end piers, X middle piers and coupling beams and another for the Y walls, for example `--widths .6 .6 .8 .6 --transfer-y .8`. The length rule of NBC 105:2025 Annex A §5.1(3), printed p. 76, then uses the connected 12 m and 6 m walls. Mixed X thicknesses keep the stricter rule for each pier.
+
+Every brace type takes the same tubes. Combine `--common-shs` (X), `--v-steel` or `--inverted-v-steel` with `--steel-width-mm 400 --steel-wall-mm 16`. The allowed tubes are in `TUBES` of [outrigger_layout](outrigger_layout.py.md). The brace behind a damper keeps 400 × 400 × 20 mm for its weight.
+
+`--deep-beams` gives 480 × 1,000 mm beams on every floor and `--beam-mm 450 1000` another lighter size. Use one size over the full height and in every layout, so that outrigger positions stay comparable. `--shallow-floors` keeps 600 × 800 mm beams on named floors and breaks that rule. It is only for tests. `--columns-mm 1100 1250` sets the small and large square columns.
+
 ## Isolating M3 sizing effects
 
 Start from the original clear-beam wall-edge export. In a new folder use `--fixed --compatibility-torsion --widths .6 .6 .6 .6 --transfer-y .6 --trial-slab .15 --source-600 --layouts M3` and the same project declarations. As separate studies use `--deep-beams` for 480 × 1,000 mm at unchanged area, or replace the slab value with .13 for the slab-only test. Keep the reference options and add one `--m3-factor` per fresh folder for the following studies.
