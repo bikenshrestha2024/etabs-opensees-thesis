@@ -1,0 +1,5 @@
+layout,state,shared,seconds,csv_count,fingerprint
+M3,ULS,True,122.115,95,c54dc365f799b75a7771af2af52c73004afc995ef6bbaeaf10db40ea39c056ba
+M3,ULS,False,146.4,95,c54dc365f799b75a7771af2af52c73004afc995ef6bbaeaf10db40ea39c056ba
+M3,SLS,True,120.468,95,6b4743520bd8c80b8f66c696b55dcb978c05defa52eb5c4a6b74b07591e00a2a
+M3,SLS,False,144.075,95,6b4743520bd8c80b8f66c696b55dcb978c05defa52eb5c4a6b74b07591e00a2a
