@@ -376,16 +376,69 @@ def brace_screen(slenderness, fy, e=200000.):
                 upper_inclusive=6 * scale, X_screen="WITHIN" if 4 * scale < slenderness <= 6 * scale else "OUTSIDE")
 
 
+def brace_neighbours(layout, method, data, actions):
+    """Conditional joint demand under NBC 105:2025 Annex B §6.2, equations 6.2.1–2.
+
+    [REF docs/source/components/model/core_review.py.md]
+    """
+    import numpy as np
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+    # The recorder inventory omits the proposed damper hosts. Geometry alone
+    # would include those inactive steel diagonals and overstate the scope.
+    joints = defaultdict(set)
+    active = []
+    for i, row in enumerate(actions.frames):
+        index = int(row["tag"]) - FRAME_SOLVER_TAG_BASE
+        matrix.check(0 <= index < len(data["frames"]), "Invalid frame recorder tag")
+        segment = data["frames"][index]
+        obj, category = str(segment["object"]), segment["category"]
+        matrix.check(obj == row["object"] and category == row["category"], "Mismatched brace adjacency record")
+        if category == "BRACE":
+            for node in segment["nodes"]:
+                joints[node].add(obj)
+        elif category in ("BEAM", "COLUMN"):
+            active.append((i, segment))
+    incoming = defaultdict(set)
+    for _, segment in active:
+        for node in segment["nodes"]:
+            incoming[segment["category"], str(segment["object"])].update(joints.get(node, ()))
+    factor = 1.1 * 1.25 * 2.
+    # Retain every segment of an adjoining member, including its far end.
+    # Report one controlling value per component. Maxima are nonconcurrent.
+    peaks = {}
+    for i, segment in active:
+        key = segment["category"], str(segment["object"])
+        if not incoming[key]:
+            continue
+        for component, channel in ((0, "P_kN"), (4, "My_kNm"), (5, "Mz_kNm")):
+            # First entry is the separate gravity-only check.
+            g = actions.frame_g[1:, i, :, component]
+            e = actions.frame_e[1:, i, :, component]
+            envelope = abs(g) + factor * abs(e)
+            matrix.check(np.isfinite(envelope).all(), "Nonfinite adjacent frame action")
+            case, end = np.unravel_index(envelope.argmax(), envelope.shape)
+            peak = float(envelope[case, end])
+            if peak > peaks.get((*key, channel), {}).get("peak_abs", -1):
+                peaks[(*key, channel)] = dict(
+                    layout=layout, method=method, family=key[0], member=key[1], channel=channel,
+                    peak_abs=peak, case_pair=actions.names[case + 1], tag=actions.frames[i]["tag"],
+                    cut="J-" if end else "I+", G=float(g[case, end]), E_abs=abs(float(e[case, end])),
+                    factor=factor, adjoining_braces=" ".join(sorted(incoming[key])),
+                    scope="Conditional demand only")
+    return list(peaks.values())
+
+
 def screen_members(root, out, tables):
     """Report separate envelopes. Never transfer ESM reinforcement into the MRSM design.
 
     [REF docs/source/components/model/core_review.py.md]
     """
-    from components.nbc105.reinforcement_design import design, BRACE_FY
+    from components.nbc105.reinforcement_design import Actions, design, BRACE_FY
     from components.inputs.output_contract import write_table
     keys = {"beams": "beam", "columns": "column", "walls": "pier", "coupling_beams": "beam",
             "braces": "brace", "joints": "node"}
-    envelopes, steel = [], []
+    envelopes, steel, adjacent = [], [], []
     for name in PRESETS:
         folder = root / name
         data = matrix.read(folder / MODEL)
@@ -401,8 +454,12 @@ def screen_members(root, out, tables):
             if method == "MRSM":
                 result = matrix.read(reviewed)
                 matrix.check(result["combinations"] == sorted(files), "Rerun the current 17-case design")
+                actions = Actions(files) if result["braces"] else None
             else:
-                result = design(data, digest, files)[0]
+                result, actions, _ = design(data, digest, files)
+            if result["braces"]:
+                adjacent.extend(brace_neighbours(name, method, data, actions))
+            del actions
             details = []
             path = out / f"{name}_{method}_Checks.csv"
             for group, key in keys.items():
@@ -443,7 +500,7 @@ def screen_members(root, out, tables):
             else:
                 scope = "ESM comparison"
             row["member_check_scope"] = scope
-    tables.update(MemberChecks=envelopes, XBraces=steel)
+    tables.update(MemberChecks=envelopes, XBraces=steel, BraceNeighbours=adjacent)
 
 
 def size_register(root, tables):

@@ -388,7 +388,7 @@ def _document(path, tables, book):
         heading("Steel and unverified details")
         outside = sum(r["X_screen"] == "OUTSIDE" for r in book["XBraces"])
         doc.add_paragraph(f"{outside} of {len(book['XBraces'])} active braces lie outside the conditional X-brace slenderness range in NBC Annex B §6.1.1, p. 93. The calculation uses K = 1 and the full diagonal. Verify applicability, connections and restraint. The brace column above covers axial resistance only.")
-        doc.add_paragraph("A zero count does not establish full compliance. SLS checks cover response. Slab strength, reinforcement detailing, torsion and device connections require separate verification.")
+        doc.add_paragraph("BraceNeighbours gives separate axial and bending peaks with 2.75 times the earthquake effect under Annex B §6.2, p. 94. Applicability to adjoining RC members needs review. Slab strength, torsion, detailing and connections remain open. SLS covers response only.")
     if book.get("Transfer"):
         doc.add_page_break()
         heading("M3   /   Storey 13 transfer pier", 18)
@@ -501,7 +501,7 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "XBraces", "Transfer",
+    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "XBraces", "BraceNeighbours", "Transfer",
                  "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])

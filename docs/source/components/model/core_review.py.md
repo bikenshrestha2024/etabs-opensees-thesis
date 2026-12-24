@@ -58,3 +58,5 @@ The M5 sizing review reads complete gravity and ULS MRSM envelopes. It checks ea
 NBCDesign lists only matching design tables that separate reference flags from NBC decisions. Rerun Design for a missing layout. IS 16700 §8.5.8 ratios are side references throughout the section comparison.
 
 In References, follow **NBCDesign · wall** to Annex A §§5.1–5.2 and **NBCDesign · openings** to §§5.3–5.6. Check the bar arrangement against Figure 5-1 in Annex A. Keep that figure distinct from the building height figure in the main text.
+
+**BraceNeighbours** follows NBC 105:2025 Annex B §6.2, printed page 94, Eqs. 6.2.1 and 6.2.2. For each ULS pair, half the sum recovers the gravity part and half the difference recovers the earthquake part. Apply 1.1 × 1.25 × 2.0 only to the earthquake part. The output gives independent absolute maxima of axial force and both moments across the recorded segment ends. These peaks cannot be used together for interaction. The table identifies adjacency by shared node ID with an active brace. Review any offset or link-mediated joint separately. Applicability to an RC outrigger frame and connection strength remain open.

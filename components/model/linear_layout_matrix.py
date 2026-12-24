@@ -414,6 +414,8 @@ def reference_rows():
         url="https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html")
     code("XBraces", "Conditional X-bracing slenderness comparison. Verify classification, restraint and connections.",
          "Annex B §§6.1–6.2, Eq. 6.1.1", "93–94", "116–117")
+    code("BraceNeighbours", "Conditional axial and bending demand for members adjoining steel braces.",
+         "Annex B §6.2, Eqs. 6.2.1–6.2.2", "94", "117")
     code("Direct · applicability", "Check ESM eligibility before using the static comparison for design.",
          "§3.2.1–3.2.2", "17", "38")
     code("Sections · stiffness", "Cracked wall and beam flexure. The shell E proxy and selected 10% J assignments are trials.",
@@ -511,6 +513,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "BraceNeighbours": "Adjoining beams and columns share a joint with an active brace. ULS only. Each independent peak is |G| + 2.75 |E| for the recorded pair. Never apply the three peaks together. Confirm Annex B applicability to the mixed frame and check interaction and connection resistance separately.",
         "MemberChecks": "ULS gravity plus each set of 16 seismic cases. Separate research designs. Open each CSV for member and joint checks. Counts are check rows, including multiple beam stations. No flag is limited to the implemented checks. SLS results cover response only. Slab strength, torsion detailing, manufactured sections and device or brace connections remain unverified.",
         "XBraces": "NBC Annex B §6.1.1 conditional X-brace comparison using the full diagonal at K=1, 200 GPa and 345 MPa. Confirm applicability to outriggers, steel grade, crossing restraint and connections. This is independent of the axial screen. No FVD legs included.",
         "StoreySizes": "As modelled in ULS and SLS. Parentheses give source object counts, not mesh panel counts. Dimensions in mm. See MemberSizes for individual assignments and Devices for proposed links.",
