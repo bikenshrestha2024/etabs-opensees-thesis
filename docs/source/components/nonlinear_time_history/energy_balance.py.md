@@ -5,6 +5,11 @@
 
 ## What it does
 
+At each committed state a single velocity vector serves all energy terms. A
+node-to-DOF index preserves the mass order even with different node widths.
+Massless nodes remain in Rayleigh power. Each new step reads fresh data.
+See the [M6 timing and output comparison](../../../validation/20261224_DAMPED_COST.md).
+
 `device_kJ` is the work of every element without Rayleigh damping: dampers, buckling braces, coupling-beam springs and rigid links. The [result book](result_book.py.md) separates them.
 
 `EnergyBalanceRecorder` integrates input energy `-Σ m v a_g`, kinetic energy, Rayleigh work, structural force work, device work and constant gravity work at each accepted step. It integrates Rayleigh force times nodal velocity from `reactions('-rayleigh')`, which includes both mass and stiffness damping. OpenSeesPy 3.8.0 supplies that assembled force for ShellMITC4 and ASDShellQ4 even though their element `rayleighForces` query returns an empty list. Gravity work uses the resisting forces at the converged gravity state and displacement changes from that reference. `Energy_Balance.csv` records each component. `Energy_Balance.json` records the closure outcome against the selected tolerance (default 0.05 of peak absolute input energy) and names the solver output used for Rayleigh work. [OpenSeesPy reactions command](https://openseespydoc.readthedocs.io/en/latest/src/reactions.html) · [OpenSees Rayleigh command](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/damping/rayleigh.html)

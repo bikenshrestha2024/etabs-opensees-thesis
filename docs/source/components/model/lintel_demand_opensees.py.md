@@ -1,7 +1,12 @@
 # Lintel shear demand in OpenSees
 
 **Python source:** [lintel_demand_opensees.py](../../../../components/model/lintel_demand_opensees.py)
-**Current Git blob SHA:** 8cbaca08c98b6b08952b1567537de3ea92fa6eed
+
+For each unloaded elastic mode the horizontal load is `Gamma_axis × M phi × Sa`.
+The solver uses the largest absolute participation with its sign and rescales each
+lintel shear by the signed ratio before CQC (NBC 105:2025 §§7.2–7.4, printed
+pp. 40–41). A zero participation gives zero shear in that direction. This
+algebra applies to this linear sizing step alone. See the [M6 comparison](../../../validation/20261224_DAMPED_COST.md).
 
 ## Running a case
 

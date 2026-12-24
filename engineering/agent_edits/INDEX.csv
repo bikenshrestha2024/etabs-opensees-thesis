@@ -888,6 +888,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,"Keep the results of stopped nonlinear runs, record what the thesis needs, and prove that every member is nonlinear and confined",engineering/agent_edits/2026-12-24/nltha-recorders-and-confined-ends.json
 2026-12-24,Claude Code,claude-opus-5-6,Remove the solver stalls of the nonlinear building runs at first yield without changing the response,engineering/agent_edits/2026-12-24/nltha-research-tolerance.json
 2026-12-24,Claude Code,claude-opus-5-6,"Shorten the nonlinear building runs without changing the tolerance, and check the 0.005 s time step",engineering/agent_edits/2026-12-24/nltha-sooner-halving-and-time-step.json
+2026-12-24,Codex,GPT-6,Reduce damped-outrigger NLTHA setup and recorder work and expose measured costs in the linked desktop tools,engineering/agent_edits/2026-12-24/nltha-step-cost.json
 2026-12-24,Claude Code,claude-opus-5-6,"Accept a check in one direction, name the NBC rule for both directions, and show finished nonlinear runs as full records",engineering/agent_edits/2026-12-24/one-direction-check-and-finished-run-status.json
 2026-12-24,Claude Code,claude-opus-5-6,"Keep every Excel, Word, PDF and table report in one separate folder, publish it, and open it from the main GUI and both Studios",engineering/agent_edits/2026-12-24/one-folder-for-reports.json
 2026-12-24,Claude Code,claude-opus-5-6,Show the energy taken by the fluid viscous dampers apart from other elements in the result books,engineering/agent_edits/2026-12-24/result-book-energy-parts.json

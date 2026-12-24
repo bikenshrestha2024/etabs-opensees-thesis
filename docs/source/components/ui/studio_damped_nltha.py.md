@@ -12,6 +12,14 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 **Hinge start × beam**, **Tolerance m** and **Time step s** are the settings checked in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). The nonlinear model starts with 0.005 s. An empty time step means the default of the chosen model. **Parallel runs** goes up to seven, one for each layout. A run needs about 2.5 GB of memory.
 
+Select a result row for measured solver and recorder time. Coverage is
+grouped by motion, limit state and beam axial setting. Start checks the
+exact plan, model, configuration, motion order, sizing receipt and, for
+designed bars, the design digest. Expired or unbound records remain visible.
+Repeated full jobs are removed within a submission. Short trials can be repeated.
+The form schedules the same direction across layouts first to reduce concurrent
+preparation of a single case. See the [M6 comparison](../../../validation/20261224_DAMPED_COST.md).
+
 The same queue runs without a window:
 
 ```powershell

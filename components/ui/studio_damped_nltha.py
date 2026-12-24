@@ -48,7 +48,7 @@ def make_jobs(cases, events, orientations, options):
         raise ValueError("Select at least one case and one ground-motion pair.")
     return [dict(name=name, root=Path(root), model_sha256=digest,
                  plan=runner.make_plan(event=event, orientation=orientation, **options))
-            for name, root, digest in cases for event in events for orientation in orientations]
+            for event in events for orientation in orientations for name, root, digest in cases]
 
 
 def job_command(job):
@@ -82,20 +82,73 @@ def report_command(folder, member=None):
     return command
 
 
+def _current_inputs(model, plan, cache):
+    """Read each model, registered pair catalog and sizing receipt once per queue scan."""
+    from components.nbc105.reinforcement_design import latest_design
+    from components.shared.file_hashing import sha256_file
+    from components.ui.opensees_studio_case import load_case
+    from components.ui.opensees_studio_inputs import _linked_motions
+    from components.ui.studio_device_workflow import _receipt
+
+    if model not in cache:
+        root, digest = model
+        case = load_case(root)
+        if case.model_sha256 != digest:
+            raise ValueError("The model changed. Reopen the linked case.")
+        layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
+        sizing = sha256_file(_receipt(case)) if layout.get("damped") else None
+        cache[model] = case.config_sha256, sizing, _linked_motions(case)
+    config, sizing, motions = cache[model]
+    if plan["reinforcement"] == "DESIGNED" and ("design", model) not in cache:
+        design = latest_design(*model)
+        cache["design", model] = sha256_file(design) if design else None
+    records = [{k: r[k] for k in ("event", "component", "dt", "duration", "source_sha256")}
+               for r in motions if r["event"] == plan["event"]]
+    if len(records) != 2:
+        raise ValueError(f"Link the {plan['event']} motion pair first.")
+    return dict(config_sha256=config, sizing_sha256=sizing,
+                records=records if plan["orientation"] == "XY" else records[::-1], design_hash=cache.get(("design", model)))
+
+
 def still_needed(jobs, alive=run_health.process_alive):
     """Leave out jobs whose exact plan has a finished full record or a run that is still going.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
     """
-    def covered(job):
-        for saved in runner.saved_runs(job["root"], job["model_sha256"]):
-            same = all(saved["card"]["plan"].get(k) == v for k, v in job["plan"].items())
+    scans, inputs, seen, pending = {}, {}, set(), []
+    for job in jobs:
+        if job["plan"]["duration_s"]:  # deliberate repeat trials are useful for benchmarking
+            pending.append(job)
+            continue
+        model = (Path(job["root"]), job["model_sha256"])
+        key = model + (json.dumps(job["plan"], sort_keys=True),)
+        if key in seen:
+            continue
+        seen.add(key)
+        if model not in scans:
+            scans[model] = runner.saved_runs(*model)
+        for saved in scans[model]:
+            if saved["card"]["plan"] != job["plan"]:
+                continue
+            if not saved["card"].get("config_sha256"):
+                continue  # historical review only, no input binding
+            current = _current_inputs(model, job["plan"], inputs)
+            design = current.pop("design_hash", None)
+            if any(saved["card"].get(k) != v for k, v in current.items()):
+                continue
+            if job["plan"]["reinforcement"] == "DESIGNED":
+                config = saved["folder"] / "Nonlinear_RC_Config.json"
+                if config.is_file():
+                    if not design or json.loads(config.read_bytes()).get("expected_reinforcement_sha256") != design:
+                        continue
+                elif saved["result"].get("status") == "COMPLETED_FULL_RECORD":
+                    continue
             ended = any((saved["folder"] / n).is_file() for n in ("Completed.json", "Failed.json"))
-            if same and (saved["result"].get("status") == "COMPLETED_FULL_RECORD" or not ended and alive(saved["folder"])):
-                return True
-        return False
-
-    return [job for job in jobs if job["plan"]["duration_s"] or not covered(job)]
+            if saved["result"].get("status") == "COMPLETED_FULL_RECORD" or not ended and alive(saved["folder"]):
+                break
+        else:
+            pending.append(job)
+    return pending
 
 
 def coverage_line(cases, saved, alive=run_health.process_alive):
@@ -119,13 +172,18 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
     progress = saved["folder"] / "Progress.json"
     if active:
         # A nonlinear RC run keeps its own progress file, and a stopped process leaves no final status.
-        health = run_health.describe(saved["folder"], alive=alive)
+        health = run_health.describe(saved["folder"], now=now, alive=alive)
         if health["reached_s"] != "" and "accepted_s" not in r:
             target = health["target_s"] if isinstance(health["target_s"], (int, float)) else r.get("record_s", 0)
             r = dict(r, accepted_s=health["reached_s"], target_s=target)
             status = "RUNNING"
         if health["state"] == "ENDED EARLY":
             status = "Ended early"
+        elif plan["level"] == "NONLINEAR_RC":
+            if health["state"] in ("STUCK ON ONE STEP", "UNKNOWN"):
+                status = health["state"]
+            if health["remaining_hours"] != "":
+                r = dict(r, remaining_hours=health["remaining_hours"])
     if status in ACTIVE and progress.is_file() and (now or time.time()) - progress.stat().st_mtime > STALE_S:
         status = "NO RECENT UPDATE"
     drift = {n: v["ratio"] for n, v in (r.get("drift_screen") or {}).items()} or r.get("peak_drift") or {}
@@ -458,6 +516,24 @@ def build_tab(tab, case, linked_cases, guarded):
     bar.pack(side="right", fill="y")
     table.configure(yscrollcommand=bar.set)
     table.pack(fill="both", expand=True)
+    cost = tk.StringVar(win)
+    ttk.Label(tab, textvariable=cost, wraplength=1000).pack(anchor="w")
+
+    def show_cost(*_):
+        folder = folders.get(next(iter(table.selection()), None))
+        if folder is None:
+            cost.set("Select a nonlinear run to see its measured solver and recording times.")
+            return
+        info = run_health.describe(folder)
+        if info["s_per_interval"] == "":
+            cost.set("Transient timing is unavailable for this run.")
+            return
+        cost.set(f"{info['accepted_steps']} accepted steps   ·   {info['s_per_interval']} s per interval   ·   "
+                 f"Solver and retries {info['solver_hours']} h   ·   Recording {info['capture_hours']} h "
+                 f"({info['capture_percent']}%)   ·   Time excludes setup and reports.")
+
+    table.bind("<<TreeviewSelect>>", show_cost)
+    show_cost()
     line = tk.StringVar(win, value="Pick pairs and press Start. Try 0.3 s first, then 0 for the full record.")
     ttk.Label(tab, textvariable=line, wraplength=960).pack(anchor="w")
     covered = tk.StringVar(win)
@@ -528,7 +604,17 @@ def build_tab(tab, case, linked_cases, guarded):
                     seen.append((name, saved))
                     if saved["folder"] in picked:
                         table.selection_add(item)
-            covered.set(coverage_line(list(roots), seen))
+            chosen = [pairs.get(i) for i in pairs.curselection()]
+            if len(chosen) == 1:
+                state, axial = values["Limit state"].get(), float(values["Beam axial × EA"].get())
+                matching = [(name, run) for name, run in seen
+                            if run["card"]["plan"].get("event") == chosen[0]
+                            and run["card"]["plan"].get("limit_state") == state
+                            and run["card"]["plan"].get("beam_axial", beam_axial_release.HELD) == axial]
+                covered.set(f"History for {chosen[0]}, {state}, beam EA × {axial:g} across settings. "
+                            + coverage_line(list(roots), matching))
+            else:
+                covered.set("Select one motion for its XY and YX history. Start checks each selected plan separately.")
             bad = [j for j in queue.finished if j["process"].returncode]
             for other in live_queues(case.root.parent):
                 count = {s: sum(j["status"] == s for j in other["jobs"]) for s in ("RUNNING", "WAITING", "DONE", "FAILED")}

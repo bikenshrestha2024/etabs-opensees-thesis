@@ -85,6 +85,20 @@ def saved_run(root, name, duration=5.0, pace=None, **files):
     return folder
 
 
+def test_transient_cost_excludes_baseline_and_hides_stopped_eta(tmp_path):
+    folder = saved_run(tmp_path, "perf", duration=0, pace=dict(
+        intervals=4, accepted_rows=6, physical_time_s=.02, target_time_s=40.94,
+        solver_and_recovery_s=9., capture_s=.9, csv_s=.1, estimated_remaining_s=7200))
+    row = run_health.describe(folder, alive=lambda _: True)
+    assert row["s_per_interval"] == 2.5 and row["capture_percent"] == 10
+    assert row["accepted_steps"] == 5 and row["remaining_hours"] == 2
+    assert run_health.describe(folder, alive=lambda _: False)["remaining_hours"] == ""
+    gate = dict(full_record_completed=False, achieved_time_s=.02, full_record_duration_s=40.94)
+    done = dict(status="NONLINEAR_RC_PROCESS_FINISHED", summary=dict(cases=[dict(completion_gate=gate)]))
+    (folder / "Completed.json").write_text(json.dumps(done))
+    assert run_health.describe(folder)["state"] == "SHORT TRIAL"
+
+
 def test_run_states(tmp_path):
     pace = dict(physical_time_s=2.7, target_time_s=5.0, intervals=270, solver_and_recovery_s=2700, capture_s=0)
     full = saved_run(tmp_path, "full", duration=0, Completed=dict(accepted_s=40.94, energy_balance=dict(max_relative_error=0.002),
