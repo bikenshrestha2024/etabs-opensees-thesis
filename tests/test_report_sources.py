@@ -257,3 +257,29 @@ def test_all_three_applications_open_the_results_tab(tmp_path, monkeypatch):
     for file, words in (("components/nonlinear_time_history/runner_and_gui.py", f'self._open_damped_nltha("{flow.RESULTS_ACTION}")'),
                         ("components/ui/opensees_studio_module.py", "devices_ui.RESULTS_ACTION)"), ("components/ui/opensees_studio_native.py", "(devices_ui.RESULTS_ACTION, ")):
         assert words in (ROOT / file).read_text(encoding="utf-8"), file
+
+
+def test_the_newest_openseespy_script_of_each_layout_is_listed(tmp_path):
+    from components.model import direct_script
+    from components.ui import studio_results
+
+    case = tmp_path / "Study" / "M3"
+    for stamp in ("1700000000000000000_1", "1800000000000000000_1"):
+        script = case / "07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER" / f"M3_Kobe_XY_ULS_{stamp}" / "NONLINEAR_RC/XY" / direct_script.NAME
+        script.parent.mkdir(parents=True)
+        script.write_text("import openseespy.opensees as ops\n", encoding="utf-8")
+    rows = [r for r in studio_results.saved_results({"M3": case}) if r["path"].suffix == ".py"]
+    assert [(r["layout"], r["title"]) for r in rows] == [("M3", "OpenSeesPy script · Kobe XY ULS")]
+    assert "1800000000000000000" in str(rows[0]["path"])
+
+
+def test_a_script_is_shown_and_never_started(tmp_path, monkeypatch):
+    from components.ui import studio_results
+
+    started, shown = [], []
+    monkeypatch.setattr(studio_results.os, "startfile", started.append, raising=False)
+    monkeypatch.setattr(studio_results.subprocess, "Popen", shown.append)
+    studio_results.open_result(tmp_path / "Direct_OpenSeesPy_Model.py")
+    studio_results.open_result(tmp_path / "Report.docx")
+    assert shown == [["notepad.exe", str(tmp_path / "Direct_OpenSeesPy_Model.py")]]
+    assert started == [tmp_path / "Report.docx"]

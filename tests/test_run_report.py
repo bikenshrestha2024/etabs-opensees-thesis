@@ -254,6 +254,20 @@ def test_workbook_opens_with_formulas_and_their_results(run_folder):
     assert any("MAX('Storeys'" in v for v in dashboard) and formulas["Dashboard"]._charts
 
 
+def test_report_shows_where_the_computer_time_went(run_folder):
+    from components.nonlinear_time_history import step_performance
+
+    found = {t.name for t in report_tables.build(result_book.load_run(run_folder))}
+    assert "Run time" not in found and "Run time" not in report_tables.missing({}), "runs before this table do not miss it"
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    (data / step_performance.NAME).write_text(",".join(step_performance.COLUMNS) + "\n0.005,0.005,2,1e-6,1.0,0.2\n5.005,0.005,8,1e-6,4.0,0.2\n", encoding="utf-8")
+    table = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}["Run time"]
+    assert [r["mean_iterations"] for r in table.rows] == [2, 8]
+    docx = pytest.importorskip("docx")
+    doc = docx.Document(run_report.build(run_folder, workbook=False) / run_report.REPORT)
+    assert any(t.cell(0, 0).text == "Part of the record (s)" and t.cell(2, 2).text == "8.0" for t in doc.tables)
+
+
 def test_word_report_has_captions_tables_and_references(run_folder):
     docx = pytest.importorskip("docx")
     out = run_report.build(run_folder, workbook=False)

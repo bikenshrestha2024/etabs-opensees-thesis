@@ -13,6 +13,8 @@ Tab 8 of the [workflow window](studio_device_workflow.py.md). The main GUI, Modu
 
 `saved_results` reads the newest report of each run and stage. It opens the file in `REPORTS` when that is up to date. The column **Model** separates runs with beams held by the rigid floor from runs with released beams, and marks a short trial or a record that is not finished. A run without a report is not listed. Write the report in tab 4.
 
+The newest [plain OpenSeesPy script](../model/direct_script.py.md) of each layout stands below its reports. **Open** shows it as text and never runs it.
+
 `source_rows` searches all columns. **Open the source** opens the PDF of the code at the page, or the DOI.
 
 The tab calculates nothing.

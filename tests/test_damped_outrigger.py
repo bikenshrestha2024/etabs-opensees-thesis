@@ -1,5 +1,8 @@
 import json
 import math
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -118,7 +121,10 @@ def test_replace_removes_only_the_host_braces_and_retain_removes_none(monkeypatc
 OPTIONS = dict(limit_state="ULS", duration_s=.3, cd=5200.0)
 
 
-def test_form_jobs_use_the_public_command(tmp_path):
+def test_form_jobs_use_the_public_command(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "use_fast_cores", lambda pid: [])
     jobs = ui.make_jobs([("M2", tmp_path, "abc")], ["Kobe", "Gorkha"], ("XY", "YX"), OPTIONS)
     assert [(j["plan"]["event"], j["plan"]["orientation"]) for j in jobs] == [
         ("Kobe", "XY"), ("Kobe", "YX"), ("Gorkha", "XY"), ("Gorkha", "YX")]
@@ -220,6 +226,11 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
         assert part in text
 
 
+def test_run_table_fits_its_window():
+    """The window is 1060 px wide and leaves 1003 px to the table. Columns that do not fit are cut off on the right."""
+    assert sum(ui.COLUMNS.values()) <= 1000
+
+
 def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     plan = d.make_plan(event="Kobe", orientation="XY", limit_state="SLS")
     saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(
@@ -238,6 +249,12 @@ def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     inner.mkdir(parents=True)
     (inner / "Transient_Performance.json").write_text('{"physical_time_s": 2.68, "target_time_s": 40.94}')
     saved["result"] = {}
+    from components.nonlinear_time_history import step_performance
+    steps = ["0.005,0.005,2,1e-6,1.0,0.2"] + [f"{2.18 + .005 * k:.3f},0.005,4,1e-6,3.4,0.2" for k in range(1, 101)]
+    (inner / step_performance.NAME).write_text("\n".join([",".join(step_performance.COLUMNS), *steps]) + "\n")
+    shown = dict(zip(ui.COLUMNS, ui.result_row("M2", saved, alive=lambda folder: True), strict=True))
+    assert shown["Pace"] == "4.0 iter, 3.6 s", "the pace of the last steps, not of the whole run"
+    assert float(shown["Left h"]) == pytest.approx((40.94 - 2.68) / .005 * 3.6 / 3600, abs=.01)
     row = lambda alive: ui.result_row("M2", saved, alive=lambda folder: alive)[4:6]
     assert row(True) == ("RUNNING", "2.68 / 40.94") and row(False) == ("Ended early", "2.68 / 40.94")
 
@@ -352,6 +369,30 @@ def test_fast_cores_are_used_only_when_core_types_differ():
 
     assert fast_cores([(0, 1), (1, 1), (2, 0)]) == [0, 1]
     assert fast_cores([(0, 0), (1, 0)]) == [] == fast_cores([])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows setting")
+def test_a_solver_process_asks_windows_for_full_speed():
+    from components.nonlinear_time_history import batch_execution as batch
+
+    child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    try:
+        assert batch.power_throttling(child.pid)[0] == 0, "Windows decides before the call"
+        assert batch.use_full_speed(child.pid) is True
+        assert batch.power_throttling(child.pid) == (1, 0), "speed throttling is controlled and off"
+    finally:
+        child.communicate(b"\n")
+    assert batch.use_full_speed(0) is False
+
+
+def test_a_run_from_a_terminal_also_uses_the_fast_cores(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    seen = []
+    monkeypatch.setattr(batch_execution, "use_fast_cores", seen.append)
+    monkeypatch.setattr(d, "run", lambda *a, **k: tmp_path)
+    d.main([str(tmp_path), "--event", "Kobe", "--orientation", "XY"])
+    assert seen == [os.getpid()]
 
 
 def _case(root, sha="a" * 64):

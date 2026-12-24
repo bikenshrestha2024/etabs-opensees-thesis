@@ -100,6 +100,9 @@ def test_run_states(tmp_path):
     assert [state(5, True), state(5000, True), state(5, False), state(5, None)] == [
         "ADVANCING", "STUCK ON ONE STEP", "ENDED EARLY", "UNKNOWN"]
     assert "Joint 12 at height 45.6 m moved most in 1 of the last 1" in run_health.describe(live, alive=lambda _: True)["meaning"]
+    (live / "NONLINEAR_RC/case/Step_Performance.csv").write_text(
+        "time_s,dt_s,iterations,last_correction,solver_s,recording_s\n0.005,0.005,2,1e-6,1.0,0.2\n0.01,0.005,4,1e-6,2.0,0.2\n", encoding="utf-8")
+    assert "3.0 iterations per step on average, 4 at most." in run_health.describe(live, alive=lambda _: True)["meaning"]
     assert len(run_health.scan([tmp_path], alive=lambda _: True)) == 4
 
 

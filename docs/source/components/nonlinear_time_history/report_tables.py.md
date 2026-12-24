@@ -11,6 +11,7 @@
 | Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
 | Material states, Material state count, State timeline | Element, storey, time |
 | Building history, Storey histories, Histories, Energy | Time step |
+| Run time | 5 s of the record: steps, iterations, solving and recording time from [`Step_Performance.csv`](step_performance.py.md). Runs before 24 December 2026 do not have it |
 | Checks | Check with its value, limit and basis. Piers above the stress limit and piers with too few horizontal bars are two rows |
 
 Signs: the axial force of a table is given as separate tension and compression, both positive. Shear, moment and torsion are the largest absolute values of both ends. A pier has its out-of-plane shear and moment and its torsion as well. The end moment of a coupling beam is its mid-span moment plus or minus shear times half its length at the same time step.

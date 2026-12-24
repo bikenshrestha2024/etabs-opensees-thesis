@@ -1,0 +1,204 @@
+"""The plain OpenSeesPy script of a nonlinear run gives the same building and the same response on its own.
+
+[REF docs/source/components/model/direct_script.py.md]
+"""
+import csv
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import openseespy.opensees as ops
+import pytest
+
+from components.model import direct_script as ds
+
+MOTION = [round(12.0 * math.sin(0.35 * i) + 4.0 * math.sin(0.9 * i), 6) for i in range(60)]          # m/s2, strong enough to yield
+
+
+def frame():
+    """Two columns and a floor of four shells on a rigid diaphragm, with gravity held constant."""
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    for tag, (x, y) in enumerate(((0, 0), (3, 0), (6, 0), (0, 3), (3, 3), (6, 3), (0, 6), (3, 6), (6, 6)), 1):
+        ops.node(tag, float(x), float(y), 3.0)
+        ops.mass(tag, 4.0, 4.0, 4.0, 0.0, 0.0, 0.0)
+    ops.section("ElasticMembranePlateSection", 1, 3.0e7, 0.2, 0.15, 0.0)
+    for tag, nodes in enumerate(((1, 2, 5, 4), (2, 3, 6, 5), (4, 5, 8, 7), (5, 6, 9, 8)), 1):
+        ops.element("ShellMITC4", tag, *nodes, 1)
+    ops.uniaxialMaterial("Steel02", 1, 420.0e3, 2.0e8, 0.01, 18.0, 0.925, 0.15)
+    ops.uniaxialMaterial("Concrete02", 2, -30.0e3, -0.002, -6.0e3, -0.006, 0.1, 2.5e3, 2.0e6)
+    ops.geomTransf("PDelta", 1, 1.0, 0.0, 0.0)
+    for corner in (1, 3, 7, 9):
+        ops.node(100 + corner, *ops.nodeCoord(corner)[:2], 0.0)
+        ops.fix(100 + corner, *[1] * 6)
+        ops.section("Fiber", 10 + corner, "-GJ", 1.0e5)
+        ops.patch("rect", 2, 6, 6, -0.2, -0.2, 0.2, 0.2)
+        ops.layer("straight", 1, 3, 5.0e-4, -0.16, -0.16, -0.16, 0.16)
+        ops.layer("straight", 1, 3, 5.0e-4, 0.16, -0.16, 0.16, 0.16)
+        ops.beamIntegration("Lobatto", corner, 10 + corner, 5)
+        ops.element("forceBeamColumn", 20 + corner, 100 + corner, corner, 1, corner)
+    ops.node(50, 3.0, 3.0, 3.0)
+    ops.fix(50, 0, 0, 1, 1, 1, 0)
+    ops.rigidDiaphragm(3, 50, *range(1, 10))
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for tag in range(1, 10):
+        ops.load(tag, 1.0, 0.0, -30.0, 0.0, 0.0, 0.0)            # a small sway that stays after gravity
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", 1e-8, 30, 0)
+    ops.algorithm("Newton")
+    ops.integrator("LoadControl", 0.25)
+    ops.analysis("Static", "-noWarnings")
+    assert ops.analyze(4) == 0
+    ops.loadConst("-time", 0.0)
+    ops.wipeAnalysis()
+
+
+def shake():
+    ops.rayleigh(0.2, 0.0, 0.0, 0.001)
+    ops.timeSeries("Path", 7, "-dt", 0.01, "-values", *MOTION, "-factor", 1.0)
+    ops.pattern("UniformExcitation", 7, 1, "-accel", 7)
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("UmfPack")
+    ops.test("NormDispIncr", 1e-8, 45, 0)
+    ops.algorithm("KrylovNewton")
+    ops.integrator("Newmark", 0.5, 0.25)
+    ops.analysis("Transient", "-noWarnings")
+
+
+METHODS = ((("KrylovNewton", "-iterate", "current", "-increment", "current", "-maxDim", 20), 45),)
+
+
+def written(folder):
+    script = ds.Script(ops).start()
+    try:
+        frame()
+        shake()
+        return script.write(folder / "model.py", title="Test frame", dt=0.01, end=0.6, tolerance=1e-8, methods=METHODS, floors={"Storey 1": 50})
+    finally:
+        script.stop()
+
+
+def run(path, *arguments):
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    return subprocess.run([sys.executable, path.name, *arguments], cwd=path.parent, env=env, capture_output=True, text=True, timeout=90)
+
+
+def test_the_script_alone_repeats_the_response(tmp_path):
+    path = written(tmp_path)
+    ops.test("NormDispIncr", 1e-8, 45, 0)
+    ops.algorithm(*METHODS[0][0])
+    expected, rest = [], [ops.nodeDisp(50, d) for d in (1, 2, 6)]        # floors count from their position after gravity
+    assert abs(rest[0]) > 1e-5
+    for _ in range(60):
+        assert ops.analyze(1, min(0.01, 0.6 - ops.getTime())) == 0           # the runner ends on the last record time too
+        expected.append([ops.getTime(), *(ops.nodeDisp(50, d) - r for d, r in zip((1, 2, 6), rest))])
+    ops.wipe()
+    done = run(path)
+    assert done.returncode == 0, done.stderr[-800:]
+    rows = [[float(v) for v in row] for row in list(csv.reader((tmp_path / "model_floors.csv").open()))[1:]]
+    assert max(abs(r[1]) for r in expected) > 5e-3
+    assert rows == expected
+
+
+def test_the_script_uses_only_openseespy_and_the_standard_library(tmp_path):
+    text = written(tmp_path).read_text(encoding="utf-8")
+    ops.wipe()
+    imports = [line for line in text.splitlines() if line.startswith(("import ", "from "))]
+    assert imports == ["import csv", "import sys", "import openseespy.opensees as ops"]
+    for line in ("ops.node(1, 0.0, 0.0, 3.0)", "ops.element('ShellMITC4', 1, 1, 2, 5, 4, 1)", "ops.rigidDiaphragm(3, 50, 1, 2, 3, 4, 5, 6, 7, 8, 9)"):
+        assert line in text.splitlines()
+    assert str(Path.home()) not in text and "components" not in text
+
+
+def test_zero_seconds_stops_after_gravity_and_counts_the_model(tmp_path):
+    path = written(tmp_path)
+    ops.wipe()
+    done = run(path, "0")
+    assert done.returncode == 0, done.stderr[-800:]
+    assert "14 nodes, 8 elements" in done.stdout
+    assert "270.0 kN" in done.stdout                                  # nine loads of 30 kN reach the four supports
+    assert not (tmp_path / "model_floors.csv").exists()
+
+
+def test_a_wipe_starts_the_script_again():
+    script = ds.Script(ops).start()
+    try:
+        ops.wipe()
+        ops.model("basic", "-ndm", 2, "-ndf", 3)
+        ops.node(1, 0.0, 0.0)
+        ops.wipe()
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+    finally:
+        script.stop()
+        ops.wipe()
+    assert script.lines == ["ops.wipe()", "ops.model('basic', '-ndm', 3, '-ndf', 6)"]
+
+
+def test_a_solver_object_becomes_the_built_in_solver():
+    script = ds.Script(ops)
+    script.add("system", ("PythonSparse", {"solver": object(), "scheme": "CSR"}))
+    assert script.lines[-1] == "ops.system('UmfPack')"
+
+
+def test_stop_gives_the_original_commands_back():
+    before = {name: getattr(ops, name) for name in ds.COMMANDS if hasattr(ops, name)}
+    script = ds.Script(ops).start()
+    assert ops.node is not before["node"]
+    script.stop()
+    script.stop()
+    assert {name: getattr(ops, name) for name in before} == before
+
+
+def test_a_command_that_cannot_be_written_is_named_not_dropped():
+    script = ds.Script(ops)
+    with pytest.raises(ValueError, match="region"):
+        script.add("region", (1, "-ele", object()))
+
+
+def test_the_building_runner_records_the_model_and_stops_before_the_first_step():
+    text = (Path(ds.__file__).parents[1] / "nonlinear_time_history/building_exploratory.py").read_text(encoding="utf-8")
+    places = [text.index(part) for part in ("direct_script.begin()", "assembled_report=build_complete_model(", "case/direct_script.NAME",
+                                            "while ops.getTime()<end-1e-10:")]
+    assert places == sorted(places)
+
+
+def test_node_speeds_that_were_put_back_are_left_out(tmp_path):
+    script = ds.Script(ops)
+    script.add("node", (1, 0.0, 0.0, 0.0))
+    for value in (0.3, 0.0):
+        script.add("setNodeVel", (1, 2, value, "-commit"))
+    script.add("setNodeVel", (1, 3, 0.5, "-commit"))
+    path = script.write(tmp_path / "model.py", title="x", dt=0.01, end=1.0, tolerance=1e-5, methods=METHODS, floors={})
+    model = path.read_text(encoding="utf-8").split("# Earthquake.")[0]
+    lines = [line for line in model.splitlines() if line.startswith("ops.")]
+    assert lines == ["ops.node(1, 0.0, 0.0, 0.0)", "ops.setNodeVel(1, 3, 0.5, '-commit')"]
+
+
+class Solver:
+    """Accepts any region command."""
+
+    def region(self, *arguments):
+        return None
+
+
+def test_an_unwritable_command_never_stops_the_run(tmp_path, capsys, monkeypatch):
+    solver = Solver()
+    script = ds.Script(solver).start()
+    solver.region(1, "-ele", object())
+    monkeypatch.setattr(ds, "_current", script)
+    settings = dict(title="x", dt=0.01, end=1.0, tolerance=1e-5, methods=METHODS, floors={})
+    assert ds.finish(tmp_path / "model.py", **settings) is None
+    assert "region" in capsys.readouterr().err and not (tmp_path / "model.py").exists()
+
+
+def test_numbers_of_numpy_are_written_as_plain_numbers():
+    np = pytest.importorskip("numpy")
+    script = ds.Script(ops)
+    script.add("node", (np.int64(4), np.float64(0.1), *np.array([1.5, 2.5])))
+    assert script.lines == ["ops.node(4, 0.1, 1.5, 2.5)"]

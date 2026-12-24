@@ -882,6 +882,7 @@
     "result_book.py": "Draws saved results of research runs. It adds no analysis and no acceptance.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",
     "run_report.py": "Writes the Excel and Word report of a research run. It adds no analysis and no acceptance.",
+    "step_performance.py": "Time and iterations of every accepted step. It reads the solver and changes no result.",
     "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",
     "taylor_uls_pilot.py": "Full-record comparison of an elastic building and active nonlinear Taylor FVDs. The pilot is outside the nonlinear structural design evidence.",
     "wall_coupling_checks.py": "Screens wall piers and coupling beams after research runs. Short trials only; not production NLTHA evidence."

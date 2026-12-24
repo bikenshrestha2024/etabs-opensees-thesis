@@ -205,6 +205,9 @@ PAPERS = (
           "Energy formulation. Not read here", "", "https://bookstore.eucentre.it/prodotto/principles-of-passive-supplemental-damping-and-seismic-isolation/?lang=en"),
     Paper("Time integration with constant average acceleration, γ = 1/2 and β = 1/4", "L302", "Newmark N.M.", "1959", "A Method of Computation for Structural Dynamics",
           "Journal of the Engineering Mechanics Division 85(3), 67–94", "Not read here", "10.1061/JMCEA3.0000098"),
+    Paper("Iterations of each step, Newton with Krylov acceleration", "L303", "Scott M.H., Fenves G.L.", "2010",
+          "Krylov Subspace Accelerated Newton Algorithm: Application to Dynamic Progressive Collapse Simulation of Frames", "Journal of Structural Engineering 136(5), 473–480", "Not read here",
+          "10.1061/(ASCE)ST.1943-541X.0000143"),
 )
 _BY_KEY = {p.key: p for p in PAPERS}
 

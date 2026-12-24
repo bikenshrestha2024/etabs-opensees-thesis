@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 # [REF L046 PEER TBI 2017; LATBSDC 2020] typical inherent damping for tall
 # buildings when supplemental devices and hysteresis are modelled explicitly.
 DEFAULT_INHERENT_DAMPING_RATIO = 0.025
@@ -49,6 +51,7 @@ NBC105_FIVE_PERCENT = 0.05
 
 REGION_STRUCTURAL = 9101
 REGION_MASS_NODES = 9102
+SAME_FORCES = 1e-12      # largest accepted difference, as a part of the peak damping force
 
 # OpenSees class names (ops.eleType) that are discrete devices or axial members.
 # [REF OpenSees TwoNodeLink / Truss / CorotTruss manual: '-doRayleigh' flag]
@@ -133,12 +136,59 @@ def mass_node_tags(ops):
     return out
 
 
-def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=()):
+def _damping_forces(ops, nodes):
+    """Damping force of every node for one fixed velocity. The velocities are put back.
+
+    Without -commit, setNodeVel keeps only the component that was set last.
+    [REF OpenSees SRC/interpreter/OpenSeesMiscCommands.cpp OPS_setNodeVel]
+    """
+    before = [ops.nodeVel(n) for n in nodes]
+    trial = np.random.default_rng(1959).normal(size=sum(map(len, before)))
+    at = 0
+    for n, values in zip(nodes, before):
+        for dof in range(1, len(values) + 1):
+            ops.setNodeVel(n, dof, float(trial[at]), '-commit')
+            at += 1
+    ops.reactions('-rayleigh')
+    forces = np.concatenate([ops.nodeReaction(n) for n in nodes])
+    for n, values in zip(nodes, before):
+        for dof, value in enumerate(values, 1):
+            ops.setNodeVel(n, dof, float(value), '-commit')
+    return forces
+
+
+def _use_constant_matrices(ops, structural, alpha_m, beta_k, shells):
+    """Give the elements the same damping forces from matrices that are not built again in every step.
+
+    An elastic slab shell has one stiffness, so OpenSees may take its stored initial matrix (betaK0) instead of
+    forming the committed one after every step. An element without mass needs no alphaM: its mass is on the nodes,
+    which keep alphaM. Both forms are compared for one velocity field, and the usual form stays when they differ.
+    [REF OpenSees SRC/element/Element.cpp setRayleighDampingFactors, commitState and getRayleighDampingForces]
+    [REF OpenSees SRC/element/shell/ShellMITC4.cpp getInitialStiff]
+    """
+    nodes = ops.getNodeTags()
+    usual = _damping_forces(ops, nodes)
+    for tag in structural:
+        ops.setElementRayleighDampingFactors(tag, 0., 0., *((beta_k, 0.) if tag in shells else (0., beta_k)))
+    peak = float(abs(usual).max())
+    difference = float(abs(_damping_forces(ops, nodes) - usual).max()) / peak if peak else 0.
+    same = difference <= SAME_FORCES
+    if not same:
+        for tag in structural:
+            ops.setElementRayleighDampingFactors(tag, alpha_m, 0., 0., beta_k)
+    return dict(form='CONSTANT_SLAB_STIFFNESS_AND_NODAL_MASS' if same else 'USUAL', elastic_shells=len(shells),
+                largest_relative_difference=difference, limit=SAME_FORCES)
+
+
+def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=(), elastic_shells=None):
     """Assign Rayleigh damping to structural elements and mass nodes only.
 
     [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation); L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); OpenSees 'region']
     Committed-stiffness form (bK -> betaKcomm, 4th rayleigh argument), as in
     the previous global ``ops.rayleigh(aM, 0, 0, bK)`` call.
+
+    ``elastic_shells`` lists the ShellMITC4 slab elements with an elastic section. With it, the same damping
+    forces are stored in a form that OpenSees evaluates faster. See ``_use_constant_matrices``.
 
     Side effect: defines regions REGION_STRUCTURAL and REGION_MASS_NODES.
     Output: audit dict (JSON-serialisable) for the case folder.
@@ -155,7 +205,15 @@ def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=()):
                    '-rayleigh', alpha_m, 0., 0., beta_k)
     if nodes:
         ops.region(REGION_MASS_NODES, '-node', *nodes, '-rayleigh', alpha_m, 0., 0., 0.)
+    storage = {}
+    if elastic_shells is not None:
+        shells = {int(t) for t in elastic_shells}
+        wrong = sorted(t for t in shells if ops.eleType(t) != 'ShellMITC4')
+        if wrong:
+            raise ValueError(f'Only an elastic ShellMITC4 slab shell has one constant stiffness. Check elements {wrong[:5]}.')
+        storage = dict(storage=_use_constant_matrices(ops, groups['structural'], alpha_m, beta_k, shells))
     return dict(
+        **storage,
         method='region_rayleigh_structural_only',
         alphaM_per_s=alpha_m, betaKcomm_s=beta_k,
         structural_element_count=len(groups['structural']),

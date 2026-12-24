@@ -7,6 +7,9 @@
 ## What this file currently implements
 Copies source export to isolated_model, reads paired PEER histories, creates ULS/SLS cases and fresh XY/YX models, performs gravity preload and initial modal analysis, applies UniformExcitation, records accepted transient histories and separate failure evidence.
 
+## Speed and step log
+`main` runs one saved configuration in its own process and keeps it on the [fast cores](batch_execution.py.md). The run stores the damping of the elastic slab shells in the [faster form](damping_regions.py.md) after checking that the damping forces are the same. It writes [`Step_Performance.csv`](step_performance.py.md) with the iterations and times of every accepted step. No recorder is left out.
+
 ## Explicit assumptions and known deficiencies
 Materials are explicitly research assumptions. It supports ZERO, X, Y, XY first-step diagnostics, optional Rayleigh overrides and UmfPack/SparseGeneral. A completed 0.005 s trial must be distinguished from full record; post-failure element localForce can be contaminated. Status COMPLETED_EXPLORATORY_RECORD is not accepted by the separate performance assessor as COMPLETED_FULL_RECORD.
 

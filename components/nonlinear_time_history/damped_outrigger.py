@@ -719,7 +719,7 @@ def main(argv=None):
     parser.add_argument("--level", choices=LEVELS, default="ELASTIC_TOWER")
     parser.add_argument("--damping", type=float, default=2.5, help="Inherent damping, percent")
     parser.add_argument("--tolerance", type=float,
-                        help="Largest displacement change, m. Default 1e-6 for NONLINEAR_RC and 1e-7 for ELASTIC_TOWER")
+                        help="Largest displacement change, m. Default " + " and ".join(f"{v:g} for {k}" for k, v in TOLERANCE.items()))
     parser.add_argument("--cd", type=float, help="A nominal Cd that passed the linked sizing grid")
     parser.add_argument("--cd-factor", type=float, choices=CD_FACTORS, default=1.0)
     parser.add_argument("--column-core", choices=tuple(CORES), default="CONFINED", help="Nonlinear RC level only")
@@ -738,6 +738,9 @@ def main(argv=None):
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Nonlinear RC level only: axial stiffness of the beams under the rigid floor. 1 holds their length, a small value lets them lengthen")
     args = parser.parse_args(argv)
+    from components.nonlinear_time_history import batch_execution
+
+    batch_execution.use_fast_cores(os.getpid())      # a run from the queue is there already
     failures = 0
     for event in args.event:
         for orientation in ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,):

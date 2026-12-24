@@ -71,3 +71,4 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [headless_stage_runs.py](headless_stage_runs.py) — Modal, MRSM and LTHA without opening a form.
 - [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.
 - [beam_axial_release.py](beam_axial_release.py) — Lets nonlinear beams lengthen under a rigid floor.
+- [direct_script.py](direct_script.py) — Writes a nonlinear building run as one plain OpenSeesPy script.

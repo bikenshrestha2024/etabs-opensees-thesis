@@ -13,11 +13,11 @@ import json
 from pathlib import Path
 import time
 
-from components.nonlinear_time_history import rejected_steps
+from components.nonlinear_time_history import rejected_steps, step_performance
 from components.nonlinear_time_history.damped_outrigger import outcome
 
 RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
-FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update",
+FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update", "pace", "hours_left",
           "energy_error_percent", "peak_drift_x_percent", "peak_drift_y_percent", "meaning", "folder")
 QUIET_FACTOR, QUIET_MIN_S = 20, 900
 
@@ -116,11 +116,16 @@ def describe(folder, now=None, alive=process_alive):
                 else "Building the model or applying gravity.")
     if rows and not done:
         meaning = f"{meaning} {moving(rows)}".strip()
+    if pace_file:
+        meaning = f"{meaning} {step_performance.sentence(pace_file.parent)}".strip()
     show = lambda value, digits: "" if value is None else round(value, digits)
+    speed = step_performance.pace(pace_file.parent, target) if pace_file else {}
     return dict(layout=card.get("layout") or folder.parents[2].name, event=plan.get("event", ""), direction=plan.get("orientation", ""),
                 model={"NONLINEAR_RC": "Fully nonlinear", "ELASTIC_TOWER": "Elastic tower"}.get(plan.get("level"), ""),
                 state=state, reached_s=show(reached, 3), target_s=show(target, 2) if target else "full record",
                 rejected=len(rows) if rows else "", minutes_since_update="" if done or failed else show(quiet / 60, 0),
+                pace=f"{speed['iterations']:.1f} iter, {speed['seconds']:.1f} s" if speed else "",
+                hours_left="" if done or failed else show(speed.get("hours_left"), 2),
                 energy_error_percent="" if energy is None else round(100 * energy, 3),
                 peak_drift_x_percent=show(None if "X" not in drift else 100 * drift["X"], 3),
                 peak_drift_y_percent=show(None if "Y" not in drift else 100 * drift["Y"], 3), meaning=meaning, folder=str(folder))

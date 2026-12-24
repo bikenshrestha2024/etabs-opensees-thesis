@@ -7,6 +7,7 @@ Run from repository root: python -m components.nonlinear_time_history.batch_exec
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import math
@@ -40,8 +41,6 @@ def _cpu_sets():
     """(logical processor, efficiency class) of processor group 0, or an empty list off Windows."""
     if sys.platform != "win32":
         return []
-    import ctypes
-
     query = ctypes.WinDLL("kernel32").GetSystemCpuSetInformation
     query.argtypes = (ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong), ctypes.c_void_p, ctypes.c_ulong)
     needed = ctypes.c_ulong()
@@ -73,8 +72,51 @@ def fast_cores(rows=None):
     return sorted(core for core, kind in rows if kind == max(classes)) if len(classes) > 1 else []
 
 
+class _PowerThrottling(ctypes.Structure):
+    _fields_ = [("version", ctypes.c_ulong), ("control", ctypes.c_ulong), ("state", ctypes.c_ulong)]
+
+
+def _throttling(pid, state=None):
+    """Read, or with ``state`` set, the Windows speed throttling of one process. None when it cannot be done."""
+    if sys.platform != "win32" or not pid:
+        return None
+    system = ctypes.WinDLL("kernel32")
+    system.OpenProcess.restype = ctypes.c_void_p
+    system.CloseHandle.argtypes = (ctypes.c_void_p,)
+    handle = system.OpenProcess(0x0200 if state else 0x1000, False, int(pid))    # set, or query limited information
+    if not handle:
+        return None
+    try:
+        call = system.SetProcessInformation if state else system.GetProcessInformation
+        call.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong)
+        data = _PowerThrottling(1, *(state or (0, 0)))
+        return (data.control, data.state) if call(handle, 4, ctypes.byref(data), ctypes.sizeof(data)) else None    # 4: power throttling
+    finally:
+        system.CloseHandle(handle)
+
+
+def power_throttling(pid):
+    """(controlled, throttled) speed setting of one process on Windows, or None.
+
+    [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
+    """
+    return _throttling(pid)
+
+
+def use_full_speed(pid):
+    """Ask Windows not to slow a solver that has no window. Timing only; the results do not change.
+
+    Microsoft Learn, SetProcessInformation: PROCESS_POWER_THROTTLING_EXECUTION_SPEED switched off (HighQoS).
+    [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
+    """
+    try:
+        return _throttling(pid, (1, 0)) is not None
+    except (AttributeError, OSError):
+        return False
+
+
 def use_fast_cores(pid):
-    """Keep one long solver process on the fast cores. Timing only; the results do not change.
+    """Keep one long solver process on the fast cores and at full speed. Timing only; the results do not change.
 
     [REF docs/source/components/nonlinear_time_history/batch_execution.py.md]
     """
@@ -86,6 +128,7 @@ def use_fast_cores(pid):
     try:
         if cores:
             psutil.Process(pid).cpu_affinity(cores)
+            use_full_speed(pid)
     except (AttributeError, OSError, ValueError, psutil.Error):
         return []
     return cores
