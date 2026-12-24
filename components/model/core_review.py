@@ -53,8 +53,10 @@ def envelopes(name, entries):
         minimum = None if beam else low_n
         limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
         ceiling = limit["is_limit_MPa"] * width * height * (1. if beam else .8) / 1000
+        gravity_v = max(v for v, _, label, _ in records if label == "ULS_GRAVITY")
         excess = max(0., force - ceiling)
         yield dict(layout=name, member=member, kind=kind, z_m=float(key[2]), V_kN=force,
+                   max_gravity_V_kN=gravity_v, gravity_use_vs_envelope_limit=gravity_v / ceiling,
                    shear_ceiling_kN=ceiling, excess_kN=excess,
                    required_drop_pct=100 * excess / force if force else 0.,
                    axial_case=None if beam else axial_case, axial_face=None if beam else axial_key[4],
