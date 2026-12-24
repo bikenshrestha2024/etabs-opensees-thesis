@@ -409,6 +409,9 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "PeakActions": "Six actions by member family, retained with their saved sign at maximum magnitude. Frame stations use source distance. Wall and opening cuts use lower elevation. Open the linked CSV for all cuts. The extrema are independent.",
+        "HistoryScope": "These separate history models have their own assignments. Compare the saved and target times before using peaks. A blank cell denotes missing or inapplicable evidence. See the workbook for material events, hinge checks and axial damper demands.",
+        "ShearByMethod": "Same supplementary reference for every row, set by the ULS gravity and 16 ULS MRSM axial envelope. Gravity is factored. ESM and SLS ratios are diagnostics. Counts overlap. No nonlinear actions in this table.",
         "Locations": "One row per physical location. Old and new over count the layouts above the limit, from 0 to 7. M0 to M6 show current demand / limit. Locations common to all layouts come first. Beam screening uses gross depth.",
         "ShearSummary": "Member checks across alternative layouts. New excess and below after count individual changes, even when the net count stays constant. Use above 1 exceeds the IS screen. Check the separate NBC and detailing flags.",
         "ShearChanges": "Matched section and load comparison. Positive delta means more shear in the beam shell sensitivity. The required drop is a lower bound at gross beam depth. Within screen does not establish capacity. Check Core for independent axial and shear cases.",
@@ -436,6 +439,11 @@ def render(out, tables):
         pieces.append('<p><strong>Research sensitivity.</strong> The 2 × 1 opening mesh matches one fixed-end transverse stiffness from PEER TBI Table 4-3. '
                       'The multiplier affects all shell actions. Axial and rotational stiffness require independent checks. '
                       'The baseline for paired results is the NBC beam-factor trial.</p>')
+    if any("compatibility_beams" in r for r in tables.get("Progress", [])):
+        pieces.append('<p>NBC §3.4 trial only. J at 10% for 42 candidate RC beams. Verify equilibrium torsion independently. '
+                      'The paired reference retains gross J with the same opening shells.</p>')
+    if (out / "Recorders.xlsx").is_file() and (out / "Recorders.docx").is_file():
+        pieces.append('<p><a href="Recorders.xlsx">Excel dashboard</a> <a href="Recorders.docx">Word report</a></p>')
     pieces.extend(f'<a href="#{k}">{k}</a>' for k in tables)
     pieces.append("</nav></header>")
     for title, items in tables.items():
@@ -480,9 +488,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--reports", action="store_true", help="Audit complete recorder files and write Excel and Word")
+    parser.add_argument("--history", type=Path, action="append", help="Separate history folder to audit with --reports")
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
     args = parser.parse_args(argv)
+    if args.history and not args.reports:
+        parser.error("--history requires --reports")
     root = args.layouts.resolve()
     if args.core or args.baseline or "core_trial" in read(root / "M0" / CONFIG):
         from components.model.core_review import collect as core_tables
@@ -495,6 +507,9 @@ def main(argv=None):
     recorder_tables(tables)
     out = root / "Linear_review" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
+    if args.reports:
+        from components.model.recorder_report import publish
+        publish(out, tables, args.history or [])
     path = render(out, tables)
     print(path, flush=True)
     if args.open:

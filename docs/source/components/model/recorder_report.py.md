@@ -1,0 +1,13 @@
+# Recorder dashboard and report
+
+[Source](../../../../components/model/recorder_report.py) · [Input checks](recorder_audit.py.md)
+
+From **Run all checks** use **M0–M6 recorder dashboard · Excel + Word** after all seven gravity, ESM and MRSM runs. For a history snapshot use **Include a separate history** and select Full_Recorder_Index.json in the XY or YX directory. For a completed elastic tower choose the index beside Completed.json. Repeat for each separate run. From either Studio use the linked results page after refreshing the case. The native Run button does not reproduce this multi-model workflow.
+
+```powershell
+python -m components.model.linear_layout_matrix STUDY --core --reports --baseline MATCHED_REFERENCE --history RUN/NONLINEAR_RC/XY --open
+```
+
+The baseline and history switches are optional. Use the configured conda environment with numpy, openpyxl, matplotlib and python-docx. Each export has a new directory under Linear_review. Keep the local source files with the study for the workbook links. Inspect the Dashboard, Direct, ShearByMethod, Peaks, Diagram, DirectPeaks and Recorders tabs. Optional history tabs report the actual saved channels and separate the material events, pier checks and coupling hinge checks from the linear results. The document gives the governing cuts and figures. For all nonlinear histories and the hysteresis loops use the separate [run report](../nonlinear_time_history/run_report.py.md).
+
+The current fixed-layout suite uses NBC 105:2025 §3.4 and Annex A with a separate supplementary IS 16700:2023 §8.5.8 screen. Check the basis in [core review](core_review.py.md). Never treat successful workbook generation as structural acceptance.

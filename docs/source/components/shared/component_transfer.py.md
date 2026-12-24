@@ -90,3 +90,7 @@ end stress, the lintel free body, N = EA/L × elongation, load sources adding up
 height diagrams, and that the module loads its helpers from this repository when an older runtime copy is on the path.
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## Recorder audit and stiffness review
+
+Coupling beams now report six resultants at both jambs and the middle cut. T is the moment about global +X or +Y along the span and M_out is about +Z. The force arm is included about the section centre. The original rotation channel stays at index 11. Rebuild older 12-channel tables before using the full recorder dashboard.

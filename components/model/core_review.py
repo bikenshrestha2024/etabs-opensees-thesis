@@ -53,10 +53,10 @@ def envelopes(name, entries):
         minimum = None if beam else low_n
         limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
         ceiling = limit["is_limit_MPa"] * width * height * (1. if beam else .8) / 1000
-        gravity_v = max(v for v, _, label, _ in records if label == "ULS_GRAVITY")
+        gravity_v = max((v for v, _, label, _ in records if label == "ULS_GRAVITY"), default=None)
         excess = max(0., force - ceiling)
         yield dict(layout=name, member=member, kind=kind, z_m=float(key[2]), V_kN=force,
-                   max_gravity_V_kN=gravity_v, gravity_use_vs_envelope_limit=gravity_v / ceiling,
+                   max_gravity_V_kN=gravity_v, gravity_use_vs_envelope_limit=None if gravity_v is None else gravity_v / ceiling,
                    shear_ceiling_kN=ceiling, excess_kN=excess,
                    required_drop_pct=100 * excess / force if force else 0.,
                    axial_case=None if beam else axial_case, axial_face=None if beam else axial_key[4],
@@ -69,6 +69,27 @@ def envelopes(name, entries):
                    NBC_pier_over=None if beam else limit["is_shear_MPa"] > .62 * math.sqrt(grade),
                    tension_IS_over=not beam and minimum < 0 and limit["is_shear_use"] > 1,
                    case=case, face=key[4])
+
+
+def by_method(name, entries, members):
+    """Compare each method against one frozen ULS reference. [REF docs/source/components/model/core_review.py.md]"""
+    limits = {(m["kind"], m["member"]): m["shear_ceiling_kN"] for m in members}
+    for state, method, count in (("ULS", "Gravity", 1), ("ULS", "ESM", 16), ("ULS", "MRSM", 16),
+                                 ("SLS", "ESM", 8), ("SLS", "MRSM", 8)):
+        group = [e for e in entries if e["state"] == state and e["file"] and
+                 (e["case"] == "ULS_GRAVITY" if method == "Gravity" else e["case"].startswith(method + "_"))]
+        matrix.check(len(group) == len({e["case"] for e in group}) == count, f"Check {name} {method} {state}")
+        result = list(envelopes(name, group))
+        matrix.check({(r["kind"], r["member"]) for r in result} == limits.keys(), "Different section IDs")
+        for kind in ("PIER", "COUPLING_BEAM"):
+            subset = [r for r in result if r["kind"] == kind]
+            for r in subset:
+                r["use"] = r["V_kN"] / limits[kind, r["member"]]
+            peak = max(subset, key=lambda r: r["use"])
+            yield dict(layout=name, state=state, method=method, kind=kind, cases=count, members=len(subset),
+                       over_reference=sum(r["use"] > 1 for r in subset), peak_ratio=peak["use"],
+                       member=peak["member"], face=peak["face"], V_kN=peak["V_kN"], case=peak["case"],
+                       scope="ULS envelope component" if method != "ESM" and state == "ULS" else "Diagnostic only")
 
 
 def fit_check(member, widths):
@@ -202,7 +223,12 @@ def compare_shell_trial(root, baseline, tables):
                 cfg["outrigger_layout"].pop(field)
             configs.append(cfg)
         current = configs[1]["core_trial"]
-        if current.pop("guided_header", False):
+        if "compatibility_candidates" in current:
+            from components.model.wall_effective_stiffness import torsion_trial
+            matrix.check(len(torsion_trial(configs[1], models[1])) == 42, "Unexpected torsion screen")
+            current.pop("compatibility_candidates")
+            ids = current.get("beam_shell_objects", [])
+        elif current.pop("guided_header", False):
             ids = current.get("beam_shell_objects", [])
         else:
             ids = current.pop("beam_shell_objects", [])
@@ -237,6 +263,10 @@ def collect(root):
         matrix.check(layout["variant"] == name and layout["storeys"] == ([] if name == "M0" else [13]),
                      f"Unexpected variant or level in {folder}")
         trial = cfg.get("core_trial", {})
+        if trial.get("compatibility_candidates"):
+            from components.model.wall_effective_stiffness import torsion_trial
+            factors = torsion_trial(cfg, matrix.read(folder / MODEL))
+            row.update(compatibility_beams=len(factors), J_factor=next(iter(factors.values())))
         row["header_basis"] = ("Beam shell E sensitivity" if "beam_shell_objects" in trial else "Wall model")
         if trial.get("guided_header"):
             from components.model.wall_effective_stiffness import guided_factor
@@ -300,6 +330,9 @@ def collect(root):
             if trial:
                 row["headers_over_if_no_spread"] = sum(m.get("no_spread_gross_over", False) for m in members)
             tables["Core"].extend(members)
+            if row["reactions"] == 49:
+                results = list(by_method(name, cases, members))
+                tables.setdefault("ShearByMethod", []).extend(results)
             row["core"] = "325 members screened"
             row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)
             row["NBC_pier_over"] = sum(bool(m["NBC_pier_over"]) for m in members)

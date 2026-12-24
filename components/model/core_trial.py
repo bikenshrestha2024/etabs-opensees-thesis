@@ -68,7 +68,7 @@ def _same_frame(before, after, enlarged):
 
 
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
-                   beam_shell_trial=False, guided_header=False):
+                   beam_shell_trial=False, guided_header=False, compatibility_torsion=False):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -119,7 +119,13 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
     if fixed:
         cfg["core_trial"]["fixed_footprint"] = True
-    if beam_shell_trial or guided_header:
+    if compatibility_torsion:
+        from components.model.wall_effective_stiffness import compatibility_candidates
+        ids = compatibility_candidates(model)
+        if len(ids) != 42 or frame_trial or guided_header:
+            raise ValueError("The fixed torsion trial requires 42 screened RC beams and unchanged framing.")
+        cfg["core_trial"]["compatibility_candidates"] = ids
+    if beam_shell_trial or guided_header or compatibility_torsion:
         if not fixed:
             raise ValueError("The header comparison needs the fixed layout.")
         cfg["core_trial"]["beam_shell_objects"] = sorted(k for k, v in mapping.items() if v == 3)
@@ -169,6 +175,8 @@ def main():
     parser.add_argument("--transfer-y", type=float, help="Trial thickness of the three level 13 Y walls, metres")
     parser.add_argument("--fixed", action="store_true", help="Keep trial C piers, fit headers and test M1 SHS 400 x 20")
     headers = parser.add_mutually_exclusive_group()
+    headers.add_argument("--compatibility-torsion", action="store_true",
+                         help="NBC beam shell trial with 10 percent J for screened RC beam objects")
     headers.add_argument("--beam-shell-trial", action="store_true", help="Table 3-1 beam E sensitivity on opening shells")
     headers.add_argument("--guided-header", action="store_true", help="2x1 shell matched to guided PEER beam stiffness")
     parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
@@ -182,7 +190,7 @@ def main():
     settings = json.loads(args.declarations.read_bytes()) if args.declarations else None
     digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y,
                             fixed=args.fixed, frame_trial=args.frame_trial, beam_shell_trial=args.beam_shell_trial,
-                            guided_header=args.guided_header)
+                            guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion)
     for name in ("M3", "M5", "M0", "M1", "M2", "M4", "M6"):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

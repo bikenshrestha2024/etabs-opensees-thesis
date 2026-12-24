@@ -403,7 +403,8 @@ def test_partial_checks_use_the_saved_design_of_the_same_model(tmp_path, monkeyp
     used = {}
     monkeypatch.setattr(checks, "hinge_plan", lambda payload, basis, demand, root, state: used.update(demand=demand) or {"L1": {}})
     monkeypatch.setattr(checks, "review", lambda payload, model, folder, **k: used.update(k, folder=folder) or used)
-    d.partial_checks(out)
+    d.partial_checks(out, save=False)
+    assert used["save"] is False
     assert used["demand"] == out / "Coupling_Beam_Strength.json" and used["plan"] == {"L1": {}}
     assert used["complete"] is False and used["folder"] == out / "NONLINEAR_RC" / "YX" and used["design"]["model_sha256"] == sha
     (out / "Nonlinear_RC_Config.json").write_text(json.dumps(dict(config, expected_model_sha256="e" * 64)))

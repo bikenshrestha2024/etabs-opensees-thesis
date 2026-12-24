@@ -32,3 +32,7 @@ Choose **Piers, loads & recorders** to inspect the [core review](../model/core_r
 Select the seven-layout linear preset for section trials. Run IS initial and ULS drift in the same batch and save both Studio files. Choose Piers, loads & recorders to check support projections and additional IS flags. Open history model switches to a separate export for LTHA or NLTHA, keeping trial history controls disabled and retaining the usual readiness checks.
 
 Use **Piers, loads & recorders** and open the Storeys or Recorders table. Filter by layout, state, axis and channel. Use **Last saved review** to reopen a snapshot. The same controls are available through both linked Studio docks. The default of two workers remains subject to memory and output writer limits.
+
+## Recorder audit and stiffness review
+
+For the full suite select **M0–M6 recorder dashboard · Excel + Word**. **Include a separate history** also reads a selected checkpoint folder. Both launch independent workers. For a torsion trial choose **Compare 10% J with NBC beam trial** and select the matching reference folder.

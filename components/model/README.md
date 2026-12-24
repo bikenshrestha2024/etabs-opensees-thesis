@@ -42,6 +42,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [linear_layout_matrix.py](linear_layout_matrix.py) · [Seven-layout solver and placement review](../../docs/source/components/model/linear_layout_matrix.py.md)
 - [core_trial.py](core_trial.py) · [Rebuild the isolated wall sections](../../docs/source/components/model/core_trial.py.md)
 - [core_review.py](core_review.py) · [Inspect pier and header demand](../../docs/source/components/model/core_review.py.md)
+- [recorder_audit.py](recorder_audit.py) · [Check member actions and separate nonlinear records](../../docs/source/components/model/recorder_audit.py.md)
+- [recorder_report.py](recorder_report.py) · [Build the Excel dashboard and Word report](../../docs/source/components/model/recorder_report.py.md)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
 - [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
 - [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.

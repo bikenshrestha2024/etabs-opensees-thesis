@@ -117,6 +117,7 @@ def test_every_frame_force_is_saved_with_its_shear_torsion_and_axial_force(model
         for channel, place in dict(N=6, VY=1, VZ=2, T=9, MY_I=4, MZ_I=5, MY_J=10, MZ_J=11).items():
             np.testing.assert_allclose(got[channel], want[:, place], rtol=1e-6, atol=1e-9, err_msg=channel)
         assert np.ptp(got["VZ"]) > 1
+    assert {"theta_z_I", "theta_z_J", "KZ_I", "KZ_J"} <= read.member("BEAM", "B1").keys()
     assert read.member("BEAM", "B1")["lengthening_m"][-1] == pytest.approx(beam_axial_release.lengthening(ops, BASE + 1, 4.), rel=1e-6)
 
 

@@ -57,3 +57,7 @@ Published SLS combinations are listed beside the ULS ones.
 ## Linear recorder links
 
 The linked results page in each Studio reads the latest local comparison only if its Sources table matches the selected model, configuration and case path. Rebuild the comparison after a rerun. The page links to storeys, recorder files, core checks, initial analysis and load combinations as available.
+
+## Recorder audit and stiffness review
+
+Both Studio companions link to ShearByMethod and the Excel and Word pair when available for a matching latest review. Generate reports from Run all checks and refresh linked results. Each companion checks layout, model hash and configuration hash.

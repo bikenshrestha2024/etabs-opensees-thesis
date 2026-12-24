@@ -186,12 +186,27 @@ class PierForces:
         atomic_json(self.path, dict(samples=self.samples, through_s=float(self.time_s), cuts=rows))
 
 
-def _pier_shear(folder, peak, located, nodes, pier):
-    """Largest pier shear in kN and its basis."""
+def _cut_envelopes(folder):
     path = folder / SECTIONS
-    if path.is_file():
-        cuts = [c for c in json.loads(path.read_text(encoding="utf-8"))["cuts"] if c["pier"] == pier]
-        return max(abs(v) for c in cuts for v in c["shear_kN"]), "SIMULTANEOUS_AT_ACCEPTED_STEPS"
+    if not path.is_file():
+        return None
+    values = defaultdict(list)
+    for cut in json.loads(path.read_text(encoding="utf-8"))["cuts"]:
+        forces = cut["shear_kN"]
+        if len(forces) != 2 or not all(math.isfinite(v) for v in forces):
+            raise ValueError("Invalid pier shear envelope for " + cut["pier"])
+        values[cut["pier"]].extend(map(abs, forces))
+    return {name: max(forces) for name, forces in values.items()}
+
+
+def _pier_shear(folder, peak, located, nodes, pier, *, sections=...):
+    """Largest pier shear in kN and its basis."""
+    if sections is ...:
+        sections = _cut_envelopes(folder)
+    if sections is not None:
+        if pier not in sections:
+            raise ValueError("Missing pier section forces for " + pier)
+        return sections[pier], "SIMULTANEOUS_AT_ACCEPTED_STEPS"
     rows = defaultdict(lambda: np.zeros(2))
     for index in located[pier]:
         ids, value = peak[index]
@@ -215,7 +230,7 @@ def _grade(name):
     return float(found[1])
 
 
-def review(payload, model_sha256, folder, *, plan=None, material_basis=None, complete=False, design=None):
+def review(payload, model_sha256, folder, *, plan=None, material_basis=None, complete=False, design=None, save=True):
     """Check pier shear and coupling beams from the recorded peaks and save the result.
 
     [REF NBC105-2025 Annex A §§5.2, 5.5]
@@ -233,8 +248,9 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
     ratio = lambda t: steel["curtains"] * math.pi * steel["vertical_bar_diameter_mm"] ** 2 / 4 / (t * steel["vertical_spacing_mm"])
     located = _pier_shells(payload, model_sha256)
     evidence, designed = {}, {row["pier"]: row for row in design["walls"]} if design else {}
+    sections = _cut_envelopes(folder)
     for pier in base["piers"]:
-        shear_kn, shear_basis = _pier_shear(folder, peak, located, nodes, pier["id"])
+        shear_kn, shear_basis = _pier_shear(folder, peak, located, nodes, pier["id"], sections=sections)
         t = pier["thickness_mm"]
         horizontal = steel["curtains"] * math.pi * steel["horizontal_bar_diameter_mm"] ** 2 / 4 / (t * steel["horizontal_spacing_mm"])
         evidence[pier["id"]] = dict(
@@ -285,6 +301,8 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
                      highest_pier_stress_ratio=max(p["stress_ratio"] for p in piers),
                      highest_beam_rotation_rad=max((b["hinge_rotation_rad"] for b in beams), default=None)),
         missing=checked["missing_evidence"])
+    if not save:
+        return result
     atomic_json(folder / CHECKS, result)
     for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Coupling_Beam_Checks.csv", beams)):
         if rows:

@@ -204,21 +204,31 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False, compare=False):
+    def report(core=False, compare=False, reports=False, history=False):
         folder = layouts()
         if not folder:
             return
         baseline = None
         if compare:
-            basis = "NBC beam-shell" if trial.get("guided_header") else "original wall-shell"
+            basis = "NBC beam-shell" if trial.get("guided_header") or trial.get("compatibility_candidates") else "original wall-shell"
             baseline = filedialog.askdirectory(parent=win, title=f"Choose the {basis} M0–M6 parent folder")
             if not baseline:
                 return
+        options = ["--reports"] if reports else []
+        if history:
+            while True:
+                path = filedialog.askopenfilename(parent=win, title="Choose the recorder index in the run or XY / YX folder",
+                                                  filetypes=[("Recorder index", "Full_Recorder_Index.json")])
+                if not path:
+                    return
+                options.extend(["--history", str(Path(path).parent)])
+                if not messagebox.askyesno(LABEL, "Include another history in this report?", parent=win):
+                    break
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
         with log.open("wb") as stream:
             process = subprocess.Popen(
                 [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open",
-                 *(["--core"] if core else []), *(["--baseline", baseline] if baseline else [])],
+                 *(["--core"] if core else []), *(["--baseline", baseline] if baseline else []), *options],
                 cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         review.configure(state="disabled", text="Checking files…")
@@ -287,12 +297,17 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
+    exports = ttk.Frame(win)
+    exports.pack(anchor="w", padx=10)
+    ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
+    ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
     if trial:
-        if trial.get("guided_header"):
+        if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)
         if "beam_shell_objects" in trial:
-            label = ("Compare guided shells with NBC beam trial…" if trial.get("guided_header")
+            label = ("Compare 10% J with NBC beam trial…" if trial.get("compatibility_candidates")
+                     else "Compare guided shells with NBC beam trial…" if trial.get("guided_header")
                      else "Compare header shear with original M0–M6…")
             ttk.Button(win, text=label,
                        command=lambda: report(True, True)).pack(anchor="w", padx=10)

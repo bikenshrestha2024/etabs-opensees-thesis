@@ -24,3 +24,7 @@ beam = saved.member("BEAM", "<ETABS name>")      # {"MY_I": ..., "theta_y_I": ..
 ```
 
 The file can be read while the run goes on. A row that was only partly written is left out. A member made of several segments appears once per segment, and `member` returns the first. The [run report](run_report.py.md) saves one member as a CSV file with all its segments. [Material states](material_states.py.md) are worked out from the section strains.
+
+## Recorder audit and stiffness review
+
+New nonlinear beam samples retain both bending curvatures and both chord rotations at each end for the material-state calculation. Member groups with incompatible response widths stop at setup to prevent indexing one member as another. Older single-curvature records remain readable.

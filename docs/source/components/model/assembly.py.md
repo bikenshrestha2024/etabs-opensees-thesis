@@ -250,3 +250,7 @@ The element map is replaced in one step, and only when its content changed. Othe
 ## Beams under a rigid floor
 
 Nonlinear beams get their integration points from [the axial release](beam_axial_release.py.md). `beam_axial_release.axial_ratio()` gives the share of the axial stiffness that stays. A share of 1 builds the beams as before, held by the rigid floor. Columns are never released.
+
+## Recorder audit and stiffness review
+
+The elastic compatibility sensitivity applies a factor to the torsion constant at element assembly. The source properties stay unchanged. Search each log for `[BEAM J TRIAL]`. See [the selection rules](wall_effective_stiffness.py.md).

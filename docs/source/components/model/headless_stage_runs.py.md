@@ -19,3 +19,7 @@ python -m components.model.headless_stage_runs MODAL "<export>" --state ULS
 ```
 
 LTHA uses the elastic model. A damped layout has no dampers there, and LTHA stops when its damper sizing review is missing, because the replaced steel braces would stay in the model. One pair is a check and not a record set for design.
+
+## Recorder audit and stiffness review
+
+The compatibility torsion trial shares the gravity state and modal basis between direct X and Y solves within one limit state, like the guided trial. Independent axes remain available for verification.

@@ -1948,6 +1948,13 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     tag=100000; used_sections={}; element_map={}; element_labels={}
     from components.model import beam_axial_release
     beam_axial=beam_axial_release.axial_ratio()
+    j_factors = {}
+    if "compatibility_candidates" in (cfg.get("core_trial") or {}):
+        if mode != "elastic" or comparison is not None:
+            raise ValueError("Compatibility torsion sensitivity is limited to the NBC elastic trial.")
+        from components.model.wall_effective_stiffness import torsion_trial
+        j_factors = torsion_trial(cfg, data)
+        print("[BEAM J TRIAL]", limit_state, len(j_factors), next(iter(j_factors.values())), flush=True)
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
@@ -1980,8 +1987,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                                 q['A'],q['J'],q['Iy'],q['Iz'],q['As2'],q['As3'],tag,*geometric_options)
             else:
                 q=override['properties'] if override else {**p,'Iy':p['Iy']*factor,'Iz':p['Iz']*factor}
+                torsion = 0. if e.get('hinged_brace') else q['J']
+                if j_factors and e['category'] == 'BEAM':
+                    torsion *= j_factors.get(str(e['object']), 1.)
                 ops.element('elasticBeamColumn',tag,*e['nodes'],q['A'],p['E'],p['G'],
-                            0. if e.get('hinged_brace') else q['J'],q['Iy'],q['Iz'],tag,
+                            torsion,q['Iy'],q['Iz'],tag,
                             '-releasey',rel,'-releasez',rel)
         else:
             if e.get('hinged_brace') and research:

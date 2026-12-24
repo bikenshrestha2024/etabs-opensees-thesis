@@ -135,7 +135,7 @@ def _response(ops, tag, *names):
     return []
 
 
-def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=()):
+def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=(), *, gaps=None):
     """List the native envelope recorders that this assembled model can serve.
 
     ``frames`` maps a category to solver tags. Each row holds a file name, tags, the response request and
@@ -152,6 +152,11 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
         for tag in tags:
             groups[len(ops.eleResponse(tag, *request) or [])].append(tag)
         good = groups.get(len(channels), [])
+        if gaps is not None:
+            for width, group in groups.items():
+                if width != len(channels):
+                    gaps.append(dict(file=name + ".out", tags=group, request=list(request),
+                                     expected=len(channels), returned=width))
         if good:
             plan.append(dict(file=name + ".out", tags=good, request=list(request), channels=list(channels)))
 
@@ -174,12 +179,10 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
                 ["axial_strain", "kappa_z_1_per_m", "kappa_y_1_per_m", "twist_1_per_m"])
             if bar_material is None:
                 continue
-            # A rigid floor keeps beams from bending sideways, so one top and one bottom corner bar are enough.
             for y, z, corner in CORNERS:
-                if category == "COLUMN" or y > 0:
-                    add(f"{name}_Peak_Bar_{end}_{corner}", tags,
-                        ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(bar_material), "stressStrain"),
-                        ["bar_stress_kN_m2", "bar_strain"])
+                add(f"{name}_Peak_Bar_{end}_{corner}", tags,
+                    ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(bar_material), "stressStrain"),
+                    ["bar_stress_kN_m2", "bar_strain"])
     layouts = {r.get("section_tag"): r for r in (steel_report or {}).get("layouts", ()) if r.get("core_material_tag")}
     of_frame = (steel_report or {}).get("frame_section", {})
     for category in ("BEAM", "COLUMN") if layouts else ():
@@ -189,7 +192,7 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
                 groups[layouts[of_frame[str(tag - FRAME_SOLVER_TAG_BASE)]][key]].append(tag)
             for material, tags in sorted(groups.items()):
                 for section, end in ((1, "I"), (5, "J")):
-                    for y, z, corner in CORNERS[:2] if category == "BEAM" else CORNERS:
+                    for y, z, corner in CORNERS:
                         add(f"{category.title()}_Peak_{part}_{end}_{corner}_{material}", tags,
                             ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(material), "stressStrain"),
                             [f"{part.lower()}_stress_kN_m2", f"{part.lower()}_strain"])
@@ -203,12 +206,16 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
             count += 1
         if count:
             panels[count].append(tag)
+        elif gaps is not None:
+            gaps.append(dict(tags=[tag], request=["RCPanel", 1, "panel_strain"], expected=3, returned=0))
     for count, tags in sorted(panels.items()):
-        for number, edge in ((1, "First"), (count, "Last")):
+        for number in range(1, count + 1):
+            edge = "First" if number == 1 else "Last" if number == count else str(number)
             for quantity in ("strain", "stress"):
                 add(f"Wall_Peak_{edge}_Panel_{quantity.title()}_{count}", tags, ("RCPanel", number, f"panel_{quantity}"),
                     [f"{quantity}_{c}" for c in ("horizontal", "vertical", "shear")])
-            for quantity, request, part in (("SteelY", "strain_stress_steelY", "steel"), ("Strut1", "strain_stress_concrete1", "concrete"),
+            for quantity, request, part in (("SteelX", "strain_stress_steelX", "steel"),
+                                            ("SteelY", "strain_stress_steelY", "steel"), ("Strut1", "strain_stress_concrete1", "concrete"),
                                             ("Strut2", "strain_stress_concrete2", "concrete")):
                 add(f"Wall_Peak_{edge}_Panel_{quantity}_{count}", tags, ("RCPanel", number, request), [f"{part}_strain", f"{part}_stress_kN_m2"])
     return plan
@@ -244,7 +251,8 @@ class FullRecorders:
         self._find_cuts(present)
         self.braces = self.frames.get("BRACE", [])
         self.slabs = [t for t in sorted(present - set(self.walls)) if ops.eleType(t).startswith("Shell")]
-        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs)
+        self.unavailable = []
+        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable)
         self.peaks = peaks or PeakRecorders(ops, folder)
         for row in self.native:
             self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
@@ -375,6 +383,8 @@ class FullRecorders:
     def _index(self, status):
         atomic_json(self.folder / INDEX, dict(
             status=status, samples=self.samples, through_s=self.time_s, storey_base_z_m=self.base, origin_xy_m=self.origin.tolist(),
+            unavailable_responses=self.unavailable, fibre_corner_yz={name: (y, z) for y, z, name in CORNERS},
+            devices=self.devices, coupling_hinges=self.hinges,
             gravity_storey_actions=dict(groups=GROUPS, actions=ACTIONS, values=self.gravity.tolist()),
             frame_tag_base=FRAME_SOLVER_TAG_BASE, storey_of=self.storey_of, wall_shell_tags=self.shells,
             unread_elements=self.unread, native=[dict(r, source=[self.source.get(t) for t in r["tags"]]) for r in self.native],

@@ -22,6 +22,55 @@ BASES = {
 DEFAULT_NEW_EXPORT_BASIS = "NBC_TABLE_3_1_CRACKED"  # user decision 2026-12-21
 
 
+def compatibility_candidates(data):
+    """Screen whole beam objects for a sensitivity only. [REF NBC105-2025 §3.4, printed p. 19]"""
+    from collections import Counter, defaultdict
+
+    edges = Counter()
+    excluded = set()
+    columns = set()
+    beams = defaultdict(list)
+    for shell in data["shells"]:
+        nodes = shell["nodes"]
+        if shell["category"] == "FLOOR":
+            edges.update(tuple(sorted(pair)) for pair in zip(nodes, nodes[1:] + nodes[:1]))
+        else:
+            excluded.update(nodes)
+    for f in data["frames"]:
+        if f["category"] == "BEAM":
+            beams[str(f["object"])].append(f)
+        elif f["category"] == "COLUMN":
+            columns.update(f["nodes"])
+        else:
+            excluded.update(f["nodes"])
+    selected = []
+    for obj, segments in beams.items():
+        degree = Counter(n for f in segments for n in f["nodes"])
+        ends = {n for n, count in degree.items() if count == 1}
+        if len(ends) != 2 or not ends <= columns or excluded.intersection(degree):
+            continue
+        # Keep both ends of the storey 13 and 25 transfer bays gross in every layout.
+        elevations = {round(data["nodes"][str(n)][2] - data["base_z_m"], 6) for n in degree}
+        if len(elevations) != 1 or elevations & {45.6, 49.4, 91.2, 95.0}:
+            continue
+        if all(f["properties"]["section"] == "Beam 600*800" and 0 < f["properties"]["E"] < 1e8
+               and f["properties"]["J"] > 0 and not f.get("release_i") and not f.get("release_j")
+               and edges[tuple(sorted(f["nodes"]))] == 2 for f in segments):
+            selected.append(obj)
+    return sorted(selected)
+
+
+def torsion_trial(cfg, data):
+    """Return J multipliers for the matched elastic trial. [REF NBC105-2025 §3.4, printed p. 19]"""
+    from components.equivalent_static.code_basis import NBC105_NLTHA_STIFFNESS_POLICY
+    trial = cfg["core_trial"]
+    ids = trial["compatibility_candidates"]
+    if (not trial.get("fixed_footprint") or not trial.get("beam_shell_objects") or trial.get("guided_header")
+            or not ids or ids != compatibility_candidates(data)):
+        raise ValueError("Check the compatibility torsion candidate IDs and NBC beam shell reference.")
+    return dict.fromkeys(ids, NBC105_NLTHA_STIFFNESS_POLICY["beam_compatibility_torsion_only"])
+
+
 def wall_stiffness_factor(basis, limit_state):
     """Return the wall E multiplier for basis ("GROSS", cracked or uncracked) and ULS/SLS.
 

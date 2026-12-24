@@ -536,7 +536,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                 summary=summary if isinstance(summary, dict) else None)
 
 
-def partial_checks(out):
+def partial_checks(out, *, save=True):
     """Wall and coupling-beam checks of a run that did not finish, from the peaks it has saved.
 
     [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -561,7 +561,7 @@ def partial_checks(out):
         demand = out / "Coupling_Beam_Strength.json" if design else coupling_demand(case, plan["limit_state"])
         hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
     return wall_coupling_checks.review(payload, case.model_sha256, out / "NONLINEAR_RC" / plan["orientation"], plan=hinges,
-                                       material_basis=config["material_basis"], complete=False, design=design)
+                                       material_basis=config["material_basis"], complete=False, design=design, save=save)
 
 
 def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, method="AUTO",

@@ -16,3 +16,7 @@ The tests check that:
 - sized legs replace their host braces;
 - a layout without dampers receives the reference size only;
 - both model trees show the new entries.
+
+## Recorder audit and stiffness review
+
+The linked comparison test covers both Office files and method-specific shear with stale configuration and cross-layout rejection.
