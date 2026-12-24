@@ -72,7 +72,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `batch_execution` | 290 | 7 | none: process scheduling and input-hash binding; no literature basis | - | 6 |
 | `buckling_braces` | 112 | 6 | yes | L053 | 5 |
-| `building_exploratory` | 1846 | 28 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 11 |
+| `building_exploratory` | 1849 | 28 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 11 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
 | `core_wall_history` | 607 | 11 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 4 |
@@ -84,12 +84,12 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `designed_reinforcement` | 309 | 16 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 11 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
-| `energy_balance` | 262 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L045, L299, L300, Uang & Bertero 1990 | 0 |
+| `energy_balance` | 280 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L045, L299, L300, Uang & Bertero 1990 | 0 |
 | `equilibrated_sparse` | 120 | 4 | yes | - | 4 |
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3, printed pp. 45–48 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
-| `full_recorders` | 425 | 8 | yes | OpenSees documentation | 6 |
+| `full_recorders` | 427 | 8 | yes | OpenSees documentation | 6 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
@@ -114,7 +114,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `report_tables` | 725 | 7 | yes | - | 7 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 924 | 15 | yes | NBC105-2025 | 14 |
-| `run_health` | 190 | 8 | yes | - | 8 |
+| `run_health` | 208 | 8 | yes | - | 8 |
 | `run_report` | 767 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2114 | 27 | yes | Charney 2008, L045, L046, L301, L302, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
@@ -130,7 +130,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `thesis_quality` | 353 | 9 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 8 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
-| `wall_coupling_checks` | 340 | 7 | yes | NBC105-2025 | 6 |
+| `wall_coupling_checks` | 342 | 7 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |

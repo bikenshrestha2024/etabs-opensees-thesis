@@ -135,6 +135,14 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
     return result
 
 
+def _modal_scale(gammas):
+    """Use the largest signed participation so every multiplier has magnitude at most one."""
+    if not all(math.isfinite(g) for g in gammas.values()):
+        raise ValueError("Nonfinite modal participation")
+    reference = max(gammas.values(), key=abs)
+    return reference, {axis: g / reference if reference else 0. for axis, g in gammas.items()}
+
+
 def _solve(ops, built, cfg, nmodes, axes):
     from components.model.lintel_beam_hinge import JAMB_CONNECTION, lintel_objects
     from components.nbc105.clause_07_modal_response_spectrum import modal_participation_profile, modal_combination_readiness
@@ -174,24 +182,31 @@ def _solve(ops, built, cfg, nmodes, axes):
         if not math.isfinite(den) or den <= 0:
             raise ValueError(f"Invalid generalized mass for mode {mode}")
         sa = design_cd(period, cfg) * GRAVITY_M_S2
+        gammas = {}
         for axis, dof in dofs.items():
             num = math.fsum(m[dof] * phi[n][dof] for n, m in mass.items())
-            gamma = num / den
-            participation[axis].append(100 * num * gamma / totals[axis])
-            tag = 8_100_000 + 2 * mode + dof
-            ops.timeSeries("Constant", tag)
-            ops.pattern("Plain", tag, tag)
-            for n, m in mass.items():
-                f = [m[d] * phi[n][d] * gamma * sa for d in range(6)]
-                if any(f):
-                    ops.load(n, *f)
-            if ops.analyze(1) != 0:
-                raise RuntimeError(f"modal static solve failed: axis {axis} mode {mode}")
-            for oid, et in tags.items():
-                shear[axis][oid].append(float(ops.eleResponse(et, "force")[2]))
-            ops.remove("loadPattern", tag)
-            ops.remove("timeSeries", tag)
-            ops.reset()
+            gammas[axis] = num / den
+            participation[axis].append(100 * num * gammas[axis] / totals[axis])
+        # Elastic, unloaded hinge-sizing domain only. For this mode M phi Sa is common
+        # to X and Y. Restore signs BEFORE CQC. Never superpose nonlinear histories.
+        # [REF docs/source/components/model/lintel_demand_opensees.py.md]
+        gamma, ratios = _modal_scale(gammas)
+        tag = 8_100_000 + 2 * mode
+        ops.timeSeries("Constant", tag)
+        ops.pattern("Plain", tag, tag)
+        for n, m in mass.items():
+            f = [m[d] * phi[n][d] * gamma * sa for d in range(6)]
+            if any(f):
+                ops.load(n, *f)
+        if ops.analyze(1) != 0:
+            raise RuntimeError(f"modal static solve failed: axes {axes} mode {mode}")
+        for oid, et in tags.items():
+            force = float(ops.eleResponse(et, "force")[2])
+            for axis, ratio in ratios.items():
+                shear[axis][oid].append(force * ratio)
+        ops.remove("loadPattern", tag)
+        ops.remove("timeSeries", tag)
+        ops.reset()
     profiles = {a: modal_participation_profile(p, direction=a) for a, p in participation.items()}
     low = [a for a in ("X", "Y") if a not in profiles or not profiles[a]["minimum_90_percent_met"]]
     if len(axes) < 2:
@@ -206,7 +221,7 @@ def _solve(ops, built, cfg, nmodes, axes):
                          **{f"v_{a}_kN": v[a] for a in axes}))
     return dict(
         source="OpenSees elastic modal response spectrum on the converted coupling-beam model (CQC)",
-        nmodes=len(omegas), periods_s=periods,
+        nmodes=len(omegas), periods_s=periods, modal_static_solves=len(omegas),
         effective_modal_mass_ratio={a: p["total_percent"] / 100 for a, p in profiles.items()},
         first_mode_at_90_percent={a: p["first_mode_meeting_90_percent"] for a, p in profiles.items()},
         modal_mass_gate=gate, gravity_patterns_removed=True, jamb_connection=JAMB_CONNECTION,

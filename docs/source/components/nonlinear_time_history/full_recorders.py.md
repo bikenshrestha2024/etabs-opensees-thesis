@@ -4,6 +4,11 @@
 
 Both levels of the damped-outrigger runner use this one recorder set. It starts after gravity is frozen.
 
+When a nonlinear pier cut has already read the signed global force for a
+storey-cut element in this capture, the storey sum uses that same vector.
+Other elements are queried directly. The [M6 check](../../../validation/20261224_DAMPED_COST.md)
+compares the saved histories against independent reads.
+
 ## Peak values of every member
 
 Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html) write the minimum, maximum and absolute peak of each channel, but only when the recorder is removed. `PeakRecorders` therefore removes and restarts them every 100 accepted steps and adds each part to the file. A run that is stopped or killed keeps its peaks up to the last part, at most 100 steps back. `read_peaks` reads one file, also while the run goes on. A file that another program holds open is written at the next save.

@@ -200,6 +200,7 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
     jobs = ui.make_jobs([(n, tmp_path / n, n) for n in names], ["Kobe"], ("XY", "YX"), options)
     assert len(jobs) == 14 and {j["plan"]["level"] for j in jobs} == {"NONLINEAR_RC"} and jobs[-1]["plan"]["cd"] is None
     runs = {}
+    monkeypatch.setattr(ui, "_current_inputs", lambda *a: dict(config_sha256="cfg", design_hash="bars"))
     for name, ended, status, level in (("M1", "Completed.json", "COMPLETED_FULL_RECORD", "NONLINEAR_RC"),
                                        ("M2", "Failed.json", "FAILED", "NONLINEAR_RC"), ("M6", "Progress.json", "RUNNING", "NONLINEAR_RC"),
                                        ("M5", "Completed.json", "COMPLETED_FULL_RECORD", "ELASTIC_TOWER")):
@@ -207,7 +208,9 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
         folder.mkdir(parents=True)
         card = dict(plan=dict(next(j["plan"] for j in jobs if j["name"] == name), level=level), layout=name, model_sha256=name)
         result = dict(status=status, accepted_s=40.94 if status == "COMPLETED_FULL_RECORD" else 2.5)
+        card["config_sha256"] = "cfg"
         (folder / "Inputs.json").write_text(json.dumps(card))
+        (folder / "Nonlinear_RC_Config.json").write_text(json.dumps(dict(expected_reinforcement_sha256="bars")))
         (folder / ended).write_text(json.dumps(result))
         runs[name] = dict(folder=folder, card=card, result=result)
     left = [(j["name"], j["plan"]["orientation"]) for j in ui.still_needed(jobs, alive=lambda _: True)]
@@ -218,6 +221,31 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
     assert "9.3.2.3(c)" in text
     for part in ("M2 XY 2.50 s,", "M5 XY no run", "M6 XY 2.50 s running", "M6 YX no run"):
         assert part in text
+
+
+def test_scan_once_per_model_and_remove_duplicate_full_jobs(tmp_path, monkeypatch):
+    jobs = ui.make_jobs([("M6", tmp_path, "a")], ["Kobe", "Kobe", "Landers"], ("XY", "YX"),
+                        dict(level="NONLINEAR_RC", limit_state="ULS"))
+    scans = []
+    monkeypatch.setattr(d, "saved_runs", lambda *k: scans.append(k) or [])
+    assert ui.still_needed(jobs) == jobs[:2] + jobs[4:]
+    assert len(scans) == 1
+    trial = dict(jobs[0], plan=dict(jobs[0]["plan"], duration_s=.1))
+    assert ui.still_needed([trial, trial]) == [trial, trial]
+
+
+def test_a_changed_sizing_receipt_must_not_skip_a_full_record(tmp_path, monkeypatch):
+    jobs = ui.make_jobs([("M6", tmp_path, "a")], ["Kobe"], ("XY",), dict(level="NONLINEAR_RC", limit_state="ULS"))
+    card = dict(plan=jobs[0]["plan"], config_sha256="config", sizing_sha256="old", records=[])
+    saved = dict(card=card, folder=tmp_path, result=dict(status="COMPLETED_FULL_RECORD"))
+    monkeypatch.setattr(d, "saved_runs", lambda *a: [saved])
+    monkeypatch.setattr(ui, "_current_inputs", lambda *a: dict(config_sha256="config", sizing_sha256="new", records=[]),
+                        raising=False)
+    assert ui.still_needed(jobs) == jobs
+    card["sizing_sha256"] = "new"
+    assert not ui.still_needed(jobs)
+    del card["config_sha256"]
+    assert ui.still_needed(jobs) == jobs
 
 
 def test_result_row_separates_partial_and_stalled_runs(tmp_path):
@@ -413,13 +441,14 @@ def test_partial_checks_use_the_saved_design_of_the_same_model(tmp_path, monkeyp
         d.partial_checks(out)
 
 
-def test_a_finished_nonlinear_run_is_shown_as_a_full_record_and_not_repeated(tmp_path):
+def test_a_finished_nonlinear_run_is_shown_as_a_full_record_and_not_repeated(tmp_path, monkeypatch):
     """The queue form reads the gate and the peaks that a fully nonlinear run saves under summary and cases."""
     plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC")
     job = dict(root=tmp_path, name="M6", model_sha256="a", plan=plan)
     folder = d.runs_folder(tmp_path) / "run_1"
     folder.mkdir(parents=True)
-    (folder / "Inputs.json").write_text(json.dumps(dict(plan=plan, layout="M6", model_sha256="a")))
+    monkeypatch.setattr(ui, "_current_inputs", lambda *a: dict(config_sha256="cfg"))
+    (folder / "Inputs.json").write_text(json.dumps(dict(plan=plan, layout="M6", model_sha256="a", config_sha256="cfg")))
 
     def saved(full, reached):
         case = dict(completion_gate=dict(full_record_completed=full, achieved_time_s=reached, requested_duration_s=reached, full_record_duration_s=40.94),

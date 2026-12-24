@@ -1,5 +1,9 @@
 # Wall and coupling-beam checks
 
+The optional `shared` dictionary receives raw signed force vectors indexed by
+element for the [storey recorder](full_recorders.py.md) at this state only.
+All six pier actions must be finite before the envelope is updated.
+
 [Source](../../../../components/nonlinear_time_history/wall_coupling_checks.py) · [Runner](damped_outrigger.py.md) · [Beam hinges](../model/lintel_beam_hinge.py.md)
 
 `PierForces` adds up the wall forces of every pier cut at each accepted step. It writes its file every 50 steps and at the end or a stop of the run. `latest` holds six actions of every cut at the current step for the [member histories](member_histories.py.md): in-plane shear, axial force and in-plane moment, then shear and moment across the wall, and torsion. The elastic model splits some shells at the wall edges, and the cut then adds up all their parts. `attach` records the peak force of every wall element and the peak force and rotation of every coupling-beam hinge during a nonlinear run. `review` reads them after the run and writes `Wall_Coupling_Checks.json`, `Wall_Pier_Checks.csv` and `Coupling_Beam_Checks.csv`.

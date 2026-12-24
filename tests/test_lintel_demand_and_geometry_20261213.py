@@ -147,12 +147,21 @@ def test_no_gravity_in_horizontal_modal_shear(tmp_path, monkeypatch):
     (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("{}")
     cfg = dict(soil="C", Z=.3, I=1, rmu=3, omegau=1.5, omegas=1, limit_state="ULS")
     try:
+        calls, analyze = [], ops.analyze
+        monkeypatch.setattr(ops, "analyze", lambda n: calls.append(n) or analyze(n))
         result = D.run_lintel_demand(tmp_path, cfg, nmodes=2)
+        assert calls == [1, 1]  # one elastic solve per mode for both horizontal directions
         assert result["lintels"][0]["vu_kN"] == 0.0
         assert result["modal_mass_gate"] == "PASS_90_PERCENT"
         assert os.environ["OPENSEES_LINTEL_BEAM_HINGE"] == "OFF"
     finally:
         ops.wipe()
+
+
+def test_signed_modal_factors_keep_both_directions():
+    assert D._modal_scale({"X": -2., "Y": 4.}) == (4., {"X": -.5, "Y": 1.})
+    assert D._modal_scale({"X": -1., "Y": 0.}) == (-1., {"X": 1., "Y": 0.})
+    assert D._modal_scale({"X": 0., "Y": 0.}) == (0., {"X": 0., "Y": 0.})
 
 
 def test_invalid_overrides_never_fall_back_to_etabs(monkeypatch, tmp_path):

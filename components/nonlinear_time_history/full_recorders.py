@@ -320,14 +320,16 @@ class FullRecorders:
         self.arm = np.array([t[4:] for t in terms])
         self.column_rows = [k for t, _ in self.column_cuts for k in np.flatnonzero(self.rows == place[t])]
 
-    def storey_actions(self):
+    def storey_actions(self, shared=None):
         """Force of the structure below on the part above each storey cut, and the column axial forces.
 
         Moments are about the plan position of the first floor master, with undeformed node positions.
         """
         table = np.zeros((len(self.tags), 48))
         for k, tag in enumerate(self.tags):
-            value = _response(self.ops, tag, "globalForce", "globalForces", "forces")
+            value = shared.get(tag) if shared is not None else None
+            if value is None:
+                value = _response(self.ops, tag, "globalForce", "globalForces", "forces")
             table[k, :len(value)] = value
         f = np.column_stack([table[self.rows, self.start + d] for d in range(5)])
         x, y = self.arm.T
@@ -336,13 +338,13 @@ class FullRecorders:
         np.add.at(out, (self.storey, self.group), part)
         return out, f[self.column_rows, 2]
 
-    def sample(self, time_s, reactions_ready=False):
+    def sample(self, time_s, reactions_ready=False, *, shared=None):
         """Write one row per history file for the current accepted state.
 
         ``reactions_ready`` says that the static support reactions of this state are already calculated.
         """
         ops = self.ops
-        state, axial = self.storey_actions()
+        state, axial = self.storey_actions(shared)
         if not np.isfinite(state).all():
             raise ValueError(f"A storey force is not finite at {time_s:g} s.")
         change = state - self.gravity

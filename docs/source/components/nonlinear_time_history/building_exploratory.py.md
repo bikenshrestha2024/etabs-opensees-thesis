@@ -5,6 +5,12 @@
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
+
+In the [damped run](../../../validation/20261224_DAMPED_COST.md), each accepted
+state owns a fresh set of global end forces shared by pier and floor cuts.
+The set expires before the next trial. Energy is still evaluated last because
+Rayleigh reactions replace the static reaction vector.
+
 Copies source export to isolated_model, reads paired PEER histories, creates ULS/SLS cases and fresh XY/YX models, performs gravity preload and initial modal analysis, applies UniformExcitation, records accepted transient histories and separate failure evidence.
 
 ## Explicit assumptions and known deficiencies
