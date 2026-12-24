@@ -1,0 +1,22 @@
+{
+  "task": "Link the author's reviews of the 12 m X walls to the corrected wall area.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-24T15:07:41Z",
+  "branch": "main",
+  "base_sha": "5dfbef67",
+  "edited_paths": [
+    "07_REVIEW_MAIN/README.md",
+    "REVIEW_MAIN/02_ESM/Aw_Validation/README.md",
+    "components/model/outrigger_storey_sweep.py",
+    "docs/nbc105/WALL_GROUPING_AW_METHOD.md",
+    "engineering/agent_edits/2026-12-24/x-wall-12m-review-links.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "finding": "The completed geometry review of 12 November 2026 already fixed two connected 12 m X walls with two doors each. The review folder did not mention the layout studies that had returned to 6 m walls.",
+  "change": "The wall grouping guide lists the decision, its geometry evidence and its sources. The review folder records the correction and its front door warns against four 6 m walls. No calculation changed.",
+  "result": "Aw X 2.0732 m2 for the 600 mm source walls, as in the review.",
+  "test_result": "Full suite on Windows in 24 parts: 7548 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files).",
+  "engineering_status": "NBC 105:2025 §5.1.2 does not say how to group a wall around openings. The 12 m length is the author's decision. The open review gates stay open."
+}

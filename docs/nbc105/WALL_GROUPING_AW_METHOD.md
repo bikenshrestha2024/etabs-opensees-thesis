@@ -71,4 +71,15 @@ The storey sweep (22 December) and the section trials (23 December) used `Lwi` =
 - section trials measure Aw from the wall mesh with `pier_wall_areas`, so the door width and pier sizes are followed;
 - `run_all_checks` stops when a section trial holds other areas.
 
+The author's decision and its sources are in the review folder ([front door](../../07_REVIEW_MAIN/README.md)):
+
+| Record | What it settles |
+|---|---|
+| [Completed geometry review, 12 November 2026](../../REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md) | Two X walls at Y = 6 and 12 m, each from X = 6 to 18 m, with doors at 8-10 and 14-16 m and continuous wall above 2.3 m. Aw X = 2.073174515 m² |
+| [Door opening decision, 11 November 2026](../../REVIEW_MAIN/02_ESM/AWX_20261111_UBC_SEAOC_DOOR_OPENINGS_DECISION.md) | Smallest net horizontal area with the full wall length. Its 4 × 6 m example is superseded by the geometry review |
+| [Source register](../../REVIEW_MAIN/02_ESM/Aw_Validation/SOURCE_REGISTER.md) | SEAOC 1997 UBC Seismic Design Manual Vol. I, Example 19, printed p. 63 (masonry). SEAOC Blue Book 2019, Article 04.03.010, PDF p. 125 |
+| [Added concrete sources](../../REVIEW_MAIN/02_ESM/Aw_Validation/20261112_ADDITIONAL_RC_SOURCES_REVIEW.md) | Lee, Chang and Chun (2000), printed pp. 303-304: minimum area with overall wall length for concrete shear-wall buildings |
+
+NBC 105:2025 §5.1.2 does not say how to group a wall around openings. The 12 m length is the author's decision, not a code rule.
+
 ESM and MRSM results made between those dates used an X base shear that is too low. They need a rerun before use. Y results are not changed, because the Y walls are 6 m long.

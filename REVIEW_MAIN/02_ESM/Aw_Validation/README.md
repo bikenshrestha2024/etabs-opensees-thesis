@@ -32,3 +32,15 @@ See [Source register](SOURCE_REGISTER.md) and [Acceptance checklist](REVIEW_GATE
 Original NBC 105:2025 §5.1.2 controls, including definition of H and §5.1.3 1.25 factor. No original NBC PDF was in the new uploads; original code URL: https://dudbc.gov.np/pages/24231978/
 
 **Do not silently modify original Excel Aw or adopt code acceptance solely from screenshots**. The previously source-verified workbook and current EDB identity must be reconciled first; the continuous-pier OpenSees output is a separate diagnostic.
+
+## 24 December 2026: 12 m length restored in the layout studies
+
+The outrigger storey sweep and the section trials of 22-23 December had returned to 4 × 6 m walls (Aw X = 1.958293629 m² for 600 mm walls). They now follow the [completed geometry review](20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md): two connected 12 m X walls. Aw is measured from the wall mesh, so other wall sizes and door widths follow the same rule.
+
+| X walls, H = 95 m, Lwi = 12 m | Net area m² | Aw X m² |
+|---|---:|---:|
+| 600 mm, 2.0 m doors | 9.60 | 2.0732 |
+| End piers 2.0 m × 500 mm, middle piers 4.0 m × 1000 mm, 2.0 m doors | 12.00 | 2.5915 |
+| End piers 2.5 m × 600 mm, middle piers 4.0 m × 1000 mm, 1.5 m doors (trial) | 14.00 | 3.0234 |
+
+See [wall grouping, section 6](../../../docs/nbc105/WALL_GROUPING_AW_METHOD.md). The open gates in [REVIEW_GATES.md](REVIEW_GATES.md) stay open.

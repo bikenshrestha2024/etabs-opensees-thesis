@@ -28,7 +28,9 @@ from components.shared.file_hashing import sha256_file
 SCOPE = "ELASTIC_SCREENING_NOT_DESIGN_ACCEPTANCE"
 SYSTEM = dict(soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
 # Aw in m2 for two connected 12 m X walls and three 6 m Y walls, 600 mm thick with 2 m doors.
-# [REF docs/nbc105/WALL_GROUPING_AW_METHOD.md] The earlier X value treated each 6 m bay as its own wall.
+# [REF docs/nbc105/WALL_GROUPING_AW_METHOD.md]
+# [REF REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md]
+# The earlier X value treated each 6 m bay as its own wall.
 WALL_AREA_M2 = {axis: selected_two_12m_wall_reference()[axis] for axis in "XY"}
 EARLIER_AW_X_M2 = 1.958293628808864
 MODES = 40
