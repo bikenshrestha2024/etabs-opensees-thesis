@@ -11,7 +11,8 @@ from components.model.recorder_audit import FRAME, linear, snapshot, station_pea
 
 NBC = "https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf"
 NAVY, TEAL = "173450", "096C69"
-LABELS = ["Layout", "Gravity kN", "Reaction kN", "Pier flags", "Beam flags", "ULS Y drift %", "SLS Y drift %"]
+LABELS = ["Layout", "Gravity kN", "Reaction kN", "IS piers", "IS beams", "ULS Y drift %", "SLS Y drift %",
+          "NBC pier geometry", "NBC pier shear", "NBC walls flagged", "NBC coupling flagged"]
 GUIDE = [
     ("Scope", "Research only. All 49 solved combinations per layout use elastic section actions. Review the separate P-Delta and drift tables."),
     ("Gravity", "Full gravity is 1D + 1L. Gravity in ShearByMethod and Peaks is factored ULS gravity. Check raw files for distributed loads."),
@@ -30,6 +31,15 @@ GUIDE = [
     ("Source", NBC + "#page=39"),
     ("Recorder", "https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html")
 ]
+
+
+def _nbc_summary(rows):
+    """Only total complete, unique NBC design checks. [REF docs/source/components/model/recorder_report.py.md]"""
+    if len(rows) != len(PRESETS) or {r["layout"] for r in rows} != set(PRESETS):
+        return "Rerun Design for missing or legacy layouts to obtain the full NBC comparison."
+    geometry, shear, coupling = (sum(r[key] for r in rows) for key in
+                                 ("pier_geometry", "pier_shear", "coupling_flagged"))
+    return f"NBC Annex A flags {geometry} pier geometry checks, {shear} pier shear check{'s' if shear != 1 else ''} and {coupling} coupling beams."
 
 
 def _summary(tables):
@@ -121,6 +131,9 @@ def _workbook(path, book):
                           f'ShearByMethod!$C$6:$C$75,"ULS",ShearByMethod!$D$6:$D$75,"MRSM",ShearByMethod!$E$6:$E$75,"{kind}")')
         for state in ("ULS", "SLS"):
             values.append(f'=SUMIFS(Direct!$E$6:$E$33,Direct!$B$6:$B$33,B{i},Direct!$C$6:$C$33,"{state}",Direct!$D$6:$D$33,"Y")')
+        for col in "CDEF":
+            values.append(f'=IF(COUNTIF(NBCDesign!$B$6:$B$12,B{i})=1,SUMIF(NBCDesign!$B$6:$B$12,B{i},'
+                          f'NBCDesign!${col}$6:${col}$12),"Review")' if book.get("NBCDesign") else "Rerun Design")
         dashboard.append(values)
     dash = sheet("Dashboard", "M0–M6   /   Gravity balance, ULS MRSM shear and MRSM Y drift", LABELS, dashboard)
     if book.get("Sections"):
@@ -132,12 +145,13 @@ def _workbook(path, book):
             fields = list(dict.fromkeys(k for r in rows for k in r))
             sheet(name, f"{name}   /   {len(rows):,} records", fields, [[r.get(k) for k in fields] for r in rows])
     sheet("Guide", "Scope, axes and interpretation", ["Topic", "Reading the data"], GUIDE)
-    for i, note in enumerate(("The shear columns count members above the supplementary reference. See Guide for scope.",
+    for i, note in enumerate((_nbc_summary(book.get("NBCDesign", [])),
+                              "IS shear counts are for comparison only. NBC wall flags can include both geometry and shear.",
                               "Open Peaks for six actions, Diagram for signed beam cuts and Recorders for source CSVs."), 14):
         cell = dash.cell(i, 2, note)
         cell.font, cell.alignment = bold, mid
     chart = BarChart()
-    chart.type, chart.title, chart.y_axis.title = "col", "ULS MRSM shear checks above reference", "Member count"
+    chart.type, chart.title, chart.y_axis.title = "col", "IS shear comparison only · ULS MRSM", "Member count"
     chart.add_data(Reference(dash, min_col=5, max_col=6, min_row=5, max_row=12), titles_from_data=True)
     chart.set_categories(Reference(dash, min_col=2, min_row=6, max_row=12))
     chart.series[0].graphicalProperties.solidFill = NAVY
@@ -207,11 +221,11 @@ def _document(path, tables, book):
 
     summary = list(_summary(tables))
     heading("M0–M6   /   Structural response", 18)
-    doc.add_paragraph(f"The ULS MRSM screen identifies {sum(r[3] for r in summary)} pier and "
-                      f"{sum(r[4] for r in summary)} coupling-beam exceedances across seven alternatives. "
-                      "Each layout has 225 piers and 100 coupling beams. A repeated location counts once per layout.")
+    doc.add_paragraph(_nbc_summary(book.get("NBCDesign", [])) +
+                      f" The IS shear comparison counts {sum(r[3] for r in summary)} piers and "
+                      f"{sum(r[4] for r in summary)} coupling beams above reference. These counts do not decide acceptance.")
     heading("Table 1. Full gravity and MRSM results")
-    table([["Layout", "Load kN", "Base kN", "Piers", "Beams", "ULS Y %", "SLS Y %"]] +
+    table([["Layout", "Load kN", "Base kN", "IS piers", "IS beams", "ULS Y %", "SLS Y %"]] +
           [[n, f"{l:,.1f}", f"{r:,.1f}", a, b, f"{u:.3f}", f"{s:.3f}"] for n, l, r, a, b, u, s in summary])
     doc.add_paragraph("Full gravity includes all dead and live load. Base is the sum of vertical reactions at 32 physical supports. "
                       "The last two columns give the peak Y edge drift. See Direct in Recorders.xlsx for both directions.")
@@ -262,7 +276,7 @@ def _document(path, tables, book):
         counts = [sum(r["over_reference"] for r in block if r["kind"] == k) for k in ("PIER", "COUPLING_BEAM")]
         rows.append([state, method, *counts, f"{max(r['peak_ratio'] for r in block):.3f}"])
     table(rows)
-    heading("Governing ULS locations")
+    heading("Peak IS comparison ratios at ULS")
     for kind, label in (("PIER", "Pier"), ("COUPLING_BEAM", "Coupling beam")):
         peak = max((r for r in tables["Core"] if r["kind"] == kind), key=lambda r: r["is_shear_use"])
         doc.add_paragraph(f"{label} {peak['member']} in {peak['layout']} reached {peak['V_kN']:,.1f} kN at the "
@@ -330,7 +344,7 @@ def _document(path, tables, book):
                           "transverse wall and coupling width in that order. See Sizing for transfer walls and model identifiers.")
         table([["Study", "Frame beam", "Slab", "Wall widths"]] + [
             [r["study"], r["beam_mm"], r["slab_mm"], r["wall_mm"]] for r in book["Sizing"]])
-        heading("Member counts and maximum shear ratios")
+        heading("IS reference counts and maximum shear ratios")
         table([["Study", "Short piers", "Pier flags", "Pier ratio", "Beam flags", "Beam ratio"]] + [
             [r["study"], r["short_piers"], r["pier_over"], f'{r["pier_peak"]:.3f}',
              r["coupling_over"], f'{r["coupling_peak"]:.3f}'] for r in book["Sizing"]])
@@ -378,7 +392,7 @@ def publish(out, tables, histories):
     peaks, line = linear(tables)
     direct = [dict(layout=r["layout"], state=r["state"], axis=r["axis"], MRSM_pct=r["MRSM_pct"], **{
         k: v for k, v in r.items() if k not in ("layout", "state", "axis", "MRSM_pct")}) for r in tables["Direct"]]
-    book = dict(ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
+    book = dict(NBCDesign=tables.get("NBCDesign", []), ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
                 Peaks=peaks, Diagram=line, DirectPeaks=stations, Snapshots=[], HistoryPeaks=[], MaterialStates=[])
     checks = dict(piers=[], coupling_beams=[], floors=[], devices=[])
     for index, folder in enumerate(dict.fromkeys(Path(f).resolve() for f in histories), 1):

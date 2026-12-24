@@ -67,3 +67,5 @@ Both Studio companions link to ShearByMethod and the Excel and Word pair when av
 A matching Sections.csv adds a **Wall and coupling beam dimensions** link to each saved Studio companion. Refresh after exporting the report.
 
 The M5 section alternatives link appears when the matched review includes Sizing.csv.
+
+Open **NBC wall and coupling beam checks** in either companion to inspect the matched NBCDesign table. If a layout is missing, rerun Design and regenerate the matrix.

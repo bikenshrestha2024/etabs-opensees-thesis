@@ -407,8 +407,9 @@ def render(out, tables):
     The signed static checks and CQC envelopes do not establish time-history performance.</p>
     <p>NBC Annex A §5.2 sets the pier shear ceiling. The header wall screen compares coupling demand with
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
-    IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
+    IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
         "Sizing": "M5 only. ULS gravity and MRSM screens, independent of the seven-layout comparison. Wall widths run from end pier to centre pier, transverse wall and coupling beam. Beam dimensions give width and depth in mm.",
         "PeakActions": "Six actions by member family, retained with their saved sign at maximum magnitude. Frame stations use source distance. Wall and opening cuts use lower elevation. Open the linked CSV for all cuts. The extrema are independent.",
         "HistoryScope": "These separate history models have their own assignments. Compare the saved and target times before using peaks. A blank cell denotes missing or inapplicable evidence. See the workbook for material events, hinge checks and axial damper demands.",

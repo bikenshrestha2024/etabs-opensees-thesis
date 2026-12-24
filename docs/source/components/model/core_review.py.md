@@ -48,3 +48,5 @@ ShearByMethod separates 1 factored gravity, 16 ULS ESM, 16 ULS MRSM, 8 SLS ESM a
 The section comparison uses Fixed G as its reference. It verifies topology, materials, supports, changes in section dimensions and other settings. The uniform rectangular mesh in this study contributes a quarter of each panel weight increment to each corner. Check vertical force increments against both saved gravity ledgers and mass changes at 9.81 m/s². This assembly check is separate from the NBC seismic mass calculation. The Sections table separates width, length, geometry and shear results. The 4:1 check is applied per pier as a review assumption.
 
 The M5 sizing review reads complete gravity and ULS MRSM envelopes. It checks each additional pilot against the Fixed G parent and keeps layout and location keys separate.
+
+NBCDesign lists only matching design tables that separate reference flags from NBC decisions. Rerun Design for a missing layout. IS 16700 §8.5.8 ratios are side references throughout the section comparison.

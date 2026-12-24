@@ -17,3 +17,5 @@ The current fixed-layout suite uses NBC 105:2025 §3.4 and Annex A with a separa
 For section studies, the Sections worksheet and Word geometry page report as-modelled widths, depths and short-pier screens. Two layouts can have the same count and different governing locations. Use ShearChanges for the member pairs.
 
 The optional Sizing worksheet and M5 page compare geometry flags, ULS shear counts and peak ratios. Gross coupling depth is an optimistic bound.
+
+Dashboard columns I to L show NBC screen counts from NBCDesign. The IS columns and shear chart are comparisons only. A missing or outdated design is marked for review and cannot contribute a zero to the Word summary.

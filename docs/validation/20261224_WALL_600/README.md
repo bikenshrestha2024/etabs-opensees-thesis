@@ -14,7 +14,11 @@ The reference has M45 concrete, 150 mm slabs, 600 × 800 mm frame beams, 1,100 a
 - [Direct](Direct.csv) and [Storeys](Storeys.csv) cover both axes and both limit states for seven models, 28 checks and 700 storey rows. Minimum modal participation was 93.51%. All drift screens were within their limits. M2 governed SLS Y with 0.2667% ESM and 0.1610% MRSM against 0.60%. ULS Y maxima were 1.7876% and 0.8665%. ULS ESM is a diagnostic comparison because the eligibility check failed. No Kobe time history is represented here.
 - Local reports index 2,415 recorder files. [Peak actions](PeakActions.csv) contains 990 rows. The 296 brace checks, column and joint screens showed no exceedance. Peak brace utilization was 0.86. A simple projection check found no clashes for 584 required diagonal sets. Reinforcement development, connection capacity and construction fit still require detailed verification.
 
-## Shear screening
+## NBC 105 design screens
+
+After integrating the revised decision rules from f3b4c022, the design stage was repeated on the same saved combinations. [NBCDesign](NBCDesign.csv) shows 100 pier geometry flags per layout plus one separate M3 pier shear exceedance. No coupling beam lacked a calculated diagonal bar selection. The 700 selections still require anchorage, connection and construction checks. Section comparisons below use IS ratios for context only. They do not determine member acceptance or justify resizing.
+
+## Supplemental IS shear comparisons
 
 [Core](Core.csv), [changes](ShearChanges.csv) and [summary](ShearSummary.csv) compare 225 piers and 100 coupling beams per layout. The table counts members above the supplemental IS reference in the ULS gravity and MRSM envelope. Ratios are demand divided by the applicable reference ceiling. Old columns refer to FixedG.
 

@@ -350,6 +350,7 @@ def _recorder_links(case):
             ("ShearSummary", "Shear by layout"), ("Locations", "Shared pier and opening checks"),
             ("ShearChanges", "Before and after shear"),
             ("Sections", "Wall and coupling beam dimensions"),
+            ("NBCDesign", "NBC wall and coupling beam checks"),
             ("Sizing", "M5 section alternatives"),
             ("ShearByMethod", "Gravity, ESM and MRSM shear"),
             ("PeakActions", "Six component actions"), ("HistoryScope", "History scope"),

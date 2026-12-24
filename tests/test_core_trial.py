@@ -11,6 +11,15 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_nbc_design_totals_require_all_seven_unique_layouts():
+    from components.model.recorder_report import _nbc_summary
+    rows = [dict(layout=f"M{i}", pier_geometry=100, pier_shear=int(i == 3), coupling_flagged=0)
+            for i in range(7)]
+    assert "700 pier geometry checks, 1 pier shear check and 0 coupling beams" in _nbc_summary(rows)
+    assert "Rerun Design" in _nbc_summary(rows[:-1])
+    assert "Rerun Design" in _nbc_summary(rows[:-1] + rows[:1])
+
+
 def test_torsion_never_reduces_equilibrium_or_released_members():
     from components.model.wall_effective_stiffness import compatibility_candidates, torsion_trial
     beam = dict(category="BEAM", object="B", nodes=[1, 2],

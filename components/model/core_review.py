@@ -513,6 +513,17 @@ def collect(root):
                     tables["Anchorage"].extend(anchors)
                     row["anchor_clashes"] = sum(a["geometric_clash"] is True for a in anchors)
                     row["unknown_anchors"] = sum(a["trial_anchor_mm"] is None for a in anchors)
+                    # Legacy design summaries included IS reference ratios in acceptance.
+                    walls = data.get("walls", [])
+                    if captured and len(walls) == 225 and all("reference_flags" in m for m in walls + beams):
+                        tables.setdefault("NBCDesign", []).append(dict(
+                            layout=name, pier_geometry=row["geometry_flags"], pier_shear=row["NBC_pier_over"],
+                            walls_flagged=data["summary"]["walls"]["not_satisfied"],
+                            coupling_flagged=data["summary"]["coupling_beams"]["not_satisfied"],
+                            diagonals_required=row["diagonal_sets_required"],
+                            governing_shear_pier=max(walls, key=lambda w: w["shear_use"])["pier"],
+                            peak_pier_shear_ratio=max(w["shear_use"] for w in walls),
+                            peak_diagonal_ratio=max((b["use"] for b in beams if b["use"] is not None), default=None)))
                     row["header_other_flags"] = sum(
                         bool(set(b["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR",
                                                             "SHEAR_STRESS_ABOVE_WALL_LIMIT"}) for b in beams)
