@@ -1,0 +1,13 @@
+# Tests of the sizing schedule
+
+[Test](../../../tests/test_sizing_schedule.py) · [Module](../components/nbc105/sizing_schedule.py.md)
+
+- A size that is equal in all layouts is written once, and a different one is named with its layouts.
+- The steel table lists every wall length and column size of a storey.
+- A layout passes only when every combination passes and the drift is inside the limit. A missing limit state is `NOT RUN`.
+- The Excel file has all sheets, and the Word file explains the piers beside openings with the clause and page.
+- The Studio button starts the same command.
+
+```powershell
+python -m pytest -q tests/test_sizing_schedule.py
+```

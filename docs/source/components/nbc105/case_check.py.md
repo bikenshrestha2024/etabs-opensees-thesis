@@ -35,3 +35,7 @@ NBC 105:2025 Annex A decides `PASS` or `FAIL` for walls (§§5.1–5.7) and coup
 ## Coupling beam comparison
 
 The Annex A §5.2 wall ceiling on a beam is a project sensitivity reported as REVIEW. Anchorage and axial interaction require separate checks. A missing bar selection still fails the §5.5 section check. §5.5 sets no maximum shear stress for a coupling beam. The count above the IS §8.5.8 limit stays visible as a side reference.
+
+## Load combinations
+
+One row for each limit state shows how many saved combinations every member passes (§3.6.1, printed pp. 19–20). The command repeats the [load combination check](combination_checks.py.md) when the newest design has none.

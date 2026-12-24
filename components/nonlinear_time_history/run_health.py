@@ -13,11 +13,11 @@ import json
 from pathlib import Path
 import time
 
-from components.nonlinear_time_history import rejected_steps
+from components.nonlinear_time_history import rejected_steps, step_performance
 from components.nonlinear_time_history.damped_outrigger import outcome
 
 RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
-FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update",
+FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update", "pace",
           "energy_error_percent", "peak_drift_x_percent", "peak_drift_y_percent", "meaning", "folder",
           "accepted_steps", "s_per_interval", "solver_hours", "capture_hours", "capture_percent", "remaining_hours")
 QUIET_FACTOR, QUIET_MIN_S = 20, 900
@@ -119,7 +119,10 @@ def describe(folder, now=None, alive=process_alive):
                 else "Building the model or applying gravity.")
     if rows and not done:
         meaning = f"{meaning} {moving(rows)}".strip()
+    if pace_file:
+        meaning = f"{meaning} {step_performance.sentence(pace_file.parent)}".strip()
     show = lambda value, digits: "" if value is None else round(value, digits)
+    speed = step_performance.pace(pace_file.parent, target) if pace_file else {}
     # One interval may require multiple committed substeps. The initial gravity
     # snapshot adds one row, but advances no physical time.
     intervals = pace.get("intervals", 0)
@@ -127,17 +130,19 @@ def describe(folder, now=None, alive=process_alive):
     capture = pace.get("capture_s", 0.) + pace.get("csv_s", 0.)
     total = solver + capture
     measured = intervals > 0 and total > 0
-    left = pace.get("estimated_remaining_s")
+    # The last steps tell more than the average, because steps take longer once the building is damaged.
+    hours = speed["hours_left"] if "hours_left" in speed else (pace.get("estimated_remaining_s") or 0.) / 3600
     return dict(layout=card.get("layout") or folder.parents[2].name, event=plan.get("event", ""), direction=plan.get("orientation", ""),
                 accepted_steps=pace["accepted_rows"] - 1 if pace.get("accepted_rows") else "",
                 s_per_interval=round(total / intervals, 4) if measured else "",
                 solver_hours=round(solver / 3600, 5) if measured else "",
                 capture_hours=round(capture / 3600, 5) if measured else "",
                 capture_percent=round(100 * capture / total, 2) if measured else "",
-                remaining_hours=round(left / 3600, 2) if state == "ADVANCING" and left and left > 0 else "",
+                remaining_hours=round(hours, 2) if state == "ADVANCING" and hours > 0 else "",
                 model={"NONLINEAR_RC": "Fully nonlinear", "ELASTIC_TOWER": "Elastic tower"}.get(plan.get("level"), ""),
                 state=state, reached_s=show(reached, 3), target_s=show(target, 2) if target else "full record",
                 rejected=len(rows) if rows else "", minutes_since_update="" if done or failed else show(quiet / 60, 0),
+                pace=f"{speed['iterations']:.1f} iter, {speed['seconds']:.1f} s" if speed else "",
                 energy_error_percent="" if energy is None else round(100 * energy, 3),
                 peak_drift_x_percent=show(None if "X" not in drift else 100 * drift["X"], 3),
                 peak_drift_y_percent=show(None if "Y" not in drift else 100 * drift["Y"], 3), meaning=meaning, folder=str(folder))

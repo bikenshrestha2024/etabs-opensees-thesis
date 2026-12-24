@@ -664,6 +664,10 @@ class _Word:
         show = lambda v, style: "" if v is None else format(v, ",.0f") if style in ("0", "#,##0") else f"{100 * v:.3g} %" if "%" in style else f"{v:.2f}"
         self.table("Checks of the run and of the building response", ("Check", "Basis", "Value", "Limit", "Result"),
                    [(r["check"], r["reference"], show(r["value"], r["style"]), show(r["limit"], r["style"]), r["result"].capitalize() if r["result"] != "OK" else "OK") for r in tables["Checks"].rows], (3, 3.4, 1, 1, 1.5), (0, 1, 4))
+        if "Run time" in tables:
+            self.table("Steps, iterations and computer time", ("Part of the record (s)", "Steps", "Iterations per step", "Most iterations", "Solving per step (s)", "Recording per step (s)", "Hours"),
+                       [(f"{r['from_s']:.0f} to {r['to_s']:.1f}", f"{r['steps']:,}", f"{r['mean_iterations']:.1f}", f"{r['most_iterations']}", f"{r['solver_s_per_step']:.2f}",
+                         f"{r['recording_s_per_step']:.2f}", f"{r['hours']:.2f}") for r in tables["Run time"].rows], (1.8, .8, 1.2, 1.1, 1.3, 1.4, .8))
         self.heading("Limits of this run")
         self.bullets(_limits(run))
         self.heading("Sources")

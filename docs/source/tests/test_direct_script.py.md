@@ -1,0 +1,7 @@
+# Plain script tests
+
+[Test](../../../tests/test_direct_script.py) · [Source](../components/model/direct_script.py.md)
+
+A small frame with fibre columns, a shell floor, a rigid diaphragm and gravity is shaken until it yields. The script written from it runs in a new process without this project. Every floor displacement must be the same number.
+
+Other tests check that the script imports only OpenSeesPy and the standard library, that zero seconds gives the model and its reaction only, that `wipe` starts again, that a solver object becomes `UmfPack`, and that speeds put back to zero are left out. A command that cannot be written must be named, and must not stop the run.

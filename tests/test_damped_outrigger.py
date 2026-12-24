@@ -1,5 +1,8 @@
 import json
 import math
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -118,7 +121,10 @@ def test_replace_removes_only_the_host_braces_and_retain_removes_none(monkeypatc
 OPTIONS = dict(limit_state="ULS", duration_s=.3, cd=5200.0)
 
 
-def test_form_jobs_use_the_public_command(tmp_path):
+def test_form_jobs_use_the_public_command(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "use_fast_cores", lambda pid: [])
     jobs = ui.make_jobs([("M2", tmp_path, "abc")], ["Kobe", "Gorkha"], ("XY", "YX"), OPTIONS)
     assert [(j["plan"]["event"], j["plan"]["orientation"]) for j in jobs] == [
         ("Kobe", "XY"), ("Kobe", "YX"), ("Gorkha", "XY"), ("Gorkha", "YX")]
@@ -223,6 +229,11 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
         assert part in text
 
 
+def test_run_table_fits_its_window():
+    """The window is 1060 px wide and leaves 1003 px to the table. Columns that do not fit are cut off on the right."""
+    assert sum(ui.COLUMNS.values()) <= 1000
+
+
 def test_scan_once_per_model_and_remove_duplicate_full_jobs(tmp_path, monkeypatch):
     jobs = ui.make_jobs([("M6", tmp_path, "a")], ["Kobe", "Kobe", "Landers"], ("XY", "YX"),
                         dict(level="NONLINEAR_RC", limit_state="ULS"))
@@ -266,8 +277,38 @@ def test_result_row_separates_partial_and_stalled_runs(tmp_path):
     inner.mkdir(parents=True)
     (inner / "Transient_Performance.json").write_text('{"physical_time_s": 2.68, "target_time_s": 40.94}')
     saved["result"] = {}
+    from components.nonlinear_time_history import step_performance
+    steps = ["0.005,0.005,2,1e-6,1.0,0.2"] + [f"{2.18 + .005 * k:.3f},0.005,4,1e-6,3.4,0.2" for k in range(1, 101)]
+    (inner / step_performance.NAME).write_text("\n".join([",".join(step_performance.COLUMNS), *steps]) + "\n")
+    shown = dict(zip(ui.COLUMNS, ui.result_row("M2", saved, alive=lambda folder: True), strict=True))
+    assert shown["Pace"] == "4.0 iter, 3.6 s", "the pace of the last steps, not of the whole run"
+    assert float(shown["Left h"]) == pytest.approx((40.94 - 2.68) / .005 * 3.6 / 3600, abs=.01)
     row = lambda alive: ui.result_row("M2", saved, alive=lambda folder: alive)[4:6]
     assert row(True) == ("RUNNING", "2.68 / 40.94") and row(False) == ("Ended early", "2.68 / 40.94")
+
+
+HISTORY = "time_s,element_tag,source_frame,device_kind,relative_displacement_m,relative_velocity_m_s,signed_force_kN\n"
+
+
+def test_damper_columns_are_filled_for_nonlinear_runs(tmp_path):
+    """The force and stroke cells of fully nonlinear M2, M4 and M6 runs were blank, because only the elastic tower saved them."""
+    plan = dict(d.make_plan(event="Kobe", orientation="XY", limit_state="ULS"), level="NONLINEAR_RC")
+    case = tmp_path / "NONLINEAR_RC" / "XY"
+    case.mkdir(parents=True)
+    saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(status="COMPLETED_FULL_RECORD", devices=2, accepted_s=2, record_s=2))
+    cells = lambda: tuple(dict(zip(ui.COLUMNS, ui.result_row("M6", saved), strict=True))[c] for c in ("FVD kN", "Stroke mm"))
+    assert cells() == ("", ""), "nothing saved yet"
+    history = case / "Device_Accepted_Step_History.csv"
+    history.write_text(HISTORY + "1.0,1,a,FVD,-0.0021,0.1,1200.4\n1.0,2,b,FVD,0.001,0.1,-1683\n1.0,3,c,BRB,0.9,0.1,9999\n", encoding="utf-8")
+    assert cells() == ("1,683", "2.10"), "a run that is going on or stopped early has only the history"
+    with history.open("a", encoding="utf-8") as stream:
+        stream.write("1.5,1,a,FVD,0.0035,0.1,-1700\n1.5,2,b,FVD,0.0")
+    assert cells() == ("1,700", "3.50"), "new complete lines count, a half-written line does not"
+    (case / "Device_Demand_Summary.csv").write_text(
+        "element_tag,device_kind,peak_force_kN,peak_velocity_m_s,peak_displacement_m\n1,FVD,1852.2,0.08,0.0209\n", encoding="utf-8")
+    assert cells() == ("1,852", "20.90"), "a finished run has the summary"
+    saved["result"]["devices"] = 0
+    assert cells() == ("no FVD", "no FVD"), "M0, M1, M3 and M5 have no dampers, so the cell says so"
 
 
 def test_coupling_demand_solves_and_saves_when_no_current_file_exists(tmp_path, monkeypatch):
@@ -278,11 +319,13 @@ def test_coupling_demand_solves_and_saves_when_no_current_file_exists(tmp_path, 
     from components.model import lintel_beam_hinge, lintel_demand_opensees
     from components.nonlinear_time_history import damped_outrigger as runner
 
-    solver = create_autospec(lintel_demand_opensees.run_lintel_demand, return_value={"lintels": {}})
+    size = dict(ln_m=2., depth_m=1.5, tw_m=.6, fck_mpa=45.)
+    solver = create_autospec(lintel_demand_opensees.run_lintel_demand, return_value=dict(lintels={}, geometry=size))
+    monkeypatch.setattr(lintel_demand_opensees, "lintel_geometry", lambda payload, objects: size)
     monkeypatch.setattr(lintel_demand_opensees, "run_lintel_demand", solver)
     monkeypatch.setattr(lintel_beam_hinge, "validate_modal_demand", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner, "runs_folder", lambda root: tmp_path)
-    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64)
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_sha256="b" * 64, payload={})
     path = runner.coupling_demand(case, "SLS")
     assert path.is_file() and runner.coupling_demand(case, "SLS") == path
     solver.assert_called_once()
@@ -382,6 +425,30 @@ def test_fast_cores_are_used_only_when_core_types_differ():
     assert fast_cores([(0, 0), (1, 0)]) == [] == fast_cores([])
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows setting")
+def test_a_solver_process_asks_windows_for_full_speed():
+    from components.nonlinear_time_history import batch_execution as batch
+
+    child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    try:
+        assert batch.power_throttling(child.pid)[0] == 0, "Windows decides before the call"
+        assert batch.use_full_speed(child.pid) is True
+        assert batch.power_throttling(child.pid) == (1, 0), "speed throttling is controlled and off"
+    finally:
+        child.communicate(b"\n")
+    assert batch.use_full_speed(0) is False
+
+
+def test_a_run_from_a_terminal_also_uses_the_fast_cores(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import batch_execution
+
+    seen = []
+    monkeypatch.setattr(batch_execution, "use_fast_cores", seen.append)
+    monkeypatch.setattr(d, "run", lambda *a, **k: tmp_path)
+    d.main([str(tmp_path), "--event", "Kobe", "--orientation", "XY"])
+    assert seen == [os.getpid()]
+
+
 def _case(root, sha="a" * 64):
     model = root / "model.json"
     model.write_text(json.dumps(dict(nodes={})))
@@ -415,6 +482,44 @@ def test_a_run_that_stops_still_gets_its_result_book(tmp_path, monkeypatch):
     monkeypatch.setattr(result_book, "build", no_figure)
     with pytest.raises(RuntimeError, match="5.97875"):
         d.run(tmp_path, plan)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows file compression")
+def test_a_finished_run_is_compressed_after_its_report(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import result_book, run_report
+    from components.shared import disk_space
+    from components.ui import opensees_studio_case, opensees_studio_inputs
+
+    record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
+    monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
+
+    def solve(case, plan, devices, records, out):
+        (out / "Member_History.csv").write_text("0.005,1234.5\n" * 60_000)
+        return dict(status="COMPLETED_FULL_RECORD")
+    monkeypatch.setattr(d, "run_nonlinear_rc", solve)
+    monkeypatch.setattr(result_book, "build", lambda out: (out / "Table.csv").write_text("1.0,2.0\n" * 60_000))
+    monkeypatch.setattr(run_report, "build", lambda out: None)
+    out, _ = d.run(tmp_path, d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC"))
+    for name in ("Member_History.csv", "Table.csv"):
+        assert disk_space.size_on_disk(out / name) < .2 * (out / name).stat().st_size
+
+
+def test_saved_coupling_demand_is_solved_again_when_its_size_differs_from_the_model(tmp_path, monkeypatch):
+    from components.model import lintel_beam_hinge, lintel_demand_opensees as demand
+
+    size = dict(ln_m=2., depth_m=1.5, tw_m=.5, fck_mpa=45.)
+    case, solved = _case(tmp_path), []
+    case.payload = {}
+    monkeypatch.setattr(lintel_beam_hinge, "validate_modal_demand", lambda *a, **k: None)
+    monkeypatch.setattr(demand, "lintel_geometry", lambda payload, objects: size)
+    monkeypatch.setattr(demand, "run_lintel_demand", lambda *a, **k: solved.append(1) or dict(geometry=size))
+    path = d.coupling_demand(case, "ULS")
+    assert d.coupling_demand(case, "ULS") == path and len(solved) == 1
+    path.write_text(json.dumps(dict(geometry=dict(size, tw_m=.6, fck_mpa=55.8))))
+    d.coupling_demand(case, "ULS")
+    assert len(solved) == 2 and json.loads(path.read_text())["geometry"] == size
 
 
 def test_partial_checks_use_the_saved_design_of_the_same_model(tmp_path, monkeypatch):

@@ -15,7 +15,9 @@ import time
 
 from components.inputs.output_contract import atomic_json
 from components.model import beam_axial_release
+from components.model.outrigger_layout import PRESETS
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
+from components.nonlinear_time_history.device_recording import saved_fvd_peaks
 from components.validation import report_folder
 
 TITLE = "4   Run damped NLTHA"
@@ -35,8 +37,9 @@ ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0
                  "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
                  "Beam axial × EA": f"{beam_axial_release.START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
-COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
-           "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
+COLUMNS = {"Case": 40, "Pair": 62, "Dir": 30, "State": 38, "Status": 118, "Time s": 76, "Drift X %": 57,
+           "Drift Y %": 57, "Limit %": 51, "Vx kN": 50, "Vy kN": 50, "FVD kN": 50, "Stroke mm": 66, "Pier stress": 62, "Hinge rad": 60,
+           "Pace": 88, "Left h": 44}
 
 
 def make_jobs(cases, events, orientations, options):
@@ -170,6 +173,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
     status = r.get("status", "STARTING")
     active = status in ACTIVE
     progress = saved["folder"] / "Progress.json"
+    left, pace = r.get("remaining_hours"), ""
     if active:
         # A nonlinear RC run keeps its own progress file, and a stopped process leaves no final status.
         health = run_health.describe(saved["folder"], now=now, alive=alive)
@@ -177,17 +181,21 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
             target = health["target_s"] if isinstance(health["target_s"], (int, float)) else r.get("record_s", 0)
             r = dict(r, accepted_s=health["reached_s"], target_s=target)
             status = "RUNNING"
+        pace = health["pace"]
+        if left is None and health["remaining_hours"] != "":
+            left = health["remaining_hours"]
         if health["state"] == "ENDED EARLY":
             status = "Ended early"
         elif plan["level"] == "NONLINEAR_RC":
             if health["state"] in ("STUCK ON ONE STEP", "UNKNOWN"):
                 status = health["state"]
-            if health["remaining_hours"] != "":
-                r = dict(r, remaining_hours=health["remaining_hours"])
     if status in ACTIVE and progress.is_file() and (now or time.time()) - progress.stat().st_mtime > STALE_S:
         status = "NO RECENT UPDATE"
     drift = {n: v["ratio"] for n, v in (r.get("drift_screen") or {}).items()} or r.get("peak_drift") or {}
-    shear, legs = r.get("base_shear_peak_kN") or {}, r.get("device_peaks") or []
+    shear, legs = r.get("base_shear_peak_kN") or {}, r.get("device_peaks")
+    if legs is None and plan["level"] == "NONLINEAR_RC":        # the nonlinear runs keep the damper peaks in their own folder
+        legs = saved_fvd_peaks(saved["folder"] / "NONLINEAR_RC" / plan["orientation"])
+    no_fvd = r.get("devices") == 0 or name in PRESETS and not PRESETS[name][2]
     end = r.get("target_s", r.get("record_s", 0))
     walls = r.get("wall_checks") or {}
     number = lambda value, form: "" if value is None else format(value, form)
@@ -197,10 +205,10 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
             *(number(100 * drift[n] if n in drift else None, ".4f") for n in "XY"),
             f"{100 * runner.DRIFT_LIMITS[plan['limit_state']]:.1f}",
             *(number(shear.get(n), ",.0f") for n in "XY"),
-            number(max((d["force_kN"] for d in legs), default=None), ",.0f"),
-            number(max((d["stroke_mm"] for d in legs), default=None), ".2f"),
+            *("no FVD" if no_fvd else number(max((d[key] for d in legs or ()), default=None), form)
+              for key, form in (("force_kN", ",.0f"), ("stroke_mm", ".2f"))),
             number(walls.get("highest_pier_stress_ratio"), ".2f"), number(walls.get("highest_beam_rotation_rad"), ".5f"),
-            number(r.get("remaining_hours"), ".2f") if active else "")
+            pace, number(left, ".2f") if active else "")
 
 
 def run_memory(plan):
@@ -508,13 +516,14 @@ def build_tab(tab, case, linked_cases, guarded):
 
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
-    table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=9)
+    table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=6)
     for name, width in COLUMNS.items():
         table.heading(name, text=name)
         table.column(name, width=width, minwidth=36, anchor="center")
-    bar = ttk.Scrollbar(box, command=table.yview)
+    bar, across = ttk.Scrollbar(box, command=table.yview), ttk.Scrollbar(box, orient="horizontal", command=table.xview)
     bar.pack(side="right", fill="y")
-    table.configure(yscrollcommand=bar.set)
+    across.pack(side="bottom", fill="x")
+    table.configure(yscrollcommand=bar.set, xscrollcommand=across.set)
     table.pack(fill="both", expand=True)
     cost = tk.StringVar(win)
     ttk.Label(tab, textvariable=cost, wraplength=1000).pack(anchor="w")

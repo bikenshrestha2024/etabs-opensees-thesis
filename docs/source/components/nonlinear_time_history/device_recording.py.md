@@ -34,3 +34,7 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## FVD stroke reference (2026-12-10)
 
 `summarize_device_demands` provides `l158_terminal_travel_ratio`, the peak absolute gravity-relative terminal motion divided by the 900 mm literature reference. The L158 value refers to piston travel. `l158_stroke_ratio` is empty and `l158_stroke_status` reports that piston travel is unavailable. Computing piston motion needs the verified Maxwell spring, aligned force sign, baseline force and device gap convention. [REF L158 Sect. 2.2, printed p. 5023]
+
+## Peaks for the run table
+
+`saved_fvd_peaks(run)` returns the largest damper force and stroke of a saved run. It reads the final summary, or the saved device history when the run was stopped or still goes.

@@ -91,7 +91,7 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
     """
     from components.inputs.output_contract import atomic_json
     from components.model.assembly import build_complete_model
-    from components.model.lintel_beam_hinge import DATA_FILENAME, compare_etabs_envelope, model_identity
+    from components.model.lintel_beam_hinge import DATA_FILENAME, compare_etabs_envelope, lintel_objects, model_identity
     from components.shared.eigen_solver import validated_mode_count
     import openseespy.opensees as ops
 
@@ -107,7 +107,8 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
     cfg = spectrum_inputs(spectrum_config)
     from components.model.input_identity import input_identity
     identity = model_identity(folder)
-    case = input_identity(json.loads((folder / DATA_FILENAME).read_bytes()))
+    payload = json.loads((folder / DATA_FILENAME).read_bytes())
+    case, geometry = input_identity(payload), lintel_geometry(payload, lintel_objects())
     if scratch_dir is not None:
         Path(scratch_dir).mkdir(parents=True, exist_ok=True)
     try:
@@ -125,7 +126,7 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
         ops.wipe()
     if identity != model_identity(folder):
         raise RuntimeError("Model changed during the lintel analysis")
-    result.update(identity, basis=basis, spectrum_config=cfg, support_case=built["gravity_support_strategy"],
+    result.update(identity, geometry=geometry, basis=basis, spectrum_config=cfg, support_case=built["gravity_support_strategy"],
                   seismic_mass_policy=built["seismic_mass_policy"], stiffness_status=built.get("stiffness_basis"))
     result["input_identity"] = case
     result["damper_hosts"] = built.get("damper_hosts")
@@ -133,6 +134,29 @@ def run_lintel_demand(folder, spectrum_config, *, basis="TBI", nmodes=30, axes=(
     if output_json:
         atomic_json(output_json, result)
     return result
+
+
+def lintel_geometry(payload, objects):
+    """Span, depth, thickness (m) and fck (MPa) shared by the coupling beams, read from the shells of the model.
+
+    A size that differs between beams is left out. The hinge plan then reads it from each beam.
+    [REF docs/source/components/model/lintel_demand_opensees.py.md]
+    """
+    sizes = []
+    for oid in objects:
+        cells = [s for s in payload.get("shells", ()) if str(s["object"]) == str(oid)]
+        if not cells:
+            raise ValueError(f"lintel {oid} has no shell in the model")
+        points = [payload["nodes"][str(n)] for s in cells for n in s["nodes"]]
+        x, y, z = (max(p[k] for p in points) - min(p[k] for p in points) for k in range(3))
+        name = cells[0]["properties"]["material"]
+        if not name.startswith("M") or not name[1:].isdigit():
+            raise ValueError(f"lintel {oid}: no concrete grade in the material name {name}")
+        sizes.append(dict(ln_m=round(max(x, y), 6), depth_m=round(z, 6), tw_m=cells[0]["properties"]["thickness"], fck_mpa=float(name[1:])))
+    shared = {key: value for key, value in sizes[0].items() if all(math.isclose(row[key], value, abs_tol=1e-6) for row in sizes)}
+    if "fck_mpa" not in shared:
+        raise ValueError("The coupling beams need one concrete grade")
+    return shared
 
 
 def _modal_scale(gammas):
@@ -225,7 +249,7 @@ def _solve(ops, built, cfg, nmodes, axes):
         effective_modal_mass_ratio={a: p["total_percent"] / 100 for a, p in profiles.items()},
         first_mode_at_90_percent={a: p["first_mode_meeting_90_percent"] for a, p in profiles.items()},
         modal_mass_gate=gate, gravity_patterns_removed=True, jamb_connection=JAMB_CONNECTION,
-        geometry=dict(ln_m=2.0, depth_m=1.5, tw_m=0.6, fck_mpa=55.8), lintels=rows,
+        lintels=rows,
         limits="No NBC 7.5 scaling, gravity shear, P-Delta or accidental eccentricity. Candidate only.")
 
 

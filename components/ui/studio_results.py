@@ -7,10 +7,13 @@ holds them all. The lower table lists the clause or the paper behind every check
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 
+from components.model import direct_script
 from components.nonlinear_time_history import result_book
 from components.validation import report_folder, report_sources as sources
 
@@ -53,7 +56,28 @@ def saved_results(cases):
             key = (layout, title, row["run"])
             if key not in rows or path.stat().st_mtime > rows[key]["path"].stat().st_mtime:
                 rows[key] = row
-    return sorted(sorted(sorted(rows.values(), key=lambda r: r["kind"]), key=lambda r: r["run"], reverse=True), key=lambda r: r["order"])
+    return sorted(sorted(sorted([*rows.values(), *scripts(cases)], key=lambda r: r["kind"]), key=lambda r: r["run"], reverse=True), key=lambda r: r["order"])
+
+
+def scripts(cases):
+    """The newest plain OpenSeesPy script of each layout, as a row of the table. [REF docs/source/components/ui/studio_results.py.md]"""
+    rows = []
+    for layout, case in cases.items():
+        found = Path(case).glob(f"07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/*/NONLINEAR_RC/*/{direct_script.NAME}")
+        path = max(found, key=lambda p: (p.stat().st_mtime, p.parents[2].name), default=None)
+        if path:
+            rows.append(dict(layout=layout, title=f"OpenSeesPy script · {report_folder.run_title(path.parents[2])}", path=path, run=path.parents[2].name,
+                             basis="Nodes, mesh, elements, dampers and loads as direct commands", kind=99, order=(False, layout, 4),
+                             saved=time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))))
+    return rows
+
+
+def open_result(path):
+    """Open a report. A script is shown as text, because Windows would run it. [REF docs/source/components/ui/studio_results.py.md]"""
+    if Path(path).suffix == ".py":
+        subprocess.Popen(["notepad.exe", str(path)])
+    else:
+        os.startfile(path)
 
 
 def collect_command(case):
@@ -71,8 +95,6 @@ def source_rows(query=""):
 
 def build_tab(tab, case, linked_cases, guarded):
     """Open a saved result, or the clause or paper behind a check. [REF docs/source/components/ui/studio_results.py.md]"""
-    import os
-    import subprocess
     import tkinter as tk
     from tkinter import ttk
     import webbrowser
@@ -135,7 +157,7 @@ def build_tab(tab, case, linked_cases, guarded):
             detail.set(f"{row['authors'].rstrip('.')}. {row['title']}. {row['part']}  {row['link']}")
 
     def result():
-        os.startfile(picked(files, live["files"], "Select a result first."))
+        open_result(picked(files, live["files"], "Select a result first."))
 
     def folder():
         open_folder(picked(files, live["files"], "Select a result first."), parent=win, title=TITLE)

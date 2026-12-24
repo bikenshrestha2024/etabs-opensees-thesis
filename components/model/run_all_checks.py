@@ -20,6 +20,7 @@ import time
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.shared import disk_space
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "Run_All_Checks"
@@ -119,7 +120,7 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
                                                  "--static", static, *(["--independent-axes"] if independent_axes else [])], [key])
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
-            [key for key in ("COMBINATIONS_ULS",) if key in jobs])
+            [key for key in ("COMBINATIONS_ULS", "COMBINATIONS_SLS") if key in jobs])
     for event in events:
         for direction in orientations:
             name = f"{event.replace(' ', '_')}_{direction}_{history_state}"
@@ -379,9 +380,6 @@ def compress_finished_linear(folder, run):
     import stat
     if os.name != "nt":
         return
-    import ctypes
-    from ctypes import wintypes
-    import msvcrt
 
     folder = require_unlinked_export_path(Path(folder).absolute()).resolve()
     run = require_unlinked_export_path(Path(run).absolute()).resolve()
@@ -395,19 +393,13 @@ def compress_finished_linear(folder, run):
         return getattr(info, "st_birthtime_ns", info.st_ctime_ns)
 
     started = min(created((run / (j["key"] + ".log")).stat()) for j in status["jobs"])
-    control = ctypes.WinDLL("kernel32", use_last_error=True).DeviceIoControl
-    control.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
-                        wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
-    control.restype = wintypes.BOOL
-    stamp = ctypes.c_ushort(1)  # COMPRESSION_FORMAT_DEFAULT
-    returned = wintypes.DWORD()
     count = 0
     audit = run / "Compression.csv"
     with audit.open("x", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["relative_path", "logical_bytes", "sha256_before", "sha256_after"])
         for sub in ("02_GRAVITY", "03_ESM", "04_MODAL", "05_MRSM", "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN",
-                    run.relative_to(folder)):
+                    "09_SOFTWARE_DIAGNOSTICS/COMBINATION_CHECK", run.relative_to(folder)):
             root = require_unlinked_export_path(folder / sub)
             if not root.is_dir():
                 continue
@@ -425,9 +417,7 @@ def compress_finished_linear(folder, run):
                     require_unlinked_export_path(path)
                     with path.open("r+b") as target:
                         before = hashlib.file_digest(target, "sha256").hexdigest()
-                        if not control(msvcrt.get_osfhandle(target.fileno()), 0x9C040, ctypes.byref(stamp), 2,
-                                       None, 0, ctypes.byref(returned), None):
-                            raise ctypes.WinError(ctypes.get_last_error())
+                        disk_space.compress_ntfs(target)
                     with path.open("rb") as target:
                         after = hashlib.file_digest(target, "sha256").hexdigest()
                     writer.writerow([str(path.relative_to(folder)), info.st_size, before, after])
@@ -466,6 +456,7 @@ def main(argv=None):
             for job in make_jobs(export, Path("RUN"), site=site, **choices):
                 print(job["key"], "after", ", ".join(job["needs"]) or "nothing")
             continue
+        started = time.time()
         try:
             run, jobs, info = prepare(export, site=site, update_code=args.update_case_code, **choices)
         except (OSError, ValueError, RuntimeError) as error:
@@ -482,6 +473,9 @@ def main(argv=None):
                 compress_finished_linear(export, run)
             except OSError as error:
                 print(f"[STORAGE] Compression unavailable or incomplete. {error}", flush=True)
+        elif final == "FINISHED" and not args.no_compression:
+            # Time histories have separate writers and compression hooks.
+            disk_space.after_run(export, since=started, skip=("06_LINEAR_TIME_HISTORY", "07_NONLINEAR_TIME_HISTORY"))
         runs[export.name], good = run, good and final == "FINISHED"
         if final == "STOPPED":
             break

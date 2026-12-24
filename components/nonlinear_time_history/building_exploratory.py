@@ -569,7 +569,9 @@ def _run(config):
     _set_run_stage('loading_analysis_dependencies')
     from OpenSees_Complete_Export_V118 import build_complete_model
     from OpenSees_Input_Records_V130 import _read_peer_text_record
-    from OpenSees_Nonlinear_Time_History_NBC105_V116 import _advance_nonlinear_interval,_configure_nonlinear_transient
+    from OpenSees_Nonlinear_Time_History_NBC105_V116 import (
+        KRYLOV_LIMITS, KRYLOV_METHODS, _advance_nonlinear_interval, _configure_nonlinear_transient)
+    from components.model import direct_script
     from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients
     from OpenSees_Response_Checks_V132 import export_history_checks
     from components.shared.response_recorders import (
@@ -936,6 +938,9 @@ def _run(config):
                 from components.nonlinear_time_history.buckling_braces import install_buckling_braces
                 buckling_braces.extend(install_buckling_braces(domain,payload,fy=brace['fy_kN_m2']))
         boundary_options['before_preload']=before_preload
+        # Every command from here to the first step is also written as a plain OpenSeesPy script.
+        # [REF docs/source/components/model/direct_script.py.md]
+        direct_script.begin()
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
@@ -1160,7 +1165,9 @@ def _run(config):
             damping_audit=dict(method='none_diagnostic_zero_damping')
         else:
             damping_audit=apply_structural_rayleigh(
-                ops,alpha,beta,extra_excluded_tags=excluded_tags)
+                ops,alpha,beta,extra_excluded_tags=excluded_tags,
+                # The assembly gives every ShellMITC4 of the building an elastic section (components/model/assembly.py).
+                elastic_shells=[tag for tag in ops.getEleTags() if ops.eleType(tag)=='ShellMITC4'])
         (case/'Rayleigh_Damping_Assignment.json').write_text(json.dumps(damping_audit,indent=2,allow_nan=False),encoding='utf-8')
         (case/'Initial_Modal_Damping.json').write_text(json.dumps(dict(
             eigenvalues=eigenvalues,periods_s=periods,alphaM=alpha,betaKcomm=beta,dt_screen_s=bound,
@@ -1288,6 +1295,7 @@ def _run(config):
                 alpha_m=alpha,beta_k=beta,append_only_history=True)
         from components.nonlinear_time_history.full_record_gate import (
             verify_numeric_accepted_row)
+        from components.nonlinear_time_history.step_performance import StepLog
         timing=dict(solver_and_recovery_s=0.,capture_s=0.,csv_s=0.,intervals=0,accepted_rows=0)
         def capture():
             capture_started=time.perf_counter()
@@ -1416,8 +1424,17 @@ def _run(config):
         _set_run_stage('transient_analysis',orientation=orientation,case_output_dir=str(case),
                        requested_duration_s=end,record_duration_s=record_end,
                        integration_step_s=dt,started_at=datetime.datetime.now().astimezone().isoformat())
+        direct_script.finish(
+            case/direct_script.NAME, dt=dt, end=record_end, tolerance=active_tol,
+            title=f"{config.get('pair_id') or 'Record pair'}, {orientation}, {config.get('limit_state','ULS')}, model {assumptions['source_model_sha256'][:12]}",
+            methods=[(KRYLOV_METHODS[name][0], limit) for name, limit in KRYLOV_LIMITS.items()],
+            last=[*KRYLOV_METHODS.values(), (('NewtonLineSearch',), convergence_iters), (('Newton',), convergence_iters)],
+            floors={s['story_name']: s['node'] for s in stories})
         with history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
+            # Iterations and time of every accepted step. [REF docs/source/components/nonlinear_time_history/step_performance.py.md]
             accept = _capture_history_writer(stream, capture, rows, timing)
+            step_log = live_tables['step_performance'] = StepLog(ops, case)
+            accept = step_log.wrap(accept)
             try:
                 while ops.getTime()<end-1e-10:
                     tick = time.perf_counter()
@@ -1836,13 +1853,25 @@ def recover_saved_report(folder, output_dir=None, *, project=None):
     return dict(report, result_directory=str(results))
 
 
-if __name__=='__main__':
+def main(argv=None):
+    """Run one saved configuration. The main GUI and the batch start it in a process of its own.
+
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    """
     import argparse
+    import os
+    from components.nonlinear_time_history import batch_execution
+
     p = argparse.ArgumentParser()
     p.add_argument('--config', required=True)
     p.add_argument('--strict-tolerance', action='store_true', help='Use NormDispIncr 1e-7 for every attempt')
-    args = p.parse_args()
+    args = p.parse_args(argv)
+    batch_execution.use_fast_cores(os.getpid())
     config = json.loads(Path(args.config).read_text(encoding='utf-8-sig'))
     if args.strict_tolerance:
         config.update(convergence_tolerance=STRICT_CONVERGENCE_TOLERANCE, final_relaxed_tolerance=None)
     run(config)
+
+
+if __name__ == '__main__':
+    main()

@@ -85,6 +85,20 @@ def saved_run(root, name, duration=5.0, pace=None, **files):
     return folder
 
 
+def test_hours_left_follow_the_last_steps_when_they_are_logged(tmp_path):
+    """Steps take longer once the building is damaged, so the average of the whole run would promise too much."""
+    from components.nonlinear_time_history import step_performance
+
+    folder = saved_run(tmp_path, "slow", duration=0, pace=dict(
+        intervals=4, accepted_rows=5, physical_time_s=.02, target_time_s=10.02, solver_and_recovery_s=9., capture_s=1., csv_s=0., estimated_remaining_s=60))
+    (folder / "NONLINEAR_RC/case" / step_performance.NAME).write_text(
+        ",".join(step_performance.COLUMNS) + "\n" + "".join(f"{.005 * k:.3f},.005,3,1e-6,3.0,.6\n" for k in range(1, 5)), encoding="utf-8")
+    row = run_health.describe(folder, alive=lambda _: True)
+    assert row["remaining_hours"] == 2 and row["pace"] == "3.0 iter, 3.6 s"
+    assert "hours_left" not in row
+    assert run_health.describe(folder, alive=lambda _: False)["remaining_hours"] == ""
+
+
 def test_transient_cost_excludes_baseline_and_hides_stopped_eta(tmp_path):
     folder = saved_run(tmp_path, "perf", duration=0, pace=dict(
         intervals=4, accepted_rows=6, physical_time_s=.02, target_time_s=40.94,
@@ -114,6 +128,9 @@ def test_run_states(tmp_path):
     assert [state(5, True), state(5000, True), state(5, False), state(5, None)] == [
         "ADVANCING", "STUCK ON ONE STEP", "ENDED EARLY", "UNKNOWN"]
     assert "Joint 12 at height 45.6 m moved most in 1 of the last 1" in run_health.describe(live, alive=lambda _: True)["meaning"]
+    (live / "NONLINEAR_RC/case/Step_Performance.csv").write_text(
+        "time_s,dt_s,iterations,last_correction,solver_s,recording_s\n0.005,0.005,2,1e-6,1.0,0.2\n0.01,0.005,4,1e-6,2.0,0.2\n", encoding="utf-8")
+    assert "3.0 iterations per step on average, 4 at most." in run_health.describe(live, alive=lambda _: True)["meaning"]
     assert len(run_health.scan([tmp_path], alive=lambda _: True)) == 4
 
 

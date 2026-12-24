@@ -281,6 +281,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 - `member_histories.py`: Saves member responses of research runs for hysteresis loops. It changes no result.
 - `member_states.py`: Counts nonlinear and confined members and compares saved strains with yield. A screen, not acceptance.
 - `buckling_braces.py`: Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.
+- `step_performance.py`: Time and iterations of every accepted step. It reads the solver and changes no result.
 - `rejected_steps.py`: Lists the joint and members behind each rejected solver attempt. Evidence only; it changes no result.
 - `pardiso_system.py`: Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.
 - `concretecm_correction.py`: Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.

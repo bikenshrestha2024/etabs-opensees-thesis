@@ -1,6 +1,6 @@
 # Speed and accuracy of the nonlinear building runs
 
-23 December 2026, extended on 24 December. Research evidence for the numerical settings of the `NONLINEAR_RC` runs. It is not design approval, and no full nonlinear record had finished when this page was written.
+23 December 2026, extended on 24 December. Research evidence for the numerical settings of the `NONLINEAR_RC` runs. It is not design approval. Seven full records have finished since the first part was written. [What they showed](#what-the-seven-full-records-showed) led to the last three rows of the table.
 
 ## Settings chosen
 
@@ -19,6 +19,9 @@
 | Iterations before a step is halved | 100, then 300 | 45 | Accepted steps needed at most 32. The smallest step keeps the long limits and tries the other methods |
 | Response recording | 0.5 s per step | 0.3 s per step | Reactions were computed twice and the energy sum ran in a Python loop |
 | Memory per run | 6.1 GB | 2.1 GB | Six runs fit side by side instead of three |
+| Storage of the damping matrix | Committed stiffness of every element, mass on elements and nodes | Initial stiffness for the elastic slabs, mass on the nodes only | Same damping forces, 16–20% less time per step |
+| Windows speed setting | Left to Windows | Full speed asked for each solver process | About 5% more speed on the fast cores |
+| Runs from a terminal or the main GUI | Any core | Fast cores, like the queue | The slow cores and the power saving cost about 20% |
 
 ## Building runs
 
@@ -127,6 +130,45 @@ The equations are a small part, so a faster solver would not help further. Most 
 
 In the next series, with 0.005 s, the second attempt (initial stiffness) solved 7 of 19 rejected full steps and 2 of 12 smaller ones in the first 3.4 s of six runs. It cost 60 iterations each time it failed. It is now tried only at the smallest step. The tolerance is unchanged, and a halved step only makes the time grid finer.
 
+## What the seven full records showed
+
+M0 to M6, Kobe, XY, ULS, 40.94 s, seven runs side by side. Each took 8,188 steps of 0.005 s.
+
+| Layout | M0 | M1 | M2 | M3 | M4 | M5 | M6 |
+|---|---|---|---|---|---|---|---|
+| Solving, hours | 8.60 | 8.50 | 8.52 | 8.59 | 8.49 | 8.25 | 8.41 |
+| Recording, hours | 0.81 | 0.82 | 0.82 | 0.82 | 0.82 | 0.80 | 0.83 |
+| Seconds per step | 4.14 | 4.10 | 4.10 | 4.14 | 4.10 | 3.98 | 4.07 |
+
+Solving takes 91% of the time. The recording is 9%, so all recorders stay on. In M6 a step took 2.0 s at the start and 4.7 s after 30 s.
+
+**Damping.** On each evaluation OpenSees multiplies the damping matrix of every element by its velocities. For the 7,000 elastic slab shells it also forms the committed stiffness again after every step, although it never changes. For the walls it multiplies a mass matrix of zeros. The [new storage](../../source/components/nonlinear_time_history/damping_regions.py.md#the-same-damping-forces-in-less-time) leaves out this work and keeps the damping matrix. The damping itself stays the usual kind, with the committed stiffness for all members that yield (Charney 2008, L045, [doi:10.1061/(ASCE)0733-9445(2008)134:4(581)](https://doi.org/10.1061/(ASCE)0733-9445(2008)134:4(581))).
+
+Both forms were timed in turn, ten steps each, inside one M6 run, so other programs slowed them alike. Medians of the steps with two iterations, solving and recording together:
+
+| Trial | Usual form | New form | Less time |
+|---|---|---|---|
+| To 0.6 s, five other solver runs beside it | 2.02 s (54 steps) | 1.69 s (54 steps) | 16% |
+| Earlier trial | 1.83 s (45 steps) | 1.46 s (44 steps) | 20% |
+
+**Solver size.** The [Krylov-Newton method](https://openseespydoc.readthedocs.io/en/latest/src/krylovNewton.html) keeps one factored stiffness matrix for up to `maxDim` iterations. A smaller size renews it earlier. Three M6 runs side by side used parts of the Kobe record joined together (2.4 to 3.2 s, 5.0 to 5.8 s and 26 s on), 371 steps each:
+
+| Size | Iterations per step | Most | Solving, per step |
+|---|---|---|---|
+| 3 | 4.15 | 12 | 2.00 s |
+| 6 | 4.33 | 14 | 1.96 s |
+| 20, used now | 4.38 | 18 | 1.92 s |
+
+Fewer iterations did not save time, because each new matrix costs more than the iterations it saves. Between sizes 3 and 20 the floor displacements and drifts differ by less than 0.02% of their peak and the base shear by 0.05%, but one floor acceleration differs by 2.6%. The size stays at 20.
+
+**Same results.** The new code repeated the saved M6 run without any difference in all 325 columns over the first 3.0 s (600 steps), which includes the first yielding.
+
+**Preparation.** One elastic solve for each mode now serves both directions when the coupling beams are sized, and the recorders share one reading of the member forces. See the [timing check](../20261224_DAMPED_COST.md).
+
+**Windows.** A solver has no window, so Windows may slow it to save power. Each solver process now asks for full speed with [`SetProcessInformation`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation). Three pairs of a fixed calculation on the fast cores ran 4 to 6% faster with it. Without it and without the fast cores, the same calculation was about 20% slower. Only the queue used the fast cores before.
+
+**Tried and not used.** Newmark steps with acceleration as the unknown needed as many or more iterations. The secant Newton, line search and initial-stiffness methods were slower on every step tested. A looser tolerance, fewer recorders and larger time steps were left out, because they change the results or remove data.
+
 ## Member and wall checks
 
 `Component_Checks.csv` holds all cases. Each member is cycled with a fixed axial load.
@@ -186,7 +228,11 @@ python docs/validation/20261223_NLTHA_SPEED/members.py COLUMN 5 1 "D:\Thesis\M1\
 python docs/validation/20261223_NLTHA_SPEED/compare_runs.py RUN_A\Building_Nonlinear_history.csv RUN_B\Building_Nonlinear_history.csv
 ```
 
-Mesh names are `coarse`, `building`, `half_height`, `quarter_height`, `half_width` and `half_both`. The number after the mesh is the strips per panel. For members the numbers are integration points and elements. A column then takes core fibres per side and cover layers. A beam takes core fibres across the width x over the depth x side-cover layers, for example `2x24x1`, and the top and bottom cover layers.
+```powershell
+python docs/validation/20261223_NLTHA_SPEED/damping_form.py "D:\Thesis\M6\...\SAVED_RUN" NEW_FOLDER --seconds 0.6
+```
+
+The last command times both damping forms in turn on a saved nonlinear run. Mesh names are `coarse`, `building`, `half_height`, `quarter_height`, `half_width` and `half_both`. The number after the mesh is the strips per panel. For members the numbers are integration points and elements. A column then takes core fibres per side and cover layers. A beam takes core fibres across the width x over the depth x side-cover layers, for example `2x24x1`, and the top and bottom cover layers.
 
 ## Limits
 

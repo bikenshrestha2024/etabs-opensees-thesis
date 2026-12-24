@@ -58,3 +58,7 @@ In a section study choose **Compare sections with Fixed G · Excel + Word**. Sel
 Select the M5 pilot option after choosing Fixed G and add each pilot parent once.
 
 Choose **Code clauses and papers** to open the [citation index](../model/linear_layout_matrix.py.md#finding-a-source) for the current review. For a selected M0–M6 export, both this button and **Last saved review** check the current model, configuration and ESM folder. If the index is missing, regenerate the review with **Compare M0–M6** or use the Excel and Word comparison control to include Office reports.
+
+## Sizes and load combinations
+
+**Sizes and load combinations · Excel + Word** checks every NBC 105:2025 combination of the seven layouts with their newest design and writes the [sizing schedule](../nbc105/sizing_schedule.py.md). The folder opens when it is ready.

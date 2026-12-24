@@ -446,14 +446,14 @@ def screen_members(root, out, tables):
         reviewed = latest_design(folder, digest)
         if reviewed is None:
             raise ValueError(f"Run design for {name} before requesting member checks")
+        saved = matrix.read(reviewed)
         for method in ("MRSM", "ESM"):
             files = {r["case"]: Path(r["file"]).parent for r in tables["Combinations"] if r["layout"] == name
                      and r["status"] == "SOLVER_OUTPUT" and r["state"] == "ULS"
                      and r["case"].startswith(("ULS_GRAVITY", method + "_ULS"))}
             matrix.check(len(files) == 17 and "ULS_GRAVITY" in files, f"Incomplete {method} load set on {name}")
-            if method == "MRSM":
-                result = matrix.read(reviewed)
-                matrix.check(result["combinations"] == sorted(files), "Rerun the current 17-case design")
+            if method == "MRSM" and saved["combinations"] == sorted(files):
+                result = saved
                 actions = Actions(files) if result["braces"] else None
             else:
                 result, actions, _ = design(data, digest, files)
@@ -751,12 +751,19 @@ def collect(root):
             row["braces"] = "Awaiting matching design"
             if design is not None:
                 data = matrix.read(design)
+                # Keep the joint ULS/SLS design separate from the MRSM sensitivity.
+                matched = data["combinations"] == sorted(e["case"] for e in selected)
+                if not matched and set(data["combinations"]).issuperset(e["case"] for e in selected):
+                    from components.nbc105.reinforcement_design import design as calculate
+                    data = calculate(matrix.read(folder / MODEL), model,
+                                     {e["case"]: Path(e["file"]).parent for e in selected})[0]
                 if data["combinations"] == sorted(e["case"] for e in selected):
                     items = data["braces"]
                     available = ["Beam_Design", "Column_Design", "Joint_Checks", "Wall_Pier_Design",
                                  "Coupling_Beam_Design"] + (["Brace_Checks"] if items else [])
-                    captured = all(design.with_name(stem + ".csv").is_file() for stem in available)
-                    row["design_tables"] = design.parent.name if captured else "Incomplete design tables"
+                    captured = matched and all(design.with_name(stem + ".csv").is_file() for stem in available)
+                    row["design_tables"] = design.parent.name if captured else (
+                        "Incomplete design tables" if matched else "Recomputed MRSM sensitivity")
                     row["column_flags"] = data["summary"]["columns"]["not_satisfied"]
                     row["joint_flags"] = sum("FAIL" in (j["strong_column"], j["joint_shear"]) for j in data["joints"])
                     if captured:
@@ -775,7 +782,7 @@ def collect(root):
                     row["unknown_anchors"] = sum(a["trial_anchor_mm"] is None for a in anchors)
                     # Legacy design summaries included IS reference ratios in acceptance.
                     walls = data.get("walls", [])
-                    if captured and len(walls) == 225 and all("reference_flags" in m for m in walls + beams):
+                    if (captured or not matched) and len(walls) == 225 and all("reference_flags" in m for m in walls + beams):
                         tables.setdefault("NBCDesign", []).append(dict(
                             layout=name, pier_geometry=row["geometry_flags"], pier_shear=row["NBC_pier_over"],
                             walls_flagged=data["summary"]["walls"]["not_satisfied"],
@@ -790,7 +797,7 @@ def collect(root):
                         row["omitted_hosts"] = len(hosts)
                         matrix.check(not set(hosts).intersection(str(b["brace"]) for b in items),
                                      "Design includes replaced braces")
-                    tables["Braces"].extend(dict(layout=name, **b, file=str(design)) for b in items)
+                    tables["Braces"].extend(dict(layout=name, **b, file=str(design) if matched else "") for b in items)
                     row["braces"] = len(items)
                     row["brace_flags"] = sum(bool(b["reason"]) for b in items)
                     row["brace_max_use"] = max((b["use"] for b in items), default=None)

@@ -28,7 +28,8 @@ CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
 NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
-         "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Checks")
+         "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Run time", "Checks")
+LATER = ("Run time",)      # runs before 24 December 2026 did not save it
 
 
 class Column(NamedTuple):
@@ -607,6 +608,21 @@ def _energy(run):
                                               Column("error", "Balance error / peak input", "0.000%")), rows)
 
 
+def _run_time(run):
+    """Steps, iterations and computer time in each part of the record."""
+    from components.nonlinear_time_history import step_performance
+
+    rows = step_performance.summary(run["data"])
+    if not rows:
+        return None
+    return Table("Run time", "Steps, iterations and computer time", (
+        Column("from_s", "From (s)", "0.0"), Column("to_s", "To (s)", "0.00"), Column("steps", "Accepted steps", "#,##0"),
+        Column("mean_iterations", "Iterations per step", "0.0"), Column("most_iterations", "Most iterations", "0"), Column("smallest_dt_s", "Smallest step (s)", "0.0000"),
+        Column("solver_s_per_step", "Solving per step (s)", "0.00"), Column("recording_s_per_step", "Recording per step (s)", "0.00"),
+        Column("hours", "Hours", "0.00"), Column("share_of_time_percent", "Share of the time (%)", "0.0")), rows,
+        "Solving includes the rejected attempts. The computer load of other programs also changes these times.")
+
+
 def _yielding(run):
     """How many members of each type pass yield, and the state of the building when the first one does."""
     from components.nonlinear_time_history import result_book
@@ -703,7 +719,7 @@ def build(run):
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))
         found.update({t.name: t for t in _material_tables(run)})
         found["Yielding"] = _yielding(run)
-    found.update(Dampers=_dampers(run), Energy=_energy(run))
+    found.update(Dampers=_dampers(run), Energy=_energy(run), **{"Run time": _run_time(run)})
     found["Checks"] = _checks(run, {k: t for k, t in found.items() if t})
     return [found[n] for n in NAMES if found.get(n) is not None]
 
@@ -721,4 +737,4 @@ def missing(found, run=None):
     [REF docs/source/components/nonlinear_time_history/report_tables.py.md]
     """
     absent = {n for n, there in (("Dampers", run["devices"]), ("Braces", run["braces"])) if not there} if run else ()
-    return [n for n in NAMES if n not in found and n not in absent]
+    return [n for n in NAMES if n not in found and n not in absent and n not in LATER]

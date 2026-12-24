@@ -51,6 +51,11 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     return args + (["--update-case-code"] if update_code else [])
 
 
+def schedule_command(folder, output):
+    """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder), "--output", str(output)]
+
+
 def studio_command(folder, digest, stamp):
     """[REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     from components.model.outrigger_layout import PRESETS
@@ -316,11 +321,12 @@ def open_run_all(parent, case, *, linear=False):
 
         poll()
 
-    def save_studios():
+    def background(make, button, busy, finished, accepted=(0,)):
+        """Run one command without blocking the window, then call ``finished`` with the command."""
         try:
             _same_case(case)
-            args = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
-            log = Path(tempfile.mkdtemp(prefix="studio-pair-")) / "save.log"
+            args, text = make(), button.cget("text")
+            log = Path(tempfile.mkdtemp(prefix="studio-task-")) / "task.log"
             with log.open("wb") as stream:
                 process = subprocess.Popen(args, cwd=runner.ROOT,
                                            env={**_native_worker_environment(), "PYTHONUTF8": "1"},
@@ -329,21 +335,37 @@ def open_run_all(parent, case, *, linear=False):
         except (OSError, ValueError, RuntimeError) as exc:
             messagebox.showerror(LABEL, str(exc), parent=win)
             return
-        save_pair.configure(state="disabled", text="Saving projects…")
+        button.configure(state="disabled", text=busy)
 
         def poll():
             if process.poll() is None:
                 win.after(500, poll)
                 return
-            save_pair.configure(state="normal", text="Save both Studio projects")
+            button.configure(state="normal", text=text)
             output = log.read_text(encoding="utf-8", errors="replace")
-            if process.returncode:
+            if process.returncode not in accepted:
                 messagebox.showerror(LABEL, output[-500:] + f"\n{log}", parent=win)
                 return
-            detail.set(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
-            open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
+            finished(args, [line[9:] for line in output.splitlines() if line.startswith("[RESULT] ")])
 
         poll()
+
+    def save_studios():
+        def finished(args, _):
+            detail.set(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
+            open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
+        background(lambda: studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S")), save_pair, "Saving projects…", finished)
+
+    def schedule():
+        folder = layouts()
+        if folder is None:
+            return
+
+        def finished(args, lines):
+            detail.set("  ".join(lines[:2]))
+            open_folder(Path(args[-1]), parent=win, title=LABEL)
+        # The command returns 1 when a member or a drift is above its limit. The files are written in both cases.
+        background(lambda: schedule_command(folder, folder / "Sizing_schedule" / time.strftime("%Y%m%d_%H%M%S")), sizes, "Checking all layouts…", finished, (0, 1))
 
     def placements():
         from components.ui import studio_device_workflow as devices
@@ -386,6 +408,8 @@ def open_run_all(parent, case, *, linear=False):
     exports.pack(anchor="w", padx=10)
     ttk.Button(exports, text="Code clauses and papers", command=lambda: saved("References")).pack(side="left", padx=4)
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
+    sizes = ttk.Button(exports, text="Sizes and load combinations · Excel + Word", command=schedule)
+    sizes.pack(side="left", padx=4)
     ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
     mesh_tools = ttk.Frame(win)
     mesh_tools.pack(anchor="w", padx=10)

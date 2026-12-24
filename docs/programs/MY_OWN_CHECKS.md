@@ -71,7 +71,7 @@ python -m components.model.run_all_checks "D:\Thesis\M6" --stages GRAVITY COMBIN
 
 ## Run the full nonlinear M0 to M6 series yourself
 
-Open **Run all checks**, press **Nonlinear M0–M6**, then **Set all M0–M6 nonlinear** and **Start**. The same tab 4, **Run damped NLTHA**, opens from the FVD window of the main GUI and both Studios. Link the M0–M6 folder in tab 2 first. With **Keep running when this window closes** ticked, the runs continue without the window. Each run needs about 2.5 GB of free memory, and the next one waits until that is free. **Parallel runs** can be set up to 6. More runs at once are slower each but finish the set sooner.
+Open **Run all checks**, press **Nonlinear M0–M6**, then **Set all M0–M6 nonlinear** and **Start**. The same tab 4, **Run damped NLTHA**, opens from the FVD window of the main GUI and both Studios. Link the M0–M6 folder in tab 2 first. With **Keep running when this window closes** ticked, the runs continue without the window. Each run needs about 2.5 GB of free memory, and the next one waits until that is free. **Parallel runs** can be set up to 7. More runs at once are slower each but finish the set sooner.
 
 The same from a terminal, first as a list and then for real:
 
@@ -80,8 +80,10 @@ python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --dry-run
 ```
 
 ```powershell
-python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --workers 4
+python -m components.ui.studio_damped_nltha "D:\Thesis\Layouts" --orientation XY --workers 7
 ```
+
+`--orientation XY` runs the first direction only. NBC 105:2025 §9.3.2.3(c), printed p. 47, asks for both. Leave the option out for both.
 
 One layout and direction:
 
@@ -91,7 +93,7 @@ python -m components.nonlinear_time_history.damped_outrigger "D:\Thesis\M6" --ev
 
 The time step is 0.005 s unless you give `--dt`. The solver, tolerance, time step, fibres and mesh were chosen in the [speed and accuracy study](../validation/20261223_NLTHA_SPEED/README.md).
 
-No full nonlinear record had finished on 23 December 2026. A run can stop early. `RUN_HEALTH` shows how far each layout got.
+Seven full records, one for each layout, finished on 24 December 2026 in about 9.3 hours each, side by side. In them the rigid floor held the length of the beams, so they serve only for comparison. The present settings let cracked beams lengthen (`--beam-axial 1e-05`). A run can stop early. `RUN_HEALTH` shows how far each layout got.
 
 ## States of a run
 
@@ -107,6 +109,20 @@ No full nonlinear record had finished on 23 December 2026. A run can stop early.
 ## Find where a nonlinear run struggles
 
 New `NONLINEAR_RC` runs write `Rejected_Steps.csv` in the inner run folder. Each row is one rejected attempt: the time, the step size, the method, the last change against the tolerance, the joint that moved most, its share of the total and the members at that joint. Many rows with the same joint point to a local cause. A small share means that many joints move together. Runs started with older code do not have this file.
+
+## Find where a nonlinear run spends its time
+
+New runs also write `Step_Performance.csv`, with the iterations, the solving time and the recording time of every accepted step. The run table shows the averages, for example "3.0 iterations per step on average, 4 at most". The Excel and Word reports show them for each 5 s of the record. Many iterations mean that the building is yielding or cracking there. Few iterations with long times mean that the computer is busy with something else.
+
+## Run a layout with OpenSeesPy only
+
+Every new nonlinear run also writes `Direct_OpenSeesPy_Model.py` into its folder `NONLINEAR_RC/XY` before the first earthquake step. It has each node, mesh shell, element, section, support, damper and load of that layout as a direct OpenSeesPy command, and needs no other file of this project.
+
+```powershell
+python Direct_OpenSeesPy_Model.py 0
+```
+
+This builds the model, applies gravity and prints the counts and the vertical reaction. Write `1.5` instead of `0` for the first 1.5 s, or leave the number out for the whole record. See the [script guide](../source/components/model/direct_script.py.md).
 
 ## Limits
 

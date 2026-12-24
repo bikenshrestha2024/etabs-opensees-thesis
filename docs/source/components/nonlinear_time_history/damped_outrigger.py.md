@@ -87,3 +87,7 @@ The hinge starts at 20 times the beam stiffness in every building run. `--hinge-
 ## Recorder audit and stiffness review
 
 `partial_checks(out, save=False)` binds the model and design as usual and returns recorded shear checks without writing into a running case.
+
+## Coupling-beam demand and file size
+
+A saved coupling-beam demand is used again only when its span, depth, thickness and concrete equal those of the [current model](../model/lintel_demand_opensees.py.md). The run folder is [compressed in place](../shared/disk_space.py.md) when the run ends, also after a stop.

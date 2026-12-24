@@ -206,6 +206,7 @@ RECOVERY_STRATEGIES = ('EARLY_ALTERNATIVES', 'BISECTION_FIRST', 'KRYLOV_FIRST',
 
 # The E_SFI_MVLEM_3D tangent leaves out the coupling of axial force and shear, so plain Newton stalls in
 # cracked walls at any step size. Krylov acceleration recovers the missing part from the residuals.
+# [REF L303 Scott & Fenves 2010, doi:10.1061/(ASCE)ST.1943-541X.0000143]
 # [REF docs/validation/20261223_WALL_TANGENT/README.md]
 # Name -> algorithm arguments and iteration limit.
 KRYLOV_METHODS = {
