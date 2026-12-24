@@ -11,3 +11,5 @@ The design must wait for the ULS and SLS combinations, and the files of a finish
 The direct study tests check pinned inputs, changed audit detection, first-layout order, common site values, exclusion of histories and validation of the last layout before starting any job.
 
 The saved-layout tests distinguish previous, live and absent runs. With a Tk display they check the individual Start action, both Studio buttons, repeat clicks and separate batch controls without launching any analyses.
+
+The initial P-Delta ordering test simulates failure of the selected IS 16700:2023 §7.2(d) check with four worker slots. It checks that the final diagnostic still runs and no dependent solver starts. Separate initial and serviceability requests have no dependency on unselected stages.

@@ -411,3 +411,27 @@ def test_saved_case_opens_individual_results_and_distinct_batch(tmp_path, monkey
         assert batch != only and "Start M0–M6" in list(buttons(batch))
     finally:
         root.destroy()
+
+
+def test_initial_is_check_precedes_seismic_work_even_with_multiple_workers(tmp_path, roomy):
+    jobs = _jobs(tmp_path, stages=runner.LINEAR_STAGES)
+    assert jobs["IS_INITIAL"]["needs"] == ["GRAVITY"]
+    for state in runner.STATES:
+        for stage in ("COMBINATIONS", "RAYLEIGH", "DRIFT", "MODAL"):
+            assert jobs[f"{stage}_{state}"]["needs"] == ["IS_INITIAL"]
+        assert jobs[f"MRSM_{state}"]["needs"] == [f"DRIFT_{state}"]
+    # Fail the initial stage. No dependent solver should launch, even with spare slots.
+    for key, job in jobs.items():
+        job["command"] = [sys.executable, "-c", "raise SystemExit(1)" if key == "IS_INITIAL" else "pass"]
+    assert runner.Runner(tmp_path, list(jobs.values()), workers=4).work(pause=.02) == "FINISHED WITH ERRORS"
+    assert jobs["CHECK"]["status"] == jobs["GRAVITY"]["status"] == "DONE"
+    assert jobs["IS_INITIAL"]["status"] == "FAILED"
+    assert all(job["status"] == "BLOCKED" and "started" not in job
+               for key, job in jobs.items() if key not in {"CHECK", "GRAVITY", "IS_INITIAL"})
+
+
+def test_separate_initial_and_sls_requests_do_not_invent_dependencies(tmp_path):
+    single = _jobs(tmp_path, stages=["IS_INITIAL"], states=["ULS"])
+    assert single["IS_INITIAL"]["needs"] == []
+    sls = _jobs(tmp_path, stages=["MRSM"], states=["SLS"])
+    assert sls["DRIFT_SLS"]["needs"] == [] and "IS_INITIAL" not in sls
