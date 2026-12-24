@@ -1,0 +1,44 @@
+﻿layout,family,checked,flags_2m,flags_1p5m,zones_2m,zones_1p5m,peak_use_2m,peak_use_1p5m,scope
+M0,beams,750,0,0,1750,1850,0.9998977930821591,0.9999835305174034,Reinforcement selected per geometry
+M0,columns,450,0,0,450,450,0.9961717567358144,0.9864524007136372,Reinforcement selected per geometry
+M0,coupling_beams,100,0,0,100,100,0.9952349492120028,0.9965492565492647,Reinforcement selected per geometry
+M0,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M0,walls,225,0,0,225,225,0.9988964880411152,0.9967322900029125,Reinforcement selected per geometry
+M1,beams,750,0,0,1750,1850,0.9998691021030198,0.9990436731367356,Reinforcement selected per geometry
+M1,braces,20,0,0,20,20,0.9145512523786432,0.9054850034067903,Reinforcement selected per geometry
+M1,columns,450,0,0,450,450,0.9900089690187722,0.9979037860757072,Reinforcement selected per geometry
+M1,coupling_beams,100,0,0,100,100,0.994634077300788,0.9935588290040497,Reinforcement selected per geometry
+M1,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M1,walls,225,0,0,225,225,0.9989014066160284,0.9973325730434237,Reinforcement selected per geometry
+M2,beams,750,0,0,1750,1850,0.9995568974629048,0.9998710498205273,Reinforcement selected per geometry
+M2,columns,450,0,0,450,450,0.9951052805119238,0.9886857929097782,Reinforcement selected per geometry
+M2,coupling_beams,100,0,0,100,100,0.9969629765652278,0.9965448821065549,Reinforcement selected per geometry
+M2,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M2,walls,225,0,0,225,225,0.9993347596785981,0.9972433470775146,Reinforcement selected per geometry
+M2,FVD,20,,,,,,,Pins only. Device acceptance untested.
+M3,beams,750,0,0,1750,1850,0.9999352152012795,0.9999421136743438,Reinforcement selected per geometry
+M3,braces,56,0,0,56,56,0.7757302152183667,0.7735284323684757,Reinforcement selected per geometry
+M3,columns,450,0,0,450,450,0.969239528228808,0.9977410895364012,Reinforcement selected per geometry
+M3,coupling_beams,100,0,0,100,100,0.99923190859005,0.9988687337413751,Reinforcement selected per geometry
+M3,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M3,walls,225,0,0,225,225,0.9980845883380526,0.9960397865593125,Reinforcement selected per geometry
+M4,beams,750,0,0,1750,1850,0.9997146926062539,0.9997374928695232,Reinforcement selected per geometry
+M4,braces,36,0,0,36,36,0.8312520945192138,0.8235169813681681,Reinforcement selected per geometry
+M4,columns,450,0,0,450,450,0.9968104034203364,0.9887873530348019,Reinforcement selected per geometry
+M4,coupling_beams,100,0,0,100,100,0.9829616062974602,0.9995535889313683,Reinforcement selected per geometry
+M4,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M4,walls,225,0,0,225,225,0.9968002064930765,0.9992683601727965,Reinforcement selected per geometry
+M4,FVD,20,,,,,,,Pins only. Device acceptance untested.
+M5,beams,750,0,0,1750,1850,0.9998767257886466,0.999944602084666,Reinforcement selected per geometry
+M5,braces,112,0,0,112,112,0.7385835716826079,0.7347345124419005,Reinforcement selected per geometry
+M5,columns,450,0,0,450,450,0.9713264110256002,0.9559537660060294,Reinforcement selected per geometry
+M5,coupling_beams,100,0,0,100,100,0.9974088784703853,0.9998301404216089,Reinforcement selected per geometry
+M5,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M5,walls,225,0,0,225,225,0.9935687201657873,0.9889512283132522,Reinforcement selected per geometry
+M6,beams,750,0,0,1750,1850,0.9999406330202864,0.999967324074013,Reinforcement selected per geometry
+M6,braces,72,0,0,72,72,0.7943077610050571,0.7851946922948289,Reinforcement selected per geometry
+M6,columns,450,0,0,450,450,0.9969745943424695,0.9983339288929062,Reinforcement selected per geometry
+M6,coupling_beams,100,0,0,100,100,0.9996581108795785,0.9938835085376005,Reinforcement selected per geometry
+M6,joints,450,0,0,900,900,,,Reinforcement selected per geometry
+M6,walls,225,0,0,225,225,0.9957523980711397,0.9969169131004925,Reinforcement selected per geometry
+M6,FVD,40,,,,,,,Pins only. Device acceptance untested.

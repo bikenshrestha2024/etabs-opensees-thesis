@@ -1,5 +1,7 @@
 # test_core_trial.py
 
+The [opening study](../components/model/core_trial.py.md) tests preserve brace midpoints and floor areas, reject a missing panel and check that an adjoining member is counted once across both methods.
+
 Regression cases include the lower chord V, V10_7 wall-area values under both thickness schedules, and old site overrides.
 
 The chevron fixtures check real apex continuity, reversed connectivity, missing arms and legs, FVD host preservation, the optional wider steel section and both NBC slenderness rules.

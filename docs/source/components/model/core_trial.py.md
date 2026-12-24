@@ -1,6 +1,12 @@
 # Storey 13 core section trials
 
-The alternative `--v-steel` replaces `--inverted-v-steel` and connects steel pairs to the lower beam. Use a separate directory for each. [Wall area](outrigger_storey_sweep.py.md) uses only the first-storey pier thicknesses, with 12 m X and 6 m Y line lengths. This builder is for the fixed openings only.
+The alternative `--v-steel` replaces `--inverted-v-steel` and connects steel pairs to the lower beam. Use a separate directory for each. [Wall area](outrigger_storey_sweep.py.md) uses first-storey pier thicknesses, with 12 m X and 6 m Y line lengths.
+
+## Matched 1.5 m opening trial
+
+For V450 use `--v-steel --steel-width-mm 450` and the common concrete schedule below. Add `--narrow` to a second build from the **same original source**. The assembly transforms the inner jambs from x = 10 and 14 to 9.5 and 14.5 m before load and mass integration. The outer jambs, 6 m frame grid, device and steel midpoints, and Y return remain in place. Coordinates vary linearly between fixed cuts at x = 9, 12 and 15 m and the moved jambs. This keeps the slab voids fixed and retains 480 m² per floor. Wall foot nodes follow the central pier. The source ETABS geometry remains unchanged.
+
+The opening is 2.3 m high. The central pier is 5 m long in the sensitivity. Keep its thickness at 1 m and the end piers and header width at 0.5 m. Recalculate first-storey Aw from the new mesh under [NBC §5.1.2](../../../nbc105/WALL_GROUPING_AW_METHOD.md). Save a full report on the 2 m control first. Run the same linear stages for the narrow study, then add `--opening-reference "$control"` to its `linear_layout_matrix` command. [Compare member flags and forces](core_review.py.md). Do not infer construction clearances, anchorage or nonlinear suitability from this test.
 
 ## Reproduce the common-size steel comparison
 

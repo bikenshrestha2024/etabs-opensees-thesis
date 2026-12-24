@@ -1,5 +1,7 @@
 # Run all checks window
 
+Open a 1.5 m case and choose **Compare 1.5 m with 2 m · Excel + Word**. Select the 2 m parent containing M0 through M6 and its finished recorder report. Use the new row of buttons for members, brace joints, drift, combinations and FVD hosts. [Build matching inputs](../model/core_trial.py.md).
+
 Show the steel orientation and model-bound 12 m X wall area basis in both linked workflows. Archived sites remain readable for comparison. The current study requires a new model instead of editing saved 6 m results.
 
 Open the saved layout in the GUI or a generated Studio companion. Choose **Run all checks** and the M0–M6 recorder dashboard. **Steel legs §6.1**, **Adjoining members §6.2**, **Trial bars** and **Axial and moment demands** open the matching model review. [Build a fresh study](../model/core_trial.py.md).

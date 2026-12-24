@@ -11,6 +11,45 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_inner_jamb_preserves_brace_apex_and_plate_area():
+    from components.model.core_trial import inner_jamb_x, narrow_mesh
+    assert [inner_jamb_x(i) for i in (6, 8, 9, 10, 12, 14, 15, 16, 18)] == [
+        6, 8, 9, 9.5, 12, 14.5, 15, 16, 18]
+    nodes, shells = {}, []
+    for level in range(25):
+        for lo, hi in ((0, 10), (10, 24)):
+            tags = list(range(len(nodes), len(nodes) + 4))
+            nodes.update(zip(tags, [[lo, 0, level], [hi, 0, level], [hi, 20, level], [lo, 20, level]]))
+            shells.append(dict(category="FLOOR", nodes=tags))
+    narrow_mesh(nodes, shells, 1.5)
+    assert [s["area"] for s in shells[:2]] == [190., 290.]
+    with pytest.raises(ValueError, match="floor area"):
+        narrow_mesh(nodes, shells[:-1], 1.5)
+    with pytest.raises(ValueError, match="1.5 m"):
+        narrow_mesh(nodes, shells, 1.25)
+
+
+def test_opening_positions_are_paired_without_doubling_beam_counts():
+    from components.model.core_review import _physical_members
+    assert _physical_members({"beams": [{"beam": 353}, {"beam": 353, "reason": "over"}, {"beam": 353}]},
+                             "beams") == {"353": True}
+    assert _physical_members({"coupling_beams": [{"beam": "X6_Z9.5_gap8-9.5"}]},
+                             "coupling_beams") == {"X6_Z9.5_gap8-10": False}
+    assert _physical_members({"walls": [{"pier": "X6_Z0-2.3_X9.5-14.5"}]},
+                             "walls") == {"X6_Z0-2.3_X10-14": False}
+
+
+def test_opening_review_counts_adjoining_member_once():
+    from components.model.core_review import _opening_flags
+    rows = [dict(layout="M3", family="BEAM", member=1, method=m, result="FLAG")
+            for m in ("ESM", "MRSM")]
+    assert _opening_flags(rows, "M3", "BEAM") == ({"1"}, {"1"})
+    with pytest.raises(ValueError, match="Unmatched"):
+        _opening_flags(rows[:1], "M3", "BEAM")
+    with pytest.raises(ValueError, match="Invalid"):
+        _opening_flags(rows + rows[:1], "M3", "BEAM")
+
+
 def test_chevron_moves_only_steel_to_a_real_continuous_beam():
     from components.model.outrigger_layout import invert_steel
     from components.model.assembly import _basis

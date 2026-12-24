@@ -405,6 +405,39 @@ def _document(path, tables, book):
                 for layout in PRESETS for method in ("ESM", "MRSM")
                 if any(r["layout"] == layout for r in book["AdjacentCapacity"])])
         doc.add_paragraph("BraceNeighbours gives separate axial and bending peaks with 2.75 times the earthquake effect under Annex B §6.2, p. 94. Applicability to adjoining RC members needs review. Slab strength, torsion, detailing and connections remain open. SLS covers response only.")
+    if book.get("OpeningMembers"):
+        doc.add_page_break()
+        heading("Wall openings   /   2 m and 1.5 m", 18)
+        doc.add_paragraph("Both cases keep 480 m² of slab per storey. The central pier grows from 4 to 5 m. "
+                          "Each design selects its own reinforcement. The first table counts flags in the combined design.")
+        rows = book["OpeningMembers"]
+        families = [f for f in dict.fromkeys(r["family"] for r in rows) if f != "FVD"]
+        table([["Member", "Objects", "2 m flags", "1.5 m flags"]] + [
+            [family] + [sum(r[k] for r in rows if r["family"] == family)
+                        for k in ("checked", "flags_2m", "flags_1p5m")] for family in families])
+        doc.add_paragraph("Each layout has 750 RC beams. The opening change shifts beam cuts from 1,750 to "
+                          "1,850 design zones. Each beam counts once. See OpeningDemands for absolute peaks.")
+        doc.add_paragraph("Annex B §6.2 sensitivity. Count adjoining members once across both seismic methods. "
+                          "Each cell gives flags at 2 m / 1.5 m.")
+        rows = book["OpeningTransfer"]
+        table([["Layout", "Saved beam", "Saved column", "Trial beam", "Trial column"]] + [
+            [name] + [f'{r["flags_2m"]} / {r["flags_1p5m"]}' for r in rows if r["layout"] == name]
+            for name in dict.fromkeys(r["layout"] for r in rows)])
+        doc.add_paragraph("Excel includes individual combination counts, member changes and drift. OpeningPins "
+                          "compares connected frame forces. Damper force, stroke, energy and connection strength "
+                          "remain unverified.")
+        doc.add_page_break()
+        heading("Wall and coupling beam shear", 18)
+        doc.add_paragraph("IS 16700:2023 §8.5.8 and IS 456 Table 20 are separate comparison checks. "
+                          "The columns show flags out of 225 piers and 100 coupling beams per layout. "
+                          "Gross beam depth gives a lower bound on nominal stress.")
+        table([["Layout", "Gap m", "IS pier", "IS beam", "Diagonal sets¹", "Peak V kN"]] + [
+            [r["layout"], r["opening_m"], r["IS_piers"], r["IS_coupling"], r["NBC_diagonals"],
+             f'{r["max_coupling_V_kN"]:,.1f}'] for r in book["OpeningDetail"]])
+        doc.add_paragraph("¹ Number of beams triggering diagonal reinforcement under NBC 105:2025 Annex A "
+                          "§5.5, Eqs. 5.5.2(a)–(b), pp. 78–79. The design screen uses 33° for both widths. "
+                          "Verify the actual bar angle, confinement and anchorage under Fig. 5-1. Check all four "
+                          "opening edges under §5.6. The IS counts refer to the supplied base edition.")
     if book.get("Transfer"):
         doc.add_page_break()
         heading("M3   /   Storey 13 transfer pier", 18)
@@ -496,7 +529,7 @@ def _document(path, tables, book):
     doc.save(path)
 
 
-def publish(out, tables, histories):
+def publish(out, tables, histories, *, opening=None):
     """Write paired files only for complete linear inventories. [REF docs/source/components/model/recorder_report.py.md]"""
     check(len(tables.get("ShearByMethod", [])) == 70 and len(tables["Storeys"]) == 700 and
           len(tables["Gravity"]) == 7 and len(tables["Direct"]) == 28 and
@@ -506,6 +539,9 @@ def publish(out, tables, histories):
           all(r["status"] == "Saved" for r in tables["Recorders"]), "Complete the M0–M6 recorder review first")
     stations = list(station_peaks(tables["Recorders"]))
     peaks, line = linear(tables, out)
+    if opening:
+        from components.model.core_review import opening_study
+        opening_study(*opening, tables)
     direct = [dict(layout=r["layout"], state=r["state"], axis=r["axis"], MRSM_pct=r["MRSM_pct"], **{
         k: v for k, v in r.items() if k not in ("layout", "state", "axis", "MRSM_pct")}) for r in tables["Direct"]]
     book = dict(NBCDesign=tables.get("NBCDesign", []), ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
@@ -517,7 +553,8 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "SteelBraces", "BraceNeighbours", "AdjacentCapacity", "TrialBars", "Transfer",
+    for name in ("OpeningMembers", "OpeningDetail", "OpeningTransfer", "OpeningResponse", "OpeningGroups", "OpeningPins", "OpeningDemands",
+                 "StoreySizes", "MemberSizes", "Devices", "MemberChecks", "SteelBraces", "BraceNeighbours", "AdjacentCapacity", "TrialBars", "Transfer",
                  "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])

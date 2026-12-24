@@ -524,6 +524,13 @@ def render(out, tables):
         "Transfer": "Storey 13 M3 transfer pier Y12_Z45.6-49.4_X6-12. ULS gravity and MRSM envelope. Compare columns only with the gross-weight column control. IS counts are separate comparisons. No pilot is an approved design.",
         "OpenSeesMesh": "Direct OpenSeesPy readback of three unloaded builds per layout. Open the mesh page for node coordinates, supports and element connectivity. The check does not establish stiffness or capacity.",
         "SectionRanges": "Open the frame or wall CSV for signed minima and maxima at every cut. Each component has its own governing combination. Do not combine extrema into a load vector.",
+        "OpeningMembers": "Same 750 beams in each layout. The 1.5 m study has 100 more beam zones. Count one member once across zones. FVD counts are proposed devices only.",
+        "OpeningTransfer": "Conditional Annex B §6.2 check. A member is flagged if either method flags it. Cleared and new IDs use the same physical connections.",
+        "OpeningDetail": "IS 16700:2023 §8.5.8 comparison, separate from NBC. Coupling stress uses gross depth as a lower bound. NBC Annex A §5.5 requires actual cage geometry and development length checks. Constant angle and trial anchorage are assumptions.",
+        "OpeningResponse": "Relative change from 2 m to 1.5 m. Drift values are percentages. ESM serves as a reference.",
+        "OpeningGroups": "The denominators are design zones, which can change when jambs move. Compare pass counts by physical object in OpeningMembers.",
+        "OpeningPins": "Absolute peaks in the supporting frame at proposed FVD attachment points. Device capacities remain unverified.",
+        "OpeningDemands": "Independent absolute peaks from the design envelopes. They can occur on different members and under different cases.",
         "PinActions": "Local frame actions at proposed inverted-V connections. Hosts are source brace IDs. Use the parent case files for static equilibrium. Modal bounds are independent. Device force, stroke and capacity require separate evidence.",
         "References": "Use printed pages when editions differ. Supplied PDF numbers refer to the local copies. Links target the publication or the Kathmandu NBC copy. Blank fields mean inapplicable or unverified. Sources contains the actual run hashes.",
         "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
@@ -636,12 +643,15 @@ def main(argv=None):
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--reports", action="store_true", help="Audit complete recorder files and write Excel and Word")
+    parser.add_argument("--opening-reference", type=Path, help="Compare this 1.5 m study with its 2 m parent study")
     parser.add_argument("--history", type=Path, action="append", help="Separate history folder to audit with --reports")
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
     parser.add_argument("--m5-trial", type=Path, action="append", help="M5 sizing study parent, repeat for each pilot")
     parser.add_argument("--m3-trial", type=Path, action="append", help="M3 transfer pilot parent, repeat for each study")
     args = parser.parse_args(argv)
+    if args.opening_reference and not args.reports:
+        parser.error("--opening-reference requires --reports")
     if args.history and not args.reports:
         parser.error("--history requires --reports")
     if args.m5_trial and not args.baseline:
@@ -673,7 +683,10 @@ def main(argv=None):
             from components.model.core_review import screen_members
             screen_members(root, out, tables)
         tables["References"] = reference_rows()
-        publish(out, tables, args.history or [])
+        if args.opening_reference:
+            publish(out, tables, args.history or [], opening=(args.opening_reference.resolve(), root))
+        else:
+            publish(out, tables, args.history or [])
     path = render(out, tables)
     print(path, flush=True)
     if args.open:
