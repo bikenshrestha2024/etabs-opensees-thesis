@@ -12,7 +12,7 @@ from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
 from components.model.run_all_checks import FOLDER, STATUS
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
-from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design
+from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design, nbc_failure
 from components.shared.file_hashing import sha256_file
 
 
@@ -149,7 +149,7 @@ def vertical_screen(payload):
                 possible_cantilevers=len(free), possible_transfer_nodes=len((above & ends) - vertical))
 
 
-def compare_members(previous, current):
+def compare_members(previous, current, *, resized=False):
     """Match cuts by member even when the critical face changes. [REF docs/source/components/model/core_review.py.md]"""
     def index(items):
         result = {(r["layout"], r["kind"], r["member"]): r for r in items}
@@ -161,9 +161,11 @@ def compare_members(previous, current):
     rows = []
     for key, b in new.items():
         a = old[key]
-        matrix.check(all(a[k] == b[k] for k in ("D_or_length_mm", "width_mm")), "Changed wall section")
+        matrix.check(a["D_or_length_mm"] == b["D_or_length_mm"] and
+                     (resized or a["width_mm"] == b["width_mm"]), "Changed wall section")
         before, after = a["is_shear_use"] > 1, b["is_shear_use"] > 1
         rows.append(dict(layout=key[0], kind=key[1], member=key[2],
+                         old_width_mm=a["width_mm"], new_width_mm=b["width_mm"],
                          change=("STILL OVER" if after else "BELOW AFTER") if before else
                                 ("NEW EXCESS" if after else "WITHIN SCREEN"),
                          old_V_kN=a["V_kN"], new_V_kN=b["V_kN"], delta_kN=b["V_kN"]-a["V_kN"],
@@ -207,23 +209,130 @@ def location_summary(pairs):
                    **{name: by_layout[name]["new_use"] for name in sorted(PRESETS)})
 
 
-def compare_shell_trial(root, baseline, tables):
+def check_nodal_change(original, revised, change):
+    """Check the rectangular mesh by node. [REF docs/source/components/model/core_review.py.md]"""
+    masses = original["nodal_mass"]
+    matrix.check(masses.keys() == revised["nodal_mass"].keys() and change.keys() <= masses.keys(),
+                 "Changed mass node inventory")
+    peak = max(abs((revised["nodal_mass"][k] - mass) * 9.81 - change.get(k, 0.))
+               for k, mass in masses.items())
+    matrix.check(math.isfinite(peak) and peak < 1.e-6, "Nodal mass change disagrees with shell weight")
+    for field in ("gravity", "unfactored_patterns"):
+        a, b = (m[field]["Self Weight"] for m in (original, revised))
+        matrix.check(a.keys() == b.keys() == masses.keys(), "Missing self-weight nodes")
+        for node in a:
+            matrix.check(math.isclose(a[node][2] - b[node][2], change.get(node, 0.), abs_tol=1.e-6),
+                         "Nodal load change disagrees with shell weight")
+    return peak
+
+
+def check_resize(models, configs):
+    """Audit permitted section and weight changes only. [REF docs/source/components/model/core_review.py.md]"""
+    from components.model.core_trial import _same_frame, resize_plan
+    from components.model.wall_effective_stiffness import torsion_trial
+    original, revised = models
+    base, new = [cfg["core_trial"] for cfg in configs]
+    plan = new["resize"]
+    deep = plan["beam_m"] == [.48, 1.]
+    changed_widths = dict(zip((.5, .75, .7, 1.), [*new["widths_m"][:3], new["transfer_y_m"]], strict=True))
+    matrix.check("resize" not in base and base["widths_m"] == [.5, .75, .7, .5] and base["transfer_y_m"] == 1.
+                 and plan == resize_plan(new["widths_m"], new["transfer_y_m"], plan["slab_m"], deep),
+                 "Choose the matching Fixed G reference")
+    for cfg, model in zip(configs, models):
+        matrix.check(len(torsion_trial(cfg, model)) == 42, "Unexpected torsion candidates")
+    if deep:
+        matrix.check(configs[1]["section_overrides"].pop("Beam 600*800") == dict(
+            assigned_section="Beam 480*1000", width_m=.48, depth_m=1.), "Unexpected beam override")
+    for field in ("aw_m2", "widths_m", "transfer_y_m", "resize"):
+        new.pop(field)
+        base.pop(field, None)
+    matrix.check(configs[0] == configs[1], "Changed settings beyond the section study")
+    matrix.check(all(_same_frame(a, b, False, deep) for a, b in zip(
+        original.pop("frames"), revised.pop("frames"), strict=True)), "Frame layout or material changed")
+    delta = 0.
+    change = defaultdict(float)
+    for a, b in zip(original.pop("shells"), revised.pop("shells"), strict=True):
+        pa, pb = a["properties"], b["properties"]
+        matrix.check(b == dict(a, properties=dict(pa, property=pb["property"], thickness=pb["thickness"])),
+                     "Changed panel connectivity or material")
+        if b["category"] == "FLOOR":
+            matrix.check(pa["thickness"] == .15 and pb["thickness"] == plan["slab_m"], "Unexpected slab")
+        else:
+            matrix.check(b["category"] == "SHEAR WALL" and
+                         pb["thickness"] == changed_widths.get(pa["thickness"]), "Unexpected wall thickness")
+        weight = a["area"] * pa["weight"] * (pb["thickness"] - pa["thickness"])
+        delta += weight
+        for node in a["nodes"]:
+            change[str(node)] += weight / len(a["nodes"])
+    residual = check_nodal_change(original, revised, change)
+    for m in models:
+        for field in ("joint_volume_weight_audit", "slab_self_weight_audit", "load_provenance"):
+            m.pop(field)
+        for field in ("gravity", "unfactored_patterns"):
+            m[field].pop("Self Weight")
+    for field in ("gravity_by_pattern_kN", "nodal_mass", "total_downward_load_kN"):
+        def value(m):
+            if field == "gravity_by_pattern_kN":
+                return m[field].pop("Self Weight")
+            if field == "nodal_mass":
+                return math.fsum(m.pop(field).values()) * 9.81
+            return m.pop(field)
+        matrix.check(math.isclose(value(revised) - value(original), delta, abs_tol=1.e-5),
+                     f"Section weights do not reconcile with {field}")
+    matrix.check(original == revised, "Changed model beyond the section study")
+    return delta, residual
+
+
+def _load_pair(before, after):
+    models, configs = [], []
+    for path in (before, after):
+        data, cfg = matrix.read(path / MODEL), matrix.read(path / CONFIG)
+        matrix.check(data.pop("config_sha256") == sha256_file(path / CONFIG), "Model and configuration mismatch")
+        models.append(data)
+        for field in ("source_export", "source_sha256"):
+            cfg["outrigger_layout"].pop(field)
+        configs.append(cfg)
+    return models, configs
+
+
+def _sizing_row(folder, book):
+    members = [r for r in book["Core"] if r["layout"] == "M5"]
+    matrix.check(len(members) == 325, f"Incomplete M5 ULS results at {folder}")
+    trial = matrix.read(folder / "M5" / CONFIG)["core_trial"]
+    plan = trial.get("resize", dict(slab_m=.15, beam_m=[.6, .8]))
+    def mm(values):
+        return " / ".join(str(round(x*1000)) for x in values)
+    row = dict(study=folder.name, beam_mm=mm(plan["beam_m"]), slab_mm=round(plan["slab_m"]*1000),
+               wall_mm=mm(trial["widths_m"]), transfer_mm=round(trial["transfer_y_m"]*1000),
+               short_piers=sum("THICKNESS" in r["core_flags"] for r in members))
+    for kind, key in (("PIER", "pier"), ("COUPLING_BEAM", "coupling")):
+        subset = [r for r in members if r["kind"] == kind]
+        peak = max(subset, key=lambda r: r["is_shear_use"])
+        row[key + "_over"] = sum(r["is_shear_use"] > 1 for r in subset)
+        row[key + "_peak"] = peak["is_shear_use"]
+        row[key + "_governing"] = peak["member"]
+    row["model"] = sha256_file(folder / "M5" / MODEL)
+    row["config"] = sha256_file(folder / "M5" / CONFIG)
+    return row
+
+
+def compare_shell_trial(root, baseline, tables, pilots=()):
     """Require the same physical model and source settings on each side. [REF docs/source/components/model/core_review.py.md]"""
     baseline = Path(baseline).resolve()
     other = collect(baseline)
     pairs = []
     for name in PRESETS:
         before, after = baseline / name, root / name
-        models, configs = [], []
-        for path in (before, after):
-            data, cfg = matrix.read(path / MODEL), matrix.read(path / CONFIG)
-            matrix.check(data.pop("config_sha256") == sha256_file(path / CONFIG), "Model and configuration mismatch")
-            models.append(data)
-            for field in ("source_export", "source_sha256"):
-                cfg["outrigger_layout"].pop(field)
-            configs.append(cfg)
+        models, configs = _load_pair(before, after)
         current = configs[1]["core_trial"]
-        if "compatibility_candidates" in current:
+        resized = "resize" in current
+        if resized:
+            delta, residual = check_resize(models, configs)
+            row = next(r for r in tables["Progress"] if r["layout"] == name)
+            row["shell_weight_change_kN"] = delta
+            row["max_mass_delta_residual_kN"] = residual
+            ids = current.get("beam_shell_objects", [])
+        elif "compatibility_candidates" in current:
             from components.model.wall_effective_stiffness import torsion_trial
             matrix.check(len(torsion_trial(configs[1], models[1])) == 42, "Unexpected torsion screen")
             current.pop("compatibility_candidates")
@@ -239,11 +348,22 @@ def compare_shell_trial(root, baseline, tables):
             members = [r for r in book["Core"] if r["layout"] == name]
             matrix.check(len(members) == 325, f"Incomplete wall actions for {path}")
             sides.append(members)
-        pairs.extend(compare_members(*sides))
+        pairs.extend(compare_members(*sides, resized=resized))
     tables["ShearSummary"] = list(shear_summary(pairs))
     tables["Locations"] = sorted(location_summary(pairs),
                                  key=lambda r: (-r["new_over"], -r["peak_use"]))
     tables["ShearChanges"] = pairs
+    if pilots:
+        matrix.check(all("shell_weight_change_kN" in r for r in tables["Progress"]),
+                     "Sizing pilots require a resized study and Fixed G")
+        results = [_sizing_row(baseline, other), _sizing_row(root, tables)]
+        for pilot in dict.fromkeys(Path(p).resolve() for p in pilots):
+            if pilot in (root, baseline):
+                continue
+            check_resize(*_load_pair(baseline / "M5", pilot / "M5"))
+            results.append(_sizing_row(pilot, collect(pilot)))
+        matrix.check(len({r["study"] for r in results}) == len(results), "Duplicate study names")
+        tables["Sizing"] = results
 
 
 def collect(root):
@@ -263,6 +383,10 @@ def collect(root):
         matrix.check(layout["variant"] == name and layout["storeys"] == ([] if name == "M0" else [13]),
                      f"Unexpected variant or level in {folder}")
         trial = cfg.get("core_trial", {})
+        if "resize" in trial:
+            plan = trial["resize"]
+            row.update(slab_mm=round(plan["slab_m"]*1000), beam_mm=" × ".join(str(round(x*1000)) for x in plan["beam_m"]),
+                       section_review=plan["review"])
         if trial.get("compatibility_candidates"):
             from components.model.wall_effective_stiffness import torsion_trial
             factors = torsion_trial(cfg, matrix.read(folder / MODEL))
@@ -335,6 +459,23 @@ def collect(root):
                 tables.setdefault("ShearByMethod", []).extend(results)
             row["core"] = "325 members screened"
             row["geometry_flags"] = sum("THICKNESS" in m["core_flags"] for m in members)
+            if "resize" in trial:
+                schedule = defaultdict(list)
+                for member in members:
+                    # Group nominally equal dimensions despite subtraction of floor elevations.
+                    schedule[member["kind"], round(member["D_or_length_mm"], 6), member["width_mm"]].append(member)
+                for (kind, size, width), group in sorted(schedule.items()):
+                    pier = kind == "PIER"
+                    tables.setdefault("Sections", []).append(dict(
+                        layout=name, kind=kind, length_or_depth_mm=round(size, 3), width_mm=width,
+                        members=len(group), pier_L_over_t=size / width if pier else None,
+                        short_piers=len(group) if pier and size / width < 4 else 0,
+                        shear_flags=sum(m["is_shear_use"] > 1 for m in group),
+                        tension_shear_flags=sum(m["tension_IS_over"] for m in group) if pier else None,
+                        non_tension_shear_flags=sum(m["is_shear_use"] > 1 and not m["tension_IS_over"]
+                                                    for m in group) if pier else None,
+                        peak_use=max(m["is_shear_use"] for m in group),
+                        beam_mm=row["beam_mm"], slab_mm=row["slab_mm"]))
             row["NBC_pier_over"] = sum(bool(m["NBC_pier_over"]) for m in members)
             row["tension_IS_over"] = sum(m["tension_IS_over"] for m in members)
             row["fixed_V_width_conflicts"] = sum(bool(m["width_conflict_at_fixed_V"]) for m in members)
@@ -372,9 +513,18 @@ def collect(root):
                     tables["Anchorage"].extend(anchors)
                     row["anchor_clashes"] = sum(a["geometric_clash"] is True for a in anchors)
                     row["unknown_anchors"] = sum(a["trial_anchor_mm"] is None for a in anchors)
-                    row["header_other_flags"] = sum(
-                        bool(set(b["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR",
-                                                            "SHEAR_STRESS_ABOVE_WALL_LIMIT"}) for b in beams)
+                    # Legacy design summaries included IS reference ratios in acceptance.
+                    walls = data.get("walls", [])
+                    if captured and len(walls) == 225 and all("reference_flags" in m for m in walls + beams):
+                        tables.setdefault("NBCDesign", []).append(dict(
+                            layout=name, pier_geometry=row["geometry_flags"], pier_shear=row["NBC_pier_over"],
+                            walls_flagged=data["summary"]["walls"]["not_satisfied"],
+                            coupling_flagged=data["summary"]["coupling_beams"]["not_satisfied"],
+                            diagonals_required=row["diagonal_sets_required"],
+                            governing_shear_pier=max(walls, key=lambda w: w["shear_use"])["pier"],
+                            peak_pier_shear_ratio=max(w["shear_use"] for w in walls),
+                            peak_diagonal_ratio=max((b["use"] for b in beams if b["use"] is not None), default=None)))
+                    row["header_other_flags"] = sum(nbc_failure(b) for b in beams)
                     if trial:
                         hosts = matrix.trial_hosts(folder, model, config, cfg)
                         row["omitted_hosts"] = len(hosts)

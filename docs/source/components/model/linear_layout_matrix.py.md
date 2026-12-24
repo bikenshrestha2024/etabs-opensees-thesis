@@ -54,3 +54,11 @@ The DesignFiles section links the separate member checks. A new design run retai
 ## Recorder audit and stiffness review
 
 Use `--core --reports` for [the recorder dashboard](recorder_report.py.md). Add `--baseline` with the matching beam-shell parent when comparing 10% J or guided headers. `--history` can be repeated for separate nonlinear folders. The ordinary interim review avoids scanning member files.
+
+## Section sizing and source wall
+
+Select `--core --baseline FIXED_G_FOLDER --reports` for a section study using the [600 mm wall control](core_trial.py.md). Sections gives each family of pier and coupling dimensions. ShearChanges matches the same opening or pier across alternatives even when its width changes.
+
+Repeat `--m5-trial PILOT_PARENT` for the direct M5 sensitivity studies with `--baseline FIXED_G_FOLDER`. Each pilot needs its own M5 folder. No pilot fills missing M0 to M6 cases.
+
+Open NBCDesign for Annex A results, then Core to trace the forces. IS comparisons alone do not justify section changes.
