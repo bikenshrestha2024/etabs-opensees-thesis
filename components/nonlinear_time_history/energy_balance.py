@@ -51,12 +51,14 @@ COLUMNS = ('time_s', 'input_kJ', 'gravity_work_kJ', 'kinetic_kJ', 'rayleigh_kJ',
 
 def _flat(ops, query, tags):
     """One native response of every tag, end to end, as one vector."""
-    out = array('d')
+    # Native rows have mixed widths. Convert once instead of boxing into an
+    # array('d') one number at a time and copying that array into NumPy.
+    out = []
     if tags:
         read = getattr(ops, query)
         for tag in tags:
             out.extend(read(tag))
-    return np.array(out)
+    return np.asarray(out, dtype=np.float64)
 
 
 class EnergyBalanceRecorder:
@@ -105,27 +107,43 @@ class EnergyBalanceRecorder:
         self._disp_nodes = sorted({node for nodes in self._ele_nodes.values() for node in nodes})
         self._mass = np.array([x for m in self.mass.values() for x in m])
         self._mass_dof = np.array([d for m in self.mass.values() for d in range(1, len(m) + 1)], dtype=int)
+        self._velocity_index = None
+        if self._rayleigh_nodes:
+            offsets, at = {}, 0
+            for n in self._rayleigh_nodes:
+                size = len(ops.nodeDisp(n))
+                offsets[n] = range(at, at + size)
+                at += size
+            self._velocity_index = np.array([i for n in self.mass for i in offsets[n]], dtype=np.intp)
+            self._velocity_size = at
         self.rows = []
         self._append_only_history = append_only_history
         self._peak_input = 0.
         self.energy = dict(input=0., rayleigh=0., strain=0., device=0.)
 
     # -- state snapshots -------------------------------------------------
-    def _rayleigh_power(self):
+    def _rayleigh_power(self, velocities):
         if not self._rayleigh_nodes:
             return 0.
         ops = self.ops
         ops.reactions('-rayleigh')
-        return float(_flat(ops, 'nodeReaction', self._rayleigh_nodes) @ _flat(ops, 'nodeVel', self._rayleigh_nodes))
+        return float(_flat(ops, 'nodeReaction', self._rayleigh_nodes) @ velocities)
 
     def _snapshot(self, t):
         ops = self.ops
-        vel = _flat(ops, 'nodeVel', self.mass)
+        # Same committed velocities for kinetic energy and damping power.
+        # Keep all massless nodes in the Rayleigh sum and preserve mass order.
+        velocities = _flat(ops, 'nodeVel', self._rayleigh_nodes or self.mass)
+        vel = velocities
+        if self._velocity_index is not None:
+            if velocities.size != self._velocity_size:
+                raise ValueError("Nodal velocity width changed during energy recording.")
+            vel = velocities[self._velocity_index]
         momentum = self._mass * vel
         # Ground motion input power uses the relative nodal velocity.
         p_in = -math.fsum(float(get_acceleration(t)) * float(momentum[self._mass_dof == dof].sum())
                           for dof, get_acceleration in self.ground.items())
-        return dict(t=float(t), p_in=p_in, p_d=self._rayleigh_power(), kin=.5 * float(momentum @ vel),
+        return dict(t=float(t), p_in=p_in, p_d=self._rayleigh_power(velocities), kin=.5 * float(momentum @ vel),
                     u=_flat(ops, 'nodeDisp', self._disp_nodes),
                     f=_flat(ops, 'eleForce', self.structural + self.devices))
 
