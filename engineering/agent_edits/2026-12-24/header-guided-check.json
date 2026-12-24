@@ -1,0 +1,32 @@
+{
+  "task": "Check 442 pier and 428 coupling beam exceedances with the framing, footprint and openings fixed.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T01:57:02Z",
+  "branch": "feat/header-guided-check",
+  "base_sha": "e39a003ae97d63b82a1e352ec9b51944a0f515d1",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/818",
+  "finding": "A two-panel shell with scaled E does not reproduce the PEER guided stiffness by default.",
+  "change": "Add a separate guided stiffness sensitivity, pair identical geometry and report both newly over and cleared members in the GUI and both Studio companions.",
+  "test_result": "70 tests passed, 32 subtests passed, one skipped. Two OpenSeesPy queues running.",
+  "engineering_status": "Sensitivity only. No native equivalence, component qualification or design approval.",
+  "edited_paths": [
+    "components/model/core_review.py",
+    "components/model/core_trial.py",
+    "components/model/linear_layout_matrix.py",
+    "components/model/wall_effective_stiffness.py",
+    "components/ui/opensees_studio_run_all.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/model/core_review.py.md",
+    "docs/source/components/model/core_trial.py.md",
+    "docs/source/components/model/linear_layout_matrix.py.md",
+    "docs/source/components/model/wall_effective_stiffness.py.md",
+    "docs/source/components/ui/opensees_studio_run_all.py.md",
+    "docs/source/components/ui/opensees_studio_runs.py.md",
+    "docs/source/tests/test_opensees_studio_cases.py.md",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "tests/test_core_trial.py",
+    "tests/test_opensees_studio_cases.py"
+  ]
+}
