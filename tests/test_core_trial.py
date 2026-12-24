@@ -11,6 +11,54 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_chevron_moves_only_steel_to_a_real_continuous_beam():
+    from components.model.outrigger_layout import invert_steel
+    from components.model.assembly import _basis
+    import math
+
+    nodes = {1: [0, 0, 0], 2: [6, 0, 0], 3: [0, 0, 3.8], 4: [6, 0, 3.8], 5: [3, 0, 3.8]}
+    legs = [dict(category="BRACE", object=str(i), nodes=pair, hinged_brace=True)
+            for i, pair in enumerate(([1, 4], [3, 2]))]
+    arms = [dict(category="BEAM", object="B", nodes=pair) for pair in ([3, 5], [5, 4])]
+    roles = {"0": "CO", "1": "CO"}
+    assert invert_steel(nodes, legs + arms, roles, True, _basis) == []
+    assert legs[0]["nodes"] == [1, 4]
+    import copy
+    lower = copy.deepcopy(legs)
+    nodes[6] = [3, 0, 0]
+    bottom = [dict(category="BEAM", object="B2", nodes=pair) for pair in ([1, 6], [6, 2])]
+    assert len(invert_steel(nodes, lower + bottom, roles, False, _basis, lower=True)) == 2
+    assert [leg["nodes"] for leg in lower] == [[6, 4], [3, 6]]
+    assert all(leg["brace_layout"] == "V" for leg in lower)
+    with pytest.raises(ValueError):
+        invert_steel(nodes, legs + arms[:1], roles, False, _basis)
+    with pytest.raises(ValueError):
+        invert_steel(nodes, legs[:1] + arms, roles, False, _basis)
+    assert len(invert_steel(nodes, legs + arms, roles, False, _basis)) == 2
+    assert [leg["nodes"] for leg in legs] == [[1, 5], [5, 2]]
+    assert all(leg["end"] == pytest.approx(math.hypot(3, 3.8)) for leg in legs)
+
+
+def test_width_trial_only_changes_two_moved_legs():
+    from components.model.outrigger_layout import resize_chevrons
+    from components.model.assembly import _frame_property
+
+    props = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4,
+                 tube_web_thickness_m=.02, tube_flange_thickness_m=.02,
+                 E_kN_m2=2.1e8, G_kN_m2=8e7, weight_per_volume=77.)
+    frames = [dict(object=n, properties=_frame_property(props), physical_width_m=.4, physical_depth_m=.4)
+              for n in ("1", "2", "host")]
+    for f in frames[:2]:
+        f["brace_layout"] = "Inverted V"
+    rows = {f["object"]: props.copy() for f in frames}
+    resize_chevrons(frames, rows, 450, _frame_property)
+    assert [f["properties"]["A"] for f in frames] == pytest.approx([.0344, .0344, .0304])
+    assert rows["host"] == props
+    assert frames[0]["physical_depth_m"] == .45
+    with pytest.raises(ValueError):
+        resize_chevrons(frames, rows, 700, _frame_property)
+
+
 def test_single_factor_studies_keep_control_basis():
     from components.model.core_trial import m3_factor
     for factor in ("columns", "column-control", "braces", "coupling", "transfer"):
@@ -24,6 +72,11 @@ def test_single_factor_studies_keep_control_basis():
 
 def test_x_brace_lower_limit_is_strict_upper_inclusive():
     from components.model.core_review import brace_screen
+    assert brace_screen(31.2, 345., pattern="Inverted V")["screen"] == "WITHIN"
+    assert brace_screen(31.2, 345., pattern="V")["screen"] == "WITHIN"
+    assert brace_screen(151., 320., pattern="Inverted V")["screen"] == "OUTSIDE"
+    with pytest.raises(ValueError):
+        brace_screen(31.2, 345., pattern="Unverified")
     assert brace_screen(100., 320.)["X_screen"] == "OUTSIDE"
     assert brace_screen(150., 320.)["X_screen"] == "WITHIN"
     assert brace_screen(151., 320.)["X_screen"] == "OUTSIDE"
@@ -307,6 +360,21 @@ def test_geometry_and_joint_bounds_are_fixed_force_sensitivities():
     seat = fit_check(member, [.5, .75, .7, 1.6])
     assert seat["no_spread_gross_MPa"] == pytest.approx(5.74186, abs=.00001)
     assert seat["no_spread_gross_over"]
+
+
+def test_six_metre_x_basis_archived_even_with_saved_site(tmp_path):
+    from components.model.run_all_checks import FOLDER, SITE
+    cfg = {"outrigger_layout": {"variant": "M3"},
+           "core_trial": {"widths_m": [.5, 1., .8, .5], "aw_m2": {"X": 12*(.2+(6/95)**2)}}}
+    (tmp_path / CONFIG).write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="Archived"):
+        study_site_values(tmp_path)
+    (tmp_path / FOLDER).mkdir(parents=True)
+    (tmp_path / FOLDER / SITE).write_text(json.dumps({"aw_x_m2": cfg["core_trial"]["aw_m2"]["X"]}))
+    cfg["core_trial"]["aw_m2"]["X"] = 12*(.2+(12/95)**2)
+    (tmp_path / CONFIG).write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="Archived"):
+        study_site_values(tmp_path)
 
 
 def test_trial_site_uses_recomputed_areas(tmp_path):

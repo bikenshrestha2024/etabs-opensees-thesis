@@ -46,6 +46,21 @@ FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
 
 
+def check_wall_basis(config, site):
+    """Keep historical 6 m X runs readable but exclude them from new study launches.
+
+    [REF NBC 105:2025 §5.1.2, pp. 29–30. See docs/source/components/model/run_all_checks.py.md]
+    """
+    if not config.get("outrigger_layout"):
+        return
+    trial = config.get("core_trial", {})
+    widths = trial.get("widths_m", [.6] * 4)
+    legacy_x = 8 * (widths[0] + widths[1]) * (.2 + (6 / 95)**2)
+    for value in (trial.get("aw_m2", {}).get("X"), (site or {}).get("aw_x_m2")):
+        if value is not None and math.isclose(float(value), legacy_x, rel_tol=1e-6):
+            raise ValueError("Archived 6 m X wall basis. Rebuild from two 12 m X lines before rerunning.")
+
+
 def study_site_values(folder):
     """Site values to show first: the last ones entered here, else those of the storey study for M0 to M6.
 
@@ -55,12 +70,15 @@ def study_site_values(folder):
     from components.model.outrigger_storey_sweep import EARLIER_AW_X_M2, SYSTEM, WALL_AREA_M2
 
     saved = Path(folder) / FOLDER / SITE
-    if saved.is_file():
-        site = json.loads(saved.read_text(encoding="utf-8"))
-        if site.get("aw_x_m2") == EARLIER_AW_X_M2:
-            site["aw_x_m2"] = WALL_AREA_M2["X"]
-        return site
     config = json.loads((Path(folder) / "OpenSees_Complete_Model_Config_V118.json").read_text(encoding="utf-8-sig"))
+    entered = json.loads(saved.read_text(encoding="utf-8")) if saved.is_file() else None
+    if (entered and config.get("outrigger_layout") and not config.get("core_trial")
+            and entered.get("aw_x_m2") == EARLIER_AW_X_M2):
+        # Migrate only the original unmodified reference default in memory.
+        entered["aw_x_m2"] = WALL_AREA_M2["X"]
+    check_wall_basis(config, entered)
+    if entered is not None:
+        return entered
     if not config.get("outrigger_layout"):
         return {}
     areas = config["core_trial"]["aw_m2"] if "core_trial" in config else WALL_AREA_M2
@@ -328,6 +346,7 @@ def prepare(folder, *, site=None, update_code=False, **choices):
 
     case = load_case(folder)
     settings = json.loads(case.config_path.read_bytes())
+    check_wall_basis(settings, site)
     trial = settings.get("core_trial")
     if trial:
         from components.model.damper_hosts import trial_hosts

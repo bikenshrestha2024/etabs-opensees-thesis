@@ -1,5 +1,7 @@
 # Tests of the sizing schedule
 
+The same steel tube can lie outside the X limits and inside the inverted-V limit. Test both, preserve separate wall flags and keep the scope of the ordinary totals explicit.
+
 [Test](../../../tests/test_sizing_schedule.py) · [Module](../components/nbc105/sizing_schedule.py.md)
 
 - A size that is equal in all layouts is written once, and a different one is named with its layouts.

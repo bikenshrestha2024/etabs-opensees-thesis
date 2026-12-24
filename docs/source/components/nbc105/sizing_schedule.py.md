@@ -1,5 +1,9 @@
 # Sizing schedule of all layouts
 
+The steel schedule reports V and inverted V orientations from the individual recorder tags. Neither describes the damper orientation.
+
+The brace review count uses the assembled layout in each design. Inverted V legs have no X lower bound. A pass in the ordinary schedule excludes the additional Annex B §6.2 action combinations. Read [AdjacentCapacity and TrialBars](../model/core_review.py.md) beside it.
+
 [Source](../../../../components/nbc105/sizing_schedule.py) · [Test](../../tests/test_sizing_schedule.py.md) · [Load combination check](combination_checks.py.md) · [Reports folder](../validation/report_folder.py.md)
 
 Writes one Excel and one Word file with the sizes by storey, the steel, the result of every load combination and the drift of M0 to M6.

@@ -369,11 +369,146 @@ def compare_shell_trial(root, baseline, tables, pilots=()):
         tables["Sizing"] = results
 
 
-def brace_screen(slenderness, fy, e=200000.):
-    """X brace sensitivity at K=1. [REF NBC 105:2025 Annex B §6.1.1, p. 93, Eq. 6.1.1]"""
-    scale = math.sqrt(e / fy)
-    return dict(K=1., E_MPa=e, fy_MPa=fy, KL_r=slenderness, lower_exclusive=4 * scale,
-                upper_inclusive=6 * scale, X_screen="WITHIN" if 4 * scale < slenderness <= 6 * scale else "OUTSIDE")
+def brace_screen(slenderness, fy, e=200000., *, pattern="X"):
+    """Use the actual leg geometry. [REF NBC 105:2025 Annex B §6.1.1, p. 93, Eqs. 6.1.1–2]"""
+    from components.nbc105.annex_b_steel_detailing import concentric_brace_slenderness
+    # Pass the already computed K L/r normalised to a unit radius.
+    if pattern not in ("X", "V", "Inverted V"):
+        raise ValueError("Unverified brace geometry")
+    result = concentric_brace_slenderness(brace_type=pattern, brace_length_mm=slenderness,
+                                         effective_length_factor=1., radius_gyration_mm=1., E_mpa=e, fy_mpa=fy)
+    status = "WITHIN" if result["slenderness_pass"] else "OUTSIDE"
+    return dict(pattern=pattern, equation="6.1.1" if pattern == "X" else "6.1.2",
+                K=1., E_MPa=e, fy_MPa=fy, KL_r=slenderness,
+                lower_exclusive=result["lower_exclusive"], upper_inclusive=result["upper_inclusive"],
+                screen=status, X_screen=status if pattern == "X" else "")
+
+
+AMPLIFICATION = 1.1 * 1.25 * 2.  # NBC 105:2025 Annex B §6.2, p. 94
+
+
+def amplified_vectors(actions, index, cuts=(0., 1.)):
+    """Both cuts, correlated ESM signs and all MRSM signs. [REF NBC 105:2025 Annex B §6.2, p. 94]"""
+    import numpy as np
+    from components.nbc105.reinforcement_design import SIGNS3
+    g, e = (a[1:, index][:, :, [0, 4, 5]] for a in (actions.frame_g, actions.frame_e))
+    if cuts != (0., 1.):
+        weights = np.column_stack((1. - np.array(cuts), cuts))
+        g, e = weights @ g, weights @ e
+    signed = np.asarray(actions.signed[1:], dtype=bool)
+    allowed = ~signed[:, None] | (np.abs(SIGNS3.sum(1)) == 3)
+    cases, ends, signs = np.nonzero(np.broadcast_to(allowed[:, None, :], (len(g), len(cuts), len(SIGNS3))))
+    values = g[cases, ends] + AMPLIFICATION * e[cases, ends] * SIGNS3[signs]
+    matrix.check(len(values) and np.isfinite(values).all(), "Invalid amplified force vectors")
+    return values, cases + 1, ends
+
+
+def _beam_interaction(row, vectors):
+    """Linear biaxial envelope using the saved bar layout. [REF docs/source/components/model/core_review.py.md]"""
+    import numpy as np
+    from components.nbc105 import rc_section_design as rc
+    from components.nbc105.reinforcement_design import COVER, FY, HOOP_ALLOWANCE
+    from components.nonlinear_time_history.designed_reinforcement import beam_bars
+    width, depth, fck = row["width_mm"], row["depth_mm"], row["fck_MPa"]
+    edge = COVER["BEAM"] + HOOP_ALLOWANCE
+    top, bottom = rc.Face(*row["top"]), rc.Face(*row["bottom"])
+    axial, my, mz = vectors.T
+    bars = beam_bars(width, depth, row["top"], row["bottom"], row["side"], edge)
+    weak = rc.interaction(depth, width, [(width / 2 + y, a) for y, _, a in bars], fck, FY)
+    hog, sag = [rc.moment_capacity(rc.beam_curve(width, depth, a, b, edge, fck, FY), -axial)
+                for a, b in ((top, bottom), (bottom, top))]
+    return (rc.use(np.abs(my), np.where(my >= 0, hog, sag))
+            + rc.use(np.abs(mz), rc.moment_capacity(weak, -axial)))
+
+
+def _beam_cuts(data):
+    """Limit beam checks to the clear span. [REF docs/source/components/model/core_review.py.md]"""
+    from components.nbc105.reinforcement_design import beam_zones
+    cuts = {}
+    for span in beam_zones(data):
+        a, b = span["half_width_m"]
+        start, end = span["start_m"] + (a or 0.), span["end_m"] - (b or 0.)
+        for i in span["segments"]:
+            frame = data["frames"][i]
+            if frame["end"] <= start or frame["start"] >= end:
+                continue
+            cuts[i] = (max(0., (start - frame["start"]) / frame["length"]),
+                       min(1., (end - frame["start"]) / frame["length"]))
+    return cuts
+
+
+def amplify_adjacent(actions, required):
+    """Scale only ULS seismic P, My, Mz in a private trial. [REF NBC 105:2025 Annex B §6.2, p. 94]"""
+    for i, row in enumerate(actions.frames):
+        if (row["category"], row["object"]) in required:
+            for k, name in enumerate(actions.names):
+                if name.startswith(("ESM_ULS_", "MRSM_ULS_")):
+                    actions.frame_e[k, i, :, [0, 4, 5]] *= AMPLIFICATION
+
+
+def _trial_cages(folder, digest, data, neighbours):
+    """Re-select bars inside unchanged sections without altering the saved design.
+
+    [REF docs/source/components/model/core_review.py.md]
+    """
+    from components.nbc105.reinforcement_design import Actions, design_beams, design_columns, design_folders
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+    files = design_folders(folder, digest)
+    matrix.check(len(files) == 49, "Need both states and both methods for the cage trial")
+    actions = Actions(files)
+    place = {int(r["tag"]) - FRAME_SOLVER_TAG_BASE: at for at, r in enumerate(actions.frames)}
+    required = {(r["family"], r["member"]) for r in neighbours}
+    amplify_adjacent(actions, required)
+    beams = design_beams(data, actions, place)
+    columns, joints = design_columns(data, actions, place, beams)
+    return dict(beams=beams, columns=columns, joints=joints)
+
+
+def adjacent_capacity(layout, method, data, actions, saved, neighbours):
+    """Check one saved cage for both methods. [REF docs/source/components/model/core_review.py.md]"""
+    import numpy as np
+    from components.nbc105 import rc_section_design as rc
+    from components.nbc105.reinforcement_design import COVER, FY, HOOP_ALLOWANCE
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+    required = {(r["family"], r["member"]) for r in neighbours}
+    beams = {i: row for row in saved["beams"] for i in row["segments"]}
+    faces = _beam_cuts(data)
+    columns = {r["segment"]: r for r in saved["columns"]}
+    peaks = {}
+    for at, label in enumerate(actions.frames):
+        key = label["category"], label["object"]
+        if key not in required:
+            continue
+        index = int(label["tag"]) - FRAME_SOLVER_TAG_BASE
+        if key[0] == "BEAM" and index not in faces:
+            continue
+        cuts = faces.get(index, (0., 1.))
+        vectors, cases, ends = amplified_vectors(actions, at, cuts)
+        if key[0] == "BEAM":
+            row = beams[index]
+            matrix.check(row["beam"] == key[1], "Wrong beam design")
+            use = _beam_interaction(row, vectors)
+            bars = " / ".join(f"{n}x{dia:g} ({layers} layers)" for n, dia, layers in (row["top"], row["bottom"]))
+        else:
+            row = columns[index]
+            matrix.check(row["column"] == key[1], "Wrong column design")
+            p, my, mz = vectors.T
+            use = rc.column_use(rc.Cage(row["bars_per_side"], row["bar_mm"]), -p, my, mz,
+                                size=row["size_mm"], edge=COVER["COLUMN"] + HOOP_ALLOWANCE,
+                                fck=row["fck_MPa"], fy=FY, height_mm=1e3 * data["frames"][index]["length"])
+            bars = f"{row['bars']}x{row['bar_mm']:g}"
+        k = int(np.argmax(use))
+        ratio = float(use[k]) if np.isfinite(use[k]) else math.inf
+        if key not in peaks or ratio > peaks[key][0]:
+            n, my, mz = map(float, vectors[k])
+            peaks[key] = ratio, dict(layout=layout, method=method, family=key[0], member=key[1],
+                                     result="FLAG" if ratio > 1 else "WITHIN",
+                                     interaction=ratio if math.isfinite(ratio) else "OUTSIDE N-M CURVE",
+                                     case_pair=actions.names[cases[k]], tag=label["tag"], fraction_from_i=cuts[ends[k]],
+                                     zone=row.get("zone", ""), bars_mm=bars, P_kN=n, My_kNm=my, Mz_kNm=mz,
+                                     factor=AMPLIFICATION, scope="ULS axial and biaxial sensitivity")
+    matrix.check(set(peaks) == required, "Incomplete brace neighbour check")
+    return [r for _, r in peaks.values()]
 
 
 def brace_neighbours(layout, method, data, actions):
@@ -403,7 +538,7 @@ def brace_neighbours(layout, method, data, actions):
     for _, segment in active:
         for node in segment["nodes"]:
             incoming[segment["category"], str(segment["object"])].update(joints.get(node, ()))
-    factor = 1.1 * 1.25 * 2.
+    factor = AMPLIFICATION
     # Retain every segment of an adjoining member, including its far end.
     # Report one controlling value per component. Maxima are nonconcurrent.
     peaks = {}
@@ -438,7 +573,7 @@ def screen_members(root, out, tables):
     from components.inputs.output_contract import write_table
     keys = {"beams": "beam", "columns": "column", "walls": "pier", "coupling_beams": "beam",
             "braces": "brace", "joints": "node"}
-    envelopes, steel, adjacent = [], [], []
+    envelopes, steel, adjacent, resistance, alternatives = [], [], [], [], []
     for name in PRESETS:
         folder = root / name
         data = matrix.read(folder / MODEL)
@@ -447,6 +582,7 @@ def screen_members(root, out, tables):
         if reviewed is None:
             raise ValueError(f"Run design for {name} before requesting member checks")
         saved = matrix.read(reviewed)
+        trial = None
         for method in ("MRSM", "ESM"):
             files = {r["case"]: Path(r["file"]).parent for r in tables["Combinations"] if r["layout"] == name
                      and r["status"] == "SOLVER_OUTPUT" and r["state"] == "ULS"
@@ -458,7 +594,12 @@ def screen_members(root, out, tables):
             else:
                 result, actions, _ = design(data, digest, files)
             if result["braces"]:
-                adjacent.extend(brace_neighbours(name, method, data, actions))
+                neighbours = brace_neighbours(name, method, data, actions)
+                adjacent.extend(neighbours)
+                resistance.extend(adjacent_capacity(name, method, data, actions, saved, neighbours))
+                if trial is None:
+                    trial = _trial_cages(folder, digest, data, neighbours)
+                alternatives.extend(adjacent_capacity(name, method, data, actions, trial, neighbours))
             del actions
             details = []
             path = out / f"{name}_{method}_Checks.csv"
@@ -479,7 +620,7 @@ def screen_members(root, out, tables):
                                         strong_column=row.get("strong_column", ""), joint_shear=row.get("joint_shear", "")))
                     if group == "braces" and method == "MRSM":
                         steel.append(dict(layout=name, brace=row["brace"], section=row["section"], length_m=row["length_m"],
-                                          **brace_screen(row["slenderness"], BRACE_FY)))
+                                          **brace_screen(row["slenderness"], BRACE_FY, pattern=row.get("brace_layout", "X"))))
                 matrix.check(failures == result["summary"][group]["not_satisfied"], "Inconsistent design summary")
                 envelopes.append(dict(layout=name, method=method, state="ULS", cases=len(files), family=group,
                                       checks=len(items), flagged=failures, no_flag=len(items) - failures,
@@ -500,7 +641,10 @@ def screen_members(root, out, tables):
             else:
                 scope = "ESM comparison"
             row["member_check_scope"] = scope
-    tables.update(MemberChecks=envelopes, XBraces=steel, BraceNeighbours=adjacent)
+    for row in steel:
+        row.pop("X_screen")
+    tables.update(MemberChecks=envelopes, SteelBraces=steel, BraceNeighbours=adjacent,
+                  AdjacentCapacity=resistance, TrialBars=alternatives)
 
 
 def size_register(root, tables):

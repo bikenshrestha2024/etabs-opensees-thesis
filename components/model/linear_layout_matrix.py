@@ -412,8 +412,8 @@ def reference_rows():
     add("OpenSeesMesh", "Verify solver tags, connectivity, fixities and diaphragm assignments.",
         "OpenSeesPy Documentation", "OpenSeesPy project", "§6 Output Commands", "",
         url="https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html")
-    code("XBraces", "Conditional X-bracing slenderness comparison. Verify classification, restraint and connections.",
-         "Annex B §§6.1–6.2, Eq. 6.1.1", "93–94", "116–117")
+    code("SteelBraces", "Conditional slenderness by physical layout. Verify classification, restraint and connections.",
+         "Annex B §§6.1–6.2, Eqs. 6.1.1 and 6.1.2", "93–94", "116–117")
     code("BraceNeighbours", "Conditional axial and bending demand for members adjoining steel braces.",
          "Annex B §6.2, Eqs. 6.2.1–6.2.2", "94", "117")
     code("Direct · applicability", "Check ESM eligibility before using the static comparison for design.",
@@ -515,7 +515,9 @@ def render(out, tables):
     notes = {
         "BraceNeighbours": "Adjoining beams and columns share a joint with an active brace. ULS only. Each independent peak is |G| + 2.75 |E| for the recorded pair. Never apply the three peaks together. Confirm Annex B applicability to the mixed frame and check interaction and connection resistance separately.",
         "MemberChecks": "ULS gravity plus each set of 16 seismic cases. Separate research designs. Open each CSV for member and joint checks. Counts are check rows, including multiple beam stations. No flag is limited to the implemented checks. SLS results cover response only. Slab strength, torsion detailing, manufactured sections and device or brace connections remain unverified.",
-        "XBraces": "NBC Annex B §6.1.1 conditional X-brace comparison using the full diagonal at K=1, 200 GPa and 345 MPa. Confirm applicability to outriggers, steel grade, crossing restraint and connections. This is independent of the axial screen. No FVD legs included.",
+        "SteelBraces": "Annex B §6.1.1 uses full leg length at K=1, 200 GPa and 345 MPa. Only X braces have a lower limit. Confirm steel grade, restraint and connections. No FVD legs included.",
+        "AdjacentCapacity": "Annex B §6.2 sensitivity on the saved RC bars, G ± 2.75E at column ends and clear beam cuts. Joint ESM signs and independent MRSM signs. Columns use biaxial interaction. Beams use a linear sum of bending ratios at the same axial force. Review torsion, shear, connections and post-buckling imbalance separately.",
+        "TrialBars": "Separate reinforcement sensitivity using all 49 files and the same concrete sizes. Only ULS seismic axial and bending forces on adjoining members were amplified. Beam bars show top / bottom at the governing zone. Verify continuity, confinement, joints and anchorage. These trial bars are excluded from the saved design.",
         "StoreySizes": "As modelled in ULS and SLS. Parentheses give source object counts, not mesh panel counts. Dimensions in mm. See MemberSizes for individual assignments and Devices for proposed links.",
         "MemberSizes": "Section name or shell thickness in mm by source object. For shell element tags, use the family and source ID in the OpenSees mesh inventory. Coupling beams are opening shells.",
         "Devices": "Proposed inverted-V legs only. Units are kN, m and s. K in kN/m and Cd in kN/(m/s)^alpha. Replaced braces contribute weight but no stiffness. No linear damper forces.",
@@ -568,6 +570,9 @@ def render(out, tables):
                       'The paired reference retains gross J with the same opening shells.</p>')
     if (out / "Recorders.xlsx").is_file() and (out / "Recorders.docx").is_file():
         pieces.append('<p><a href="Recorders.xlsx">Excel dashboard</a> <a href="Recorders.docx">Word report</a></p>')
+    if tables.get("AdjacentCapacity"):
+        count = sum(r["result"] == "FLAG" for r in tables["AdjacentCapacity"])
+        pieces.append(f'<a href="#AdjacentCapacity"><strong>Annex B §6.2 · {count} member and method flags</strong></a>')
     pieces.extend(f'<a href="#{k}">{k}</a>' for k in tables)
     pieces.append("</nav></header>")
     for title, items in tables.items():

@@ -1,5 +1,15 @@
 # Outrigger layout variants
 
+For a V, keep both heads and move both feet to the single lower chord midpoint. Both orientations require two opposing arms of one beam. The pair has a 3 m horizontal run per leg. This trial changes no FVD attachments.
+
+## Inverted V steel
+
+The optional 13/25 study matches paired full X diagonals by role, plan endpoints and elevation. In a 6 m bay with 3.8 m rise, retain each foot and connect its head to the unique top chord midpoint. Require two opposite arms of one continuous beam. Reject missing pairs, unsupported or ambiguous apices and changes in the expected active count. The modified axes refer to the assembled model. Use the solver mesh readback to inspect them.
+
+M0 and M2 have zero active conventional legs. M1, M3, M4, M5 and M6 have 20, 56, 36, 112 and 72. The designated CO bays and their corresponding roof bays in damped layouts retain the original host IDs for the separately reviewed FVDs. Omit the host stiffness, retain the previous host mass proxy and give no linear damping credit. The 450 mm option replaces only active legs. Verify the actual device and connection mass before acceptance.
+
+Both ideal SHS sections have 20 mm walls. The sharp-corner area is 30,400 or 34,400 mm². Confirm rolled radii, production method, material test properties, local compactness and connection eccentricities. The apex work point assumes concentric attachment. Check its tie-down, local load spreading and unbalanced vertical action after one leg buckles separately.
+
 The optional common tube study uses the M1 ideal 400 × 400 × 20 mm SHS at each source diagonal. The builder checks source inventories of 20, 56 or 112 diagonals before applying overrides. M0 remains bare. In damped cases confirm the omitted steel hosts with the [mesh readback](linear_domain.py.md). The gross tube assumption needs supplier verification.
 
 [Source](../../../../components/model/outrigger_layout.py)

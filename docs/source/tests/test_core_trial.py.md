@@ -1,5 +1,9 @@
 # test_core_trial.py
 
+Regression cases include the lower chord V, V10_7 wall-area values under both thickness schedules, and old site overrides.
+
+The chevron fixtures check real apex continuity, reversed connectivity, missing arms and legs, FVD host preservation, the optional wider steel section and both NBC slenderness rules.
+
 ## Recorder audit and stiffness review
 
 The compatibility test checks the 0.10 J candidate and rejects stale IDs after releases or contact with a wall.

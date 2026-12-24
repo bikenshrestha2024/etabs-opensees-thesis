@@ -480,7 +480,8 @@ def design_braces(payload, actions, place):
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())
         ratio = max(pull / yielding, push / buckling)
         out.append(dict(brace=str(frame["object"]), segment=index, z_m=float(payload["nodes"][str(frame["nodes"][0])][2]),
-                        section=p["section"], length_m=frame["length"], tension_kN=pull, compression_kN=push,
+                        section=p["section"], brace_layout=frame.get("brace_layout", "X"),
+                        length_m=frame["length"], tension_kN=pull, compression_kN=push,
                         yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio,
                         reason="" if ratio <= 1 else "BRACE_TOO_SMALL"))
     return out
