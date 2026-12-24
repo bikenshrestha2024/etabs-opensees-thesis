@@ -72,3 +72,7 @@ NLTHA stages run on the fast processor cores where the processor has two core ty
 ## Design inputs and file size
 
 The reinforcement design waits for the load combinations of every ticked limit state. After each layout the result files are [compressed in place](../shared/disk_space.py.md). The folder of the nonlinear runs is left to the nonlinear runner.
+
+## Wall areas
+
+For a section trial the wall areas are measured again from the model with `trial_wall_areas`. If the saved values differ, the run stops and asks for the trial to be rebuilt. For the M0 to M6 layouts a saved Aw X of 1.9583 m² (four separate 6 m bays) is replaced by 2.0732 m² (two connected 12 m walls). A different value typed by the user is kept.

@@ -11,6 +11,7 @@ import argparse
 import csv
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ import tempfile
 import time
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.grouped_wall_aw import pier_wall_areas
 from components.inputs.output_contract import atomic_json
 from components.shared import disk_space
 
@@ -49,17 +51,32 @@ def study_site_values(folder):
     Exports without either return an empty dictionary, so nothing is assumed for another building.
     [REF docs/source/components/model/run_all_checks.py.md]
     """
+    from components.model.outrigger_storey_sweep import EARLIER_AW_X_M2, SYSTEM, WALL_AREA_M2
+
     saved = Path(folder) / FOLDER / SITE
     if saved.is_file():
-        return json.loads(saved.read_text(encoding="utf-8"))
+        site = json.loads(saved.read_text(encoding="utf-8"))
+        if site.get("aw_x_m2") == EARLIER_AW_X_M2:
+            site["aw_x_m2"] = WALL_AREA_M2["X"]
+        return site
     config = json.loads((Path(folder) / "OpenSees_Complete_Model_Config_V118.json").read_text(encoding="utf-8-sig"))
     if not config.get("outrigger_layout"):
         return {}
-    from components.model.outrigger_storey_sweep import SYSTEM, WALL_AREA_M2
-
     areas = config["core_trial"]["aw_m2"] if "core_trial" in config else WALL_AREA_M2
     return {**{key: SYSTEM[key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")},
             "aw_x_m2": areas["X"], "aw_y_m2": areas["Y"]}
+
+
+def trial_wall_areas(trial, layout, thickness, height_m):
+    """Measure the wall areas of a section trial and refuse saved values that differ.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    """
+    measured = pier_wall_areas(layout, thickness, height_m)
+    if any(not math.isclose(measured[k], v, rel_tol=1e-6) for k, v in trial["aw_m2"].items()):
+        raise ValueError("The saved wall areas do not match the walls and doors in this model "
+                         f"(X {trial['aw_m2']['X']:.3f}, measured {measured['X']:.3f} m2). Rebuild this section trial.")
+    return trial["aw_m2"]
 
 
 def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
@@ -313,6 +330,11 @@ def prepare(folder, *, site=None, update_code=False, **choices):
             raise ValueError("This section trial has no verified history assignments. Select linear stages.")
         if not site or any(site.get("aw_" + k.lower() + "_m2") != v for k, v in trial["aw_m2"].items()):
             raise ValueError("Use the trial's recalculated grouped wall areas.")
+        from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+        model = json.loads(case.model_path.read_bytes())
+        trial_wall_areas(trial, node_derived_pier_layout(model, case.model_sha256),
+                         {str(s["object"]): s["properties"]["thickness"] for s in model["shells"]
+                          if s["category"] == "SHEAR WALL"}, max(p[2] for p in model["nodes"].values()))
     if site:
         entered_site(site)
     label = source_limit_state(case.root)[0]

@@ -81,6 +81,34 @@ def selected_two_12m_wall_reference():
     }
 
 
+def pier_wall_areas(layout, thickness, height_m):
+    """Effective wall areas Aw in m2, measured from the first-storey piers of the wall mesh.
+
+    [REF NBC105-2025 §5.1.2, printed pp. 29-30]
+    [REF docs/source/components/inputs/grouped_wall_aw.py.md]
+    Piers in one vertical plane are one connected wall. Awi is the sum of its pier areas, so door openings
+    are left out. Lwi is the overall wall length from end to end, including the doors.
+    ``thickness`` gives the thickness in metres of each ETABS wall object.
+    """
+    from components.nbc105.clause_05_dynamic_characteristics import effective_wall_area_m2
+
+    base = min(p["z_min_m"] for p in layout["piers"])
+    lines = {}
+    for pier in layout["piers"]:
+        if abs(pier["z_min_m"] - base) > 1e-6:
+            continue
+        widths = {round(thickness[str(obj)], 9) for obj in pier["source_objects"]}
+        if len(widths) != 1:
+            raise ValueError("Use one thickness for each first-storey pier. Check " + pier["id"])
+        start, end = pier["start_xy_m"], pier["end_xy_m"]
+        axis = 0 if abs(start[1] - end[1]) <= 1e-6 else 1
+        lines.setdefault(("XY"[axis], round(start[1 - axis], 6)), []).append(
+            (*sorted((start[axis], end[axis])), widths.pop()))
+    return {axis: effective_wall_area_m2(
+        [(sum((b - a) * t for a, b, t in row), max(b for _, b, _ in row) - min(a for a, _, _ in row))
+         for (name, _), row in sorted(lines.items()) if name == axis], height_m) for axis in "XY"}
+
+
 def _union(intervals):
     result = []
     for a, b in sorted(intervals):

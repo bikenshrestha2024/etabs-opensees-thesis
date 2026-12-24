@@ -51,3 +51,7 @@ Best storey and largest drift of the two axes, in percent. The change is measure
 Storey 13 wins because the bare tower drifts most there. The lowest roof movement can fall at another storey, for example 17 for M1 under ULS MRSM. The optimum CSV lists both, with every storey within one percent of the best.
 
 This is elastic screening. It is not design acceptance.
+
+## Wall areas
+
+`WALL_AREA_M2` comes from the author's decision of 12 November 2026 ([wall grouping](../../../nbc105/WALL_GROUPING_AW_METHOD.md)): Aw X = 2.0732 m² and Aw Y = 2.2031 m². The sweep saved on 22 December 2026 used Aw X = 1.9583 m², which treats each 6 m bay as a separate wall. Its X-direction forces and drifts are slightly low. A saved study with other wall areas is refused by the layout review.

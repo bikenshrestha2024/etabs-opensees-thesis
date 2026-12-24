@@ -19,6 +19,7 @@ import sys
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.inputs.grouped_wall_aw import selected_two_12m_wall_reference
 from components.model.outrigger_layout import MODEL, PRESETS, STOREYS, TEMPLATE_STOREY
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS, adopted_period_s, empirical_period_s
 from components.nbc105.constants import GRAVITY_M_S2
@@ -26,8 +27,10 @@ from components.shared.file_hashing import sha256_file
 
 SCOPE = "ELASTIC_SCREENING_NOT_DESIGN_ACCEPTANCE"
 SYSTEM = dict(soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
-# Same-EDB workbook wall areas (m2) recorded with the linked Storey 13 study.
-WALL_AREA_M2 = dict(X=1.958293628808864, Y=2.203080332409972)
+# Aw in m2 for two connected 12 m X walls and three 6 m Y walls, 600 mm thick with 2 m doors.
+# [REF docs/nbc105/WALL_GROUPING_AW_METHOD.md] The earlier X value treated each 6 m bay as its own wall.
+WALL_AREA_M2 = {axis: selected_two_12m_wall_reference()[axis] for axis in "XY"}
+EARLIER_AW_X_M2 = 1.958293628808864
 MODES = 40
 # Damper-to-spring ratio band used by the sized legs. The screen flags a leg outside it.
 BETA_BAND = tuple(-2.5 + 0.1 * i for i in range(41))

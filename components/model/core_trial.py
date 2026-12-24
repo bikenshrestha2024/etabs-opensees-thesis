@@ -10,12 +10,12 @@ import math
 from pathlib import Path
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.grouped_wall_aw import pier_wall_areas
 from components.inputs.output_contract import atomic_json
 from components.model.outrigger_layout import (
     ASSIGNMENTS, CONFIG, LOADS, MATERIALS, METADATA, MODEL, PRESETS, TOPOLOGY, build_layout,
 )
 from components.model.input_identity import geometry_sha256
-from components.nbc105.clause_05_dynamic_characteristics import effective_wall_area_m2
 from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
 
@@ -162,8 +162,7 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     h = max(x[2] for x in model["nodes"].values())
     if not math.isclose(h, 95.):
         raise ValueError("Reference height mismatch.")
-    areas = {k: effective_wall_area_m2([(a, 6.)], h)
-             for k, a in (("X", 8 * (widths[0] + widths[1])), ("Y", 18 * widths[2]))}
+    areas = pier_wall_areas(node_derived_pier_layout(model, digests[MODEL]), sizes, h)
     cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas, transfer_y_m=transfer_y,
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})

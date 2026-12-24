@@ -316,6 +316,63 @@ def test_trial_site_uses_recomputed_areas(tmp_path):
     assert (site["aw_x_m2"], site["aw_y_m2"]) == (2.1, 2.3)
 
 
+def door_layout(door, end_t):
+    """First-storey piers of two 12 m X walls and three 6 m Y walls, plus one pier of the storey above."""
+    piers, thickness = [], {}
+    def add(name, start, end, t, z=0.):
+        piers.append(dict(id=name, start_xy_m=start, end_xy_m=end, z_min_m=z, source_objects=[name]))
+        thickness[name] = t
+    for y in (6., 12.):
+        for a, b, t in ((6., 10. - door, end_t), (10., 14., 1.), (14. + door, 18., end_t)):
+            add(f"X{y:g}_{a:g}", [a, y], [b, y], t)
+    for x in (6., 12., 18.):
+        add(f"Y{x:g}", [x, 6.], [x, 12.], .8)
+    add("X6_above", [6., 6.], [18., 6.], 1., 3.8)
+    return dict(piers=piers), thickness
+
+
+@pytest.mark.parametrize("door, end_t, net", [(2., .5, 12.), (1.5, .6, 14.)])
+def test_wall_area_follows_the_door_width_and_the_whole_12_m_wall(door, end_t, net):
+    from components.inputs.grouped_wall_aw import pier_wall_areas
+
+    areas = pier_wall_areas(*door_layout(door, end_t), 95.)
+    assert areas["X"] == pytest.approx(net * (.2 + (12 / 95) ** 2))
+    assert areas["Y"] == pytest.approx(14.4 * (.2 + (6 / 95) ** 2))
+
+
+def test_wall_area_refuses_a_pier_with_two_thicknesses():
+    from components.inputs.grouped_wall_aw import pier_wall_areas
+
+    layout, thickness = door_layout(2., .5)
+    layout["piers"][0]["source_objects"].append("X6_10")
+    with pytest.raises(ValueError, match="one thickness"):
+        pier_wall_areas(layout, thickness, 95.)
+
+
+def test_layout_studies_use_the_two_connected_12_m_walls(tmp_path):
+    from components.model.outrigger_storey_sweep import WALL_AREA_M2
+    from components.model.run_all_checks import FOLDER, SITE
+
+    assert WALL_AREA_M2 == pytest.approx({"X": 2.073174515235457, "Y": 2.203080332409972})
+    (tmp_path / CONFIG).write_text(json.dumps({"outrigger_layout": {"variant": "M3"}}))
+    saved = tmp_path / FOLDER / SITE
+    saved.parent.mkdir(parents=True)
+    saved.write_text(json.dumps({"soil": "C", "aw_x_m2": 1.958293628808864, "aw_y_m2": 2.203080332409972}))
+    assert study_site_values(tmp_path)["aw_x_m2"] == pytest.approx(2.073174515235457)
+    saved.write_text(json.dumps({"soil": "C", "aw_x_m2": 2.5, "aw_y_m2": 2.3}))
+    assert study_site_values(tmp_path)["aw_x_m2"] == 2.5
+
+
+def test_section_trial_with_an_earlier_wall_area_is_refused():
+    from components.model.run_all_checks import trial_wall_areas
+
+    trial = {"aw_m2": {"X": 12 * (.2 + (12 / 95) ** 2), "Y": 14.4 * (.2 + (6 / 95) ** 2)}}
+    assert trial_wall_areas(trial, *door_layout(2., .5), 95.) == trial["aw_m2"]
+    trial["aw_m2"]["X"] = 12 * (.2 + (6 / 95) ** 2)
+    with pytest.raises(ValueError, match="Rebuild this section trial"):
+        trial_wall_areas(trial, *door_layout(2., .5), 95.)
+
+
 def test_short_pier_refused_before_assembly(monkeypatch):
     monkeypatch.setattr("components.model.core_trial.node_derived_pier_layout",
                         lambda *_: dict(piers=[dict(id="X6", start_xy_m=[0, 0], end_xy_m=[2, 0],

@@ -68,6 +68,18 @@ The optional manual grouping template described below is a *fallback for altered
 ## New ESM GUI workflow
 When the actual exported source geometry does NOT match the selected thesis geometry, use **Manual wall grouping template (fallback)** in the ESM module. The program writes `<selected ETABS export>/REVIEW_MAIN/02_ESM/NBC105_Wall_Grouping_TEMPLATE.json` containing the current EDB and assembled-model SHA256, NBC seismic wall height, all first-storey source shell slices, and an **empty** `wall_groups` array. It cannot be consumed as an adopted candidate. After independently reviewing the native ETABS wall IDs, planes, exact first-storey spans and connection above each door, create `<selected ETABS export>/NBC105_Wall_Grouping_Review.json` with only `source_edb_sha256`, `assembled_model_sha256`, `limit_state`, `height_m` and the **complete** reviewed `wall_groups` list. Re-run **Sync from OpenSees model**. Check new candidate and legacy pier values separately in the generated sync JSON/Excel and the ESM log; none is a code PASS without engineering sign-off. If the original ULS or SLS EDB has been modified, regenerate the export and grouping evidence; never copy a manifest across different source SHA hashes.
 
+## Areas measured from the wall mesh
+
+`pier_wall_areas(layout, thickness, height_m)` measures Aw for section trials (NBC 105:2025 §5.1.2, printed pp. 29-30). First-storey piers in one plane form one connected wall. `Awi` is the sum of pier length × thickness, so doors are left out. `Lwi` is the wall length from end to end, including the doors. A different door width therefore changes Aw without any typed value.
+
+| X walls, H = 95 m | Net area m² | Aw m² |
+|---|---|---|
+| 600 mm, 2.0 m doors | 9.60 | 2.0732 |
+| End piers 2.0 m × 500 mm, middle 4 m × 1000 mm, 2.0 m doors | 12.00 | 2.5915 |
+| End piers 2.5 m × 600 mm, middle 4 m × 1000 mm, 1.5 m doors | 14.00 | 3.0234 |
+
+The first row equals the author's `NBC105_2025_95m_12m_MODEL_ALIGNED_V10_7` workbook.
+
 ## Safety / side effects
 Pure computation and optional local file read. No EDB modifications, no Excel edits, no OpenSees frame/wall stiffness changes, no native dynamic solver operations, no approval. The source-matched grouped result is surfaced under `grouped_wall_aw_review` in sync JSON. It may be shown as a reviewed candidate; downstream code may NOT promote its status to physical equivalence or code acceptance. Original Excel-linked adopted value remains authoritative only where **same EDB/limit state and workbook provenance** have independently been verified.
 

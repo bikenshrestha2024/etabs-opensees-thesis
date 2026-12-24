@@ -4,6 +4,8 @@ Every Excel, Word, PDF, web and table report in one place. Research output, not 
 
 This is the public copy. Short trials, single figures, model checks, tables with nodes of the model, raw histories and files that name private folders stay on the computer that ran them.
 
+**Wall area correction, 24 December 2026.** Equivalent static, response spectrum, steel design and sizing results saved from 22 to 24 December 2026 used an Aw for the X walls that is 5.5 % too low (6 m bays in place of two connected 12 m walls). Their X base shear at ULS is too low. Wait for the rerun before using them. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md).
+
 | Folder | Content |
 |---|---|
 | `<layout>/1_GRAVITY` | Gravity 1.0D + 1.0L |
