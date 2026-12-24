@@ -46,3 +46,7 @@ Storey 1 is close to the base reaction but not equal to it. The support reaction
 ## Checks
 
 A slab strip under a known pull must return its force per metre and its storey. A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.
+
+## Recorder audit and stiffness review
+
+New histories request all four section corners at both frame ends and every returned RC panel, including both reinforcement directions. Fibre probes select the nearest matching material, so two probes can represent the same fibre. The index gives local y and z signs, unavailable response groups, devices and hinge IDs. Validate both the index and the data files. A closed recorder can represent a partial earthquake. [OpenSees element recorder](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html).

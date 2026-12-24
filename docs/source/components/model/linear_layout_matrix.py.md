@@ -50,3 +50,7 @@ The Storeys export keeps signed elastic ESM master displacement and peak MRSM de
 ## Column hoop selection and results
 
 The DesignFiles section links the separate member checks. A new design run retains the previous batch status for traceability.
+
+## Recorder audit and stiffness review
+
+Use `--core --reports` for [the recorder dashboard](recorder_report.py.md). Add `--baseline` with the matching beam-shell parent when comparing 10% J or guided headers. `--history` can be repeated for separate nonlinear folders. The ordinary interim review avoids scanning member files.

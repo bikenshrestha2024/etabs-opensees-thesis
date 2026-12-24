@@ -42,3 +42,7 @@ Pass both `--motions REGISTERED_FOLDER --sizing-archive STUDY_ROOT` to recheck t
 Use `--widths .50 .75 .70 .50 --transfer-y 1 --fixed` in place of the projected header trial above. Keep all 100 openings, pier centre lines and support coordinates. Add `--declarations FILE` for the project-specific §3.6 and §4.3 applicability decisions. Pass both motion and sizing inputs when preparing the damped layouts. The trial template clears prior nonlinear assignments.
 
 In two additional, empty output folders repeat with `--frame-trial control` and `--frame-trial larger`. Compare these two gross-weight models to each other only. Revised dimensions have no new native beam quantity proof. The larger set uses 700 × 1050 mm beams and 1250 and 1400 mm square columns. All frame nodes, end releases, material moduli and unit weights must match the parent. Trial selection requires new offsets, native quantities and detailing.
+
+## Recorder audit and stiffness review
+
+Use `--compatibility-torsion` together with `--fixed` to make a new seven-layout comparison with the same beam-shell reference. The selected 42 objects are a project-specific test. This option excludes the guided shell and enlarged frame alternatives.

@@ -546,7 +546,9 @@ def _add_pier_cut(plan, mesh, key, strips, slots):
 
 def _add_lintels(plan, mesh, storeys):
     plan.table("coupling_beam", ("V_left_kN", "V_mid_kN", "V_right_kN", "M_left_kNm", "M_mid_kNm", "M_right_kNm",
-                                 "N_left_kN", "N_mid_kN", "N_right_kN", "V_out_mid_kN", "chord_rad", "rotation_rad"))
+                                 "N_left_kN", "N_mid_kN", "N_right_kN", "V_out_mid_kN", "chord_rad", "rotation_rad",
+                                 "T_left_kNm", "T_mid_kNm", "T_right_kNm",
+                                 "M_out_left_kNm", "M_out_mid_kNm", "M_out_right_kNm", "V_out_left_kN", "V_out_right_kN"))
     if mesh.registers is None:
         return
     sets, register = mesh.registers
@@ -586,8 +588,10 @@ def _add_lintels(plan, mesh, storeys):
             slots = (_panel_ends(mesh, panels[obj], axis, s0, first) if panels.get(obj)
                      else _hinge_ends(mesh, hinges, axis, centre, station))
             targets = {2: [(row + station, 1.0)], bending: [(row + 3 + station, sense)], axis: [(row + 6 + station, 1.0)]}
-            if station == 1:
-                targets[1 - axis] = [(row + 9, 1.0)]
+            # Positive global axis of the span for twist, global Z for out-of-plane bending.
+            targets[3 + axis] = [(row + 12 + station, 1.0)]
+            targets[5] = [(row + 15 + station, 1.0)]
+            targets[1 - axis] = [(row + (18, 9, 19)[station], 1.0)]
             left_end = first if panels.get(obj) else station < 2  # hinge: node i of the zero-length spring
             _resultant(plan, "f", slots, mesh.slot_xyz[slots], centre, -1.0 if left_end else 1.0, targets)
         for side, sign in (("left", -1.0), ("right", 1.0)):

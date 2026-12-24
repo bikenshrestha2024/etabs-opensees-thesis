@@ -1,0 +1,313 @@
+"""Generate a portable Excel and Word review in the user's Python environment.
+
+[REF docs/source/components/model/recorder_report.py.md]
+"""
+from io import BytesIO
+from pathlib import Path
+
+from components.model.linear_layout_matrix import check
+from components.model.outrigger_layout import PRESETS
+from components.model.recorder_audit import FRAME, linear, snapshot, station_peaks
+
+NBC = "https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf"
+NAVY, TEAL = "173450", "096C69"
+LABELS = ["Layout", "Gravity kN", "Reaction kN", "Pier flags", "Beam flags", "ULS Y drift %", "SLS Y drift %"]
+GUIDE = [
+    ("Scope", "Research only. All 49 solved combinations per layout use elastic section actions. Review the separate P-Delta and drift tables."),
+    ("Gravity", "Full gravity is 1D + 1L. Gravity in ShearByMethod and Peaks is factored ULS gravity. Check raw files for distributed loads."),
+    ("Peaks", "Largest absolute value with saved sign for each component. Use the linked CSV for every station. Peaks need not coincide."),
+    ("Frame axes", "P, Vy, Vz in kN. T, My, Mz in kN m. Local I+ and J− cuts. P is positive in tension. Distance along source member in m."),
+    ("Openings", "Piers and coupling beams use P, in/out V, twist and in/out M. Check lower cut elevation, left/right jamb or top/bottom. The void has no material."),
+    ("Spectrum", "MRSM component CQC envelopes are nonconcurrent. Do not combine peak components into a simultaneous interaction check."),
+    ("Shear", "Supplementary IS 16700:2023 §8.5.8, p. 13. Reference uses minimum axial force under ULS gravity and 16 MRSM cases. SLS and ESM are diagnostics."),
+    ("NBC 105:2025", "§3.4 Table 3-1, p. 19. Compatibility torsion only. See Annex A §§5.2 and 5.5 for shear and coupling details. Verify design separately."),
+    ("DirectPeaks", "Unfactored gravity and standalone MRSM. Pier sets and wall lines overlap. Never add them. Stations count rows, including repeated cuts. Out-of-plane beam moments use global Z."),
+    ("Dampers", "No viscous force credit in static or modal checks. Axial FVD force, displacement and velocity require a history. No intrinsic M or T. Verify piston stroke separately."),
+    ("Materials", "Cover and core are fibre probes where assigned. Confirm confinement from the bound material file. Elastic stiffness gives no concrete stress-strain history."),
+    ("Snapshots", "Histories are separate runs. Member values are sampled. Hinge and FVD rows use accepted steps. Native peaks have no time. File closure alone cannot prove completion."),
+    ("Units", "kN, m, s, rad. Stress in kN/m² unless marked MPa. Strain is dimensionless. Storey drift columns ending in pct are already percentages."),
+    ("Source", NBC + "#page=39"),
+    ("Recorder", "https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html")
+]
+
+
+def _summary(tables):
+    for name in PRESETS:
+        g, = [r for r in tables["Gravity"] if r["layout"] == name]
+        counts = []
+        for kind in ("PIER", "COUPLING_BEAM"):
+            row, = [r for r in tables["ShearByMethod"] if r["layout"] == name and r["state"] == "ULS"
+                    and r["method"] == "MRSM" and r["kind"] == kind]
+            counts.append(row["over_reference"])
+        y = [max(r["MRSM_pct"] for r in tables["Direct"] if r["layout"] == name and
+                 r["state"] == state and r["axis"] == "Y") for state in ("ULS", "SLS")]
+        yield [name, g["load_kN"], g["reaction_kN"], *counts, *y]
+
+
+def _workbook(path, book):
+    from openpyxl import Workbook
+    from openpyxl.chart import BarChart, Reference, ScatterChart, Series
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter as letter
+    wb = Workbook()
+    wb.remove(wb.active)
+    calc = wb.calculation
+    calc.calcMode, calc.iterate, calc.iterateCount, calc.iterateDelta = "autoNoTable", True, 100, .001
+    plain = Font(name="Helvetica Neue", size=10, color=NAVY)
+    bold = Font(name="Helvetica Neue", size=10, bold=True, color=NAVY)
+    link = Font(name="Helvetica Neue", size=10, color=TEAL, underline="single")
+    title = Font(name="Helvetica Neue", size=14, bold=True, color=NAVY)
+    rule = Border(bottom=Side(style="thin", color=TEAL))
+    grey = PatternFill("solid", fgColor="E7ECEF")
+    mid = Alignment(vertical="center")
+    center = Alignment(vertical="center", horizontal="center", wrap_text=True)
+    right = Alignment(vertical="center", horizontal="right")
+
+    def sheet(name, heading, columns, rows):
+        ws = wb.create_sheet(name)
+        ws.sheet_view.showGridLines = False
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.orientation, ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = "landscape", 1, 0
+        ws.column_dimensions["A"].width = 2
+        ws.freeze_panes = "C6"
+        ws.row_dimensions[2].height = 26
+        ws.row_dimensions[5].height = 36
+        ws["B2"], ws["B3"] = heading, name
+        ws["B2"].font, ws["B3"].font = title, bold
+        ws["B2"].alignment, ws["B3"].alignment = mid, mid
+        for j, k in enumerate(columns, 2):
+            ws.cell(2, j).border = rule
+            cell = ws.cell(5, j, k.replace("_", " "))
+            cell.font, cell.fill, cell.alignment = bold, grey, center
+            width = min(52, max([16, len(k) + 2] + [len(str(r[j-2])) + 3 for r in rows if isinstance(r[j-2], str)
+                                                   and not r[j-2].startswith("=") and k != "file"]))
+            ws.column_dimensions[letter(j)].width = 110 if name == "Guide" and j == 3 else width
+        for i, row in enumerate(rows, 6):
+            for j, v in enumerate(row, 2):
+                cell = ws.cell(i, j)
+                cell.font, cell.alignment = plain, mid
+                if columns[j-2] == "file" and v:
+                    cell.value, cell.hyperlink, cell.font = "Open source", Path(v).resolve().as_uri(), link
+                elif isinstance(v, str) and v.startswith("https://"):
+                    cell.value, cell.hyperlink, cell.font = v, v, link
+                else:
+                    cell.value = v
+                    if cell.data_type == "f" and name != "Dashboard":
+                        cell.data_type = "s"
+                    if cell.data_type == "f" or isinstance(v, (int, float)):
+                        cell.alignment = right
+                        cell.number_format = ("#,##0" if isinstance(v, int) or (name == "Dashboard" and j in (5, 6))
+                                              else "0.0000E+00" if name == "HistoryPeaks" or
+                                              (isinstance(v, float) and 0 < abs(v) < .0001) else "#,##0.0000")
+                    elif isinstance(v, str) and len(v) > 48:
+                        cell.alignment = Alignment(vertical="center", wrap_text=True)
+                        ws.row_dimensions[i].height = 44
+        if name != "Dashboard":
+            ws.auto_filter.ref = f"B5:{letter(len(columns)+1)}{5+len(rows)}"
+        return ws
+
+    dashboard = []
+    for i, name in enumerate(PRESETS, 6):
+        values = [name]
+        for col in "CD":
+            values.append(f"=SUMIF(Gravity!$B$6:$B$12,B{i},Gravity!${col}$6:${col}$12)")
+        for kind in ("PIER", "COUPLING_BEAM"):
+            values.append(f'=SUMIFS(ShearByMethod!$H$6:$H$75,ShearByMethod!$B$6:$B$75,B{i},'
+                          f'ShearByMethod!$C$6:$C$75,"ULS",ShearByMethod!$D$6:$D$75,"MRSM",ShearByMethod!$E$6:$E$75,"{kind}")')
+        for state in ("ULS", "SLS"):
+            values.append(f'=SUMIFS(Direct!$E$6:$E$33,Direct!$B$6:$B$33,B{i},Direct!$C$6:$C$33,"{state}",Direct!$D$6:$D$33,"Y")')
+        dashboard.append(values)
+    dash = sheet("Dashboard", "M0–M6   /   Gravity balance, ULS MRSM shear and MRSM Y drift", LABELS, dashboard)
+    for name, rows in book.items():
+        if rows:
+            fields = list(dict.fromkeys(k for r in rows for k in r))
+            sheet(name, f"{name}   /   {len(rows):,} records", fields, [[r.get(k) for k in fields] for r in rows])
+    sheet("Guide", "Scope, axes and interpretation", ["Topic", "Reading the data"], GUIDE)
+    for i, note in enumerate(("The shear columns count members above the supplementary reference. See Guide for scope.",
+                              "Open Peaks for six actions, Diagram for signed beam cuts and Recorders for source CSVs."), 14):
+        cell = dash.cell(i, 2, note)
+        cell.font, cell.alignment = bold, mid
+    chart = BarChart()
+    chart.type, chart.title, chart.y_axis.title = "col", "ULS MRSM shear checks above reference", "Member count"
+    chart.add_data(Reference(dash, min_col=5, max_col=6, min_row=5, max_row=12), titles_from_data=True)
+    chart.set_categories(Reference(dash, min_col=2, min_row=6, max_row=12))
+    chart.series[0].graphicalProperties.solidFill = NAVY
+    chart.series[1].graphicalProperties.solidFill = TEAL
+    chart.width, chart.height = 21, 8
+    dash.add_chart(chart, "B17")
+    diagram = wb["Diagram"]
+    member = book["Diagram"][0]["member"]
+    last = 5 + sum(r["layout"] == "M0" for r in book["Diagram"])
+    for slot, (j, channel) in enumerate(zip((8, 9, 10, 11, 12, 13), FRAME)):
+        chart = ScatterChart()
+        chart.title, chart.x_axis.title = f"M0  ·  Beam {member}  ·  {channel}", "Station (m)"
+        chart.legend = None
+        series = Series(Reference(diagram, min_col=j, min_row=6, max_row=last),
+                        Reference(diagram, min_col=6, min_row=6, max_row=last))
+        series.graphicalProperties.line.solidFill = TEAL
+        series.smooth = False
+        if max(abs(r[channel]) for r in book["Diagram"] if r["layout"] == "M0") < 1e-6:
+            chart.y_axis.scaling.min, chart.y_axis.scaling.max = -.001, .001
+        chart.series.append(series)
+        chart.width, chart.height = 12, 7
+        dash.add_chart(chart, ("B" if slot % 2 == 0 else "F") + str(34 + 15 * (slot // 2)))
+    wb.save(path)
+
+
+def _document(path, tables, book):
+    from docx import Document
+    from docx.shared import Inches, Pt, RGBColor
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from matplotlib.figure import Figure
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Inches(8.5), Inches(11)
+    sec.top_margin = sec.bottom_margin = sec.left_margin = sec.right_margin = Inches(1)
+    style = doc.styles["Normal"]
+    style.font.name, style.font.size = "Times New Roman", Pt(12)
+    style.paragraph_format.space_after = Pt(6)
+    style.paragraph_format.line_spacing = 1.08
+    sec.footer.paragraphs[0].text = "Structural response    /    Research checks                                      "
+    field = OxmlElement("w:fldSimple")
+    field.set(qn("w:instr"), "PAGE")
+    sec.footer.paragraphs[0]._p.append(field)
+
+    def heading(text, size=15):
+        p = doc.add_paragraph()
+        p.paragraph_format.keep_with_next = True
+        run = p.add_run(text)
+        run.bold, run.font.size, run.font.color.rgb = True, Pt(size), RGBColor.from_string(NAVY)
+
+    def table(rows):
+        t = doc.add_table(rows=0, cols=len(rows[0]))
+        t.style = "Light Shading Accent 1"
+        for i, row in enumerate(rows):
+            for cell, v in zip(t.add_row().cells, row):
+                p = cell.paragraphs[0]
+                p.paragraph_format.space_after = Pt(3)
+                p.alignment = 1
+                r = p.add_run(str(v))
+                r.font.size, r.bold = Pt(11), i == 0
+
+    def image(fig):
+        stream = BytesIO()
+        fig.savefig(stream, format="png", dpi=175, bbox_inches="tight")
+        stream.seek(0)
+        doc.add_picture(stream, width=Inches(6.4))
+
+    summary = list(_summary(tables))
+    heading("M0–M6   /   Structural response", 18)
+    doc.add_paragraph(f"The ULS MRSM screen identifies {sum(r[3] for r in summary)} pier and "
+                      f"{sum(r[4] for r in summary)} coupling-beam exceedances across seven alternatives. "
+                      "Each layout has 225 piers and 100 coupling beams. A repeated location counts once per layout.")
+    heading("Table 1. Full gravity and MRSM results")
+    table([["Layout", "Load kN", "Base kN", "Piers", "Beams", "ULS Y %", "SLS Y %"]] +
+          [[n, f"{l:,.1f}", f"{r:,.1f}", a, b, f"{u:.3f}", f"{s:.3f}"] for n, l, r, a, b, u, s in summary])
+    doc.add_paragraph("Full gravity includes all dead and live load. Base is the sum of vertical reactions at 32 physical supports. "
+                      "The last two columns give the peak Y edge drift. See Direct in Recorders.xlsx for both directions.")
+    fig = Figure(figsize=(7, 2.25))
+    ax = fig.subplots()
+    for j, color, label in ((3, NAVY, "Piers"), (4, TEAL, "Coupling beams")):
+        ax.bar([i + (j - 3.5) * .36 for i in range(7)], [r[j] for r in summary], width=.35, color="#" + color, label=label)
+    ax.set_xticks(range(7), list(PRESETS))
+    ax.set_ylabel("Checks over reference")
+    ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(.5, 1), frameon=False)
+    image(fig)
+    doc.add_paragraph("Figure 1. ULS MRSM shear counts by layout. The comparison gives no linear damping credit to the FVDs. "
+                      "Use time histories to compare energy dissipation.")
+    doc.add_page_break()
+    heading("Shear by method and limit state", 18)
+    doc.add_paragraph("Table 2 uses one reference for each member. The axial envelope includes factored gravity and 16 ULS MRSM combinations. "
+                      "Peak tension and shear can occur in different cases. ESM and SLS comparisons are diagnostic. Counts overlap across methods.")
+    rows = [["State", "Method", "Piers", "Beams", "Max V / limit"]]
+    for state, method in (("ULS", "Gravity"), ("ULS", "ESM"), ("ULS", "MRSM"), ("SLS", "ESM"), ("SLS", "MRSM")):
+        block = [r for r in book["ShearByMethod"] if r["state"] == state and r["method"] == method]
+        counts = [sum(r["over_reference"] for r in block if r["kind"] == k) for k in ("PIER", "COUPLING_BEAM")]
+        rows.append([state, method, *counts, f"{max(r['peak_ratio'] for r in block):.3f}"])
+    table(rows)
+    heading("Governing ULS locations")
+    for kind, label in (("PIER", "Pier"), ("COUPLING_BEAM", "Coupling beam")):
+        peak = max((r for r in tables["Core"] if r["kind"] == kind), key=lambda r: r["is_shear_use"])
+        doc.add_paragraph(f"{label} {peak['member']} in {peak['layout']} reached {peak['V_kN']:,.1f} kN at the "
+                          f"{peak['face'].lower()} cut against {peak['shear_ceiling_kN']:,.1f} kN. At fixed geometry the "
+                          f"minimum demand reduction is {peak['required_drop_pct']:.1f}%. The governing case was {peak['case']}.")
+    heading("Stiffness and interpretation")
+    if tables["Progress"][0].get("compatibility_beams"):
+        doc.add_paragraph("This trial applies 0.10 J to 42 candidate RC beam objects. The 100 opening shells use E factors of 0.35 ULS and 0.70 SLS. "
+                          "This approximation changes axial and shear stiffness too. Confirm equilibrium torsion and calibrate the shell representation before design.")
+    doc.add_paragraph("The supplementary limit for an M45 tension pier or coupling beam is 2 MPa. The pier check uses 0.8 times the length. "
+                      "Using gross beam depth understates the stress if the effective depth is smaller. Extra bars alone cannot remove a stress ceiling.")
+    doc.add_paragraph("References. DUDBC, NBC 105:2025, §3.4, Table 3-1, p. 19 and Annex A §§5.2, 5.5. BIS, IS 16700:2023, "
+                      "§7.2(d) for initial P-Delta and §8.5.8, p. 13 for supplementary shear, with IS 456:2000 Table 20. "
+                      "See Guide for links. These research screens do not establish design acceptance.")
+    doc.add_page_break()
+    heading("Section forces along a beam", 18)
+    line = [r for r in book["Diagram"] if r["layout"] == "M0"]
+    doc.add_paragraph(f"Figure 2 shows beam {line[0]['member']} in M0 under factored gravity. This member had the largest absolute "
+                      "beam My at the saved cuts. Local signs follow the I+ and J− cut convention. Lines connect recorded stations only.")
+    fig = Figure(figsize=(7, 5.2), layout="constrained")
+    for ax, channel in zip(fig.subplots(3, 2).flat, FRAME):
+        ax.axhline(0, color="#859398", lw=.7)
+        ax.plot([r["x_m"] for r in line], [r[channel] for r in line], ".-", color="#" + TEAL)
+        if max(abs(r[channel]) for r in line) < 1e-6:
+            ax.set_ylim(-.001, .001)
+        ax.set_title(channel.replace("_", "  /  "), fontsize=10)
+        ax.tick_params(labelsize=8)
+    fig.supxlabel("Source station (m)", fontsize=10)
+    image(fig)
+    heading("How to trace an action")
+    doc.add_paragraph("Filter Peaks by layout, state and component. Open the source file and match the tag or wall ID, station and cut. "
+                      "The largest signed magnitudes in different columns can occur at different locations. MRSM envelopes cannot reconstruct a simultaneous bending diagram.")
+    doc.add_paragraph("For shear walls and openings, compare both pier cuts and the left, middle and right coupling stations in Recorders. "
+                      "Check shell resultants, floor transfer and joint equilibrium separately. Openings have no material inside the void.")
+    if book["Snapshots"]:
+        doc.add_page_break()
+        heading("Separate history snapshots", 18)
+        doc.add_paragraph("Each row refers to a distinct run. These cases have their own material assignments. Never join two snapshots to extend a history or transfer their capacities to the elastic models.")
+        table([["Run", "Axis", "Saved s", "Target s", "Index"]] + [
+            [r["run"], r["orientation"], f"{r['through_s']:.3f}", f"{r['target_s']:.2f}", r["status"]] for r in book["Snapshots"]])
+        for info in book["Snapshots"]:
+            heading(info["run"] + "   /   " + info["scope"])
+            detail = [r for r in book["HistoryPeaks"] if r["run"] == info["run"]]
+            for group, channel, label in (("Hinge steps", "V_kN", "Hinge shear"), ("PIER", "V_kN", "Sampled pier shear"),
+                                          ("FVD demand", "signed_force_kN", "FVD axial force")):
+                peak = max((r for r in detail if r["group"] == group and r["channel"] == channel),
+                           key=lambda r: abs(r["signed"]), default=None)
+                if peak:
+                    doc.add_paragraph(f"{label} at {peak['member']} reached {peak['signed']:,.2f} kN at {peak['time_s']:.3f} s.")
+            if "pier_over" in info:
+                doc.add_paragraph(f"{info['pier_over']} piers exceeded the NBC stress screen. {info['hinges_at_yield']} hinges "
+                                  "reached yield or a later state. Yield alone does not establish failure.")
+            doc.add_paragraph(f"Native files include {sum('_Core_' in r['group'] for r in detail)} core and "
+                              f"{sum('_Cover_' in r['group'] for r in detail)} cover channel summaries. Check the bindings for confinement.")
+            if info.get("state_records"):
+                doc.add_paragraph(f"MaterialStates lists {info['state_records']:,} sampled element classifications. "
+                                  + ("Beam strains include both curvatures." if info["beam_biaxial"] else
+                                     "Beam strains use one saved curvature. Check biaxial response separately."))
+        doc.add_paragraph("Native envelopes retain extreme values without their exact time. Binary history peaks depend on sampling interval. "
+                          "The device acts axially. Its horizontal and vertical components load the adjoining frame. Verify force sign, stroke, connection details and rating separately.")
+    doc.save(path)
+
+
+def publish(out, tables, histories):
+    """Write paired files only for complete linear inventories. [REF docs/source/components/model/recorder_report.py.md]"""
+    check(len(tables.get("ShearByMethod", [])) == 70 and len(tables["Storeys"]) == 700 and
+          len(tables["Gravity"]) == 7 and len(tables["Direct"]) == 28 and
+          all(r["status"] == "Saved" for r in tables["Recorders"]), "Complete the M0–M6 recorder review first")
+    stations = list(station_peaks(tables["Recorders"]))
+    peaks, line = linear(tables)
+    direct = [dict(layout=r["layout"], state=r["state"], axis=r["axis"], MRSM_pct=r["MRSM_pct"], **{
+        k: v for k, v in r.items() if k not in ("layout", "state", "axis", "MRSM_pct")}) for r in tables["Direct"]]
+    book = dict(ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
+                Peaks=peaks, Diagram=line, DirectPeaks=stations, Snapshots=[], HistoryPeaks=[], MaterialStates=[])
+    checks = dict(piers=[], coupling_beams=[])
+    for index, folder in enumerate(dict.fromkeys(Path(f).resolve() for f in histories), 1):
+        info, rows = snapshot(folder, f"Run {index}", book["MaterialStates"], checks)
+        book["Snapshots"].append(info)
+        book["HistoryPeaks"].extend(rows)
+    book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"])
+    for name in ("Storeys", "Initial", "Core", "ShearSummary", "Combinations", "Recorders", "DesignFiles", "Sources"):
+        book[name] = tables.get(name, [])
+    _workbook(out / "Recorders.xlsx", book)
+    _document(out / "Recorders.docx", tables, book)

@@ -22,9 +22,7 @@ TURNS = ("theta_z_I", "theta_z_J", "theta_y_I", "theta_y_J")
 # (response, positions in the response, names). Shear, torsion and axial force are the same at both ends of a member.
 FORCES = ("localForce",), (6, 1, 2, 9, 4, 5, 10, 11), ("N", "VY", "VZ", "T", "MY_I", "MZ_I", "MY_J", "MZ_J")
 SECTIONS = {end: (("section", number, "deformation"), (0, 1, 2), (f"EPS_{end}", f"KZ_{end}", f"KY_{end}")) for number, end in ((1, "I"), (5, "J"))}
-# A rigid floor keeps beams from bending sideways, so KZ is left out for them.
-IN_PLANE = [(request, places[::2], names[::2]) for request, places, names in SECTIONS.values()]
-FRAME = {"BEAM": (FORCES, (("chordRotation",), (3, 4), TURNS[2:]), *IN_PLANE),
+FRAME = {"BEAM": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.values()),
          "COLUMN": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.values()),
          "BRACE": (FORCES, (("section", 3, "deformation"), (0, 1, 2), ("EPS_MID", "KZ_MID", "KY_MID")))}
 PIER = ("V_kN", "N_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")
@@ -65,6 +63,8 @@ class MemberHistories:
                 names += channels
             if not self.groups or self.groups[-1]["category"] != category:
                 self.groups.append(dict(category=category, channels=names, first=at, members=[]))
+            elif self.groups[-1]["channels"] != names:
+                raise ValueError(f"Mixed history channels for {category} at element {tag}. Check element types.")
             self.groups[-1]["members"].append(source.get(tag, str(tag)))
             self.groups[-1].setdefault("tags", []).append(int(tag))
             at += len(names)

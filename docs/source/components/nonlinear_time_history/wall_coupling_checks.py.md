@@ -32,3 +32,7 @@ On a small wall with known loads, the new sum returns the applied shear and weig
 ## Corrected links, 23 December 2026
 
 The links no longer run load past the wall, so stresses beside the beams can be read again. On a small coupled wall the edge strip was 0.54 to 0.79 of a fine shell mesh before and is 1.10 to 1.12 now. Pier totals stay the better number for design checks. The pier cut counts the shear tie as well. See the [validation note](../../../validation/20261223_JAMB_LINK_LOAD_SHEDDING.md).
+
+## Recorder audit and stiffness review
+
+The section file is read once per review. Shear continues to use the largest absolute accepted-step cut value for the matching pier, including all elevations. An incomplete cut file is an error. With `save=False` the review returns data without replacing saved checks.

@@ -38,3 +38,7 @@ The Core table reports the NBC Annex A §5.2 rectangular pier stress ceiling sep
 ## Column hoop selection and results
 
 DesignFiles links the latest matching strength tables. Report original batch status independently of subsequent design exports, with column and joint flag counts.
+
+## Recorder audit and stiffness review
+
+ShearByMethod separates 1 factored gravity, 16 ULS ESM, 16 ULS MRSM, 8 SLS ESM and 8 SLS MRSM cases per layout. It freezes the supplementary reference from the 17-case ULS gravity and MRSM envelope. Counts overlap. SLS and ESM give demand comparisons only. The paired torsion comparison requires the same configuration apart from the validated candidate list.

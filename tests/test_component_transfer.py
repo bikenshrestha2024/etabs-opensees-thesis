@@ -152,6 +152,8 @@ def test_piers_and_lintels_follow_statics(building):
     assert np.isclose(row[8] - row[9], 2 * 1e-3 * row[7] * 1.0 / key["inertia_m4"])
     beams = {k["object"]: (k, row) for k, row in _table(plan, "coupling_beam", values)}
     key, row = beams["32"]
+    assert len(row) == 20 and np.isfinite(row).all()
+    assert plan.tables["coupling_beam"]["channels"][12:15] == ("T_left_kNm", "T_mid_kNm", "T_right_kNm")
     assert (key["left_pier"], key["right_pier"], key["representation"], key["storey"]) == ("P1", "P2", "SHELL", 2)
     # Free body of the lintel: the diaphragm joins its top edge, half a depth above the axis, and brings the change of N.
     assert np.allclose(row[0], row[1:3]) and abs(row[0]) > 1.0

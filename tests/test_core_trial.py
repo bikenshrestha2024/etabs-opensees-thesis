@@ -3,6 +3,13 @@ import json
 
 import pytest
 
+from components.model.core_review import vertical_screen
+from components.model.core_trial import sections
+from components.model.outrigger_layout import CONFIG
+from components.model.run_all_checks import study_site_values
+from components.nbc105.linear_combination_schedule import build_schedule
+from components.nbc105.reinforcement_design import core_limits
+
 
 def test_torsion_never_reduces_equilibrium_or_released_members():
     from components.model.wall_effective_stiffness import compatibility_candidates, torsion_trial
@@ -19,14 +26,6 @@ def test_torsion_never_reduces_equilibrium_or_released_members():
     data["shells"].append(dict(category="SHEAR WALL", nodes=[1, 3, 9, 10]))
     with pytest.raises(ValueError):
         torsion_trial(cfg, data)
-
-from components.model.core_review import vertical_screen
-from components.model.core_trial import sections
-from components.model.outrigger_layout import CONFIG
-from components.model.run_all_checks import study_site_values
-from components.nbc105.linear_combination_schedule import build_schedule
-from components.nbc105.reinforcement_design import core_limits
-
 
 def test_enlarged_frame_keeps_releases_axis_and_material():
     from components.model.core_trial import _same_frame

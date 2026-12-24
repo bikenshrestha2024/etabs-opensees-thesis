@@ -108,7 +108,7 @@ def _checks_so_far(folder):
     from components.nonlinear_time_history import damped_outrigger
 
     try:
-        checks = damped_outrigger.partial_checks(folder)
+        checks = damped_outrigger.partial_checks(folder, save=False)
     except (OSError, ValueError, KeyError) as error:
         print("[WALL AND BEAM CHECKS NOT AVAILABLE]", repr(error), flush=True)
         return [], []

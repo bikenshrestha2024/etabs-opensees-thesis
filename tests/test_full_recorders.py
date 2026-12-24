@@ -12,6 +12,20 @@ from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE as BASE
 BAY, HEIGHT, PUSH, WEIGHT = 6.0, 3.0, 10.0, 100.0
 
 
+def test_panel_interior_and_missing_channels():
+    class Domain:
+        def eleResponse(self, tag, *args):
+            if args[0] == "RCPanel" and args[1] <= 3:
+                return [1.] * (3 if args[2].startswith("panel_") else 2)
+            return []
+
+    gaps = []
+    rows = f.native_plan(Domain(), {"BEAM": [1]}, [2], gaps=gaps)
+    assert any(r["request"] == ["RCPanel", 2, "panel_stress"] for r in rows)
+    assert any(r["request"] == ["RCPanel", 2, "strain_stress_steelX"] for r in rows)
+    assert any(r["request"] == ["localForce"] and r["tags"] == [1] for r in gaps)
+
+
 @pytest.fixture
 def frame():
     """Two storeys, one bay in X. Both columns of a storey lie at X = 0 and X = 6."""

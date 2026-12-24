@@ -349,8 +349,13 @@ def _recorder_links(case):
             ("Storeys", "Roof and storeys"), ("Recorders", "Recorder files"), ("Core", "Piers and headers"),
             ("ShearSummary", "Shear by layout"), ("Locations", "Shared pier and opening checks"),
             ("ShearChanges", "Before and after shear"),
+            ("ShearByMethod", "Gravity, ESM and MRSM shear"),
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
             if source.with_name(key + ".csv").is_file())
+        for filename, label in (("Recorders.xlsx", "Excel dashboard"), ("Recorders.docx", "Word report")):
+            if source.with_name(filename).is_file():
+                target = require_unlinked_export_path(source.with_name(filename))
+                links += f' · <a href="{escape(target.as_uri())}">{label}</a>'
         return f"<section><h2>M0–M6 linear comparison</h2><p>{links}</p>Saved {escape(page.parent.name)}</section>"
     except (OSError, ValueError, KeyError, csv.Error):
         return ""

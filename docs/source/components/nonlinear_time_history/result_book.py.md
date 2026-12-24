@@ -31,3 +31,7 @@ A figure without recorded data is listed under `missing_data_for`. It is never d
 The energy terms follow Uang and Bertero (1990), see [energy balance](energy_balance.py.md). The `device_kJ` column of `Energy_Balance.csv` is not the damper energy alone. It holds every element without Rayleigh damping, so also coupling-beam slip, buckling braces and rigid links. `energy_parts` works out the first three from their own saved force and displacement and writes them to `Energy_By_Part.csv`. The rest, `links_kJ`, stayed below 0.1 % of the input in the M0, M4 and M6 nonlinear runs checked. Braces of the elastic tower are ordinary members, so their energy stays with the frame and wall members. `Layout_Comparison.csv` gives the input and damper energy at the last step.
 
 Colours come from a palette checked for colour-blind readers.
+
+## Recorder audit and stiffness review
+
+Previewing an unfinished history requests an in-memory wall and coupling check. It leaves the worker's saved checks untouched.

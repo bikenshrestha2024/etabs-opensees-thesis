@@ -46,3 +46,7 @@ V156 sensitivity and the direct-build check: `docs/validation/20261221_WALL_STIF
 ## Tests
 
 `tests/test_wall_effective_stiffness.py`.
+
+## Recorder audit and stiffness review
+
+NBC 105:2025 §3.4, Table 3-1 and the paragraph immediately below it, printed p. 19, recommend 10% torsional stiffness for cracked RC beams under compatibility torsion only. [Official text](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=39). The sensitivity includes continuous 600 × 800 RC beam objects between columns, with a slab on both sides of every segment. Wall, brace, transfer level and released members stay outside. The screen cannot establish that equilibrium torsion is absent. Confirm alternate load paths before adopting any reduction.
