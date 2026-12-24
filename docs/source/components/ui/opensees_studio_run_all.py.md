@@ -1,6 +1,8 @@
 # Run all checks window
 
-In either Studio's Direct OpenSeesPy dock choose **Run all checks**. After both linear states finish, choose **M0–M6 recorder dashboard · Excel + Word**, then **Storey sizes**. For the source-width model, choose **M3 transfer study** and select each pilot parent. Include the matched column control. Use MemberChecks and XBraces in the dashboard for the [check scope](../model/core_review.py.md). Successful linear-only jobs use [automatic text compression](../model/run_all_checks.py.md) on Windows.
+Open the saved layout in the GUI or a generated Studio companion. Choose **Run all checks** and the M0–M6 recorder dashboard. **Steel legs §6.1**, **Adjoining members §6.2**, **Trial bars** and **Axial and moment demands** open the matching model review. [Build a fresh study](../model/core_trial.py.md).
+
+In either Studio's Direct OpenSeesPy dock choose **Run all checks**. After both linear states finish, choose **M0–M6 recorder dashboard · Excel + Word**, then **Storey sizes**. For the source-width model, choose **M3 transfer study** and select each pilot parent. Include the matched column control. Use MemberChecks and SteelBraces in the dashboard for the [check scope](../model/core_review.py.md). Successful linear-only jobs use [automatic text compression](../model/run_all_checks.py.md) on Windows.
 
 In the GUI or either Studio's **Direct OpenSeesPy** dock, choose **Run all checks**. Choose **Check OpenSees mesh · M0–M6** for a [live domain check](../model/linear_domain.py.md). Choose **Select M0–M6 linear stages**, review the site and both states, and press **Start**. This selection excludes time histories. On completion, use **M0–M6 recorder dashboard · Excel + Word**, **Section forces**, **FVD pins** and **Save all 14 Studio projects**. Each pair has a layout, model fingerprint and time stamp. Use the matching .cmd file on Windows. Opening just the native project shows a review model.
 

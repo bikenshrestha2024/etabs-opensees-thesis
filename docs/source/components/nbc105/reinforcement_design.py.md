@@ -1,5 +1,7 @@
 # Reinforcement design
 
+The steel design retains the assembled leg pattern in `brace_layout`. Older common-size reports use the original X convention. Rolled SHS capacity uses the existing IS 800:2007 curve a assumption. Check the actual product before relying on that curve. The [separate §6.2 calculation](../model/core_review.py.md) never overwrites these designs.
+
 Before reshaping, the reader checks ordered I+/J−, bottom/top and left/right pairs and verifies subsequent files against the same cuts, including the 1D + 0.5L capacity-design file. Both signs of each selected seismic pair are required. Use [SectionRanges](../model/recorder_audit.py.md) for traceability. Signed bounds do not constitute simultaneous design vectors. The coupling steel calculation compares shear and an equivalent end-moment shear. Check axial interaction, out-of-plane actions, torsion and anchorage independently. Review the wall boundary and confinement decisions before nonlinear use.
 
 [Source](../../../../components/nbc105/reinforcement_design.py) · [Section rules](rc_section_design.py.md) · [Wall forces](wall_section_actions.py.md) · [Use in the nonlinear model](../nonlinear_time_history/designed_reinforcement.py.md) · [Check table](case_check.py.md)

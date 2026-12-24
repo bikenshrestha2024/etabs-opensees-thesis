@@ -422,6 +422,13 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(mesh_tools, text="Storey sizes", command=lambda: saved("StoreySizes")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="M3 transfer study", command=lambda: report(True, reports=True, transfer=True)).pack(side="left", padx=4)
     if trial:
+        steel_tools = ttk.Frame(win)
+        steel_tools.pack(anchor="w", padx=10)
+        for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
+                               ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):
+            ttk.Button(steel_tools, text=title, command=lambda key=section: saved(key)).pack(side="left", padx=4)
+        if trial.get("inverted_v_steel"):
+            ttk.Label(steel_tools, text=f"Inverted V · SHS {trial.get('steel_width_mm', 400)} mm · 20 mm wall where active").pack(side="left")
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)

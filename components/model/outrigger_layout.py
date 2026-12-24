@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 
 from components.inputs.export_mirror import require_unlinked_export_path
@@ -38,6 +39,76 @@ CONFIG = "OpenSees_Complete_Model_Config_V118.json"
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
 MATERIALS = "ETABS_Materials.csv"
 RECEIPT = "Outrigger_Layout.json"
+
+
+def invert_steel(nodes, frames, roles, damped, basis):
+    """Route full steel pairs to existing beam cuts before computing weight and mass.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+    points, arms, pairs = defaultdict(list), defaultdict(list), defaultdict(list)
+    def xyz(n):
+        return tuple(round(v, 6) for v in nodes[n])
+
+    for n in nodes:
+        points[xyz(n)].append(n)
+    for f in frames:
+        i, j = f["nodes"]
+        if f["category"] == "BEAM":
+            arms[i].append((f["object"], j))
+            arms[j].append((f["object"], i))
+        if f["category"] != "BRACE":
+            continue
+        role = roles.get(str(f["object"]))
+        if role not in {"CO", "BT", "CT"} or not f["hinged_brace"]:
+            raise ValueError("Expected classified, pin-ended steel pairs.")
+        foot, head = sorted((i, j), key=lambda n: xyz(n)[2])
+        a, b = xyz(foot), xyz(head)
+        bay = tuple(sorted((a[:2], b[:2])))
+        if not math.isclose(math.dist(*bay), 6.) or not math.isclose(b[2] - a[2], 3.8):
+            raise ValueError(f"Check single-storey 6 m brace bay at {a}.")
+        pairs[role, bay, b[2]].append((f, foot, head))
+    device_bays = {bay for role, bay, _ in pairs if role == "CO"} if damped else set()
+    changes = []
+    for (role, bay, z), pair in pairs.items():
+        if len(pair) != 2 or len({foot for _, foot, _ in pair}) != 2 or len({head for _, _, head in pair}) != 2:
+            raise ValueError(f"Missing or repeated diagonal at {bay}, z={z}.")
+        if bay in device_bays and role in {"CO", "CT"}:
+            continue  # Keep source IDs and coordinates for the separate inverted-V FVD review.
+        mid = tuple(round((a + b) / 2, 6) for a, b in zip(*bay)) + (z,)
+        if len(points[mid]) != 1:
+            raise ValueError(f"Missing or ambiguous beam apex at {mid}.")
+        apex = points[mid][0]
+        neighbours = sorted(xyz(n) for _, n in arms[apex])
+        if (len(neighbours) != 2 or len({obj for obj, _ in arms[apex]}) != 1 or
+                any(p == mid or not math.isclose(math.dist(mid, p) + math.dist(p, end + (z,)), 3., abs_tol=1e-6)
+                    for p, end in zip(neighbours, bay))):
+            raise ValueError(f"Check both continuous top beam arms at {mid}.")
+        for f, foot, head in pair:
+            ends = [apex if n == head else n for n in f["nodes"]]
+            p, q = (nodes[n] for n in ends)
+            changes.append((f, dict(object=f["object"], source_head=head, apex=apex, beam=arms[apex][0][0]),
+                            dict(nodes=ends, length=math.dist(p, q), start=0., end=math.dist(p, q),
+                                 basis=basis(p, q), brace_layout="Inverted V")))
+    for f, _, props in changes:
+        f.update(props)
+    return [record for _, record, _ in changes]
+
+
+def resize_chevrons(frames, rows, width_mm, properties):
+    """Change the active steel only. [REF docs/source/components/model/outrigger_layout.py.md]"""
+    if width_mm not in (400, 450):
+        raise ValueError("Unknown inverted-V steel trial.")
+    width = width_mm / 1000.
+    for f in frames:
+        if f.get("brace_layout") != "Inverted V":
+            continue
+        row = rows[f["object"]]
+        if (row["assigned_section"] != "400*400*20 SHS" or
+                row["tube_flange_thickness_m"] != .02 or row["tube_web_thickness_m"] != .02):
+            raise ValueError("Check the common 400 mm tube before resizing.")
+        row.update(assigned_section=f"{width_mm}*{width_mm}*20 SHS", width_m=width, depth_m=width)
+        f.update(properties=properties(row), physical_width_m=width, physical_depth_m=width)
 
 
 def resolve_belt_storeys(storeys, belt=False, belt_storeys=None):
@@ -254,6 +325,8 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         if len(braces) != count or any(r["assigned_section"] != "350*350*16 SHS" for r in braces):
             raise ValueError(f"Check the original {variant} steel diagonals.")
         config["core_trial"]["brace_assumption"] = "400*400*20 SHS, ideal sharp corners, verify product and connections"
+        if trial.get("steel_width_mm") == 450:
+            trial["brace_assumption"] = "450*450*20 SHS active steel only. Retain 400*400*20 host mass. Verify both."
         config.setdefault("section_overrides", {})["350*350*16 SHS"] = dict(
             assigned_section="400*400*20 SHS", width_m=.4, depth_m=.4,
             tube_flange_thickness_m=.02, tube_web_thickness_m=.02)

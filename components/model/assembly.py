@@ -929,6 +929,17 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                     hinged_release_review[-1]["solver_element_tags"].append(
                         100000+len(frame_elements))
             segments[obj]=children
+        if cfg.get("core_trial", {}).get("inverted_v_steel") and cfg.get("outrigger_layout"):
+            from components.model.outrigger_layout import invert_steel, resize_chevrons
+            layout = cfg["outrigger_layout"]
+            moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis)
+            if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
+                raise ValueError("Unexpected number of conventional inverted-V legs.")
+            report["inverted_v_steel"] = moved
+            if cfg["core_trial"].get("steel_width_mm", 400) != 400:
+                resize_chevrons(frame_elements, frame_rows, cfg["core_trial"]["steel_width_mm"], _frame_property)
+                for item in hinged_release_review:
+                    item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:
             from components.model.elastic_conversion_settings import compile_settings
             if (cfg.get('elastic_etabs_comparison') and

@@ -38,6 +38,8 @@ BASIS = (
     ("Horizontal wall bars", "ACI 318-19 Eq. 18.10.3.1, side reference", "–", "Sized for three times the analysis shear, up to the NBC stress limit. NBC 105:2025 has no such factor, and it only adds steel."),
     ("Coupling beams", "NBC 105:2025 Annex A §5.5", "pp. 78–79", "Diagonal bars carry the whole earthquake shear when the stress is high."),
     ("Beams and columns", "NBC 105:2025 Annex A §§4.1–4.3", "pp. 60–72", "Bending, capacity shear and confining hoops."),
+    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for inverted V. K = 1, full pin-to-pin length."),
+    ("Adjoining members", "NBC 105:2025 Annex B §6.2", "p. 94", "Separate sensitivity outside the ordinary totals. See AdjacentCapacity and TrialBars for G ± 2.75E."),
 )
 
 
@@ -71,7 +73,8 @@ def layout_sizes(layout):
         text = f"{row['span_m']:.1f} m × {1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}"
         found[storey("walls", row["z_m"], levels)]["coupling"].append(text)
     for row in design["braces"]:
-        found[storey("walls", row["z_m"], levels)]["braces"].append(_section(row["section"]))
+        shape = "Inverted V " if row.get("brace_layout") == "Inverted V" else ""
+        found[storey("walls", row["z_m"], levels)]["braces"].append(shape + _section(row["section"]))
     for row in layout["devices"]:
         found[row["storey"]]["dampers"].append(f"Cd {row['Cd']:g} kN(s/m)^{row['alpha']:g}")
     out = {level: {key: _counted(values, key in OWN) for key, values in sizes.items()} for level, sizes in found.items()}
@@ -204,7 +207,7 @@ def result_rows(layouts):
     for layout in layouts:
         design = layout["design"]
         short = sum(w["length_mm"] < 4 * w["thickness_mm"] for w in design["walls"])
-        outside = sum(brace_screen(b["slenderness"], BRACE_FY)["X_screen"] == "OUTSIDE"
+        outside = sum(brace_screen(b["slenderness"], BRACE_FY, pattern=b.get("brace_layout", "X"))["screen"] == "OUTSIDE"
                       for b in design["braces"] if "slenderness" in b)
         flags = sum(group["not_satisfied"] for group in design.get("summary", {}).values())
         for state in STATES:
@@ -284,7 +287,7 @@ def tables(layouts, compare=None):
         Table("Result", "Result of every layout, NBC 105:2025", (
             text("layout", "Layout"), text("state", "Limit state"), C("combinations", "Load combinations", "0"), C("passed", "Paired force checks passed", "0"),
             C("highest_use", "Highest use", "0.00"), text("governing", "Governing member"), C("drift_pct", "Largest storey drift (%)", "0.000"), C("limit_pct", "Drift limit (%)", "0.0"),
-            text("result", "Screen"), C("short_piers", "Short piers", "0"), C("x_review", "X-braces to review", "0"),
+            text("result", "Screen"), C("short_piers", "Short piers", "0"), C("x_review", "Braces to review", "0"),
             C("design_flags", "Design flags across both states", "0")), result_rows(layouts), SCOPE),
         Table("Sizes by storey", "Sizes by storey for all layouts", (C("storey", "Storey", "0"), C("level_m", "Floor level (m)", "0.0"), *(text(k, _header(k)) for k in keys)), sizes, note),
         Table("Materials", "Concrete and steel grades", (text("element", "Element"), text("grade", "Grade")), material_rows(layouts), "Mn is the cube strength fck of the concrete in MPa."),
@@ -358,8 +361,8 @@ def _word(path, layouts, compare, results, sizes, different):
     word.heading("Result")
     word.bullets(summary(results, different))
     word.text("The screen separates paired force checks from design flags. REVIEW means a separate check remains open. "
-              "Geometry and steel counts repeat across both states. Annex B 6.1.1 (p. 93) assumes X braces at K = 1. "
-              "See the recorder workbook for individual brace and adjacent member checks.")
+              "Geometry and steel counts repeat across both states. Annex B 6.1.1 (p. 93) uses K = 1 here. "
+              "See SteelBraces and AdjacentCapacity in the recorder workbook for geometry and separate §6.2 checks.")
     word.table("Load combinations and storey drift", ("Layout", "State", "Load cases", "Passed", "Highest use", "Governing member", "Drift (%)", "Limit (%)", "Result"), [
         (r["layout"], r["state"], *(("–",) * 3 if r["combinations"] is None else (r["combinations"], r["passed"], f"{r['highest_use']:.2f}")), r["governing"],
          *(("–", "–") if r["drift_pct"] is None else (f"{r['drift_pct']:.3f}", f"{r['limit_pct']:.1f}")), r["result"]) for r in results],
@@ -397,13 +400,12 @@ def summary(results, different):
     count = Counter(r["result"] for r in results)
     inside = count["PASS"] + count["REVIEW"]        # REVIEW is given only when every force and drift check passes
     lines = [f"{inside} of {len(results)} force and drift checks of a layout and a limit state pass." if inside < len(results)
-             else "Every member passes every NBC 105:2025 load combination at ULS and SLS, and the storey drift is inside its limit in every layout."]
+             else "The recorded ULS and SLS combination and drift screens pass. Check Annex B §6.2 separately in AdjacentCapacity."]
     names = lambda key: ", ".join(dict.fromkeys(r["layout"] for r in results if r[key]))
     if names("short_piers"):
         lines.append(f"Review {names('short_piers')}. Some wall piers are shorter than four times their thickness (NBC 105:2025 Annex A §5.1(3), p. 76).")
     if names("x_review"):
-        lines.append(f"Review {names('x_review')}. The steel braces pass every strength check, but they are stockier than the range that NBC 105:2025 Annex B §6.1.1, p. 93, "
-                     "sets for X-braces of concentrically braced frames. The engineer decides whether this rule applies to outrigger braces.")
+        lines.append(f"Review {names('x_review')}. Steel legs fall outside the limits in NBC 105:2025 Annex B §6.1.1, p. 93. Confirm classification and restraint.")
     if names("design_flags"):
         lines.append(f"Review {names('design_flags')}. The reinforcement design lists members with an open detailing rule.")
     lines += [f"{r['layout']} {r['state']} {r['result'].lower()}" + (f", highest use {r['highest_use']:.2f} ({r['governing']})" if r["highest_use"] else "") + "."

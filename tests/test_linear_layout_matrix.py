@@ -5,6 +5,43 @@ from components.model import run_all_checks as runner
 from components.nbc105 import esm_drift_pdelta as static
 
 
+def test_adjacent_pairs_retain_sign_and_do_not_amplify_gravity():
+    import numpy as np
+    from types import SimpleNamespace
+    from components.model.core_review import amplified_vectors
+
+    g = np.zeros((3, 1, 2, 6))
+    e = np.zeros_like(g)
+    g[0] = 1e7
+    g[1:, 0, :, 0] = -50
+    e[1:, 0, :, 0] = 4
+    e[1:, 0, :, 4] = -8
+    e[1:, 0, :, 5] = 12
+    actions = SimpleNamespace(frame_g=g, frame_e=e, signed=[True, True, False],
+                              names=["ULS_GRAVITY", "ESM", "MRSM"])
+    vec, cases, ends = amplified_vectors(actions, 0)
+    assert set(ends) == {0, 1}
+    assert {tuple(v) for v in vec[cases == 1]} == {(-39, -22, 33), (-61, 22, -33)}
+    assert len(set(map(tuple, vec[cases == 2]))) == 8
+    assert 0 not in cases
+    g[1:, 0, 1, 0] = -10
+    vec, _, _ = amplified_vectors(actions, 0, (.25, .75))
+    assert set(vec[:, 0]) == {-51, -29, -31, -9}
+
+
+def test_capacity_trial_preserves_gravity_service_and_nonadjacent_forces():
+    import numpy as np
+    from types import SimpleNamespace
+    from components.model.core_review import amplify_adjacent
+
+    a = SimpleNamespace(names=["ULS_GRAVITY", "ESM_ULS_X", "MRSM_ULS_Y", "ESM_SLS_X"],
+                        frames=[dict(category="BEAM", object=i) for i in ("1", "2")],
+                        frame_e=np.ones((4, 2, 2, 6)))
+    amplify_adjacent(a, {("BEAM", "1")})
+    assert np.all(a.frame_e[1:3, 0, :, [0, 4, 5]] == 2.75)
+    assert np.count_nonzero(a.frame_e != 1) == 12
+
+
 def test_adjacent_demand_uses_active_braces_and_amplifies_only_seismic_component():
     from types import SimpleNamespace
     import numpy as np

@@ -1,5 +1,7 @@
 # test_core_trial.py
 
+The chevron fixtures check real apex continuity, reversed connectivity, missing arms and legs, FVD host preservation, the optional wider steel section and both NBC slenderness rules.
+
 ## Recorder audit and stiffness review
 
 The compatibility test checks the 0.10 J candidate and rejects stale IDs after releases or contact with a wall.

@@ -1,5 +1,7 @@
 # Linked analysis results
 
+The linked results include separate links to the [brace checks](../model/core_review.py.md) and their trial reinforcement when available. Older X-only dashboards retain their original link.
+
 The linked review exposes OpenSees nodes and elements, section ranges and FVD pin actions when their matching tables exist. See [Save all 14 Studio projects](opensees_studio_run_all.py.md).
 
 **Shared pier and opening checks** groups the same member ID across all seven layouts. The comparison refuses missing or duplicate layouts for any location.

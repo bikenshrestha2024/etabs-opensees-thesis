@@ -14,6 +14,9 @@ NAVY, TEAL = "173450", "096C69"
 LABELS = ["Layout", "Gravity kN", "Reaction kN", "IS piers", "IS beams", "ULS Y drift %", "SLS Y drift %",
           "NBC pier geometry", "NBC pier shear", "NBC walls flagged", "NBC coupling flagged"]
 GUIDE = [
+    ("SteelBraces", "NBC Annex B §6.1.1. X braces have two limits. Inverted V braces have an upper limit only. Active steel excludes proposed FVD bays."),
+    ("AdjacentCapacity", "Annex B §6.2 sensitivity on the saved reinforcement. Fraction is measured from segment I. P is positive in tension. Columns use biaxial interaction. Beams sum both moment ratios at the same axial force."),
+    ("TrialBars", "Alternate cage selection for the same dimensions. Beam longitudinal bars are top / bottom at the critical cut. Verify all other zones and detailing. No change to the saved design."),
     ("SectionRanges", "Open one file per layout and section family. Each minimum and maximum retains its own case. Reopen that case for concurrent static forces. ULS gravity is factored."),
     ("PinActions", "Filter by layout, pin node, member, tag and cut. Frame actions at proposed FVD pins exclude damper force. Verify both ends, the apex beam, pin, anchorage and joint under dynamic loading separately."),
     ("Scope", "Research only. All 49 solved combinations per layout use elastic section actions. Review the separate P-Delta and drift tables."),
@@ -160,6 +163,9 @@ def _workbook(path, book):
     chart.series[1].graphicalProperties.solidFill = TEAL
     chart.width, chart.height = 21, 8
     dash.add_chart(chart, "B17")
+    if book.get("AdjacentCapacity"):
+        flags = sum(r["result"] == "FLAG" for r in book["AdjacentCapacity"])
+        dash.cell(33, 2, f"Annex B §6.2   /   {flags} adjoining member and method flags. See AdjacentCapacity and TrialBars.").font = bold
     diagram = wb["Diagram"]
     member = book["Diagram"][0]["member"]
     last = 5 + sum(r["layout"] == "M0" for r in book["Diagram"])
@@ -386,8 +392,18 @@ def _document(path, tables, book):
             [name, method] + [r["flagged"] for r in book["MemberChecks"] if r["layout"] == name and r["method"] == method]
             for name in PRESETS for method in ("MRSM", "ESM")])
         heading("Steel and unverified details")
-        outside = sum(r["X_screen"] == "OUTSIDE" for r in book["XBraces"])
-        doc.add_paragraph(f"{outside} of {len(book['XBraces'])} active braces lie outside the conditional X-brace slenderness range in NBC Annex B §6.1.1, p. 93. The calculation uses K = 1 and the full diagonal. Verify applicability, connections and restraint. The brace column above covers axial resistance only.")
+        outside = sum(r["screen"] == "OUTSIDE" for r in book["SteelBraces"])
+        doc.add_paragraph(f"{outside} of {len(book['SteelBraces'])} active steel legs lie outside the NBC Annex B §6.1.1 limits, p. 93. K = 1 with full leg length. Only X braces have a lower limit. Verify applicability, connections and restraint. The brace column above covers axial resistance only.")
+        if book["AdjacentCapacity"]:
+            heading("Adjoining RC members   /   separate ULS checks")
+            doc.add_paragraph("AdjacentCapacity uses the saved steel cage and both moments at the same axial force. Beam ratios use a linear interaction screen. Counts below are flagged members per method.")
+            doc.add_paragraph("TrialBars repeats the check after selecting bars for the amplified actions in the same sections. Trial bars are separate from the saved design.")
+            table([["Layout", "Method", "Beams", "Columns", "Trial beams", "Trial columns"]] + [
+                [layout, method] + [sum(r["family"] == family and r["result"] == "FLAG" and r["layout"] == layout
+                                        and r["method"] == method for r in book[source])
+                                    for source in ("AdjacentCapacity", "TrialBars") for family in ("BEAM", "COLUMN")]
+                for layout in PRESETS for method in ("ESM", "MRSM")
+                if any(r["layout"] == layout for r in book["AdjacentCapacity"])])
         doc.add_paragraph("BraceNeighbours gives separate axial and bending peaks with 2.75 times the earthquake effect under Annex B §6.2, p. 94. Applicability to adjoining RC members needs review. Slab strength, torsion, detailing and connections remain open. SLS covers response only.")
     if book.get("Transfer"):
         doc.add_page_break()
@@ -501,7 +517,7 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "XBraces", "BraceNeighbours", "Transfer",
+    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "SteelBraces", "BraceNeighbours", "AdjacentCapacity", "TrialBars", "Transfer",
                  "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])

@@ -1,5 +1,21 @@
 # Storey 13 core section trials
 
+## Reproduce the common-size steel comparison
+
+Use the verified clear-beam export as the input. Choose an unused output directory. Keep the approved project declarations, matched records and common device evidence in their respective folders. Start from the project root in the analysis environment.
+
+```powershell
+python -m components.model.core_trial "$source" "$study" --widths .5 1 .8 .5 --transfer-y 1.2 --fixed --compatibility-torsion --trial-slab .15 --deep-beams --inverted-v-steel --declarations "$settings" --motions "$matched" --sizing-archive "$archive"
+$cases = 0..6 | ForEach-Object { Join-Path $study "M$_" }
+python -m components.model.run_all_checks @cases --stages GRAVITY COMBINATIONS DRIFT MODAL MRSM IS_INITIAL DESIGN CHECK --states ULS SLS --workers 2 --update-case-code
+python -m components.model.linear_domain "$study"
+python -m components.model.linear_layout_matrix "$study" --core --reports
+python -m components.nbc105.sizing_schedule "$study"
+python -m components.ui.opensees_studio_run_all "$study"
+```
+
+For a second study add `--steel-width-mm 450` to the first command and repeat in another directory. For the original X control replace `--inverted-v-steel` with `--common-shs`. Use the same input evidence in all three runs. See [leg geometry](outrigger_layout.py.md) and [member checks](core_review.py.md).
+
 ## Isolating M3 sizing effects
 
 Start from the original clear-beam wall-edge export. In a new folder use `--fixed --compatibility-torsion --widths .6 .6 .6 .6 --transfer-y .6 --trial-slab .15 --source-600 --layouts M3` and the same project declarations. As separate studies use `--deep-beams` for 480 × 1,000 mm at unchanged area, or replace the slab value with .13 for the slab-only test. Keep the reference options and add one `--m3-factor` per fresh folder for the following studies.
