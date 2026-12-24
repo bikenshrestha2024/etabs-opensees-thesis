@@ -95,7 +95,10 @@ def remember_study(root):
 
 
 def saved_layout(root, name, source):
-    """Load the actual saved domain and verify its own load file before switching."""
+    """Load the actual saved domain and verify its own load file before switching.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
     from components.model.outrigger_layout import PRESETS
     from components.ui.opensees_studio_case import load_case
     if name not in PRESETS or study_source(root) != source:
@@ -107,7 +110,10 @@ def saved_layout(root, name, source):
 
 
 def open_layout_project(case, edition):
-    """Reopen a bound project or write a new, distinctly named review of this model."""
+    """Reopen a bound project or write a new, distinctly named review of this model.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
     from components.ui import opensees_studio as studio
     label, suffix = {"openseespy": ("OpenSeesPy", ".osmodel"), "tcl": ("Tcl", ".ospj")}[edition]
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
@@ -122,7 +128,10 @@ def open_layout_project(case, edition):
 
 
 def layout_bar(parent, select, *, checks=None):
-    """Shared one-click selector for the main GUI and Module 37."""
+    """Shared one-click selector for the main GUI and Module 37.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
     from components.model.outrigger_layout import PRESETS
