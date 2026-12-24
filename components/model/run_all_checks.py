@@ -368,6 +368,75 @@ def latest_run(folder):
     return runs[-1].parent if runs else None
 
 
+def compress_finished_linear(folder, run):
+    """Compress new linear result text only after all writers have finished.
+
+    [REF docs/source/components/model/run_all_checks.py.md]
+    [REF https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression]
+    """
+    import hashlib
+    import os
+    import stat
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    folder = require_unlinked_export_path(Path(folder).absolute()).resolve()
+    run = require_unlinked_export_path(Path(run).absolute()).resolve()
+    if run.parent != folder / FOLDER:
+        raise ValueError("Unexpected run folder")
+    status = json.loads((run / STATUS).read_bytes())
+    if status["status"] != "FINISHED" or not status["jobs"] or any(
+            j["status"] != "DONE" or j["stage"] not in LINEAR_STAGES for j in status["jobs"]):
+        return
+    def created(info):
+        return getattr(info, "st_birthtime_ns", info.st_ctime_ns)
+
+    started = min(created((run / (j["key"] + ".log")).stat()) for j in status["jobs"])
+    control = ctypes.WinDLL("kernel32", use_last_error=True).DeviceIoControl
+    control.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                        wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    control.restype = wintypes.BOOL
+    stamp = ctypes.c_ushort(1)  # COMPRESSION_FORMAT_DEFAULT
+    returned = wintypes.DWORD()
+    count = 0
+    audit = run / "Compression.csv"
+    with audit.open("x", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["relative_path", "logical_bytes", "sha256_before", "sha256_after"])
+        for sub in ("02_GRAVITY", "03_ESM", "04_MODAL", "05_MRSM", "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN",
+                    run.relative_to(folder)):
+            root = require_unlinked_export_path(folder / sub)
+            if not root.is_dir():
+                continue
+            for parent, dirs, files in os.walk(root):
+                dirs[:] = [d for d in dirs if not os.lstat(Path(parent) / d).st_file_attributes &
+                           stat.FILE_ATTRIBUTE_REPARSE_POINT]
+                for name in files:
+                    path = Path(parent) / name
+                    if path.suffix.lower() not in {".csv", ".txt", ".json", ".tsv", ".out", ".dat"} or path == audit:
+                        continue
+                    info = path.lstat()
+                    if (info.st_size < 65536 or created(info) < started or info.st_nlink != 1 or
+                            info.st_file_attributes & (stat.FILE_ATTRIBUTE_COMPRESSED | stat.FILE_ATTRIBUTE_REPARSE_POINT)):
+                        continue
+                    require_unlinked_export_path(path)
+                    with path.open("r+b") as target:
+                        before = hashlib.file_digest(target, "sha256").hexdigest()
+                        if not control(msvcrt.get_osfhandle(target.fileno()), 0x9C040, ctypes.byref(stamp), 2,
+                                       None, 0, ctypes.byref(returned), None):
+                            raise ctypes.WinError(ctypes.get_last_error())
+                    with path.open("rb") as target:
+                        after = hashlib.file_digest(target, "sha256").hexdigest()
+                    writer.writerow([str(path.relative_to(folder)), info.st_size, before, after])
+                    if before != after or path.stat().st_size != info.st_size:
+                        raise RuntimeError(f"Hash or size changed during compression of {path}")
+                    count += 1
+    print(f"[STORAGE] Verified {count} compressed text files. {audit}", flush=True)
+
+
 def main(argv=None):
     """Command line entry. [REF docs/source/components/model/run_all_checks.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -383,6 +452,7 @@ def main(argv=None):
     parser.add_argument("--independent-axes", action="store_true", help="Rebuild the modal basis for each MRSM direction")
     parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")
     parser.add_argument("--dry-run", action="store_true", help="List the jobs and stop")
+    parser.add_argument("--no-compression", action="store_true", help="Leave new Windows linear result text uncompressed")
     args = parser.parse_args(argv)
     entered = json.loads(args.site.read_text(encoding="utf-8")) if args.site else None
     choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
@@ -407,6 +477,11 @@ def main(argv=None):
         print("[RUN]", run, flush=True)
         final = Runner(run, jobs, workers=args.workers, info=info).work()
         print(f"[{final}]", run / "Summary.csv", flush=True)
+        if final == "FINISHED" and not args.no_compression and set(args.stages) <= set(LINEAR_STAGES):
+            try:
+                compress_finished_linear(export, run)
+            except OSError as error:
+                print(f"[STORAGE] Compression unavailable or incomplete. {error}", flush=True)
         runs[export.name], good = run, good and final == "FINISHED"
         if final == "STOPPED":
             break

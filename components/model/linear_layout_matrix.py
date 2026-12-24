@@ -412,6 +412,8 @@ def reference_rows():
     add("OpenSeesMesh", "Verify solver tags, connectivity, fixities and diaphragm assignments.",
         "OpenSeesPy Documentation", "OpenSeesPy project", "§6 Output Commands", "",
         url="https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html")
+    code("XBraces", "Conditional X-bracing slenderness comparison. Verify classification, restraint and connections.",
+         "Annex B §§6.1–6.2, Eq. 6.1.1", "93–94", "116–117")
     code("Direct · applicability", "Check ESM eligibility before using the static comparison for design.",
          "§3.2.1–3.2.2", "17", "38")
     code("Sections · stiffness", "Cracked wall and beam flexure. The shell E proxy and selected 10% J assignments are trials.",
@@ -509,6 +511,12 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "MemberChecks": "ULS gravity plus each set of 16 seismic cases. Separate research designs. Open each CSV for member and joint checks. Counts are check rows, including multiple beam stations. No flag is limited to the implemented checks. SLS results cover response only. Slab strength, torsion detailing, manufactured sections and device or brace connections remain unverified.",
+        "XBraces": "NBC Annex B §6.1.1 conditional X-brace comparison using the full diagonal at K=1, 200 GPa and 345 MPa. Confirm applicability to outriggers, steel grade, crossing restraint and connections. This is independent of the axial screen. No FVD legs included.",
+        "StoreySizes": "As modelled in ULS and SLS. Parentheses give source object counts, not mesh panel counts. Dimensions in mm. See MemberSizes for individual assignments and Devices for proposed links.",
+        "MemberSizes": "Section name or shell thickness in mm by source object. For shell element tags, use the family and source ID in the OpenSees mesh inventory. Coupling beams are opening shells.",
+        "Devices": "Proposed inverted-V legs only. Units are kN, m and s. K in kN/m and Cd in kN/(m/s)^alpha. Replaced braces contribute weight but no stiffness. No linear damper forces.",
+        "Transfer": "Storey 13 M3 transfer pier Y12_Z45.6-49.4_X6-12. ULS gravity and MRSM envelope. Compare columns only with the gross-weight column control. IS counts are separate comparisons. No pilot is an approved design.",
         "OpenSeesMesh": "Direct OpenSeesPy readback of three unloaded builds per layout. Open the mesh page for node coordinates, supports and element connectivity. The check does not establish stiffness or capacity.",
         "SectionRanges": "Open the frame or wall CSV for signed minima and maxima at every cut. Each component has its own governing combination. Do not combine extrema into a load vector.",
         "PinActions": "Local frame actions at proposed inverted-V connections. Hosts are source brace IDs. Use the parent case files for static equilibrium. Modal bounds are independent. Device force, stroke and capacity require separate evidence.",
@@ -624,6 +632,7 @@ def main(argv=None):
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
     parser.add_argument("--m5-trial", type=Path, action="append", help="M5 sizing study parent, repeat for each pilot")
+    parser.add_argument("--m3-trial", type=Path, action="append", help="M3 transfer pilot parent, repeat for each study")
     args = parser.parse_args(argv)
     if args.history and not args.reports:
         parser.error("--history requires --reports")
@@ -639,6 +648,12 @@ def main(argv=None):
     else:
         tables = collect(root)
     recorder_tables(tables)
+    if args.reports and tables.get("Core"):
+        from components.model.core_review import size_register
+        size_register(root, tables)
+    if args.m3_trial:
+        from components.model.core_review import transfer_study
+        transfer_study(root, tables, args.m3_trial)
     mesh = mesh_table(root, tables["Sources"])
     if mesh:
         tables["OpenSeesMesh"] = mesh
@@ -646,6 +661,9 @@ def main(argv=None):
     out.mkdir(parents=True)
     if args.reports:
         from components.model.recorder_report import publish
+        if tables.get("StoreySizes") and len(tables.get("NBCDesign", [])) == len(PRESETS):
+            from components.model.core_review import screen_members
+            screen_members(root, out, tables)
         tables["References"] = reference_rows()
         publish(out, tables, args.history or [])
     path = render(out, tables)

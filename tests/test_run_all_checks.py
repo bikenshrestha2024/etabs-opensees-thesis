@@ -13,6 +13,16 @@ from components.ui import opensees_studio_run_all as window
 SITE = dict(soil="C", Z=.35, I=1., rmu=3.5, omegau=1.4, omegas=1.2, aw_x_m2=1.9, aw_y_m2=2.2)
 
 
+@pytest.mark.skipif(sys.platform != 'win32', reason='NTFS output compression')
+def test_automatic_compression_excludes_histories_and_unfinished_runs(tmp_path):
+    run = tmp_path / runner.FOLDER / 'test'
+    run.mkdir(parents=True)
+    for stage, status in [('NLTHA_TOWER', 'FINISHED'), ('GRAVITY', 'RUNNING')]:
+        (run / runner.STATUS).write_text(json.dumps(dict(status=status, jobs=[dict(stage=stage, status='DONE')])))
+        runner.compress_finished_linear(tmp_path, run)
+        assert not (run / 'Compression.csv').exists()
+
+
 def _jobs(tmp_path, **options):
     return {job["key"]: job for job in runner.make_jobs(tmp_path / "case", tmp_path, **options)}
 

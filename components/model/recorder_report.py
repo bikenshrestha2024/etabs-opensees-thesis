@@ -363,6 +363,40 @@ def _document(path, tables, book):
         doc.add_paragraph("Figure 3. Recorded Y response by storey. ElasticDevices lists individual damper demand. "
                           "These historical files may lack wall and opening channels. Verify the recorder inventory before comparison.")
     nonlinear = [r for r in book["Snapshots"] if r["scope"] != "Full elastic tower"]
+    if book.get("StoreySizes"):
+        doc.add_page_break()
+        heading("Member sizes   /   ULS and SLS", 18)
+        doc.add_paragraph("Both states share physical sections. StoreySizes gives each floor, MemberSizes gives each source object and Devices lists proposed links. Counts in parentheses refer to source objects. Dimensions are in mm.")
+        groups = {}
+        for row in book["StoreySizes"]:
+            key = tuple(row[k] for k in ("beams", "columns", "slab_mm", "wall_mm", "coupling_width_mm"))
+            groups.setdefault(key, set()).add(row["storey"])
+        for (beam, col, slab, wall, header), levels in groups.items():
+            doc.add_paragraph(f"Storeys {', '.join(map(str, sorted(levels)))}. Frame beams {beam}. Columns {col}. "
+                              f"Slab {slab}. Wall web {wall}. Coupling width {header}.")
+        table([["Layout", "Storey", "Active steel section and count", "Proposed FVDs"]] + [
+            [r["layout"], r["storey"], r["braces"], r["proposed_FVDs"]] for r in book["StoreySizes"]
+            if r["braces"] != "—" or r["proposed_FVDs"]])
+        doc.add_paragraph("M0 has no truss or damper. FVDs replace selected brace hosts. The linear stages retain host weight and omit the host stiffness. Device ratings, stroke and connections need separate verification.")
+    if book.get("MemberChecks"):
+        doc.add_page_break()
+        heading("Strength checks   /   ULS", 18)
+        doc.add_paragraph("Rows flagged by preliminary sizing for gravity plus 16 seismic combinations per method. Each method sizes its own reinforcement. ULS ESM is a comparison. Counts include repeated beam stations and joint directions. Open MemberChecks for the individual records.")
+        table([["Layout", "Method", "Beam", "Column", "Pier", "Coupling", "Brace", "Joint"]] + [
+            [name, method] + [r["flagged"] for r in book["MemberChecks"] if r["layout"] == name and r["method"] == method]
+            for name in PRESETS for method in ("MRSM", "ESM")])
+        heading("Steel and unverified details")
+        outside = sum(r["X_screen"] == "OUTSIDE" for r in book["XBraces"])
+        doc.add_paragraph(f"{outside} of {len(book['XBraces'])} active braces lie outside the conditional X-brace slenderness range in NBC Annex B §6.1.1, p. 93. The calculation uses K = 1 and the full diagonal. Verify applicability, connections and restraint. The brace column above covers axial resistance only.")
+        doc.add_paragraph("A zero count does not establish full compliance. SLS checks cover response. Slab strength, reinforcement detailing, torsion and device connections require separate verification.")
+    if book.get("Transfer"):
+        doc.add_page_break()
+        heading("M3   /   Storey 13 transfer pier", 18)
+        doc.add_paragraph("Pier Y12_Z45.6-49.4_X6-12. Compare the enlarged columns with column-control only. Both use gross beam weight. Other changes use the clear-beam reference. Each trial retains the framing lines and opening dimensions.")
+        table([["Study", "Web mm", "Shear kN", "MPa", "NBC ratio", "Change %"]] + [
+            [r["study"], r["transfer_mm"], f'{r["shear_kN"]:,.0f}', f'{r["stress_MPa"]:.3f}',
+             f'{r["NBC_ratio"]:.3f}', f'{r["change_pct"]:+.2f}'] for r in book["Transfer"]])
+        doc.add_paragraph("NBC 105:2025 Annex A §5.2, pp. 76–77. The reported ratio divides shear stress by the wall limit. Each row uses its own envelope of ULS gravity and 16 MRSM combinations. Check geometry, load transfer, diagonal anchorage and the separate IS comparison before adopting a size.")
     if book.get("Sizing"):
         doc.add_page_break()
         heading("M5 section alternatives", 18)
@@ -438,7 +472,8 @@ def _document(path, tables, book):
                 p.paragraph_format.keep_together = True
                 p.add_run(r["topic"] + " · ")
                 citation(p, r["clause_or_method"], r["link"])
-                p.add_run(" · pp. " + r["printed_pages"])
+                if r["printed_pages"]:
+                    p.add_run(" · pp. " + r["printed_pages"])
                 for k in ("table", "figure", "DOI"):
                     if r[k]:
                         p.add_run(" · " + (k.title() if k != "DOI" else k) + " " + r[k])
@@ -466,7 +501,8 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
+    for name in ("StoreySizes", "MemberSizes", "Devices", "MemberChecks", "XBraces", "Transfer",
+                 "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)

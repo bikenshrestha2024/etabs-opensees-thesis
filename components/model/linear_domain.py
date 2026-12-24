@@ -110,6 +110,109 @@ def _write(path, rows):
         writer.writerows(rows)
 
 
+def _viewer(out, name, nodes, elements):
+    """Keep the offline plot and the CSV exports on the same solver readback.
+
+    [REF docs/source/components/model/linear_domain.py.md]
+    """
+    data = [{n["node"]: [n["x_m"], n["y_m"], n["z_m"], n["role"], n["source_master"]] for n in nodes},
+            [[e["element"], e["family"], e["opensees_type"], e["source"],
+              [e[f"node_{j}"] for j in range(1, 6) if e[f"node_{j}"] != ""]] for e in elements]]
+    payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    page = """<!doctype html><html lang="en"><meta charset="utf-8"><title>LAYOUT · OpenSees mesh</title>
+<style>
+body{font:16px/1.5 system-ui;color:#18354c;max-width:1300px;margin:2% auto;padding:0 20px}
+h1{font-size:1.55rem;margin:.4em 0}a{color:#006451}select,input,button{font:inherit;padding:.25em}
+input{width:8em}label,button{display:inline-block;margin:4px}output{display:block;min-height:3em}
+canvas{width:100%;height:60vh;background:#f2f7f9;touch-action:none;cursor:grab}span{margin-right:16px}
+</style>
+<a href="Mesh.html">All layouts</a> · <a href="LAYOUT_Nodes.csv">Nodes</a> · <a href="LAYOUT_Elements.csv">Elements</a>
+<h1>LAYOUT · OpenSees mesh</h1>
+<label>Storey <select id="level"><option value="">All</option></select></label>
+<label>Family <select id="family"><option value="">All</option></select></label>
+<label>View <select id="view"><option>3D</option><option>XY</option><option>XZ</option><option>YZ</option></select></label>
+<form style="display:inline"><label><select aria-label="Tag type" id="type"><option>Node</option><option>Element</option></select>
+<input id="tag" type="number" min="1" placeholder="Solver tag" required></label><button>Locate</button></form>
+<button id="reset">Reset</button>
+<output aria-live="polite"></output>
+<canvas aria-label="OpenSees wireframe. Drag to rotate in 3D. Use the tag search to select a joint or member."></canvas>
+<div id="key"></div>
+<p>Drag in 3D to rotate. Storeys include their bounding planes. Locate shows one element or all elements touching a node.
+Connector rays show participating nodes only. The linear model excludes damper hosts and gives no viscous damping credit.</p>
+<script>
+const [points,members]=PAYLOAD;
+const get=id=>document.getElementById(id), level=get('level'), family=get('family'), view=get('view');
+const out=document.querySelector('output'), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const colors={'BEAM':'#416580','COLUMN':'#142c55','BRACE':'#af3d15','FLOOR':'#7793a6',
+              'SHEAR WALL':'#047362','wall-corner':'#8448aa','wall-slab':'#ae6102'};
+const heights=[...new Set(Object.values(points).filter(p=>p[3]==='master').map(p=>p[2]))].sort((a,b)=>a-b);
+heights.forEach((z,i)=>level.add(new Option((i+1)+' · '+z.toFixed(2)+' m',i+1)));
+for(const key of new Set(members.map(e=>e[1]))){
+ family.add(new Option(key,key));
+ const s=document.createElement('span'); s.textContent='━ '+key; s.style.color=colors[key]||'#112233'; get('key').append(s);
+}
+let yaw=-.65, pitch=.34, selected=null, visible=[], ids=[], drag=null;
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=window.devicePixelRatio||1;
+ canvas.width=w*r;canvas.height=h*r;ctx.scale(r,r);
+ const a=view.value==='3D'?yaw:view.value==='YZ'?Math.PI/2:0;
+ const b=view.value==='3D'?pitch:view.value==='XY'?Math.PI/2:0;
+ const uv=new Map();let u0=Infinity,v0=Infinity,u1=-Infinity,v1=-Infinity;
+ for(const n of ids){
+  const [x,y,z]=points[n],u=x*Math.cos(a)+y*Math.sin(a),v=z*Math.cos(b)+(y*Math.cos(a)-x*Math.sin(a))*Math.sin(b);
+  u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);uv.set(n,[u,v]);
+ }
+ const scale=Math.min((w-42)/Math.max(.1,u1-u0),(h-42)/Math.max(.1,v1-v0));
+ for(const p of uv.values()){p[0]=w/2+(p[0]-(u0+u1)/2)*scale;p[1]=h/2-(p[1]-(v0+v1)/2)*scale}
+ for(const [,group,kind,,nn] of visible){
+  ctx.beginPath();ctx.moveTo(...uv.get(nn[0]));
+  for(const n of nn.slice(1)){
+   ctx.lineTo(...uv.get(n));if(kind==='ASDEmbeddedNodeElement')ctx.moveTo(...uv.get(nn[0]));
+  }
+  if(kind==='ShellMITC4')ctx.closePath();
+  ctx.strokeStyle=colors[group]||'#112233';ctx.lineWidth=selected?2:group==='BRACE'?2.4:.8;
+  ctx.globalAlpha=selected||family.value||level.value||group==='BRACE'?1:.46;ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ for(const [n,[x,y]] of uv){
+  if(!selected && points[n][3]!=='support')continue;
+  ctx.fillStyle=n===selected?.node?'#c43f12':'#172e49';ctx.beginPath();ctx.arc(x,y,selected?4:2,0,Math.PI*2);ctx.fill();
+  if(selected){ctx.font='13px system-ui';ctx.fillText(n,Math.min(x+5,w-56),y-6)}
+ }
+}
+function update(){
+ const i=Number(level.value),lo=(heights[i-2]??-Infinity)-1e-7,hi=heights[i-1]+1e-7;
+ visible=members.filter(([id,f,,,nn])=>selected?
+   (selected.node?nn.includes(selected.node):id===selected.element):
+   ((!family.value||family.value===f)&&(!i||nn.every(n=>points[n][2]>=lo&&points[n][2]<=hi))));
+ ids=new Set(visible.flatMap(e=>e[4]));
+ if(selected?.node&&points[selected.node])ids.add(selected.node);
+ let message=visible.length+' elements · '+ids.size+' nodes in view';
+ if(selected?.node&&ids.size){
+  const p=points[selected.node];message='Node '+selected.node+' · ('+p.slice(0,3).join(', ')+') m · '+p[3]+
+    (p[4]?' · master '+p[4]:'')+' · connected elements '+(visible.map(e=>e[0]).join(', ')||'none');
+ }else if(selected?.element&&visible.length){
+  const [id,f,k,source,nn]=visible[0];message='Element '+id+' · '+f+' · '+k+' · nodes '+nn.join(' → ')+(source?' · source '+source:'');
+ }else if(selected){message='Tag absent from this linear domain.'}
+ out.textContent=message;draw();
+}
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();level.value=family.value='';selected={[get('type').value.toLowerCase()]:Number(get('tag').value)};update();
+};
+level.onchange=family.onchange=()=>{selected=null;update()};
+view.onchange=draw;
+get('reset').onclick=()=>{level.value=family.value=get('tag').value='';view.value='3D';selected=null;yaw=-.65;pitch=.34;update()};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{
+ if(!drag||view.value!=='3D')return;
+ yaw=drag[2]+(e.clientX-drag[0])*.01;pitch=Math.max(-1.57,Math.min(1.57,drag[3]+(e.clientY-drag[1])*.01));draw();
+};
+window.onresize=draw;update();
+</script></html>"""
+    (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
+
+
 def inspect_layout(folder, out):
     """Rebuild three unloaded domains. No response or acceptance is inferred.
 
@@ -159,6 +262,7 @@ def inspect_layout(folder, out):
     nodes, elements = snapshots
     _write(out / f"{folder.name}_Nodes.csv", nodes)
     _write(out / f"{folder.name}_Elements.csv", elements)
+    _viewer(out, folder.name, nodes, elements)
     counts = Counter(e["opensees_type"] for e in elements)
     return dict(layout=folder.name, opensees=ops.version(), nodes=len(nodes), elements=len(elements),
                 frames=sum(e["node_3"] == "" for e in elements), shells=counts["ShellMITC4"],
@@ -185,7 +289,7 @@ def main(argv=None):
         name = r["layout"]
         cells = "".join(f"<td>{escape(str(r[k]))}</td>" for k in cols)
         links = "".join(f'<td><a href="{name}_{k}.csv">{k}</a></td>' for k in ("Nodes", "Elements"))
-        rows.append(f"<tr>{cells}{links}</tr>")
+        rows.append(f'<tr>{cells}{links}<td><a href="{name}.html">Inspect {name}</a></td></tr>')
     heading = "".join(f"<th>{k.replace('_', ' ')}</th>" for k in cols)
     page.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenSees mesh</title>
 <style>body{{font:16px/1.6 system-ui;color:#19354b;max-width:1100px;margin:4% auto}}
@@ -193,7 +297,7 @@ table{{border-collapse:collapse;width:100%}}td,th{{padding:.55em;text-align:righ
 th{{background:#19354b;color:white}}tr:nth-child(even){{background:#eaf3f3}}a{{color:#076859}}</style>
 <h1>OpenSees mesh by layout</h1><p>Gravity, ULS and SLS builds matched the converted data and reviewed wall-edge plan.
 Every structural node has a path to a physical support through elements. Diaphragm masters are counted separately from supports.</p>
-<table><thead><tr>{heading}<th colspan="2">Solver tags</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
+<table><thead><tr>{heading}<th colspan="2">Solver tags</th><th>3D view</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
 <p><a href="Domains.csv">Model and configuration hashes</a>. The node coordinates are in metres.
 Element nodes appear in OpenSees order. These are unloaded builds. Check stiffness, forces, stability and design separately.</p></html>""",
                     encoding="utf-8")

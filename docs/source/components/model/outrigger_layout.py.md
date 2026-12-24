@@ -1,5 +1,7 @@
 # Outrigger layout variants
 
+The optional common tube study uses the M1 ideal 400 × 400 × 20 mm SHS at each source diagonal. The builder checks source inventories of 20, 56 or 112 diagonals before applying overrides. M0 remains bare. In damped cases confirm the omitted steel hosts with the [mesh readback](linear_domain.py.md). The gross tube assumption needs supplier verification.
+
 [Source](../../../../components/model/outrigger_layout.py)
 
 The original assembled Export 5 supplies the Storey 13 outrigger and belt

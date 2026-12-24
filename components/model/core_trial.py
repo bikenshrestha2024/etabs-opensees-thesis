@@ -56,6 +56,19 @@ FRAME_TRIAL = {
     "Col 1250*1250": ("Col 1400*1400", 1.40, 1.40),
 }
 
+M3_FACTORS = ("transfer", "coupling", "braces", "column-control", "columns")
+
+
+def m3_factor(factor, widths, transfer_y, slab, deep, source_600):
+    """Isolate a single change against Wall600 or the matched gross column control.
+
+    [REF docs/source/components/model/core_trial.py.md]
+    """
+    if (factor not in M3_FACTORS or not source_600 or list(widths) != [.6] * 4
+            or transfer_y != .6 or slab != .15 or deep):
+        raise ValueError("M3 factors start from Wall600 with the 150 mm slab and original frame beams.")
+    return ([.6, .6, .6, .5 if factor == "coupling" else .6], .7 if factor == "transfer" else .6)
+
 
 def resize_plan(widths, transfer_y, slab, deep_beams):
     """Keep header seats centred and fully supported. [REF NBC 105:2025 Annex A §5.1(3), printed p. 76]"""
@@ -90,7 +103,7 @@ def _same_frame(before, after, enlarged, deep=False):
 
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
-                   trial_slab=None, deep_beams=False, source_600=False):
+                   trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -113,6 +126,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         if not fixed or not compatibility_torsion or transfer_y is None or frame_trial or cfg.get("section_overrides"):
             raise ValueError("Resizing requires the fixed compatibility trial and a transfer wall thickness.")
         plan = resize_plan(widths, transfer_y, trial_slab, deep_beams)
+        if isolate:
+            widths, transfer_y = m3_factor(isolate, widths, transfer_y, trial_slab, deep_beams, source_600)
+            plan["review"] = f"M3 {isolate} sensitivity. Check pier geometry, anchorage and transfer separately."
     elif deep_beams:
         raise ValueError("Set a trial slab for the equal-area beam comparison.")
     elif fixed and (list(widths) != [.5, .75, .7, .5] or transfer_y != 1.):
@@ -132,7 +148,7 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         sizes.update(dict.fromkeys(transfer, transfer_y))
     for area in assignments["area_assignments"]:
         name = str(area["etabs_area_object"])
-        if name in mapping and not source_600:
+        if name in mapping and (not source_600 or sizes[name] != .6):
             t = sizes[name]
             area["source_property_api"] = area.pop("raw_property_api", {})
             area.update(assigned_property=f"Trial wall {t:g} m", thickness_m=t,
@@ -153,11 +169,27 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
     if fixed:
         cfg["core_trial"]["fixed_footprint"] = True
+    if common_shs:
+        if not (fixed and source_600 and compatibility_torsion and not isolate):
+            raise ValueError("Common brace sizing needs the fixed 600 mm study and compatibility torsion.")
+        cfg["core_trial"]["common_shs"] = True
     if trial_slab is not None:
         cfg["core_trial"]["resize"] = plan
         if deep_beams:
             cfg["section_overrides"] = {"Beam 600*800": dict(
                 assigned_section="Beam 480*1000", width_m=.48, depth_m=1.)}
+    if isolate:
+        if trial_slab is None:
+            raise ValueError("Set the control slab thickness for the M3 sensitivity.")
+        cfg["core_trial"]["m3_factor"] = isolate
+        if isolate in ("columns", "column-control"):
+            # A larger column changes the clear beam weight deduction. There is
+            # no revised ETABS offset evidence, so compare two gross-weight runs.
+            cfg.update(etabs_beam_weight_policy="GROSS_SECTION_LENGTH", etabs_clear_beam_weight_confirmed=False)
+            cfg["core_trial"]["gross_frame_trial"] = isolate
+            if isolate == "columns":
+                cfg["section_overrides"] = {key: dict(assigned_section=name, width_m=w, depth_m=d)
+                                            for key, (name, w, d) in FRAME_TRIAL.items() if key.startswith("Col ")}
     if compatibility_torsion:
         from components.model.wall_effective_stiffness import compatibility_candidates
         ids = compatibility_candidates(model)
@@ -195,7 +227,8 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         raise ValueError("Template assembly failed. Inspect the assembly report.")
     actual = json.loads((dest / MODEL).read_bytes())
     if (geometry_sha256(actual) != geometry_sha256(model) or actual["supports"] != model["supports"]
-            or any(not _same_frame(a, b, frame_trial == "larger", deep_beams)
+            or any(not _same_frame(a, b, frame_trial == "larger" or
+                                   (isolate == "columns" and a["category"] == "COLUMN"), deep_beams)
                    for a, b in zip(model["frames"], actual["frames"], strict=True))
             or actual["diaphragms"] != model["diaphragms"]):
         raise ValueError("The trial changed reference geometry, supports, frames or diaphragms.")
@@ -224,11 +257,15 @@ def main():
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
     parser.add_argument("--source-600", action="store_true", help="Retain native 600 mm walls and report short pier flags")
+    parser.add_argument("--m3-factor", choices=M3_FACTORS, help="Single sizing sensitivity based on Wall600")
+    parser.add_argument("--common-shs", action="store_true", help="Use the M1 trial tube on all conventional diagonals")
     parser.add_argument("--layouts", nargs="+", choices=tuple(PRESETS), help="Limit pilot builds to selected layouts")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
     parser.add_argument("--sizing-archive", type=Path, help="Common inverted-V study root")
     args = parser.parse_args()
+    if args.m3_factor and args.layouts != ["M3"]:
+        parser.error("Use --layouts M3 for an isolated transfer study.")
     if bool(args.motions) != bool(args.sizing_archive):
         parser.error("Provide both --motions and --sizing-archive to link the damped layouts.")
     template = args.output / "Template"
@@ -236,7 +273,8 @@ def main():
     digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y,
                             fixed=args.fixed, frame_trial=args.frame_trial, beam_shell_trial=args.beam_shell_trial,
                             guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
-                            trial_slab=args.trial_slab, deep_beams=args.deep_beams, source_600=args.source_600)
+                            trial_slab=args.trial_slab, deep_beams=args.deep_beams, source_600=args.source_600,
+                            isolate=args.m3_factor, common_shs=args.common_shs)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

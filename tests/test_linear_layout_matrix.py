@@ -30,6 +30,18 @@ def test_live_mesh_rejects_reversed_connectivity_wrong_fixity_and_missing_shell(
         read_domain(ops, model, {}, [], [1])
 
 
+def test_offline_view_uses_solver_tags_and_escapes_source_labels(tmp_path):
+    from components.model.linear_domain import _viewer
+    nodes = [dict(node=n, x_m=n, y_m=0., z_m=1., role="structural", source_master="") for n in (4, 7)]
+    elements = [dict(element=100001, family="BEAM", opensees_type="ElasticBeam3d", source="</script>",
+                     node_1=7, node_2=4, node_3="", node_4="", node_5="")]
+    _viewer(tmp_path, "M6", nodes, elements)
+    html = (tmp_path / "M6.html").read_text(encoding="utf-8")
+    assert html.count("</script>") == 1
+    assert '100001,"BEAM","ElasticBeam3d"' in html and '[7,4]' in html
+    assert "M6_Nodes.csv" in html and "M6_Elements.csv" in html
+
+
 def test_linear_preset_avoids_histories_and_adds_separate_initial_check(tmp_path):
     jobs = runner.make_jobs(tmp_path, tmp_path, stages=runner.LINEAR_STAGES)
     assert not any("THA" in job["stage"] for job in jobs)

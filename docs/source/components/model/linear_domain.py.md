@@ -1,5 +1,7 @@
 # Live linear OpenSeesPy mesh
 
+Choose **Check OpenSees mesh · M0–M6** in Run all checks. Open **Inspect M0** through **Inspect M6** for an offline wireframe drawn from the readback. Filter by family or storey, switch between 3D and orthographic views, or locate an OpenSees node or element tag. Use solver tags from the adjacent CSV files. An element search reports its ordered nodes and parent object where known. A node search lists connected elements, including wall connectors. Each storey includes its top and bottom planes so never sum counts from filtered views. Connector rays identify participating nodes and do not represent extra bars. A diaphragm master can have zero incident elements.
+
 [Source](../../../../components/model/linear_domain.py) · [Run window](../ui/opensees_studio_run_all.py.md) · [Assembly](assembly.py.md)
 
 Run `python -m components.model.linear_domain STUDY --open` in the thesis environment. STUDY contains M0 through M6. Use a dedicated worker because the builder clears the current OpenSees domain. The worker stages model files in a temporary folder, preserves the original exports and never starts a time history.

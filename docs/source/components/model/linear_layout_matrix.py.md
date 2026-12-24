@@ -1,5 +1,7 @@
 # Linear comparison for M0 through M6
 
+Use `--core --reports` for [per-storey dimensions and separate member screens](core_review.py.md). For a transfer comparison, start at Wall600 and repeat `--m3-trial PILOT_ROOT` for each [isolated M3 trial](core_trial.py.md). Opening height and the wall footprint remain fixed. Enlarged columns require the gross-weight control.
+
 Run the [live mesh check](linear_domain.py.md) before generating the dashboard. The OpenSeesMesh table appears only when all seven layouts match the current model and configuration hashes and have node and element files. The frame and wall tables in SectionRanges retain separate minima and maxima by case family. See [recorder checks](recorder_audit.py.md).
 
 For guided shells select the matching beam-shell baseline. ShearSummary reports how many members cross in either direction. The dashboard identifies the single guided stiffness match and its limitations.

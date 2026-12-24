@@ -369,6 +369,206 @@ def compare_shell_trial(root, baseline, tables, pilots=()):
         tables["Sizing"] = results
 
 
+def brace_screen(slenderness, fy, e=200000.):
+    """X brace sensitivity at K=1. [REF NBC 105:2025 Annex B §6.1.1, p. 93, Eq. 6.1.1]"""
+    scale = math.sqrt(e / fy)
+    return dict(K=1., E_MPa=e, fy_MPa=fy, KL_r=slenderness, lower_exclusive=4 * scale,
+                upper_inclusive=6 * scale, X_screen="WITHIN" if 4 * scale < slenderness <= 6 * scale else "OUTSIDE")
+
+
+def screen_members(root, out, tables):
+    """Report separate envelopes. Never transfer ESM reinforcement into the MRSM design.
+
+    [REF docs/source/components/model/core_review.py.md]
+    """
+    from components.nbc105.reinforcement_design import design, BRACE_FY
+    from components.inputs.output_contract import write_table
+    keys = {"beams": "beam", "columns": "column", "walls": "pier", "coupling_beams": "beam",
+            "braces": "brace", "joints": "node"}
+    envelopes, steel = [], []
+    for name in PRESETS:
+        folder = root / name
+        data = matrix.read(folder / MODEL)
+        digest = sha256_file(folder / MODEL)
+        reviewed = latest_design(folder, digest)
+        if reviewed is None:
+            raise ValueError(f"Run design for {name} before requesting member checks")
+        for method in ("MRSM", "ESM"):
+            files = {r["case"]: Path(r["file"]).parent for r in tables["Combinations"] if r["layout"] == name
+                     and r["status"] == "SOLVER_OUTPUT" and r["state"] == "ULS"
+                     and r["case"].startswith(("ULS_GRAVITY", method + "_ULS"))}
+            matrix.check(len(files) == 17 and "ULS_GRAVITY" in files, f"Incomplete {method} load set on {name}")
+            if method == "MRSM":
+                result = matrix.read(reviewed)
+                matrix.check(result["combinations"] == sorted(files), "Rerun the current 17-case design")
+            else:
+                result = design(data, digest, files)[0]
+            details = []
+            path = out / f"{name}_{method}_Checks.csv"
+            for group, key in keys.items():
+                items = result[group]
+                failures = 0
+                for index, row in enumerate(items, 1):
+                    joint = group == "joints"
+                    reason = row.get("reason", "")
+                    if joint:
+                        reason = " ".join(k for k in ("strong_column", "joint_shear") if row[k] == "FAIL")
+                    failures += bool(reason)
+                    ratio = row.get("use")
+                    details.append(dict(layout=name, method=method, group=group, row=index, member=str(row[key]),
+                                        station=row.get("direction", ""), elevation_m=row["z_m"],
+                                        check="FLAG" if reason else "NO FLAG", reason=reason,
+                                        reported_case=row.get("case", ""), peak_use=ratio if ratio is not None and math.isfinite(ratio) else "",
+                                        strong_column=row.get("strong_column", ""), joint_shear=row.get("joint_shear", "")))
+                    if group == "braces" and method == "MRSM":
+                        steel.append(dict(layout=name, brace=row["brace"], section=row["section"], length_m=row["length_m"],
+                                          **brace_screen(row["slenderness"], BRACE_FY)))
+                matrix.check(failures == result["summary"][group]["not_satisfied"], "Inconsistent design summary")
+                envelopes.append(dict(layout=name, method=method, state="ULS", cases=len(files), family=group,
+                                      checks=len(items), flagged=failures, no_flag=len(items) - failures,
+                                      interpretation="Comparison only" if method == "ESM" else "Preliminary sizing",
+                                      file=str(path)))
+            write_table(path, details, columns=tuple(details[0]))
+        for row in tables["Combinations"]:
+            if row["layout"] != name:
+                continue
+            if row["status"] != "SOLVER_OUTPUT":
+                scope = row["status"]
+            elif row["state"] == "SLS":
+                scope = "SLS response only"
+            elif row["case"] == "ULS_GRAVITY":
+                scope = "Both ULS envelopes"
+            elif row["case"].startswith("MRSM_ULS"):
+                scope = "MRSM preliminary sizing"
+            else:
+                scope = "ESM comparison"
+            row["member_check_scope"] = scope
+    tables.update(MemberChecks=envelopes, XBraces=steel)
+
+
+def size_register(root, tables):
+    """Group the exact physical assignments once for both states.
+
+    [REF docs/source/components/model/core_review.py.md]
+    """
+    from bisect import bisect_left
+    from collections import Counter
+    from components.model.damper_hosts import review_path, trial_hosts
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+    schedule, objects, devices = [], [], []
+    common = {}
+    for layout in PRESETS:
+        folder = root / layout
+        sources = [s for s in tables["Sources"] if s["layout"] == layout]
+        if {(s["state"], s["axis"]) for s in sources} != {("ULS", "X"), ("ULS", "Y"), ("SLS", "X"), ("SLS", "Y")}:
+            continue
+        model, config = sha256_file(folder / MODEL), sha256_file(folder / CONFIG)
+        matrix.check(all(s["model"] == model and s["config"] == config for s in sources), "Stale size register")
+        data, cfg = matrix.read(folder / MODEL), matrix.read(folder / CONFIG)
+        trial = cfg.get("core_trial", {})
+        headers = set(map(str, trial.get("beam_shell_objects", [])))
+        if not headers:
+            continue
+        levels = sorted(g["master_xyz"][2] for g in data["diaphragms"])
+        matrix.check(len(set(levels)) == len(levels) == 25, "Expected 25 elevations")
+        hosts = set(trial_hosts(folder, model, config, cfg))
+        proposed = matrix.read(review_path(folder, model))["proposed"] if hosts else []
+        matrix.check(len(proposed) == len(hosts), "Repeated FVD host")
+        assigned = defaultdict(dict)
+        for kind in ("frames", "shells"):
+            for i, member in enumerate(data[kind]):
+                obj, family = str(member["object"]), member["category"]
+                if family == "BRACE" and obj in hosts:
+                    continue
+                z = max(data["nodes"][str(n)][2] for n in member["nodes"])
+                level = bisect_left(levels, z - 1.e-6) + 1
+                matrix.check(1 <= level <= 25 and z > data["base_z_m"], "Member outside floor range")
+                p = member["properties"]
+                if kind == "frames":
+                    size = p["section"]
+                    tag = FRAME_SOLVER_TAG_BASE + i
+                else:
+                    if obj in headers and family == "SHEAR WALL":
+                        family = "COUPLING"
+                    size = round(1000 * p["thickness"], 3)
+                    tag = None
+                group = assigned[level].setdefault((family, obj), dict(size=size, tags=[], nodes=set()))
+                group["nodes"].update(member["nodes"])
+                matrix.check(group["size"] == size, f"Multiple sizes on {obj}")
+                if tag is not None:
+                    group["tags"].append(str(tag))
+        for leg in proposed:
+            key = (leg["storey"], leg["axis"], leg["bay"], leg["node_i"], leg["node_j"])
+            params = leg["parameters"]
+            matrix.check(common.setdefault(key, params) == params, f"FVD properties differ at {key}")
+            devices.append(dict(layout=layout, storey=leg["storey"], bay=leg["bay"], axis=leg["axis"],
+                                i=leg["node_i"], j=leg["node_j"], omitted_host=leg["source_frame"],
+                                K_kN_m=params["K"], Cd_kN_per_m_s_alpha=params["Cd"], alpha=params["alpha"],
+                                scope="Proposed inverted V only. No linear viscous credit."))
+        for level, elevation in enumerate(levels, 1):
+            families = defaultdict(Counter)
+            for (family, obj), info in sorted(assigned[level].items()):
+                families[family][info["size"]] += 1
+                xyz = [data["nodes"][str(n)] for n in info["nodes"]]
+                bounds = {f"{axis}_{side}_m": round(func(p[j] for p in xyz), 6)
+                          for j, axis in enumerate("xyz") for side, func in (("min", min), ("max", max))}
+                objects.append(dict(layout=layout, storey=level, family=family, source_object=obj,
+                                    section_or_thickness_mm=info["size"], frame_tags=" ".join(info["tags"]), **bounds))
+            def describe(family):
+                return " | ".join(f"{size} ({n})" for size, n in sorted(families[family].items())) or "—"
+            matrix.check(all(families[k] for k in ("COLUMN", "BEAM", "FLOOR", "SHEAR WALL", "COUPLING")),
+                         f"Missing RC assignments at {layout} storey {level}")
+            schedule.append(dict(layout=layout, storey=level, z_m=round(elevation, 6), states="ULS + SLS",
+                                 columns=describe("COLUMN"), beams=describe("BEAM"), slab_mm=describe("FLOOR"),
+                                 wall_mm=describe("SHEAR WALL"), coupling_width_mm=describe("COUPLING"),
+                                 braces=describe("BRACE"), proposed_FVDs=sum(d["storey"] == level for d in proposed)))
+    if schedule:
+        tables.update(StoreySizes=schedule, MemberSizes=objects, Devices=devices)
+
+
+def transfer_study(root, book, folders):
+    """Compare M3 transfer demand only within the matched load convention.
+
+    [REF docs/source/components/model/core_review.py.md]
+    """
+    rows = []
+    original = matrix.read(root / "M3" / CONFIG)
+    for parent in [root, *dict.fromkeys(p.resolve() for p in folders)]:
+        path = parent / "M3"
+        cfg = matrix.read(path / CONFIG)
+        trial = cfg["core_trial"]
+        matrix.check(trial["hashes"] == original["core_trial"]["hashes"] and
+                     cfg["nbc105_linear_combinations"] == original["nbc105_linear_combinations"] and
+                     trial["compatibility_candidates"] == original["core_trial"]["compatibility_candidates"] and
+                     trial["aw_m2"] == original["core_trial"]["aw_m2"], "Different M3 inputs")
+        data = book if parent == root else collect(parent)
+        members = [m for m in data["Core"] if m["layout"] == "M3"]
+        progress = next(p for p in data["Progress"] if p["layout"] == "M3")
+        matrix.check(len(members) == 325 and progress.get("braces") == 56, f"Check M3 design in {parent}")
+        a = next(m for m in members if m["member"] == "Y12_Z45.6-49.4_X6-12")
+        factor = trial.get("m3_factor", "Common" if trial.get("common_shs") else "Reference")
+        if factor == "Reference":
+            deep = trial["resize"]["beam_m"] == [.48, 1.]
+            thin = trial["resize"]["slab_m"] == .13
+            factor = "Beam + slab" if deep and thin else "Beam" if deep else "Slab" if thin else factor
+        rows.append(dict(study=factor, transfer_mm=a["width_mm"], shear_kN=a["V_kN"], stress_MPa=a["is_shear_MPa"],
+                         NBC_limit_MPa=a["NBC_wall_limit_MPa"], NBC_ratio=a["is_shear_MPa"] / a["NBC_wall_limit_MPa"],
+                         case=a["case"], weight=progress["beam_weight_policy"], geometry=progress["geometry_flags"],
+                         NBC_piers_over=progress["NBC_pier_over"], IS_piers_over=progress["PIER_IS_over"],
+                         IS_coupling_over=progress["COUPLING_BEAM_IS_over"], brace_flags=progress["brace_flags"],
+                         column_flags=progress["column_flags"], joint_flags=progress["joint_flags"],
+                         model=sha256_file(path / MODEL), config=sha256_file(path / CONFIG)))
+    index = {r["study"]: r for r in rows}
+    matrix.check(len(rows) == len(index), "Repeated M3 study")
+    for row in rows:
+        ref = "column-control" if row["study"] in ("columns", "column-control") else "Reference"
+        matrix.check(ref in index and index[ref]["weight"] == row["weight"], "Include the matched M3 control")
+        row["baseline"] = ref
+        row["change_pct"] = 100 * (row["NBC_ratio"] / index[ref]["NBC_ratio"] - 1)
+    book["Transfer"] = rows
+
+
 def collect(root):
     """Display verified parts of incomplete campaigns. [REF docs/source/components/model/core_review.py.md]"""
     tables = dict(Progress=[], Core=[], Anchorage=[], Braces=[], Direct=[], Gravity=[], Combinations=[], Sources=[], Initial=[])

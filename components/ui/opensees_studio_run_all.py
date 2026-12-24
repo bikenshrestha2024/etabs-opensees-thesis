@@ -259,7 +259,7 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False, compare=False, reports=False, history=False, tool=None):
+    def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False):
         folder = layouts()
         if not folder:
             return
@@ -271,6 +271,14 @@ def open_run_all(parent, case, *, linear=False):
             if not baseline:
                 return
         options = ["--reports"] if reports else []
+        if transfer:
+            while True:
+                path = filedialog.askdirectory(parent=win, title="Select a separate M3 sizing study parent")
+                if not path:
+                    return
+                options.extend(["--m3-trial", path])
+                if not messagebox.askyesno(LABEL, "Include another M3 trial? Include column-control for enlarged columns.", parent=win):
+                    break
         if compare and trial.get("resize") and messagebox.askyesno(LABEL, "Include separate M5 section pilots?", parent=win):
             while True:
                 path = filedialog.askdirectory(parent=win, title="Choose the study folder containing M5")
@@ -387,6 +395,8 @@ def open_run_all(parent, case, *, linear=False):
                command=lambda: report(tool="components.model.linear_domain")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="Save all 14 Studio projects",
                command=lambda: report(tool="components.ui.opensees_studio_run_all")).pack(side="left", padx=4)
+    ttk.Button(mesh_tools, text="Storey sizes", command=lambda: saved("StoreySizes")).pack(side="left", padx=4)
+    ttk.Button(mesh_tools, text="M3 transfer study", command=lambda: report(True, reports=True, transfer=True)).pack(side="left", padx=4)
     if trial:
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",

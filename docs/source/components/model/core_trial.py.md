@@ -1,5 +1,19 @@
 # Storey 13 core section trials
 
+## Isolating M3 sizing effects
+
+Start from the original clear-beam wall-edge export. In a new folder use `--fixed --compatibility-torsion --widths .6 .6 .6 .6 --transfer-y .6 --trial-slab .15 --source-600 --layouts M3` and the same project declarations. As separate studies use `--deep-beams` for 480 × 1,000 mm at unchanged area, or replace the slab value with .13 for the slab-only test. Keep the reference options and add one `--m3-factor` per fresh folder for the following studies.
+
+| Factor | Change |
+|---|---|
+| transfer | Three storey 13 Y webs at 700 mm |
+| coupling | 500 mm wide coupling beams centred on 600 mm walls |
+| braces | 400 × 400 × 20 mm square tubes |
+| column-control | Reference columns, gross beam weight |
+| columns | 1,250 and 1,400 mm square columns, gross beam weight |
+
+Use `--stages COMBINATIONS DESIGN --states ULS` on each pilot. Use the separate column control because the original clear lengths cannot validate enlarged supports. The common-size comparison uses the reference options with `--common-shs --deep-beams` across all layouts. Omit `--layouts M3` and supply both the sizing archive and registered motions. Run all linear stages for both states. Review every flag separately.
+
 ## Fixed opening comparison
 
 To compare the [guided header sensitivity](wall_effective_stiffness.py.md) with the beam-shell reference, repeat the BEAM build below in a fresh GUIDED folder with `--guided-header` replacing `--beam-shell-trial`. Run the same stages on GUIDED/M0 through GUIDED/M6, then use `python -m components.model.linear_layout_matrix GUIDED --core --baseline BEAM --open`. Retain the same source export, inputs, 32 supports and all M0–M6 framing layouts.
