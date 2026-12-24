@@ -8,7 +8,7 @@
   "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/820",
   "finding": "The earlier 500 mm end piers came from a 4:1 geometry screen applied independently to 2 m piers. Source walls measure 600 mm. Resized runs retain geometry and design flags.",
   "change": "Preserve original shell assignments, add equal-area frame and slab trials, check node loads and assembly mass, publish section schedules through both Studio companions and the matrix.",
-  "test_result": "196 local tests passed, 3 Windows filesystem tests skipped. Seven assembly deltas checked. Full run in progress.",
+  "test_result": "212 passed, 3 Windows filesystem skips. All seven layouts finished. Checked 2415 files, 700 storey rows and 14 companion projects. 448 tension and 2 other pier shear flags and 352 coupling beam flags remain.",
   "engineering_status": "Research sensitivity only. No native equivalence, component qualification or design approval.",
   "edited_paths": [
     "components/model/core_review.py",
@@ -26,6 +26,22 @@
     "docs/source/components/ui/opensees_studio_run_all.py.md",
     "docs/source/components/ui/opensees_studio_runs.py.md",
     "docs/source/tests/test_core_trial.py.md",
+    "docs/validation/20261224_WALL_600/Combinations.csv",
+    "docs/validation/20261224_WALL_600/Core.csv",
+    "docs/validation/20261224_WALL_600/Direct.csv",
+    "docs/validation/20261224_WALL_600/Gravity.csv",
+    "docs/validation/20261224_WALL_600/Initial.csv",
+    "docs/validation/20261224_WALL_600/Locations.csv",
+    "docs/validation/20261224_WALL_600/PeakActions.csv",
+    "docs/validation/20261224_WALL_600/Progress.csv",
+    "docs/validation/20261224_WALL_600/README.md",
+    "docs/validation/20261224_WALL_600/Sections.csv",
+    "docs/validation/20261224_WALL_600/ShearByMethod.csv",
+    "docs/validation/20261224_WALL_600/ShearChanges.csv",
+    "docs/validation/20261224_WALL_600/ShearSummary.csv",
+    "docs/validation/20261224_WALL_600/Sizing.csv",
+    "docs/validation/20261224_WALL_600/Storeys.csv",
+    "docs/validation/20261224_WALL_600/Transfer.csv",
     "tests/test_core_trial.py"
   ]
 }
