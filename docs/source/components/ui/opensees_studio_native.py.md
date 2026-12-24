@@ -1,5 +1,9 @@
 # Native Studio Analysis and Results controls
 
+The linked launchers load a separate source copy for each edition. The verified upgrades are [ogunc v0.0.94](https://github.com/ogunc/opensees-studio/releases/tag/v0.0.94) at 33b7afa and [sumonrh v1.0.36-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.36-alpha) at b0a39ec. The previous 0.0.93 and 1.0.34-alpha adapters remain available. Initialize wheel accumulation on the portable canvas if absent before the first zoom.
+
+Open the linked Windows launcher beside the saved project. Under **Direct OpenSeesPy** choose **Run all checks**. Confirm the layout, steel orientation, first-storey areas, ULS and SLS and use the linear stages. The project tree provides the model view. A standalone executable opening the bare project does not inject the thesis controls or reproduce the direct solver.
+
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
 
 The Direct OpenSeesPy dock routes analysis and results through the bound project. The linked Tcl model check accounts for retained diaphragm nodes after checking their coordinates, restraints, connected slaves and complete membership. Other findings stay visible.

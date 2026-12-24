@@ -1107,8 +1107,8 @@ def _ogunc(case, project, *, live_progress=False):
     from opensees_studio.views.controllers import analysis, results_view
     from opensees_studio.views.docks.model_explorer import ModelExplorer
 
-    if __version__ != "0.0.93":
-        raise ValueError("The linked ogunc adapter requires OpenSees Studio v0.0.93.")
+    if __version__ not in ("0.0.93", "0.0.94"):
+        raise ValueError("Use ogunc OpenSees Studio 0.0.93 or 0.0.94 for linked projects.")
     _ogunc_dialog_hooks(analysis, results_view)
     _install_ogunc_run_routes(analysis.AnalysisController)
     _ogunc_combination_tree(ModelExplorer)
@@ -1116,6 +1116,9 @@ def _ogunc(case, project, *, live_progress=False):
 
     def build(qapp, splash, stages):
         window = original(qapp, splash, stages)
+        # Both releases can read the wheel accumulator before the first zoom.
+        if not hasattr(window._canvas, "_wheel_delta"):
+            window._canvas._wheel_delta = 0
         etabs_grid_display.install_portable_origin(window._canvas._renderer, case)
         if not window.files.open_project(project):
             raise ValueError("Ogunc Studio did not load the linked project.")
@@ -1256,8 +1259,8 @@ def _sumonrh(case, project, *, live_progress=False):
     from app.version import APP_VERSION
     from PySide6.QtWidgets import QApplication, QPushButton
 
-    if APP_VERSION != "1.0.34-alpha":
-        raise ValueError("The linked Tcl adapter requires OpenSees Studio v1.0.34-alpha.")
+    if APP_VERSION not in ("1.0.34-alpha", "1.0.36-alpha"):
+        raise ValueError("Use sumonrh OpenSees Studio 1.0.34-alpha or 1.0.36-alpha for linked projects.")
 
     class LinkedWindow(MainWindow):
         def check_model(self):

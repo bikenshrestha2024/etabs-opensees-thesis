@@ -14,7 +14,7 @@ NAVY, TEAL = "173450", "096C69"
 LABELS = ["Layout", "Gravity kN", "Reaction kN", "IS piers", "IS beams", "ULS Y drift %", "SLS Y drift %",
           "NBC pier geometry", "NBC pier shear", "NBC walls flagged", "NBC coupling flagged"]
 GUIDE = [
-    ("SteelBraces", "NBC Annex B §6.1.1. X braces have two limits. Inverted V braces have an upper limit only. Active steel excludes proposed FVD bays."),
+    ("SteelBraces", "NBC Annex B §6.1.1. X braces have two limits. V and inverted V braces have an upper limit only. Active steel excludes proposed FVD bays."),
     ("AdjacentCapacity", "Annex B §6.2 sensitivity on the saved reinforcement. Fraction is measured from segment I. P is positive in tension. Columns use biaxial interaction. Beams sum both moment ratios at the same axial force."),
     ("TrialBars", "Alternate cage selection for the same dimensions. Beam longitudinal bars are top / bottom at the critical cut. Verify all other zones and detailing. No change to the saved design."),
     ("SectionRanges", "Open one file per layout and section family. Each minimum and maximum retains its own case. Reopen that case for concurrent static forces. ULS gravity is factored."),

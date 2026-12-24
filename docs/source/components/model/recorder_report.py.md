@@ -1,5 +1,7 @@
 # Recorder dashboard and report
 
+The steel slenderness table treats both V orientations under NBC 105:2025 Annex B Eq. 6.1.2. The beam-apex pin tables concern the separately assigned FVDs.
+
 The Excel dashboard and Word report separate geometry, ordinary strength and the [amplified brace-neighbour check](core_review.py.md). Each method can flag the same physical member. Read TrialBars only as a sensitivity.
 
 Use StoreySizes to locate each level, MemberSizes to find individual source objects and Devices to review proposed FVD parameters. MemberChecks links the separate ULS ESM and MRSM checks. SteelBraces is a conditional comparison. Transfer lists the selected M3 pilots and their matched controls. See the [method and scope](core_review.py.md).
