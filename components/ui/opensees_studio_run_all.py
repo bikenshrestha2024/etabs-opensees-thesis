@@ -216,6 +216,14 @@ def open_run_all(parent, case, *, linear=False):
             if not baseline:
                 return
         options = ["--reports"] if reports else []
+        if compare and trial.get("resize") and messagebox.askyesno(LABEL, "Include separate M5 section pilots?", parent=win):
+            while True:
+                path = filedialog.askdirectory(parent=win, title="Choose the study folder containing M5")
+                if not path:
+                    return
+                options.extend(["--m5-trial", path])
+                if not messagebox.askyesno(LABEL, "Include another M5 pilot?", parent=win):
+                    break
         if history:
             while True:
                 path = filedialog.askopenfilename(parent=win, title="Choose the recorder index in the run or XY / YX folder",

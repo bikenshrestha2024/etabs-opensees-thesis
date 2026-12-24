@@ -65,3 +65,5 @@ Both Studio companions link to ShearByMethod and the Excel and Word pair when av
 ## Section sizing and source wall
 
 A matching Sections.csv adds a **Wall and coupling beam dimensions** link to each saved Studio companion. Refresh after exporting the report.
+
+The M5 section alternatives link appears when the matched review includes Sizing.csv.

@@ -15,3 +15,5 @@ The current fixed-layout suite uses NBC 105:2025 §3.4 and Annex A with a separa
 ## Section sizing and source wall
 
 For section studies, the Sections worksheet and Word geometry page report as-modelled widths, depths and short-pier screens. Two layouts can have the same count and different governing locations. Use ShearChanges for the member pairs.
+
+The optional Sizing worksheet and M5 page compare geometry flags, ULS shear counts and peak ratios. Gross coupling depth is an optimistic bound.

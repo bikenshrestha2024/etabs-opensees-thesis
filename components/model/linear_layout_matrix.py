@@ -409,6 +409,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "Sizing": "M5 only. ULS gravity and MRSM screens, independent of the seven-layout comparison. Wall widths run from end pier to centre pier, transverse wall and coupling beam. Beam dimensions give width and depth in mm.",
         "PeakActions": "Six actions by member family, retained with their saved sign at maximum magnitude. Frame stations use source distance. Wall and opening cuts use lower elevation. Open the linked CSV for all cuts. The extrema are independent.",
         "HistoryScope": "These separate history models have their own assignments. Compare the saved and target times before using peaks. A blank cell denotes missing or inapplicable evidence. See the workbook for material events, hinge checks and axial damper demands.",
         "ShearByMethod": "Same supplementary reference for every row, set by the ULS gravity and 16 ULS MRSM axial envelope. Gravity is factored. ESM and SLS ratios are diagnostics. Counts overlap. No nonlinear actions in this table.",
@@ -499,16 +500,19 @@ def main(argv=None):
     parser.add_argument("--history", type=Path, action="append", help="Separate history folder to audit with --reports")
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
+    parser.add_argument("--m5-trial", type=Path, action="append", help="M5 sizing study parent, repeat for each pilot")
     args = parser.parse_args(argv)
     if args.history and not args.reports:
         parser.error("--history requires --reports")
+    if args.m5_trial and not args.baseline:
+        parser.error("--m5-trial requires the Fixed G --baseline")
     root = args.layouts.resolve()
     if args.core or args.baseline or "core_trial" in read(root / "M0" / CONFIG):
         from components.model.core_review import collect as core_tables
         tables = core_tables(root)
         if args.baseline:
             from components.model.core_review import compare_shell_trial
-            compare_shell_trial(root, args.baseline, tables)
+            compare_shell_trial(root, args.baseline, tables, args.m5_trial or ())
     else:
         tables = collect(root)
     recorder_tables(tables)

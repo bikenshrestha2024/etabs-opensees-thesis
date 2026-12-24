@@ -58,3 +58,5 @@ Use `--core --reports` for [the recorder dashboard](recorder_report.py.md). Add 
 ## Section sizing and source wall
 
 Select `--core --baseline FIXED_G_FOLDER --reports` for a section study using the [600 mm wall control](core_trial.py.md). Sections gives each family of pier and coupling dimensions. ShearChanges matches the same opening or pier across alternatives even when its width changes.
+
+Repeat `--m5-trial PILOT_PARENT` for the direct M5 sensitivity studies with `--baseline FIXED_G_FOLDER`. Each pilot needs its own M5 folder. No pilot fills missing M0 to M6 cases.

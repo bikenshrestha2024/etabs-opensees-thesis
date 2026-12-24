@@ -53,6 +53,25 @@ def test_600_control_reports_geometry_independently_from_shear():
         resize_plan([.6] * 4, .6, .10, False)
 
 
+def test_sizing_rows_do_not_mix_layouts_or_geometry_and_shear(tmp_path):
+    from components.model.core_review import _sizing_row
+    from components.model.outrigger_layout import MODEL
+    case = tmp_path / "M5"
+    case.mkdir()
+    (case / MODEL).write_text("{}")
+    (case / CONFIG).write_text(json.dumps({"core_trial": {"widths_m": [.6]*4, "transfer_y_m": .6}}))
+    item = dict(layout="M5", member="wall", kind="PIER", is_shear_use=.9,
+                core_flags="WALL_LENGTH_TO_THICKNESS_LT_4")
+    piers = [dict(item, member=f"P{i}") for i in range(225)]
+    beams = [dict(item, member=f"B{i}", kind="COUPLING_BEAM", is_shear_use=1.2, core_flags="") for i in range(100)]
+    other = [dict(item, layout="M4", is_shear_use=9.)]
+    row = _sizing_row(tmp_path, {"Core": other + piers + beams})
+    assert (row["short_piers"], row["pier_over"], row["coupling_over"]) == (225, 0, 100)
+    assert row["pier_peak"] == .9 and row["wall_mm"] == "600 / 600 / 600 / 600"
+    with pytest.raises(ValueError, match="Incomplete"):
+        _sizing_row(tmp_path, {"Core": piers + beams[:-1] + other})
+
+
 def test_section_delta_rejects_wrong_distribution_even_if_total_matches():
     from components.model.core_review import check_nodal_change
     def model(a, b):

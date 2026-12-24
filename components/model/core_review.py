@@ -283,21 +283,47 @@ def check_resize(models, configs):
     return delta, residual
 
 
-def compare_shell_trial(root, baseline, tables):
+def _load_pair(before, after):
+    models, configs = [], []
+    for path in (before, after):
+        data, cfg = matrix.read(path / MODEL), matrix.read(path / CONFIG)
+        matrix.check(data.pop("config_sha256") == sha256_file(path / CONFIG), "Model and configuration mismatch")
+        models.append(data)
+        for field in ("source_export", "source_sha256"):
+            cfg["outrigger_layout"].pop(field)
+        configs.append(cfg)
+    return models, configs
+
+
+def _sizing_row(folder, book):
+    members = [r for r in book["Core"] if r["layout"] == "M5"]
+    matrix.check(len(members) == 325, f"Incomplete M5 ULS results at {folder}")
+    trial = matrix.read(folder / "M5" / CONFIG)["core_trial"]
+    plan = trial.get("resize", dict(slab_m=.15, beam_m=[.6, .8]))
+    def mm(values):
+        return " / ".join(str(round(x*1000)) for x in values)
+    row = dict(study=folder.name, beam_mm=mm(plan["beam_m"]), slab_mm=round(plan["slab_m"]*1000),
+               wall_mm=mm(trial["widths_m"]), transfer_mm=round(trial["transfer_y_m"]*1000),
+               short_piers=sum("THICKNESS" in r["core_flags"] for r in members))
+    for kind, key in (("PIER", "pier"), ("COUPLING_BEAM", "coupling")):
+        subset = [r for r in members if r["kind"] == kind]
+        peak = max(subset, key=lambda r: r["is_shear_use"])
+        row[key + "_over"] = sum(r["is_shear_use"] > 1 for r in subset)
+        row[key + "_peak"] = peak["is_shear_use"]
+        row[key + "_governing"] = peak["member"]
+    row["model"] = sha256_file(folder / "M5" / MODEL)
+    row["config"] = sha256_file(folder / "M5" / CONFIG)
+    return row
+
+
+def compare_shell_trial(root, baseline, tables, pilots=()):
     """Require the same physical model and source settings on each side. [REF docs/source/components/model/core_review.py.md]"""
     baseline = Path(baseline).resolve()
     other = collect(baseline)
     pairs = []
     for name in PRESETS:
         before, after = baseline / name, root / name
-        models, configs = [], []
-        for path in (before, after):
-            data, cfg = matrix.read(path / MODEL), matrix.read(path / CONFIG)
-            matrix.check(data.pop("config_sha256") == sha256_file(path / CONFIG), "Model and configuration mismatch")
-            models.append(data)
-            for field in ("source_export", "source_sha256"):
-                cfg["outrigger_layout"].pop(field)
-            configs.append(cfg)
+        models, configs = _load_pair(before, after)
         current = configs[1]["core_trial"]
         resized = "resize" in current
         if resized:
@@ -327,6 +353,17 @@ def compare_shell_trial(root, baseline, tables):
     tables["Locations"] = sorted(location_summary(pairs),
                                  key=lambda r: (-r["new_over"], -r["peak_use"]))
     tables["ShearChanges"] = pairs
+    if pilots:
+        matrix.check(all("shell_weight_change_kN" in r for r in tables["Progress"]),
+                     "Sizing pilots require a resized study and Fixed G")
+        results = [_sizing_row(baseline, other), _sizing_row(root, tables)]
+        for pilot in dict.fromkeys(Path(p).resolve() for p in pilots):
+            if pilot in (root, baseline):
+                continue
+            check_resize(*_load_pair(baseline / "M5", pilot / "M5"))
+            results.append(_sizing_row(pilot, collect(pilot)))
+        matrix.check(len({r["study"] for r in results}) == len(results), "Duplicate study names")
+        tables["Sizing"] = results
 
 
 def collect(root):
@@ -425,7 +462,8 @@ def collect(root):
             if "resize" in trial:
                 schedule = defaultdict(list)
                 for member in members:
-                    schedule[member["kind"], member["D_or_length_mm"], member["width_mm"]].append(member)
+                    # Group nominally equal dimensions despite subtraction of floor elevations.
+                    schedule[member["kind"], round(member["D_or_length_mm"], 6), member["width_mm"]].append(member)
                 for (kind, size, width), group in sorted(schedule.items()):
                     pier = kind == "PIER"
                     tables.setdefault("Sections", []).append(dict(

@@ -237,8 +237,8 @@ def _document(path, tables, book):
              f'{r["width_mm"]:.0f}', f'{r["pier_L_over_t"]:.2f}' if r["pier_L_over_t"] else "—"]
             for r in book["Sections"] if r["layout"] == "M0"])
         doc.add_paragraph("NBC Annex A §5.1(3) sets a minimum wall length to thickness ratio of 4. "
-                          "The project screens each pier independently. The earlier Fixed G trial limited the 2 m end piers "
-                          "to 500 mm on this basis. Verify classification and reinforcement at each opening. "
+                          "The project screens each pier independently. The earlier Fixed G trial used 500 mm for both "
+                          "the 2 m end piers and coupling beams to provide a flush seat. Verify classification and reinforcement at each opening. "
                           "Geometry and shear flags can refer to the same member.")
         tension = sum(r["tension_shear_flags"] or 0 for r in book["Sections"])
         other = sum(r["non_tension_shear_flags"] or 0 for r in book["Sections"])
@@ -323,6 +323,20 @@ def _document(path, tables, book):
         doc.add_paragraph("Figure 3. Recorded Y response by storey. ElasticDevices lists individual damper demand. "
                           "These historical files may lack wall and opening channels. Verify the recorder inventory before comparison.")
     nonlinear = [r for r in book["Snapshots"] if r["scope"] != "Full elastic tower"]
+    if book.get("Sizing"):
+        doc.add_page_break()
+        heading("M5 section alternatives", 18)
+        doc.add_paragraph("Each row is a separate M5 model. The wall dimensions in mm give the end pier, centre pier, "
+                          "transverse wall and coupling width in that order. See Sizing for transfer walls and model identifiers.")
+        table([["Study", "Frame beam", "Slab", "Wall widths"]] + [
+            [r["study"], r["beam_mm"], r["slab_mm"], r["wall_mm"]] for r in book["Sizing"]])
+        heading("Member counts and maximum shear ratios")
+        table([["Study", "Short piers", "Pier flags", "Pier ratio", "Beam flags", "Beam ratio"]] + [
+            [r["study"], r["short_piers"], r["pier_over"], f'{r["pier_peak"]:.3f}',
+             r["coupling_over"], f'{r["coupling_peak"]:.3f}'] for r in book["Sizing"]])
+        doc.add_paragraph("The counts use factored gravity and ULS MRSM. Beam flags refer to coupling beams. "
+                          "Check both peak ratios and counts. Each trial needs independent frame, slab, joint and detailing review. "
+                          "No pilot is used to fill a missing result for another layout.")
     if nonlinear:
         doc.add_page_break()
         heading("Separate history snapshots", 18)
@@ -373,7 +387,7 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("Sections", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
+    for name in ("Sections", "Sizing", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)

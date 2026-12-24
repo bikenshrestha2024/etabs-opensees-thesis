@@ -40,3 +40,5 @@ For the full suite select **M0–M6 recorder dashboard · Excel + Word**. **Incl
 ## Section sizing and source wall
 
 In a section study choose **Compare sections with Fixed G · Excel + Word**. Select the parent folder of the seven original Fixed G layouts. The controls identify the 600 mm source width and separate 2 m pier classification issue.
+
+Select the M5 pilot option after choosing Fixed G and add each pilot parent once.
