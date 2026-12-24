@@ -108,7 +108,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 321 | 16 | yes | - | 16 |
-| `report_tables` | 658 | 7 | yes | - | 7 |
+| `report_tables` | 660 | 7 | yes | - | 7 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 715 | 9 | yes | NBC105-2025 | 8 |
 | `run_health` | 185 | 8 | yes | - | 8 |

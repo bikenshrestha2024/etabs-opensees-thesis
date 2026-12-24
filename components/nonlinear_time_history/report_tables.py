@@ -563,9 +563,11 @@ def _energy(run):
 
     kept = [(k, label) for k, label in ENERGY if k in e]
     step = max(1, math.ceil(len(e["time_s"]) / 1000))
-    rows = [dict(time_s=float(e["time_s"][i]), **{k: float(e[k][i]) for k, _ in kept}, error=float(e["relative_error"][i])) for i in range(0, len(e["time_s"]), step)]
+    # Every step uses the measure of the check. The recorder's own relative_error divides by the input so far, which is almost zero at first.
+    peak = float(abs(e["input_kJ"]).max()) or 1.0
+    rows = [dict(time_s=float(e["time_s"][i]), **{k: float(e[k][i]) for k, _ in kept}, error=float(abs(e["error_kJ"][i])) / peak) for i in range(0, len(e["time_s"]), step)]
     return Table("Energy", "Energy balance", (Column("time_s", "Time (s)", "0.00"), *(Column(k, f"{label} (kJ)", "#,##0") for k, label in kept),
-                                              Column("error", "Balance error / input", "0.000%")), rows)
+                                              Column("error", "Balance error / peak input", "0.000%")), rows)
 
 
 def _checks(run, tables):
