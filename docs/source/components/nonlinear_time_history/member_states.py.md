@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nonlinear_time_history/member_states.py) · [Recorders](full_recorders.py.md) · [Designed steel](designed_reinforcement.py.md)
 
-`inventory` looks at the assembled model before the earthquake starts. It asks every beam and column for the stress of a bar fibre, every brace for that of a steel fibre, every wall element for a panel strain, and every coupling-beam hinge and damper for its own response. It then checks that each beam and column section has a hoop-confined core and that each wall shell belongs to a pier with confined ends. `Nonlinear_Member_Inventory.json` holds the counts. A run with designed steel, `ALL_ENDS` and buckling braces stops here when a member is elastic or unconfined. Floor shells and rigid links stay elastic and are listed as other elements.
+`inventory` looks at the assembled model before the earthquake starts. It asks every beam and column for the stress of a bar fibre, every brace for that of a steel fibre, every wall element for a panel strain, and every coupling-beam hinge and damper for its own response. It then checks that each beam and column section has a hoop-confined core and that each wall shell belongs to a pier with confined ends. `Nonlinear_Member_Inventory.json` holds the counts. A run with designed steel, `ALL_ENDS` and buckling braces stops here when a member is elastic or unconfined. Floor shells and rigid links stay elastic and are listed as other elements. It counts the beams with the [axial release](../model/beam_axial_release.py.md) and stops the run when the model does not match the setting.
 
 `states` compares saved peak strains with two limits:
 

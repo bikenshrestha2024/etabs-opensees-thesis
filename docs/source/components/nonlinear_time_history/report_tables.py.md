@@ -1,0 +1,24 @@
+# Tables of a run
+
+[Source](../../../../components/nonlinear_time_history/report_tables.py) · [Run report](run_report.py.md) · [Recorders](full_recorders.py.md)
+
+`build` turns the saved files of one run into the tables of the [Excel and Word report](run_report.py.md). It reads the native peaks, the [member histories](member_histories.py.md), the [material states](material_states.py.md) and the [wall and coupling-beam checks](wall_coupling_checks.py.md). It runs no solver.
+
+| Table | One row for each |
+|---|---|
+| Storeys, Slabs | Storey |
+| Beams, Columns, Walls | Element |
+| Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
+| Material states, Material state count, State timeline | Element, storey, time |
+| Building history, Histories, Energy | Time step |
+| Checks | Check with its value, limit and basis |
+
+Signs: the axial force of a table is given as separate tension and compression, both positive. Shear, moment and torsion are the largest absolute values of both ends. A pier has its out-of-plane shear and moment and its torsion as well. The end moment of a coupling beam is its mid-span moment plus or minus shear times half its length at the same time step.
+
+Long histories are shortened for Excel. Every peak step is kept. The note above the table says how many steps are left out.
+
+The energy error is the largest error divided by the peak input energy, as in [energy balance](energy_balance.py.md). Storey shear and support reactions differ by the inherent damping forces, see [recorders](full_recorders.py.md), so their check uses a limit of 10 %.
+
+A table without data is left out, and `missing` names it. A layout without braces or dampers does not count as missing them.
+
+The elastic tower saves forces but no rotations. Its critical beam and column are then the ones with the widest moment range, and its braces are listed without a strength or an extension.

@@ -115,6 +115,9 @@ def _checks_so_far(folder):
     return checks["coupling_beams"], checks["piers"]
 
 
+NO_STEP = "This run has not saved any earthquake step yet."
+
+
 def load_run(folder):
     """Read one run of either level into the same shape. A stopped or running run gives the part it has saved.
 
@@ -127,6 +130,8 @@ def load_run(folder):
     run = dict(folder=folder, plan=plan, result=result, drift={}, disp={}, accel={}, shear={}, end_drift={}, residual={}, dampers=[])
     if plan["level"] == "ELASTIC_TOWER":
         data, h = folder, _table(folder / "Story_and_Base_History.csv")
+        if h is None:
+            raise ValueError(NO_STEP)
         names = dict(disp="S{k}_{a}_disp_m", accel="S{k}_{a}_absolute_accel_m_s2")
         for a in AXES:
             edges = [_stack(h, "S{k}_{a}_edge%d_drift" % e, a) for e in (1, 2)]
@@ -142,7 +147,7 @@ def load_run(folder):
         data = folder / "NONLINEAR_RC" / plan["orientation"]
         h = _table(data / "Building_Nonlinear_history.csv")
         if h is None:
-            raise ValueError("This run has not saved any earthquake step yet.")
+            raise ValueError(NO_STEP)
         names = dict(disp="Storey_{k}_U{a}_m", accel="Storey_{k}_U{a}_absolute_accel_m_s2")
         edges = _rows(next(iter(data.glob("Floor_Edge_Drift_*.csv")), data / "none"))
         for a in AXES:
@@ -444,8 +449,9 @@ def _member_loop(run, category, label):
         names, channels, data = run["members"].group(category)
     except KeyError:
         return None
-    data = np.array(data)
     axes_of = [a for a in ("y", "z") if f"theta_{a}_I" in channels]
+    if not axes_of:
+        return None         # the elastic tower saves no rotations
     fig, axes = _figure(len(axes_of))
     for ax, a in zip(axes, axes_of):
         ends = [channels.index(f"theta_{a}_{e}") for e in "IJ"]

@@ -22,6 +22,7 @@ import traceback
 
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
+from components.model import beam_axial_release
 from components.model.lintel_beam_hinge import HINGE_STIFFNESS_FACTORS as HINGE_STIFFNESS
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
 from components.shared.file_hashing import sha256_file
@@ -300,6 +301,13 @@ def run_elastic_tower(case, plan, devices, records, out):
     recorders = FullRecorders(ops, case.payload, out, supports=supports, devices=devices,
                               wall_tags=[tag for parts in walls.values() for tag in parts])
     recorders.sample(0.0)
+    # The same member forces as in the nonlinear model, so an elastic and a nonlinear run can be laid side by side.
+    from components.nonlinear_time_history.member_histories import MemberHistories
+    from components.nonlinear_time_history.wall_coupling_checks import PierForces
+    piers = PierForces(ops, case.payload, case.model_sha256, json.loads((out / "Element_Map.json").read_bytes()), out)
+    piers.sample(0.0)
+    members = MemberHistories(ops, out, frames=recorders.frames, source=recorders.source, piers=piers, elastic=True)
+    members.sample(0.0)
     # Rayleigh damping skips the FVD links: twoNodeLink is created without -doRayleigh.
     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
     for direction, row in enumerate(records, 1):
@@ -370,6 +378,8 @@ def run_elastic_tower(case, plan, devices, records, out):
                                 f"S{k+1}_{name}_edge1_drift": drift[axis][k, 0],
                                 f"S{k+1}_{name}_edge2_drift": drift[axis][k, 1]})
             recorders.sample(t)
+            piers.sample(t)
+            members.sample(t)
             energy_balance.step(t)
             links = dict(time_s=t)
             for r, f, s in zip(devices, force, stroke):
@@ -392,6 +402,8 @@ def run_elastic_tower(case, plan, devices, records, out):
                        subdivisions=stepper.subdivisions,
                        peak_drift={n: float(peak["drift"][i].max()) for i, n in enumerate("XY")})
     recorders.close()
+    members.close()
+    piers.save()
     balance = energy_balance.write(out)
     ops.wipe()
     limit = DRIFT_LIMITS[state]
@@ -491,6 +503,9 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                     OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="",
                     OPENSEES_CONFINE_ALL_WALL_ENDS="1" if plan["wall_boundaries"] == "ALL_ENDS" else "",
                     OPENSEES_LINTEL_HINGE_STIFFNESS=f"{plan['hinge_stiffness']:g}")
+    # A plan saved before 24 December 2026 has no choice and keeps the beams it was run with.
+    switches[beam_axial_release.SETTING] = repr(plan.get("beam_axial", beam_axial_release.HELD))
+    config["beam_axial_stiffness_ratio"] = plan.get("beam_axial", beam_axial_release.HELD)
     previous = {key: os.environ.get(key) for key in switches}
     os.environ.update(switches)
     hinges = None
@@ -516,7 +531,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
-                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], hinge_stiffness=plan["hinge_stiffness"], wall_boundaries=plan["wall_boundaries"],
+                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], hinge_stiffness=plan["hinge_stiffness"], beam_axial=config["beam_axial_stiffness_ratio"], wall_boundaries=plan["wall_boundaries"],
                 reinforcement=plan["reinforcement"], braces=plan["braces"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
@@ -553,7 +568,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="ALL_ENDS", reinforcement="TEMPLATE",
-              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START):
+              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START):
     """Validate the run choices shared by the command line and the Studio form.
 
     [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -583,7 +598,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
                 coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery,
-                hinge_stiffness=float(hinge_stiffness))
+                hinge_stiffness=float(hinge_stiffness), beam_axial=beam_axial_release.checked(beam_axial))
 
 
 def runs_folder(root):
@@ -592,13 +607,14 @@ def runs_folder(root):
 
 
 def _draw_book(out):
-    """Draw the result book. The run and its error stay as they are when only the figures fail."""
-    from components.nonlinear_time_history import result_book
+    """Draw the result book and write the Excel and Word report. The run and its error stay as they are when only the figures fail."""
+    from components.nonlinear_time_history import result_book, run_report
 
-    try:
-        print("[RESULT BOOK]", result_book.build(out), flush=True)
-    except Exception:
-        print(f"[RESULT BOOK FAILED]\n{traceback.format_exc()}", flush=True)
+    for name, make in (("RESULT BOOK", result_book.build), ("RUN REPORT", run_report.build)):
+        try:
+            print(f"[{name}]", make(out), flush=True)
+        except Exception:
+            print(f"[{name} FAILED]\n{traceback.format_exc()}", flush=True)
 
 
 def run(export, plan, *, expected_model_sha256=None):
@@ -701,6 +717,8 @@ def main(argv=None):
                         help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
     parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=HINGE_START,
                         help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
+    parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
+                        help="Nonlinear RC level only: axial stiffness of the beams under the rigid floor. 1 holds their length, a small value lets them lengthen")
     args = parser.parse_args(argv)
     failures = 0
     for event in args.event:
@@ -710,7 +728,7 @@ def main(argv=None):
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
-                             braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness,
+                             braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial,
                              reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)

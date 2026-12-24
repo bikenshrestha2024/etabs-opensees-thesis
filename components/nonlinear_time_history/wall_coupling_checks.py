@@ -88,8 +88,13 @@ class PierForces:
     def __init__(self, ops, payload, model_sha256, element_map, folder):
         from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
 
-        self.ops, self.path, nodes = ops, Path(folder) / SECTIONS, payload["nodes"]
-        tags = shell_tags(payload, element_map)
+        self.ops, self.path = ops, Path(folder) / SECTIONS
+        piers = _pier_shells(payload, model_sha256)
+        tags = {index: [tag] for index, tag in shell_tags(payload, element_map).items()}
+        if any(index not in tags for indices in piers.values() for index in indices):
+            from components.nbc105.wall_section_actions import wall_elements
+
+            tags = wall_elements(ops, payload, element_map)     # the elastic model splits some shells at wall edges
         starts = defaultdict(list)
         for tag in ops.getEleTags():
             if not RIGID_LINK_TAG_BASE < tag < RIGID_LINK_TAG_END:
@@ -103,12 +108,12 @@ class PierForces:
                 low, first = (a, True) if ops.nodeCoord(a, 3) < ops.nodeCoord(b, 3) else (b, False)
                 starts[low].append((tag, 0 if first else 6))
         terms, self.cuts = [], []
-        for pier, indices in _pier_shells(payload, model_sha256).items():
+        for pier, indices in piers.items():
             rows = defaultdict(list)
-            for index in indices:
-                ids = [int(n) for n in ops.eleNodes(tags[index])]
-                z = np.array([nodes[str(n)][2] for n in ids])
-                rows[round(float(z.min()), 3)] += [(tags[index], 6 * k, n) for k, n in enumerate(ids) if z[k] < z.mean()]
+            for tag in (tag for index in indices for tag in tags[index]):
+                ids = [int(n) for n in ops.eleNodes(tag)]
+                z = np.array([ops.nodeCoord(n, 3) for n in ids])
+                rows[round(float(z.min()), 3)] += [(tag, 6 * k, n) for k, n in enumerate(ids) if z[k] < z.mean()]
             for z, parts in sorted(rows.items()):
                 cut = len(self.cuts)
                 self.cuts.append(dict(pier=pier, z_m=z, axis=0 if pier.startswith("X") else 1))
@@ -135,7 +140,8 @@ class PierForces:
     def forces(self):
         """Shear and axial force of each cut now, walls then links, in kN.
 
-        ``latest`` keeps the totals of shear, axial force and in-plane moment in kN and m.
+        ``latest`` keeps the totals of shear, axial force and in-plane moment, then of the shear and the moment across the
+        wall and of the torsion, in kN and m.
         """
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
@@ -148,7 +154,12 @@ class PierForces:
         in_x = self.axis[self.cut] == 0
         couple = np.where(in_x, -table[self.rows, self.start + 4], table[self.rows, self.start + 3])
         moment = np.bincount(self.cut, self.arm * table[self.rows, self.start + 2] + couple, len(self.cuts))
-        self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment])
+        total = lambda part: np.bincount(self.cut, part, len(self.cuts))
+        side = table[self.rows, self.start + 1 - self.axis[self.cut]]
+        # Out of plane the nodes of a cut lie on one line, so only their couples give a moment. Shear across the wall twists it.
+        out_couple = np.where(in_x, table[self.rows, self.start + 3], table[self.rows, self.start + 4])
+        twist = np.where(in_x, 1., -1.) * self.arm * side + table[self.rows, self.start + 5]
+        self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
         return out
 
     def sample(self, time_s):

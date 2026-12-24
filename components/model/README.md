@@ -68,3 +68,4 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [run_all_checks.py](run_all_checks.py) — Gravity, combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA in one queue.
 - [headless_stage_runs.py](headless_stage_runs.py) — Modal, MRSM and LTHA without opening a form.
 - [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.
+- [beam_axial_release.py](beam_axial_release.py) — Lets nonlinear beams lengthen under a rigid floor.

@@ -100,6 +100,15 @@ def test_designed_column_section_reaches_its_design_strength(space, axial):
     assert 1. <= _pushed_strength(tag, axial, .55, 5) / design <= 1.9
 
 
+def test_reported_bar_law_yields_at_the_design_strength(space):
+    """The report of a run replays the bar stress from this law, so it must be the law of the model."""
+    from components.nonlinear_time_history.material_states import replay
+
+    law = model.DesignedModel(ops, dict(steel_fy_MPa=FY)).bar_law()
+    elastic, yielded = replay([.5 * FY / 2e5, .01], *law)
+    assert elastic == pytest.approx(.5 * FY * 1e3, rel=.02) and .95 * FY * 1e3 < yielded < 1.15 * FY * 1e3
+
+
 def test_top_bars_of_the_model_resist_hogging(space):
     """More steel on top must give more strength for tension at the top, and the layout must hold every bar."""
     top, bottom, side = (5, 32., 1), (3, 20., 1), rc.side_bars(600., 800.)

@@ -119,9 +119,13 @@ class DesignedModel:
 
         return grade_properties(f"M{fck:g}")
 
-    def _bar(self):
+    def bar_law(self):
+        """OpenSees name and values of the bar material. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
         f = self.card["frame_section"]
-        return self._material("bar", "Steel02", self.fy * 1e3, f["E0_mpa"] * 1e3, f["steel_b"], f["steel_R0"], f["steel_cR1"], f["steel_cR2"])
+        return ["Steel02", self.fy * 1e3, f["E0_mpa"] * 1e3, f["steel_b"], f["steel_R0"], f["steel_cR1"], f["steel_cR2"]]
+
+    def _bar(self):
+        return self._material("bar", *self.bar_law())
 
     # --- frames ---
 
@@ -159,7 +163,14 @@ class DesignedModel:
         self.rows.append(dict(section_tag=tag, kind=kind, width_mm=width, depth_mm=depth, fck_MPa=fck, bars=len(bars),
                               core_fibres=across * over, cover_layers=m,
                               steel_ratio=sum(a for *_, a in bars) / (width * depth), hoop_mm=hoop, spacing_mm=spacing,
-                              fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"]))
+                              fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"],
+                              eps_cr=grade["et"], eps_c0=eps, eps_cover_lost=abs(frame["cover_epsU"]),
+                              cover_material_tag=cover_tag, core_material_tag=core_tag,
+                              cover_law=["Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"]],
+                              core_law=["Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps],
+                              # Outermost fibre of each material, measured from the section centre
+                              fibre_points_m=dict(COVER=[h - inset / side / 2, b - b / cover_over], CORE=[cy - cy / across, cz - cz / over],
+                                                  STEEL=[max(v[0] for v in bars) / 1e3, max(v[1] for v in bars) / 1e3])))
         return tag
 
     def frames(self, payload):
@@ -258,6 +269,7 @@ def install(ops, payload, folder, model_sha256):
                    pier_ends_confined_beyond_the_design=model.added_ends, steel_fy_MPa=model.fy,
                    steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar())
     atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",
+                                            steel_law=model.bar_law(),
                                             layouts=model.rows, frame_section={str(k): v for k, v in frames.items()},
                                             wall_panels_by_shell={str(k): v for k, v in walls.items()}))
     print("[DESIGNED REINFORCEMENT]", json.dumps(summary), flush=True)

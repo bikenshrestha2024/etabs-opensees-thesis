@@ -39,6 +39,8 @@ LOCAL = ("N", "Vy", "Vz", "T", "My", "Mz")
 
 PART_SAMPLES = 100      # accepted steps between two saves of the member peaks
 CORNER_M = 10.0         # a point far outside the section, so OpenSees picks the corner bar
+CORNERS = ((1, 1, "Top"), (1, -1, "Bottom"), (-1, 1, "Top2"), (-1, -1, "Bottom2"))
+SLAB = ("n11_kN_m", "n22_kN_m", "n12_kN_m", "m11_kNm_m", "m22_kNm_m", "m12_kNm_m", "q13_kN_m", "q23_kN_m")
 
 
 def _quietly(action, *args):
@@ -133,12 +135,14 @@ def _response(ops, tag, *names):
     return []
 
 
-def native_plan(ops, frames, walls, bar_material=None):
+def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=()):
     """List the native envelope recorders that this assembled model can serve.
 
     ``frames`` maps a category to solver tags. Each row holds a file name, tags, the response request and
     the channel names of one element. A response is requested only when the element returns it now.
     ``bar_material`` is the material tag of the bars. It adds the strain of the corner bars at both member ends.
+    ``steel_report`` is the in-model report of the designed steel. It adds stress and strain of the outer cover and core fibres.
+    ``slabs`` are the floor shells. They get the peaks of their forces and moments per metre.
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
     plan = []
@@ -171,11 +175,25 @@ def native_plan(ops, frames, walls, bar_material=None):
             if bar_material is None:
                 continue
             # A rigid floor keeps beams from bending sideways, so one top and one bottom corner bar are enough.
-            for y, z, corner in ((1, 1, "Top"), (1, -1, "Bottom"), (-1, 1, "Top2"), (-1, -1, "Bottom2")):
+            for y, z, corner in CORNERS:
                 if category == "COLUMN" or y > 0:
                     add(f"{name}_Peak_Bar_{end}_{corner}", tags,
                         ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(bar_material), "stressStrain"),
                         ["bar_stress_kN_m2", "bar_strain"])
+    layouts = {r.get("section_tag"): r for r in (steel_report or {}).get("layouts", ()) if r.get("core_material_tag")}
+    of_frame = (steel_report or {}).get("frame_section", {})
+    for category in ("BEAM", "COLUMN") if layouts else ():
+        for part, key in (("Cover", "cover_material_tag"), ("Core", "core_material_tag")):
+            groups = defaultdict(list)
+            for tag in frames.get(category, ()):
+                groups[layouts[of_frame[str(tag - FRAME_SOLVER_TAG_BASE)]][key]].append(tag)
+            for material, tags in sorted(groups.items()):
+                for section, end in ((1, "I"), (5, "J")):
+                    for y, z, corner in CORNERS[:2] if category == "BEAM" else CORNERS:
+                        add(f"{category.title()}_Peak_{part}_{end}_{corner}_{material}", tags,
+                            ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(material), "stressStrain"),
+                            [f"{part.lower()}_stress_kN_m2", f"{part.lower()}_strain"])
+    add("Slab_Peak_Force_Per_Metre", slabs, ("stresses",), [f"{q}_{p}" for p in range(1, 5) for q in SLAB])
     add("Wall_Peak_Shear_Deformation", walls, ("ShearDef",), ["shear_deformation"])
     add("Wall_Peak_Curvature", walls, ("Curvature",), ["curvature_1_per_m"])
     panels = defaultdict(list)
@@ -190,6 +208,9 @@ def native_plan(ops, frames, walls, bar_material=None):
             for quantity in ("strain", "stress"):
                 add(f"Wall_Peak_{edge}_Panel_{quantity.title()}_{count}", tags, ("RCPanel", number, f"panel_{quantity}"),
                     [f"{quantity}_{c}" for c in ("horizontal", "vertical", "shear")])
+            for quantity, request, part in (("SteelY", "strain_stress_steelY", "steel"), ("Strut1", "strain_stress_concrete1", "concrete"),
+                                            ("Strut2", "strain_stress_concrete2", "concrete")):
+                add(f"Wall_Peak_{edge}_Panel_{quantity}_{count}", tags, ("RCPanel", number, request), [f"{part}_strain", f"{part}_stress_kN_m2"])
     return plan
 
 
@@ -200,7 +221,7 @@ class FullRecorders:
     """
 
     def __init__(self, ops, payload, folder, *, wall_tags, supports, devices=(), hinges=None, braces=(), peaks=None,
-                 bar_material=None, yield_strain=None):
+                 bar_material=None, yield_strain=None, steel_report=None):
         self.ops, self.folder = ops, Path(folder)
         present = set(ops.getEleTags())
         frames = defaultdict(list)
@@ -222,7 +243,8 @@ class FullRecorders:
         self.origin = np.array(floors[0]["master_xyz"][:2], dtype=float)
         self._find_cuts(present)
         self.braces = self.frames.get("BRACE", [])
-        self.native = native_plan(ops, self.frames, self.walls, bar_material)
+        self.slabs = [t for t in sorted(present - set(self.walls)) if ops.eleType(t).startswith("Shell")]
+        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs)
         self.peaks = peaks or PeakRecorders(ops, folder)
         for row in self.native:
             self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
@@ -266,8 +288,8 @@ class FullRecorders:
                 if n not in xyz:
                     xyz[n] = ops.nodeCoord(n)
             z = np.array([xyz[n][2] for n in nodes])
-            if tag in members:
-                # A beam belongs to the storey below its floor.
+            if tag in members or ops.eleType(tag).startswith("Shell"):
+                # A beam and a slab belong to the storey below their floor.
                 self.storey_of[tag] = max(0, int(np.searchsorted(level, z.mean() - LEVEL_TOLERANCE_M, side="right")) - 1)
             storey = int(np.argmin(abs(level - z.min())))
             if abs(level[storey] - z.min()) > LEVEL_TOLERANCE_M or z.max() - z.min() <= LEVEL_TOLERANCE_M:

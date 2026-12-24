@@ -13,7 +13,9 @@ Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/use
 | Columns and beams | Local end forces. The nonlinear model adds chord rotation, plastic rotation and the section strain and curvature at both ends |
 | Bars (designed sections) | Stress and strain of the corner bars at both ends of every column and beam. A `.first_time` file beside it gives the end of the part in which each bar first yielded, so the time is known to within 100 steps, 0.5 s at the usual step |
 | Steel braces | Axial force and deformation. The elastic tower gives local end forces |
-| Walls (nonlinear model) | Shear deformation, curvature, and the strain and stress of the first and last panel |
+| Unconfined cover and confined core (designed sections) | Stress and strain of the outer fibres at both ends of every column and beam |
+| Walls (nonlinear model) | Shear deformation, curvature, the strain and stress of the first and last panel, and the strain and stress of their vertical bars and concrete struts |
+| Floor slabs | Membrane forces, moments and shear forces per metre at the four integration points of every shell |
 
 The recorder asks each element for a response first and records only what the element returns.
 
@@ -43,4 +45,4 @@ Storey 1 is close to the base reaction but not equal to it. The support reaction
 
 ## Checks
 
-A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.
+A slab strip under a known pull must return its force per metre and its storey. A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.

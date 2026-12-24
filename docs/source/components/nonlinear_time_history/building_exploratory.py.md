@@ -163,3 +163,7 @@ After a rejected step OpenSees returns to the last accepted state with a zero ti
 ## Wall concrete
 
 Runs with nonlinear walls first call [the ConcreteCM correction](concretecm_correction.py.md). `concretecm_correction` is `REQUIRED` by default. `OFF` repeats older runs with the original concrete. The evidence is saved as `wall_concrete_library`.
+
+## Beams and material states
+
+`beam_axial_stiffness_ratio` in the run settings selects [the axial release of the beams](../model/beam_axial_release.py.md). The nonlinear member inventory counts the released beams and stops the run when the model differs from the setting. At the end of a run with member histories, [material states](material_states.py.md) writes when each beam, column and wall passed each limit of its cover, core and steel.

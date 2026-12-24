@@ -1,5 +1,6 @@
 """Storey cuts and envelopes of the full recorder set on a two-storey frame with known statics."""
 import csv
+import json
 
 import numpy as np
 import openseespy.opensees as ops
@@ -70,6 +71,30 @@ def test_storey_actions_match_statics(frame, tmp_path):
     assert float(reaction["N1_FX_kN"]) + float(reaction["N2_FX_kN"]) == pytest.approx(-2 * PUSH)
     peaks = list(csv.DictReader((tmp_path / f.STOREY_PEAKS).open(encoding="utf-8-sig")))
     assert len(peaks) == 2 * len(f.GROUPS) * len(f.ACTIONS)
+
+
+def test_slab_forces_per_metre_belong_to_the_storey_below_the_floor(frame, tmp_path):
+    """A strip 2 m wide at the second floor is pulled with 80 kN, so its membrane force is 40 kN/m."""
+    ops.section("ElasticMembranePlateSection", 1, 3e7, 0.0, 0.2, 0.0)
+    for tag, x, y in ((91, 0., 5.), (92, 3., 5.), (93, 3., 7.), (94, 0., 7.)):
+        ops.node(tag, x, y, 2 * HEIGHT)
+    ops.fix(91, *[1] * 6)
+    ops.fix(94, 1, 0, 1, 1, 1, 1)
+    ops.element("ShellMITC4", 900001, 91, 92, 93, 94, 1)
+    ops.fix(92, 0, 0, 1, 1, 1, 1)
+    ops.fix(93, 0, 0, 1, 1, 1, 1)
+    recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
+    ops.timeSeries("Constant", 9)
+    ops.pattern("Plain", 9, 9)
+    ops.load(92, 40., 0, 0, 0, 0, 0)
+    ops.load(93, 40., 0, 0, 0, 0, 0)
+    assert ops.analyze(1) == 0
+    recorder.sample(1.0)
+    recorder.close()
+    row, data = f.read_peaks(tmp_path, "Slab_Peak_Force_Per_Metre.out")
+    assert row["tags"] == [900001] and data.shape == (3, 1, 32)
+    np.testing.assert_allclose(data[1][0, [row["channels"].index(f"n11_kN_m_{p}") for p in range(1, 5)]], 40., rtol=1e-6)
+    assert json.loads((tmp_path / f.INDEX).read_text())["storey_of"]["900001"] == 1
 
 
 def test_native_envelope_keeps_every_member(frame, tmp_path):

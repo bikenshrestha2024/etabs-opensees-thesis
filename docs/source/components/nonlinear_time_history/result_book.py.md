@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nonlinear_time_history/result_book.py) · [Recorders](full_recorders.py.md) · [Run form](../ui/studio_damped_nltha.py.md)
 
-Draws the figures of a run from its saved files. A run that was stopped or still runs is drawn as far as it was saved, and every title says so: "run not finished" or "run stopped early". Its wall and coupling-beam checks are calculated from the peaks saved so far, never from tables of an earlier drawing. Each new run creates its book when it ends. The run stays valid if only the figures fail.
+Draws the figures of a run from its saved files. A run that was stopped or still runs is drawn as far as it was saved, and every title says so: "run not finished" or "run stopped early". Its wall and coupling-beam checks are calculated from the peaks saved so far, never from tables of an earlier drawing. Each new run creates its book when it ends, and then its [Excel and Word report](run_report.py.md). The run stays valid if only the figures fail. The elastic tower saves no member rotations, so its book has no moment and rotation figure. A run without any saved earthquake step gives a clear message and no book.
 
 ```powershell
 python -m components.nonlinear_time_history.result_book "<run folder>"
