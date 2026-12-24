@@ -7,3 +7,5 @@ The [layout selector](../components/ui/opensees_studio_run_all.py.md#load-m0m6-d
 Checks the job list for every stage and limit state, blocking after a failure, the rule against overlapping stages inside an export, low memory, the STOP file, the site values, the window command, the order of several layouts and their common summary. Both Studios and the main GUI must open the same window. No solver runs.
 
 The design must wait for the ULS and SLS combinations, and the files of a finished layout must be compressed.
+
+The direct study tests check pinned inputs, changed audit detection, first-layout order, common site values, exclusion of histories and validation of the last layout before starting any job.

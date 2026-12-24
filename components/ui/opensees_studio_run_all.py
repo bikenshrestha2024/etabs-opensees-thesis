@@ -39,7 +39,14 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     seconds = float(duration)
     if not 0 <= seconds < float("inf"):
         raise ValueError("History seconds must be zero for the full record or a positive number.")
-    args = [sys.executable, "-u", "-m", runner.__name__, str(folder), *map(str, others), "--stages", *stages, "--states", *states,
+    targets = [str(folder), *map(str, others)]
+    if len(others) == 6 and set(stages) == set(runner.LINEAR_STAGES) and set(states) == set(runner.STATES):
+        from components.model.outrigger_layout import PRESETS
+
+        paths = list(map(Path, targets))
+        if set(paths) == {paths[0].parent / name for name in PRESETS}:
+            targets = [str(paths[0].parent), "--linear-layouts", "--only", *(p.name for p in paths)]
+    args = [sys.executable, "-u", "-m", runner.__name__, *targets, "--stages", *stages, "--states", *states,
             "--history-state", history_state, "--orientation", orientation, "--duration", str(seconds),
             "--workers", str(int(workers))]
     for event in events:
@@ -80,6 +87,22 @@ def study_source(root):
         source = identity
         load_files[name] = sha256_file(require_unlinked_export_path(folder / LOADS))
     return dict(template=source, loads=load_files)
+
+
+def linear_study(parent=None):
+    """Share the pinned GUI study with headless launches. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    saved = None
+    if parent is None:
+        path = _study_preference()
+        if not path or not path.is_file():
+            raise ValueError("Choose Saved layouts in the GUI or pass the M0 through M6 study parent.")
+        saved = json.loads(path.read_bytes())
+        parent = saved["root"]
+    root = Path(parent).resolve(strict=True)
+    source = study_source(root)
+    if saved is not None and source != saved["source"]:
+        raise ValueError("The study or loads changed. Review and reselect the study in Saved layouts.")
+    return root, source
 
 
 def remember_study(root):

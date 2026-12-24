@@ -1,5 +1,23 @@
 # Run all checks
 
+## Direct linear workflow
+
+Use [Direct_OpenSees.cmd](../../../../tools/Direct_OpenSees.cmd) on Windows. Preview checks the study selected in **Saved layouts** without launching a solver or refreshing code. Run executes the linear stages for all seven layouts in sequence with one worker. It archives outdated bundled code before refreshing it. The launcher prefers the thesis Conda environment if available. Set OPENSEES_PYTHON to an interpreter path to override it.
+
+From a checkout with OpenSeesPy installed, supply the parent containing M0 through M6 to run independently of the GUI, either Studio and ETABS. No private study is distributed with the source code. The commands below preview all seven, run the full linear workflow and repeat just the sizing checks for M3 and M5, respectively.
+
+```text
+python -m components.model.run_all_checks "D:\Study" --linear-layouts --update-case-code --dry-run
+python -m components.model.run_all_checks "D:\Study" --linear-layouts --update-case-code --workers 1
+python -m components.model.run_all_checks "D:\Study" --linear-layouts --only M3 M5 --stages GRAVITY COMBINATIONS DESIGN --workers 1
+```
+
+Omit the parent to reuse the local GUI study and its pinned source and load hashes. An explicit parent selects a study for this invocation. It leaves the saved preference alone. Check its identity before use. Each study must contain the seven sibling layouts even with `--only`. The selected models must share site values. Use a reviewed `--site` file for a common override. Setup checks include the saved model, load audit, active run status, site, applicable wall areas, damper host review for core trials and bundled runtime. An outdated runtime requires `--update-case-code`. Stop and review an interrupted batch marked RUNNING before retrying.
+
+The full preset uses both states and excludes histories. Design requires ULS combinations in this batch. See the stage table below for the individual checks. The 1D + 1L gravity benchmark is independent of seismic weight. These runs give no linear viscous credit or design approval. A passing plan establishes input readiness only. Verify OpenSeesPy and disk space separately.
+
+Find Summary.csv and individual logs under each layout's `09_SOFTWARE_DIAGNOSTICS/Run_All_Checks` timestamp. The first layout also receives All_Layouts_Summary.csv for a multi-layout batch. Review all stage statuses before interpreting the results. [Linear reports and member checks](linear_layout_matrix.py.md) use the same saved outputs.
+
 ## Archived X wall area
 
 The common-size study uses two physical 12 m X lines. Reject the superseded 6 m X factor on model-bound runs even if supplied through saved site values or a command-line override. Retain historical files for review. Rebuild the study in a new folder to change its area basis and configuration hash. See [wall area](outrigger_storey_sweep.py.md).
