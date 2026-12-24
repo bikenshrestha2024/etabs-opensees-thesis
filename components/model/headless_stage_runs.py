@@ -111,7 +111,7 @@ def run_mrsm(folder, state, site, periods, *, nmodes=40, independent_axes=False)
     config.update(limit_state=state, T1_X=periods["X"], T1_Y=periods["Y"], nmodes=nmodes, damping=.05,
                   support_case=SUPPORT, seismic_mass_policy=MASS, gravity_profile=GRAVITY)
     trial = json.loads((folder / CONFIG).read_bytes()).get("core_trial") or {}
-    if trial.get("guided_header"):
+    if trial.get("guided_header") or trial.get("compatibility_candidates"):
         config["share_modal_basis"] = not independent_axes
     run = create_case_run(folder, "MRSM", "MRSM_" + GRAVITY, state=state, model_sha256=digest, run_layout="STATE_RUN")
 

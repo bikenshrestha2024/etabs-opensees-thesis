@@ -3,6 +3,23 @@ import json
 
 import pytest
 
+
+def test_torsion_never_reduces_equilibrium_or_released_members():
+    from components.model.wall_effective_stiffness import compatibility_candidates, torsion_trial
+    beam = dict(category="BEAM", object="B", nodes=[1, 2],
+                properties=dict(section="Beam 600*800", E=3e7, J=1.))
+    data = dict(base_z_m=0, nodes={"1": [0, 0, 3.8], "2": [1, 0, 3.8]},
+                frames=[beam, dict(category="COLUMN", nodes=[1, 3]), dict(category="COLUMN", nodes=[2, 4])],
+                shells=[dict(category="FLOOR", nodes=ids) for ids in ([1, 2, 5, 6], [2, 1, 7, 8])])
+    cfg = dict(core_trial=dict(fixed_footprint=True, compatibility_candidates=["B"], beam_shell_objects=["X"]))
+    assert torsion_trial(cfg, data) == {"B": .1}
+    beam["release_i"] = True
+    assert not compatibility_candidates(data)
+    beam["release_i"] = False
+    data["shells"].append(dict(category="SHEAR WALL", nodes=[1, 3, 9, 10]))
+    with pytest.raises(ValueError):
+        torsion_trial(cfg, data)
+
 from components.model.core_review import vertical_screen
 from components.model.core_trial import sections
 from components.model.outrigger_layout import CONFIG
