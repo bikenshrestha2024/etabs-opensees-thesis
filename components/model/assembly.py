@@ -782,7 +782,13 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         if frame_mapping is not None: cfg['frame_section_mapping']=dict(frame_mapping)
         _write(config_path,cfg)
         for obj,row in area_rows.items(): row.update(cfg.get('area_property_overrides',{}).get(row.get('assigned_property'),{}))
-        for obj,row in frame_rows.items(): row.update(cfg.get('section_overrides',{}).get(row.get('assigned_section'),{}))
+        source_areas={}
+        for obj,row in frame_rows.items():
+            source=dict(row)
+            row.update(cfg.get('section_overrides',{}).get(row.get('assigned_section'),{}))
+            row.update(cfg.get('frame_property_overrides',{}).get(obj,{}))  # one object, after the section change
+            if row!=source and source.get('width_m') and source.get('depth_m'):
+                source_areas[obj]=float(source['width_m'])*float(source['depth_m'])  # for the ETABS beam quantity proof
         metadata_path=folder/'OpenSees_Source_Model_Metadata_V118.json'
         meta=_read(metadata_path) if metadata_path.exists() else {}
         if not meta:
@@ -937,16 +943,18 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                         100000+len(frame_elements))
             segments[obj]=children
         trial = cfg.get("core_trial", {})
-        if (trial.get("inverted_v_steel") or trial.get("v_steel")) and cfg.get("outrigger_layout"):
+        tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
+        chevron = trial.get("inverted_v_steel") or trial.get("v_steel")
+        if (chevron or tube != (400, 20)) and cfg.get("outrigger_layout"):
             from components.model.outrigger_layout import invert_steel, resize_chevrons
             layout = cfg["outrigger_layout"]
             moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis,
-                                 lower=trial.get("v_steel", False))
+                                 lower=trial.get("v_steel", False), crossed=not chevron)
             if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
                 raise ValueError("Unexpected number of conventional chevron legs.")
-            report["v_steel" if trial.get("v_steel") else "inverted_v_steel"] = moved
-            if cfg["core_trial"].get("steel_width_mm", 400) != 400:
-                resize_chevrons(frame_elements, frame_rows, cfg["core_trial"]["steel_width_mm"], _frame_property)
+            report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved
+            if tube != (400, 20):
+                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property, wall_mm=tube[1])
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:
@@ -1024,7 +1032,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 raise ValueError('Clear-length beam self-weight requires exact '
                     'native ETABS assignment XLSX path and independent per-object audit')
             gross_candidate,_=build_beam_weight_audit(
-                segments,meta.get('frames',{}),policy='GROSS_SECTION_LENGTH')
+                segments,meta.get('frames',{}),policy='GROSS_SECTION_LENGTH',source_areas=source_areas)
             candidate_path=folder/'ETABS_Beam_Weight_Candidate_Gross_Source.json'
             _write(candidate_path,gross_candidate)
             from components.validation.etabs_assignment_gravity_audit import (

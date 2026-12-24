@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+import csv
 import json
 import math
 from pathlib import Path
@@ -21,15 +22,16 @@ import time
 import numpy as np
 
 from components.inputs.output_contract import atomic_json, write_table
-from components.nbc105 import rc_section_design as rc
+from components.nbc105 import rc_section_design as rc, slab_design
 from components.nbc105.annex_a_rc_detailing import (
     coupling_beam_diagonal_required, rc_wall_boundary_length_mm, rc_wall_construction_joint, rc_wall_shear_design)
 
 STATE = "REINFORCEMENT_DESIGN"
 DESIGN = "Reinforcement_Design.json"
+LOADS = "Gravity_Source_Load_Detail_V131.csv"
 SCOPE = "CALCULATED_FROM_NBC105_COMBINATIONS_NOT_PROJECT_DRAWINGS"
 FY = 500.                                 # user-confirmed Fe500, as in lintel_beam_hinge
-COVER = dict(BEAM=25., COLUMN=40.)        # clear cover to the hoop, from the section templates
+COVER = dict(BEAM=25., COLUMN=40., WALL=40.)        # clear cover to the hoop, from the section templates
 HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar position is set
 # Horizontal wall bars are sized for this many times the analysis shear, up to the NBC stress limit. A wall that stays strong in
 # bending takes more shear in an earthquake than the reduced ULS forces show. NBC 105:2025 has no such factor. 3 is the upper
@@ -38,6 +40,7 @@ WALL_SHEAR_FACTOR = 3.
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
+BRACE_NEIGHBOUR = 1.1 * 1.25 * 2.         # NBC 105:2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94: P and M of the earthquake part
 SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)], dtype=float)
 
 
@@ -114,6 +117,7 @@ class Actions:
     A spectrum peak has no sign, so each component of the earthquake part may add or subtract by itself.
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
+    adjacent = {}                                        # place of a beam or column beside a brace: its earthquake factor
 
     def __init__(self, folders):
         from components.nbc105.linear_foundation_combinations import (
@@ -169,10 +173,26 @@ class Actions:
         if gravity:
             _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS, "GRAVITY_1.0D_0.5L")
 
-    def sets(self, which, index, components, *, at=None):
+    def bending_sets(self, index, components, *, at=None, factor=None):
+        """Sets for axial force and bending, with G + factor x E added for a beam or column beside a brace.
+
+        The factor comes from ``brace_factors``. Pass ``factor`` to look at another one, such as the uncapped 2.75.
+        [REF NBC105-2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94]
+        """
+        values, cases = self.sets("frame", index, components, at=at)
+        if index not in self.adjacent:
+            return values, cases
+        raised = [k for k, name in enumerate(self.names) if name.startswith(("ESM_ULS_", "MRSM_ULS_"))]
+        raise_by = self.adjacent[index] if factor is None else factor
+        factor = np.array([raise_by if c in (0, 4, 5) else 1. for c in components])
+        more, where = self.sets("frame", index, components, at=at, factor=factor)
+        keep = np.isin(where, raised)
+        return np.concatenate((values, more[keep])), np.concatenate((cases, where[keep]))
+
+    def sets(self, which, index, components, *, at=None, factor=1.):
         """Every sign combination of the chosen components at both ends: (values, case numbers)."""
         g, e = (self.frame_g, self.frame_e) if which == "frame" else (self.wall_g, self.wall_e)
-        g, e = g[:, index][..., components], e[:, index][..., components]
+        g, e = g[:, index][..., components], factor * e[:, index][..., components]
         if at is not None:                               # straight line between the ends; the envelope is convex
             w = np.array([1 - at, at])[None, :, None]
             g, e = (g * w).sum(1, keepdims=True), (e * w).sum(1, keepdims=True)
@@ -189,6 +209,70 @@ class Actions:
 
 
 # --- frames ------------------------------------------------------------------------------------------------------
+
+def _brace_joints(payload, place):
+    """{node: [(direction in plan, brace index)]} of the active braces."""
+    found = defaultdict(list)
+    for i in place:
+        frame = payload["frames"][i]
+        if frame["category"] == "BRACE":
+            for node in frame["nodes"]:
+                found[node].append((_plan_direction(payload, frame), i))
+    return found
+
+
+def _plan_direction(payload, frame):
+    a, b = (np.array(payload["nodes"][str(n)][:2], float) for n in (frame["nodes"][0], frame["nodes"][-1]))
+    length = float(np.hypot(*(b - a)))
+    return (b - a) / length if length > 1e-6 else None
+
+
+def _pushing(payload, frame, joints):
+    """Active braces at the ends of a beam or column that push along it. A beam at right angles to a brace takes none of its force."""
+    own = _plan_direction(payload, frame) if frame["category"] == "BEAM" else None
+    return [i for node in frame["nodes"] for way, i in joints.get(node, ())
+            if own is None or way is None or abs(float(own @ way)) > .1]
+
+
+def beside_braces(payload, place):
+    """Places of every segment of the columns that share a node with an active brace, and of the beams that also lie along its plane.
+
+    A brace yields along its own vertical plane. It gives a beam at right angles to that plane neither axial force nor bending, so
+    such a beam keeps the ordinary combinations. ``place`` lists the solved members only, so diagonals that stand for dampers do
+    not count. [REF NBC105-2025 Annex B §6.2, printed p. 94]
+    """
+    frames, joints = payload["frames"], _brace_joints(payload, place)
+    names = {(frames[i]["category"], str(frames[i]["object"])) for i in place
+             if frames[i]["category"] in ("BEAM", "COLUMN") and _pushing(payload, frames[i], joints)}
+    return {at for i, at in place.items() if (frames[i]["category"], str(frames[i]["object"])) in names}
+
+
+def brace_factors(payload, actions, place):
+    """Earthquake factor for each beam and column beside a brace: 1.1 x 1.25 x theta, with theta at most 2.0.
+
+    NBC 105 gives theta = 2.0 in an annex for steel structures. A brace cannot pass on more than its yield force, so theta stops at
+    yield force / earthquake force of the hardest worked brace on that level, and never goes below 1. Braces then yield before
+    the beams and columns, as §6.1 asks. IS 800 caps its own 2.5 E column rule at 1.2 times the brace strength.
+    [REF NBC105-2025 Annex B §§1, 6.1, 6.2, printed pp. 81, 93-94; IS 800:2007 §§12.2.3, 12.5.1.1-2, printed pp. 87-88]
+    """
+    frames, cases = payload["frames"], [k for k, name in enumerate(actions.names) if name.startswith(("ESM_ULS_", "MRSM_ULS_"))]
+    worked, level = defaultdict(float), {}
+    for i, at in place.items():
+        if frames[i]["category"] == "BRACE":
+            z = round(min(payload["nodes"][str(n)][2] for n in frames[i]["nodes"]), 3)
+            level[i] = z
+            yield_kn = BRACE_FY * 1e3 * frames[i]["properties"]["A"]
+            force = float(np.abs(actions.frame_e[cases, at][..., 0]).max()) if cases else 0.
+            worked[z] = max(worked[z], force / yield_kn)
+    theta = {z: max(1., min(2., 1 / v)) if v else 2. for z, v in worked.items()}
+    joints, names = _brace_joints(payload, place), defaultdict(float)
+    for i in place:
+        if frames[i]["category"] in ("BEAM", "COLUMN"):
+            key = frames[i]["category"], str(frames[i]["object"])
+            names[key] = max([names[key], *(theta[level[b]] for b in _pushing(payload, frames[i], joints))])
+    beside = beside_braces(payload, place)
+    return {at: 1.1 * 1.25 * names[frames[i]["category"], str(frames[i]["object"])] for i, at in place.items() if at in beside}
+
 
 def _grade(modulus):
     """fck from the exported concrete modulus. [REF IS 456:2000 §6.2.3.1]"""
@@ -242,7 +326,7 @@ def beam_zones(payload):
     return out
 
 
-def zone_actions(payload, actions, place, span, kind):
+def zone_actions(payload, actions, place, span, kind, *, factor=None):
     """Axial force, hogging moment and torque of one beam zone at its supports' faces: (values, case numbers).
 
     [REF NBC105-2025 Annex A §4.1.3(f), printed p. 63]
@@ -257,7 +341,7 @@ def zone_actions(payload, actions, place, span, kind):
         low = half[0] if i == span["segments"][0] and half[0] else 0.
         high = size - (half[1] if i == span["segments"][-1] and half[1] else 0.)
         for x in {min(low, size), max(high, 0.)}:
-            values, where = actions.sets("frame", place[i], [0, 4, 3], at=x / size)
+            values, where = actions.bending_sets(place[i], [0, 4, 3], at=x / size, factor=factor)
             parts.append(values)
             cases.append(where)
     return np.concatenate(parts), np.concatenate(cases)
@@ -311,6 +395,16 @@ def design_beams(payload, actions, place):
             simple = float(np.abs(gravity[chosen][:, :, 2] - turn).max())
             capacity = simple + sway if sway else 0.
             top, bottom, bending, reason = faces[kind]
+            twist = rc.torsion_moment(d["T"], width, depth)
+            def uses(axial, moment, extra, top=top, bottom=bottom):
+                return [float(rc.use(np.maximum(need, 0.), rc.moment_capacity(rc.beam_curve(width, depth, a, b, edge, fck, FY), axial)).max())
+                        for need, a, b in ((moment + extra, top, bottom), (extra - moment, bottom, top))]
+
+            use_hogging, use_sagging = uses(d["N"], d["M"], twist)
+            factor, full = actions.adjacent.get(place[span["segments"][0]], 1.), None
+            if factor > 1:                                # the uncapped rule of Annex B §6.2, for review only
+                values, _ = zone_actions(payload, actions, place, span, kind, factor=BRACE_NEIGHBOUR)
+                full = min(9.99, max(uses(-values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], width, depth))))
             hoops = rc.select_beam_hoops(max(d["V"], capacity), d["Tmax"], width=width, depth=depth, edge=edge,
                                          tension=min(top, bottom, key=lambda f: f.area), fck=fck, fy=FY,
                                          hinge=kind != "MIDDLE", smallest_bar=min(top.diameter, bottom.diameter),
@@ -325,7 +419,8 @@ def design_beams(payload, actions, place):
                 T_kNm=d["Tmax"], V_analysis_kN=d["V"], V_capacity_kN=capacity,
                 top=[top.count, top.diameter, top.layers], bottom=[bottom.count, bottom.diameter, bottom.layers], side=list(rc.side_bars(width, depth)),
                 Mr_hogging_kNm=strength[kind][0], Mr_sagging_kNm=strength[kind][1], hoops=hoops, bending_use=bending,
-                use=max(bending, hoops["use"]),
+                use_hogging=use_hogging, use_sagging=use_sagging,
+                beside_brace=factor > 1, brace_factor=factor, full_rule_use=full, use=max(bending, hoops["use"]),
                 reason=";".join(v for v in (reason, hoops["reason"], "COLUMN_RULES_FOR_AXIAL_FORCE" if compressed else "") if v)))
     return result
 
@@ -372,7 +467,8 @@ def design_columns(payload, actions, place, beams):
             if abs(frame["physical_depth_m"] * 1e3 - size) > 1e-6:
                 raise ValueError("Only square columns are designed here.")
             fck = _grade(frame["properties"]["E"])
-            values, where = actions.sets("frame", place[i], [0, 4, 5])
+            values, where = actions.bending_sets(place[i], [0, 4, 5])
+            plain, plain_case = actions.sets("frame", place[i], [0, 4, 5])        # shear and joints follow the plain combinations
             # A longitudinal layout with too few tie positions may pass flexure
             # yet fail the outer link dimension in Annex A §4.3(c). Screen before
             # strength, vertical continuity and joint capacity select a cage.
@@ -383,10 +479,11 @@ def design_columns(payload, actions, place, beams):
             beam_depth = max((s["depth_mm"] for side in sides for s in side.values()), default=0.)
             menu = rc.column_cages(size, edge)
             options = {cage: rc.select_column_hoops(
-                max(analysis, capacity), float((-values[:, 0]).min()), size=size, edge=edge, cover=COVER["COLUMN"],
+                max(analysis, capacity), float((-plain[:, 0]).min()), size=size, edge=edge, cover=COVER["COLUMN"],
                 cage=cage, fck=fck, fy=FY, clear_mm=1e3 * frame["length"] - beam_depth) for cage in menu}
             feasible = tuple(cage for cage in menu if not options[cage]["reason"])
-            store.append(dict(index=i, frame=frame, size=size, fck=fck, N=-values[:, 0], My=values[:, 1], Mz=values[:, 2], case=where,
+            store.append(dict(index=i, frame=frame, size=size, fck=fck, plain=-plain[plain_case > 0, 0],
+                              N=-values[:, 0], My=values[:, 1], Mz=values[:, 2], case=where,
                               menu=feasible or menu, pick=0, options=options, analysis=analysis, capacity=capacity))
 
         def used(c, k):
@@ -395,11 +492,11 @@ def design_columns(payload, actions, place, beams):
 
         for c in store:
             c["pick"] = next((k for k in range(len(c["menu"])) if used(c, k).max() <= 1), len(c["menu"]) - 1)
+            c["needed"] = c["menu"][c["pick"]].area       # before vertical continuity and the strong-column rule add steel
 
         def strength(c):
-            quake = c["case"] > 0
             curve = rc.column_curve(c["size"], c["menu"][c["pick"]], edge, c["fck"], FY)
-            return float(np.nan_to_num(rc.moment_capacity(curve, c["N"][quake])).min())
+            return float(np.nan_to_num(rc.moment_capacity(curve, c["plain"])).min())
 
         def continuous():
             # Bars may stop going up, never start.
@@ -430,13 +527,19 @@ def design_columns(payload, actions, place, beams):
             g, e = actions.frame_g[:, place[c["index"]]], actions.frame_e[:, place[c["index"]]]
             analysis, capacity, hoops = c["analysis"], c["capacity"], c["options"][cage]
             c["hoops"], c["shear"] = hoops, max(analysis, capacity)
+            factor, full = actions.adjacent.get(place[c["index"]], 1.), None
+            if factor > 1:                                # the uncapped rule of Annex B §6.2, for review only
+                values, _ = actions.bending_sets(place[c["index"]], [0, 4, 5], factor=BRACE_NEIGHBOUR)
+                full = min(9.99, float(rc.column_use(cage, -values[:, 0], values[:, 1], values[:, 2], size=c["size"], edge=edge, fck=c["fck"], fy=FY,
+                                           height_mm=1e3 * frame["length"]).max()))
             rows.append(dict(
                 column=str(frame["object"]), segment=c["index"], x_m=xy[0], y_m=xy[1],
                 z_m=float(payload["nodes"][str(frame["nodes"][0])][2]), storey=k + 1, size_mm=c["size"], fck_MPa=c["fck"],
                 case=actions.names[c["case"][worst]], N_kN=float(c["N"][worst]), My_kNm=float(c["My"][worst]), Mz_kNm=float(c["Mz"][worst]),
                 N_max_kN=float(c["N"].max()), N_min_kN=float(c["N"].min()), V_analysis_kN=analysis, V_capacity_kN=capacity,
                 T_kNm=float((np.abs(g[..., 3]) + np.abs(e[..., 3])).max()),
-                bars_per_side=cage.per_side, bar_mm=cage.diameter, bars=cage.count, steel_ratio=cage.area / c["size"] ** 2,
+                beside_brace=factor > 1, brace_factor=factor, full_rule_use=full,
+                bars_per_side=cage.per_side, bar_mm=cage.diameter, bars=cage.count, bundle=cage.bundle, steel_needed_mm2=c["needed"], steel_ratio=cage.area / c["size"] ** 2,
                 Mr_kNm=strength(c), hoops=hoops, bending_use=float(ratio.max()), use=float(max(ratio.max(), hoops["use"])),
                 reason=";".join(v for v in ("SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", hoops["reason"]) if v)))
         for k, node, axis, sides, need, roof in checks:
@@ -462,8 +565,14 @@ def design_columns(payload, actions, place, beams):
 
 
 def design_braces(payload, actions, place):
-    """Axial use of the steel outrigger members. [REF IS 800:2007 §§6.2, 7.1.2.1, curve a]"""
-    out = []
+    """Axial use of the steel outrigger members, and the force their end connections must carry.
+
+    The connection is stronger than the brace, so the brace yields first. The brace strength limit of ``brace_factors`` relies on it.
+    ``floor_pull_kN`` is the horizontal part of the raised brace force, up to yield. Rigid floors hide it from the beam forces, so the
+    steel it needs along the beam line is listed apart and is not in the beam bars.
+    [REF IS 800:2007 §§6.2, 7.1.2.1, curve a; NBC105-2025 Annex B §3.1(c), Eq. 3.1, printed p. 87; §6.1.4, printed p. 94]
+    """
+    out, factor = [], max(getattr(actions, "adjacent", {}).values(), default=1.)
     for index, at in place.items():
         frame = payload["frames"][index]
         if frame["category"] != "BRACE":
@@ -479,10 +588,14 @@ def design_braces(payload, actions, place):
         g, e = actions.frame_g[:, at, :, 0], actions.frame_e[:, at, :, 0]
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())
         ratio = max(pull / yielding, push / buckling)
+        ends = [np.array(payload["nodes"][str(n)], float) for n in (frame["nodes"][0], frame["nodes"][-1])]
+        raised = min(BRACE_FY * area / 1e3, float((abs(g) + factor * abs(e)).max()))
+        floor = raised * float(np.hypot(*(ends[1] - ends[0])[:2])) / frame["length"]
         out.append(dict(brace=str(frame["object"]), segment=index, z_m=float(payload["nodes"][str(frame["nodes"][0])][2]),
                         section=p["section"], brace_layout=frame.get("brace_layout", "X"),
                         length_m=frame["length"], tension_kN=pull, compression_kN=push,
                         yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio,
+                        connection_kN=1.1 * 1.25 * BRACE_FY * area / 1e3, floor_pull_kN=floor, floor_steel_mm2=floor * 1e3 / (.87 * FY),
                         reason="" if ratio <= 1 else "BRACE_TOO_SMALL"))
     return out
 
@@ -498,11 +611,62 @@ def nbc_failure(member):
     return bool(set(member["reason"].split(";")) - {"", IS_SHEAR, WALL_SCREEN})
 
 
-def core_limits(*, fck, width, depth, force, axial_min=None):
+def connected_lengths(walls):
+    """Length in mm of the whole wall that each pier belongs to. Piers joined by coupling beams above the doors are one wall with openings.
+
+    [REF NBC105-2025 Annex A §§5.1(3), 5.6(1), printed pp. 76, 79; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    lines = defaultdict(lambda: defaultdict(set))
+    for row in walls:
+        plane, _, extent = row["member"].split("_", 2)
+        lines[plane][row["kind"]].add(tuple(float(v) for v in extent.removeprefix("gap").lstrip("XY").split("-")))
+    joined = {}
+    for plane, kinds in lines.items():
+        runs = []
+        for low, high in sorted(kinds["PIER"] | kinds["COUPLING_BEAM"]):
+            if runs and low <= runs[-1][1] + 1e-6:
+                runs[-1][1] = max(high, runs[-1][1])
+            else:
+                runs.append([low, high])
+        joined[plane] = runs
+    out = {}
+    for row in walls:
+        if row["kind"] == "PIER":
+            plane, _, extent = row["member"].split("_", 2)
+            start = float(extent.lstrip("XY").split("-")[0])
+            low, high = next(r for r in joined[plane] if r[0] - 1e-6 <= start < r[1])
+            out[row["member"]] = round(1e3 * (high - low), 3)
+    return out
+
+
+def joined_walls(walls, beam):
+    """Thickness in mm of the piers at both ends of a coupling beam, below it. [REF NBC105-2025 Annex A §5.5(1), printed p. 78]"""
+    plane, _, extent = beam["member"].split("_", 2)
+    low, high = (float(v) for v in extent.removeprefix("gap").split("-"))
+    found = {}
+    for row in walls:
+        side, _, run = row["member"].split("_", 2)
+        if row["kind"] == "PIER" and side == plane and abs(float(row["z_high_m"]) - float(beam["z_low_m"])) < 1e-3:
+            start, end = (float(v) for v in run.lstrip("XY").split("-"))
+            if abs(end - low) < 1e-3:
+                found["left"] = round(1e3 * float(row["thickness_m"]), 3)
+            if abs(start - high) < 1e-3:
+                found["right"] = round(1e3 * float(row["thickness_m"]), 3)
+    return tuple(found[k] for k in ("left", "right") if k in found)
+
+
+def beam_width_flag(width, joined):
+    """A coupling beam needs a wall at both ends and may not be wider than either. [REF NBC105-2025 Annex A §5.5(1), printed p. 78]"""
+    if len(joined) != 2:
+        return "COUPLING_BEAM_WITHOUT_TWO_WALLS"
+    return "COUPLING_BEAM_WIDER_THAN_WALL" if width > min(joined) + .5 else ""
+
+
+def core_limits(*, fck, width, depth, force, axial_min=None, wall_length=None):
     """NBC detailing flags and the IS side reference, in mm, kN and MPa. Compression positive, None for a beam.
 
     NBC 105 decides: ``core_flags`` holds only Annex A violations. ``reference_flags`` names an exceeded IS limit and
-    never fails a member.
+    never fails a member. ``wall_length`` is the length of the whole wall when ``depth`` is only one pier of it.
     [REF NBC105-2025 Annex A §§5.1-5.2; side reference IS 16700:2023 §8.5.8 p.13, IS 456 Table 20]
     """
     from components.nbc105.annex_a_rc_detailing import rc_wall_detailing_screen
@@ -522,7 +686,7 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
     d = depth if beam else .8 * depth
     stress = 1000 * force / (width * d)
     reasons = [] if beam else rc_wall_detailing_screen(
-        thickness_mm=width, wall_length_mm=depth, coupled=True)["violations"]
+        thickness_mm=width, wall_length_mm=wall_length or depth, coupled=True)["violations"]
     return dict(is_shear_MPa=stress, is_limit_MPa=limit, is_shear_use=stress / limit,
                 is_basis="COUPLING_GROSS_DEPTH_LOWER_BOUND" if beam else
                 ("PIER_TENSION" if half else "NO_TENSION_IN_CHECKED_CASES"),
@@ -556,7 +720,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
     for name, rows in piers.items():
         plane, _, extent = name.split("_", 2)
         stacks[plane, extent].append((float(actions.walls[rows[0]]["z_low_m"]), name, rows))
-    out = []
+    out, whole = [], connected_lengths(actions.walls)
     for (plane, extent), storeys in stacks.items():
         storeys.sort()
         store = []
@@ -607,6 +771,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
 
         for c in store:
             c["pick"] = next((k for k in range(len(c["menu"])) if allowed(c, k) and used(c, k).max() <= 1), len(c["menu"]) - 1)
+            c["needed"] = c["menu"][c["pick"]][0]         # before the bars of the storey above are carried down
         for below, above in zip(store[-2::-1], store[:0:-1]):
             need = above["menu"][above["pick"]]
             if not allowed(below, below["pick"], need[2], need[4]):
@@ -630,7 +795,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
             push, strength = c["push"], short(c, c["pick"])
             hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
             sideways = across(c, c["pick"])
-            core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()))
+            core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()), wall_length=whole[c["name"]])
             reasons = [core["core_flags"], "SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", "OUT_OF_PLANE_BENDING" if sideways > 1 else "",
                        "SECTION_TOO_SMALL_FOR_SHEAR" if too_small or level is None else "",
                        "END_ZONE_COMPRESSION" if c["edge"] and push > strength else "",
@@ -645,17 +810,20 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
                 horizontal_bars=list(level) if level else None, horizontal_ratio=rc.web_ratio(level, c["t"]) if level else None,
                 horizontal_steel_shear_kN=strong,
                 shear_stress_MPa=shear["shear_stress_mpa"], shear_stress_limit_MPa=shear["maximum_shear_strength_mpa"],
-                end_zone_push_kN=push, end_zone_strength_kN=strength, vertical_steel_mm2=steel, joint_steel_needed_mm2=c["joint"], bending_use=float(ratio.max()), out_of_plane_use=sideways,
+                end_zone_push_kN=push, end_zone_strength_kN=strength, vertical_needed_mm2=c["needed"], vertical_steel_mm2=steel, horizontal_needed_mm2_per_m=1e1 * needed, joint_steel_needed_mm2=c["joint"], bending_use=float(ratio.max()), out_of_plane_use=sideways,
                 shear_use=shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"],
                 **core, shear_case=c["shear_case"], shear_face=c["shear_face"],
                 use=float(max(ratio.max(), sideways, shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"], push / strength if c["edge"] else 0.)),
-                length_over_thickness=c["length"] / c["t"], more_end_steel_than_4_percent=edge > .04,
+                length_over_thickness=c["length"] / c["t"], wall_length_mm=whole[c["name"]], wall_length_over_thickness=whole[c["name"]] / c["t"], more_end_steel_than_4_percent=edge > .04,
                 reason=";".join(v for v in reasons if v)))
     return out
 
 
 def design_coupling_beams(actions):
-    """Diagonal bars from V with the moment that goes with it. [REF NBC105-2025 Annex A §5.5, printed pp.78-80]"""
+    """Diagonal bars from V with the moment that goes with it. A coupling beam is only the part of the wall above a door.
+
+    [REF NBC105-2025 Annex A §5.5, printed pp.78-80]
+    """
     out = []
     for at, row in enumerate(actions.walls):
         if row["kind"] != "COUPLING_BEAM":
@@ -674,6 +842,9 @@ def design_coupling_beams(actions):
         limit = .62 * math.sqrt(fck)
         forces = total[..., 1]
         case, face = np.unravel_index(forces.argmax(), forces.shape)
+        joined = joined_walls(actions.walls, row)
+        line, _, opening = row["member"].split("_", 2)
+        misfit = beam_width_flag(1e3 * t, joined)
         core = core_limits(fck=fck, width=t * 1000, depth=depth * 1000, force=float(forces.max()))
         # §5.5 asks for diagonal steel and sets no maximum stress. The wall limit of §5.2(3) is a comparison only.
         core["reference_flags"] = ";".join(v for v in (core["reference_flags"], WALL_SCREEN if stress > limit else "") if v)
@@ -684,12 +855,25 @@ def design_coupling_beams(actions):
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
             diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(DIAGONAL_DEG)) / 1e3,
             hoop_spacing_limit_mm=100., anchorage_mm=1.5 * 36 * db if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
+            wall_line=line, opening_m=[float(v) for v in opening.removeprefix("gap").split("-")], joined_wall_mm=list(joined),
+            width_matches_wall=len(joined) == 2 and all(abs(v - 1e3 * t) < .5 for v in joined),
             use=area / provided if provided else math.inf,
-            reason=";".join(v for v in (core["core_flags"], "" if count else "NO_DIAGONAL_BAR_CHOICE") if v)))
+            reason=";".join(v for v in (core["core_flags"], misfit, "" if count else "NO_DIAGONAL_BAR_CHOICE") if v)))
     return out
 
 
 # --- run ---------------------------------------------------------------------------------------------------------
+
+def design_slabs(case):
+    """Floor panels of a saved layout, or none when its floor loads were not saved. [REF docs/source/components/nbc105/slab_design.py.md]"""
+    path = Path(case.root) / LOADS
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        loads = list(csv.DictReader(stream))
+    width = min(f["physical_width_m"] for f in case.payload["frames"] if f["category"] == "BEAM")
+    return slab_design.design(case.payload, loads, beam_width=width, fy=FY)
+
 
 def _flat(rows):
     out = []
@@ -708,7 +892,9 @@ def _flat(rows):
 def summarize(design):
     """Counts and governing members of each group. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
     out = {}
-    for group, label in (("beams", "beam"), ("columns", "column"), ("walls", "pier"), ("coupling_beams", "beam"), ("braces", "brace")):
+    groups = [("beams", "beam"), ("columns", "column"), ("walls", "pier"), ("coupling_beams", "beam"), ("braces", "brace")]
+    groups += [(group, label) for group, label in (("slabs", "slab"), ("dampers", "axis")) if design.get(group)]
+    for group, label in groups:
         rows = design[group]
         if not rows:
             out[group] = dict(designed=0, not_satisfied=0)
@@ -737,10 +923,13 @@ def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTO
         if str(payload["frames"][index]["object"]) != row["object"]:
             raise ValueError("The saved member forces do not match the model's member list.")
         place[index] = at
+    actions.adjacent = brace_factors(payload, actions, place)
     beams = design_beams(payload, actions, place)
     columns, joints = design_columns(payload, actions, place, beams)
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
                   basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
+                  beside_brace=dict(factors=sorted({round(v, 3) for v in actions.adjacent.values()}), uncapped=BRACE_NEIGHBOUR, segments=len(actions.adjacent),
+                                    basis="Annex B §6.2, printed p. 94, for steel structures. The factor stops where the braces yield (§6.1, printed p. 93)"),
                   beams=beams, columns=columns, joints=joints, walls=design_walls(actions, wall_shear_factor),
                   wall_shear_factor=wall_shear_factor,
                   coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
@@ -769,6 +958,10 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
     case = load_case(export)
     folders = design_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
     result, actions, place = design(case.payload, case.model_sha256, folders, wall_shear_factor=wall_shear_factor)
+    from components.sections import damper_sizing
+
+    result["slabs"], result["dampers"] = design_slabs(case), damper_sizing.case_rows(case)
+    result["summary"] = summarize(result)
     result["earthquake_method"] = "MRSM and ESM" if any(name.startswith("ESM") for name in folders) else "MRSM scaled to the ESM base shear"
     result["limit_states"] = [state for state in ("ULS", "SLS") if any(f"{state}_" in name for name in folders)]
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -776,7 +969,8 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
     out.mkdir(parents=True, exist_ok=False)
     files = [out / DESIGN]
     for group, name in (("beams", "Beam_Design.csv"), ("columns", "Column_Design.csv"), ("joints", "Joint_Checks.csv"),
-                        ("walls", "Wall_Pier_Design.csv"), ("coupling_beams", "Coupling_Beam_Design.csv"), ("braces", "Brace_Checks.csv")):
+                        ("walls", "Wall_Pier_Design.csv"), ("coupling_beams", "Coupling_Beam_Design.csv"), ("braces", "Brace_Checks.csv"),
+                        ("slabs", slab_design.FILE), ("dampers", damper_sizing.FILE)):
         if result[group]:
             rows = _flat(result[group])
             for row in rows:
@@ -786,6 +980,11 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
                             row[key] = "UNAVAILABLE_NO_HOOP_CHOICE"
             write_table(out / name, rows, columns=tuple(rows[0]))
             files.append(out / name)
+    from components.nbc105 import member_design_table
+
+    rows = member_design_table.member_rows(result, actions, place)
+    write_table(out / member_design_table.FILE, [{k: "" if v is None else v for k, v in row.items()} for row in rows], columns=member_design_table.COLUMNS)
+    files.append(out / member_design_table.FILE)
     if figures:
         from components.nbc105.reinforcement_figures import draw
 
@@ -794,7 +993,8 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
     for group, row in result["summary"].items():
         text = f"{row['designed']} designed · {row['not_satisfied']} not satisfied"
         if row.get("highest_use"):
-            text += f" · highest use {row['highest_use']:.2f} ({row['highest_use_member']}, z {row['highest_use_z_m']:.1f} m)"
+            level = "" if row["highest_use_z_m"] is None else f", z {row['highest_use_z_m']:.1f} m"
+            text += f" · highest use {row['highest_use']:.2f} ({row['highest_use_member']}{level})"
         if group == "joints":
             text += f" · strong column fails {row['strong_column_fail']} · joint shear fails {row['joint_shear_fail']}"
         print(f"[RESULT] {group.replace('_', ' ')}: {text}", flush=True)

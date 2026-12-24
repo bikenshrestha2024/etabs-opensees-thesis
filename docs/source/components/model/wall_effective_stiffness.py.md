@@ -4,6 +4,8 @@
 **Caller:** `components/model/assembly.py` (`build_complete_model`, elastic mode; default set in `prepare_complete_export`);
 `components/validation/stiffness_sensitivity.py` (`as_built_from_config`).
 
+The torsion trial finds its beams by the section name of the trial, so any beam size of [core_trial](core_trial.py.md) works.
+
 ## What it does
 
 NBC 105:2025 §3.4 Table 3-1 (printed p. 19) gives wall flexural stiffness as a fraction of gross: cracked 0.50 (ULS) /

@@ -132,7 +132,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `taylor_uls_pilot` | 829 | 3 | yes | OpenSees documentation | 2 |
 | `thesis_quality` | 353 | 9 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 8 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
-| `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
+| `wall_boundary_mapping` | 1165 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
 | `wall_coupling_checks` | 428 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |

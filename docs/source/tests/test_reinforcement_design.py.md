@@ -8,6 +8,12 @@ Section strengths are compared with hand calculation. OpenSees bends the fibre s
 
 A 1250 mm column example checks that the 16 bar arrangement lacks hoop positions and the 36 bar trial meets the calculated outer dimension and minimum area.
 
+## Members beside braces and connected walls
+
+The raised earthquake part stops at the brace yield force and stays between 1.375 and 2.75. The connection force is 1.1 × 1.25 × yield. Piers joined by coupling beams count as one wall, and piers without a coupling beam stand alone. A coupling beam keeps its own span and depth and fails when it is wider than a pier it joins.
+
+A beam across the plane of a brace keeps the ordinary combinations. The pull along the beam line is the horizontal part of the raised force and stops at yield. Slabs and dampers join the summary only when they were designed.
+
 ## Directions of the nonlinear runs
 
 One full direction counts an earthquake pair. The row for both directions must stay `REVIEW` until XY and YX are finished, and a short record must not count.

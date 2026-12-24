@@ -27,6 +27,8 @@ self-weight calculation, every end offset, and the physical slab-beam
 solid geometry all follow the same policy. The opt-in gate is explicit
 to avoid accidental correction in a different model.
 
+For a changed beam size `source_areas` gives the ETABS section area of each beam. The proof against ETABS uses that area, and the load uses the area of the new section.
+
 ## Model configuration
 
 `OpenSees_Complete_Model_Config_V118.json`:

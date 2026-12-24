@@ -106,7 +106,7 @@ def test_the_workbook_and_the_report_are_written(tmp_path):
     layouts = [_layout("M0", brace=None), _layout("M1")]
     out = sizing.write(layouts, tmp_path / "S", compare={"Present": [_layout("M0", wall=600., brace=None)]})
     book = openpyxl.load_workbook(out / sizing.WORKBOOK, data_only=True)
-    assert book.sheetnames == ["Result", "Sizes by storey", "Materials", "Steel by storey", "Load combinations", "Use by storey", "Drift", "Dampers", "Size comparison", "Basis"]
+    assert book.sheetnames == ["Result", "Sizes by storey", "Materials", "Steel by storey", "Members", "Load combinations", "Use by storey", "Drift", "Dampers", "Size comparison", "Basis"]
     text = " ".join(str(c.value) for row in book["Size comparison"].iter_rows() for c in row if c.value is not None)
     assert "600" in text and "Present" in text
     from docx import Document
@@ -135,8 +135,65 @@ def test_the_summary_says_what_passes_and_why_a_layout_is_under_review():
     plain, steel, short = _layout("M0", brace=None), _layout("M3"), _layout("M4", wall=600., brace=None)
     steel["design"]["braces"][0]["slenderness"] = 45.7
     first, *more = sizing.summary(sizing.result_rows([plain, steel]), [])
-    assert "drift screens pass" in first and "§6.2 separately" in first
+    assert "drift screens pass" in first and "§§6.1–6.2" in first
     assert any("M3" in line and "Annex B §6.1.1" in line and "p. 93" in line for line in more) and not any("Annex A §5.1(3)" in line for line in more)
     assert any("M4" in line and "Annex A §5.1(3)" in line for line in sizing.summary(sizing.result_rows([plain, short]), []))
     assert "1 of 4 checks" not in sizing.summary(sizing.result_rows([_layout("M0", brace=None, use=1.2), plain]), [])[0]
     assert sizing.summary(sizing.result_rows([_layout("M0", brace=None, use=1.2), plain]), [])[0].startswith("2 of 4")
+
+
+def test_the_schedule_shows_forces_cover_and_steel_percentage_of_the_governing_members(tmp_path):
+    from components.nbc105.member_design_table import COLUMNS
+
+    def row(member, use, **more):
+        found = dict.fromkeys(COLUMNS, "")
+        found.update(group="Beam", member=member, part="Start top", z_m="3.8", size_mm="480 x 1000", P_tension_kN="10.5", M_major_kNm="900", clear_cover_mm="25",
+                     bars="6 T25", steel_needed_mm2="2500", steel_provided_mm2="2945", steel_pct="0.65", use=str(use), result="PASS")
+        return found | more
+    first, second = _layout("M0", brace=None), _layout("M1")
+    first["members"] = [row("7", .4), row("8", .9), row("8", .5, part="Start bottom"), row("9", .3, z_m="7.6")]
+    second["members"] = [row("5", 1.2, result="FAIL", use_at_2_75E="1.4"), row("6", .2)]
+    found = sizing.member_rows([first, second])
+    assert [(r["layout"], r["storey"], r["part"], r["member"], r["members"], r["failed"]) for r in found] == [
+        ("M0", 1, "Start top", "8", 2, 0), ("M0", 1, "Start bottom", "8", 1, 0), ("M0", 2, "Start top", "9", 1, 0), ("M1", 1, "Start top", "5", 2, 1)]
+    assert found[0]["steel_pct"] == .65 and found[0]["bars"] == "6 T25" and found[0]["use_at_2_75E"] is None and found[-1]["use_at_2_75E"] == 1.4
+    out = sizing.write([first, second], tmp_path / "out")
+    sheet = openpyxl.load_workbook(out / sizing.WORKBOOK)["Members"]
+    words = " ".join(str(c.value) for r in sheet.iter_rows() for c in r if c.value is not None)
+    assert "Clear cover (mm)" in words and "Steel (%)" in words and "Axial tension (kN)" in words and "Torsion (kNm)" in words
+    assert len((out / "Member_Design_M0.csv").read_text(encoding="utf-8-sig").splitlines()) == 5
+
+
+def test_the_wall_length_belongs_to_the_wall_and_the_coupling_beam_only_spans_the_opening():
+    """The X wall is 12 m long. A coupling beam is only the part above a door, so it has its own table."""
+    walls = [dict(wall_length_mm=12000., length_mm=2000., thickness_mm=600.), dict(wall_length_mm=6000., length_mm=6000., thickness_mm=600.)]
+    beam = dict(span_m=2., depth_m=1.5, thickness_m=.6, joined_wall_mm=[600., 600.])
+    rows = sizing.wall_part_rows([dict(design=dict(walls=walls, coupling_beams=[beam]))])
+    assert [(r["whole_mm"], r["length_mm"], r["thickness_mm"], r["result"]) for r in rows] == [(12000., 2000., 600., "PASS"), (6000., 6000., 600., "PASS")]
+    beams = sizing.coupling_beam_rows([dict(design=dict(walls=walls, coupling_beams=[beam, beam]))])
+    assert beams == [dict(span_mm=2000., depth_mm=1500., width_mm=600., joined="600 and 600", beams=2, result="PASS")]
+    wide = dict(beam, joined_wall_mm=[500., 1000.])
+    assert sizing.coupling_beam_rows([dict(design=dict(walls=walls, coupling_beams=[wide]))])[0]["result"] == "FAIL"
+    assert rows[0]["wall_ratio"] == 20.
+    old = dict(length_mm=2000., thickness_mm=600.)                      # a design saved earlier has only the pier
+    assert sizing.wall_part_rows([dict(design=dict(walls=[old], coupling_beams=[]))])[0]["result"] == "FAIL"
+
+
+def test_slabs_joints_and_dampers_are_listed_with_their_storey(tmp_path):
+    layout = _layout("M2", brace=None)
+    base = dict(size_mm="", bars="", hoops="", use=".5", result="PASS", reason="", clause="c", governing_case="g", member="7", part="p")
+    layout["members"] = [dict(base, group=g, z_m=str(z)) for g, z in (("Slab", 7.6), ("Beam-column joint", 3.8), ("Viscous damper", 7.6), ("Column", 0.))]
+    assert [(r["group"], r["storey"]) for r in sizing.member_rows([layout])] == [("Beam-column joint", 1), ("Column", 1), ("Slab", 2), ("Viscous damper", 2)]
+    panel = dict(slab="S1", z_m=3.8, lx_m=6., ly_m=6., thickness_mm=140., case=7, bending_use=.9, shear_use=.5, deflection_mm=18.5, deflection_limit_mm=22.5,
+                 later_deflection_mm=15., later_deflection_limit_mm=16.1, frequency_Hz=8.8, use=.93, reason="")
+    layout["design"]["slabs"] = [dict(panel, slab="S0", use=.4), panel, dict(panel, slab="S2", lx_m=4.)]
+    layout["design"]["dampers"] = [dict(layout="M2", axis="X", storey="13", legs=8, Cd=5200., alpha=.4, K_kN_m=362478., demand_from="Nonlinear run, Kobe XY ULS", peak_force_kN=1850.,
+                                        peak_stroke_mm=21., design_force_kN=2366., rated_force_kN=3000., design_stroke_mm=37., rated_stroke_mm=125., use=.79, reason="",
+                                        beam_pull_each_side_kN=1466., post_axial_kN=1857.)]
+    slabs = sizing.slab_rows([layout, _layout("M0")])
+    assert [(r["panel"], r["case"], r["panels"], r["use"], r["result"]) for r in slabs] == [("4.0 × 6.0", 7, 1, .93, "PASS"), ("6.0 × 6.0", 7, 2, .93, "PASS")]
+    sheets = sizing.tables([layout])
+    assert sheets["Slabs"].rows == slabs and sheets["Damper sizing"].rows[0]["result"] == "PASS"
+    sizing.write([layout], tmp_path / "out")
+    book = openpyxl.load_workbook(tmp_path / "out" / sizing.WORKBOOK)
+    assert {"Slabs", "Damper sizing"} <= set(book.sheetnames)

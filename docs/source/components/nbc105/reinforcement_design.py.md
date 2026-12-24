@@ -24,12 +24,32 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 ## Limits
 
 - `approved` is always false. This is a calculated design and not a project drawing.
-- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam design.
-- Slabs, foundations, anchorage lengths and brace connections are not designed.
-- Wall piers shorter than four times their thickness fall outside Annex A §5.1(3). `length_over_thickness` shows them.
+- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam bars. `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
+- Foundations and anchorage lengths are not designed. [Slab panels](slab_design.py.md) and [dampers](../sections/damper_sizing.py.md) have their own rules. Each brace lists the force its connection must carry, and plates and welds are not designed.
+- `length_over_thickness` is the ratio of one pier, for review.
 
 The public command links here for the selection procedure. Compare any failed capacity checks alongside the [linear placement results](../model/linear_layout_matrix.py.md).
 
+
+## Members beside braces
+
+Braces must yield or buckle before the beams and columns beside them, NBC 105:2025 Annex B §6.1, printed p. 93. Eqs. 6.2.1–2, printed p. 94, check these members with G ± 1.1 γov θ E, where γov is 1.25 and θ is 2.0, so the factor is 2.75. A brace pushes along its own vertical plane. A beam that lies across that plane takes neither axial force nor bending from it, so `beside_braces` leaves such a beam on the ordinary combinations. Every column at a brace joint and every beam along the plane keeps the raised force.
+
+A brace cannot deliver more than its yield force. `brace_factors` therefore uses θ = yield force / largest ULS earthquake force of the hardest-worked brace on that level, between 1.0 and 2.0. The factor applies to axial force and bending. `full_rule_use` lists the use at 2.75 for review.
+
+Annex B §1, printed p. 81, covers steel structures. Here it is a capacity check of concrete members beside steel braces. IS 800:2007 §12.2.3, p. 87, uses 2.5 E for steel frames.
+
+`connection_kN` is 1.1 × 1.25 × yield force, Annex B Eq. 3.1, printed p. 87. Full penetration butt welds are deemed to satisfy the rule, §3.1(b).
+
+## Length of a wall with openings
+
+`connected_lengths` joins piers and coupling beams on one line. Annex A §5.1(3), printed p. 76, is then checked with the length of the whole wall, 12 m in X and 6 m in Y. §5.6(1), printed p. 79, treats openings as part of a wall and asks for the shear check at each opening, which stays on each pier. NBC does not define the length for a wall with openings in words, so the ratio of a single pier stays visible as `REVIEW` in the [check table](case_check.py.md).
+
+A coupling beam is only the part of the wall above a door. It is designed with its own clear span and depth, never with the length of the wall. `wall_line` and `opening_m` say where it is. `joined_wall_mm` lists the thickness of the piers at both ends. A beam that is wider than either pier, or that has a wall at one end only, fails (§5.5(1), printed p. 78). `width_matches_wall` is true when the beam and both piers have one thickness.
+
+## Column bars in pairs
+
+A column that needs more bars than fit singly may use pairs in contact, IS 456:2000 §26.1.1, up to the 4 % limit of Annex A §4.2.2, printed p. 65.
 
 ## Linear core trials
 

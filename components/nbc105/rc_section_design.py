@@ -238,16 +238,17 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
 
 @dataclass(frozen=True)
 class Cage:
-    """Square column cage with the same bars on every side.
+    """Square column cage with the same bars on every side, single or in pairs in contact.
 
     [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
     per_side: int
     diameter: float
+    bundle: int = 1
 
     @property
     def count(self):
-        return 4 * self.per_side - 4
+        return self.bundle * (4 * self.per_side - 4)
 
     @property
     def area(self):
@@ -256,7 +257,10 @@ class Cage:
 
 @lru_cache(None)
 def column_cages(size, edge):
-    """Cages from 1% to 4% steel by rising area. [REF NBC105-2025 Annex A §4.2.2, printed p.65]"""
+    """Cages from 1% to 4% steel by rising area. Pairs in contact follow when one layer cannot give the area.
+
+    A pair is spaced as one bar of equal area. [REF NBC105-2025 Annex A §4.2.2, printed p.65; IS 456:2000 §26.1.1]
+    """
     found = []
     for db in (25., 32., 36.):
         for k in range(4, 15):
@@ -265,14 +269,24 @@ def column_cages(size, edge):
             if pitch >= db + max(1.5 * db, 40.) and pitch <= 300 and COLUMN_RATIOS[0] <= cage.area / size ** 2 <= COLUMN_RATIOS[1]:
                 found.append(cage)
     found.sort(key=lambda c: (c.area, c.count))
-    return tuple(found)
+    single = found[-1].area if found else 0.
+    pairs = []
+    for db in (32., 36.):
+        joined = db * math.sqrt(2)
+        for k in range(4, 15):
+            cage = Cage(k, db, 2)
+            pitch = (size - 2 * edge - joined) / (k - 1)
+            if pitch >= 2.5 * joined and pitch <= 300 and single < cage.area <= COLUMN_RATIOS[1] * size ** 2:
+                pairs.append(cage)
+    pairs.sort(key=lambda c: (c.area, c.count))
+    return tuple(found + pairs)
 
 
 @lru_cache(None)
 def column_curve(size, cage, edge, fck, fy):
     """[REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]"""
     ys = np.linspace(edge + cage.diameter / 2, size - edge - cage.diameter / 2, cage.per_side)
-    a = bar_area(cage.diameter)
+    a = cage.bundle * bar_area(cage.diameter)
     return interaction(size, size, [(y, a * (cage.per_side if k in (0, cage.per_side - 1) else 2))
                                     for k, y in enumerate(ys)], fck, fy)
 
@@ -333,6 +347,10 @@ WEB_BARS = tuple(sorted(((d, s) for d in (12., 16., 20., 25.) for s in (100., 12
 EDGE_RATIOS = (.008, .01, .0125, .015, .02, .025, .03, .035, .04, .05, .06)
 
 
+# Clear cover of 40 mm, the largest horizontal bar (28 mm) and half of a 25 mm vertical bar.
+WALL_BAR_CENTRE = 80.5
+
+
 def web_ratio(bars, thickness):
     """[REF docs/source/components/nbc105/rc_section_design.py.md]"""
     return 2 * bar_area(bars[0]) / (bars[1] * thickness)
@@ -346,7 +364,7 @@ def edge_bars(ratio, thickness, length):
     choices = []
     for db in (16., 20., 25., 32., 36.):
         count = max(6, 2 * math.ceil(ratio * thickness * length / bar_area(db) / 2))
-        perimeter = 2 * (thickness + length - 4 * 60)
+        perimeter = 2 * (thickness + length - 4 * WALL_BAR_CENTRE)
         if count * (db + 40.) <= 2 * perimeter:      # bars may also be bundled in pairs along the zone edge
             choices.append((count * bar_area(db), count, db))
     if not choices:
@@ -375,7 +393,7 @@ def wall_weak_curve(length, thickness, steel, fck, fy):
 
     [REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]
     """
-    return interaction(length, thickness, [(60., steel / 2), (thickness - 60., steel / 2)], fck, fy)
+    return interaction(length, thickness, [(WALL_BAR_CENTRE, steel / 2), (thickness - WALL_BAR_CENTRE, steel / 2)], fck, fy)
 
 
 @lru_cache(None)

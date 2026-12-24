@@ -17,4 +17,8 @@ Check geometry and shear separately on a 600 mm wall, compare changed widths onl
 The citation test checks both NBC page conventions, table and figure numbers, DOI matching, HTML links and the CSV round trip.
 
 - Explicit coupling beams must replace every opening shell that has a stiffness factor.
+- One X thickness must match its coupling beams, and the transfer storey must match the other Y walls.
+- X, V and inverted V take the same tube. The brace behind a damper is not resized.
+- The layout comparison uses the 12 m wall with its doors for the length rule and leaves coupling beams out of it.
+- Named floors keep the 600 × 800 mm beams, and no other property changes there.
 - Aw follows the door width and the whole 12 m wall. A pier with two thicknesses, or a trial with an earlier wall area, is refused.

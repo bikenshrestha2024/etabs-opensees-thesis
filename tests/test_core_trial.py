@@ -98,6 +98,26 @@ def test_width_trial_only_changes_two_moved_legs():
         resize_chevrons(frames, rows, 700, _frame_property)
 
 
+def test_every_brace_type_takes_the_same_tube_and_the_damper_host_keeps_its_own():
+    """X, V and inverted V are compared with one tube size. The brace behind a damper is not resized."""
+    from components.model.outrigger_layout import invert_steel, resize_chevrons
+    from components.model.assembly import _basis, _frame_property
+
+    nodes = {1: [0, 0, 0], 2: [6, 0, 0], 3: [0, 0, 3.8], 4: [6, 0, 3.8]}
+    legs = [dict(category="BRACE", object=str(i), nodes=pair, hinged_brace=True) for i, pair in enumerate(([1, 4], [3, 2]))]
+    roles = {"0": "CO", "1": "CO"}
+    assert invert_steel(nodes, legs, roles, True, _basis, crossed=True) == [] and "brace_layout" not in legs[0]
+    assert len(invert_steel(nodes, legs, roles, False, _basis, crossed=True)) == 2
+    assert [leg["nodes"] for leg in legs] == [[1, 4], [3, 2]] and {leg["brace_layout"] for leg in legs} == {"X"}
+    props = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4, tube_web_thickness_m=.02,
+                 tube_flange_thickness_m=.02, E_kN_m2=2.1e8, G_kN_m2=8e7, weight_per_volume=77.)
+    rows = {"0": props.copy(), "1": props.copy()}
+    resize_chevrons(legs, rows, 350, _frame_property, wall_mm=16)
+    assert legs[0]["properties"]["A"] == pytest.approx(.35 ** 2 - .318 ** 2) and rows["1"]["assigned_section"] == "350*350*16 SHS"
+    with pytest.raises(ValueError):
+        resize_chevrons(legs, {"0": props.copy(), "1": props.copy()}, 450, _frame_property, wall_mm=5)
+
+
 def test_single_factor_studies_keep_control_basis():
     from components.model.core_trial import m3_factor
     for factor in ("columns", "column-control", "braces", "coupling", "transfer"):
@@ -178,6 +198,39 @@ def test_enlarged_frame_keeps_releases_axis_and_material():
     assert not _same_frame(original, dict(new, release_i=True), True)
     assert not _same_frame(original, dict(new, nodes=[8, 7]), True)
     assert not _same_frame(original, dict(new, properties=dict(new["properties"], weight=26)), True)
+
+
+def test_common_columns_reach_the_model_without_touching_beams_or_braces():
+    from components.model.core_trial import _same_frame, column_trial
+    trial = column_trial([1250, 1400])
+    assert trial == {"Col 1100*1100": ("Col 1250*1250", 1.25, 1.25), "Col 1250*1250": ("Col 1400*1400", 1.4, 1.4)}
+    column = dict(nodes=[7, 8], physical_width_m=1.1, physical_depth_m=1.1,
+                  properties=dict(section="Col 1100*1100", A=1.21, Iy=.12, Iz=.12, J=.2, E=32, G=13, weight=25))
+    larger = dict(column, physical_width_m=1.25, physical_depth_m=1.25,
+                  properties=dict(column["properties"], section="Col 1250*1250", A=1.5625, Iy=.2, Iz=.2, J=.34))
+    assert _same_frame(column, larger, True, sizes=trial)
+    assert not _same_frame(column, column, True, sizes=trial)
+    beam = dict(column, properties=dict(column["properties"], section="Beam 480*1000"))
+    assert _same_frame(beam, beam, True, sizes=trial)
+
+
+@pytest.mark.parametrize("pair", ([1000, 1400], [1250, 1200], [1255, 1400], [1250, 1650], [1400, 1300]))
+def test_common_columns_refuse_smaller_odd_or_reversed_sizes(pair):
+    from components.model.core_trial import column_trial
+    with pytest.raises(ValueError):
+        column_trial(pair)
+
+
+def test_beams_of_the_outrigger_floors_keep_600_by_800():
+    from components.model.core_trial import _same_frame, floor_beams
+    nodes = {"1": [0, 0, 41.8], "2": [6, 0, 41.8], "3": [0, 0, 45.6], "4": [6, 0, 45.6], "5": [0, 0, 49.4], "6": [6, 0, 49.4]}
+    beam = lambda name, a, b, kind="BEAM": dict(category=kind, object=name, nodes=[a, b], properties=dict(section="Beam 600*800"))
+    model = dict(nodes=nodes, frames=[beam("a", 1, 2), beam("b", 3, 4), beam("c", 5, 6), beam("d", 3, 5, "COLUMN")])
+    assert floor_beams(model, (45.6, 49.4)) == ["b", "c"]
+    with pytest.raises(ValueError):
+        floor_beams(model, (45.6, 50.))
+    kept = model["frames"][1]
+    assert _same_frame(kept, kept, False, True, kept={"b"}) and not _same_frame(kept, kept, False, True)
 
 
 def test_600_control_reports_geometry_independently_from_shear():
@@ -485,7 +538,7 @@ def test_short_pier_refused_before_assembly(monkeypatch):
                         lambda *_: dict(piers=[dict(id="X6", start_xy_m=[0, 0], end_xy_m=[2, 0],
                                                    source_shell_indices=[])], openings=[]))
     with pytest.raises(ValueError, match="short pier"):
-        sections({"shells": []}, "digest", [.6, .6, .6, .6])
+        sections({"shells": []}, "digest", [.6, .8, .6, .6])
 
 
 def test_segmented_long_beam_and_transfer_column():
@@ -620,3 +673,67 @@ def test_coupling_beams_replace_the_opening_shells_that_carry_the_stiffness_fact
     assert replaced_openings({}, {"1": {}}) == 0, "a model without the size study has no factor to replace"
     with pytest.raises(ValueError, match="opening shell"):
         replaced_openings(cfg, {"1": {}})
+
+
+def test_uniform_walls_keep_one_thickness_and_a_matching_coupling_beam():
+    """One thickness for all walls, or one for X and one for Y. Coupling beams follow the X walls they join."""
+    from components.model.core_trial import resize_plan
+    for widths, transfer in (([.55] * 4, .55), ([.6, .6, .8, .6], .8), ([.6, .6, .7, .6], .7)):
+        assert "12 m" in resize_plan(widths, transfer, .15, False)["review"]
+    for widths, transfer in (([.6, .6, .8, .5], .8), ([.6, .6, .8, .6], .9), ([.95] * 4, .95), ([.6, .75, .8, .6], .8)):
+        with pytest.raises(ValueError):
+            resize_plan(widths, transfer, .15, False)
+
+
+def test_the_layout_comparison_counts_the_whole_wall_for_the_length_rule(tmp_path):
+    """The two X walls are 12 m long with their doors. The 2 m piers beside the doors are parts of them (Annex A 5.1(3), 5.6(1))."""
+    import csv
+    from components.model.core_review import WALL_ACTIONS, envelopes
+    rows = []
+    for storey in range(25):
+        low = 3.8 * storey
+        bands = [("PIER", f"X{y}_Z{low:g}_{a}", low, low + 2.3, length) for y in (6, 12) for a, length in (("X6-8", 2), ("X10-14", 4), ("X16-18", 2))]
+        bands += [("COUPLING_BEAM", f"X{y}_Z{low + 2.3:g}_gap{a}", low + 2.3, low + 3.8, 2) for y in (6, 12) for a in ("8-10", "14-16")]
+        bands += [("PIER", f"Y{x}_Z{low:g}_X6-12", low, low + 3.8, 6) for x in (6, 12, 18)]
+        for kind, name, bottom, top, length in bands:
+            for cut in ("LEFT", "RIGHT") if kind == "COUPLING_BEAM" else ("BOTTOM", "TOP"):
+                rows.append(dict(kind=kind, member=name, z_low_m=f"{bottom:.1f}", z_high_m=f"{top:.1f}", cut=cut, length_m=length, thickness_m=.6,
+                                 material="M45", combination="ULS_GRAVITY", P_kN=-100., V_in_kN=50.))
+    with (tmp_path / WALL_ACTIONS).open("w", encoding="utf-8-sig", newline="") as stream:
+        out = csv.DictWriter(stream, list(rows[0]))
+        out.writeheader()
+        out.writerows(rows)
+    found = {r["member"]: r for r in envelopes("M3", [dict(case="ULS_GRAVITY", file=str(tmp_path / "any.csv"))])}
+    assert len(found) == 325 and not any(r["core_flags"] for r in found.values())
+    pier, beam = found["X6_Z0_X6-8"], found["X6_Z2.3_gap8-10"]
+    assert (pier["wall_length_mm"], pier["length_ratio"], pier["wall_length_ratio"]) == (12000., pytest.approx(2000 / 600), 20.)
+    assert beam["wall_length_mm"] is None and beam["D_or_length_mm"] == pytest.approx(1500.)
+
+
+def test_one_lighter_beam_size_is_used_on_every_storey():
+    """The outrigger position is only comparable when a storey never has its own size."""
+    from components.model.core_trial import _same_frame, resize_plan
+    old = dict(category="BEAM", object="b", nodes=[1, 2], physical_width_m=.6, physical_depth_m=.8,
+               properties=dict(section="Beam 600*800", A=.48, Iy=.6 * .8**3 / 12, Iz=.8 * .6**3 / 12, J=.1, E=32., G=13., weight=25.))
+    sized = lambda w, d, **extra: dict(old, physical_width_m=w, physical_depth_m=d,
+                                       properties=dict(old["properties"], section=f"Beam {1e3 * w:.0f}*{1e3 * d:.0f}", A=w * d, Iy=w * d**3 / 12,
+                                                       Iz=d * w**3 / 12, J=.05, **extra))
+    assert _same_frame(old, sized(.45, .9), False, (.45, .9)) and _same_frame(old, sized(.48, 1.), False, True)
+    assert not _same_frame(old, sized(.48, 1.), False, (.45, .9)) and not _same_frame(old, old, False, (.45, .9))
+    assert not _same_frame(old, sized(.45, .9, weight=24.), False, (.45, .9)) and _same_frame(old, old, False, (.6, .8))
+    assert resize_plan([.6] * 4, .6, .15, (.45, .9))["beam_m"] == [.45, .9]
+    assert resize_plan([.55] * 4, .55, .15, (.45, .9))["beam_m"] == [.45, .9]
+    assert resize_plan([.6] * 4, .6, .15, True)["beam_m"] == [.48, 1.]
+    for wrong in ((.25, .9), (.65, .9), (.45, 1.1), (.455, .9), (.6, .9)):
+        with pytest.raises(ValueError, match="beam"):
+            resize_plan([.6] * 4, .6, .15, wrong)
+
+
+def test_the_torsion_rule_follows_the_chosen_beam_size(monkeypatch):
+    from components.model import wall_effective_stiffness as stiffness
+    seen = []
+    monkeypatch.setattr(stiffness, "compatibility_candidates", lambda data, section="Beam 600*800": seen.append(section) or ["B"])
+    trial = dict(fixed_footprint=True, beam_shell_objects=["h"], compatibility_candidates=["B"])
+    for size in (None, [.6, .8], [.48, 1.], [.45, .9]):
+        stiffness.torsion_trial(dict(core_trial=dict(trial, **({"resize": {"beam_m": size}} if size else {}))), {})
+    assert seen == ["Beam 600*800", "Beam 600*800", "Beam 480*1000", "Beam 450*900"]

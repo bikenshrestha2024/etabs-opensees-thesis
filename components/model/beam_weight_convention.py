@@ -19,13 +19,15 @@ CLEAR="ETABS_BEAM_CLEAR_LENGTH"
 
 
 def build_beam_weight_audit(segments, frame_metadata, *, policy=GROSS,
-                            etabs_clear_weight_confirmed=False):
+                            etabs_clear_weight_confirmed=False, source_areas=None):
     """Return source-beam audit plus indexed clear span for each original object.
 
     [REF CSI ETABS FrameObj.GetEndLengthOffset; ETABS Material List by Object Type]
     Never infer the ETABS Auto self-weight selection just from offsets.
     Activation requires comparing native ETABS beam weight and source
     beam geometry; a zero-offset beam still receives normal full weight.
+    source_areas holds the original ETABS area of beams whose section was
+    changed for a size study, so the native proof compares like with like.
     """
     if policy not in (GROSS,CLEAR):
         raise ValueError("Unknown ETABS beam weight policy "+str(policy))
@@ -41,7 +43,7 @@ def build_beam_weight_audit(segments, frame_metadata, *, policy=GROSS,
         length=float(children[-1]["end"])
         if not math.isfinite(length) or length<=0:
             raise ValueError("Invalid source beam length "+str(obj))
-        area=float(children[0]["properties"]["A"])
+        area=float((source_areas or {}).get(str(obj),children[0]["properties"]["A"]))
         unit_weight=float(children[0]["properties"]["weight"])
         if not all(math.isfinite(x) and x>0 for x in (area,unit_weight)):
             raise ValueError("Invalid beam section area/weight "+str(obj))

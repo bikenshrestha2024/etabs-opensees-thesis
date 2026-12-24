@@ -39,10 +39,12 @@ CONFIG = "OpenSees_Complete_Model_Config_V118.json"
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
 MATERIALS = "ETABS_Materials.csv"
 RECEIPT = "Outrigger_Layout.json"
+# Square tubes of the steel comparison, width and wall in mm. 450 x 20 is a fabricated or special order size.
+TUBES = ((300, 12), (300, 16), (350, 12), (350, 16), (350, 20), (400, 12), (400, 16), (400, 20), (450, 20))
 
 
-def invert_steel(nodes, frames, roles, damped, basis, *, lower=False):
-    """Route full steel pairs to existing beam cuts before computing weight and mass.
+def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=False):
+    """Route full steel pairs to existing beam cuts before computing weight and mass. ``crossed`` keeps the X and only marks it.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
     """
@@ -75,6 +77,9 @@ def invert_steel(nodes, frames, roles, damped, basis, *, lower=False):
             raise ValueError(f"Missing or repeated diagonal at {bay}, z={z}.")
         if bay in device_bays and role in {"CO", "CT"}:
             continue  # Keep source IDs and coordinates for the separate inverted-V FVD review.
+        if crossed:
+            changes += [(f, dict(object=f["object"], source_end=None, apex=None, beam=None), dict(brace_layout="X")) for f, _, _ in pair]
+            continue
         if lower:
             z = xyz(pair[0][1])[2]
         mid = tuple(round((a + b) / 2, 6) for a, b in zip(*bay)) + (z,)
@@ -98,19 +103,20 @@ def invert_steel(nodes, frames, roles, damped, basis, *, lower=False):
     return [record for _, record, _ in changes]
 
 
-def resize_chevrons(frames, rows, width_mm, properties):
+def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20):
     """Change the active steel only. [REF docs/source/components/model/outrigger_layout.py.md]"""
-    if width_mm not in (400, 450):
-        raise ValueError("Unknown inverted-V steel trial.")
-    width = width_mm / 1000.
+    if (width_mm, wall_mm) not in TUBES:
+        raise ValueError(f"Choose a trial tube from {TUBES}.")
+    width, wall = width_mm / 1000., wall_mm / 1000.
     for f in frames:
-        if f.get("brace_layout") not in ("V", "Inverted V"):
+        if f.get("brace_layout") not in ("X", "V", "Inverted V"):
             continue
         row = rows[f["object"]]
         if (row["assigned_section"] != "400*400*20 SHS" or
                 row["tube_flange_thickness_m"] != .02 or row["tube_web_thickness_m"] != .02):
             raise ValueError("Check the common 400 mm tube before resizing.")
-        row.update(assigned_section=f"{width_mm}*{width_mm}*20 SHS", width_m=width, depth_m=width)
+        row.update(assigned_section=f"{width_mm}*{width_mm}*{wall_mm} SHS", width_m=width, depth_m=width,
+                   tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
         f.update(properties=properties(row), physical_width_m=width, physical_depth_m=width)
 
 
@@ -328,8 +334,9 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         if len(braces) != count or any(r["assigned_section"] != "350*350*16 SHS" for r in braces):
             raise ValueError(f"Check the original {variant} steel diagonals.")
         config["core_trial"]["brace_assumption"] = "400*400*20 SHS, ideal sharp corners, verify product and connections"
-        if trial.get("steel_width_mm") == 450:
-            trial["brace_assumption"] = "450*450*20 SHS active steel only. Retain 400*400*20 host mass. Verify both."
+        tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
+        if tube != (400, 20):
+            trial["brace_assumption"] = f"{tube[0]}*{tube[0]}*{tube[1]} SHS active steel only. Retain 400*400*20 host mass. Verify both."
         config.setdefault("section_overrides", {})["350*350*16 SHS"] = dict(
             assigned_section="400*400*20 SHS", width_m=.4, depth_m=.4,
             tube_flange_thickness_m=.02, tube_web_thickness_m=.02)

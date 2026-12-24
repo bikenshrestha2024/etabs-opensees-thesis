@@ -40,6 +40,14 @@ class BeamWeightTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             export_beam_weight_audit(d,audit)
             self.assertTrue((Path(d)/"ETABS_OpenSees_Beam_Weight_Reconciliation.csv").exists())
+    def test_changed_section_is_proved_with_the_etabs_area_and_loaded_with_its_own(self):
+        for row in self.frames["1183"]:
+            row["properties"]["A"]=.405
+        proof,_=build_beam_weight_audit(self.frames,self.meta,source_areas={"1183":.48})
+        self.assertAlmostEqual(proof["gross_beam_weight_kN"]-proof["potential_offset_reduction_kN"],4.9*.48*24.992618)
+        applied,windows=build_beam_weight_audit(self.frames,self.meta,policy=CLEAR,etabs_clear_weight_confirmed=True)
+        self.assertAlmostEqual(applied["selected_beam_weight_kN"],4.9*.405*24.992618)
+        self.assertEqual(windows["1183"],(.55,5.45))
     def test_no_unverified_silent_load_correction(self):
         with self.assertRaisesRegex(ValueError,"explicit verification"):
             build_beam_weight_audit(self.frames,self.meta,policy=CLEAR)
