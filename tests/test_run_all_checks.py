@@ -296,3 +296,72 @@ def test_new_results_are_compressed_when_the_layout_is_finished(tmp_path, roomy,
     assert runner.main([str(export)]) == 0
     size = {p.name: disk_space.size_on_disk(p) / p.stat().st_size for p in (old, new, history)}
     assert size["05.csv"] < .2 and size["old.csv"] >= 1 and size["active.csv"] >= 1
+
+
+def test_direct_study_dry_run_uses_pinned_inputs_and_all_linear_jobs(tmp_path, monkeypatch, capsys):
+    pin = tmp_path / "study.json"
+    pin.write_text(json.dumps(dict(root=str(tmp_path), source={"loads": {}})))
+    monkeypatch.setattr(window, "_study_preference", lambda: pin)
+    monkeypatch.setattr(window, "study_source", lambda root: {"loads": {}})
+    monkeypatch.setattr(runner, "study_site_values", lambda folder: SITE)
+    seen = []
+
+    def plan(folder, *, preview, stages, states, **options):
+        assert preview and tuple(stages) == runner.LINEAR_STAGES and tuple(states) == runner.STATES
+        seen.append(folder.name)
+        return folder, _jobs(tmp_path, stages=stages, states=states).values(), dict(model_sha256="abc", config_sha256="def")
+
+    monkeypatch.setattr(runner, "prepare", plan)
+    assert runner.main(["--linear-layouts", "--dry-run"]) == 0
+    assert seen == [f"M{i}" for i in range(7)]
+    log = capsys.readouterr().out
+    assert "MRSM_SLS" in log and "COMBINATIONS_ULS" in log and "NLTHA" not in log
+    assert list(tmp_path.iterdir()) == [pin]
+    monkeypatch.setattr(window, "study_source", lambda root: {"loads": {"M1": "changed"}})
+    with pytest.raises(SystemExit):
+        runner.main(["--linear-layouts", "--dry-run"])
+    assert len(seen) == 7
+
+
+def test_direct_layouts_reject_unsafe_choices_before_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(window, "study_source", lambda root: {})
+    monkeypatch.setattr(runner, "study_site_values", lambda p: dict(SITE, Z=.4 if p.name == "M6" else .35))
+    monkeypatch.setattr(runner, "prepare", lambda *a, **kw: pytest.fail("unexpected start"))
+    for args in ([], ["--stages", "NLTHA_RC"], ["--only", "M1", "M1"], ["--states", "SLS"],
+                 ["--stages", "DESIGN"], ["--only", "M9"]):
+        with pytest.raises(SystemExit):
+            runner.main([str(tmp_path), "--linear-layouts", *args])
+    with pytest.raises(SystemExit):
+        runner.main([])
+
+
+def test_full_window_preset_and_direct_runner_share_one_plan(tmp_path, monkeypatch):
+    folders = [tmp_path / f"M{i}" for i in (6, 0, 1, 2, 3, 4, 5)]
+    cmd = window.command(folders[0], None, stages=runner.LINEAR_STAGES, states=runner.STATES,
+                         history_state="ULS", events=[], orientation="XY", duration=0,
+                         workers=1, update_code=False, others=folders[1:])
+    assert cmd[4:7] == [str(tmp_path), "--linear-layouts", "--only"]
+    monkeypatch.setattr(window, "study_source", lambda p: {"loads": {}})
+    monkeypatch.setattr(runner, "study_site_values", lambda p: SITE)
+    planned = []
+
+    def plan(folder, *, preview=False, **opts):
+        assert preview
+        planned.append(folder)
+        if folder.name == "M5":
+            raise ValueError("late case is stale")
+        return folder, [], dict(model_sha256="abc")
+
+    monkeypatch.setattr(runner, "prepare", plan)
+    with pytest.raises(SystemExit):
+        runner.main(cmd[4:])
+    assert planned == folders
+
+
+def test_direct_single_case_blocks_changed_load_after_plan(tmp_path, monkeypatch):
+    sources = iter([{"loads": "before"}, {"loads": "after"}])
+    monkeypatch.setattr(window, "study_source", lambda p: next(sources))
+    monkeypatch.setattr(runner, "study_site_values", lambda p: SITE)
+    monkeypatch.setattr(runner, "prepare", lambda folder, **kw: (folder, [], dict(model_sha256="abc")))
+    with pytest.raises(ValueError, match="changed after planning"):
+        runner.main([str(tmp_path), "--linear-layouts", "--only", "M6"])

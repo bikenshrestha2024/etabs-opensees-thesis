@@ -334,7 +334,7 @@ class Runner:
         return final
 
 
-def prepare(folder, *, site=None, update_code=False, **choices):
+def prepare(folder, *, site=None, update_code=False, preview=False, expected=None, **choices):
     """Check the choices, create the run folder and return it with its jobs.
 
     [REF docs/source/components/model/run_all_checks.py.md]
@@ -345,6 +345,12 @@ def prepare(folder, *, site=None, update_code=False, **choices):
     from components.ui.opensees_studio_case import load_case
 
     case = load_case(folder)
+    info = dict(export=str(case.root), model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                site_basis="ENTERED" if site else "MATCHED_WORKBOOK")
+    if preview and not case.can_launch_analyses:
+        raise ValueError(f"No runnable assembly for {folder}.")
+    if expected is not None and info != expected:
+        raise ValueError(f"Assembly changed after planning: {folder}")
     settings = json.loads(case.config_path.read_bytes())
     check_wall_basis(settings, site)
     trial = settings.get("core_trial")
@@ -375,14 +381,15 @@ def prepare(folder, *, site=None, update_code=False, **choices):
     parent = require_unlinked_export_path(case.root / FOLDER)
     run = parent / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     jobs = make_jobs(case.root, run, site=site, **choices)
+    if preview:
+        return run, jobs, info
     if old:
         print("[CODE] Previous case code kept in", update_case_runtime(case.root, ROOT), flush=True)
     run.mkdir(parents=True)
     if site:
         atomic_json(run / SITE, site)
         atomic_json(parent / SITE, site)
-    return run, jobs, dict(export=str(case.root), model_sha256=case.model_sha256, config_sha256=case.config_sha256,
-                           site_basis="ENTERED" if site else "MATCHED_WORKBOOK")
+    return run, jobs, info
 
 
 def layout_folders(folder):
@@ -474,11 +481,47 @@ def compress_finished_linear(folder, run):
     print(f"[STORAGE] Verified {count} compressed text files. {audit}", flush=True)
 
 
+def _linear_plan(args, entered, choices):
+    """Validate the complete selection before creating any job folder."""
+    from components.model.outrigger_layout import PRESETS
+    from components.ui import opensees_studio_run_all as shared
+
+    if len(args.export) > 1 or not set(args.stages) <= set(LINEAR_STAGES):
+        raise ValueError("Use one study parent and linear stages only.")
+    if "DESIGN" in args.stages and ("ULS" not in args.states or "COMBINATIONS" not in args.stages):
+        raise ValueError("Linear design requires ULS combinations in this run.")
+    names = args.only or list(PRESETS)
+    if len(set(names)) != len(names) or set(names) - PRESETS.keys():
+        raise ValueError("Select each layout M0 through M6 at most once.")
+    root, source = shared.linear_study(args.export[0] if args.export else None)
+    args.export = [root / name for name in names]
+    sites = [entered if entered is not None else study_site_values(p) for p in args.export]
+    if not sites[0] or any(site != sites[0] for site in sites):
+        raise ValueError("Linear layouts need one common set of site and wall values. Review --site.")
+    print("[DIRECT]", root, " / ".join(names), flush=True)
+    print("[SITE]", json.dumps(sites[0]), flush=True)
+    identities = {}
+    for p in args.export:
+        _idle(p)
+        _, jobs, info = prepare(p, preview=True, site=sites[0], update_code=args.update_case_code, **choices)
+        identities[p] = info
+        print("[PLAN]", p.name, info["model_sha256"][:12], *(j["key"] for j in jobs), flush=True)
+    return sites[0], source, identities
+
+
+def _idle(folder):
+    latest = latest_run(folder)
+    if latest and json.loads((latest / STATUS).read_bytes())["status"] == "RUNNING":
+        raise ValueError(f"Check the running batch in {latest} before starting again.")
+
+
 def main(argv=None):
     """Command line entry. [REF docs/source/components/model/run_all_checks.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("export", type=Path, nargs="+", help="One or more exports; they run one after another")
-    parser.add_argument("--stages", nargs="+", choices=tuple(STAGES), default=list(DEFAULT_STAGES))
+    parser.add_argument("--linear-layouts", action="store_true", help="Direct linear study from one parent or the saved GUI selection")
+    parser.add_argument("--only", nargs="+", help="Restrict --linear-layouts to named cases, e.g. M3 M5")
+    parser.add_argument("export", type=Path, nargs="*", help="One or more exports; they run one after another")
+    parser.add_argument("--stages", nargs="+", choices=tuple(STAGES))
     parser.add_argument("--states", nargs="+", choices=STATES, default=list(STATES))
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional wall areas")
     parser.add_argument("--history-state", choices=STATES, default="ULS")
@@ -491,10 +534,22 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="List the jobs and stop")
     parser.add_argument("--no-compression", action="store_true", help="Leave new Windows linear result text uncompressed")
     args = parser.parse_args(argv)
+    if not args.linear_layouts and (not args.export or args.only):
+        parser.error("Supply exports or use --linear-layouts with an optional --only selection.")
+    if args.workers < 1:
+        parser.error("Use at least one worker.")
+    args.stages = args.stages or list(LINEAR_STAGES if args.linear_layouts else DEFAULT_STAGES)
     entered = json.loads(args.site.read_text(encoding="utf-8")) if args.site else None
     choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
                    events=args.event or ["Kobe"], duration=args.duration, independent_axes=args.independent_axes,
                    orientations=("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
+    if args.linear_layouts:
+        try:
+            entered, source, identities = _linear_plan(args, entered, choices)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            parser.error(str(exc))
+        if args.dry_run:
+            return 0
     runs, good = {}, True
     for export in args.export:
         site = entered or study_site_values(export) or None
@@ -505,9 +560,15 @@ def main(argv=None):
             continue
         started = time.time()
         try:
+            if args.linear_layouts:
+                from components.ui.opensees_studio_run_all import study_source
+                _idle(export)
+                if study_source(export.parent) != source:
+                    raise ValueError("The study or load audits changed after planning.")
+                choices["expected"] = identities[export]
             run, jobs, info = prepare(export, site=site, update_code=args.update_case_code, **choices)
         except (OSError, ValueError, RuntimeError) as error:
-            if len(args.export) == 1:
+            if len(args.export) == 1 or args.linear_layouts:
                 raise
             print(f"[NOT STARTED] {export.name}: {error}", flush=True)
             good = False
