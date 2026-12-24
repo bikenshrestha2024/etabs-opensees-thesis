@@ -86,7 +86,7 @@ Before launching a damped core trial the runner requires a matching sizing revie
 
 ## Fixed core and initial analysis
 
-The linear preset schedules the IS §7.2(d) run after the gravity entry and before the NBC states. Independent jobs can overlap. This is a separate elastic initial check with NBC ULS E. It leaves NBC gravity factors, modal mass, signed combinations and serviceability spectra unchanged. Include IS_INITIAL and DRIFT together to expose the eight matched cases to Studio.
+The full linear preset requires successful completion of the gravity benchmark, then the selected IS 16700:2023 §7.2(d) initial seismic check (printed p. 7), before NBC combinations, Rayleigh, drift and modal jobs. MRSM waits for the corresponding drift calculation. The same dependency applies to GUI and linked Studio runs with these stages selected. A failed prerequisite blocks its dependants. The diagnostic summary still runs. This ordering is the project workflow. A standalone run that omits IS_INITIAL gives no evidence of completing this check. This is a separate elastic initial check with NBC ULS E. It leaves NBC gravity factors, modal mass, signed combinations and serviceability spectra unchanged. Include IS_INITIAL and DRIFT together to expose the eight matched cases to Studio.
 
 ## Nonlinear jobs
 
@@ -99,3 +99,16 @@ The reinforcement design waits for the load combinations of every ticked limit s
 ## Wall areas
 
 For a section trial the wall areas are measured again from the model with `trial_wall_areas`. If the saved values differ, the run stops and asks for the trial to be rebuilt. For the M0 to M6 layouts a saved Aw X of 1.9583 m² (four separate 6 m bays) is replaced by 2.0732 m² (two connected 12 m walls). A different value typed by the user is kept.
+
+### What to verify before relying on a linear result
+
+| Reference (printed pages) | Implementation and evidence |
+| --- | --- |
+| IS 16700:2023 §7.2(d), p. 7 | In `esm_drift_pdelta.initial_rows`, verify 1.2 dead + 0.5 imposed with both signs of 1.5 times the NBC ULS action, X or Y and both eccentricities. Inspect `IS_INITIAL/Initial.json` and `Initial.csv`. This route does not calculate wind, import this state as a modal preload or certify IS §7.3.10. |
+| NBC 105:2025 §§1.3, 3.2–3.4, pp. 3, 17–19 | Verify the independent frame share for a dual system, method eligibility, orthogonal directions and the actual state-specific section modifiers. ULS ESM is a comparison when §3.2.1 is unmet. |
+| §§3.6, 4.1–4.3, pp. 19–27 | Inspect the signed schedule, load categories, exclusions, site and system evidence. Keep the IS check out of NBC load factors. |
+| §§5.1–5.4, pp. 28–35 | Check the seismic weight ledger, effective wall lines, amplified empirical cap, independent Rayleigh report and irregularities in each direction. |
+| §§5.5–5.6, 6, pp. 36–39 | Inspect edge drift, ±5% torsion, base shear and storey distribution. The project uses the optional ESM displacement factor only on ESM. |
+| §7, pp. 40–41 | Verify directional mass, cutoff and missing mass, modal combination, and upward force scaling. Never apply §7.5 force scaling to drift. Review the gravity-preloaded spectrum and the first-order design combinations separately. Their modal counts and residual response treatment can differ. Matching scaled base shears alone cannot demonstrate equivalent local actions. |
+
+A completed job records solver execution. Verify applicability, stiffness, member and connection design, and separate site evidence before making a compliance claim.
