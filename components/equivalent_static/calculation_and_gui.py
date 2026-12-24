@@ -1257,8 +1257,8 @@ class ESMGui:
             messagebox.showinfo(
                 "NBC Aw grouping — engineer review required",
                 "Saved source-matched wall slice template:\n"+str(path)+
-                "\n\nDo not adopt the illustrated 6m walls without checking "
-                "each actual source EDB wall and coupling beam. After checking "
+                "\n\nThe four 6 m X panels are archived. For this tower, verify "
+                "two 12 m X lines, three 6 m Y lines and coupling. After checking "
                 "all first-storey wall groups, populate the reviewed manifest "
                 "described in the source guide; only then rerun OpenSees sync.",
                 parent=self.root)

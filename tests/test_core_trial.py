@@ -11,6 +11,13 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_line_areas_use_full_x_length_and_net_pier_areas():
+    from components.model.outrigger_storey_sweep import WALL_AREA_M2, reference_wall_areas
+    assert WALL_AREA_M2 == pytest.approx(dict(X=2.073174515235457, Y=2.203080332409972))
+    assert reference_wall_areas(.5, 1., .8) == pytest.approx(
+        dict(X=12 * (.2 + (12 / 95)**2), Y=14.4 * (.2 + (6 / 95)**2)))
+
+
 def test_chevron_moves_only_steel_to_a_real_continuous_beam():
     from components.model.outrigger_layout import invert_steel
     from components.model.assembly import _basis
@@ -23,6 +30,13 @@ def test_chevron_moves_only_steel_to_a_real_continuous_beam():
     roles = {"0": "CO", "1": "CO"}
     assert invert_steel(nodes, legs + arms, roles, True, _basis) == []
     assert legs[0]["nodes"] == [1, 4]
+    import copy
+    lower = copy.deepcopy(legs)
+    nodes[6] = [3, 0, 0]
+    bottom = [dict(category="BEAM", object="B2", nodes=pair) for pair in ([1, 6], [6, 2])]
+    assert len(invert_steel(nodes, lower + bottom, roles, False, _basis, lower=True)) == 2
+    assert [leg["nodes"] for leg in lower] == [[6, 4], [3, 6]]
+    assert all(leg["brace_layout"] == "V" for leg in lower)
     with pytest.raises(ValueError):
         invert_steel(nodes, legs + arms[:1], roles, False, _basis)
     with pytest.raises(ValueError):
@@ -66,6 +80,7 @@ def test_single_factor_studies_keep_control_basis():
 def test_x_brace_lower_limit_is_strict_upper_inclusive():
     from components.model.core_review import brace_screen
     assert brace_screen(31.2, 345., pattern="Inverted V")["screen"] == "WITHIN"
+    assert brace_screen(31.2, 345., pattern="V")["screen"] == "WITHIN"
     assert brace_screen(151., 320., pattern="Inverted V")["screen"] == "OUTSIDE"
     with pytest.raises(ValueError):
         brace_screen(31.2, 345., pattern="Unverified")
@@ -352,6 +367,21 @@ def test_geometry_and_joint_bounds_are_fixed_force_sensitivities():
     seat = fit_check(member, [.5, .75, .7, 1.6])
     assert seat["no_spread_gross_MPa"] == pytest.approx(5.74186, abs=.00001)
     assert seat["no_spread_gross_over"]
+
+
+def test_six_metre_x_basis_archived_even_with_saved_site(tmp_path):
+    from components.model.run_all_checks import FOLDER, SITE
+    cfg = {"outrigger_layout": {"variant": "M3"},
+           "core_trial": {"widths_m": [.5, 1., .8, .5], "aw_m2": {"X": 12*(.2+(6/95)**2)}}}
+    (tmp_path / CONFIG).write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="Archived"):
+        study_site_values(tmp_path)
+    (tmp_path / FOLDER).mkdir(parents=True)
+    (tmp_path / FOLDER / SITE).write_text(json.dumps({"aw_x_m2": cfg["core_trial"]["aw_m2"]["X"]}))
+    cfg["core_trial"]["aw_m2"]["X"] = 12*(.2+(12/95)**2)
+    (tmp_path / CONFIG).write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="Archived"):
+        study_site_values(tmp_path)
 
 
 def test_trial_site_uses_recomputed_areas(tmp_path):

@@ -1,5 +1,7 @@
 # Run all checks window
 
+Show the steel orientation and model-bound 12 m X wall area basis in both linked workflows. Archived sites remain readable for comparison. The current study requires a new model instead of editing saved 6 m results.
+
 Open the saved layout in the GUI or a generated Studio companion. Choose **Run all checks** and the M0–M6 recorder dashboard. **Steel legs §6.1**, **Adjoining members §6.2**, **Trial bars** and **Axial and moment demands** open the matching model review. [Build a fresh study](../model/core_trial.py.md).
 
 In either Studio's Direct OpenSeesPy dock choose **Run all checks**. After both linear states finish, choose **M0–M6 recorder dashboard · Excel + Word**, then **Storey sizes**. For the source-width model, choose **M3 transfer study** and select each pilot parent. Include the matched column control. Use MemberChecks and SteelBraces in the dashboard for the [check scope](../model/core_review.py.md). Successful linear-only jobs use [automatic text compression](../model/run_all_checks.py.md) on Windows.

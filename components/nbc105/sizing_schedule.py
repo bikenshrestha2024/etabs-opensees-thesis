@@ -73,7 +73,7 @@ def layout_sizes(layout):
         text = f"{row['span_m']:.1f} m × {1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}"
         found[storey("walls", row["z_m"], levels)]["coupling"].append(text)
     for row in design["braces"]:
-        shape = "Inverted V " if row.get("brace_layout") == "Inverted V" else ""
+        shape = row["brace_layout"] + " " if row.get("brace_layout") in ("V", "Inverted V") else ""
         found[storey("walls", row["z_m"], levels)]["braces"].append(shape + _section(row["section"]))
     for row in layout["devices"]:
         found[row["storey"]]["dampers"].append(f"Cd {row['Cd']:g} kN(s/m)^{row['alpha']:g}")

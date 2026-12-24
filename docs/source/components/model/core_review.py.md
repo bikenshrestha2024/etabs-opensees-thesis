@@ -1,5 +1,7 @@
 # Pier and coupling force review
 
+Both V orientations use Eq. 6.1.2. Changing the apex changes the set of adjacent members. Select them again by connectivity for every run.
+
 ## Brace checks in the combined dashboard
 
 [Government of Nepal, DUDBC, *NBC 105:2025 Seismic Design of Buildings in Nepal*, Annex B §6.1.1, printed p. 93](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=116) distinguishes X (Eq. 6.1.1, strict lower and inclusive upper limits) and inverted V (Eq. 6.1.2, upper limit only). SteelBraces uses full pin-to-pin length, K = 1, and the least radius. The design screen retains E = 200 GPa and fy = 345 MPa. The source elastic modulus is 210 GPa. Verify actual plate grade and equivalence under Annex B §2, printed p. 86. A higher E increases both limits by about 2.47% without reversing either conclusion. An FVD is outside this test.

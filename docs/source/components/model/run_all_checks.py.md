@@ -1,5 +1,9 @@
 # Run all checks
 
+## Archived X wall area
+
+The common-size study uses two physical 12 m X lines. Reject the superseded 6 m X factor on model-bound runs even if supplied through saved site values or a command-line override. Retain historical files for review. Rebuild the study in a new folder to change its area basis and configuration hash. See [wall area](outrigger_storey_sweep.py.md).
+
 On Windows, after a successful linear-only layout run, the CLI and GUI request reversible [NTFS compression](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression) of new result text files of at least 64 KiB under the linear result folders. Compression.csv records SHA-256 before and after each operation. Paths and logical sizes remain unchanged. Active and failed campaigns, linked files, solver inputs and history jobs are excluded. Use `--no-compression` to leave files uncompressed. A storage warning does not change the reported solution.
 
 Use `--independent-axes` to repeat the direct spectrum analysis with two independent assemblies per state. Guided shell cases otherwise reuse one elastic gravity state and mode set for X and Y in the same worker. No modal data cross from ULS to SLS, between layouts, or from a prior run.

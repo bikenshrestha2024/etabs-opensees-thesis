@@ -1,5 +1,7 @@
 # calculation_and_gui.py — source documentation
 
+For the 95 m tower, the review form identifies the four 6 m X panel approach as archived. Use the [two physical lines](../model/outrigger_storey_sweep.py.md) and verify coupling continuity. The declaration remains separate.
+
 **Python source:** [components/equivalent_static/calculation_and_gui.py](../../../../components/equivalent_static/calculation_and_gui.py)
 **Git baseline content SHA:** 13bafcf41eeb52944a564cb9f1b248f269a7a2a5
 **Subsystem:** NBC 105 equivalent-static analysis

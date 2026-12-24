@@ -1,5 +1,7 @@
 # Outrigger layout variants
 
+For a V, keep both heads and move both feet to the single lower chord midpoint. Both orientations require two opposing arms of one beam. The pair has a 3 m horizontal run per leg. This trial changes no FVD attachments.
+
 ## Inverted V steel
 
 The optional 13/25 study matches paired full X diagonals by role, plan endpoints and elevation. In a 6 m bay with 3.8 m rise, retain each foot and connect its head to the unique top chord midpoint. Require two opposite arms of one continuous beam. Reject missing pairs, unsupported or ambiguous apices and changes in the expected active count. The modified axes refer to the assembled model. Use the solver mesh readback to inspect them.

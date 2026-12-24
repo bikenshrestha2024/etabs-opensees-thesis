@@ -15,7 +15,7 @@ from components.model.outrigger_layout import (
     ASSIGNMENTS, CONFIG, LOADS, MATERIALS, METADATA, MODEL, PRESETS, TOPOLOGY, build_layout,
 )
 from components.model.input_identity import geometry_sha256
-from components.nbc105.clause_05_dynamic_characteristics import effective_wall_area_m2
+from components.model.outrigger_storey_sweep import reference_wall_areas
 from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
 
@@ -104,7 +104,7 @@ def _same_frame(before, after, enlarged, deep=False):
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
-                   inverted_v_steel=False, steel_width_mm=400):
+                   inverted_v_steel=False, v_steel=False, steel_width_mm=400):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -163,21 +163,23 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     h = max(x[2] for x in model["nodes"].values())
     if not math.isclose(h, 95.):
         raise ValueError("Reference height mismatch.")
-    areas = {k: effective_wall_area_m2([(a, 6.)], h)
-             for k, a in (("X", 8 * (widths[0] + widths[1])), ("Y", 18 * widths[2]))}
+    areas = reference_wall_areas(*widths[:3])
     cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas, transfer_y_m=transfer_y,
+                               wall_line_lengths_m=dict(X=[12., 12.], Y=[6., 6., 6.]),
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
     if fixed:
         cfg["core_trial"]["fixed_footprint"] = True
-    if steel_width_mm != 400 and (not inverted_v_steel or steel_width_mm != 450):
-        raise ValueError("Use the 450 mm alternative only with inverted-V steel.")
-    if common_shs or inverted_v_steel:
+    if sum(map(bool, (common_shs, inverted_v_steel, v_steel))) > 1:
+        raise ValueError("Choose exactly one steel arrangement.")
+    if steel_width_mm != 400 and (not (inverted_v_steel or v_steel) or steel_width_mm != 450):
+        raise ValueError("Use the 450 mm alternative only with V or inverted-V steel.")
+    if common_shs or inverted_v_steel or v_steel:
         if not (fixed and compatibility_torsion and not isolate and trial_slab is not None):
             raise ValueError("Common braces need fixed geometry, a trial slab and compatibility torsion.")
         cfg["core_trial"]["common_shs"] = True
-        if inverted_v_steel:
-            cfg["core_trial"]["inverted_v_steel"] = True
+        if inverted_v_steel or v_steel:
+            cfg["core_trial"]["v_steel" if v_steel else "inverted_v_steel"] = True
             if steel_width_mm != 400:
                 cfg["core_trial"]["steel_width_mm"] = steel_width_mm
     if trial_slab is not None:
@@ -266,6 +268,7 @@ def main():
     parser.add_argument("--source-600", action="store_true", help="Retain native 600 mm walls and report short pier flags")
     parser.add_argument("--m3-factor", choices=M3_FACTORS, help="Single sizing sensitivity based on Wall600")
     parser.add_argument("--common-shs", action="store_true", help="Use the M1 trial tube on all conventional diagonals")
+    parser.add_argument("--v-steel", action="store_true", help="Pair steel tubes at lower beam midpoints")
     parser.add_argument("--inverted-v-steel", action="store_true", help="Pair steel tubes at upper beam midpoints")
     parser.add_argument("--steel-width-mm", type=int, choices=(400, 450), default=400, help="Active SHS only, 20 mm wall")
     parser.add_argument("--layouts", nargs="+", choices=tuple(PRESETS), help="Limit pilot builds to selected layouts")
@@ -284,7 +287,7 @@ def main():
                             guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
                             trial_slab=args.trial_slab, deep_beams=args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
-                            steel_width_mm=args.steel_width_mm)
+                            steel_width_mm=args.steel_width_mm, v_steel=args.v_steel)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

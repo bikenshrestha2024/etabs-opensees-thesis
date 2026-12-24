@@ -191,9 +191,13 @@ def open_run_all(parent, case, *, linear=False):
     site = ttk.LabelFrame(form, text="NBC 105 site and system values", padding=6)
     site.grid(row=0, column=1, sticky="nsew", padx=8)
     texts = {}
+    area_note = "Leave all empty to use the matched workbook."
     try:
         known = runner.study_site_values(case.root)
-    except (OSError, ValueError):
+        if trial and trial.get("wall_line_lengths_m"):
+            area_note = "Aw uses two 12 m X lines and three 6 m Y lines. Verify wall continuity."
+    except (OSError, ValueError) as exc:
+        area_note = str(exc)
         known = {}
     for i, (key, title) in enumerate(FIELDS):
         texts[key] = tk.StringVar(win, value=str(known.get(key, "")))
@@ -201,7 +205,7 @@ def open_run_all(parent, case, *, linear=False):
         ttk.Entry(site, textvariable=texts[key], width=10,
                   state="readonly" if trial and key.startswith("aw_") else "normal").grid(
                       row=i % 4, column=2 * (i // 4) + 1, padx=4)
-    ttk.Label(site, text="Leave all empty to use the matched workbook.").grid(row=4, column=0, columnspan=4, sticky="w")
+    ttk.Label(site, text=area_note, wraplength=350).grid(row=4, column=0, columnspan=4, sticky="w")
 
     history = ttk.LabelFrame(form, text="Time histories", padding=6)
     history.grid(row=0, column=2, sticky="nsew")
@@ -427,8 +431,9 @@ def open_run_all(parent, case, *, linear=False):
         for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
                                ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):
             ttk.Button(steel_tools, text=title, command=lambda key=section: saved(key)).pack(side="left", padx=4)
-        if trial.get("inverted_v_steel"):
-            ttk.Label(steel_tools, text=f"Inverted V · SHS {trial.get('steel_width_mm', 400)} mm · 20 mm wall where active").pack(side="left")
+        if trial.get("inverted_v_steel") or trial.get("v_steel"):
+            shape = "V" if trial.get("v_steel") else "Inverted V"
+            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · 20 mm wall where active").pack(side="left")
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)

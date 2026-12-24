@@ -1,5 +1,7 @@
 # Storey 13 core section trials
 
+The alternative `--v-steel` replaces `--inverted-v-steel` and connects steel pairs to the lower beam. Use a separate directory for each. [Wall area](outrigger_storey_sweep.py.md) uses only the first-storey pier thicknesses, with 12 m X and 6 m Y line lengths. This builder is for the fixed openings only.
+
 ## Reproduce the common-size steel comparison
 
 Use the verified clear-beam export as the input. Choose an unused output directory. Keep the approved project declarations, matched records and common device evidence in their respective folders. Start from the project root in the analysis environment.

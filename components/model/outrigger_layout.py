@@ -41,7 +41,7 @@ MATERIALS = "ETABS_Materials.csv"
 RECEIPT = "Outrigger_Layout.json"
 
 
-def invert_steel(nodes, frames, roles, damped, basis):
+def invert_steel(nodes, frames, roles, damped, basis, *, lower=False):
     """Route full steel pairs to existing beam cuts before computing weight and mass.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
@@ -75,6 +75,8 @@ def invert_steel(nodes, frames, roles, damped, basis):
             raise ValueError(f"Missing or repeated diagonal at {bay}, z={z}.")
         if bay in device_bays and role in {"CO", "CT"}:
             continue  # Keep source IDs and coordinates for the separate inverted-V FVD review.
+        if lower:
+            z = xyz(pair[0][1])[2]
         mid = tuple(round((a + b) / 2, 6) for a, b in zip(*bay)) + (z,)
         if len(points[mid]) != 1:
             raise ValueError(f"Missing or ambiguous beam apex at {mid}.")
@@ -83,13 +85,14 @@ def invert_steel(nodes, frames, roles, damped, basis):
         if (len(neighbours) != 2 or len({obj for obj, _ in arms[apex]}) != 1 or
                 any(p == mid or not math.isclose(math.dist(mid, p) + math.dist(p, end + (z,)), 3., abs_tol=1e-6)
                     for p, end in zip(neighbours, bay))):
-            raise ValueError(f"Check both continuous top beam arms at {mid}.")
+            raise ValueError(f"Check both continuous beam arms at {mid}.")
         for f, foot, head in pair:
-            ends = [apex if n == head else n for n in f["nodes"]]
+            replaced = foot if lower else head
+            ends = [apex if n == replaced else n for n in f["nodes"]]
             p, q = (nodes[n] for n in ends)
-            changes.append((f, dict(object=f["object"], source_head=head, apex=apex, beam=arms[apex][0][0]),
+            changes.append((f, dict(object=f["object"], source_end=replaced, apex=apex, beam=arms[apex][0][0]),
                             dict(nodes=ends, length=math.dist(p, q), start=0., end=math.dist(p, q),
-                                 basis=basis(p, q), brace_layout="Inverted V")))
+                                 basis=basis(p, q), brace_layout="V" if lower else "Inverted V")))
     for f, _, props in changes:
         f.update(props)
     return [record for _, record, _ in changes]
@@ -101,7 +104,7 @@ def resize_chevrons(frames, rows, width_mm, properties):
         raise ValueError("Unknown inverted-V steel trial.")
     width = width_mm / 1000.
     for f in frames:
-        if f.get("brace_layout") != "Inverted V":
+        if f.get("brace_layout") not in ("V", "Inverted V"):
             continue
         row = rows[f["object"]]
         if (row["assigned_section"] != "400*400*20 SHS" or

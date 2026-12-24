@@ -26,8 +26,22 @@ from components.shared.file_hashing import sha256_file
 
 SCOPE = "ELASTIC_SCREENING_NOT_DESIGN_ACCEPTANCE"
 SYSTEM = dict(soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
-# Same-EDB workbook wall areas (m2) recorded with the linked Storey 13 study.
-WALL_AREA_M2 = dict(X=1.958293628808864, Y=2.203080332409972)
+
+
+def reference_wall_areas(outer, centre, transverse):
+    """First-storey net area and gross physical line length, in metres.
+
+    [REF NBC 105:2025 clause 5.1.2, printed pp. 29-30. Model-aligned V10_7,
+    NBC Calculator K24:N28 and K32:N35. Fixed two 2 m openings per X line.]
+    """
+    from components.nbc105.clause_05_dynamic_characteristics import effective_wall_area_m2
+    # Each 12 m X line has 2 + 4 + 2 m of solid pier. The transfer floor
+    # and lintels above the first-storey openings contribute no base area.
+    return dict(X=effective_wall_area_m2([(4 * outer + 4 * centre, 12.)] * 2, 95.),
+                Y=effective_wall_area_m2([(6 * transverse, 6.)] * 3, 95.))
+
+
+WALL_AREA_M2 = reference_wall_areas(.6, .6, .6)
 MODES = 40
 # Damper-to-spring ratio band used by the sized legs. The screen flags a leg outside it.
 BETA_BAND = tuple(-2.5 + 0.1 * i for i in range(41))

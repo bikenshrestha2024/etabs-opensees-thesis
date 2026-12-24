@@ -373,7 +373,7 @@ def brace_screen(slenderness, fy, e=200000., *, pattern="X"):
     """Use the actual leg geometry. [REF NBC 105:2025 Annex B §6.1.1, p. 93, Eqs. 6.1.1–2]"""
     from components.nbc105.annex_b_steel_detailing import concentric_brace_slenderness
     # Pass the already computed K L/r normalised to a unit radius.
-    if pattern not in ("X", "Inverted V"):
+    if pattern not in ("X", "V", "Inverted V"):
         raise ValueError("Unverified brace geometry")
     result = concentric_brace_slenderness(brace_type=pattern, brace_length_mm=slenderness,
                                          effective_length_factor=1., radius_gyration_mm=1., E_mpa=e, fy_mpa=fy)

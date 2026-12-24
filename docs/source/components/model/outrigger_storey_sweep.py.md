@@ -1,5 +1,11 @@
 # Outrigger storey sweep
 
+## First-storey wall area for the 95 m reference
+
+Use the physical line length in the direction of loading. The two X lines each have 2, 4 and 2 m of solid pier separated by two 2 m openings. Use the full 12 m in the length factor. The three Y lines are 6 m long. This follows the project workbook V10_7, NBC Calculator B5:B8, E24:N28 and E32:N35. See [Government of Nepal, NBC 105:2025, §5.1.2, pp. 29–30](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=52). The 12 m continuity assumption needs engineering review. This input changes the empirical period and can affect seismic demand. Keep the actual 6 m frame bays. Historical 6 m X area comparisons are archived.
+
+The sweep reference uses 600 mm throughout. For variable thickness use the trial generator and direct solver. Do not reuse a reference sweep as a resized tower result.
+
 The unit-response cache must match M0 model, configuration, limit state and archived response digest. Nonfinite or unconverged added damping stops the sweep. [Compare M0–M6](linear_layout_matrix.py.md) reports independent elastic and FVD estimates.
 
 [Source](../../../../components/model/outrigger_storey_sweep.py) · [Unit responses](outrigger_storey_extract.py.md) · [Study tab](../ui/studio_outrigger_study.py.md) · [Damper review](../sections/fvd_replacement_review.py.md)
