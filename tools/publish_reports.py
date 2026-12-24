@@ -1,6 +1,7 @@
 """Copy the REPORTS folder of a study into the repository, without private paths.
 
     python tools/publish_reports.py "<study>/REPORTS" REPORTS
+    python tools/publish_reports.py "<other study>/REPORTS" REPORTS --study Common_sizes
 
 Left out: short trials, single figures and data cards (the Word file and the result book hold them), model checks, tables with nodes of the model,
 and every file that still names a folder of this computer or an e-mail address. The names of the files left out are printed.
@@ -89,9 +90,21 @@ def clean(path, base):
     return out.getvalue(), hit
 
 
-def publish(source, target, without=()):
-    """Write the public copy and its index. Files of an earlier copy that are no longer wanted go. ``without`` names folders to leave out. [REF docs/source/tools/publish_reports.py.md]"""
+def publish(source, target, without=(), study=""):
+    """Write the public copy and its index. Files of an earlier copy that are no longer wanted go. ``without`` names folders to leave out.
+
+    ``study`` puts the files into STUDIES/<name>. The reports of every other study stay as they are. [REF docs/source/tools/publish_reports.py.md]
+    """
+    if study and not re.fullmatch(r"[A-Za-z0-9_-]+", study):
+        raise ValueError(f"The name of a study holds letters, digits, _ and - only: {study!r}")
     source, target = Path(source).resolve(), Path(target).resolve()
+    place = f"{folder.STUDIES}/{study}/" if study else ""
+
+    def mine(file, row):
+        if study:
+            return file.startswith(place)
+        return not file.startswith(f"{folder.STUDIES}/") and (not row["source"] or (source.parent / Path(row["source"]).parts[0]).exists())
+
     earlier, rows, left = folder.index_rows(target), folder.index_rows(source), []
     keep = {}
     for file, row in rows.items():
@@ -103,16 +116,18 @@ def publish(source, target, without=()):
         if reason:
             left.append(f"{file}: {reason}")
             continue
-        new = target / file
+        new = target / (place + file)
         new.parent.mkdir(parents=True, exist_ok=True)
         if not new.is_file() or new.read_bytes() != data:
             new.write_bytes(data)
             shutil.copystat(path, new)
-        keep[file] = row
-    for file in set(earlier) - set(keep):
+        keep[place + file] = {**row, "file": place + file}
+    others = {file: row for file, row in earlier.items() if file not in keep and not mine(file, row)}
+    for file in set(earlier) - set(keep) - set(others):
         (target / file).unlink(missing_ok=True)
-    folder.save_index(target, [{**row, "state": "public copy", "sha256": folder._hash(target / file), "size_kB": f"{(target / file).stat().st_size / 1000:.1f}"}
-                               for file, row in keep.items()], NOTE)
+    rows = [{**row, "state": "public copy", "sha256": folder._hash(target / file), "size_kB": f"{(target / file).stat().st_size / 1000:.1f}"}
+            for file, row in keep.items()]
+    folder.save_index(target, [*others.values(), *rows] if study else [*rows, *others.values()], NOTE)
     return dict(folder=target, files=len(keep), left_out=left)
 
 
@@ -122,8 +137,9 @@ def main(argv=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("target", type=Path)
     parser.add_argument("--without", action="append", default=[], metavar="FOLDER", help="Name of a folder to leave out, for example an older comparison")
+    parser.add_argument("--study", default="", metavar="NAME", help="Publish a second study into STUDIES/NAME and leave all other reports as they are")
     args = parser.parse_args(argv)
-    done = publish(args.source, args.target, args.without)
+    done = publish(args.source, args.target, args.without, args.study)
     for line in done["left_out"]:
         if "trial, figure" not in line:
             print(f"[LEFT OUT] {line}")

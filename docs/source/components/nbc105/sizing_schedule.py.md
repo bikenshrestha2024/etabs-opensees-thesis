@@ -32,5 +32,10 @@ NBC 105:2025 Annex A §5.1(3), printed p. 76, asks for a wall length of at least
 
 - The schedule reads saved results. It starts no solver. It repeats the combination check when the saved one belongs to an older design.
 - A missing result is `NOT RUN`, never `PASS`.
+- `REVIEW` means that every force and drift check passes and a separate rule is open. The first lines of the report name the layouts and the rule, such as the brace slenderness of Annex B §6.1.1, printed p. 93.
 - Force and stroke of the dampers come from a nonlinear run and are in the [run report](../nonlinear_time_history/run_report.py.md).
 - The results are linear. A pier can reach a higher shear in a nonlinear run. Research output, not a design approval.
+
+## Force checks and open details
+
+The 49 numerical files per layout appear as 17 ULS rows and eight SLS rows per active group. Each signed pair shares one envelope. Separate gravity contributes one ULS case. The Result sheet counts paired force checks. REVIEW means the force and drift checks cleared but a geometry, X-brace or other design issue remains. Short pier and steel counts describe physical sizes and repeat on both lines. NOT RUN marks missing coverage. See the companion recorder report for the independent ULS MRSM and ESM designs and the conditional brace checks. The combined schedule uses one reinforcement design across both methods and states for each layout.

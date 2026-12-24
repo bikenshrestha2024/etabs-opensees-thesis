@@ -7,6 +7,7 @@
 - The index names the origin, model basis and SHA-256 of every file, without private paths.
 - A second collection copies only new reports, and keeps a file that the reader changed.
 - A file that is open in another program is named and the others are still copied.
+- A publication of one study keeps the reports of every other study.
 - The report writers and the layout comparison write into the folder.
 - The public copy holds no private path, no node table and no trial.
 - Every tracked file in `REPORTS` matches its index, and all seven layouts are there.

@@ -30,6 +30,17 @@ def _layout(name, *, brace="400*400*20 SHS", wall=500., beam=1000., use=.9, slab
     return dict(name=name, folder=name, levels=LEVELS, slabs={1: {slab}, 2: {slab}}, design=design, checks=checks, storeys=storeys, drift=drift, devices=[], missing=[])
 
 
+def test_force_pass_cannot_clear_short_pier_or_unchecked_brace_classification():
+    short = _layout("M0", wall=600., brace=None)
+    steel = _layout("M1")
+    steel["design"]["braces"][0]["slenderness"] = 45.7
+    rows = sizing.result_rows([short, steel])
+    assert {r["result"] for r in rows} == {"REVIEW"}
+    assert rows[0]["short_piers"] == 2 and rows[-1]["x_review"] == 1
+    short["design"]["combinations"] = ["ULS_GRAVITY"]
+    assert sizing.result_rows([short])[0]["result"] == "NOT RUN"
+
+
 def test_sizes_are_listed_once_when_every_layout_has_the_same():
     rows, different = sizing.size_rows([_layout("M0", brace=None), _layout("M1"), _layout("M2")])
     assert different == [] and [r["storey"] for r in rows] == [2, 1]
@@ -117,3 +128,13 @@ def test_the_schedule_names_the_concrete_and_steel_grades(tmp_path):
     book = openpyxl.load_workbook(out / sizing.WORKBOOK)
     assert "Materials" in book.sheetnames
 
+
+def test_the_summary_says_what_passes_and_why_a_layout_is_under_review():
+    plain, steel, short = _layout("M0", brace=None), _layout("M3"), _layout("M4", wall=600., brace=None)
+    steel["design"]["braces"][0]["slenderness"] = 45.7
+    first, *more = sizing.summary(sizing.result_rows([plain, steel]), [])
+    assert first == "Every member passes every NBC 105:2025 load combination at ULS and SLS, and the storey drift is inside its limit in every layout."
+    assert any("M3" in line and "Annex B §6.1.1" in line and "p. 93" in line for line in more) and not any("Annex A §5.1(3)" in line for line in more)
+    assert any("M4" in line and "Annex A §5.1(3)" in line for line in sizing.summary(sizing.result_rows([plain, short]), []))
+    assert "1 of 4 checks" not in sizing.summary(sizing.result_rows([_layout("M0", brace=None, use=1.2), plain]), [])[0]
+    assert sizing.summary(sizing.result_rows([_layout("M0", brace=None, use=1.2), plain]), [])[0].startswith("2 of 4")

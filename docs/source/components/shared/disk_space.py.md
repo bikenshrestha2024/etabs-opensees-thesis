@@ -16,3 +16,7 @@ python -m components.shared.disk_space "<case or run folder>" --idle-minutes 10
 Measured on 24 December 2026: the saved results of M0 to M6 went from 19.4 GB to 6.1 GB. Text files shrink most, to between 3 % and 45 % of their size. The binary member histories shrink by 5 %.
 
 A file that a program writes again is stored without compression until the next run ends.
+
+## Verification
+
+A successful compact process can leave files at full size. The shared helper skips links, retries ordinary files using Windows [FSCTL_SET_COMPRESSION](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression), checks file dates, sizes and hashes, then counts only measured reductions. The linear-only launcher uses the same NTFS operation with its own per-file audit. Mixed batches skip the two time-history directories.

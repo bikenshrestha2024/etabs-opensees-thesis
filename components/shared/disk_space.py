@@ -14,6 +14,7 @@ import argparse
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -42,17 +43,45 @@ def size_on_disk(path):
     return low + (high.value << 32)
 
 
+def compress_ntfs(target):
+    """FSCTL_SET_COMPRESSION on a previously checked Windows file handle.
+
+    [REF docs/source/components/shared/disk_space.py.md]
+    """
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    control = ctypes.WinDLL("kernel32", use_last_error=True).DeviceIoControl
+    control.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                        wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    control.restype = wintypes.BOOL
+    stamp = ctypes.c_ushort(1)  # COMPRESSION_FORMAT_DEFAULT
+    returned = wintypes.DWORD()
+    if not control(msvcrt.get_osfhandle(target.fileno()), 0x9C040, ctypes.byref(stamp), 2,
+                   None, 0, ctypes.byref(returned), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def _linked(path):
+    info = path.lstat()
+    return (stat.S_ISLNK(info.st_mode) or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)
+            or bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
+
+
 def candidates(folder, *, since=0., until=None, skip=()):
     """Large files that are still at full size and were written between ``since`` and ``until`` (seconds since 1970).
 
     [REF docs/source/components/shared/disk_space.py.md]
     """
     found = []
+    if _linked(Path(folder)):
+        return []
     for parent, folders, names in os.walk(folder):
-        folders[:] = [name for name in folders if name not in skip]
+        folders[:] = [name for name in folders if name not in skip and not _linked(Path(parent, name))]
         for name in names:
             path = Path(parent, name)
-            if path.suffix.lower() in PACKED or path.is_symlink():
+            if path.suffix.lower() in PACKED or _linked(path):
                 continue
             card = path.stat()
             if card.st_size >= SMALLEST and card.st_mtime >= since and (until is None or card.st_mtime <= until) and size_on_disk(path) >= card.st_size:
@@ -84,16 +113,29 @@ def compress(folder, *, since=0., until=None, skip=()):
     for batch in _batches(paths):
         # A file that another program holds open is left at full size, so the exit code is not an error here.
         subprocess.run(["compact.exe", "/C", "/I", "/Q", "/EXE:LZX", *map(str, batch)], capture_output=True, creationflags=quiet)
-    changed = [p for p, (digest, size, date) in before.items()
-               if (p.stat().st_size, p.stat().st_mtime_ns) == (size, date) and sha256_file(p) != digest]
-    if changed:
-        raise OSError(f"{len(changed)} files read differently after compression, first {changed[0].name}")
-    return dict(files=len(paths), bytes_before=sum(size for _, size, _ in before.values()),
-                bytes_after=sum(map(size_on_disk, paths)), seconds=time.perf_counter() - started)
+    compressed = {}
+    for p, (digest, size, date) in before.items():
+        if (p.stat().st_size, p.stat().st_mtime_ns) != (size, date):
+            raise OSError(f"File changed during compression: {p.name}")
+        # compact /I may skip a file without reporting an error. Fall back
+        # to native NTFS on ordinary files only, then verify the result.
+        if sys.platform == "win32" and size_on_disk(p) >= size and not _linked(p):
+            with p.open("r+b") as target:
+                compress_ntfs(target)
+        if (p.stat().st_size, p.stat().st_mtime_ns) != (size, date) or sha256_file(p) != digest:
+            raise OSError(f"Content or timestamp changed during compression: {p.name}")
+        allocated = size_on_disk(p)
+        if allocated < size:
+            compressed[p] = allocated
+    return dict(files=len(compressed), skipped=len(paths) - len(compressed),
+                bytes_before=sum(before[p][1] for p in compressed), bytes_after=sum(compressed.values()),
+                seconds=time.perf_counter() - started)
 
 
 def report(done):
     """One line for the log. [REF docs/source/components/shared/disk_space.py.md]"""
+    if done.get("skipped"):
+        return f"[DISK] {done['files']} files reduced and verified. {done['skipped']} had no space saving."
     if not done["files"]:
         return "[DISK] No large file left to compress."
     return (f"[DISK] {done['files']} files compressed from {done['bytes_before'] / 1e6:,.0f} MB to {done['bytes_after'] / 1e6:,.0f} MB "

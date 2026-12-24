@@ -9,3 +9,5 @@ The compatibility test checks the 0.10 J candidate and rejects stale IDs after r
 Check geometry and shear separately on a 600 mm wall, compare changed widths only in sizing studies, reject altered releases or area in equal-area trials and detect incorrect node weights even with matching totals.
 
 The citation test checks both NBC page conventions, table and figure numbers, DOI matching, HTML links and the CSV round trip.
+
+- Explicit coupling beams must replace every opening shell that has a stiffness factor.

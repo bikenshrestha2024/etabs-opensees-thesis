@@ -60,8 +60,19 @@ def compatibility_candidates(data, *, section="Beam 600*800"):
     return sorted(selected)
 
 
+def replaced_openings(cfg, coupling_beams):
+    """Number of opening shells with a stiffness factor that explicit coupling beams replace. A beam carries its own effective stiffness.
+
+    [REF docs/source/components/model/wall_effective_stiffness.py.md]
+    """
+    ids = set((cfg.get("core_trial") or {}).get("beam_shell_objects") or ())
+    if ids - set(coupling_beams):
+        raise ValueError("The explicit coupling beams do not replace every opening shell of the size study.")
+    return len(ids)
+
+
 def torsion_trial(cfg, data):
-    """Return J multipliers for the matched elastic trial. [REF NBC105-2025 §3.4, printed p. 19]"""
+    """Return J multipliers of the compatibility beams for the elastic model and the designed nonlinear sections. [REF NBC105-2025 §3.4, printed p. 19]"""
     from components.equivalent_static.code_basis import NBC105_NLTHA_STIFFNESS_POLICY
     trial = cfg["core_trial"]
     ids = trial["compatibility_candidates"]

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-import csv
 import json
 import math
 from pathlib import Path
@@ -44,9 +43,19 @@ SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)]
 
 # --- actions -----------------------------------------------------------------------------------------------------
 
-def _read(path):
-    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+def validate_cuts(keys, *, wall):
+    """Require complete, ordered end pairs before reshaping. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
+    if not keys or len(keys) % 2 or len(set(keys)) != len(keys):
+        raise ValueError("Incomplete or repeated member cuts.")
+    for a, b in zip(keys[::2], keys[1::2]):
+        if wall:
+            ends = {"PIER": ("BOTTOM", "TOP"), "COUPLING_BEAM": ("LEFT", "RIGHT")}.get(a[1])
+            same = a[:-1] == b[:-1]
+        else:
+            ends = ("I+", "J-")
+            same = a[:-2] == b[:-2] and float(a[-2]) < float(b[-2])
+        if not same or (a[-1], b[-1]) != ends:
+            raise ValueError(f"Mismatched member or face at {a[0]}.")
 
 
 def _latest(root, stage, model_sha256, state="LINEAR_FOUNDATION_ULS"):
@@ -111,15 +120,24 @@ class Actions:
             CAPACITY_GRAVITY, MEMBER_ACTIONS, MEMBER_COMPONENTS, MEMBER_ENVELOPES, WALL_ACTIONS)
         from components.nbc105.wall_section_actions import WALL_COMPONENTS
 
-        def table(path, names):
-            rows = _read(path)
-            values = np.array([[float(r[c]) for c in names] for r in rows]).reshape(-1, 2, 6)
-            return rows[::2], values
+        from components.shared.response_recorders import action_block
+        inventory, labels = {}, {}
+
+        def table(path, names, case):
+            keys, values = action_block(path, case, names, inventory.get(names))
+            if names not in inventory:
+                wall = names == WALL_COMPONENTS
+                validate_cuts(keys, wall=wall)
+                fields = (("member", "kind", "z_low_m", "z_high_m", "length_m", "thickness_m", "material", "cut")
+                          if wall else ("object", "tag", "category", "section", "station_m", "cut"))
+                labels[names] = [dict(zip(fields, k, strict=True)) for k in keys[::2]]
+                inventory[names] = keys
+            return labels[names], values.reshape(-1, 2, 6)
 
         def load(name):
             folder = folders[name]
             member = folder / (MEMBER_ENVELOPES if name.startswith("MRSM") else MEMBER_ACTIONS)
-            return table(member, MEMBER_COMPONENTS), table(folder / WALL_ACTIONS, WALL_COMPONENTS)
+            return table(member, MEMBER_COMPONENTS, name), table(folder / WALL_ACTIONS, WALL_COMPONENTS, name)
 
         # The serviceability state has no gravity-only combination, so its first earthquake pair gives the member list.
         gravity = "ULS_GRAVITY" in folders
@@ -128,20 +146,19 @@ class Actions:
         frame, wall = [(frame0, 0 * frame0)] * gravity, [(wall0, 0 * wall0)] * gravity
         for name in sorted(folders):
             if name.startswith("ULS_GRAVITY_"):
-                (frames, fg), (walls, wg) = load(name)
-                if len(frames) != len(self.frames) or len(walls) != len(self.walls):
-                    raise ValueError(f"{name} lists other members than the gravity case.")
+                (_, fg), (_, wg) = load(name)
                 frame.append((fg, np.zeros_like(fg)))
                 wall.append((wg, np.zeros_like(wg)))
                 self.names.append(name)
                 self.signed.append(True)
                 continue
-            if "_POS_" not in name:
+            if name == "ULS_GRAVITY":
                 continue
+            if "_NEG_" in name and name.replace("_NEG_", "_POS_") in folders:
+                continue
+            if "_POS_" not in name or name.replace("_POS_", "_NEG_") not in folders:
+                raise ValueError(f"Missing signed action pair for {name}.")
             pair = [load(n) for n in (name, name.replace("_POS_", "_NEG_"))]
-            for (rows, _), kept in ((pair[0][0], self.frames), (pair[0][1], self.walls)):
-                if len(rows) != len(kept):
-                    raise ValueError(f"{name} lists other members than the gravity case.")
             for k, store in enumerate((frame, wall)):
                 a, b = pair[0][k][1], pair[1][k][1]
                 store.append(((a + b) / 2, (a - b) / 2))
@@ -150,7 +167,7 @@ class Actions:
         self.frame_g, self.frame_e = (np.array([v[k] for v in frame]) for k in (0, 1))    # case, member, end, component
         self.wall_g, self.wall_e = (np.array([v[k] for v in wall]) for k in (0, 1))
         if gravity:
-            _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS)
+            _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS, "GRAVITY_1.0D_0.5L")
 
     def sets(self, which, index, components, *, at=None):
         """Every sign combination of the chosen components at both ends: (values, case numbers)."""

@@ -1,5 +1,7 @@
 # response_recorders.py — source documentation
 
+The reinforcement and report readers share `action_block`. It requires a matching combination label, signed static or nonconcurrent spectrum scope, six finite local components and an unchanged sequence of cut identifiers. A missing, duplicated or reordered end can otherwise assign a valid force to the wrong member.
+
 **Python source:** [components/shared/response_recorders.py](../../../../components/shared/response_recorders.py)
 **Git baseline content SHA:** 223f3058d8bcf34145ca51b73c693e49158c3dd8
 **Subsystem:** Solver, logging and response numerical utilities

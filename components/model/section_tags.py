@@ -70,7 +70,7 @@ def resolve_nonlinear_section_tags(cfg, *, research=False):
     return tags
 
 
-def validate_frame_mapping(data, cfg, section_tags, *, overrides=None, research=False):
+def validate_frame_mapping(data, cfg, section_tags, *, overrides=None, research=False, designed=()):
     """Check ETABS frame section names against mapping and registered tags.
 
     [REF R10 NBC 105:2025 §9.3.1.1, printed p. 45] sets the nonlinear modeling requirements.
@@ -96,6 +96,8 @@ def validate_frame_mapping(data, cfg, section_tags, *, overrides=None, research=
             continue
         if e.get('hinged_brace'):
             continue  # build_complete_model raises its own specific error
+        if i in designed:
+            continue  # the reinforcement design gives this member its own fibre section
         target = selection.get('target') or mapping.get(name)
         if target is None:
             unmapped.add(str(name))

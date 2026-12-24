@@ -11,3 +11,5 @@ Builds the nonlinear sections of a run from a saved [reinforcement design](../nb
 Strengths are the design grades: M45 as a cylinder strength of 36 MPa, and Fe500. Only the curve shapes come from the PEER 2015/12 card. Guidelines for performance assessment use expected strengths, which are higher. No verified factor for Fe500 is on file, so none is applied.
 
 `Designed_Reinforcement_In_Model.json` in the run folder lists every section and panel, the section of every member, and the strain limits and material laws of the cover, core and bars. It also lists the panels at the two edges of every wall element (`save_wall_edges`). [Material states](material_states.py.md) use them. A member without a design stops the run.
+
+NBC 105:2025 §3.4, printed p. 19, recommends 10 % of the uncracked torsional stiffness for beams with compatibility torsion only. When the elastic model of a size study reduced the torsion of such beams, `frames(payload, torsion)` gives the same beams the same share in the nonlinear model, and the report lists it as `torsion_factor`. All other beams keep their full torsional stiffness.

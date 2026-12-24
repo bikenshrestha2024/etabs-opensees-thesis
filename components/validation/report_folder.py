@@ -29,6 +29,7 @@ NONLINEAR = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
 RUNS, ELASTIC, TRIALS, TOGETHER = "6_NONLINEAR", "6_ELASTIC_BUILDING", "6_NONLINEAR_TRIALS", "ALL_LAYOUTS"
 RUN_FOLDERS = (RUNS, ELASTIC, TRIALS)
 COMPARISONS = f"{TOGETHER}/LAYOUT_COMPARISON"
+STUDIES = "STUDIES"     # public copies of further studies, each with the same folders as above
 KINDS = {".xlsx": "Excel report", ".docx": "Word report", ".pdf": "PDF report", ".html": "Web page", ".csv": "Table", ".png": "Figure", ".md": "Note"}
 SCOPE = "Research output, not a design approval."
 
@@ -303,6 +304,8 @@ def guide(rows, note=""):
                *((f"<layout>/{s.folder}", s.title) for s in STAGES[5:]),
                (COMPARISONS, "Finished runs of several layouts side by side"), *((f"{TOGETHER}/{s.folder}", s.title) for s in BESIDE)]
     held = {part for r in rows for part in Path(r["file"]).parts[1:2]}
+    content += [(f"{STUDIES}/{name}", "The same folders for another set of member sizes") for name in sorted(
+        {Path(r["file"]).parts[1] for r in rows if r["file"].startswith(f"{STUDIES}/")})]
     full = [r for r in rows if f"/{RUNS}/" in r["file"] and Path(r["file"]).suffix in (".docx", ".xlsx", ".pdf")]
     return "\n".join(["# Reports", "", f"Every Excel, Word, PDF, web and table report in one place. {SCOPE}", *(["", note] if note else []), "", "| Folder | Content |", "|---|---|",
                       *(f"| `{place}` | {text} |" for place, text in content if place.split("/")[1] in held), "",

@@ -132,11 +132,11 @@ class DesignedModel:
 
     # --- frames ---
 
-    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth):
+    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor=1.):
         """Fibre section with cover, hoop-confined core and every bar. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
         from components.sections.definitions import RC_SECTION_CONFIG, rectangular_torsion_J
 
-        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth)
+        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth, torsion_factor)
         if key in self.sections:
             return self.sections[key]
         grade, ops = self._grade(fck), self.ops
@@ -152,7 +152,7 @@ class DesignedModel:
         across, over, side = BEAM_FIBRES if kind == "BEAM" else (n, n, m)
         cover_over = over if kind == "BEAM" else 2 * n
         nu = float(template.get("poisson_ratio", .2))
-        torsion = grade["Ec_mpa"] / (2 * (1 + nu)) * rectangular_torsion_J(width, depth) * 1e-9
+        torsion = grade["Ec_mpa"] / (2 * (1 + nu)) * rectangular_torsion_J(width, depth) * 1e-9 * torsion_factor
         h, b = width / 2e3, depth / 2e3
         inset = (cover + hoop / 2) / 1e3
         cy, cz = h - inset, b - inset
@@ -165,7 +165,7 @@ class DesignedModel:
             ops.fiber(y / 1e3, z / 1e3, area * 1e-6, bar_tag)
         self.rows.append(dict(section_tag=tag, kind=kind, width_mm=width, depth_mm=depth, fck_MPa=fck, bars=len(bars),
                               core_fibres=across * over, cover_layers=m,
-                              steel_ratio=sum(a for *_, a in bars) / (width * depth), hoop_mm=hoop, spacing_mm=spacing,
+                              steel_ratio=sum(a for *_, a in bars) / (width * depth), hoop_mm=hoop, spacing_mm=spacing, torsion_factor=torsion_factor,
                               fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"],
                               eps_cr=grade["et"], eps_c0=eps, eps_cover_lost=abs(frame["cover_epsU"]),
                               cover_material_tag=cover_tag, core_material_tag=core_tag,
@@ -176,17 +176,21 @@ class DesignedModel:
                                                   STEEL=[max(v[0] for v in bars) / 1e3, max(v[1] for v in bars) / 1e3])))
         return tag
 
-    def frames(self, payload):
-        """Section tag of every designed beam segment and column, by position in the export's frame list."""
+    def frames(self, payload, torsion=None):
+        """Section tag of every designed beam segment and column, by position in the export's frame list.
+
+        ``torsion`` holds the share of the uncracked torsional stiffness of a beam object. [REF NBC105-2025 §3.4, printed p. 19]
+        """
         from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
 
         cover, out = self.design["cover_mm"], {}
         for row in self.design["beams"]:
             bars = beam_bars(row["width_mm"], row["depth_mm"], row["top"], row["bottom"], row["side"], cover["BEAM"] + HOOP_ALLOWANCE)
             hoops = row["hoops"]
-            tag = self.section("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], bars, cover["BEAM"], hoops["hoop_mm"],
-                               hoops["spacing_mm"], min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + row["side"][0])
-            out.update((i, tag) for i in row["segments"])
+            for i in row["segments"]:
+                out[i] = self.section("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], bars, cover["BEAM"], hoops["hoop_mm"],
+                                      hoops["spacing_mm"], min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + row["side"][0],
+                                      (torsion or {}).get(str(payload["frames"][i].get("object")), 1.))
         for row in self.design["columns"]:
             hoops, size = row["hoops"], row["size_mm"]
             bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover["COLUMN"] + HOOP_ALLOWANCE)
@@ -269,7 +273,7 @@ def save_wall_edges(folder, edges):
     atomic_json(path, dict(json.loads(path.read_text(encoding="utf-8")), wall_edge_panels_by_shell={str(k): v for k, v in edges.items()}))
 
 
-def install(ops, payload, folder, model_sha256):
+def install(ops, payload, folder, model_sha256, torsion=None):
     """Define the designed sections when a design is selected. Returns None otherwise.
 
     [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
@@ -280,9 +284,9 @@ def install(ops, payload, folder, model_sha256):
     from components.shared.file_hashing import sha256_file
 
     model = DesignedModel(ops, load_design(path, model_sha256), os.environ.get(ENV_CONFINE_ALL_ENDS) == "1")
-    frames, walls = model.frames(payload), model.walls(payload, model_sha256)
+    frames, walls = model.frames(payload, torsion), model.walls(payload, model_sha256)
     summary = dict(status=STATUS, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
-                   wall_shells=len(walls), wall_panels=len(model.panels),
+                   wall_shells=len(walls), wall_panels=len(model.panels), beams_with_cracked_torsion=len(torsion or {}),
                    pier_ends_confined_beyond_the_design=model.added_ends, steel_fy_MPa=model.fy,
                    steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar())
     atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",

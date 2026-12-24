@@ -12,6 +12,20 @@ ops = pytest.importorskip("openseespy.opensees")
 FCK, FY = 45., 500.
 
 
+def test_design_rejects_wrong_face_scope_and_incomplete_action_pairs():
+    from components.nbc105.reinforcement_design import validate_cuts
+    key = ("99", "100001", "COLUMN", "C")
+    cuts = [(*key, "0", "I+"), (*key, "4", "J-")]
+    assert validate_cuts(cuts, wall=False) is None
+    for bad in (cuts[::-1], cuts[:1], cuts * 2, [cuts[0], ("98", *cuts[1][1:])]):
+        with pytest.raises(ValueError):
+            validate_cuts(bad, wall=False)
+    wall = [("X", "PIER", "0", "2", "2", "0.5", "M45", face) for face in ("BOTTOM", "TOP")]
+    validate_cuts(wall, wall=True)
+    with pytest.raises(ValueError):
+        validate_cuts(wall[::-1], wall=True)
+
+
 def test_large_column_hoop_fit_precedes_flexural_selection():
     cages = rc.column_cages(1250., 56.)
     def hoops(n, db):

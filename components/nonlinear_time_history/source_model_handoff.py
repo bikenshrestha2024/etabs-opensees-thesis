@@ -135,8 +135,15 @@ def literature_section_inventory(data, config):
         counts[name]+=1
         families.setdefault(name,set()).add(category)
     result={}
+    # A size study gives a member a new section. It has no template, so its fibres come from the reinforcement design or the tube itself.
+    resized={row.get("assigned_section"):source for source,row in (config.get("section_overrides") or {}).items() if source in mapping}
     for name in sorted(counts):
         target=mapping.get(name)
+        if target is None and name in resized:
+            result[name]=dict(source_section=name,resized_from=resized[name],solver_section_name=None,solver_section_tag=None,
+                              member_count=counts[name],categories=sorted(map(str,families[name])),research_template=None,
+                              assignment_status="RESIZED_SECTION_NEEDS_DESIGNED_STEEL_OR_ITS_OWN_TUBE")
+            continue
         if not isinstance(target,str) or not target or target not in SECTION_TAGS:
             raise ValueError("Unmapped source frame section: "+str(name))
         template=RC_SECTION_CONFIG.get(target)

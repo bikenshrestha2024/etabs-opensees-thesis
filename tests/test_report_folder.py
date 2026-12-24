@@ -282,6 +282,34 @@ def test_a_named_folder_can_stay_out_of_the_public_copy(cases, tmp_path):
     assert any("Layout_Comparison_XY" in p and "asked" in p for p in done["left_out"])
 
 
+def test_a_publication_keeps_the_reports_of_other_studies(cases, tmp_path):
+    from tools import publish_reports as publish
+
+    root, out = folder.collect(cases)["folder"], tmp_path / "REPORTS"
+    publish.publish(root, out)
+    own = set(folder.index_rows(out))
+    # A second study goes into its own folder and changes nothing of the first one.
+    done = publish.publish(root, out, without=["1_GRAVITY", "2_STATIC"], study="Common_sizes")
+    rows = folder.index_rows(out)
+    added = {file for file in rows if file.startswith("STUDIES/Common_sizes/")}
+    assert own < set(rows) and set(rows) == own | added and done["files"] == len(added)
+    assert "STUDIES/Common_sizes/ALL_LAYOUTS/SIZING_SCHEDULE/Sizing_Schedule.xlsx" in added and not any("1_GRAVITY" in file for file in added)
+    assert "`STUDIES/Common_sizes`" in (out / "README.md").read_text(encoding="utf-8")
+    # Reports that somebody published from a folder that is not beside these cases stay too.
+    _write(out / "ALL_LAYOUTS/LINEAR_REVIEW/Other/Checks.csv", b"a\n1\n")
+    row = dict(rows["ALL_LAYOUTS/LINEAR_REVIEW/Review.html"], file="ALL_LAYOUTS/LINEAR_REVIEW/Other/Checks.csv", source="Elsewhere/Linear_review/1/Checks.csv")
+    folder.save_index(out, [*rows.values(), row])
+    (root / "M1/8_CODE_CHECK/Code_Check.csv").unlink()
+    publish.publish(root, out)
+    after = set(folder.index_rows(out))
+    assert after == (own | added | {row["file"]}) - {"M1/8_CODE_CHECK/Code_Check.csv"} and all((out / file).is_file() for file in after)
+    # A new publication of the study removes only the old files of that study.
+    publish.publish(root, out, without=["1_GRAVITY", "2_STATIC", "3_MODAL"], study="Common_sizes")
+    assert after - set(folder.index_rows(out)) == {f for f in added if "3_MODAL" in f} | {"STUDIES/Common_sizes/M1/8_CODE_CHECK/Code_Check.csv"}
+    with pytest.raises(ValueError, match="study"):
+        publish.publish(root, out, study="../outside")
+
+
 def test_tracked_reports_match_their_index():
     index = ROOT / "REPORTS" / "INDEX.csv"
     rows = list(csv.DictReader(index.open(encoding="utf-8-sig")))

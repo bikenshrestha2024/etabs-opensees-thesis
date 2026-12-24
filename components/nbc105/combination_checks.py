@@ -198,7 +198,7 @@ def run(export, *, states=STATES):
         own = [r for r in rows if r["state"] == state]
         if own:
             cases, bad, worst = {r["case"] for r in own}, {r["case"] for r in own if r["result"] == "FAIL"}, max(own, key=lambda r: r["highest_use"])
-            print(f"[RESULT] {state} combinations: {len(cases) - len(bad)} of {len(cases)} pass for every member · highest use {worst['highest_use']:.2f} "
+            print(f"[RESULT] {state} combinations: {len(cases) - len(bad)} of {len(cases)} pass the recorded force checks · highest use {worst['highest_use']:.2f} "
                   f"({worst['group']}, {worst['member']}, storey {worst['storey']}, {worst['combination']})", flush=True)
     for text in missing:
         print("[RESULT] NOT RUN", text, flush=True)

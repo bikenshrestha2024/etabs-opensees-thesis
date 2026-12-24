@@ -1915,7 +1915,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         # [REF NBC105-2025 Annex A] steel of the calculated design, when a run selects one
         from components.nonlinear_time_history.designed_reinforcement import install as install_design
         from components.shared.file_hashing import sha256_file
-        designed = install_design(ops, data, folder, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'))
+        from components.model.wall_effective_stiffness import torsion_trial
+        # [REF NBC105-2025 §3.4, printed p. 19] cracked torsion of the beams that the elastic design also reduced
+        designed = install_design(ops, data, folder, sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
+                                  torsion=torsion_trial(cfg, data) if 'compatibility_candidates' in (cfg.get('core_trial') or {}) else None)
     # [REF components/model/section_tags.py; OpenSees section tag namespace]
     # Tags come from components/sections/definitions.py SECTION_TAGS (the module
     # that creates the fibre sections), optionally extended by
@@ -1927,7 +1930,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     if mode=='nonlinear':
         # [REF NBC105-2025 §9.3.1, printed pp. 45–46] fail before element creation and list every
         # ETABS frame section lacking a mapped nonlinear section.
-        validate_frame_mapping(data,cfg,section_tags,overrides=overrides,research=research)
+        validate_frame_mapping(data,cfg,section_tags,overrides=overrides,research=research,designed=designed['frames'] if designed else ())
     # [REF components/model/linear_shell_stiffness.py]
     # Explicit engineering opt-in: this approximates ETABS Shell-Thin for
     # uniformly scaled membrane/bending terms. The OpenSees section couples
@@ -1950,11 +1953,12 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     beam_axial=beam_axial_release.axial_ratio()
     j_factors = {}
     if "compatibility_candidates" in (cfg.get("core_trial") or {}):
-        if mode != "elastic" or comparison is not None:
-            raise ValueError("Compatibility torsion sensitivity is limited to the NBC elastic trial.")
-        from components.model.wall_effective_stiffness import torsion_trial
-        j_factors = torsion_trial(cfg, data)
-        print("[BEAM J TRIAL]", limit_state, len(j_factors), next(iter(j_factors.values())), flush=True)
+        if comparison is not None or (mode != "elastic" and not designed):
+            raise ValueError("The compatibility torsion factor needs the NBC elastic model or the designed nonlinear sections.")
+        if mode == "elastic":
+            from components.model.wall_effective_stiffness import torsion_trial
+            j_factors = torsion_trial(cfg, data)
+            print("[BEAM J TRIAL]", limit_state, len(j_factors), next(iter(j_factors.values())), flush=True)
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
@@ -2020,9 +2024,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
                                                     build_lintel_beam_hinges, plan_lintel_top_edges)
     beam_hinge_basis=lintel_beam_hinge_basis()
-    if mode == 'elastic' and 'beam_shell_objects' in (cfg.get('core_trial') or {}):
+    if mode == 'elastic' and not beam_hinge_basis and 'beam_shell_objects' in (cfg.get('core_trial') or {}):
         from components.model.wall_effective_stiffness import header_trial
-        if beam_hinge_basis or comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls:
+        if comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls:
             raise ValueError("Do not combine the opening shell sensitivity with other wall overrides.")
         lintel_factors=header_trial(cfg,data,limit_state,_file_sha256(folder/'OpenSees_Complete_Model_Data_V118.json'))
         print('[HEADER SHELL E TRIAL]', limit_state, len(lintel_factors), next(iter(lintel_factors.values())), flush=True)
@@ -2045,6 +2049,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
         beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
                                                model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+        if mode == 'elastic':
+            from components.model.wall_effective_stiffness import replaced_openings
+            replaced_openings(cfg, beam_hinge_plan)
         if lintel_top_edge_fractions is not None:
             plan_lintel_top_edges(data, beam_hinge_plan, lintel_top_edge_fractions)
         print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)

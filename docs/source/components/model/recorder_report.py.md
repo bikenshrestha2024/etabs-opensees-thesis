@@ -1,5 +1,9 @@
 # Recorder dashboard and report
 
+Use StoreySizes to locate each level, MemberSizes to find individual source objects and Devices to review proposed FVD parameters. MemberChecks links the separate ULS ESM and MRSM checks. XBraces is a conditional comparison. Transfer lists the selected M3 pilots and their matched controls. See the [method and scope](core_review.py.md).
+
+SectionRanges links the full signed frame and wall CSVs. PinActions filters those rows to incident frame cuts at proposed inverted-V nodes. The Word table compares absolute apex demands from separate cases. OpenSeesMesh links the [solver inventory](linear_domain.py.md) when available. Keep the case folders in place for local hyperlinks.
+
 [Source](../../../../components/model/recorder_report.py) · [Input checks](recorder_audit.py.md)
 
 From **Run all checks** use **M0–M6 recorder dashboard · Excel + Word** after all seven gravity, ESM and MRSM runs. For a history snapshot use **Include a separate history** and select Full_Recorder_Index.json in the XY or YX directory. For a completed elastic tower choose the index beside Completed.json. Repeat for each separate run. From either Studio use the linked results page after refreshing the case. The native Run button does not reproduce this multi-model workflow.

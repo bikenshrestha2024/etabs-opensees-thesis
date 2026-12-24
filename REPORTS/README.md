@@ -18,6 +18,7 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `ALL_LAYOUTS/LAYOUT_COMPARISON` | Finished runs of several layouts side by side |
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
+| `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 
 [INDEX.csv](INDEX.csv) lists every file with its layout, model basis, origin and SHA-256.
 

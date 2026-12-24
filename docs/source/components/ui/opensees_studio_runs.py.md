@@ -1,5 +1,7 @@
 # Linked analysis results
 
+The linked review exposes OpenSees nodes and elements, section ranges and FVD pin actions when their matching tables exist. See [Save all 14 Studio projects](opensees_studio_run_all.py.md).
+
 **Shared pier and opening checks** groups the same member ID across all seven layouts. The comparison refuses missing or duplicate layouts for any location.
 
 **Shear by layout** links the paired ShearSummary table when available for this exact model. Inspect newly exceeded and cleared checks separately.

@@ -122,3 +122,38 @@ def test_the_run_setting_reaches_the_model_and_the_old_beams_stay_available(monk
     assert make_plan(**base, beam_axial=1.0)["beam_axial"] == release.HELD
     with pytest.raises(ValueError):
         make_plan(**base, beam_axial=.5)
+
+
+def test_compatibility_torsion_reduces_only_the_torsion_of_the_named_beams():
+    """NBC 105:2025 section 3.4, printed p. 19: 10 % of the uncracked torsional stiffness for compatibility torsion."""
+    row = dict(width_mm=480., depth_mm=1000., fck_MPa=45., top=[3, 25., 1], bottom=[3, 25., 1], side=[0, 0.],
+               hoops=dict(hoop_mm=10., legs=4, spacing_mm=100.))
+    design = dict(steel_fy_MPa=500., cover_mm=dict(BEAM=40., COLUMN=40.), columns=[], beams=[dict(row, segments=[0, 1]), dict(row, segments=[2])])
+    payload = dict(frames=[dict(category="BEAM", object=name) for name in ("7", "7", "8")])
+    model = DesignedModel(ops, design)
+    tags = model.frames(payload, {"7": .1})
+    assert tags[0] == tags[1] != tags[2] and [r["torsion_factor"] for r in model.rows] == [.1, 1.]
+    assert model.frames(payload)[0] == tags[2], "without a factor every beam keeps its full torsional stiffness"
+    twist = {}
+    for n, tag in enumerate((tags[0], tags[2]), 1):
+        a, b = 10 * n + 1, 10 * n + 2
+        ops.node(a, 0., 0., 0.)
+        ops.node(b, SPAN, 0., 0.)
+        ops.fix(a, 1, 1, 1, 1, 1, 1)
+        ops.geomTransf("Linear", 50 + n, 0., 0., 1.)
+        ops.beamIntegration("Lobatto", 50 + n, tag, 5)
+        ops.element("forceBeamColumn", 50 + n, a, b, 50 + n, 50 + n)
+    ops.timeSeries("Linear", 9)
+    ops.pattern("Plain", 9, 9)
+    for n in (1, 2):
+        ops.load(10 * n + 2, 0., 0., 0., 5., 0., 0.)
+    ops.system("BandGeneral")
+    ops.numberer("RCM")
+    ops.constraints("Plain")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Newton")
+    ops.test("NormUnbalance", 1e-8, 20)
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    twist = [ops.nodeDisp(10 * n + 2, 4) for n in (1, 2)]
+    assert twist[0] == pytest.approx(10 * twist[1], rel=1e-6)

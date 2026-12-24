@@ -11,6 +11,24 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_single_factor_studies_keep_control_basis():
+    from components.model.core_trial import m3_factor
+    for factor in ("columns", "column-control", "braces", "coupling", "transfer"):
+        walls, transfer = m3_factor(factor, [.6] * 4, .6, .15, False, True)
+        assert walls[:3] == [.6] * 3
+        assert walls[3] == (.5 if factor == "coupling" else .6)
+        assert transfer == (.7 if factor == "transfer" else .6)
+        with pytest.raises(ValueError):
+            m3_factor(factor, [.6] * 4, .6, .15, True, True)
+
+
+def test_x_brace_lower_limit_is_strict_upper_inclusive():
+    from components.model.core_review import brace_screen
+    assert brace_screen(100., 320.)["X_screen"] == "OUTSIDE"
+    assert brace_screen(150., 320.)["X_screen"] == "WITHIN"
+    assert brace_screen(151., 320.)["X_screen"] == "OUTSIDE"
+
+
 def test_linear_references_link_the_verified_edition_and_literature(tmp_path):
     import csv
     from components.model.linear_layout_matrix import render, reference_rows
@@ -428,3 +446,13 @@ def test_damped_trial_rejects_retained_steel_controls(tmp_path):
     path.write_text(json.dumps(entry))
     with pytest.raises(ValueError, match="20 distinct"):
         trial_hosts(tmp_path, "m", "c", settings)
+
+
+def test_coupling_beams_replace_the_opening_shells_that_carry_the_stiffness_factor():
+    from components.model.wall_effective_stiffness import replaced_openings
+
+    cfg = dict(core_trial=dict(beam_shell_objects=["1", "2"]))
+    assert replaced_openings(cfg, {"1": {}, "2": {}, "3": {}}) == 2
+    assert replaced_openings({}, {"1": {}}) == 0, "a model without the size study has no factor to replace"
+    with pytest.raises(ValueError, match="opening shell"):
+        replaced_openings(cfg, {"1": {}})

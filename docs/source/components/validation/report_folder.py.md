@@ -36,3 +36,5 @@ To add a new kind of report, add a row to `STAGES` or `BESIDE`.
 The folder calculates nothing. A report is research output and not a design approval.
 
 The load combination tables go to `8_LOAD_COMBINATIONS` of each layout, and the [sizing schedule](../nbc105/sizing_schedule.py.md) goes to `ALL_LAYOUTS/SIZING_SCHEDULE`.
+
+Public copies of further studies are in `STUDIES/<name>` with the same folders inside. See [public copy](../../tools/publish_reports.py.md).

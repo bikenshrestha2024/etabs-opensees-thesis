@@ -159,6 +159,18 @@ class ExistingModelNLTHATests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"UNKNOWN RC"):
             literature_section_inventory(data,{"frame_section_mapping":{}})
 
+    def test_a_resized_section_is_listed_without_a_template(self):
+        data={"frames":[{"category":"BEAM","properties":{"section":"Beam 480*1000"}}],"shells":[]}
+        cfg={"frame_section_mapping":{"Beam 600*800":"RC_BEAM_600x800_FIBER"},
+             "section_overrides":{"Beam 600*800":{"assigned_section":"Beam 480*1000","width_m":.48,"depth_m":1.}}}
+        row=literature_section_inventory(data,cfg)["frame_sections"]["Beam 480*1000"]
+        self.assertEqual((row["resized_from"],row["member_count"]),("Beam 600*800",1))
+        self.assertIsNone(row["solver_section_name"])
+        self.assertIsNone(row["research_template"])
+        cfg["section_overrides"]={}
+        with self.assertRaisesRegex(ValueError,"Beam 480"):
+            literature_section_inventory(data,cfg)
+
     def test_direct_config_is_xy_yx_nonlinear_walls_source_supports_and_full_record(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td);src=p/"model";out=p/"output"

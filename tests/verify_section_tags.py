@@ -63,6 +63,13 @@ class SectionTags(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'registered nonlinear section tag'):
             validate_frame_mapping(data, cfg, tags, overrides=overrides, research=True)
 
+    def test_a_designed_member_needs_no_template_section(self):
+        data = dict(frames=[frame('B1', 'Beam 480*1000'), frame('B2', 'Beam 480*1000')])
+        cfg, tags = dict(frame_section_mapping={}), default_section_tags()
+        validate_frame_mapping(data, cfg, tags, research=True, designed={0: 1, 1: 1})
+        with self.assertRaisesRegex(ValueError, 'Beam 480'):
+            validate_frame_mapping(data, cfg, tags, research=True, designed={0: 1})
+
 
 if __name__ == '__main__':
     unittest.main()

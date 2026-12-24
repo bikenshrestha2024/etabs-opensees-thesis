@@ -1,5 +1,11 @@
 # Pier and coupling force review
 
+The full linear review produces StoreySizes, MemberSizes and Devices. Read physical dimensions once for both limit states. Dimensions and counts refer to source objects. The mesh readback lists individual solver elements. Each layout needs four model-bound response rows. Both the model and configuration must match the stored files. Proposed FVDs appear separately, with the same parameters required at matching work points.
+
+MemberChecks reports two independent preliminary ULS designs. Each uses factored gravity plus its own 16 earthquake combinations. The MRSM results come from the matched design. The ESM comparison uses the same section routines with the separate static action files. ESM sizes must not replace MRSM sizes. Three beam stations can refer to the same object. A case label in a sizing row is the one reported by that calculation. A blank label means no individual governing case was recorded. See the [design basis](../nbc105/reinforcement_design.py.md) for limits on concurrent demand and detailing.
+
+XBraces applies the conditional X-brace range from [NBC Annex B §6.1.1, p. 93, Eq. 6.1.1](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=116). The lower limit is strict. The effective-length assumption uses the full diagonal with K = 1. Use 200,000 MPa and 345 MPa to match the axial resistance calculation. The elastic model uses its assigned modulus. Confirm the actual steel product and brace classification, crossing restraint, connections and adjacent member capacity before design. This check excludes viscous devices.
+
 **Locations** reports one row for each pier or coupling beam shared by all seven models. The M0 through M6 columns contain current demand divided by the applicable stress limit. The counts distinguish flags repeated across alternatives from distinct members in one building. The worst percentage reduction is based on envelope demand at fixed geometry.
 
 The guided displacement trial must pair with the NBC beam-shell reference using the same opening IDs. The original beam trial still pairs with the wall-shell reference. ShearSummary counts both newly exceeded and newly cleared members independently and reports the largest current use and controlling combination per layout and member kind. Keep the per-member ShearChanges and Core tables with this summary.
@@ -52,3 +58,7 @@ The M5 sizing review reads complete gravity and ULS MRSM envelopes. It checks ea
 NBCDesign lists only matching design tables that separate reference flags from NBC decisions. Rerun Design for a missing layout. IS 16700 §8.5.8 ratios are side references throughout the section comparison.
 
 In References, follow **NBCDesign · wall** to Annex A §§5.1–5.2 and **NBCDesign · openings** to §§5.3–5.6. Check the bar arrangement against Figure 5-1 in Annex A. Keep that figure distinct from the building height figure in the main text.
+
+**BraceNeighbours** follows NBC 105:2025 Annex B §6.2, printed page 94, Eqs. 6.2.1 and 6.2.2. For each ULS pair, half the sum recovers the gravity part and half the difference recovers the earthquake part. Apply 1.1 × 1.25 × 2.0 only to the earthquake part. The output gives independent absolute maxima of axial force and both moments across the recorded segment ends. These peaks cannot be used together for interaction. The table identifies adjacency by shared node ID with an active brace. Review any offset or link-mediated joint separately. Applicability to an RC outrigger frame and connection strength remain open.
+
+When the latest reinforcement design includes both limit states, the recorder view reconstructs the separate MRSM ULS sensitivity from the original signed forces in memory. It does not link combined reinforcement files as the MRSM-only design. See [the schedule](../nbc105/sizing_schedule.py.md) for the combined checks.

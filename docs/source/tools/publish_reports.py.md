@@ -19,4 +19,10 @@ python tools/publish_reports.py "<study>/REPORTS" REPORTS
 
 The folder of the study is removed from links and text of the copied files. A folder beside it becomes `../`. The local originals stay as they are. The tool prints each file that it leaves out for another reason than being a trial or a figure.
 
-A new publication replaces the files of the last one. Files that you added by hand stay. The test compares every tracked file with `INDEX.csv`.
+A second study, for example the common member sizes, goes into its own folder with `--study`:
+
+```powershell
+python tools/publish_reports.py "<other study>/REPORTS" REPORTS --study Common_sizes
+```
+
+A new publication replaces the files of the last one of the same study. Reports of other studies and files that you added by hand stay. The test compares every tracked file with `INDEX.csv`.

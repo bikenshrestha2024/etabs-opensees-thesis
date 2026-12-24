@@ -25,6 +25,10 @@ profile `LITERATURE_FRAME_NL_ELASTIC_WALL_V138` are not touched.
 A saved export with no key stays `GROSS`. The config is hash-guarded: after changing the key, use Rebuild from saved
 export (`prepare_complete_export`), which also adds the cracked default when the key is absent.
 
+## Opening shells and explicit coupling beams
+
+A size study reduces the stiffness of the 100 shells above the openings in the elastic model. The coupling beam analysis before a nonlinear run removes these shells and puts beam elements with their own effective stiffness in their place. The shell factor then has nothing to act on. `replaced_openings` checks that every shell with a factor is replaced and stops otherwise.
+
 ## Evidence
 
 ### Guided displacement test for one fixed opening mesh

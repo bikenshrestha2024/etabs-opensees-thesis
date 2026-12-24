@@ -1,5 +1,19 @@
 # Run all checks window
 
+In either Studio's Direct OpenSeesPy dock choose **Run all checks**. After both linear states finish, choose **M0–M6 recorder dashboard · Excel + Word**, then **Storey sizes**. For the source-width model, choose **M3 transfer study** and select each pilot parent. Include the matched column control. Use MemberChecks and XBraces in the dashboard for the [check scope](../model/core_review.py.md). Successful linear-only jobs use [automatic text compression](../model/run_all_checks.py.md) on Windows.
+
+In the GUI or either Studio's **Direct OpenSeesPy** dock, choose **Run all checks**. Choose **Check OpenSees mesh · M0–M6** for a [live domain check](../model/linear_domain.py.md). Choose **Select M0–M6 linear stages**, review the site and both states, and press **Start**. This selection excludes time histories. On completion, use **M0–M6 recorder dashboard · Excel + Word**, **Section forces**, **FVD pins** and **Save all 14 Studio projects**. Each pair has a layout, model fingerprint and time stamp. Use the matching .cmd file on Windows. Opening just the native project shows a review model.
+
+From a terminal after a complete linear run, substitute the seven-layout parent for STUDY.
+
+```powershell
+python -m components.model.linear_domain STUDY
+python -m components.model.linear_layout_matrix STUDY --core --reports
+python -m components.ui.opensees_studio_run_all STUDY --open
+```
+
+The last command expects a matched 28-row direct results register and the recorder files. It saves project copies without running a solver. If the review belongs to another layout, regenerate it from the selected case.
+
 Guided-header cases use one modal solve per limit state for the six direct spectrum cases. Select **MRSM verification run** to restore separate X and Y model builds. This option leaves the 48-mode combination run and time histories unchanged.
 
 For a guided shell case choose **Compare guided shells with NBC beam trial** and select the seven-layout parent of the earlier beam trial. The comparison rejects changes in the physical model and load settings. **Shear by layout** in either Studio companion opens the paired counts. Review **Before and after shear** for changes in individual governing cases.

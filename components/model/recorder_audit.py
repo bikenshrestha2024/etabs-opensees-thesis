@@ -11,27 +11,12 @@ import numpy as np
 
 from components.model.linear_layout_matrix import check
 from components.model.outrigger_layout import PRESETS
+from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE, action_block as _block
 
 FRAME = ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
 WALL = ("P_kN", "V_in_kN", "V_out_kN", "T_kNm", "M_in_kNm", "M_out_kNm")
 # Each host replaced by a purely viscous device has no elastic steel action.
 BRACES = dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72)
-
-
-def _block(path, case, channels, previous):
-    scope = "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT" if case.startswith("MRSM_") else "CONCURRENT_SIGNED_STATIC_ACTIONS"
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream)
-        header = next(reader)
-        check(tuple(header[-6:]) == channels and header[-7] == "scope", f"Wrong axes in {path}")
-        rows = list(reader)
-    check(rows and all(len(r) == len(header) and r[0] == case and r[-7] == scope for r in rows),
-          f"Unexpected case or scope in {path}")
-    keys = [tuple(r[1:-7]) for r in rows]
-    check(keys == previous if previous is not None else len(set(keys)) == len(rows), f"Check cut IDs in {path}")
-    values = np.array([r[-6:] for r in rows], dtype=float)
-    check(np.isfinite(values).all(), f"Nonfinite section actions in {path}")
-    return keys, values
 
 
 def _inventory(keys, layout, wall):
@@ -56,13 +41,126 @@ def _inventory(keys, layout, wall):
     return {k: np.array(v) for k, v in groups.items()}
 
 
-def linear(tables):
+class ActionRanges:
+    """Keep both signed bounds for each cut during the existing audit pass.
+
+    [REF docs/source/components/model/recorder_audit.py.md]
+    """
+
+    def __init__(self):
+        self.groups = {}
+
+    def add(self, state, method, case, axes, values):
+        """[REF docs/source/components/model/recorder_audit.py.md]"""
+        key = state, method, axes
+        if key not in self.groups:
+            self.groups[key] = ([], values.copy(), values.copy(),
+                                np.zeros(values.shape, dtype=int), np.zeros(values.shape, dtype=int))
+        names, low, high, ilow, ihigh = self.groups[key]
+        ilow[values < low] = len(names)
+        ihigh[values > high] = len(names)
+        np.minimum(low, values, out=low)
+        np.maximum(high, values, out=high)
+        names.append(case)
+
+    def rows(self, axes, keys):
+        """[REF docs/source/components/model/recorder_audit.py.md]"""
+        labels = (("member", "kind", "z_low_m", "z_high_m", "length_m", "thickness_m", "material", "cut")
+                  if axes == WALL else ("member", "tag", "kind", "section", "station_m", "cut"))
+        for (state, method, group), (names, low, high, ilow, ihigh) in self.groups.items():
+            if group != axes:
+                continue
+            for i, k in enumerate(keys):
+                row = dict(state=state, method=method, **dict(zip(labels, k, strict=True)))
+                for j, channel in enumerate(axes):
+                    for end, block, index in (("min", low, ilow), ("max", high, ihigh)):
+                        field = channel + "_" + end
+                        row[field] = float(block[i, j])
+                        row[field + "_case"] = names[index[i, j]]
+                yield row
+
+
+def pin_cuts(frames, legs, keys):
+    """Map each proposed inverted V to the incident frame ends, including both apex cuts.
+
+    [REF docs/source/components/model/recorder_audit.py.md]
+    """
+    incident, apex, pins = defaultdict(set), defaultdict(list), {}
+    for leg in legs:
+        a, b = leg["node_i"], leg["node_j"]
+        apex[b].append(a)
+        for node in (a, b):
+            incident[node].add(str(leg["source_frame"]))
+    for i, key in enumerate(keys):
+        tag = int(key[1]) - FRAME_SOLVER_TAG_BASE
+        check(0 <= tag < len(frames), "Unknown frame tag")
+        frame = frames[tag]
+        check((str(frame["object"]), frame["category"]) == (key[0], key[2]), "Frame and cut disagree")
+        node = frame["nodes"][{"I+": 0, "J-": 1}[key[-1]]]
+        if node in incident:
+            pins[i] = dict(node=node, connection="Apex" if node in apex else "Lower",
+                           hosts=" / ".join(sorted(incident[node])))
+    for b, ends in apex.items():
+        beams = defaultdict(set)
+        for i, pin in pins.items():
+            if pin["node"] == b and keys[i][2] == "BEAM":
+                beams[keys[i][0]].add(keys[i][-1])
+        check(len(ends) == len(set(ends)) == 2 and b not in ends and len(incident[b]) == 2 and
+              any(faces == {"I+", "J-"} for faces in beams.values()), f"Check inverted-V apex {b}")
+    check({p["node"] for p in pins.values()} == set(incident), "Missing frame cut at a damper connection")
+    return pins
+
+
+def _save_ranges(out, layout, tables, ranges, inventory):
+    from components.model.damper_hosts import review_path, trial_hosts
+    from components.model.outrigger_layout import MODEL, CONFIG
+    from components.shared.file_hashing import sha256_file
+
+    folder = out.parent.parent / layout
+    model, config = sha256_file(folder / MODEL), sha256_file(folder / CONFIG)
+    sources = [r for r in tables["Sources"] if r["layout"] == layout]
+    check(len(sources) == 4 and all((r["model"], r["config"]) == (model, config) for r in sources),
+          f"Source changed during review of {layout}")
+    pins = {}
+    if layout in ("M2", "M4", "M6"):
+        from components.model.damper_hosts import require_hosts
+        settings = _read(folder / CONFIG)
+        hosts = (trial_hosts(folder, model, config, settings) if settings.get("core_trial")
+                 else require_hosts(folder, model_sha256=model, config_sha256=config,
+                                    layout=settings["outrigger_layout"])["frames"])
+        review = _read(review_path(folder, model))
+        legs = review["proposed"]
+        check(len(legs) == len(hosts) == (40 if layout == "M6" else 20), "Incomplete FVD register")
+        pins = pin_cuts(_read(folder / MODEL)["frames"], legs, inventory[FRAME])
+    for axes, label in ((FRAME, "Frames"), (WALL, "Walls")):
+        path = out / f"{layout}_{label}.csv"
+        keys = inventory[axes]
+        with path.open("w", encoding="utf-8-sig", newline="") as stream:
+            count = 0
+            for row in ranges.rows(axes, keys):
+                if not count:
+                    writer = csv.DictWriter(stream, fieldnames=list(row))
+                    writer.writeheader()
+                writer.writerow(row)
+                i = count % len(keys)
+                if axes == FRAME and i in pins:
+                    tables.setdefault("PinActions", []).append(dict(layout=layout, **pins[i], **row))
+                count += 1
+        families = {(s, m) for s, m, group in ranges.groups if group == axes}
+        check(families == {("ULS", "Gravity"), ("ULS", "ESM"), ("SLS", "ESM"),
+                           ("ULS", "MRSM"), ("SLS", "MRSM")}, f"Missing load family for {layout}")
+        tables.setdefault("SectionRanges", []).append(dict(layout=layout, group=label, cuts=len(keys),
+            rows=count, model=model, config=config, file=str(path.resolve())))
+
+
+def linear(tables, out=None):
     """Trace six extrema to source cuts. [REF docs/source/components/model/recorder_audit.py.md]"""
     peaks, diagrams = [], []
     for layout in PRESETS:
         cases = [r for r in tables["Combinations"] if r["layout"] == layout and r["file"]]
         check(len(cases) == len({c["case"] for c in cases}) == 49, f"{layout} needs 49 solved combinations")
         inventory, groups, maxima = {}, {}, {}
+        ranges = ActionRanges()
         for c in cases:
             case = c["case"]
             method = "Gravity" if case == "ULS_GRAVITY" else case.split("_")[0]
@@ -70,6 +168,8 @@ def linear(tables):
             for filename, axes in ((frame, FRAME), ("Native_Wall_Section_Actions.csv", WALL)):
                 path = Path(c["file"]).with_name(filename)
                 keys, values = _block(path, case, axes, inventory.get(axes))
+                if out is not None:
+                    ranges.add(c["state"], method, case, axes, values)
                 if axes not in inventory:
                     inventory[axes] = keys
                     groups[axes] = _inventory(keys, layout, axes == WALL)
@@ -93,6 +193,8 @@ def linear(tables):
                             diagrams.append(dict(layout=layout, case=case, member=member, tag=keys[i][1],
                                                  x_m=float(keys[i][4]), cut=keys[i][-1], **dict(zip(FRAME, values[i]))))
         peaks.extend(maxima.values())
+        if out is not None:
+            _save_ranges(out, layout, tables, ranges, inventory)
     return peaks, diagrams
 
 

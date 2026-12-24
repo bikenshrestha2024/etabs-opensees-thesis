@@ -51,3 +51,7 @@ check and the next one appeared only after a rerun. Nothing is created or edited
 ## Taylor scenarios and model review
 
 When present, Taylor_FVD_Input.xlsx and Taylor_FVD_Review.json travel with the active override file. Copy and verify the exact bytes before rebuilding. Recompute layout from the source inputs. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
+
+## Sections of a size study
+
+`section_overrides` in the model configuration names the new section of a member, for example `Beam 480*1000` in place of `Beam 600*800`. The inventory lists it with `resized_from` and without a template. Its beam and column fibres come from the [reinforcement design](designed_reinforcement.py.md), and a square tube brace takes its own area and inertia in [buckling braces](buckling_braces.py.md). The model builder stops when such a member has neither.
