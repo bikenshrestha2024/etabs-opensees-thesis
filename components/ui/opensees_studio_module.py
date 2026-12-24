@@ -584,14 +584,17 @@ class StudioModule:
         ttk.Entry(source, textvariable=self._folder, state="readonly").grid(row=0, column=0, sticky="ew")
         self._choose_button = ttk.Button(source, text="Select folder…", command=self._browse)
         self._choose_button.grid(row=0, column=1, padx=(6, 0))
+        from components.ui.opensees_studio_run_all import layout_bar
+        layout_bar(source, lambda c: self._select(c.root, expected_model_sha256=c.model_sha256)
+                   ).grid(row=1, column=0, columnspan=2, sticky="w", pady=3)
         references = ttk.Frame(source)
-        references.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        references.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
         for index, (label, module) in enumerate(desktop_references()):
             row, column = divmod(index, 5)
             ttk.Button(references, text=label, command=lambda review=module: review.launch(self.window)
                        ).grid(row=row, column=column, sticky="w", padx=(0, 5), pady=1)
         ttk.Label(source, textvariable=self._identity, justify="left", wraplength=720).grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(5, 0))
+            row=3, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         self._pages = ttk.Notebook(frame)
         self._pages.pack(fill="both", expand=True, pady=(6, 0))

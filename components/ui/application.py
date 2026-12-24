@@ -2400,8 +2400,36 @@ class App:
                    command=self._select_clear_beam_model).grid(row=4,column=0,columnspan=2,sticky="w",pady=4)
         ttk.Button(source,text="FVDs & motions",command=lambda:self._open_linked_studio_stage(
             "FVD_MOTIONS")).grid(row=4,column=2,sticky="ew",padx=(8,0))
-        ttk.Label(source,text="All analysis stages use the selected folder; do not mix model variants.",
-                  wraplength=850).grid(row=5,column=0,columnspan=3,sticky="w")
+        from components.ui import opensees_studio_run_all as saved_runs
+
+        def select_layout(case):
+            if getattr(self, "_conversion_process", None) is not None:
+                raise ValueError("Finish conversion before switching models.")
+            self.edb.set("")
+            self.expected_outrigger.set("")
+            self.expected_cap.set("")
+            self.out.set(str(case.root))
+            self._layout_status.set(f"{case.root.parent.name} / {case.root.name} · {case.model_sha256[:10]}")
+
+        def open_layout(edition):
+            folder = self._model_review_folder()
+            if not folder:
+                return
+            try:
+                from components.ui.opensees_studio_case import load_case
+                case = load_case(folder)
+                saved_runs.open_layout_project(case, edition)
+            except Exception as exc:
+                messagebox.showerror("Linked Studio", str(exc), parent=self.root)
+
+        bar = saved_runs.layout_bar(source, select_layout,
+            checks=lambda: self._open_linked_studio_stage(saved_runs.ACTION, linear=True))
+        bar.grid(row=5,column=0,columnspan=3,sticky="w")
+        for title, edition in (("Studio · Py", "openseespy"), ("Studio · Tcl", "tcl")):
+            ttk.Button(bar, text=title, command=lambda e=edition: open_layout(e)).pack(side="left", padx=2)
+        self._layout_status = tk.StringVar(source)
+        self.out.trace_add("write", lambda *_: self._layout_status.set(""))
+        ttk.Label(bar, textvariable=self._layout_status).pack(side="left", padx=5)
         self.include_live.set(True)
         ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
         ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
@@ -2786,7 +2814,7 @@ class App:
         """Open Module 37 for the selected export. [REF docs/programs/OPENSEES_STUDIO.md]"""
         return self._launch_selected_tool("components.ui.opensees_studio_module")
 
-    def _open_linked_studio_stage(self, stage):
+    def _open_linked_studio_stage(self, stage, *, linear=False):
         """Open a shared Studio analysis form for the selected export from this GUI.
 
         Uses the same module entry as both Studio editions, so the outrigger
@@ -2804,9 +2832,13 @@ class App:
             if not case.can_launch_analyses and stage not in ("NBC105_COVERAGE_REGISTER", "ETABS_GRID_PLAN"):
                 raise ValueError("This export is not ready for linked analyses. Complete its assembly first.")
             root = runtime_repo_root(__file__, globals().get('_component_source'))
+            if linear:
+                from components.ui.opensees_studio_run_all import study_source
+                study_source(case.root.parent)
             return subprocess.Popen(
                 [sys.executable, "-m", "components.ui.opensees_studio_module", "--export", str(case.root),
-                 "--model-sha256", case.model_sha256, "--stage", stage], cwd=str(root),
+                 "--model-sha256", case.model_sha256, "--stage", stage,
+                 *(["--linear-layouts"] if linear else [])], cwd=str(root),
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except Exception as exc:
             messagebox.showerror("Could not open the linked analysis form", str(exc), parent=self.root)

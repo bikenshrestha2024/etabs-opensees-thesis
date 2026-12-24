@@ -76,7 +76,15 @@ def torsion_trial(cfg, data):
     from components.equivalent_static.code_basis import NBC105_NLTHA_STIFFNESS_POLICY
     trial = cfg["core_trial"]
     ids = trial["compatibility_candidates"]
-    section = "Beam 480*1000" if trial.get("resize", {}).get("beam_m") == [.48, 1.] else "Beam 600*800"
+    dims = trial.get("resize", {}).get("beam_m", [.6, .8])
+    if dims not in ([.6, .8], [.48, 1.], [.6, 1.05]):
+        raise ValueError("Unsupported beam dimensions for compatibility torsion.")
+    section = "Beam %d*%d" % tuple(round(d * 1000) for d in dims)
+    if dims == [.6, 1.05]:
+        override = cfg.get("section_overrides", {}).get("Beam 600*800", {})
+        if (override.get("assigned_section") != section or
+                [override.get("width_m"), override.get("depth_m")] != dims):
+            raise ValueError("The enlarged beam does not match the section override.")
     if (not trial.get("fixed_footprint") or not trial.get("beam_shell_objects") or trial.get("guided_header")
             or not ids or ids != compatibility_candidates(data, section=section)):
         raise ValueError("Check the compatibility torsion candidate IDs and NBC beam shell reference.")

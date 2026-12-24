@@ -165,6 +165,48 @@ def _analysis_dock(window, case):
     heading.setWordWrap(True)
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
+    from components.model.outrigger_layout import PRESETS
+    if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):
+        from PySide6.QtWidgets import QComboBox, QMessageBox
+        layouts = QComboBox()
+        layouts.setObjectName("Thesis_layout")
+        layouts.addItems(list(PRESETS))
+        layouts.setCurrentText(case.root.name)
+        layouts.setToolTip(str(case.root.parent))
+        layout.addWidget(QLabel(f"Layout study · {case.root.parent.name}"))
+        layout.addWidget(layouts)
+        switch = QPushButton("Open selected layout")
+        switch.setObjectName("Thesis_open_layout")
+
+        def open_sibling():
+            try:
+                if not window._gui_runs.current():
+                    raise ValueError("Reopen the linked project before switching layouts.")
+                root = case.root.parent
+                source = run_all_ui.study_source(root)
+                if source["template"] != json.loads(case.config_path.read_bytes())["outrigger_layout"]["source_sha256"]:
+                    raise ValueError("The source changed. Reopen this study.")
+                other = run_all_ui.saved_layout(root, layouts.currentText(), source)
+                run_all_ui.open_layout_project(other, window._thesis_edition)
+            except Exception as exc:
+                QMessageBox.warning(window, "Open saved layout", str(exc))
+
+        switch.clicked.connect(open_sibling)
+        layout.addWidget(switch)
+        linear_button = QPushButton("M0–M6 ESM / MRSM")
+        linear_button.setObjectName("Thesis_linear_layouts")
+
+        def run_linear():
+            try:
+                if not window._gui_runs.current():
+                    raise ValueError("Reopen the linked model before running analyses.")
+                run_all_ui.study_source(case.root.parent)
+                _start_stage_window(case, run_all_ui.ACTION, linear=True)
+            except Exception as exc:
+                QMessageBox.warning(window, "Linear checks", str(exc))
+
+        linear_button.clicked.connect(run_linear)
+        layout.addWidget(linear_button)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
@@ -198,12 +240,12 @@ def _install_ogunc_run_routes(controller):
     controller.run_all = bind(controller.run_all, run_all_ui.ACTION)
 
 
-def _start_stage_window(case, stage):
+def _start_stage_window(case, stage, *, linear=False):
     subprocess.Popen(
         [sys.executable, "-m", "components.ui.opensees_studio_module",
          "--export", str(case.root), "--config-sha256", case.config_sha256,
          "--source-edb-sha256", case.source_edb_sha256 or "",
-         "--model-sha256", case.model_sha256, "--stage", stage],
+         "--model-sha256", case.model_sha256, *(["--linear-layouts"] if linear else []), "--stage", stage],
         cwd=Path(__file__).resolve().parents[2],
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
@@ -1158,6 +1200,7 @@ def _ogunc(case, project, *, live_progress=False):
             return original_run(model, analyses, *args, **kwargs)
 
         window._runner.run_cases = run
+        window._thesis_edition = "openseespy"
         _analysis_dock(window, case)
         if live_progress:
             QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
@@ -1431,6 +1474,7 @@ def _sumonrh(case, project, *, live_progress=False):
     window._gui_stages = _ANALYSIS_ACTIONS if case.can_launch_analyses else _REFERENCE_ACTIONS
     window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage, edition="tcl")
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
+    window._thesis_edition = "tcl"
     _analysis_dock(window, case)
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)

@@ -1,5 +1,7 @@
 # OpenSees Studio workbench controller
 
+Use [Saved layouts](opensees_studio_run_all.py.md#load-m0m6-directly) above the code references to switch directly to a verified assembly. The workbench rechecks the model hash before displaying its results.
+
 For linked M0–M6 exports, `--stage RUN_ALL_CHECKS --linear-layouts` opens the [linear preset](../model/linear_layout_matrix.py.md) without starting a run. It verifies the supplied model and optional config digests first.
 
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.

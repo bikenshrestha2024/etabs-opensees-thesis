@@ -160,6 +160,16 @@ def test_torsion_never_reduces_equilibrium_or_released_members():
                 shells=[dict(category="FLOOR", nodes=ids) for ids in ([1, 2, 5, 6], [2, 1, 7, 8])])
     cfg = dict(core_trial=dict(fixed_footprint=True, compatibility_candidates=["B"], beam_shell_objects=["X"]))
     assert torsion_trial(cfg, data) == {"B": .1}
+    enlarged = dict(core_trial=dict(cfg["core_trial"], resize={"beam_m": [.6, 1.05]}))
+    beam["properties"]["section"] = "Beam 600*1050"
+    with pytest.raises(ValueError, match="override"):
+        torsion_trial(enlarged, data)
+    enlarged["section_overrides"] = {"Beam 600*800": dict(
+        width_m=.6, depth_m=1.05, assigned_section="Beam 600*1050")}
+    assert torsion_trial(enlarged, data) == {"B": .1}
+    beam["properties"]["section"] = "Beam 600*800"
+    with pytest.raises(ValueError, match="candidate"):
+        torsion_trial(enlarged, data)
     beam["release_i"] = True
     assert not compatibility_candidates(data)
     beam["release_i"] = False

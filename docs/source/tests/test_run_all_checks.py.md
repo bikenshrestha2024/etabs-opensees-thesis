@@ -1,5 +1,7 @@
 # Run all checks tests
 
+The [layout selector](../components/ui/opensees_studio_run_all.py.md#load-m0m6-directly) is tested against seven temporary folders, a changed load file and a mismatched template.
+
 [Test](../../../tests/test_run_all_checks.py) · [Module](../components/model/run_all_checks.py.md)
 
 Checks the job list for every stage and limit state, blocking after a failure, the rule against overlapping stages inside an export, low memory, the STOP file, the site values, the window command, the order of several layouts and their common summary. Both Studios and the main GUI must open the same window. No solver runs.
