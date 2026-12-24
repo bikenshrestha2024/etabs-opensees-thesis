@@ -5,6 +5,68 @@ from components.model import run_all_checks as runner
 from components.nbc105 import esm_drift_pdelta as static
 
 
+def test_adjacent_demand_uses_active_braces_and_amplifies_only_seismic_component():
+    from types import SimpleNamespace
+    import numpy as np
+    from components.model.core_review import brace_neighbours
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+    parts = [("BRACE", "1", [1, 2]), ("BEAM", "7", [2, 3]), ("BEAM", "7", [3, 4]),
+             ("COLUMN", "2", [5, 6]), ("BRACE", "3", [5, 7])]
+    data = dict(frames=[dict(category=c, object=o, nodes=n) for c, o, n in parts])
+    labels = [dict(tag=FRAME_SOLVER_TAG_BASE + i, category=c, object=o)
+              for i, (c, o, _) in enumerate(parts[:-1])]
+    g = np.zeros((2, 4, 2, 6))
+    e = np.zeros_like(g)
+    g[0, :, :, :] = 999  # Separate gravity-only case
+    g[1, 2, 1, 0], e[1, 2, 1, 0] = -10, 4
+    e[1, 1, 0, 5] = -8
+    actions = SimpleNamespace(frames=labels, names=["ULS_GRAVITY", "pair"], frame_g=g, frame_e=e)
+    rows = brace_neighbours("M4", "MRSM", data, actions)
+    assert len(rows) == 3 and {r["member"] for r in rows} == {"7"}
+    assert [(r["cut"], r["peak_abs"]) for r in rows] == [("J-", 21), ("I+", 0), ("I+", 22)]
+    e[1, 1, 0, 0] = np.nan
+    with pytest.raises(ValueError):
+        brace_neighbours("M4", "MRSM", data, actions)
+
+
+def test_live_mesh_rejects_reversed_connectivity_wrong_fixity_and_missing_shell():
+    from types import SimpleNamespace
+    from components.model.linear_domain import read_domain
+    coordinates = {1: [0., 0., 0.], 2: [1., 0., 0.], 3: [1., 0., 1.], 4: [0., 0., 1.]}
+    model = dict(nodes=coordinates, diaphragms=[], frames=[], shells=[
+        dict(nodes=[1, 2, 3, 4], category="SHEAR WALL", object="44")])
+    ops = SimpleNamespace(getNodeTags=lambda: list(coordinates), getEleTags=lambda: [100001],
+                          nodeCoord=coordinates.get, eleType=lambda t: "ShellMITC4", eleNodes=lambda t: [1, 2, 3, 4],
+                          getFixedNodes=lambda: [1], getFixedDOFs=lambda t: [1, 2, 3, 4, 5, 6],
+                          getConstrainedNodes=lambda: [], getRetainedNodes=lambda: [])
+    nodes, elements = read_domain(ops, model, {}, [], [1])
+    assert len(nodes) == 4 and elements[0]["source"] == "44"
+    for method, bad in (("eleNodes", lambda t: [1, 4, 3, 2]), ("getFixedDOFs", lambda t: [1]),
+                        ("getEleTags", lambda: []), ("nodeCoord", lambda t: [0., 0., 0.])):
+        with pytest.raises(ValueError):
+            read_domain(SimpleNamespace(**{**vars(ops), method: bad}), model, {}, [], [1])
+    model["diaphragms"] = [dict(master_tag=5, master_xyz=[.5, 0., 1.], slave_node_tags=[3, 4])]
+    ops.getNodeTags = lambda: [1, 2, 3, 4, 5]
+    ops.getFixedNodes = lambda: [1, 5]
+    ops.getConstrainedNodes = lambda: [3, 4]
+    ops.getRetainedNodes = lambda tag=None: [5] if tag is None else [6]
+    with pytest.raises(ValueError, match="Wrong diaphragm master at 3"):
+        read_domain(ops, model, {}, [], [1])
+
+
+def test_offline_view_uses_solver_tags_and_escapes_source_labels(tmp_path):
+    from components.model.linear_domain import _viewer
+    nodes = [dict(node=n, x_m=n, y_m=0., z_m=1., role="structural", source_master="") for n in (4, 7)]
+    elements = [dict(element=100001, family="BEAM", opensees_type="ElasticBeam3d", source="</script>",
+                     node_1=7, node_2=4, node_3="", node_4="", node_5="")]
+    _viewer(tmp_path, "M6", nodes, elements)
+    html = (tmp_path / "M6.html").read_text(encoding="utf-8")
+    assert html.count("</script>") == 1
+    assert '100001,"BEAM","ElasticBeam3d"' in html and '[7,4]' in html
+    assert "M6_Nodes.csv" in html and "M6_Elements.csv" in html
+
+
 def test_linear_preset_avoids_histories_and_adds_separate_initial_check(tmp_path):
     jobs = runner.make_jobs(tmp_path, tmp_path, stages=runner.LINEAR_STAGES)
     assert not any("THA" in job["stage"] for job in jobs)

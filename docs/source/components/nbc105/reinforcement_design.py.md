@@ -1,5 +1,7 @@
 # Reinforcement design
 
+Before reshaping, the reader checks ordered I+/J−, bottom/top and left/right pairs and verifies subsequent files against the same cuts, including the 1D + 0.5L capacity-design file. Both signs of each selected seismic pair are required. Use [SectionRanges](../model/recorder_audit.py.md) for traceability. Signed bounds do not constitute simultaneous design vectors. The coupling steel calculation compares shear and an equivalent end-moment shear. Check axial interaction, out-of-plane actions, torsion and anchorage independently. Review the wall boundary and confinement decisions before nonlinear use.
+
 [Source](../../../../components/nbc105/reinforcement_design.py) · [Section rules](rc_section_design.py.md) · [Wall forces](wall_section_actions.py.md) · [Use in the nonlinear model](../nonlinear_time_history/designed_reinforcement.py.md) · [Check table](case_check.py.md)
 
 Chooses bars and hoops for every beam zone, column storey, wall pier and coupling beam from the saved ULS and SLS combinations. It also checks joints and steel braces.

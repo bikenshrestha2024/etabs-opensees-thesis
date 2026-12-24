@@ -34,3 +34,5 @@ A spectrum value has no sign, so every sign set is tried, as in the design. The 
 - SLS forces are compared with the design strength. Crack width and long-term deflection are not checked.
 - Joints and the shortest wall length do not depend on one combination. They stay in the [reinforcement design](reinforcement_design.py.md).
 - A pass is a number inside its limit, not a design approval.
+
+The force table reports the implemented member actions for each pair. Geometry, detailing and system classification need separate checks. The [combined schedule](sizing_schedule.py.md) flags incomplete design coverage and carries the conditional X-brace and short-pier checks alongside the force results.

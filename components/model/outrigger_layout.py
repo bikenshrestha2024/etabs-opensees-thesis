@@ -243,10 +243,16 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         source_export=str(source), source_sha256={name: sha256(data).hexdigest() for name, data in snapshots.items()},
         device_assignment="REVIEW_REQUIRED" if damped else "CONVENTIONAL_BRACES",
     )
-    if config.get("core_trial", {}).get("fixed_footprint") and config["outrigger_layout"]["variant"] == "M1":
+    trial = config.get("core_trial", {})
+    variant = config["outrigger_layout"]["variant"]
+    if trial.get("m3_factor") and variant != "M3":
+        raise ValueError("The transfer pier sensitivity is limited to M3.")
+    brace_study = trial.get("m3_factor") == "braces"
+    if trial.get("fixed_footprint") and (variant == "M1" or brace_study or (trial.get("common_shs") and roles)):
         braces = [r for r in sections["frame_assignments"] if str(r["etabs_object"]) in roles]
-        if len(braces) != 20 or any(r["assigned_section"] != "350*350*16 SHS" for r in braces):
-            raise ValueError("Expected the twenty original M1 steel diagonals.")
+        count = {"M1": 20, "M2": 20, "M3": 56, "M4": 56, "M5": 112, "M6": 112}[variant]
+        if len(braces) != count or any(r["assigned_section"] != "350*350*16 SHS" for r in braces):
+            raise ValueError(f"Check the original {variant} steel diagonals.")
         config["core_trial"]["brace_assumption"] = "400*400*20 SHS, ideal sharp corners, verify product and connections"
         config.setdefault("section_overrides", {})["350*350*16 SHS"] = dict(
             assigned_section="400*400*20 SHS", width_m=.4, depth_m=.4,

@@ -27,7 +27,8 @@ FOLDER, WORKBOOK, REPORT, CARD = "Sizing_schedule", "Sizing_Schedule.xlsx", "Siz
 SIZES = dict(columns="Columns (mm)", beams="Beams (mm)", slab="Slab (mm)", coupling="Coupling beams, span × depth × thickness (mm)",
              braces="Steel braces", dampers="FVD legs")
 OWN = ("braces", "dampers")         # these belong to a layout by definition, so a difference is not a deviation
-SCOPE = "Research output, not a design approval."
+SCOPE = ("Research output, not a design approval. Pass counts cover paired force checks and separate gravity. "
+         "Review wall geometry, brace classification, detailing, slab and connection capacities separately.")
 BASIS = (
     ("Load combinations", "NBC 105:2025 §3.6.1", "pp. 19–20", "1.2 DL + 1.5 LL; DL + 0.3 LL ± E; 0.9 DL ± E. The live load share 0.3 is for floors that are not storage."),
     ("Storey drift", "NBC 105:2025 §5.5.3", "p. 37", "0.025 of the storey height at ULS and 0.006 at SLS."),
@@ -176,11 +177,19 @@ def steel_rows(layouts):
 
 def result_rows(layouts):
     """Load combinations and drift of every layout and limit state. [REF NBC105-2025 §3.6.1, printed pp. 19–20; §5.5.3, printed p. 37]"""
+    from components.model.core_review import brace_screen
+    from components.nbc105.reinforcement_design import BRACE_FY
     rows = []
     for layout in layouts:
+        design = layout["design"]
+        short = sum(w["length_mm"] < 4 * w["thickness_mm"] for w in design["walls"])
+        outside = sum(brace_screen(b["slenderness"], BRACE_FY)["X_screen"] == "OUTSIDE"
+                      for b in design["braces"] if "slenderness" in b)
+        flags = sum(group["not_satisfied"] for group in design.get("summary", {}).values())
         for state in STATES:
             own, drift = [r for r in layout["checks"] if r["state"] == state], [r for r in layout["drift"] if r["state"] == state]
             row = dict(layout=layout["name"], state=state, combinations=None, passed=None, highest_use=None, governing="", drift_pct=None, limit_pct=None, result="NOT RUN")
+            row.update(short_piers=short, x_review=outside, design_flags=flags)
             if own:
                 cases, bad, worst = {r["case"] for r in own}, {r["case"] for r in own if r["result"] != "PASS"}, max(own, key=lambda r: r["highest_use"])
                 row.update(combinations=len(cases), passed=len(cases) - len(bad), highest_use=worst["highest_use"],
@@ -189,6 +198,17 @@ def result_rows(layouts):
                 row.update(drift_pct=max(max(r["ESM_pct"], r["MRSM_pct"]) for r in drift), limit_pct=drift[0]["limit_pct"])
             if own and drift:
                 row["result"] = "PASS" if row["passed"] == row["combinations"] and row["drift_pct"] <= row["limit_pct"] else "FAIL"
+                if row["result"] == "PASS" and (short or outside or flags):
+                    row["result"] = "REVIEW"
+                if "combinations" in design:
+                    pairs = {n.replace("_POS_", "_PM_").replace("_NEG_", "_PM_")
+                             for n in design["combinations"] if state + "_" in n}
+                    expected = {(case, label) for case in pairs for key, label in GROUPS.items() if design[key]}
+                    if (not pairs or len(own) != len(expected)
+                            or {(r["case"], r["group"]) for r in own} != expected
+                            or {(r["axis"], r["storey"]) for r in drift} != {
+                                (axis, level) for axis in "XY" for level in range(1, len(layout["levels"]) + 1)}):
+                        row["result"] = "NOT RUN"
             rows.append(row)
     return rows
 
@@ -241,9 +261,10 @@ def tables(layouts, compare=None):
     text = lambda key, header: C(key, header, "@")
     found = [
         Table("Result", "Result of every layout, NBC 105:2025", (
-            text("layout", "Layout"), text("state", "Limit state"), C("combinations", "Load combinations", "0"), C("passed", "Combinations passed by every member", "0"),
+            text("layout", "Layout"), text("state", "Limit state"), C("combinations", "Load combinations", "0"), C("passed", "Paired force checks passed", "0"),
             C("highest_use", "Highest use", "0.00"), text("governing", "Governing member"), C("drift_pct", "Largest storey drift (%)", "0.000"), C("limit_pct", "Drift limit (%)", "0.0"),
-            C("result", "Result", "@", 'IF(AND({passed}={combinations},{drift_pct}<={limit_pct}),"PASS","FAIL")')), result_rows(layouts), SCOPE),
+            text("result", "Screen"), C("short_piers", "Short piers", "0"), C("x_review", "X-braces to review", "0"),
+            C("design_flags", "Design flags across both states", "0")), result_rows(layouts), SCOPE),
         Table("Sizes by storey", "Sizes by storey for all layouts", (C("storey", "Storey", "0"), C("level_m", "Floor level (m)", "0.0"), *(text(k, _header(k)) for k in keys)), sizes, note),
         Table("Steel by storey", "Steel by storey", (
             C("storey", "Storey", "0"), text("group", "Members"), text("layout", "Layout"), C("members", "Members designed", "0"), text("size", "Size (mm)"), text("bars", "Main bars"),
@@ -290,7 +311,7 @@ def _book(path, sheets):
                 sheet, last = self.book.get_worksheet_by_name(table.name), report.FIRST - 2 + max(1, len(table.rows))
                 for k, column in enumerate(table.columns):
                     if column.key == "result":
-                        for word, colour in (("PASS", report.GOOD), ("FAIL", report.WARN), ("NOT RUN", report.WARN)):
+                        for word, colour in (("PASS", report.GOOD), ("FAIL", report.WARN), ("NOT RUN", report.WARN), ("REVIEW", report.WARN)):
                             sheet.conditional_format(report.FIRST - 1, k, last, k, dict(type="cell", criteria="==", value=f'"{word}"', format=self.book.add_format(dict(bg_color=colour))))
                     if table.name in ("Sizes by storey", "Size comparison") and column.style == "@":
                         longest = max((len(line) for r in table.rows for line in str(r.get(column.key) or "").replace("; ", ";\n").split("\n")), default=0)
@@ -314,6 +335,9 @@ def _word(path, layouts, compare, results, sizes, different):
     word.doc.add_paragraph("Sizes and NBC 105:2025 checks of " + (f"{names[0]} to {names[-1]}" if len(names) > 1 else names[0]), "Title")
     word.heading("Result")
     word.bullets(summary(results, different))
+    word.text("The screen separates paired force checks from design flags. REVIEW means a separate check remains open. "
+              "Geometry and steel counts repeat across both states. Annex B 6.1.1 (p. 93) assumes X braces at K = 1. "
+              "See the recorder workbook for individual brace and adjacent member checks.")
     word.table("Load combinations and storey drift", ("Layout", "State", "Load cases", "Passed", "Highest use", "Governing member", "Drift (%)", "Limit (%)", "Result"), [
         (r["layout"], r["state"], *(("–",) * 3 if r["combinations"] is None else (r["combinations"], r["passed"], f"{r['highest_use']:.2f}")), r["governing"],
          *(("–", "–") if r["drift_pct"] is None else (f"{r['drift_pct']:.3f}", f"{r['limit_pct']:.1f}")), r["result"]) for r in results],
@@ -349,9 +373,9 @@ def summary(results, different):
     """The result in plain sentences. [REF docs/source/components/nbc105/sizing_schedule.py.md]"""
     count = Counter(r["result"] for r in results)
     lines = [f"{count['PASS']} of {len(results)} checks of a layout and a limit state pass." if count["PASS"] < len(results)
-             else "Every member passes every NBC 105:2025 load combination at ULS and SLS, and the storey drift is inside its limit in every layout."]
-    lines += [f"{r['layout']} {r['state']}: {r['result'].lower()}" + (f", highest use {r['highest_use']:.2f} ({r['governing']})" if r["highest_use"] else "") + "."
-              for r in results if r["result"] != "PASS"]
+             else "All reported force and drift screens pass within their stated scope."]
+    lines += [f"{r['layout']} {r['state']} {r['result'].lower()}" + (f", highest use {r['highest_use']:.2f} ({r['governing']})" if r["highest_use"] else "") + "."
+              for r in results if r["result"] in ("FAIL", "NOT RUN")]
     lines.append("All concrete sizes are the same in every layout." if not different else "Sizes that differ between layouts: " + ", ".join(different) + ".")
     return lines
 

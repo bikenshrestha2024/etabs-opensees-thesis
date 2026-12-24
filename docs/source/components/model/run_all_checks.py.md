@@ -1,5 +1,7 @@
 # Run all checks
 
+On Windows, after a successful linear-only layout run, the CLI and GUI request reversible [NTFS compression](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_compression) of new result text files of at least 64 KiB under the linear result folders. Compression.csv records SHA-256 before and after each operation. Paths and logical sizes remain unchanged. Active and failed campaigns, linked files, solver inputs and history jobs are excluded. Use `--no-compression` to leave files uncompressed. A storage warning does not change the reported solution.
+
 Use `--independent-axes` to repeat the direct spectrum analysis with two independent assemblies per state. Guided shell cases otherwise reuse one elastic gravity state and mode set for X and Y in the same worker. No modal data cross from ULS to SLS, between layouts, or from a prior run.
 
 The optional `IS_INITIAL` stage uses ULS and is included in the [seven-layout linear preset](linear_layout_matrix.py.md). A linear-only request ignores unused history-state controls. The CLI accepts `--stages GRAVITY COMBINATIONS DRIFT MODAL MRSM IS_INITIAL CHECK --states ULS SLS --workers 1`.
