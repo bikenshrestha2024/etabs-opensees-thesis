@@ -212,6 +212,11 @@ class DesignedModel:
         return self._material(("wall concrete", *(c[k] for k in CM)), "ConcreteCM", *(c[k] * (1e3 if k in ("fpcc", "Ec", "ft") else 1.) for k in CM),
                               *(("-GapClose", 0) if confined else ()))
 
+    def _limits(self, fck):
+        """Strain limits of the plain concrete of a wall web, with the same strain at loss as the cover of beams and columns."""
+        grade = self._grade(fck)
+        return dict(eps_cr=grade["et"], eps_c0=abs(grade["eps_c0"]), eps_cover_lost=abs(self.card["frame_section"]["cover_epsU"]))
+
     def _panel(self, region, concrete, horizontal, vertical, note):
         key = (region, concrete, round(horizontal, 7), round(vertical, 7))
         if key not in self.panels:
@@ -230,7 +235,7 @@ class DesignedModel:
         for pier in node_derived_pier_layout(payload, model_sha256)["piers"]:
             row = rows.pop(pier["id"])
             fck, level = row["fck_MPa"], row["horizontal_ratio"]
-            web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], {})
+            web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], self._limits(fck))
             end, bar, hoops = web, row["end_bars"][1] if row["end_bars"] else None, row["end_hoops"]
             if bar is None and self.confine_all_ends:
                 # The web bars run through the end. Only hoops are added, by the rule for a required end zone.
@@ -245,11 +250,20 @@ class DesignedModel:
                                          gaps(row["thickness_mm"]), gaps(row["end_zone_mm"]), grade["fc_cylinder_mpa"], abs(grade["eps_c0"]),
                                          self.fy, self.coefficient)
                 end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"] if row["end_bars"] else row["web_ratio"],
-                                  dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"]))
+                                  dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"], eps_cr=self._limits(fck)["eps_cr"]))
             out.update((i, (web, end)) for i in pier["source_shell_indices"])
         if rows:
             raise ValueError(f"{len(rows)} designed wall piers are not in this model.")
         return out
+
+
+def save_wall_edges(folder, edges):
+    """Add the panel tags of the first and last strip of every wall element, by shell index, to the in-model report.
+
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+    path = Path(folder) / REPORT
+    atomic_json(path, dict(json.loads(path.read_text(encoding="utf-8")), wall_edge_panels_by_shell={str(k): v for k, v in edges.items()}))
 
 
 def install(ops, payload, folder, model_sha256):
@@ -273,7 +287,7 @@ def install(ops, payload, folder, model_sha256):
                                             layouts=model.rows, frame_section={str(k): v for k, v in frames.items()},
                                             wall_panels_by_shell={str(k): v for k, v in walls.items()}))
     print("[DESIGNED REINFORCEMENT]", json.dumps(summary), flush=True)
-    return dict(frames=frames, walls=walls)
+    return dict(frames=frames, walls=walls, save_edges=lambda edges: save_wall_edges(folder, edges))
 
 
 def coupling_beam_demand(design, payload, demand):

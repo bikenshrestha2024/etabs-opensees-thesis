@@ -1,4 +1,5 @@
 """NBC 105 Annex A reinforcement: section strength, bar choice, wall section forces and the fibre sections of the model."""
+import json
 import math
 
 import numpy as np
@@ -295,3 +296,12 @@ def test_ends_without_a_required_zone_get_code_hoops_and_confined_concrete(space
     assert web != end and built.added_ends == 1
     assert rows[web]["vertical_ratio"] == rows[end]["vertical_ratio"] == .005
     assert rows[end]["fcc_MPa"] > .8 * FCK and rows[end]["eps_cu"] > .0035
+    assert rows[web]["eps_cr"] == rows[end]["eps_cr"] == pytest.approx(1e-4, rel=.3) and rows[web]["eps_c0"] == pytest.approx(.002, rel=.1)
+    assert rows[web]["eps_cover_lost"] == .006
+    assert rows[end]["eps_cc"] > rows[web]["eps_c0"]
+
+
+def test_edge_panels_of_the_walls_are_saved_with_the_steel(tmp_path):
+    (tmp_path / model.REPORT).write_text(json.dumps(dict(layouts=[])), encoding="utf-8")
+    model.save_wall_edges(tmp_path, {7: [330000, 330001]})
+    assert json.loads((tmp_path / model.REPORT).read_text(encoding="utf-8")) == dict(layouts=[], wall_edge_panels_by_shell={"7": [330000, 330001]})

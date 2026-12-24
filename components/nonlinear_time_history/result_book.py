@@ -364,8 +364,8 @@ def _by_storey(rows, column, xlabel, scale=1.0, limits=()):
 
 def _beam_rotation(run):
     rows = [(int(r["storey"].lower().replace("story", "")), float(r["hinge_rotation_rad"])) for r in run["beam_checks"]]
-    limits = [(f"Strength loss starts, {1000 * float(r['plateau_rad']):g} mrad", 1000 * float(r["plateau_rad"]))
-              for r in run["beam_checks"][:1]]
+    lowest = min((1000 * float(r["plateau_rad"]) for r in run["beam_checks"]), default=None)
+    limits = [] if lowest is None else [(f"Strength loss starts from {lowest:.0f} mrad", lowest)]
     return _by_storey(rows, "Highest beam", "Coupling-beam hinge rotation (mrad)", 1000, limits)
 
 

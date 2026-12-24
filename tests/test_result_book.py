@@ -176,6 +176,12 @@ def test_an_unfinished_run_gets_its_wall_and_beam_checks_from_the_saved_peaks(tm
     assert float(book.load_run(run)["pier_checks"][0]["stress_ratio"]) == 0.9
 
 
+def test_the_beam_figure_shows_the_lowest_start_of_strength_loss():
+    rows = [dict(storey=f"Story{k}", hinge_rotation_rad=".003", plateau_rad=p) for k, p in ((1, ".045"), (2, ".041"))]
+    line = next(v for v in book._beam_rotation(dict(beam_checks=rows)).axes[0].lines)
+    assert line.get_xdata()[0] == pytest.approx(41) and line.get_label() == "Strength loss starts from 41 mrad"
+
+
 @pytest.mark.parametrize("status, words", [("FAILED", "run stopped early, first 0.04 s only"),
                                            ("STOPPED BY USER", "run stopped early, first 0.04 s only"),
                                            ("COMPLETED_TRUNCATED_TRIAL", "trial, first 0.04 s only")])

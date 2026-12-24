@@ -138,15 +138,18 @@ def states(folder, report):
     for file in edges:
         _, peak = recorders.read_peaks(folder, file)
         for k, tag in enumerate(files[file]["tags"]):
-            low, high, shear = rows.get(tag, (np.inf, -np.inf, 0.))
-            rows[tag] = (min(low, peak[0][k, 1]), max(high, peak[1][k, 1]), max(shear, peak[2][k, 2]))
-    for tag, (low, high, shear) in rows.items():
-        panels = report["wall_panels_by_shell"].get(str(shell_of.get(tag, "")))
-        limit = layouts[panels[1]].get("eps_cu") if panels else None
+            shell = str(shell_of.get(tag, ""))
+            pair = report.get("wall_edge_panels_by_shell", {}).get(shell)
+            panel = layouts[pair["_Last_" in file]] if pair else layouts.get(report["wall_panels_by_shell"].get(shell, [None])[-1], {})
+            limit = panel.get("eps_cu") or panel.get("eps_cover_lost")      # a confined edge, or plain web concrete
+            low, high, worst = rows.get(tag, (np.inf, -np.inf, (0., None)))
+            here = max(0., -peak[0][k, 1])
+            rows[tag] = (min(low, peak[0][k, 1]), max(high, peak[1][k, 1]), max(worst, (here / limit, limit), key=lambda v: (v[0], v[1] or 0)) if limit else worst)
+    for tag, (low, high, (ratio, limit)) in rows.items():
         out.append(dict(
             category="WALL", member=shell_of.get(tag, str(tag)), element=tag, storey=place[str(tag)] + 1, tension_strain=high, compression_strain=low,
-            yield_ratio=max(high, -low) / yielding, core_strain_limit=limit or "", core_ratio=max(0., -low) / limit if limit else "",
-            plastic_rotation_rad="", shear_kN="", moment_kNm="", state=_limit_state(high, low, yielding, limit), first_yield_before_s=""))
+            yield_ratio=max(high, -low) / yielding, core_strain_limit=limit or "", core_ratio=ratio if limit else "",
+            plastic_rotation_rad="", shear_kN="", moment_kNm="", state=CRUSHED if ratio >= 1 else _limit_state(high, low, yielding, None), first_yield_before_s=""))
     return dict(through_s=index["through_s"], storeys=len(base), rows=out)
 
 

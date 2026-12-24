@@ -131,7 +131,7 @@ def test_pier_opening_brace_and_damper_tables(tables):
     # The largest end moment is 10 + 90 x 2 / 2 at the peak of the wave.
     assert beam["end_moment_kNm"] == pytest.approx(100) and beam["N_kN"] == pytest.approx(5) and beam["slip_mm"] == pytest.approx(3)
     brace = tables["Braces"].rows[0]
-    assert (brace["storey"], brace["tension_kN"], brace["compression_kN"]) == (2, 700, 1000) and brace["state"] == "Reached the buckling load"
+    assert (brace["storey"], brace["tension_kN"], brace["compression_kN"]) == (2, 700, 1000) and brace["state"] == "At the buckling load"
     damper = tables["Dampers"].rows[0]
     assert (damper["force_kN"], damper["stroke_mm"], damper["velocity_m_s"], damper["law_kN"]) == (200, 10, 2, 200)
 

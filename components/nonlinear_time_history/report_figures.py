@@ -45,10 +45,12 @@ def elevation(run):
             if abs(a[across] - b[across]) < 1e-3:
                 lines.setdefault((along, round(float(a[across]), 2)), []).append(([(a[along], a[2]), (b[along], b[2])], now, frame["category"]))
     for k, tag in wall_tag.items():
+        if tag not in state:
+            continue
         shape = np.array([xyz[n] for n in model["shells"][k]["nodes"]])
         for along, across in ((0, 1), (1, 0)):
             if np.ptp(shape[:, across]) < 1e-3 and np.ptp(shape[:, along]) > 1e-3:
-                panels.setdefault((along, round(float(shape[0, across]), 2)), []).append((shape[:, [along, 2]], state.get(tag, material_states.ELASTIC)))
+                panels.setdefault((along, round(float(shape[0, across]), 2)), []).append((shape[:, [along, 2]], state[tag]))
     # A beam always lies in its own direction. A column belongs to both of its frame lines.
     planes = sorted(k for k, some in lines.items() if any(c == "BEAM" for *_, c in some))
     if not planes:

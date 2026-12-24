@@ -24,7 +24,7 @@ MODEL = "OpenSees_Complete_Model_Data_V118.json"
 BRACES = "Buckling_Braces.json"
 AXES = "XY"
 CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
-NEAR = 0.95             # a brace within 5 % of a strength is named as having reached it
+NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
 NAMES = ("Storeys", "Building history", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
          "Material state count", "State timeline", "Material states", "Histories", "Energy", "Checks")
@@ -379,15 +379,15 @@ def _braces(run):
         rows.append(dict(storey=_storey(run, brace["tag"]), brace=str(brace["source"]), element=brace["tag"], length_m=brace["length_m"],
                          slenderness=brace["slenderness"], tension_kN=tension, yield_kN=brace["yield_kN"], tension_ratio=tension / brace["yield_kN"],
                          compression_kN=compression, buckling_kN=brace["buckling_kN"], compression_ratio=compression / brace["buckling_kN"],
-                         **ends, state=("Reached the buckling load and tension yield" if buckled and pulled else "Reached the buckling load" if buckled else
-                                "Reached tension yield" if pulled else "Below both strengths")))
+                         **ends, state=("At the buckling load and tension yield" if buckled and pulled else "At the buckling load" if buckled else
+                                "At tension yield" if pulled else "Below both strengths")))
     return Table("Braces", "Peak force of every steel brace", (
         Column("storey", "Storey", "0"), Column("brace", "Brace", "@"), Column("element", "Element", "0"), Column("length_m", "Length (m)", "0.00"),
         Column("slenderness", "Slenderness"), Column("tension_kN", "Tension (kN)", "#,##0"), Column("yield_kN", "Yield strength (kN)", "#,##0"),
         Column("tension_ratio", "Tension / yield", "0.00", "{tension_kN}/{yield_kN}"), Column("compression_kN", "Compression (kN)", "#,##0"),
         Column("buckling_kN", "Buckling strength (kN)", "#,##0"), Column("compression_ratio", "Compression / buckling", "0.00", "{compression_kN}/{buckling_kN}"),
         Column("longer_mm", "Largest extension (mm)", "0.00"), Column("shorter_mm", "Largest shortening (mm)", "0.00"), Column("state", "State", "@")), rows,
-        f"A strength is named as reached from {NEAR:.0%} of its value. The braces have pinned ends, so they carry axial force only.") if rows else None
+        f"A brace is named as being at a strength from {NEAR:.0%} of its value. The braces have pinned ends, so they carry axial force only.") if rows else None
 
 
 def _dampers(run):
@@ -486,7 +486,7 @@ def _material_tables(run):
             Column("steel_tension", "Steel tension strain (‰)", "0.000"), Column("steel_compression", "Steel compression strain (‰)", "0.000"),
             Column("steel_stress_MPa", "Steel stress (MPa)"), Column("steel_strength", "Yield strength (MPa)"),
             *(Column(e, f"{first}'{material_states.TEXT[e].lower()}' (s)", "0.00") for e in material_states.EVENTS), Column("state", "Furthest state", "@")), whole,
-            "Strains are of the outermost fibre of each material. A wall panel has one strain for concrete and bars and no separate cover.")]
+            "Strains are of the outermost fibre of each material. A wall panel has one strain for concrete and bars. The plain concrete of a wall web is listed under cover and the confined concrete of a pier end under core.")]
 
 
 def _scaled(value):
