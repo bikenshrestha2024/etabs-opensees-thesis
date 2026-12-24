@@ -293,7 +293,7 @@ def column_use(cage, axial, moment_y, moment_z, *, size, edge, fck, fy, height_m
 
 
 def select_column_hoops(shear, axial, *, size, edge, cover, cage, fck, fy, clear_mm):
-    """Hoops for the hinge zone and the middle. [REF NBC105-2025 Annex A §§4.2.3, 4.3; IS 456 §§40.2.2, 40.4]"""
+    """Hoops for the hinge zone and the middle. [REF NBC105-2025 Annex A §§4.2.3, 4.3, printed pp. 65–70; IS 456 §§40.2.2, 40.4]"""
     from components.nbc105.annex_a_rc_detailing import rc_column_confinement_requirement
 
     d = size - edge - cage.diameter / 2
@@ -402,7 +402,7 @@ def wall_choices(length, thickness, zone):
 
 
 def horizontal_bars(needed_per_mm, thickness, length):
-    """Smallest two-curtain horizontal bars. [REF NBC105-2025 Annex A §§5.1(4,8,9), 5.2(4)]"""
+    """Smallest two-curtain horizontal bars. [REF NBC105-2025 Annex A §§5.1(4,8,9), 5.2(4), printed pp. 76–77]"""
     for bars in WEB_BARS:
         if (2 * bar_area(bars[0]) / bars[1] >= needed_per_mm and bars[0] <= thickness / 10
                 and bars[1] <= min(length / 5, 3 * thickness, 450)):

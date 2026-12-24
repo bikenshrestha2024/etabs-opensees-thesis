@@ -42,7 +42,7 @@ def empirical_esm_reference(rows, *, height_m, aw_m2, state, settings):
     """Build the centered floor-load vector at the amplified empirical period.
 
     References:
-        [REF NBC105-2025 §§5.1.2–5.1.3 and 6.3]
+        [REF NBC105-2025 §§5.1.2–5.1.3 and 6.3, printed pp. 28–30, 39]
     """
     from components.equivalent_static.code_basis import calculate_esm
 

@@ -396,3 +396,37 @@ def test_comparison_shows_loops_softening_and_yielding(run_folder, tmp_path):
         (other / "Inputs.json").write_text(json.dumps({**inputs, "plan": {**inputs["plan"], **change}}))
         with pytest.raises(ValueError, match="cannot be compared"):
             result_book.compare(dict(M8=other, M9=run_folder), tmp_path / "bad")
+
+
+def test_every_limit_in_the_checks_names_its_source_and_page(run_folder):
+    basis = {r["check"]: r["reference"] for r in {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}["Checks"].rows}
+    assert basis["Peak storey drift X"] == "NBC 105:2025 §5.5.3, p. 37, ULS"
+    assert basis["Wall piers above the shear stress limit"].startswith("NBC 105:2025 Annex A §5.2(3), p. 77")
+    assert basis["Wall piers that need more horizontal steel"].startswith("NBC 105:2025 Annex A §5.2(4), p. 77")
+    assert basis["Coupling beams past the start of strength loss"].startswith("Naish et al. (2013), Table 5")
+    assert basis["Beams with the confined core past its strain limit"].startswith("Shegay et al. (2019), Table 1")
+    assert "Uang and Bertero (1990)" in basis["Largest energy balance error"]
+    assert not any("ASCE 41" in b for b in basis.values()), "the rotation limits come from Naish et al., not from ASCE 41"
+
+
+def test_reports_list_clauses_with_pages_and_papers_with_authors_title_and_doi(run_folder):
+    docx, openpyxl = pytest.importorskip("docx"), pytest.importorskip("openpyxl")
+    pytest.importorskip("xlsxwriter")
+    from components.validation import report_sources as sources
+
+    out = run_report.build(run_folder)
+    sheet = openpyxl.load_workbook(out / run_report.WORKBOOK)["Literature"]
+    rows = [[c.value for c in r] for r in sheet.iter_rows()]
+    drift = next(r for r in rows if r[1] == "§5.5.3")
+    assert drift[2:4] == ["p. 37", "Inter-Story Deflections"]
+    assert next(r for r in rows if r[1] == "§3.4")[4] == "Table 3-1, p. 19"
+    naish = next(r for r in rows if r[3] == "Reinforced Concrete Coupling Beams—Part II: Modeling")
+    assert naish[1:3] == ["Naish D., Fry A., Klemencic R., Wallace J.", 2013] and naish[5] == "Table 5 and Fig. 5(b)"
+    links = {c.hyperlink.target for r in sheet.iter_rows() for c in r if c.hyperlink}
+    assert {p.link.split("#")[0] for p in sources.PAPERS} <= {x.split("#")[0] for x in links} and any("NBC_105" in x for x in links)
+    doc = docx.Document(out / run_report.REPORT)
+    clauses = next(t for t in doc.tables if [c.text for c in t.rows[0].cells][:3] == ["Used for", "Clause", "Page"])
+    assert len(clauses.rows) == 1 + len(sources.CLAUSES)
+    text = "\n".join(p.text for p in doc.paragraphs)
+    for p in sources.PAPERS:
+        assert p.citation in text and p.link in text and p.where in text, p.key

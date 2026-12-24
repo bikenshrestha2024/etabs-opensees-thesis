@@ -13,7 +13,7 @@ import math
 from components.nbc105.annex_a_rc_detailing import coupling_beam_diagonal_required
 from components.sections import coupling_beam_hinge as H
 
-# [REF NBC105-2025 Annex A equations 5.5.2(a,b), §§5.5(2)(b), 5.5(3)]
+# [REF NBC105-2025 Annex A equations 5.5.2(a,b), §§5.5(2)(b), 5.5(3), printed pp. 78–79]
 TRIGGER_COEFF = 0.1
 ASD_COEFF = 1.74
 MIN_BARS_PER_GROUP = 4

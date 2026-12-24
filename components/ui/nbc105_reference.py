@@ -11,11 +11,8 @@ from tkinter.scrolledtext import ScrolledText
 from components.inputs.output_contract import atomic_json
 from components.nbc105.dispatch import annex_operation_input_spec, run_annex_operation
 
-from components.nbc105.constants import NBC105_2025_SOURCE, PRINTED_PAGE_OFFSET
-
-
-_PDF_PAGES = {25: (46, 48), 26: (47, 49)}
-_POST_DUPLICATE_PAGE_OFFSET = PRINTED_PAGE_OFFSET + 2
+from components.nbc105.constants import NBC105_2025_SOURCE
+from components.validation.report_sources import source_url
 
 
 _DESKTOP_REVIEWS = (
@@ -38,20 +35,6 @@ _DESKTOP_REVIEWS = (
 def desktop_references():
     """Return the ordered NBC desktop catalog. [REF docs/source/components/ui/nbc105_reference.py.md]"""
     return tuple((label, import_module(f"components.ui.{name}")) for name, label in _DESKTOP_REVIEWS)
-
-
-def source_url(page: int, *, occurrence: int = 1) -> str:
-    """Map reviewed printed pages to the government PDF.
-
-    [REF docs/source/components/ui/nbc105_reference.py.md]
-    """
-    if type(page) is not int or (not 1 <= page <= 114 and page not in _PDF_PAGES):
-        raise ValueError("Reference page has no reviewed PDF anchor.")
-    offset = PRINTED_PAGE_OFFSET if page < 27 else _POST_DUPLICATE_PAGE_OFFSET
-    pages = _PDF_PAGES.get(page, (page + offset,))
-    if type(occurrence) is not int or not 1 <= occurrence <= len(pages):
-        raise ValueError(f"Invalid occurrence for printed page {page}.")
-    return f"{NBC105_2025_SOURCE}#page={pages[occurrence - 1]}"
 
 
 def open_source(page: int, *, occurrence: int = 1):

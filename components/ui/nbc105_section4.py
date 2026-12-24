@@ -38,7 +38,7 @@ _REFERENCES = (
 
 
 def spectral_point_review(*, period_s, soil, zoning_z, importance_class, shelter=False):
-    """Evaluate both horizontal branches at one period. [REF NBC105-2025 §4.1–4.2]"""
+    """Evaluate both horizontal branches at one period. [REF NBC105-2025 §4.1–4.2, printed pp. 21–27]"""
     importance = hazard.importance_factor(importance_class, disaster_shelter=shelter)
     rows = []
     for label, method in (("ESM", "equivalent_static"), ("MRSM / NLTHA", "dynamic")):

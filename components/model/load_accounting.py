@@ -115,7 +115,7 @@ def self_weight_policy(component, etabs_dead_includes_self_weight):
 
 
 def factored_component_loads(dead, live, *, occupancy="other", earthquake=0.0):
-    """Return NBC combinations for scalar load effects; inputs remain raw. [REF NBC105-2025 §§3.6.1–3.6.2]"""
+    """Return NBC combinations for scalar load effects; inputs remain raw. [REF NBC105-2025 §§3.6.1–3.6.2, printed pp. 19–20]"""
     d, l, e = map(float, (dead, live, earthquake))
     lam = LIVE_LOAD_COMBINATION_FACTOR["storage" if str(occupancy).lower().startswith("stor") else "other"]
     return {

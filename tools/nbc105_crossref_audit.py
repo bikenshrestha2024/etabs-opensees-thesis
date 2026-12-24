@@ -250,7 +250,7 @@ def check_rows(rows):
 def stale_citation_scan(roots=("components", "tools", "docs"), skip=("docs/nbc105/normative_register",)):
     """Lines that send drift limits to 5.6 without naming 5.5.3 or accidental eccentricity.
 
-    [REF NBC105-2025 8.1.3.1 / 9.3.3.1 cross-reference to 5.6]
+    [REF NBC105-2025 8.1.3.1, printed p. 43 / 9.3.3.1 cross-reference to 5.6]
     """
     bad = []
     pat = re.compile(r"(?i)\b(?:clause|section|§)\s*5\.6\b")

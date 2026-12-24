@@ -11,9 +11,9 @@ selected OpenSeesPy interpreter. The selected model-builder must create a
 complete, genuinely nonlinear 3D model and complete gravity preload. This
 runner does not create/calibrate an incomplete ETABS model or perform design.
 Execution is OFF by default and requires a reviewed readiness manifest.
-[REF NBC105-2025 §8.1.1 (repo citation); PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
-[REF Charney 2008; Zareian & Medina 2010 (Rayleigh damping region scope)]
-[REF Newmark 1959 (average-acceleration integrator, gamma 1/2 and beta 1/4)]
+[REF NBC105-2025 §8.1.1, printed p. 42 (repo citation); L046 PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
+[REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001 (Rayleigh damping region scope)]
+[REF L302 Newmark 1959, doi:10.1061/JMCEA3.0000098 (average-acceleration integrator, gamma 1/2 and beta 1/4)]
 """
 from __future__ import annotations
 
@@ -170,7 +170,7 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
                                    linear_solver=DEFAULT_NLTHA_SYSTEM, *, convergence_test="NormDispIncr",
                                    python_sparse_solver=None):
-    """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
+    """[REF L302 Newmark 1959, doi:10.1061/JMCEA3.0000098 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
     python_sparse = linear_solver == "PythonSparse"
     if python_sparse != (python_sparse_solver is not None):
         raise ValueError("PythonSparse and its sparse solver callback must be selected together.")
@@ -811,8 +811,8 @@ def _run_analysis(config):
                 if min(periods) <= 0: raise ValueError("Both Rayleigh calibration periods must be positive.")
                 zeta = float(config["damping_ratio_percent"]) / 100.0
                 if not 0 < zeta <= NBC105_MAX_LINEAR_DAMPING_RATIO: raise ValueError("NBC 105:2025 §8.1.1 limits linear viscous damping to 5%.")
-                # [REF PEER TBI 2017; LATBSDC 2020] inherent damping default 2.5%.
-                # [REF NBC105-2025 §8.1.1 (repo citation)] ratios above 2.5% (up
+                # [REF L046 PEER TBI 2017; LATBSDC 2020] inherent damping default 2.5%.
+                # [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation)] ratios above 2.5% (up
                 # to the 5% cap) need the explicit inherent_damping_five_percent flag.
                 from components.nonlinear_time_history.damping_regions import (
                     DEFAULT_INHERENT_DAMPING_RATIO, apply_structural_rayleigh)
@@ -849,7 +849,7 @@ def _run_analysis(config):
                     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
                     rayleigh_assignment=dict(method='global_rayleigh_legacy')
                 else:
-                    # [REF Charney 2008; Zareian & Medina 2010] structural
+                    # [REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001] structural
                     # elements + orphan mass nodes only; FVD/BRB/truss/link
                     # elements (ops.eleType) excluded from Rayleigh damping.
                     rayleigh_assignment=apply_structural_rayleigh(
@@ -1300,7 +1300,7 @@ class NonlinearTimeHistoryGUI:
         self.expected_cap = tk.StringVar(value="")
         self.expected_geometry_sha256 = None
         self.strict_tolerance = tk.BooleanVar(value=False)
-        # [REF PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
+        # [REF L046 PEER TBI 2017; LATBSDC 2020] default 2.5%; 5% needs explicit opt-in.
         self.damping = tk.StringVar(value="2.5"); self.p1 = tk.StringVar(); self.p2 = tk.StringVar()
         self.damping_five_percent = tk.BooleanVar(value=False)
         self.t1x = tk.StringVar(); self.t1y = tk.StringVar(); self.tnx = tk.StringVar(); self.tny = tk.StringVar()
@@ -1571,6 +1571,7 @@ class NonlinearTimeHistoryGUI:
         ttk.Button(inputs,text="Run damped-outrigger NLTHA with FVDs (research, runs now)",command=self._open_damped_nltha).pack(anchor="w")
         ttk.Button(inputs,text="Outrigger storey sweep and FVD review",command=lambda:self._open_damped_nltha("OUTRIGGER_STOREY_STUDY")).pack(anchor="w")
         ttk.Button(inputs,text="My own checks (runs, walls, solver, braces, tests)",command=lambda:self._open_damped_nltha("MY_OWN_CHECKS")).pack(anchor="w")
+        ttk.Button(inputs,text="Results, curves, code clauses and literature",command=lambda:self._open_damped_nltha("RESULTS_AND_SOURCES")).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
         ttk.Button(inputs, text="Write CSV templates", command=self._templates).pack(anchor="e", pady=(5, 0))

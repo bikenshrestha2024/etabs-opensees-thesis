@@ -69,7 +69,7 @@ def rating_rows(review):
 def leg_check(force_kN, length_m=math.hypot(3.0, 3.8)):
     """Compression of a pinned leg made from the source 350 x 16 tube, damper body not modelled.
 
-    [REF AISC 360-16 §E3] [REF NBC105-2025 Annex B §6.1.1]
+    [REF AISC 360-16 §E3] [REF NBC105-2025 Annex B §6.1.1, printed p. 93]
     """
     from components.nbc105.annex_b_steel_detailing import concentric_brace_slenderness
 

@@ -1,6 +1,6 @@
 """Labelled wall-index (Aw) source for the modal and ESM windows.
 
-[REF R10 NBC105-2025 §5.1.2 (Aw = sum Awi[0.2 + (Lwi/H)^2], Lwi/H <= 0.9)]
+[REF R10 NBC105-2025 §5.1.2, printed pp. 28–30 (Aw = sum Awi[0.2 + (Lwi/H)^2], Lwi/H <= 0.9)]
 [REF docs/review/20261106_THESIS_EXCEL_METHOD_DECISION_REGISTER.md (historical original Excel decision, superseded for this thesis's verified 12m wall geometry)]
 [REF REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md]
 
@@ -132,7 +132,7 @@ def linked_reference_from_audit(audit, audit_path, *, state, current_edb):
 def latest_linked_reference(export_dir, state, *, search_dirs=()):
     """Newest acceptable ETABS-linked reference for this export/state, or (None, reason).
 
-    [REF NBC105-2025 §5.1.2; Excel method decision register] Only SAME or
+    [REF NBC105-2025 §5.1.2, printed pp. 28–30; Excel method decision register] Only SAME or
     BYTE_IDENTICAL EDB identity is returned for automatic filling.
     """
     from components.inputs.project_workbooks import _source_edb_path, analysis_output_folder, registered_project_source
@@ -176,7 +176,7 @@ def latest_linked_reference(export_dir, state, *, search_dirs=()):
 def resolve_aw(export_dir, state):
     """Best labelled Aw for each axis: {'X':..,'Y':..,'method':..,'labels':{..},'reference':..}.
 
-    [REF NBC105-2025 §5.1.2; components/inputs/opensees_nbc_sync.py]
+    [REF NBC105-2025 §5.1.2, printed pp. 28–30; components/inputs/opensees_nbc_sync.py]
     Returns values None for axes without an acceptable source.
     """
     state = 'ULS' if str(state).strip().upper() == 'BOTH' else str(state).strip().upper()

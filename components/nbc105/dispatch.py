@@ -151,7 +151,7 @@ _ANNEX_MODULES={
 def available_annex_operations():
     """List source-based Annex A/B reference calculations, never design approval.
 
-    [REF NBC105-2025 Annex A §§5.1–5.5 and Annex B §§7.1–7.1.4]
+    [REF NBC105-2025 Annex A §§5.1–5.5 and Annex B §§7.1–7.1.4, printed pp. 76–79, 95–97]
     """
     result={}
     for annex,slug in _ANNEX_MODULES.items():

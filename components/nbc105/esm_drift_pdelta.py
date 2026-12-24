@@ -123,7 +123,7 @@ def _add(target, source, factor=1.0):
 def evaluate(rows, solutions, *, groups, corners, gravity_above, base_z, r_mu, limit_state):
     """Turn solved combinations into one row per storey and direction plus a summary.
 
-    [REF NBC105-2025 §§5.5.3, 5.6.1, 6.5 Table 6-1 and docs/source/components/nbc105/esm_drift_pdelta.py.md]
+    [REF NBC105-2025 §§5.5.3, 5.6, 6.5 Table 6-1, printed pp. 37, 39 and docs/source/components/nbc105/esm_drift_pdelta.py.md]
     """
     levels = np.array([g["master_xyz"][2] for g in groups])
     heights = np.diff(levels, prepend=base_z)
@@ -205,7 +205,7 @@ def checked_initial_rows(item, payload, config, *, static=None):
 def run(source, output, *, state="ULS", site=None, is_initial=False):
     """Solve every signed ESM combination in both geometries and save the drift table.
 
-    [REF NBC105-2025 §§3.6, 5.5.3, 5.6, 6 and docs/source/components/nbc105/esm_drift_pdelta.py.md]
+    [REF NBC105-2025 §§3.6, 5.5.3, 5.6, 6, printed pp. 19–21, 37–39 and docs/source/components/nbc105/esm_drift_pdelta.py.md]
     """
     import openseespy.opensees as ops
 

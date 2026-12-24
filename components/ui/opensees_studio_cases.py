@@ -32,7 +32,7 @@ def latest_static_basis(case, state):
 def static_earthquake_patterns(case, state, basis):
     """Unfactored storey forces and torsion moments: {(axis, eccentricity): {master node: six components}}.
 
-    [REF NBC105-2025 §6.1 and components/nbc105/linear_foundation_combinations.py _esm_loads]
+    [REF NBC105-2025 §6.1, printed p. 38 and components/nbc105/linear_foundation_combinations.py _esm_loads]
     """
     from components.equivalent_static.calculation_and_gui import read_story_csv
     from components.equivalent_static.code_basis import calculate_esm
@@ -58,7 +58,7 @@ def static_earthquake_patterns(case, state, basis):
 def design_spectrum(state, site):
     """Design spectrum of the MRSM stage as (periods in s, accelerations in m/s²).
 
-    [REF NBC105-2025 §§4.1.1, 4.2, 7.1 through components/response_spectrum/model_analysis.py design_cd]
+    [REF NBC105-2025 §§4.1.1, 4.2, 7.1, printed pp. 21–22, 27, 40 through components/response_spectrum/model_analysis.py design_cd]
     """
     from components.nbc105.constants import GRAVITY_M_S2
     from components.response_spectrum.model_analysis import design_cd

@@ -641,7 +641,7 @@ def _pier_screen(pier, thickness, matched, evidence, coupled):
 def _directional_projections(data, strips):
     """Report geometric spans and conditional NBC boundary lengths by direction.
 
-    [REF NBC105-2025 Annex A §§1.2, 5.1(3), 5.3(2); wall_boundary_mapping.py.md]
+    [REF NBC105-2025 Annex A §§1.2, 5.1(3), 5.3(2), printed pp. 54–57, 76, 78; wall_boundary_mapping.py.md]
     Nominal faces are shell centrelines offset by half thickness perpendicular
     to each strip. They describe the footprint, with no inferred flange
     participation, corner reinforcement, or gross-section stress demand.

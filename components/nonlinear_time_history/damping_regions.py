@@ -1,9 +1,9 @@
 """Inherent (Rayleigh) damping applied only to structural elements and nodal mass.
 
-[REF NBC105-2025 §8.1.1 (as cited in this repository; verify clause text in the DUDBC copy)]
-[REF Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581)]
-[REF Zareian & Medina 2010, Comput. Struct. 88(1-2):45-53]
-[REF PEER TBI 2017; LATBSDC 2020 (about 2.5% inherent damping in tall-building practice; section numbers to be verified)]
+[REF NBC105-2025 §8.1.1, printed p. 42 (as cited in this repository; verify clause text in the DUDBC copy)]
+[REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581)]
+[REF L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001, Comput. Struct. 88(1-2):45-53]
+[REF L046 PEER TBI 2017; LATBSDC 2020 (about 2.5% inherent damping in tall-building practice; section numbers to be verified)]
 
 Why region-based damping
 ------------------------
@@ -41,10 +41,10 @@ from __future__ import annotations
 
 import math
 
-# [REF PEER TBI 2017; LATBSDC 2020] typical inherent damping for tall
+# [REF L046 PEER TBI 2017; LATBSDC 2020] typical inherent damping for tall
 # buildings when supplemental devices and hysteresis are modelled explicitly.
 DEFAULT_INHERENT_DAMPING_RATIO = 0.025
-# [REF NBC105-2025 §8.1.1 (repo citation)] upper bound on linear viscous damping.
+# [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation)] upper bound on linear viscous damping.
 NBC105_FIVE_PERCENT = 0.05
 
 REGION_STRUCTURAL = 9101
@@ -66,8 +66,8 @@ EXCLUDED_ELEMENT_TYPES = frozenset({
 def resolve_inherent_damping_ratio(config):
     """Return the inherent damping ratio selected by explicit configuration.
 
-    [REF PEER TBI 2017; LATBSDC 2020] default 0.025.
-    [REF NBC105-2025 §8.1.1 (repo citation)] 5% only with
+    [REF L046 PEER TBI 2017; LATBSDC 2020] default 0.025.
+    [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation)] 5% only with
     ``inherent_damping_five_percent: true``; ratios above 2.5% require that flag.
 
     Inputs: config mapping with optional ``inherent_damping_ratio`` (fraction,
@@ -94,7 +94,7 @@ def resolve_inherent_damping_ratio(config):
 def classify_elements(ops, element_tags=None, *, extra_excluded_tags=()):
     """Split element tags into Rayleigh-damped structural and excluded devices.
 
-    [REF Charney 2008; Zareian & Medina 2010] exclude discrete devices/links.
+    [REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001] exclude discrete devices/links.
     Uses ``ops.eleType`` (OpenSeesPy >= 3.4). Unknown element types are kept
     structural, so a NEW device class must be added to EXCLUDED_ELEMENT_TYPES
     or listed in ``extra_excluded_tags``.
@@ -136,7 +136,7 @@ def mass_node_tags(ops):
 def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=()):
     """Assign Rayleigh damping to structural elements and mass nodes only.
 
-    [REF NBC105-2025 §8.1.1 (repo citation); Charney 2008; OpenSees 'region']
+    [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation); L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); OpenSees 'region']
     Committed-stiffness form (bK -> betaKcomm, 4th rayleigh argument), as in
     the previous global ``ops.rayleigh(aM, 0, 0, bK)`` call.
 
@@ -164,7 +164,7 @@ def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=()):
         element_types=groups['types'], excluded_element_types=groups['excluded_types'],
         orphan_mass_node_count=len(nodes), orphan_mass_node_tags=nodes,
         regions=dict(structural=REGION_STRUCTURAL, mass_nodes=REGION_MASS_NODES),
-        reference='[REF Charney 2008; Zareian & Medina 2010; NBC105-2025 §8.1.1 (repo citation)]',
+        reference='[REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001; NBC105-2025 §8.1.1, printed p. 42 (repo citation)]',
     )
 
 

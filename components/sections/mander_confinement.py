@@ -1,6 +1,6 @@
 """Mander confined-concrete parameters for rectangular RC fibre sections (pure Python).
 
-[REF Mander, Priestley & Park (1988), J. Struct. Eng. 114(8):1804-1826,
+[REF L031 Mander, Priestley & Park (1988), J. Struct. Eng. 114(8):1804-1826,
 DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804)] Confined peak strength, the
 corresponding strain and the effective-confinement coefficient for a
 rectangular hoop section.
@@ -95,7 +95,7 @@ def effective_lateral_pressure(ke, transverse_area_ratio_x, transverse_area_rati
                                hoop_yield_strength):
     """Return the smaller effective lateral pressure min(ke*rho_x, ke*rho_y)*fyh.
 
-    [REF Mander et al. (1988)] rho_x = Asx/(s dc), rho_y = Asy/(s bc) are the
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] rho_x = Asx/(s dc), rho_y = Asy/(s bc) are the
     transverse steel ratios in the two directions. The smaller value is returned
     deliberately (conservative; see module docstring).
     """
@@ -109,7 +109,7 @@ def effective_lateral_pressure(ke, transverse_area_ratio_x, transverse_area_rati
 def confined_peak_strength(unconfined_strength, effective_pressure):
     """Return f'cc = f'co (-1.254 + 2.254 sqrt(1 + 7.94 f'l/f'co) - 2 f'l/f'co).
 
-    [REF Mander et al. (1988) Eq. 29, read in primary 2026-12-02] This closed form is the paper's
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) Eq. 29, read in primary 2026-12-02] This closed form is the paper's
     equal-lateral-pressure (circular) case; for rectangular sections with unequal f'lx, f'ly the
     paper reads f'cc from the multiaxial chart of its Fig. 4, so applying this form to the smaller
     pressure is a documented conservative simplification, not the paper's rectangular procedure.
@@ -125,7 +125,7 @@ def confined_peak_strength(unconfined_strength, effective_pressure):
 def confined_peak_strain(unconfined_peak_strain, unconfined_strength, confined_strength):
     """Return eps_cc = eps_co [1 + 5 (f'cc/f'co - 1)].
 
-    [REF Mander et al. (1988) Eq. 5] Strains are positive magnitudes (compression).
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) Eq. 5] Strains are positive magnitudes (compression).
     """
     eco = _pos(unconfined_peak_strain, "unconfined_peak_strain")
     fco = _pos(unconfined_strength, "unconfined_strength")
@@ -139,7 +139,7 @@ def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
                                    hoop_ultimate_strain, confined_strength, *, coefficient, base_strain=0.004):
     """Return eps_cu = base_strain + coefficient * rho_s * fyh * eps_su / f'cc.
 
-    [REF Mander et al. (1988) energy balance eqs. 59-64 (U_sf = 110 MJ/m3, U_co = 0.017 sqrt(f'co)
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) energy balance eqs. 59-64 (U_sf = 110 MJ/m3, U_co = 0.017 sqrt(f'co)
     MJ/m3; solved numerically, NOT this closed form); Paulay & Priestley (1992) closed form, which
     the 1988 paper does not print] ``coefficient`` is deliberately REQUIRED (no default): commonly
     quoted values are 1.4 (energy-balance estimate) and 0.6 (conservative lower
@@ -163,7 +163,7 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
                                       eps_co, hoop_ultimate_strain, ecu_coefficients):
     """Compose Mander quantities for the symmetric column template (mm and MPa).
 
-    [REF Mander et al. (1988), rectangular confinement Eqs. 22–24]
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804), rectangular confinement Eqs. 22–24]
     """
     return rectangular_confinement_from_detailing(
         width_mm=width_mm, depth_mm=depth_mm, cover_mm=cover_mm,
@@ -182,7 +182,7 @@ def rectangular_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop
                                            fco_mpa, fyh_mpa, eps_co, hoop_ultimate_strain, ecu_coefficients):
     """Compose Mander quantities for a rectangular section (mm and MPa).
 
-    [REF Mander et al. (1988); composition of the functions in this module]
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804); composition of the functions in this module]
     ``cover_mm`` is the CLEAR cover to the OUTER face of the hoop. Bars sit
     at regular spacing along each face. Every bar is assumed
     engaged by a hoop leg or cross-tie (so each clear bar gap counts as a restrained

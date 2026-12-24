@@ -635,6 +635,7 @@ class StudioModule:
         quick = ttk.Frame(view)
         quick.pack(fill="x", pady=3)
         for title, stage in (("Run all checks", run_all_ui.ACTION), ("My own checks", devices_ui.OWN_ACTION),
+                             ("Results & sources", devices_ui.RESULTS_ACTION),
                              ("Analysis & readiness", sequence_ui.ACTION),
                              ("FVD sizing & motions", devices_ui.ACTION),
                              ("Run damped NLTHA", devices_ui.RUN_ACTION),
@@ -1201,6 +1202,7 @@ class StudioModule:
                       run_all_ui.ACTION: run_all_ui.LABEL,
                       devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                       devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL, devices_ui.OWN_ACTION: devices_ui.OWN_LABEL,
+                      devices_ui.RESULTS_ACTION: devices_ui.RESULTS_LABEL,
                       nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL}
             self._status.set(f"Opened {labels[stage]} for {case.root.name}.")
             self._remember_operation(case, stage, stage=True)

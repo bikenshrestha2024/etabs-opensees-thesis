@@ -62,7 +62,7 @@ def seismic_steel_material_review(*, fy_mpa, compact_or_plastic, inelastic_actio
                                   measured_expected_yield_mpa=None):
     """Annex B §§2.1–2.3, printed p.86. Use grades and test data for the same steel.
 
-    [REF NBC105-2025 Annex B §§2.1–2.3]
+    [REF NBC105-2025 Annex B §§2.1–2.3, printed p. 86]
     A missing equivalent-grade test result stays pending.
     """
     fy = _positive(fy_mpa, "fy_mpa")

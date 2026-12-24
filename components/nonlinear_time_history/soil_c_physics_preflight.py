@@ -7,7 +7,7 @@ Actual user-supplied basis:
 References: NBC 105:2025 §§4.1.1–4.1.3, 5.3, 9.3.1–9.3.3,
 OpenSees Path / UniformExcitation official manuals.
 This pure Python module does not solve or approve any structural model.
-[REF NBC105-2025 §9.3.2.4 (time-step bound), §8.1.1 (repo citation); PEER TBI 2017; LATBSDC 2020 (inherent damping)]
+[REF NBC105-2025 §9.3.2.4, printed p. 47 (time-step bound), §8.1.1, printed p. 42 (repo citation); L046 PEER TBI 2017; LATBSDC 2020 (inherent damping)]
 """
 from __future__ import annotations
 
@@ -140,7 +140,7 @@ def audit_soil_c_analysis_config(config):
 def assess_modal_damping_and_time_step(config, eigenperiods_s, record_dt_s):
     """Explicit mode IDs and period-based dt screen; no fake Tn90 inference.
 
-    [REF R10 NBC105-2025 §9.3.2.4 (dt bound)] [REF PEER TBI 2017; LATBSDC 2020 (inherent damping ratio)]
+    [REF R10 NBC105-2025 §9.3.2.4 (dt bound), printed p. 47] [REF L046 PEER TBI 2017; LATBSDC 2020 (inherent damping ratio)]
 
     Selection is from natural modes of a preloaded full 3D model.
     Uses 1-based modal indices as defined by the actual OpenSees eigen solve;
@@ -161,7 +161,7 @@ def assess_modal_damping_and_time_step(config, eigenperiods_s, record_dt_s):
     report=dict(
         damping_reference_modes_1_based=selected,
         damping_reference_periods_s=[periods[a-1],periods[b-1]],
-        # [REF PEER TBI 2017; LATBSDC 2020; NBC105-2025 §8.1.1 (repo citation)]
+        # [REF L046 PEER TBI 2017; LATBSDC 2020; NBC105-2025 §8.1.1, printed p. 42 (repo citation)]
         # Report the ratio actually configured (default 0.025; 0.05 only via
         # inherent_damping_five_percent). Previously a fixed 0.05 was written.
         damping_zeta_assumed=resolve_inherent_damping_ratio(config),
@@ -200,7 +200,7 @@ def evaluate_original_seismomatch_logs(evidence):
     An explicit named-reviewer claim and documentary log hash are needed.
     Never infer original factors from matched PGA/original PGA.
 
-    [REF NBC105-2025 §9.3.2.2(c,d)]
+    [REF NBC105-2025 §9.3.2.2(c,d), printed pp. 46–47]
     """
     if not isinstance(evidence,dict):
         raise ValueError("SeismoMatch approval metadata is required")

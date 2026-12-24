@@ -18,6 +18,7 @@ import numpy as np
 
 from components.nonlinear_time_history import full_recorders as recorders, material_states, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
+from components.validation import report_sources
 
 HEADER_ROW = 4          # title, note and an empty row stand above every table in the workbook
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
@@ -646,10 +647,10 @@ def _checks(run, tables):
         # The same measure as energy_balance.energy_balance_check: the largest error over the peak input energy.
         balance = float(abs(run["energy"]["error_kJ"]).max() / abs(run["energy"]["input_kJ"]).max())
     if balance is not None:
-        add("Largest energy balance error", balance, 0.05, "0.000%", reference="Share of the energy input. The 5 % limit is the setting of the energy recorder")
+        add("Largest energy balance error", balance, 0.05, "0.000%", reference=f"Relative energy equation, {report_sources.paper('L299').short}. The 5 % limit is the setting of the energy recorder")
     limit = DRIFT_LIMITS[plan["limit_state"]]
     for a in AXES:
-        add(f"Peak storey drift {a}", float(np.max(run["drift"][a])), limit, "0.00%", reference=f"NBC 105:2025, {plan['limit_state']}")
+        add(f"Peak storey drift {a}", float(np.max(run["drift"][a])), limit, "0.00%", reference=f"{report_sources.nbc('5.5.3')}, {plan['limit_state']}")
     if run["forces"] is not None:
         for a in AXES:
             here, there = run["forces"][f"S1_total_V{a}_kN"], run["shear"][a]
@@ -664,19 +665,19 @@ def _checks(run, tables):
     beams, piers, coupling = tables.get("Beams"), tables.get("Wall piers"), tables.get("Coupling beams")
     if beams:
         add("Largest beam axial compression (kN)", max(r["compression_kN"] for r in beams.rows), None, "#,##0", fixed="FOR INFORMATION",
-            reference="A rigid floor turns beam lengthening into false compression unless the beams are released")
+            reference=f"A rigid floor turns beam lengthening into false compression unless the beams are released, {report_sources.paper('L293').short}")
     if piers and any(r["ratio"] for r in piers.rows):
-        add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"NBC 105:2025, of {len(piers.rows)} piers")
+        add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"{report_sources.nbc('A 5.2(3)')}, of {len(piers.rows)} piers")
         add("Wall piers that need more horizontal steel", sum(r["screen"] == "More horizontal steel" for r in piers.rows), 0, "0", bad="ABOVE LIMIT",
-            reference="NBC 105:2025, piers below the stress limit")
+            reference=f"{report_sources.nbc('A 5.2(4)')}, piers below the stress limit")
     if coupling:
         add("Coupling beams past the start of strength loss", sum(r["rotation_mrad"] > r["plateau_mrad"] for r in coupling.rows), 0, "0",
-            reference=f"ASCE 41-23 backbone, of {len(coupling.rows)} beams")
+            reference=f"{report_sources.paper('L112').short}, Table 5, of {len(coupling.rows)} beams")
     if "Material states" in tables:
         for category in ("Beams", "Columns", "Walls"):
             some = [r for r in tables["Material states"].rows if r["category"] == category]
             if some:
-                add(f"{category} with the confined core past its strain limit", sum(r["key"] == "CORE_CRUSHED" for r in some), 0, "0", reference=f"Mander et al. (1988), of {len(some)} elements")
+                add(f"{category} with the confined core past its strain limit", sum(r["key"] == "CORE_CRUSHED" for r in some), 0, "0", reference=f"{report_sources.paper('L073').short}, Table 1, of {len(some)} elements")
     return Table("Checks", "Checks of the run and of the building response", (
         Column("check", "Check", "@"), Column("value", "Value", "row"), Column("limit", "Limit", "row"), Column("result", "Result", "@", "row"), Column("reference", "Basis", "@")), rows,
         "These are screens of one analysis. They are not a design approval.")

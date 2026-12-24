@@ -1,6 +1,6 @@
 """Thesis figures from completed NLTHA output folders (matplotlib, read-only).
 
-[REF R10 NBC105-2025 §5.5.3 (interstorey drift 0.025 ULS / 0.006 SLS screen), §9.3.3 (response aggregation)]
+[REF R10 NBC105-2025 §5.5.3, printed p. 37 (interstorey drift 0.025 ULS / 0.006 SLS screen), §9.3.3 (response aggregation)]
 [REF Uang & Bertero 1990 (energy balance)]
 [REF Chopra, Dynamics of Structures (storey shear from inertia forces; response spectrum)]
 
@@ -39,7 +39,7 @@ from components.nbc105.constants import GRAVITY_M_S2  # noqa: E402
 
 VARIANTS = ('M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6')
 ACCEPTED_GATE = 'FULL_DURATION_NUMERIC_SCREEN'
-# [REF R10 NBC105-2025 §5.5.3] drift screens; §9.3.3.1 cross-reference
+# [REF R10 NBC105-2025 §5.5.3, printed p. 37] drift screens; §9.3.3.1 cross-reference
 # discrepancy (cites 5.6) is retained as documented in docs/00_RESEARCH_REFERENCES.md.
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS as DRIFT_LIMIT  # single source (clause 5.5.3)
 
@@ -176,7 +176,7 @@ def case_envelopes(case):
 def mean_envelope(envs):
     """NBC 105 §9.3.3 aggregation used in this repo: mean of accepted peaks.
 
-    [REF R10 NBC105-2025 §9.3.3; AGENTS.md (average of complete accepted responses)]
+    [REF R10 NBC105-2025 §9.3.3, printed pp. 47–48; AGENTS.md (average of complete accepted responses)]
     """
     if not envs:
         return None
@@ -370,7 +370,7 @@ def plot_energy(cases, out_dir):
 def plot_modal_table(cases, out_dir):
     """Period and initial Rayleigh damping-ratio table per variant.
 
-    [REF Chopra Ch. 11 (Rayleigh ratio = aM/2w + bK w/2); NBC105-2025 §8.1.1 (repo citation)]
+    [REF Chopra Ch. 11 (Rayleigh ratio = aM/2w + bK w/2); NBC105-2025 §8.1.1, printed p. 42 (repo citation)]
     Mass participation is NOT recorded by the runner and is not shown.
     """
     plt = _plt()
@@ -413,7 +413,7 @@ def plot_modal_table(cases, out_dir):
 def plot_spectra(cases, out_dir, *, soil='C', zone_Z=None, importance_I=None, target_csv=None):
     """5%-damped spectra of each record pair vs the NBC C(T)/Omega_u target.
 
-    [REF R10 NBC105-2025 §4.1.2 Eq. 4.1(2) Fig. 4-2; §9.3.2.2 (0.33-3 factor, lower of two)]
+    [REF R10 NBC105-2025 §4.1.2 Eq. 4.1(2), printed pp. 22–24 Fig. 4-2; §9.3.2.2 (0.33-3 factor, lower of two)]
     Target from components/response_spectrum/nbc105_dual_target.target_nltha_g
     ONLY when Z and I are given explicitly (no project value is assumed), or
     from a user target CSV (T_s or legacy period_s, Sa_g). Records are read unchanged.
@@ -481,7 +481,7 @@ WORKFLOW = [
 def plot_workflow(out_dir):
     """Order-of-operations flowchart for the OpenSeesPy NLTHA workflow.
 
-    [REF docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md; R10 NBC105-2025 §9.3.1-9.3.3]
+    [REF docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md; R10 NBC105-2025 §9.3.1-9.3.3, printed pp. 45–48]
     Damping (05) is set AFTER the post-gravity eigen analysis (04).
     """
     plt = _plt()
@@ -536,7 +536,7 @@ def _write_rows(path, rows):
 def make_all(run_root, out_dir, **spectra):
     """Run every figure; return {figure_group: [paths]} (missing inputs are skipped).
 
-    [REF R10 NBC105-2025 §5.5.3, §9.3.3; Uang & Bertero 1990]
+    [REF R10 NBC105-2025 §5.5.3, §9.3.3, printed pp. 37, 47–48; Uang & Bertero 1990]
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 """Excel run-matrix tracker with pass/fail gates and summary sheets (openpyxl).
 
-[REF R10 NBC105-2025 §5.5.3 (drift screen), §9.3.2.3 (XY and YX), §9.3.3 (mean of accepted responses)]
+[REF R10 NBC105-2025 §5.5.3, printed p. 37 (drift screen), §9.3.2.3 (XY and YX), §9.3.3 (mean of accepted responses)]
 [REF docs/00_THESIS_ACCEPTANCE_GATES.md (gate vocabulary)]
 [REF Uang & Bertero 1990 (energy balance closure)]
 
@@ -105,7 +105,7 @@ def read_run_matrix(run_root):
 def summarize(rows):
     """Mean of accepted cases per variant x limit state.
 
-    [REF R10 NBC105-2025 §9.3.3; AGENTS.md: failed/nonconverged data excluded]
+    [REF R10 NBC105-2025 §9.3.3, printed pp. 47–48; AGENTS.md: failed/nonconverged data excluded]
     """
     out = []
     for state in ('ULS', 'SLS'):
@@ -132,7 +132,7 @@ def summarize(rows):
 def build_workbook(run_root, out_path):
     """Write the dashboard workbook; return a small JSON-able summary.
 
-    [REF R10 NBC105-2025 §5.5.3, §9.3.3; docs/00_THESIS_ACCEPTANCE_GATES.md]
+    [REF R10 NBC105-2025 §5.5.3, §9.3.3, printed pp. 37, 47–48; docs/00_THESIS_ACCEPTANCE_GATES.md]
     """
     from openpyxl import Workbook
     from openpyxl.formatting.rule import CellIsRule

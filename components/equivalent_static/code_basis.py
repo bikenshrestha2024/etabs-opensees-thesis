@@ -170,7 +170,7 @@ def live_load_factor(occupancy):
 
 
 def flexural_stiffness_modifier(component, stage="ultimate"):
-    """Legacy compatible Table 3-1 adapter; Clause 3 owns coefficients. [REF NBC105-2025 §3.4 Table 3-1]"""
+    """Legacy compatible Table 3-1 adapter; Clause 3 owns coefficients. [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19]"""
     from components.nbc105.clause_03_scope_of_analysis import cracked_flexural_factor
     key = str(component).strip().lower().replace(" ", "_")
     st = str(stage).strip().lower()
@@ -270,13 +270,13 @@ def esm_spectral_shape_factor(period_s, soil_type):
 
 
 def esm_period_exponent(period_s):
-    """Compatibility shim: single NBC §6.3 owner is Clause 6. [REF NBC105-2025 §6.3]"""
+    """Compatibility shim: single NBC §6.3 owner is Clause 6. [REF NBC105-2025 §6.3, printed p. 39]"""
     from components.nbc105.clause_06_equivalent_static import distribution_exponent
     return distribution_exponent(period_s)
 
 
 def soil_type_from_vs30(vs30_m_s):
-    """Classify a site by NBC 105:2025 Table 4-2 Vs,30 thresholds. [REF NBC105-2025 Table 4-2 (Vs,30 thresholds)]"""
+    """Classify a site by NBC 105:2025 Table 4-2 Vs,30 thresholds. [REF NBC105-2025 Table 4-2, printed p. 25 (Vs,30 thresholds)]"""
     value = float(vs30_m_s)
     if not math.isfinite(value) or value <= 0:
         raise ValueError("Vs,30 must be a finite positive value in m/s.")
@@ -290,7 +290,7 @@ def soil_type_from_vs30(vs30_m_s):
 
 
 def soil_type_from_n_spt(n_spt_blow_30cm):
-    """Classify a non-rock site by NBC 105:2025 Table 4-2 N-SPT ranges. [REF NBC105-2025 Table 4-2 (N-SPT ranges)]"""
+    """Classify a non-rock site by NBC 105:2025 Table 4-2 N-SPT ranges. [REF NBC105-2025 Table 4-2, printed p. 25 (N-SPT ranges)]"""
     value = float(n_spt_blow_30cm)
     if not math.isfinite(value) or value < 0:
         raise ValueError("N-SPT must be a finite nonnegative blow count per 30 cm.")
@@ -302,7 +302,7 @@ def soil_type_from_n_spt(n_spt_blow_30cm):
 
 
 def esm_eligibility(height_m, period_s, limit_state, irregular=None):
-    """§3.2.1 compatibility tuple; method eligibility owned by Clause 3. [REF NBC105-2025 §3.2.1]"""
+    """§3.2.1 compatibility tuple; method eligibility owned by Clause 3. [REF NBC105-2025 §3.2.1, printed p. 17]"""
     from components.nbc105.clause_03_scope_of_analysis import esm_applicability
     H, T = float(height_m), float(period_s)
     state = str(limit_state).strip().upper()
@@ -356,7 +356,7 @@ def calculate_esm(stories, *, period_s, soil_type, zoning_factor_z,
     changes the supplied I; ``importance_factor_matches_table_4_4`` is False when
     the supplied I is below the table factor.
 
-    [REF NBC105-2025 §§3.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4 (repo citation)]
+    [REF NBC105-2025 §§3.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4, printed pp. 17, 21–30, 38–39 (repo citation)]
     """
     if not stories:
         raise ValueError("At least one story row is required.")

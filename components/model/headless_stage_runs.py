@@ -68,7 +68,7 @@ def _tracked(run, work, message):
 def run_modal(folder, state, *, nmodes=40, solver="PythonSparse"):
     """Solve the modes after seismic gravity, as the Modal window does.
 
-    [REF NBC105-2025 §7.3 and docs/source/components/model/headless_stage_runs.py.md]
+    [REF NBC105-2025 §7.3, printed pp. 40–41 and docs/source/components/model/headless_stage_runs.py.md]
     """
     from components.modal.gui_and_reports import (_export_plot_and_excel, _runner_source, bind_canonical_modal_result,
                                                   prepare_canonical_modal_run)
@@ -100,7 +100,7 @@ def run_mrsm(folder, state, site, periods, *, nmodes=40, independent_axes=False)
     """Run X and Y response spectrum cases, centred and with ±5 % eccentricity, as the MRSM window does.
 
     ``periods`` holds the adopted X and Y periods of NBC §5.1.3 from the static stage.
-    [REF NBC105-2025 §§5.1.3, 5.6, 7.1 to 7.5 and docs/source/components/model/headless_stage_runs.py.md]
+    [REF NBC105-2025 §§5.1.3, 5.6, 7.1 to 7.5, printed pp. 30, 37, 40–41 and docs/source/components/model/headless_stage_runs.py.md]
     """
     from components.inputs.output_contract import atomic_json, create_case_run
     from components.response_spectrum.model_analysis import validate_mrsm_case_output
@@ -146,7 +146,7 @@ def run_mrsm(folder, state, site, periods, *, nmodes=40, independent_axes=False)
 def damping_modes(modal):
     """Mode 1 and the first mode by which both directions hold 90 % of the mass.
 
-    [REF NBC105-2025 §§7.3, 8.1.1 and docs/source/components/model/headless_stage_runs.py.md]
+    [REF NBC105-2025 §§7.3, 8.1.1, printed pp. 40–42 and docs/source/components/model/headless_stage_runs.py.md]
     """
     reached = modal["first_mode_reaching_target"]
     if any(reached.get(axis) is None for axis in "XY"):
@@ -164,7 +164,7 @@ def run_ltha(folder, state, event, orientation, duration, modal, periods, *, dam
     """Run one registered pair in one direction on the elastic model. ``duration`` 0 is the full record.
 
     Fluid dampers are not elastic members, so this model never holds them.
-    [REF NBC105-2025 §8.1 and docs/source/components/model/headless_stage_runs.py.md]
+    [REF NBC105-2025 §8.1, printed pp. 42–43 and docs/source/components/model/headless_stage_runs.py.md]
     """
     from components.inputs.output_contract import atomic_json, prepare_history_run
     from components.model.damper_hosts import require_hosts

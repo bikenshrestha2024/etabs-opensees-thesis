@@ -18,6 +18,7 @@ from components.ui import studio_damped_nltha as damped
 from components.ui import studio_kobe_replay as kobe
 from components.ui import studio_outrigger_study as study
 from components.ui import studio_own_checks as own
+from components.ui import studio_results as saved
 from components.ui.opensees_studio_fvd import load_fvd_overrides
 from tools.kobe_recovery import inverted_design as design
 
@@ -31,7 +32,9 @@ STUDY_ACTION = "OUTRIGGER_STOREY_STUDY"
 STUDY_LABEL = "Outrigger storey sweep & FVD review"
 OWN_ACTION = "MY_OWN_CHECKS"
 OWN_LABEL = "My own checks (runs, walls, solver, braces, tests)"
-ACTIONS = {ACTION: 0, RUN_ACTION: 3, STUDY_ACTION: 5, OWN_ACTION: 6}
+RESULTS_ACTION = "RESULTS_AND_SOURCES"
+RESULTS_LABEL = "Results, curves, code clauses and literature"
+ACTIONS = {ACTION: 0, RUN_ACTION: 3, STUDY_ACTION: 5, OWN_ACTION: 6, RESULTS_ACTION: 7}
 
 
 def _receipt(case):
@@ -350,6 +353,8 @@ def open_workflow(parent, case, *, tab=0):
     tabs.add(study_tab, text=study.TITLE)
     own_tab = ttk.Frame(tabs, padding=8)
     tabs.add(own_tab, text=own.TITLE)
+    saved_tab = ttk.Frame(tabs, padding=8)
+    tabs.add(saved_tab, text=saved.TITLE)
 
     job = None
     def background(work, finish):
@@ -679,5 +684,6 @@ def open_workflow(parent, case, *, tab=0):
     damped.build_tab(damped_tab, case, lambda: destinations, guarded)
     study.build_tab(study_tab, case, lambda: destinations, guarded)
     own.build_tab(own_tab, case, lambda: destinations, guarded)
+    saved.build_tab(saved_tab, case, lambda: destinations, guarded)
     tabs.select(tab)
     return win

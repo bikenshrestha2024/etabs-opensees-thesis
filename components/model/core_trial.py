@@ -58,7 +58,7 @@ FRAME_TRIAL = {
 
 
 def resize_plan(widths, transfer_y, slab, deep_beams):
-    """Keep header seats centred and fully supported. [REF NBC 105:2025 Annex A §5.1(3)]"""
+    """Keep header seats centred and fully supported. [REF NBC 105:2025 Annex A §5.1(3), printed p. 76]"""
     end, centre, y, header = widths
     source = list(widths) == [.6] * 4 and transfer_y == .6
     if not ((source or .30 <= end <= .50) and end <= centre <= 1. and .30 <= y <= transfer_y <= 1.5

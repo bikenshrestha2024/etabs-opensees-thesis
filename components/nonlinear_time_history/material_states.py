@@ -1,7 +1,8 @@
 """Follow the cover, the confined core and the steel of every member from the elastic to the crushed state.
 
 [REF docs/source/components/nonlinear_time_history/material_states.py.md]
-[REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804) for the confined core, with the values that the run itself reports]
+[REF L031 Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804) Eqs. 5, 22-24 and 29 for the strength and peak strain of the confined core]
+[REF L073 Shegay et al. 2019, doi:10.1193/080118EQS193M, Table 1 (NZ Assessment Guideline) for its strain limit eps_cu = 0.004 + 0.6 rho_st fyh eps_su / f'cc, with the values that the run itself reports]
 
 A run saves the axial strain and the curvatures at both ends of every beam and column. Plane sections turn them
 into the strain of any fibre, so no stress recorder per fibre is needed. The events are strain comparisons at the

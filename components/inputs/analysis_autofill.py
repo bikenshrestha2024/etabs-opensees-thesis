@@ -317,7 +317,7 @@ def populate_linear(gui, folder):
     # directional T1 source. Previously this window cleared T1 X/Y, then
     # relied on project inputs that can be blank when an EDB path differs.
     # [REF components/response_spectrum/model_analysis.py mrsm_period_defaults]
-    # [REF NBC105-2025 §5.1.2–5.1.3] Empirical periods are NOT modal eigenperiods.
+    # [REF NBC105-2025 §5.1.2–5.1.3, printed pp. 28–30] Empirical periods are NOT modal eigenperiods.
     try:
         from components.response_spectrum.model_analysis import mrsm_period_defaults
         directional, period_note = mrsm_period_defaults(folder, v, gui.ls.get())

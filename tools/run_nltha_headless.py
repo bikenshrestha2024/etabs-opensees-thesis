@@ -3,7 +3,7 @@
 [REF docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md] RunConfig keys;
 [REF components/model/load_case_purpose.py require_nbc_seismic_basis] mass gate;
 [REF components/model/assembly.py prepare_complete_export, build_complete_model] rebuild and
-config-hash gate; [REF NBC105-2025 9.3.2.4] time step.
+config-hash gate; [REF NBC105-2025 9.3.2.4, printed p. 47] time step.
 
 Why this exists. A first container run of the exploratory runner showed four avoidable
 failures: (1) the runner module imports tkinter, so a machine without it stops before the

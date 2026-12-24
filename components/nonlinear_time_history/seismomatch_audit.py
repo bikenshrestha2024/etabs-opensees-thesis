@@ -3,7 +3,7 @@
 Independent of native OpenSees. A wave-form export's 'matched' header is
 not evidence of original independent scaling factors (NBC 105:2025 §9.3.2.2).
 All records remain read-only; acceleration units require explicit reporting.
-[REF NBC105-2025 §9.3.2.2 (scaling and spectrum-fitting window)]
+[REF NBC105-2025 §9.3.2.2, printed pp. 46–47 (scaling and spectrum-fitting window)]
 """
 from __future__ import annotations
 import hashlib
@@ -31,7 +31,7 @@ def ground_motion_pair_fingerprint(*, source_sha256_a, source_sha256_b, dt_s,
 
 def assess_preprocessed_sources(x_path,y_path,*,open_sees_scale=1.0,
                                 declared_already_matched=None):
-    """[REF NBC105-2025 §9.3.2.2]"""
+    """[REF NBC105-2025 §9.3.2.2, printed pp. 46–47]"""
     if declared_already_matched not in (None,True,False):
         raise ValueError("source_records_already_scaled must be true, false, or null")
     files=[Path(x_path).expanduser().resolve(),Path(y_path).expanduser().resolve()]
@@ -76,7 +76,7 @@ def assess_preprocessed_sources(x_path,y_path,*,open_sees_scale=1.0,
 
 def screen_fitting_window(matched_min_s,matched_max_s,*,tn90_x_s,tn90_y_s,
                           t1_x_s,t1_y_s,r_mu):
-    """NBC 105:2025 §9.3.2.2(b), both plan axes. No guessed modal periods. [REF NBC105-2025 §9.3.2.2(b)]"""
+    """NBC 105:2025 §9.3.2.2(b), both plan axes. No guessed modal periods. [REF NBC105-2025 §9.3.2.2(b), printed pp. 46–47]"""
     from components.nonlinear_time_history.nbc105_2025_audit import scaling_period_range
     start=float(matched_min_s);end=float(matched_max_s)
     if not all(math.isfinite(v) for v in (start,end)) or start<0 or end<=start:

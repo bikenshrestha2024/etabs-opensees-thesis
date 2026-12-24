@@ -1,6 +1,6 @@
 """One table that compares the saved results of an export with NBC 105:2025.
 
-[REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5, 9.3.2.1 and Annex A §§4-5]
+[REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5, 9.3.2.1 and Annex A §§4-5, printed pp. 17, 37, 40–41, 46, 60–80]
 [REF docs/source/components/nbc105/case_check.py.md]
 
 It reads finished runs of the exact model and starts no solver. A missing run is listed as NOT RUN. PASS means that a
@@ -18,11 +18,13 @@ from components.inputs.output_contract import atomic_json, write_table
 from components.model.headless_stage_runs import LTHA_RESULT
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from components.nbc105.reinforcement_design import WALL_SCREEN, latest_design, nbc_failure
+from components.validation import report_sources
 
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "CODE_CHECK"
 MASS_PERCENT, SPECTRUM_PAIRS, WALL_RATIO = 90., 3, 4.
-FIELDS = ("group", "item", "clause", "value", "limit", "result", "note")
+FIELDS = ("group", "item", "clause", "value", "limit", "result", "note", "source")
 PASS, FAIL, NOT_RUN, REVIEW = "PASS", "FAIL", "NOT RUN", "REVIEW"
+HINGE = "Naish 2013 Table 5"     # rotation at which the coupling-beam hinge starts to lose strength
 
 
 def _json(path):
@@ -38,9 +40,17 @@ def _newest(paths, model_sha256, of=lambda d: d.get("model_sha256")):
     return None
 
 
+def _source(clause):
+    """Where the limit is printed. [REF docs/source/components/validation/report_sources.py.md]"""
+    page = report_sources.clause_page(clause)
+    if page:
+        return f"{report_sources.CODE}, {page}"
+    return f"doi:{report_sources.paper('L112').doi}" if clause == HINGE else "not NBC, side reference" if clause.startswith("IS ") else "project check"
+
+
 def _row(group, item, clause, value, limit, good, note=""):
     result = good if isinstance(good, str) else PASS if good else FAIL
-    return dict(zip(FIELDS, (group, item, clause, value, limit, result, note)))
+    return dict(zip(FIELDS, (group, item, clause, value, limit, result, note, _source(clause))))
 
 
 def _percent(ratio):
@@ -48,7 +58,7 @@ def _percent(ratio):
 
 
 def static_rows(root, sha):
-    """Drift, P-Delta, base shear and modal mass of the static and spectrum runs. [REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5]"""
+    """Drift, P-Delta, base shear and modal mass of the static and spectrum runs. [REF NBC105-2025 §§3.2.1, 5.5.3, 7.3, 7.5, printed pp. 17, 37, 40–41]"""
     rows = []
     for state in ("ULS", "SLS"):
         limit = drift_limit_ratio(state)
@@ -84,7 +94,7 @@ def static_rows(root, sha):
 
 
 def design_rows(root, sha):
-    """Result of the reinforcement design. [REF NBC105-2025 Annex A §§4-5]"""
+    """Result of the reinforcement design. [REF NBC105-2025 Annex A §§4-5, printed pp. 60–80]"""
     path = latest_design(root, sha)
     if path is None:
         return [_row("Design", "Reinforcement", "Annex A", "", "", NOT_RUN)]
@@ -123,7 +133,7 @@ def design_rows(root, sha):
 
 
 def history_rows(root, sha):
-    """Linear and nonlinear time histories, newest full record first. [REF NBC105-2025 §§5.5.3, 8, 9.3]"""
+    """Linear and nonlinear time histories, newest full record first. [REF NBC105-2025 §§5.5.3, 8, 9.3, printed pp. 37, 42–43, 45–48]"""
     rows, turns = [], {}
     newest = {}
     for path in sorted(Path(root).glob(f"0*/**/{LTHA_RESULT}"), key=lambda p: p.stat().st_mtime):
@@ -169,7 +179,7 @@ def history_rows(root, sha):
                 lost = checks["beam_screens"].get("BEYOND_STRENGTH_LOSS", 0)
                 rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{stress} of {checks['piers']} piers above the stress limit, {steel} need more horizontal steel", "0",
                               (above == 0) if full or above else REVIEW, f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}"),
-                         _row(f"{title} {state}", f"{name}, coupling beams", "PEER TBI", f"{lost} of {checks['beams']} past strength loss", "0",
+                         _row(f"{title} {state}", f"{name}, coupling beams", HINGE, f"{lost} of {checks['beams']} past strength loss", "0",
                               (lost == 0) if full or lost else REVIEW)]
     # One direction is the project check, because each run is long. §9.3.2.3(c) asks for both, so the second stays visible.
     both = [event for event, seen in turns.items() if seen >= {"XY", "YX"}]
@@ -197,7 +207,7 @@ def run(export):
     print("[RESULT] NBC 105 check: " + " · ".join(f"{count[k]} {k}" for k in (PASS, FAIL, REVIEW, NOT_RUN)), flush=True)
     for r in rows:
         if r["result"] == FAIL:
-            print(f"[RESULT] FAIL {r['group']} {r['item']}: {r['value']} against {r['limit']} (§{r['clause']})", flush=True)
+            print(f"[RESULT] FAIL {r['group']} {r['item']}: {r['value']} against {r['limit']} ({r['clause']}, {r['source']})", flush=True)
     print("[OUTPUT]", out, flush=True)
     return out, rows
 
@@ -210,9 +220,9 @@ def compare(tables, target):
     lines = {}
     for name, rows in tables.items():
         for r in rows:
-            line = lines.setdefault((r["group"], r["item"]), dict(group=r["group"], item=r["item"], clause=r["clause"]))
+            line = lines.setdefault((r["group"], r["item"]), dict(group=r["group"], item=r["item"], clause=r["clause"], source=r.get("source", "")))
             line[name] = f"{r['value']} {r['result']}".strip()
-    write_table(target, list(lines.values()), columns=("group", "item", "clause", *tables))
+    write_table(target, list(lines.values()), columns=("group", "item", "clause", "source", *tables))
     return target
 
 

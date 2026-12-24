@@ -402,8 +402,8 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
     (rad/s)^2 for the consistent kN-m-s model.
 
     References:
-        [REF NBC105-2025 §7.3 (repo citation)] 90 percent directional participation and 33 Hz limit.
-        [REF NBC105-2025 §5.1 (repo citation)] optional period check.
+        [REF NBC105-2025 §7.3, printed pp. 40–41 (repo citation)] 90 percent directional participation and 33 Hz limit.
+        [REF NBC105-2025 §5.1, printed pp. 28–30 (repo citation)] optional period check.
         [REF OpenSees 'eigen' command; OpenSees 'modalProperties' command]
 
     Limitations: this is mass-coverage evidence only. Reaching the target is not

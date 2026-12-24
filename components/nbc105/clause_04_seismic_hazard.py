@@ -226,7 +226,7 @@ def vs30_from_layers(layers: Sequence[tuple[float, float]]):
 def soil_type_from_vs30(vs30):
     """Return soil type from Table 4-2: >800 A, >350 B, >150 C, else D.
 
-    [REF NBC105-2025 §4.1.3.1, printed p. 25]
+    [REF NBC105-2025 §4.1.3.1, printed p. 24; Table 4-2, printed p. 25]
     Upper limits are inclusive (350 < Vs,30 <= 800 is B; Vs,30 <= 150 is D).
     """
     v = _finite(vs30, "vs30")
@@ -244,7 +244,7 @@ def soil_type_from_vs30(vs30):
 def soil_type_from_n_spt(n):
     """Return soil type from N_SPT: >50 B, 10 to 50 C, <10 D.
 
-    [REF NBC105-2025 §4.1.3.1, printed p. 25]
+    [REF NBC105-2025 §4.1.3.1, printed p. 24; Table 4-2, printed p. 25]
     Table 4-2 gives no N_SPT value for Soil Type A ("-"), so A is never
     returned from N_SPT.
     """
@@ -261,7 +261,7 @@ def soil_type_from_n_spt(n):
 def soil_type_from_cu(cu_kpa):
     """Return soil type from Cu (kPa): >250 B, 25 to 250 C, <25 D.
 
-    [REF NBC105-2025 §4.1.3.1, printed p. 25]
+    [REF NBC105-2025 §4.1.3.1, printed p. 24; Table 4-2, printed p. 25]
     Table 4-2 gives no Cu value for Soil Type A ("-"), so A is never
     returned from Cu.
     """

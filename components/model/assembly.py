@@ -1667,7 +1667,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                         thin_floor_audit=None, before_preload=None, damper_hosts='AUTO'):
     """Build all supported structural families, loads, mass and diaphragms.
 
-    [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
+    [REF R10 NBC105-2025 §9.3.1, printed pp. 45–46 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
     [REF components/model/section_tags.py (fibre section tags validated against ETABS section names)]
     """
     if thin_floor_audit is not None and (mode != 'nonlinear' or research_profile != 'LITERATURE_BUILDING_NL_V161'
@@ -1925,7 +1925,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         resolve_nonlinear_section_tags, validate_frame_mapping)
     section_tags=resolve_nonlinear_section_tags(cfg,research=research)
     if mode=='nonlinear':
-        # [REF NBC105-2025 §9.3.1] fail before element creation and list every
+        # [REF NBC105-2025 §9.3.1, printed pp. 45–46] fail before element creation and list every
         # ETABS frame section lacking a mapped nonlinear section.
         validate_frame_mapping(data,cfg,section_tags,overrides=overrides,research=research)
     # [REF components/model/linear_shell_stiffness.py]

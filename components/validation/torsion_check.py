@@ -31,7 +31,7 @@ def check_floor_end_torsion(end_a_m, end_b_m, *, same_floor=True,
     is used in the §5.4.2 reference case. Output has ratio, evidence status and
     'design_acceptance_blocked'. The function does not halt diagnostic analyses.
 
-    [REF NBC105-2025 §5.4.2.1-5.4.2.2]
+    [REF NBC105-2025 §5.4.2.1-5.4.2.2, printed p. 34]
     """
     if not all((same_floor,centered_cm_load,same_direction,same_case,same_basis)):
         return dict(ratio=None,status="NOT EVALUATED",torsion=False,extreme=False,
@@ -69,7 +69,7 @@ def check_torsional_irregularity(rows):
     Duplicate case-state-axis-storey records are rejected. A ULS result
     cannot be silently relabelled SLS and vice versa.
 
-    [REF NBC105-2025 §5.4.2.1-5.4.2.2]
+    [REF NBC105-2025 §5.4.2.1-5.4.2.2, printed p. 34]
     """
     results=[];seen=set()
     for row in rows:

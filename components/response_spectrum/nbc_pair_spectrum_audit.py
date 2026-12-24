@@ -18,7 +18,7 @@ def validate_candidate_inputs(*, soil_type, Z, I, omega_u, R_mu, T1_s, Tn_s):
     """Validate declared ULS inputs and the entire required spectral window.
 
     Reject unsupported periods instead of clipping the code interval.
-    [REF NBC105-2025 §§4.1.2,9.3.2.2]
+    [REF NBC105-2025 §§4.1.2,9.3.2.2, printed pp. 22–24, 46–47]
     """
     soil = str(soil_type).strip().upper()
     if soil not in TABLE_4_1:

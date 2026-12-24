@@ -87,7 +87,7 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
 
     References:
         [REF docs/source/components/nonlinear_time_history/variant_comparison.py.md]
-        [REF NBC105-2025 §9.3.3]
+        [REF NBC105-2025 §9.3.3, printed pp. 47–48]
 
     Limitations:
         Require equivalent case sets and complete numerical-screen evidence.

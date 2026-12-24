@@ -12,7 +12,7 @@ Every run writes its report when it ends. The form has the buttons **Excel and W
 | File in `RUN_REPORT` | Content |
 |---|---|
 | `Run_Report.xlsx` | Dashboard, settings, one sheet for each kind of member, material states, histories, energy, checks, figures, literature |
-| `Run_Report.docx` | Main results, model, rigid floor and beam release, response, members, material states, checks, limits, references |
+| `Run_Report.docx` | Main results, model, rigid floor and beam release, response, members, material states, checks, limits, clauses with pages, references with title, authors and DOI |
 | `Run_Report.json` | Status, main results and list of missing parts |
 | `figures` | One PNG per figure |
 

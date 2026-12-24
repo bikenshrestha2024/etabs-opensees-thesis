@@ -233,7 +233,7 @@ def _grade(name):
 def review(payload, model_sha256, folder, *, plan=None, material_basis=None, complete=False, design=None, save=True):
     """Check pier shear and coupling beams from the recorded peaks and save the result.
 
-    [REF NBC105-2025 Annex A §§5.2, 5.5]
+    [REF NBC105-2025 Annex A §§5.2, 5.5, printed pp. 76–79]
     [REF docs/source/components/nonlinear_time_history/wall_coupling_checks.py.md]
     """
     from components.nonlinear_time_history.wall_boundary_mapping import review_nbc_wall_model

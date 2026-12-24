@@ -57,6 +57,7 @@ _ANALYSIS_ACTIONS = {**STAGES, _LIVE_NLTHA: "Live nonlinear progress", _NBC_COMB
                      sequence_ui.ACTION: sequence_ui.LABEL, run_all_ui.ACTION: run_all_ui.LABEL,
                      devices_ui.ACTION: devices_ui.LABEL, devices_ui.RUN_ACTION: devices_ui.RUN_LABEL,
                      devices_ui.STUDY_ACTION: devices_ui.STUDY_LABEL, devices_ui.OWN_ACTION: devices_ui.OWN_LABEL,
+                     devices_ui.RESULTS_ACTION: devices_ui.RESULTS_LABEL,
                      nbc_coverage_ui.ACTION: nbc_coverage_ui.LABEL, **_REFERENCE_ACTIONS,
                      CONTINUE_ACTION: CONTINUE_LABEL}
 _HISTORY_STAGES = ("LTHA", "NLTHA")
@@ -168,6 +169,7 @@ def _analysis_dock(window, case):
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
                        (devices_ui.RUN_ACTION, "Run damped NLTHA"), (devices_ui.OWN_ACTION, "My own checks"),
+                       (devices_ui.RESULTS_ACTION, "Results & sources"),
                        *STAGES.items(), (wall_sets_ui.ACTION, "Wall assignments"),
                        (outrigger.ACTION, "Outrigger layouts"), (_LIVE_NLTHA, "Live NLTHA"),
                        (CONTINUE_ACTION, "Module 37 · all tools")):

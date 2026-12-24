@@ -309,7 +309,7 @@ def resolve_research_transient_step(requested_dt_s, record_dt_s, initial_modes, 
                                     refine=False):
     """Resolve an exploratory step using actual gravity-preloaded modal evidence.
 
-    [REF R10 NBC 105:2025 §9.3.2.4; docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
+    [REF R10 NBC 105:2025 §9.3.2.4, printed p. 47; docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
     T1 here is the lowest-frequency global mode, not a verified directional
     T1. Available Tn90 values constrain the step; missing participation
     remains explicitly unverified. This is a numerical screen, not a code

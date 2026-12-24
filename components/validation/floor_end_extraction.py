@@ -119,7 +119,7 @@ def map_floor_ends(geometry_rows,result_rows,*,limit_state,source,
     response-spectrum/time-history rows this function refuses NBC compliance
     inference; use those as separate exploratory analyses instead.
 
-    [REF NBC105-2025 §5.4.2.1-5.4.2.2]
+    [REF NBC105-2025 §5.4.2.1-5.4.2.2, printed p. 34]
     """
     state=str(limit_state).upper()
     if state not in ("ULS","SLS"):raise ValueError("One source ULS or SLS is required")

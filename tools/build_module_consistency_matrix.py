@@ -2,7 +2,7 @@
 
 Reads saved result JSON files (nothing is recomputed, nothing edited) and flags where the modules disagree about the
 model identity, support case, mass policy, periods, base shear and weights.  A flag is a review item, not a verdict.
-[REF AGENTS.md "Soil C primary NLTHA data invariants"; NBC105-2025 §5.1, §7.4, §7.5 (repo citations)]
+[REF AGENTS.md "Soil C primary NLTHA data invariants"; NBC105-2025 §5.1, §7.4, §7.5, printed pp. 28–30, 41 (repo citations)]
 """
 import argparse, json
 from pathlib import Path

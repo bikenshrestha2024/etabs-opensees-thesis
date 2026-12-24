@@ -104,7 +104,7 @@ def parse_linear_gui_numeric_inputs(raw, *, source_state, selected_state, x_only
     stiffness, source modal participation, P-Delta, or ground-motion scaling.
 
     References:
-        [REF NBC105-2025 §5.1, §8.1.1, §8.1.2]
+        [REF NBC105-2025 §5.1, §8.1.1, §8.1.2, printed pp. 28–30, 42]
     """
     state=str(selected_state).strip().upper()
     source=str(source_state or '').strip().upper()

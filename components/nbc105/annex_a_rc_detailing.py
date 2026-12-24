@@ -156,7 +156,7 @@ def rc_wall_construction_joint(*, gross_area_mm2, shear_stress_mpa, axial_force_
 
 
 def rc_wall_boundary_length_mm(wall_length_mm):
-    """Each physical end of a required zone. [REF NBC105-2025 Annex A §5.3(2)]"""
+    """Each physical end of a required zone. [REF NBC105-2025 Annex A §5.3(2), printed p. 78]"""
     return .2 * _positive(wall_length_mm, "wall_length_mm")
 
 

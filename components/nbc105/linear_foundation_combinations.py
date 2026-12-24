@@ -134,7 +134,7 @@ def _esm_loads(esm, axis_index, widths, ecc_sign):
 def entered_site(values):
     """Check site and system values typed by the user. They replace workbook values for that run only.
 
-    [REF NBC105-2025 §§4.1.2, 4.1.4, 4.1.5, 5.1.2, 5.4.1 and
+    [REF NBC105-2025 §§4.1.2, 4.1.4, 4.1.5, 5.1.2, 5.4.1, printed pp. 22–24, 26, 28–30, 33–34 and
     docs/source/components/nbc105/linear_foundation_combinations.py.md]
     """
     from components.nbc105.clause_04_seismic_hazard import validate_zoning_factor
@@ -458,7 +458,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
 
-    [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    [REF NBC105-2025 §§3.2, 3.6, 5.6, 6, 7, printed pp. 17–21, 37–41 and docs/source/components/nbc105/linear_foundation_combinations.py.md]
     """
     import openseespy.opensees as ops
 

@@ -1,8 +1,8 @@
 """Switchable confined-core option for RC column fibre sections (research NLTHA).
 
-[REF Mander, Priestley and Park (1988), "Theoretical stress-strain model for
+[REF L031 Mander, Priestley and Park (1988), "Theoretical stress-strain model for
 confined concrete", J. Struct. Eng. 114(8), DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804)]
-[REF NBC 105:2025 Cl. 9.3.1.1 (model includes post-elastic hysteretic behaviour),
+[REF NBC 105:2025 Cl. 9.3.1.1, printed p. 45 (model includes post-elastic hysteretic behaviour),
 Annex A definitions (concrete cover is not confined by transverse reinforcement),
 Annex A Cl. 4.2.2, 4.2.3 and 4.3 (column detailing and special confining
 reinforcement)]
@@ -35,7 +35,7 @@ Core material (``OPENSEES_COLUMN_CORE_MODEL``, only with a confined profile)
   set equal to the cover's initial tangent 2 f'co / eps_co, so confinement changes
   strength and ductility but not elastic stiffness. Stress drops to zero beyond
   eps_cu (crushing); there is no residual branch.
-[REF Popovics 1973 (ascending and descending curve form used by Mander et al. 1988)]
+[REF L065 Popovics 1973, doi:10.1016/0008-8846(73)90096-3 (ascending and descending curve form used by Mander et al. 1988)]
 [REF OpenSees documentation: Concrete01, Concrete04]
 
 * UNCONFINED_CONSISTENT: identical cover/core envelope and hoop-centreline partition.
@@ -113,7 +113,7 @@ def is_column_key(section_key: str) -> bool:
 def resolve_mode(value: str | None = None) -> str:
     """Return a valid mode; ``None`` reads the environment and defaults to UNCONFINED.
 
-    [REF NBC105-2025 §9.3.1.1 (repo citation)] a confined core is an explicit choice, never the silent default.
+    [REF NBC105-2025 §9.3.1.1, printed p. 45 (repo citation)] a confined core is an explicit choice, never the silent default.
     """
     raw = os.environ.get(ENV_MODE, MODE_UNCONFINED) if value is None else value
     mode = str(raw).strip().upper() or MODE_UNCONFINED
@@ -141,7 +141,7 @@ def resolve_core_model(value: str | None = None, *, mode: str | None = None) -> 
 def resolve_ecu_coefficient(value: float | str | None = None) -> float:
     """eps_cu energy-balance coefficient: 0.6 (conservative default) or 1.4.
 
-    [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] the coefficient is a project decision.
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] the coefficient is a project decision.
     """
     raw = os.environ.get(ENV_ECU_COEFFICIENT, "0.6") if value is None else value
     coefficient = float(raw)
@@ -153,7 +153,7 @@ def resolve_ecu_coefficient(value: float | str | None = None) -> float:
 def column_detailing(cfg: Mapping[str, Any], *, engage_perimeter_bars: bool = False) -> dict:
     """Annex A Cl. 4.3 minimum hoop spacing and leg counts for a column template.
 
-    [REF NBC105-2025 Annex A §§4.2.3(d), 4.3(b)] Hoop pitch along the column is min(Bc/4, 8 db, 100 mm).
+    [REF NBC105-2025 Annex A §§4.2.3(d), 4.3(b), printed pp. 65–70] Hoop pitch along the column is min(Bc/4, 8 db, 100 mm).
     Parallel legs are at most 300 mm apart across the perpendicular core dimension.
     """
     b, d = float(cfg["width_mm"]), float(cfg["depth_mm"])
@@ -189,8 +189,8 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
                            engage_perimeter_bars: bool = False) -> dict:
     """Confined-core ``Concrete01``/``Concrete04`` inputs for one column template (MPa, strains negative).
 
-    [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
-    [REF NBC105-2025 §9.3.1.1; Annex A §4.3 (repo citation)] why a confined core is justified.
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
+    [REF NBC105-2025 §9.3.1.1; Annex A §4.3, printed pp. 45, 67–70 (repo citation)] why a confined core is justified.
 
     ``fco_mpa`` is the unconfined cylinder strength the caller already uses for the
     section. Returns the four frame core keys plus the Mander results and a status

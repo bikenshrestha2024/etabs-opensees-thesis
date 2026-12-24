@@ -449,7 +449,7 @@ class ModalAuditGUI:
 
     References:
         [REF docs/source/components/modal/gui_and_reports.py.md]
-        [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw] Aw auto-fill.
+        [REF NBC105-2025 §5.1.2, printed pp. 28–30; components/inputs/aw_sources.py resolve_aw] Aw auto-fill.
 
     Limitations: user-interface orchestration only. A completed run reports mass
     coverage; native ETABS/OpenSees equivalence and code acceptance stay NOT_VERIFIED.
@@ -479,7 +479,7 @@ class ModalAuditGUI:
         self.aw_y = tk.StringVar()
         self.tr_x = tk.StringVar()
         self.tr_y = tk.StringVar()
-        # [REF NBC105-2025 §5.1.2] every auto-filled Aw shows its source.
+        # [REF NBC105-2025 §5.1.2, printed pp. 28–30] every auto-filled Aw shows its source.
         self.aw_source = tk.StringVar(value='Wall Aw source: not loaded yet')
         self.aw_resolution = None
         self.mode_x = tk.StringVar()
@@ -578,7 +578,7 @@ class ModalAuditGUI:
         are kept unless the user presses the button (only_blank=False).
 
         References:
-            [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw]
+            [REF NBC105-2025 §5.1.2, printed pp. 28–30; components/inputs/aw_sources.py resolve_aw]
         """
         model=self.model.get().strip()
         if not model:
@@ -759,7 +759,7 @@ class ModalAuditGUI:
                         output=state_output/("Modal_"+state)
                     output.mkdir(parents=True,exist_ok=True)
                     self._last_result_folder=str(run_root or output)
-                    # [REF NBC105-2025 §5.1.2] keep the Aw provenance beside the result.
+                    # [REF NBC105-2025 §5.1.2, printed pp. 28–30] keep the Aw provenance beside the result.
                     (output/'Wall_Aw_Source.json').write_text(json.dumps(dict(
                         wall_aw_x_m2=(period_inputs or {}).get('wall_aw_x_m2'),
                         wall_aw_y_m2=(period_inputs or {}).get('wall_aw_y_m2'),

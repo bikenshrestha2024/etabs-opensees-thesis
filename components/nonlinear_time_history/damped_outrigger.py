@@ -234,7 +234,7 @@ def _periods(ops, modes):
 def run_elastic_tower(case, plan, devices, records, out):
     """Integrate one orientation with the FVDs as the only nonlinear elements.
 
-    [REF NBC105-2025 §9.3.1 (3D, gravity, P-Delta)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    [REF NBC105-2025 §9.3.1, printed pp. 45–46 (3D, gravity, P-Delta)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
     import numpy as np
     import openseespy.opensees as ops
@@ -571,7 +571,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START):
     """Validate the run choices shared by the command line and the Studio form.
 
-    [REF NBC105-2025 §8.1.1 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    [REF NBC105-2025 §8.1.1, printed p. 42 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
     for value, choices, label in ((orientation, ("XY", "YX"), "orientation"), (limit_state, tuple(DRIFT_LIMITS), "limit state"),
                                   (method, ("AUTO", *METHODS), "solver method"), (host_policy, HOSTS, "host policy"),

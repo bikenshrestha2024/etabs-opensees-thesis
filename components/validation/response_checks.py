@@ -21,7 +21,7 @@ def drift_check(rows,limit_state,drift_basis=None):
     A known source label must agree with the requested or already observed basis.
     Rows without a specified or recorded basis remain UNLABELLED_LEGACY.
 
-    [REF NBC105-2025 §5.5.3]
+    [REF NBC105-2025 §5.5.3, printed p. 37]
     """
     from components.nbc105.clause_05_dynamic_characteristics import interstory_drift_check, drift_basis as _basis
     requested_basis = _basis(drift_basis) if drift_basis is not None else None
@@ -114,7 +114,7 @@ def _storey_mass(elevations, mass_values, lower, upper):
 
     References:
         [REF docs/source/components/validation/response_checks.py.md]
-        [REF NBC105-2025 §5.4.1.5]
+        [REF NBC105-2025 §5.4.1.5, printed p. 34]
 
     Limitations:
         Preserve original strict lower/inclusive upper tests and float
@@ -139,7 +139,7 @@ def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),
 
     References:
         [REF docs/source/components/validation/response_checks.py.md]
-        [REF NBC105-2025 §5.4]
+        [REF NBC105-2025 §5.4, printed pp. 32–36]
 
     Limitations:
         Geometry extent is a partial screen, not proof of continuity or
@@ -210,7 +210,7 @@ def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),
 
 @timed_outputs('Static drift, deformation and irregularity export','output')
 def export_static_response(ops,model_script,output,story_rows,limit_state,baseline=None,design_factor=1.):
-    """Export static story response and drift rows from the built OpenSees model. [REF NBC105-2025 §5.5.3; §§5.4.2.1-5.4.2.2]"""
+    """Export static story response and drift rows from the built OpenSees model. [REF NBC105-2025 §5.5.3; §§5.4.2.1-5.4.2.2, printed pp. 34, 37]"""
     output=Path(output);source=Path(model_script).parent/'OpenSees_Complete_Model_Data_V118.json'
     if not source.is_file():return
     data=json.loads(source.read_text(encoding='utf-8-sig'));tag=str(story_rows[0].get('limit_state',limit_state))+'_'+str(story_rows[0].get('direction','case'))
@@ -337,7 +337,7 @@ def export_history_checks(lines,stories,output,case,limit_state,model_script=Non
 
     References:
         [REF docs/source/components/validation/response_checks.py.md]
-        [REF NBC105-2025 §5.5.3]
+        [REF NBC105-2025 §5.5.3, printed p. 37]
 
     Limitations:
         Independent peak envelopes are not simultaneous deformation shapes.

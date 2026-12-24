@@ -205,7 +205,7 @@ def beam_zones(payload):
 
 
 def design_beams(payload, actions, place):
-    """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1; IS 456 §§38, 40, 41]"""
+    """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1, printed pp. 60–64; IS 456 §§38, 40, 41]"""
     edge = COVER["BEAM"] + HOOP_ALLOWANCE
     result = []
     for span in beam_zones(payload):
@@ -305,7 +305,7 @@ def _beam_sum(sides):
 
 
 def design_columns(payload, actions, place, beams):
-    """Cages, hoops, strong-column and joint checks. [REF NBC105-2025 Annex A §§4.2-4.4; IS 456 §39]"""
+    """Cages, hoops, strong-column and joint checks. [REF NBC105-2025 Annex A §§4.2-4.4, printed pp. 64–74; IS 456 §39]"""
     edge = COVER["COLUMN"] + HOOP_ALLOWANCE
     joints = _joints(payload, beams)
     lines = defaultdict(list)
@@ -484,7 +484,7 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
 def end_zone_hoops(zone, thickness, bar, fck):
     """Smallest hoop that confines a wall end, sizes in mm. None when no listed hoop is enough.
 
-    [REF NBC105-2025 Annex A §4.3(c), with a hoop link of at most 300 mm on 12 or 16 mm hoops]
+    [REF NBC105-2025 Annex A §4.3(c), printed pp. 67–70, with a hoop link of at most 300 mm on 12 or 16 mm hoops]
     """
     pitch = float(25 * math.floor(min(min(zone, thickness) / 4, 8 * bar, 100.) / 25))
     term = max(.18 * (zone * thickness / ((zone - 80) * (thickness - 80)) - 1), .05) * pitch * fck / FY
@@ -493,7 +493,7 @@ def end_zone_hoops(zone, thickness, bar, fck):
 
 
 def design_walls(actions):
-    """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8]"""
+    """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]"""
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
         if row["kind"] == "PIER":

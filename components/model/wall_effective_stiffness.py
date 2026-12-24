@@ -75,7 +75,7 @@ def torsion_trial(cfg, data):
 def wall_stiffness_factor(basis, limit_state):
     """Return the wall E multiplier for basis ("GROSS", cracked or uncracked) and ULS/SLS.
 
-    [REF NBC105-2025 §3.4 Table 3-1] [REF docs/source/components/model/wall_effective_stiffness.py.md]
+    [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19] [REF docs/source/components/model/wall_effective_stiffness.py.md]
     """
     if basis not in BASES:
         raise ValueError(f"wall_flexural_stiffness_basis must be one of {sorted(BASES)}")
@@ -130,7 +130,7 @@ def check_guided_geometry(data, indices, splits):
 def header_trial(cfg, data, state, model_sha256):
     """Validate fixed opening IDs and return the scalar shell sensitivity.
 
-    [REF NBC105-2025 §3.4 Table 3-1, docs/source/components/model/wall_effective_stiffness.py.md]
+    [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19, docs/source/components/model/wall_effective_stiffness.py.md]
     """
     trial = cfg.get("core_trial") or {}
     if "beam_shell_objects" not in trial:

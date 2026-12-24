@@ -1,8 +1,8 @@
 """Relative-motion energy balance recorder for OpenSeesPy transient analysis.
 
-[REF Uang & Bertero 1990, Earthquake Eng. Struct. Dyn. 19(1):77-90 (relative energy equation)]
-[REF Christopoulos & Filiatrault 2006, Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press (energy formulation chapter)]
-[REF Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581) (damping energy as a model check)]
+[REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108, Earthquake Eng. Struct. Dyn. 19(1):77-90 (relative energy equation)]
+[REF L300 Christopoulos & Filiatrault 2006, Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press (energy formulation chapter)]
+[REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581) (damping energy as a model check)]
 
 Equation of relative motion under UniformExcitation (kN-m-s model), with the
 gravity load P_g held constant after ``loadConst``:
@@ -40,7 +40,7 @@ from pathlib import Path
 
 import numpy as np
 
-# [REF Uang & Bertero 1990] a closed balance within a few percent of the peak
+# [REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108] a closed balance within a few percent of the peak
 # input energy is the conventional sanity check; 5% is a project default and
 # must be stated in the thesis as an adopted tolerance, not a code limit.
 DEFAULT_ENERGY_TOLERANCE = 0.05
@@ -62,7 +62,7 @@ def _flat(ops, query, tags):
 class EnergyBalanceRecorder:
     """Accumulate the relative energy balance after each converged step.
 
-    [REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006]
+    [REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108; L300 Christopoulos & Filiatrault 2006]
     Inputs:
       ops                  OpenSeesPy module with a built, analysed domain.
       structural_tags      frame/core/slab element tags (E_S).
@@ -206,7 +206,7 @@ class EnergyBalanceRecorder:
     def summary(self, tolerance=DEFAULT_ENERGY_TOLERANCE):
         """Return the JSON-ready summary and PASS/FAIL against ``tolerance``.
 
-        [REF Uang & Bertero 1990] error normalised by peak |E_I|.
+        [REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108] error normalised by peak |E_I|.
         """
         return energy_balance_check(self.rows, tolerance)
 
@@ -235,7 +235,7 @@ class EnergyBalanceRecorder:
 def energy_balance_check(rows, tolerance=DEFAULT_ENERGY_TOLERANCE):
     """PASS when max |E_I - sum| / max |E_I| <= tolerance.
 
-    [REF Uang & Bertero 1990] Input: rows with COLUMNS keys. Output: dict.
+    [REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108] Input: rows with COLUMNS keys. Output: dict.
     A run with no input energy (zero excitation) is NOT_EVALUATED, not PASS.
     """
     tol = float(tolerance)
@@ -256,6 +256,6 @@ def energy_balance_check(rows, tolerance=DEFAULT_ENERGY_TOLERANCE):
         tolerance=tol, max_relative_error=rel, time_of_max_error_s=worst['time_s'],
         peak_input_kJ=peak,
         final=dict((k, last[k]) for k in COLUMNS),
-        reference='[REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006]',
+        reference='[REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108; L300 Christopoulos & Filiatrault 2006]',
         scope='Numerical energy-closure check; not a structural acceptance criterion',
     )

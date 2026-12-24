@@ -33,7 +33,7 @@ _REFERENCES = (
 
 def model_review(*, is_3d, linear, compatible, gravity, p_delta, torsion, damping_ratio,
                  below_grade, foundation_level=False, motion_at_foundation=False):
-    """Evaluate explicitly supplied modeling evidence. [REF NBC105-2025 §8.1.1]"""
+    """Evaluate explicitly supplied modeling evidence. [REF NBC105-2025 §8.1.1, printed p. 42]"""
     result = elastic.elastic_model_prerequisites(
         is_3d=is_3d, gravity=gravity, p_delta=p_delta, torsion=torsion, damping_ratio=damping_ratio,
     )
@@ -56,7 +56,7 @@ def model_review(*, is_3d, linear, compatible, gravity, p_delta, torsion, dampin
 
 def motion_review(*, pair_count, record_dt_s, analysis_dt_s, t1_x_s, t1_y_s,
                   tn90_x_s, tn90_y_s, r_mu, factor_x, factor_y):
-    """Review the entered pair using existing §9.3.2 rules. [REF NBC105-2025 §8.1.2]"""
+    """Review the entered pair using existing §9.3.2 rules. [REF NBC105-2025 §8.1.2, printed p. 42]"""
     runs = required_component_runs(pair_count, is_3d=True)
     cap = nbc105_time_step_limit(record_dt_s=record_dt_s, t1_x_s=t1_x_s, t1_y_s=t1_y_s,
                                 tn90_x_s=tn90_x_s, tn90_y_s=tn90_y_s)
@@ -70,7 +70,7 @@ def motion_review(*, pair_count, record_dt_s, analysis_dt_s, t1_x_s, t1_y_s,
 
 
 def response_review(pair_magnitudes, *, declared_count, drift_state=None, drift_clause="8.1.3.1"):
-    """Evaluate complete accepted pair magnitudes. [REF NBC105-2025 §8.1.3]"""
+    """Evaluate complete accepted pair magnitudes. [REF NBC105-2025 §8.1.3, printed pp. 42–43]"""
     values = [float(value) for value in pair_magnitudes]
     if any(not math.isfinite(value) or value < 0 for value in values):
         raise ValueError("Enter finite, unsigned response magnitudes for identical quantities.")

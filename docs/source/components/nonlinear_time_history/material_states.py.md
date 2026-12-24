@@ -11,7 +11,7 @@ Follows the unconfined cover, the confined core and the bars of every beam and c
 | `STEEL_YIELDED` | A corner bar reached fy / E in tension or compression |
 | `COVER_LOST` | Unconfined cover reached the strain at which its strength is gone |
 | `CORE_AT_STRENGTH` | Confined core reached the strain at its strength |
-| `CORE_CRUSHED` | Confined core reached its ultimate strain (Mander et al. 1988) |
+| `CORE_CRUSHED` | Confined core reached its strain limit ([Shegay et al. 2019](https://doi.org/10.1193/080118EQS193M), Table 1) |
 
 The run saves the axial strain and the curvatures of the end sections. Plane sections give the strain of any fibre from them, so no recorder per fibre is needed. The limits come from `Designed_Reinforcement_In_Model.json` of the same run. `Material_States.csv` has one row per element with the strain range of each material, the time of each event and the furthest state. Times are exact to one saved sample, 0.02 s.
 

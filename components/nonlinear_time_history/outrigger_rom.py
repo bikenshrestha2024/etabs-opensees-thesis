@@ -82,7 +82,7 @@ def simulate(acc_g, dt_rec, *, n_storey, height_m, period_s, storey_mass, outrig
 
     ``n_links`` is the total number of identical Maxwell links (diagonals x dampers in parallel); K and Cd are per link. K, Cd = None runs
     the bare cantilever. ``acc_g`` is the ground acceleration in g sampled at ``dt_rec``.
-    [REF Newmark 1959, average acceleration, repo citation]
+    [REF L302 Newmark 1959, doi:10.1061/JMCEA3.0000098, average acceleration, repo citation]
     """
     mass, k, c, h, (t1, t2) = build_cantilever(n_storey, height_m, period_s, storey_mass, zeta)
     n2 = mass.shape[0]

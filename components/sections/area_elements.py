@@ -20,7 +20,7 @@ References:
   E-SFI-MVLEM-3D; https://doi.org/10.1016/j.engstruct.2023.116700
 * E-SFI-MVLEM-3D command and benchmark documentation:
   https://github.com/kkolozvari/E-SFI-MVLEM-3D
-* [REF R10 NBC 105:2025 §9.3.1.1 and Annex A §§5.5–5.6] Main text covers 3D
+* [REF R10 NBC 105:2025 §9.3.1.1 and Annex A §§5.5–5.6, printed pp. 45, 78–80] Main text covers 3D
   nonlinear modeling. Annex A covers coupling-beam detailing and wall openings.
 * IS 16700:2023 §7.3.12 asks for wall models to represent solid/coupled/
   perforated/punched wall segment and coupling-beam behavior (supplementary).

@@ -429,7 +429,7 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
 def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=None):
     """Verify both saved XY/YX full histories against actual solver summaries.
 
-    [REF NBC105-2025 §9.3.2–9.3.3; components/nonlinear_time_history/full_record_gate.py]
+    [REF NBC105-2025 §9.3.2–9.3.3, printed pp. 46–48; components/nonlinear_time_history/full_record_gate.py]
     This is a numerical completion / source-identity screen, NEVER a claim
     of code compliance, project reinforcement or component calibration.
     The direct runner supplies the verified Soil C source timing and hashes;

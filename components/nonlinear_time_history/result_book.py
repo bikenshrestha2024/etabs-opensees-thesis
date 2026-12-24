@@ -1,7 +1,7 @@
 """Draw the result book of a saved NLTHA run and compare the same run across layouts M0 to M6.
 
 [REF docs/source/components/nonlinear_time_history/result_book.py.md]
-[REF NBC105-2025 §5.5.3 (drift limits), §9.3 (nonlinear time history)]
+[REF NBC105-2025 §5.5.3, printed p. 37 (drift limits), §9.3, printed pp. 45–48 (nonlinear time history)]
 
 It only reads saved files. A figure whose recorder is absent is listed as missing, never drawn from other data.
 Run: python -m components.nonlinear_time_history.result_book RUN_FOLDER
@@ -127,7 +127,7 @@ def floor_edges(history, model):
     A rigid floor moves and turns, so an edge moves by the reference point and by the twist times its distance.
     It uses the edges and signs of ``response_checks.export_history_checks``, which runs only when an analysis ends.
     Without saved twist or floor geometry the result is empty.
-    [REF NBC105-2025 §5.5.3, docs/source/components/nonlinear_time_history/result_book.py.md]
+    [REF NBC105-2025 §5.5.3, printed p. 37, docs/source/components/nonlinear_time_history/result_book.py.md]
     """
     floors = sorted((model or {}).get("diaphragms") or (), key=lambda f: f["master_xyz"][2])
     if not floors or any(f"Storey_{k}_RZ_rad" not in history for k in range(1, len(floors) + 1)):

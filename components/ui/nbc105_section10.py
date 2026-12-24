@@ -44,7 +44,7 @@ _REFERENCES = (
 def component_review(*, building_weight, component_weight, significant, z, hp, height,
                      building_period, component_period, deformability, importance,
                      contents_weight=None, research_mu=None, research_reference=""):
-    """Screen scope and calculate Eq. 10.3(1). [REF NBC105-2025 §10.1, §10.3, §10.4]"""
+    """Screen scope and calculate Eq. 10.3(1). [REF NBC105-2025 §10.1, §10.3, §10.4, printed pp. 49–52]"""
     weight = positive(component_weight, "component weight")
     if contents_weight is not None:
         contents = float(contents_weight)
@@ -81,7 +81,7 @@ def component_review(*, building_weight, component_weight, significant, z, hp, h
 
 
 def cutoff_review(risk, trigger=None, equipment_capacity=None, *, automatic=False):
-    """Review service shutdown declarations. [REF NBC105-2025 §10.2]"""
+    """Review service shutdown declarations. [REF NBC105-2025 §10.2, printed p. 49]"""
     if risk is False:
         return {"status": "NO_EXCESSIVE_RISK_DECLARED"}
     if risk is not True:

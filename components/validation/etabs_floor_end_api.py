@@ -26,7 +26,7 @@ def extract_centered_from_sap(sap,geometry,*,source_edb,limit_state,case,
     CSI JointDispl signature: n,Obj,Elm,LoadCase,StepType,StepNum,
     U1,U2,U3,R1,R2,R3,ret. Open-model selection/units are always restored.
 
-    [REF NBC105-2025 §5.4.2]
+    [REF NBC105-2025 §5.4.2, printed pp. 34–36]
     """
     if reviewed_centered_cm is not True:
         raise ValueError("Explicit independent centered-CM loading review required")

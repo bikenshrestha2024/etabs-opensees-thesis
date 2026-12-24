@@ -42,7 +42,7 @@ def resolve_esm_state_periods(*, height_m, aw_by_axis, factor, states,
     SLS stiffness state. Workbook-adopted references are not Rayleigh results.
     Values in seconds and wall indices in square metres.
 
-    [REF NBC105-2025 §5.1 (empirical and Rayleigh adopted period; clause_05_dynamic_characteristics.py)]
+    [REF NBC105-2025 §5.1, printed pp. 28–30 (empirical and Rayleigh adopted period; clause_05_dynamic_characteristics.py)]
     """
     h=float(height_m)
     fac=float(factor)
@@ -1534,7 +1534,7 @@ class ESMGui:
     def _confirm_and_apply_excel_reference(self,reference,*,confirm=True):
         """Show the source identity, then apply Excel-method Aw/T to the form.
 
-        [REF NBC105-2025 §5.1.2; docs/review/20261106_THESIS_EXCEL_METHOD_DECISION_REGISTER.md]
+        [REF NBC105-2025 §5.1.2, printed pp. 28–30; docs/review/20261106_THESIS_EXCEL_METHOD_DECISION_REGISTER.md]
         Shared by 'Use original Excel Aw/T' and the ETABS-linked run.
         """
         if True:

@@ -1,7 +1,7 @@
 """NBC 105:2025 clause map and receipt screens for each stage of the analysis sequence.
 
 [REF docs/source/components/nbc105/stage_checks.py.md]
-[REF NBC105-2025 printed contents pp.xiv-xx; §7.3; §9.3.2.4]
+[REF NBC105-2025 printed contents pp.xiv-xx; §7.3, printed pp. 40–41; §9.3.2.4, printed p. 47]
 
 Every stage lists the register clauses that govern it, read live from the repository's source register
 (title, printed page, approval, test reference). Where a saved receipt exists, a numeric screen is

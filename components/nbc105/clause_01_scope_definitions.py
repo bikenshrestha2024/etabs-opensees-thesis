@@ -71,7 +71,7 @@ SI_UNITS = (("Mass", "kg"), ("Length", "m"), ("Time", "s"), ("Stress / pressure"
 
 @dataclass(frozen=True)
 class Definition:
-    """A searchable paraphrase tied to its printed page. [REF NBC105-2025 §1.3]"""
+    """A searchable paraphrase tied to its printed page. [REF NBC105-2025 §1.3, printed pp. 1–5]"""
 
     term: str
     meaning: str

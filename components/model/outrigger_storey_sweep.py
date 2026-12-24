@@ -153,7 +153,7 @@ class Layout:
 def design_periods(layout):
     """Rayleigh period with floor rotation restrained, capped at 1.25 times the empirical wall period.
 
-    [REF NBC105-2025 §§5.1.1-5.1.3] The saved Storey 13 study uses the same procedure.
+    [REF NBC105-2025 §§5.1.1-5.1.3, printed pp. 28–30] The saved Storey 13 study uses the same procedure.
     """
     from components.equivalent_static.code_basis import esm_period_exponent
 
@@ -202,7 +202,7 @@ def _peaks(t, drift, displacement, moment, couple, axis, factor):
 def esm(layout, periods):
     """Static NBC 105 floor forces in X and Y with zero and both 5% eccentricities.
 
-    [REF NBC105-2025 §§5.6, 6.1-6.5]
+    [REF NBC105-2025 §§5.6, 6.1-6.5, printed pp. 37–39]
     """
     from components.equivalent_static.code_basis import calculate_esm
     from components.nonlinear_time_history.damped_outrigger import _edge_drifts
@@ -233,7 +233,7 @@ def esm(layout, periods):
 def mrsm(layout, periods, spectrum):
     """CQC response of 40 modes in X and Y with zero and both 5% eccentricities. Drift carries no force scale.
 
-    [REF NBC105-2025 §§7.1-7.5]
+    [REF NBC105-2025 §§7.1-7.5, printed pp. 40–41]
     """
     from components.nonlinear_time_history.damped_outrigger import _edge_drifts
     from components.response_spectrum.model_analysis import combine, cqc_matrix, design_cd

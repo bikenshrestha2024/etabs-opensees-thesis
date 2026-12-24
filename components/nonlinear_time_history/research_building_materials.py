@@ -12,7 +12,7 @@ https://doi.org/10.1016/j.engstruct.2023.116700
 https://kkolozvari.github.io/E-SFI-MVLEM-3D/
 The latter supplies the ELEMENT formulation; its SD-06 material calibration
 is not claimed. No boundary-confinement enhancement is assigned to this core.
-[REF R01 PEER 2015/12 Appendix B.3 and Figure 2.22 (wall steel and concrete); Mander et al. (1988) (confined column core); NBC105-2025 §9.3.1.1; OpenSees documentation: SteelMPF]
+[REF R01 PEER 2015/12 Appendix B.3 and Figure 2.22 (wall steel and concrete); L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) (confined column core); NBC105-2025 §9.3.1.1, printed p. 45; OpenSees documentation: SteelMPF]
 """
 from pathlib import Path
 import copy, json, os, math
@@ -306,7 +306,7 @@ def code_minimum_beam_hoops(section):
 def _confined_beam_core(section, hoops, ecu_coefficient):
     """Build the explicit beam Concrete04 core with the selected cover initial tangent.
 
-    [REF Mander, Priestley and Park (1988) Eqs. 5, 22–24 and 29; OpenSees Concrete04]
+    [REF L031 Mander, Priestley and Park (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) Eqs. 5, 22–24 and 29; OpenSees Concrete04]
     """
     from components.sections.column_confinement_option import ASSUMPTIONS
     from components.sections.mander_confinement import rectangular_confinement_from_detailing
@@ -407,8 +407,8 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     if approved_register:
         reinforcement_evidence=read_approved_frame_register(
             approved_register,sections.RC_SECTION_CONFIG)
-    # [REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804);
-    #  NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3] Optional confined column
+    # [REF L031 Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804);
+    #  NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3, printed pp. 45, 67–70] Optional confined column
     # core. Default UNCONFINED keeps the previous behaviour exactly.
     from components.sections.column_confinement_option import (
         MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT, ENV_MODE, ENV_ECU_COEFFICIENT, ENV_CORE_MODEL, STATUS_LABEL, is_column_key,

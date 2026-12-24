@@ -51,7 +51,7 @@ def effective_flexural_modifier(component: str, limit_state: str) -> float:
     material or shell sections automatically. IS 16700 slab values are kept
     separately for comparative reporting and are not selected here.
 
-    [REF NBC105-2025 Table 3-1]
+    [REF NBC105-2025 Table 3-1, printed p. 19]
     """
     comp = str(component).strip().lower().replace(" ", "_")
     state = str(limit_state).strip().upper()
@@ -124,7 +124,7 @@ def history_initial_state_evidence(model_scope, *, linear, case_folder=None,
                                    support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED"):
     """Describe the builder state frozen before UniformExcitation.
 
-    [REF NBC 105:2025 §§8.1.1.2–3 and 9.3.1.2–3; IS 16700:2023 §7.2(d)]
+    [REF NBC 105:2025 §§8.1.1.2–3 and 9.3.1.2–3, printed pp. 42, 45; IS 16700:2023 §7.2(d)]
     Called after verifying the builder's seismic gravity report and freezing the
     domain. The signed IS outputs only describe independent static analyses.
     """
@@ -195,7 +195,7 @@ def rayleigh_coefficients(T1_s: float, T2_s: float, zeta: float = 0.05):
 
     C = alphaM*M + betaKcommitted*Kcommitted. Both terms are retained.
 
-    [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]
+    [REF NBC105-2025 §8.1.1, printed p. 42 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]
     """
     T1, T2, z = float(T1_s), float(T2_s), float(zeta)
     if not all(math.isfinite(x) for x in (T1, T2, z)) or min(T1, T2) <= 0 or not 0 < z <= NBC105_MAX_LINEAR_DAMPING_RATIO:
@@ -207,7 +207,7 @@ def rayleigh_coefficients(T1_s: float, T2_s: float, zeta: float = 0.05):
 
 
 def modal_damping_ratio(alpha_m: float, beta_k: float, omega: float) -> float:
-    """Return ζ(ω)=αM/(2ω)+βKω/2 for the coefficients used by OpenSees. [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
+    """Return ζ(ω)=αM/(2ω)+βKω/2 for the coefficients used by OpenSees. [REF NBC105-2025 §8.1.1, printed p. 42 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
     a, b, w = float(alpha_m), float(beta_k), float(omega)
     if not all(math.isfinite(x) for x in (a,b,w)) or min(a,b)<0 or w<=0:
         raise ValueError("Rayleigh coefficients must be finite and nonnegative; omega must be finite and positive")
@@ -215,7 +215,7 @@ def modal_damping_ratio(alpha_m: float, beta_k: float, omega: float) -> float:
 
 
 def apply_two_term_rayleigh(ops, T1_s: float, T2_s: float, zeta: float = 0.05):
-    """Apply alphaM + betaKcommitted to OpenSees, after the intended preload. [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
+    """Apply alphaM + betaKcommitted to OpenSees, after the intended preload. [REF NBC105-2025 §8.1.1, printed p. 42 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
     alpha_m, beta_kc = rayleigh_coefficients(T1_s, T2_s, zeta)
     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
     return alpha_m, beta_kc

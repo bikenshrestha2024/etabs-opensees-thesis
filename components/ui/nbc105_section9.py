@@ -60,7 +60,7 @@ _REFERENCES = (
 
 def model_review(*, scope, is_3d, gravity, p_delta, torsion, bilinear, hysteretic,
                  direct, degrading, below_grade, foundation=False, foundation_motion=False):
-    """Check project model declarations. [REF NBC105-2025 §9.1, §9.3–9.3.1]"""
+    """Check project model declarations. [REF NBC105-2025 §9.1, §9.3–9.3.1, printed pp. 44–46]"""
     result = nonlinear.nonlinear_model_prerequisites(
         is_3d=is_3d, gravity=gravity, p_delta=p_delta, torsion=torsion,
         bilinear=bilinear, hysteretic=hysteretic,
@@ -84,7 +84,7 @@ def model_review(*, scope, is_3d, gravity, p_delta, torsion, bilinear, hystereti
 
 
 def pushover_review(*, target_m, positive_m, negative_m, **checks):
-    """Check one direction's two signed capacity curves. [REF NBC105-2025 §9.2]"""
+    """Check one direction's two signed capacity curves. [REF NBC105-2025 §9.2, printed pp. 44–45]"""
     needed = 1.5 * positive(target_m, "reviewed target displacement")
     endpoints = {+1: positive(positive_m, "positive curve endpoint"),
                  -1: positive(-float(negative_m), "magnitude of negative curve endpoint")}
@@ -97,7 +97,7 @@ def pushover_review(*, target_m, positive_m, negative_m, **checks):
 
 
 def member_review(demand, limit, standard_reference):
-    """Check one inelastic demand against a sourced limit. [REF NBC105-2025 §9.3.3.2]"""
+    """Check one inelastic demand against a sourced limit. [REF NBC105-2025 §9.3.3.2, printed p. 48]"""
     value = float(demand)
     if not math.isfinite(value) or not standard_reference.strip():
         raise ValueError("Enter a finite demand and the applicable material-standard clause.")

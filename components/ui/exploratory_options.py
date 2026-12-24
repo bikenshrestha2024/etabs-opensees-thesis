@@ -52,8 +52,8 @@ def build_options(*, excitation='XY', damping_mode='Rayleigh (configured ratio)'
                   pair_label=''):
     """Return the RunConfig keys for building_exploratory.run (raises ValueError).
 
-    [REF V168_FIRST_STEP_DIAGNOSTICS.md; PEER TBI 2017 / LATBSDC 2020 (2.5%);
-    NBC105-2025 §8.1.1 (repo citation, 5% cap); Uang & Bertero 1990 (energy)]
+    [REF V168_FIRST_STEP_DIAGNOSTICS.md; L046 PEER TBI 2017 / LATBSDC 2020 (2.5%);
+    NBC105-2025 §8.1.1, printed p. 42 (repo citation, 5% cap); L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108 (energy)]
     reference_modes: '' (exploratory first/last-mode Rayleigh) or two distinct
     1-based mode numbers such as '1, 6'.
     """

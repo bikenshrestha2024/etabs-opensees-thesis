@@ -123,7 +123,7 @@ def verify_brace_source(model: dict, workbook_ids: dict) -> dict:
 
 
 def placement_check(*, z_mid_m: float, height_m: float) -> dict:
-    """Compare the outrigger level eta = z/H with the optimum ranges published for damped and conventional outriggers. [REF Malik 2023]"""
+    """Compare the outrigger level eta = z/H with the optimum ranges published for damped and conventional outriggers. [REF L017 Malik 2023, doi:10.1002/tal.2003]"""
     if not (height_m > 0 and 0 <= z_mid_m <= height_m):
         raise ValueError("Need 0 <= z_mid_m <= height_m and height_m > 0.")
     eta = z_mid_m / height_m
@@ -157,7 +157,7 @@ def outrigger_level_summary(connectivity: dict) -> dict:
     role counts (CO, BT, CT), and ``outrigger_levels``: the braced levels that carry at least one CO diagonal, each with the
     ``placement_check`` against the published optimum ranges. A different ETABS file (outrigger at storey 3, 13, 23 or any other)
     therefore needs no code change; the thesis building uses the mid-height outrigger at storey 13 of 25 when that file is supplied.
-    [REF Malik 2023 via placement_check; docs/source/components/sections/brace_lot_plan.py.md]"""
+    [REF L017 Malik 2023, doi:10.1002/tal.2003 via placement_check; docs/source/components/sections/brace_lot_plan.py.md]"""
     roles = classify_brace_roles(connectivity)
     height = max(n["coordinates_m"][2] for n in connectivity["node_map"])
     n_storeys = max(e["storey_number"] for e in connectivity["elements"] if "storey_number" in e)

@@ -7,7 +7,7 @@ OpenSees UniformExcitation: https://opensees.github.io/OpenSeesDocumentation/use
 The absence of cantilever projection ALONE does not waive NBC §4.3:
 20m spans, prestressed horizontal components, transfer beams supporting
 columns and base isolation must be independently checked.
-[REF NBC105-2025 §4.3, §9.3.1.1, §9.3.2.2-9.3.2.4 (clause text as cited in this repository)]
+[REF NBC105-2025 §4.3, §9.3.1.1, §9.3.2.2-9.3.2.4, printed pp. 27, 45–47 (clause text as cited in this repository)]
 [REF OpenSees documentation: UniformExcitation pattern]
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ def vertical_acceleration_review(features, *, zoning_z=None):
         Declaration status, all five normalized answers, trigger and unknown
         lists, explicit nonapproval fields and optional spectral coefficient.
 
-    [REF NBC105-2025 §4.3]
+    [REF NBC105-2025 §4.3, printed p. 27]
     """
     if not isinstance(features, dict):
         raise ValueError("NBC 4.3 structural features must be an object")
@@ -99,7 +99,7 @@ def vertical_acceleration_review(features, *, zoning_z=None):
 
 
 def component_direction_mapping(orientation):
-    """Both accelerograms act simultaneously; no Z input in XY/YX. [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]"""
+    """Both accelerograms act simultaneously; no Z input in XY/YX. [REF NBC105-2025 §9.3.1.1, printed p. 45; OpenSees documentation: UniformExcitation pattern]"""
     if orientation=="XY":return (("A",1),("B",2))
     if orientation=="YX":return (("B",1),("A",2))
     raise ValueError("Only horizontal simultaneous XY and YX are supported")
@@ -166,7 +166,7 @@ def applied_motion_manifest(*,orientation,record_a,record_b,dt_s,units_a,
 def write_manifest(destination,**kwargs):
     """Publish a derived command manifest without replacing either source.
 
-    [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]
+    [REF NBC105-2025 §9.3.1.1, printed p. 45; OpenSees documentation: UniformExcitation pattern]
     """
     path=Path(destination).expanduser()
     sources=(kwargs["record_a"],kwargs["record_b"])

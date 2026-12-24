@@ -51,7 +51,7 @@ def _check_folders(source, target):
 def rebuild_saved_project(source, target, *, wall_mesh_m=1.0, wall_basis="NBC_TABLE_3_1_CRACKED"):
     """Copy the export inputs of source to target, apply the two wall settings and reassemble target.
 
-    [REF NBC105-2025 §3.4 Table 3-1] [REF docs/source/tools/rebuild_saved_project.py.md]
+    [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19] [REF docs/source/tools/rebuild_saved_project.py.md]
     """
     from components.model.assembly import prepare_complete_export
     from components.model.shell_mesh_quality import validate_wall_max_cell_size

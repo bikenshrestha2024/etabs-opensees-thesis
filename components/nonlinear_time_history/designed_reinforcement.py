@@ -1,7 +1,7 @@
 """Put the designed bars and hoops into the nonlinear frame sections, wall panels and coupling-beam hinges.
 
-[REF NBC105-2025 §9.3.1.1 and Annex A §§4.1-4.3, 5.1-5.5]
-[REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804) for the hoop-confined concrete]
+[REF NBC105-2025 §9.3.1.1 and Annex A §§4.1-4.3, 5.1-5.5, printed pp. 45, 60–70, 76–79]
+[REF L031 Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804) for the hoop-confined concrete]
 [REF R01 PEER 2015/12 Appendix B.3 for the shape of the wall and bar curves]
 [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
 
@@ -79,7 +79,7 @@ def column_bars(size, per_side, diameter, edge):
 def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, across_depth, fco, eps_co, fyh, coefficient):
     """Hoop-confined strength and strains; only bars held by a hoop leg count as restrained.
 
-    [REF Mander et al. (1988) Eqs. 5, 22-24 and 29, as in the existing column option]
+    [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) Eqs. 5, 22-24 and 29, as in the existing column option]
     """
     from components.sections.column_confinement_option import ASSUMPTIONS
     from components.sections.mander_confinement import rectangular_confinement_from_detailing

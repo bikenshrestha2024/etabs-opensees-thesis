@@ -2,7 +2,7 @@
 # Clause 9.3.3.1 references 5.6, which describes accidental eccentricity; retain a
 # transparent cross-reference warning rather than silently inventing a correction.
 # Performance checks require actual element-specific criteria and complete-record evidence.
-# [REF R10 DUDBC NBC 105:2025 §§5.5.3 and 9.3.3.1] The NBC constant below links to the official PDF.
+# [REF R10 DUDBC NBC 105:2025 §§5.5.3 and 9.3.3.1, printed pp. 37, 48] The NBC constant below links to the official PDF.
 """Explicit nonlinear performance criteria and complete-suite assessment (V151)."""
 from pathlib import Path
 import csv,json,math,datetime,webbrowser
@@ -13,7 +13,7 @@ NIST='https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v3.pdf'
 FIELDS=['pair_id','orientation','status','model_sha256','metric','demand','unit','result_file']
 
 def template(state='ULS'):
- """Build a performance criteria template with drift limits for the chosen limit state. [REF R10 NBC105-2025 §5.5.3 (drift limits); §9.3.3.1 cross-reference flagged for review]"""
+ """Build a performance criteria template with drift limits for the chosen limit state. [REF R10 NBC105-2025 §5.5.3, printed p. 37 (drift limits); §9.3.3.1 cross-reference flagged for review]"""
  if state not in ('ULS','SLS'):raise ValueError('Choose ULS or SLS')
  criteria=[]
  for axis in ('X','Y'):
@@ -122,7 +122,7 @@ def _verify_full_record(row, limit_state, model_sha256):
 
 
 def assess(config,rows):
- """Assess configured performance criteria against demand rows and return statuses. [REF R10 NBC105-2025 §§5.5.3 and 9.3.3.1; project criteria are user input]"""
+ """Assess configured performance criteria against demand rows and return statuses. [REF R10 NBC105-2025 §§5.5.3 and 9.3.3.1, printed pp. 37, 48; project criteria are user input]"""
  expected=config.get('expected_pair_ids',[]);orientations=config.get('orientations',[]);digest=config.get('model_sha256','');out=[]
  verified_results=set()
  if len(expected)!=len(set(expected)):raise ValueError('Duplicate expected pair IDs')

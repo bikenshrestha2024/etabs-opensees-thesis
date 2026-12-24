@@ -69,7 +69,7 @@ def _rs_match(result, tolerance_fraction):
 def evaluate_project_evidence(evidence,*,rs_tolerance_fraction=.001):
     """Assess reported evidence without accepting unsupported engineering claims.
 
-    [REF NBC105-2025 §§3.2,5.1,5.4,5.5,7.3,7.5,9.3,10; docs/nbc105/README.md]
+    [REF NBC105-2025 §§3.2,5.1,5.4,5.5,7.3,7.5,9.3,10, printed pp. 17–18, 28–30, 32–37, 40–41, 45–52; docs/nbc105/README.md]
     A numeric RS pass never upgrades the full-model status. Native EDB and
     analysis results must be independently reviewed by the engineer.
     """

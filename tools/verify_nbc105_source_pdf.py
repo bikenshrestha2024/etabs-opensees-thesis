@@ -1,7 +1,7 @@
 """Check the repo's NBC 105:2025 constants against a user-supplied printed PDF.
 
 [REF NBC105-2025 Tables 3-1, 4-1, 5-1, 5-2, 6-1; §5.1.3, §5.5.3, §8.1.1.5,
-§9.3.2.2, §9.3.2.4] Reads the PDF text (``pdftotext -layout``) or a ready
+§9.3.2.2, §9.3.2.4, printed pp. 19, 24, 30, 32, 37, 39, 42, 46–47] Reads the PDF text (``pdftotext -layout``) or a ready
 ``.txt`` extract, parses the printed table rows and numeric limits, and
 compares each with the value the ``components.nbc105`` code actually uses.
 Records the source SHA-256 and page count so the printing is identified.

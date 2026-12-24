@@ -90,7 +90,7 @@ def target_nltha_g(T_s, soil, *, zoning_Z, importance_I,
 
     Do not apply this formula to SLS without a separate reviewed SLS target.
 
-    [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2 (omega_u=1.4, RC dual wall)]
+    [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2, printed pp. 22–24, 30–32 (omega_u=1.4, RC dual wall)]
     """
     Z, I, omega = _target_factors(zoning_Z, importance_I, omega_u)
     return _target_ordinate(T_s, soil, Z, I, omega)
@@ -137,7 +137,7 @@ def load_target_csv(path, *, expected_soil, expected_units="g"):
 
 def verify_target_csv(path, soil, *, zoning_Z, importance_I,
                       abs_tolerance_g=1e-4):
-    """Compare a target spectrum CSV with the NBC formula and report any mismatching ordinates. [REF NBC105-2025 §4.1.2 Eq. 4.1(2) target ordinates (compared via target_nltha_g)]"""
+    """Compare a target spectrum CSV with the NBC formula and report any mismatching ordinates. [REF NBC105-2025 §4.1.2 Eq. 4.1(2), printed pp. 22–24 target ordinates (compared via target_nltha_g)]"""
     observed = load_target_csv(path, expected_soil=soil)
     tolerance = _positive(abs_tolerance_g, "abs_tolerance_g")
     Z, I, omega = _target_factors(zoning_Z, importance_I, _DUAL_FACTORS["Omega_u"])
@@ -169,7 +169,7 @@ def verify_target_csv(path, soil, *, zoning_Z, importance_I,
 
 def write_target_spectra(folder, *, zoning_Z, importance_I,
                          start_s=0., end_s=6., step_s=.005):
-    """Build distinct Soil C/D reference data; no event is assumed to match both. [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2 (via target_nltha_g)]"""
+    """Build distinct Soil C/D reference data; no event is assumed to match both. [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2, printed pp. 22–24, 30–32 (via target_nltha_g)]"""
     start = _finite(start_s, "start_s")
     end = _finite(end_s, "end_s")
     step = _positive(step_s, "step_s")

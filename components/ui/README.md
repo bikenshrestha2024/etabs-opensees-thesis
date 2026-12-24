@@ -68,6 +68,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [studio_device_workflow.py](studio_device_workflow.py) — Common inverted-V sizing, registered motion selection and prefix comparisons.
 - [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, stop and review damped-outrigger NLTHA runs.
 - [studio_own_checks.py](studio_own_checks.py) — My own checks tab.
+- [studio_results.py](studio_results.py) — Results and sources tab.
 - [studio_outrigger_study.py](studio_outrigger_study.py) — Outrigger storey sweep and damper review tab.
 - [studio_kobe_replay.py](studio_kobe_replay.py) — Supplemental Kobe SLS replay and edge-drift verification.
 - [studio_workflow.py](studio_workflow.py)

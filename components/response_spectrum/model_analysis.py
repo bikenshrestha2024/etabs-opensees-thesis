@@ -816,7 +816,7 @@ def mrsm_period_defaults(folder, values, state='ULS'):
     values=dict(values)
     aw_note=''
     if values.get("awx") in (None,"") or values.get("awy") in (None,""):
-        # [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py] same-EDB
+        # [REF NBC105-2025 §5.1.2, printed pp. 28–30; components/inputs/aw_sources.py] same-EDB
         # ETABS-linked Excel method first, then the OpenSees geometry
         # diagnostic; the label is shown with the adopted periods.
         try:
@@ -1171,7 +1171,7 @@ def launch(parent,folder):
                 raise FileNotFoundError('MRSM selected source model JSON missing or linked')
             selected_model_sha=sha256_file(data_file)
             require_source_state(folder,cfg['limit_state'])
-            # [REF NBC105-2025 §5.1.3, §7.5] name blank inputs instead of
+            # [REF NBC105-2025 §5.1.3, §7.5, printed pp. 30, 41] name blank inputs instead of
             # failing with "could not convert string to float: ''".
             blank=[k for k in ('Z','I','rmu','omegau','omegas','T1_X','T1_Y','damping','nmodes')
                    if not str(cfg.get(k,'')).strip()]

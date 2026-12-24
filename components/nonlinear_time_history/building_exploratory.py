@@ -6,10 +6,10 @@
 """Own building geometry with explicitly assumed research constitutive models.
 This does not approve or modify the calibrated production-model workflow.
 [REF R01 PEER 2015/12 Appendix B.3 (research wall steel and concrete inputs)]
-[REF Mander et al. (1988) (optional confined column core; default unconfined)]
-[REF NBC105-2025 §9.3.2.4 (time-step bound), §8.1.1 (damping, repo citation); PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
-[REF Charney 2008; Zareian & Medina 2010 (Rayleigh damping on the structural region only)]
-[REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006 (optional energy balance)]
+[REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) (optional confined column core; default unconfined)]
+[REF NBC105-2025 §9.3.2.4, printed p. 47 (time-step bound), §8.1.1, printed p. 42 (damping, repo citation); L046 PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
+[REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001 (Rayleigh damping on the structural region only)]
+[REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108; L300 Christopoulos & Filiatrault 2006 (optional energy balance)]
 [REF OpenSees documentation: UniformExcitation pattern, Path time series, system command]
 """
 from components.nbc105.constants import GRAVITY_M_S2
@@ -115,7 +115,7 @@ def _capture_history_writer(stream, capture, rows, timing):
 def _initial_nonlinear_mode_audit(periods, props, *, model_sha256=None):
     """Document initial-tangent eigenperiods and exact per-axis 90% mass mode.
 
-    [REF NBC 105:2025 §7.3; OpenSees modalProperties -return]
+    [REF NBC 105:2025 §7.3, printed pp. 40–41; OpenSees modalProperties -return]
     This is the gravity-preloaded NONLINEAR domain, not static Rayleigh T1,
     an elastic modal response source, or an experimentally fitted period.
     """
@@ -244,7 +244,7 @@ def _write_failure_report(folder,config,exc,*,filename='INCOMPLETE.json',details
     return target
 
 def run(config):
-    """[REF R01; Mander et al. (1988); NBC105-2025 §9.3.2.4; Charney 2008; Zareian & Medina 2010; Uang & Bertero 1990 (see the module tags for the use of each)]"""
+    """[REF R01; L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804); NBC105-2025 §9.3.2.4, printed p. 47; L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001; L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108 (see the module tags for the use of each)]"""
     # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
     # Legacy assembly/material modules read these process-local variables.
     # Restore the caller's selections even on failure or nested sensitivity
@@ -653,10 +653,10 @@ def _run(config):
     import os
     os.environ['OPENSEES_RESEARCH_MATERIAL_BASIS']=config.get('material_basis','PUBLISHED_REFERENCE')
     os.environ['OPENSEES_STEELMPF_TRANSITION']=config.get('steelmpf_transition','OPENSEES_DOCUMENTED')
-    # [REF Mander et al. (1988); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3]
+    # [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3, printed pp. 45, 67–70]
     os.environ['OPENSEES_COLUMN_CORE_CONFINEMENT']=str(config.get(
         'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
-    # [REF Mander et al. (1988); NBC 105:2025 Annex A Cl. 4.1.3] beam hoops, off unless requested
+    # [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804); NBC 105:2025 Annex A Cl. 4.1.3, printed pp. 61–64] beam hoops, off unless requested
     os.environ['OPENSEES_BEAM_CORE_CONFINEMENT']=str(config.get('beam_core_confinement',''))
     # [REF NBC105-2025 Annex A] calculated reinforcement design, off unless requested
     design_file=config.get('reinforcement_design')
@@ -1128,8 +1128,8 @@ def _run(config):
                     damping_reference_periods_s=damping_periods,
                     note='Exploratory only: first/20th damping can distort nonlinear higher modes'),
                     indent=2,allow_nan=False),encoding='utf-8')
-        # [REF PEER TBI 2017; LATBSDC 2020] inherent ratio default 0.025.
-        # [REF NBC105-2025 §8.1.1 (repo citation)] 0.05 only with the explicit
+        # [REF L046 PEER TBI 2017; LATBSDC 2020] inherent ratio default 0.025.
+        # [REF NBC105-2025 §8.1.1, printed p. 42 (repo citation)] 0.05 only with the explicit
         # inherent_damping_five_percent flag. Pre-2026-11-07 runs used a fixed
         # 0.05: set inherent_damping_five_percent=true to reproduce them.
         from components.nonlinear_time_history.damping_regions import (
@@ -1142,7 +1142,7 @@ def _run(config):
         if config.get('diagnostic_mass_damping'):alpha,beta=2*zeta*min(math.sqrt(v) for v in eigenvalues),0.
         if config.get('diagnostic_zero_damping'):alpha,beta=0.,0.
         _safe_print('[TRANSIENT PROBE]', 'excitation='+excitation, 'zero_damping='+str(bool(config.get('diagnostic_zero_damping'))), 'system='+transient_system, 'inherent_zeta='+format(zeta,'g'), flush=True)
-        # [REF Charney 2008; Zareian & Medina 2010] Rayleigh only on frame,
+        # [REF L045 Charney 2008, doi:10.1061/(ASCE)0733-9445(2008)134:4(581); L301 Zareian & Medina 2010, doi:10.1016/j.compstruc.2009.08.001] Rayleigh only on frame,
         # core-wall and slab elements; FVD/BRB/brace trusses excluded. The
         # GLOBAL_LEGACY scope reproduces the previous ops.rayleigh call and is
         # kept for regression comparison only.
@@ -1267,7 +1267,7 @@ def _run(config):
         device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
         device_rows=[]
         tracked_element_rows=[]
-        # [REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006] optional
+        # [REF L299 Uang & Bertero 1990, doi:10.1002/eqe.4290190108; L300 Christopoulos & Filiatrault 2006] optional
         # relative energy balance (input, kinetic, Rayleigh, strain/hysteretic,
         # device, constant-gravity work). Opt-in because it loops over every
         # element at every accepted substep in Python.

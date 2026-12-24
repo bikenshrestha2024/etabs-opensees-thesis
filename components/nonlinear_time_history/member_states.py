@@ -1,7 +1,7 @@
 """Prove that every structural member of a run is nonlinear and confined, and report the state each one reached.
 
 [REF docs/source/components/nonlinear_time_history/member_states.py.md]
-[REF Mander et al. (1988) for the ultimate strain of the confined core, from the in-model report of the run]
+[REF L073 Shegay et al. 2019, doi:10.1193/080118EQS193M, Table 1 (NZ Assessment Guideline), eps_cu = 0.004 + 0.6 rho_st fyh eps_su / f'cc of the confined core, from the in-model report of the run]
 
 ``inventory`` runs once on the assembled model. ``states`` reads the saved peaks, so it also works on a run that
 is still going or was stopped. A state is a strain comparison and not a code acceptance.

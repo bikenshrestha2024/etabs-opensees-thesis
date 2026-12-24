@@ -32,6 +32,8 @@ All three use the research choice Cd = 5,200, K = 362,478.46 kN/m and α = 0.40 
 
 Tab 7 holds [My own checks](studio_own_checks.py.md), which a user can run without an assistant.
 
+Tab 8 holds [Results and sources](studio_results.py.md): saved reports, curves and comparisons, and the clause or paper behind every check.
+
 ## Checked interface results
 
 On 22 December 2026 both history forms received the full eight-pair selection and then Kobe alone. Both kept preliminary mode. The 48-device SLS case is a separate elastic tower with supplemental links. Its drift screen follows NBC 105:2025 §5.5.3, printed p. 37. No result from that case authorizes a production run.

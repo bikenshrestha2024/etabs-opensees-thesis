@@ -10,7 +10,7 @@
 |---|---|
 | `ELASTIC` | No corner bar or wall edge reached the yield strain |
 | `YIELDED` | The strain reached fy / E of the bars in tension or compression |
-| `CORE_STRAIN_LIMIT` | Compression reached the ultimate strain of the hoop-confined core (Mander et al. 1988). A plain wall edge counts here at a strain of 0.006 |
+| `CORE_STRAIN_LIMIT` | Compression reached the strain limit of the hoop-confined core, 0.004 + 0.6 ρst fyh εsu / f'cc ([Shegay et al. 2019](https://doi.org/10.1193/080118EQS193M), Table 1, NZ Assessment Guideline). A plain wall edge counts here at a strain of 0.006 |
 
 The strain at a corner bar stands for the edge of the confined core beside it. A wall strain is the average over one edge panel, and each edge has the limit of its own concrete. `Member_States.csv` has one row per member and `Member_States_by_Storey.csv` the counts. `first_yield_before_s` is the end of the recorder part in which the bar yielded, see [recorders](full_recorders.py.md).
 

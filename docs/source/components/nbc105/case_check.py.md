@@ -2,7 +2,7 @@
 
 [Source](../../../../components/nbc105/case_check.py) · [Run all checks](../model/run_all_checks.py.md) · [Reinforcement design](reinforcement_design.py.md)
 
-Reads the newest finished runs of one export and writes a table of value, limit, clause and result.
+Reads the newest finished runs of one export and writes a table of value, limit, clause, result and source. The source is the printed page of NBC 105:2025 or the DOI, from [report_sources](../validation/report_sources.py.md).
 
 ```powershell
 python -m components.nbc105.case_check "<export>"
@@ -14,7 +14,8 @@ python -m components.nbc105.case_check "<export>"
 | Static method allowed for ULS | 3.2.1 |
 | Modal mass, spectrum base shear | 7.3, 7.5 |
 | Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
-| Wall shear and coupling-beam rotation of nonlinear runs | Annex A 5.2, PEER TBI |
+| Wall shear of nonlinear runs | Annex A 5.2 |
+| Coupling-beam rotation of nonlinear runs | [Naish et al. (2013)](https://doi.org/10.14359/51686161), Table 5 |
 | Number of earthquake pairs with a full nonlinear run, one direction is enough | 9.3.2.1 |
 | Pairs run in both directions | 9.3.2.3(c) |
 

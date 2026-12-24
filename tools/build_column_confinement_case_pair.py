@@ -1,7 +1,7 @@
 """Side-by-side column core inputs for the two NLTHA confinement cases.
 
 [REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804);
-NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3]
+NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3, printed pp. 45, 67–70]
 
 Writes docs/validation/20261202_COLUMN_CONFINEMENT_CASE_PAIR.{md,json}. The table
 lists INPUTS only. Analysis results for the two cases need the Windows OpenSeesPy

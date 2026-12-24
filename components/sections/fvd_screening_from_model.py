@@ -30,7 +30,7 @@ DEAD_PATTERNS_NOTE = "every pattern except 'Live' at 1.0"
 
 
 def table51_seismic_mass(model: dict) -> dict:
-    """Seismic mass in kN*s^2/m from the pattern split: dead patterns x 1.0, 'Live' x 0.3. [REF NBC 105:2025 5.2 Table 5-1]"""
+    """Seismic mass in kN*s^2/m from the pattern split: dead patterns x 1.0, 'Live' x 0.3. [REF NBC 105:2025 5.2 Table 5-1, printed p. 30]"""
     pat = model["gravity_by_pattern_kN"]
     live = float(pat.get("Live", 0.0))
     dead = float(sum(v for k, v in pat.items() if k != "Live"))

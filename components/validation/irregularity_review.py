@@ -15,7 +15,7 @@ from OpenSees_Timing_V130 import timed_outputs
 
 
 def plan_checks(data):
-    """Compute plan geometry irregularity rows and slab outlines from the model data. [REF NBC105-2025 §5.4.2.3]"""
+    """Compute plan geometry irregularity rows and slab outlines from the model data. [REF NBC105-2025 §5.4.2.3, printed pp. 34–35]"""
     rows=[];outlines=[]
     try:
         from shapely.geometry import Polygon
@@ -47,7 +47,7 @@ def plan_checks(data):
 
 @timed_outputs('NBC irregularity centered model response and plan review','output_dir')
 def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
-    """Run the model irregularity review for the requested limit states and write its outputs. [REF NBC105-2025 §§5.4.1.1, 5.4.2.1-5.4.2.2 (repo citation)]"""
+    """Run the model irregularity review for the requested limit states and write its outputs. [REF NBC105-2025 §§5.4.1.1, 5.4.2.1-5.4.2.2, printed pp. 33–34 (repo citation)]"""
     import os
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags

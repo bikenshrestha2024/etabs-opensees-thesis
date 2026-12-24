@@ -22,6 +22,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 from components.nonlinear_time_history import material_states, member_states, report_figures, report_tables, result_book
 from components.nonlinear_time_history.result_book import AXES, COLOURS, INK, MUTED, SCOPE
+from components.validation import report_sources
 
 FOLDER = "RUN_REPORT"
 WORKBOOK, REPORT, CARD = "Run_Report.xlsx", "Run_Report.docx", "Run_Report.json"
@@ -30,29 +31,6 @@ HEAD, BAND, WARN, GOOD = "#182941", "#F2F5F9", "#FBE3E3", "#E3F4E6"
 FIRST = report_tables.HEADER_ROW + 1        # first data row of every table sheet
 PLAIN, THOUSANDS = "General;-General", "#,##0,"      # axis formats: plain "General" takes the format of the cells, and the last comma divides by 1000
 YIELDED = list(material_states.EVENTS)[list(material_states.EVENTS).index("STEEL_YIELDED"):]
-# (what it is used for, reference, DOI). Every DOI was checked on Crossref on 24 December 2026.
-REFERENCES = (
-    ("Axial buffer for fibre beams under a rigid floor", "Barbagallo F., Bosco M., Marino E.M., Rossi P.P. (2020). On the fibre modelling of beams in RC framed buildings with rigid "
-     "diaphragm. Bulletin of Earthquake Engineering 18(1), 189–210.", "10.1007/s10518-019-00723-z"),
-    ("Axial release at the middle of the beam", "Tura C., Orakcal K., Gullu M.F., Ilki A. (2026). A new layered shell model for reinforced concrete walls I: model description and dynamic "
-     "response simulations. Bulletin of Earthquake Engineering 24(1), 43–92.", "10.1007/s10518-025-02148-3"),
-    ("Axial release in the model of a tested ten-storey building", "Sun L., Ji X., Zhuang Y., Kajiwara K., Kang J.-D., Nagae T. (2023). Nonlinear modeling of the ten-story RC building structure "
-     "of 2015 E-Defense shaking table tests. Bulletin of Earthquake Engineering 21(15), 6647–6666.", "10.1007/s10518-022-01611-9"),
-    ("Axial buffer with low axial and high shear and bending stiffness", "Barbagallo F., Bosco M., Licciardello E., Marino E.M., Rossi P.P. (2022). Design of steel exoskeleton equipped with BRBs for "
-     "seismic upgrading of RC frames. The Open Construction & Building Technology Journal 16, e187483682201060.", "10.2174/18748368-v16-e2201060"),
-    ("Axial buffer as a zero-length element in OpenSees", "Bruschi E., Quaglini V. (2024). Assessment of non-linear analyses of RC buildings retrofitted with hysteretic dampers according to the Italian "
-     "building code. Applied Sciences 14(7), 2684.", "10.3390/app14072684"),
-    ("Effect of beam lengthening on a frame", "Kim J.H., Choi S.-H., Han S.-J., Hwang J.-H., Jeong H., Kim K.S. (2023). Effect of beam elongation phenomenon on lateral load resistance of RC frame. "
-     "Journal of Building Engineering 65, 105764.", "10.1016/j.jobe.2022.105764"),
-    ("Tests of beam lengthening", "Fenwick R.C., Megget L.M. (1993). Elongation and load deflection characteristics of reinforced concrete members containing plastic hinges. "
-     "Bulletin of the New Zealand Society for Earthquake Engineering 26(1), 28–41.", "10.5459/bnzsee.26.1.28-41"),
-    ("Model of beam lengthening", "Peng B.H.H., Dhakal R.P., Fenwick R.C., Carr A.J., Bull D.K. (2011). Elongation of plastic hinges in ductile RC members: model development. "
-     "Journal of Advanced Concrete Technology 9(3), 315–326.", "10.3151/jact.9.315"),
-    ("Confined concrete", "Mander J.B., Priestley M.J.N., Park R. (1988). Theoretical stress-strain model for confined concrete. Journal of Structural Engineering 114(8), 1804–1826.",
-     "10.1061/(ASCE)0733-9445(1988)114:8(1804)"),
-    ("Steel braces that buckle", "Uriz P., Filippou F.C., Mahin S.A. (2008). Model for cyclic inelastic buckling of steel braces. Journal of Structural Engineering 134(4), 619–628.",
-     "10.1061/(ASCE)0733-9445(2008)134:4(619)"),
-)
 SETTINGS = (
     ("event", "Ground motion"), ("orientation", "Record directions"), ("limit_state", "Limit state"), ("level", "Model level"), ("duration_s", "Length asked for (s, 0 is the full record)"),
     ("dt_s", "Time step (s)"), ("tolerance", "Convergence tolerance"), ("damping_percent", "Inherent damping (%)"), ("reinforcement", "Reinforcement"), ("beam_core", "Beam core"),
@@ -200,16 +178,23 @@ class _Book:
 
     def _literature(self):
         sheet = self.book.add_worksheet("Literature")
-        self._title(sheet, "Literature behind the beam fix and the main member models", "Full source lists of all components are in the project folder LITERATURE.")
-        self._header(sheet, 3, ("Used for", "Reference", "DOI"))
-        for k, (use, text, doi) in enumerate(REFERENCES, 4):
-            sheet.write(k, 0, use, self.style(text_wrap=True))
-            sheet.write(k, 1, text, self.style(text_wrap=True))
-            sheet.write_url(k, 2, f"https://doi.org/{doi}", self.style(font_color="#1B64BE", underline=1), f"https://doi.org/{doi}")
-        sheet.set_column(0, 0, 40)
-        sheet.set_column(1, 1, 100)
-        sheet.set_column(2, 2, 58)
-        line = 6 + len(REFERENCES)
+        self._title(sheet, "Sources: NBC 105:2025 clauses and literature", "The links open the clause in the code or the paper. Full source lists of all components are in the project folder LITERATURE.")
+        plain, wrap, link = self.style(align="left"), self.style(text_wrap=True, align="left"), self.style(font_color="#1B64BE", underline=1)
+
+        def block(line, heads, rows):
+            self._header(sheet, line, heads)
+            for line, (*values, url) in enumerate(rows, line + 1):
+                for k, value in enumerate(values):
+                    sheet.write(line, k, value, wrap if k in (0, 1, 3, 4, 5) else plain)
+                sheet.write_url(line, len(values), url, link, url)
+            return line
+
+        line = block(3, ("Used for", "Clause of NBC 105:2025", "Printed page", "Title", "Table, figure or equation", "Link"),
+                     [(c.use, c.label, c.page, c.title, c.item, c.link) for c in report_sources.CLAUSES])
+        line = block(line + 3, ("Used for", "Authors", "Year", "Title", "Published in", "Part used", "Link"),
+                     [(p.use, p.authors, int(p.year), p.title, p.published, p.where, p.link) for p in report_sources.PAPERS]) + 2
+        for k, width in enumerate((46, 44, 13, 70, 52, 40, 60)):
+            sheet.set_column(k, k, width)
         sheet.write(line, 0, "Limits of this run", self.style(bold=True))
         for k, text in enumerate(_limits(self.run), line + 1):
             sheet.write(k, 0, text, self.style())
@@ -681,9 +666,12 @@ class _Word:
                    [(r["check"], r["reference"], show(r["value"], r["style"]), show(r["limit"], r["style"]), r["result"].capitalize() if r["result"] != "OK" else "OK") for r in tables["Checks"].rows], (3, 3.4, 1, 1, 1.5), (0, 1, 4))
         self.heading("Limits of this run")
         self.bullets(_limits(run))
-        self.heading("References")
-        for k, (use, text, doi) in enumerate(REFERENCES, 1):
-            self.text(f"[{k}] {text} https://doi.org/{doi} Used for: {use[0].lower() + use[1:]}.")
+        self.heading("Sources")
+        self.table("Clauses of NBC 105:2025 behind the settings and checks, with printed pages", ("Used for", "Clause", "Page", "Title", "Table, figure or equation"),
+                   [(c.use, c.label, c.page, c.title, c.item or "–") for c in report_sources.CLAUSES], (3, 1.6, 1.1, 2.8, 2.6), (0, 1, 2, 3, 4))
+        self.heading("References", 2)
+        for k, p in enumerate(report_sources.PAPERS, 1):
+            self.text(f"[{k}] {p.citation} {p.link} Used for: {p.use}. Part used: {p.where}.")
         self.doc.core_properties.title = f"{run['layout']} nonlinear time history report".strip()
         self.doc.core_properties.author = ""
         self.doc.save(str(path))

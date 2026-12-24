@@ -96,7 +96,7 @@ def direct_wall_thickness_inventory(sap):
 def check_excel_wall_thickness(workbook_path, excel_rows, inventory, *, tolerance_mm=0.5):
     """Compare every Excel 'NBC Calculator' G-column thickness with ETABS values.
 
-    [REF NBC105-2025 §5.1.2 (Awi uses the actual wall thickness); CSI OAPI PropArea.GetWall]
+    [REF NBC105-2025 §5.1.2, printed pp. 28–30 (Awi uses the actual wall thickness); CSI OAPI PropArea.GetWall]
     MATCHED when every used row equals some directly read wall thickness
     within ``tolerance_mm``; MISMATCH otherwise; UNAVAILABLE when ETABS gave
     no wall thickness or the cell holds an unevaluated formula.

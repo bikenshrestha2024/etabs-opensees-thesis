@@ -29,7 +29,7 @@ GRAVITY_ONLY_FACTORS = {
 def classify_load_pattern(pattern, *, explicit_category=None):
     """Classify a source pattern, with explicit independent categories.
 
-    [REF NBC 105:2025 5.2 Table 5-1;
+    [REF NBC 105:2025 5.2 Table 5-1, printed p. 30;
          KNOWLEDGE_BASE/04_ENGINEERING_GATES/README.md]
     Never treat unknown names as dead load or ordinary live load.
     ETABS load pattern type alone cannot prove storage occupancy.
@@ -67,7 +67,7 @@ def classify_load_pattern(pattern, *, explicit_category=None):
 def fill_missing_seismic_pattern_factors(config, patterns):
     """Complete recognized load-pattern factors while preserving explicit inputs.
 
-    [REF NBC 105:2025 §5.2, Table 5-1; §§8.1.1.2 and 9.3.1.2]
+    [REF NBC 105:2025 §5.2, Table 5-1; §§8.1.1.2 and 9.3.1.2, printed pp. 30, 42, 45]
     """
     categories = config.get("seismic_load_categories", {})
     for pattern in sorted(set(patterns)):
@@ -80,7 +80,7 @@ def fill_missing_seismic_pattern_factors(config, patterns):
 def seismic_story_load_column(pattern, factor, *, explicit_category=None):
     """Map a source category to its unfactored ESM ledger column.
 
-    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/load_case_purpose.py.md]
     Reject ambiguous categories and inconsistent configured participation;
     never infer a category from the numeric coefficient itself.
     """
@@ -103,7 +103,7 @@ def audit_load_case_purpose(profile, gravity_factors, mass_factors,
                             tolerance=1e-9):
     """Audit case-purpose compatibility without changing factors or mass.
 
-    [REF NBC 105:2025 5.2 Table 5-1;
+    [REF NBC 105:2025 5.2 Table 5-1, printed p. 30;
          REVIEW_MAIN/01_GRAVITY/REVIEW.md]
     Unknown and mismatched factors are flagged, not overwritten.
     Distinguishes gravity-only comparisons from seismic mass and preload.
@@ -192,7 +192,7 @@ def audit_load_case_purpose(profile, gravity_factors, mass_factors,
 def require_seismic_profile(profile=None):
     """Canonical production seismic profile; never inherit a gravity benchmark.
 
-    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/load_case_purpose.py.md]
     """
     if profile is not None and profile not in ("AS_CONFIGURED", "SEISMIC_SOURCE"):
         raise ValueError("Seismic analysis requires NBC 105:2025 Table 5-1, not "+str(profile))
@@ -202,7 +202,7 @@ def require_seismic_profile(profile=None):
 def require_nbc_seismic_basis(data, cfg):
     """Reconcile serialized gravity and mass with raw source patterns, read-only.
 
-    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/load_case_purpose.py.md]
     """
     from components.nbc105.constants import GRAVITY_M_S2
     patterns = data.get("unfactored_patterns", {})
