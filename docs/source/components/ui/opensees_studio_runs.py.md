@@ -1,5 +1,7 @@
 # Linked analysis results
 
+**Before and after shear** appears in the linked results when the matching snapshot contains a ShearChanges table. Use the [fixed header controls](opensees_studio_run_all.py.md) to generate that table from a fully paired run.
+
 [Source](../../../../components/ui/opensees_studio_runs.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
 
 Both Studio projects reference one local HTML companion for a selected

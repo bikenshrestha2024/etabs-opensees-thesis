@@ -37,6 +37,38 @@ def test_end_pier_geometry_and_tension_are_independent():
     assert revised["is_min_width_at_fixed_V_mm"] == 687.5
 
 
+def test_header_factor_only_reaches_node_derived_openings(monkeypatch):
+    from components.model.wall_effective_stiffness import header_trial
+    from components.nonlinear_time_history import wall_boundary_mapping
+
+    data = {"shells": [{"object": str(i)} for i in range(101)]}
+    layout = dict(openings=[dict(header_shell_indices=[i]) for i in range(100)],
+                  piers=[dict(source_shell_indices=[100])])
+    monkeypatch.setattr(wall_boundary_mapping, "node_derived_pier_layout", lambda *_: layout)
+    ids = sorted(str(i) for i in range(100))
+    cfg = dict(core_trial=dict(beam_shell_objects=ids, fixed_footprint=True))
+    assert not header_trial({}, data, "ULS", "hash")
+    assert header_trial(cfg, data, "ULS", "hash") == dict.fromkeys(ids, .35)
+    assert header_trial(cfg, data, "SLS", "hash") == dict.fromkeys(ids, .70)
+    ids[0] = "100"
+    with pytest.raises(ValueError, match="headers"):
+        header_trial(cfg, data, "ULS", "hash")
+
+
+def test_matched_changes_include_new_excess_and_governing_case():
+    from components.model.core_review import compare_members
+
+    a = dict(layout="M2", kind="PIER", member="pier", D_or_length_mm=2000., width_mm=500.,
+             is_shear_use=.8, V_kN=2560., is_limit_MPa=4., case="X", required_drop_pct=0.)
+    b = dict(a, is_shear_use=1.25, V_kN=2000., is_limit_MPa=2., case="Y", required_drop_pct=20.)
+    row, = compare_members([a], [b])
+    assert (row["change"], row["delta_kN"], row["new_case"]) == ("NEW EXCESS", -560., "Y")
+    assert compare_members([b], [a])[0]["change"] == "BELOW AFTER"
+    for broken in ([a, a], [], [dict(a, width_mm=750.)], [dict(a, layout="M4")]):
+        with pytest.raises(ValueError):
+            compare_members([a], broken)
+
+
 def test_anchorage_bound_is_separate_from_width_fit():
     from components.model.core_review import diagonal_projection
     beam = dict(depth_m=1.5, span_m=2., anchorage_mm=1350., beam="B", diagonals_required=True,

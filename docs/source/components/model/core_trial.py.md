@@ -1,5 +1,18 @@
 # Storey 13 core section trials
 
+## Fixed opening comparison
+
+For a matched pair use the same original export, declarations, motions and sizing archive on both builds. The second build adds only the header sensitivity. Keep outputs in separate folders.
+
+```powershell
+python -m components.model.core_trial ORIGINAL WALL --fixed --widths .50 .75 .70 .50 --transfer-y 1 --declarations INPUTS.json --motions MATCHED --sizing-archive STUDY_ROOT
+python -m components.model.core_trial ORIGINAL BEAM --fixed --widths .50 .75 .70 .50 --transfer-y 1 --declarations INPUTS.json --motions MATCHED --sizing-archive STUDY_ROOT --beam-shell-trial
+python -m components.model.run_all_checks BEAM/M0 BEAM/M1 BEAM/M2 BEAM/M3 BEAM/M4 BEAM/M5 BEAM/M6 --states ULS SLS --stages GRAVITY COMBINATIONS DRIFT MRSM DESIGN IS_INITIAL CHECK --workers 1 --update-case-code
+python -m components.model.linear_layout_matrix BEAM --core --baseline WALL --open
+```
+
+Run the same stages for WALL if there are no saved results. Use the project declarations only where the load exclusions are confirmed. See the [header model limitations](wall_effective_stiffness.py.md).
+
 [Source](../../../../components/model/core_trial.py) · [Result review](core_review.py.md)
 
 [Seven-layout comparison and verified load-case inventory](../../../validation/20261223_CORE_TRIAL/README.md)
