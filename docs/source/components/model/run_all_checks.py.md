@@ -17,6 +17,7 @@ Runs the whole analysis of one saved export in order, with one table and one log
 | Stage | Program | Needs |
 |---|---|---|
 | Gravity 1.0D + 1.0L | [direct gravity](../gravity/direct_opensees.py.md) | |
+| Rayleigh period by floor, ULS and SLS | [Rayleigh check](../nbc105/rayleigh_check.py.md) | Waits for the combinations of the same run |
 | NBC load combinations, ULS and SLS | [combinations](../nbc105/linear_foundation_combinations.py.md) | |
 | Reinforcement design | [design](../nbc105/reinforcement_design.py.md) | ULS combinations, or the newest saved ones |
 | ESM drift and P-Delta, ULS and SLS | [drift check](../nbc105/esm_drift_pdelta.py.md) | |

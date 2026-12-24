@@ -13,7 +13,7 @@ The Direct OpenSeesPy dock routes analysis and results through the bound project
 The source launcher opens the upstream desktop window in a separate process.
 The adapter adds saved GUI runs to ogunc's Analysis Cases and Results case
 selectors and to sumonrh's Analysis Results dialogs. The
-tested source versions are ogunc v0.0.93 and sumonrh v1.0.34-alpha.
+tested source versions are ogunc v0.0.93 and v0.0.94, and sumonrh v1.0.34-alpha and v1.0.36-alpha.
 
 On a linked review, the ordinary **Run** and **Run Selected Cases** controls
 open the shared stage picker. **Run All Cases** opens the source-bound analysis

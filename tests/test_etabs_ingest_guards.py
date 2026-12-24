@@ -222,7 +222,12 @@ def _load_application():
     root = str(Path(__file__).resolve().parents[1])
     with mock.patch.dict(sys.modules, stubs), mock.patch.object(sys, "path", [root] + sys.path):
         sys.modules.pop("components.ui.application", None)
-        return importlib.import_module("components.ui.application")
+        module = importlib.import_module("components.ui.application")
+        loaded = {n: m for n, m in sys.modules.items() if n.partition(".")[0] not in ("tkinter", "components")}
+    # patch.dict also forgets the compiled libraries. Loading them twice crashes Python on Windows at exit.
+    for name, library in loaded.items():
+        sys.modules.setdefault(name, library)
+    return module
 
 
 class FakeFile:

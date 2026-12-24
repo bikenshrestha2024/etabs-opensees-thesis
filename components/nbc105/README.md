@@ -1,6 +1,6 @@
 # NBC 105:2025 reference rules (Clauses 1–10, Annex A/B)
 
-**Active owner:** `components/nbc105/` · **Current Python modules:** 20 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nbc105/` · **Current Python modules:** 21 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -45,6 +45,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nbc105/` where available.
 
 - [esm_drift_pdelta.py](esm_drift_pdelta.py) — Storey drift of every signed ESM combination, first order and with P-Delta.
+- [rayleigh_check.py](rayleigh_check.py) — Rayleigh period of one model, floor by floor, with an Excel sheet of live formulas.
 - [wall_section_actions.py](wall_section_actions.py) — Section forces of wall piers and coupling beams.
 - [rc_section_design.py](rc_section_design.py) — Section strength and bar choice to Annex A and IS 456.
 - [reinforcement_design.py](reinforcement_design.py) — Reinforcement of every member from the ULS combinations.

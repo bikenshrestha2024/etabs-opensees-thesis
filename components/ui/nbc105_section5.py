@@ -1,7 +1,7 @@
 """Shared Section 5 dynamics review. [REF docs/source/components/ui/nbc105_section5.py.md]"""
 from __future__ import annotations
 
-from tkinter import BooleanVar, StringVar, Text, Tk, Toplevel, ttk
+from tkinter import BooleanVar, StringVar, Text, Tk, Toplevel, filedialog, ttk
 
 from components.nbc105 import clause_05_dynamic_characteristics as dynamics
 from components.ui.nbc105_reference import open_source, reference_table
@@ -41,6 +41,17 @@ def period_review(*, height_m, system, walls=(), rayleigh_s=None, rayleigh_rows=
         rayleigh_s = dynamics.rayleigh_period_s(weights, displacements, forces)
     empirical = dynamics.empirical_period_s(height_m, system, aw)
     return {"empirical_s": empirical, "aw_m2": aw, **dynamics.adopted_period_s(empirical, rayleigh_s)}
+
+
+def floor_table_text(path):
+    """Height and Wi, di, Fi lines of a saved Rayleigh check, ready for the floor box.
+
+    [REF NBC105-2025 §5.1.1, printed p. 28]
+    [REF docs/source/components/ui/nbc105_section5.py.md]
+    """
+    from components.nbc105.rayleigh_check import read_floors
+    table = read_floors(path)
+    return table["height_m"], "\n".join(",".join(f"{v:.10g}" for v in row) for row in table["rows"])
 
 
 def _field(parent, row, label, variable, choices=(), *, width=20):
@@ -98,6 +109,24 @@ def _periods(panel):
     walls = _text_rows(form, 5, "For a concrete shear-wall system\nOne first-storey Awi (m²), Lwi (m) pair per line")
     _field(form, 6, "Reviewed Rayleigh period (s), if available", supplied_rayleigh)
     rayleigh = _text_rows(form, 7, "Or calculate Rayleigh from floor data\nOne Wi (kN), di (m), Fi (kN) row per line")
+
+    def load():
+        path = filedialog.askopenfilename(parent=panel, title="Floor table of one direction",
+                                          filetypes=[("Rayleigh check", "Rayleigh_*.csv"), ("CSV", "*.csv")])
+        if not path:
+            return
+        try:
+            height, text = floor_table_text(path)
+        except (OSError, ValueError) as error:
+            status.set(str(error))
+            return
+        roof.set(f"{height:g}")
+        base.set("0")
+        supplied_rayleigh.set("")
+        rayleigh.delete("1.0", "end")
+        rayleigh.insert("1.0", text)
+
+    ttk.Button(panel, text="Load floor table of a saved Rayleigh check…", command=load).pack(anchor="w", pady=(6, 0))
 
     def calculate():
         if not all(field.get().strip() for field in (roof, base, system)):

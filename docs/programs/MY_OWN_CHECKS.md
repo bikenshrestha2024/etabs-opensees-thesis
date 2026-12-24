@@ -40,6 +40,7 @@ Without a model folder, only the checks that need no model run. Results go to `0
 |---|---|---|
 | `RUN_HEALTH` | Where does every saved NLTHA run stand? | See the states below. Reads files only, so it is safe while a run is going |
 | `CODE_TABLE` | Do the saved results meet the NBC 105:2025 limits in the table? | `FAIL` and `REVIEW` rows need an engineer. It writes a `CODE_CHECK` table in each model |
+| `RAYLEIGH` | Is the Rayleigh period right? | One line per direction with T1, 1.25 × empirical, the period used and the saved ESM period. Less than a minute per limit state. Opens as Excel with live formulas. See below |
 | `CRACK_FRICTION` | Does wall shear jump when a crack opens? | A jump above zero over a strain of about 1e-14 is a break in the material law. No solver setting removes it |
 | `WALL_STIFFNESS` | Does the wall stiffness match its force? | Percent of the error left after each Newton iteration. Near 0% is good. Near 100% means Newton hardly improves |
 | `WALL_SOLVER` | Which solver order finishes nine wall panels? | Panels finished out of nine |
@@ -47,6 +48,23 @@ Without a model folder, only the checks that need no model run. Results go to `0
 | `TEST_SUITE` | Does the software still behave as tested? | Failed tests are named. Takes several minutes in up to eight processes |
 
 `DONE` means the program finished. It does not mean the answer is good, so read the result. `FAILED` means the program or a test failed.
+
+## Check the Rayleigh period yourself
+
+NBC 105:2025 §5.1.1, Eq. 5.1(1), printed p. 28 gives T1 = 2π √( Σ Wi di² / (g Σ Fi di) ). §5.1 on the same page takes the lesser of T1 and the amplified empirical period of §§5.1.2 and 5.1.3, printed pp. 29-30.
+
+| Place | What to do |
+|---|---|
+| Main GUI, Module 37 and both Studios | **My own checks**, tick **Rayleigh period**, press **Start** |
+| Main GUI, Module 37 and both Studios | **Run all checks**, tick **Rayleigh period, floor by floor** |
+| NBC 105 §5 window, Periods tab | **Load floor table of a saved Rayleigh check…** for a hand check |
+| Terminal | The command below |
+
+```powershell
+python -m components.nbc105.rayleigh_check "D:\Thesis\M0" "D:\Thesis\M1"
+```
+
+Results go to `09_SOFTWARE_DIAGNOSTICS/Rayleigh_Check/<date>_<state>` in each model. [Details](../source/components/nbc105/rayleigh_check.py.md)
 
 ## Start any analysis yourself
 

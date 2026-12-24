@@ -23,11 +23,13 @@ TANGENT = "docs/validation/20261223_WALL_TANGENT/"
 CHECKS = dict(
     RUN_HEALTH="Where does every saved NLTHA run stand?",
     CODE_TABLE="NBC 105 result check of the saved results",
+    RAYLEIGH="Rayleigh period: floor weights, forces and displacements (NBC 105 §5.1.1)",
     CRACK_FRICTION="Wall material: does shear jump when a crack opens?",
     WALL_STIFFNESS="Wall element: does its stiffness match its force?",
     WALL_SOLVER="Wall panels: which solver order finishes the load cycles?",
     BRACES="Steel brace: stiffness, yield and buckling",
     TEST_SUITE="All software tests (several minutes)")
+NEEDS_EXPORT = ("RUN_HEALTH", "CODE_TABLE", "RAYLEIGH")
 QUICK = tuple(key for key in CHECKS if key != "TEST_SUITE")
 TEST_PARTS, MAX_PARALLEL = 8, 8
 
@@ -41,6 +43,7 @@ def commands(key, exports, out):
         return [[*pytest, *files[i::TEST_PARTS]] for i in range(TEST_PARTS)]
     return [{"RUN_HEALTH": [*py, "-m", "components.nonlinear_time_history.run_health", *exports, "--out", str(out / "Run_Health.csv")],
              "CODE_TABLE": [*py, "-m", "components.nbc105.case_check", *exports],
+             "RAYLEIGH": [*py, "-m", "components.nbc105.rayleigh_check", *exports],
              "CRACK_FRICTION": [*py, "-m", "components.validation.crack_friction_check", "--out", str(out / "Crack_Friction")],
              "WALL_STIFFNESS": [*py, TANGENT + "tangent_check.py"],
              "WALL_SOLVER": [*py, TANGENT + "compare_solvers.py", str(out / "Wall_Solver.csv")],
@@ -69,6 +72,8 @@ def result_line(key, texts):
         lines = [line.removeprefix("[RESULT] ") for line in lines if line.startswith("[RESULT] ")]
         totals = [line.split(": ", 1)[1] for line in lines if line.startswith("NBC 105 check: ")]
         return " | ".join(totals) + "".join(f"\n{line}" for line in dict.fromkeys(line for line in lines if line.startswith("FAIL ")))
+    if key == "RAYLEIGH":
+        return "\n".join(line.removeprefix("[RESULT] ") for line in lines if line.startswith(("[RESULT] ", "FAILED ")))
     marked = [line.split("] ", 1)[1] for line in lines if line.startswith("[RESULT] ")]
     return marked[-1] if marked else (lines[-1] if lines else "")
 
@@ -81,8 +86,8 @@ def run(exports, keys, *, out=None, tell=print):
     unknown = [key for key in keys if key not in CHECKS]
     if unknown or not keys:
         raise ValueError(f"Choose from {', '.join(CHECKS)}. Unknown: {unknown}")
-    if not exports and {"RUN_HEALTH", "CODE_TABLE"} & set(keys):
-        raise ValueError("The run status and the NBC 105 result check need an export folder.")
+    if not exports and set(NEEDS_EXPORT) & set(keys):
+        raise ValueError("The run status, the NBC 105 result check and the Rayleigh check need an export folder.")
     out = Path(out) if out else (Path(exports[0]) if exports else Path.cwd()) / FOLDER / datetime.now().strftime("%Y%m%d_%H%M%S")
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -123,7 +128,7 @@ def run(exports, keys, *, out=None, tell=print):
         row.update(status="FAILED" if any(codes) else "DONE", seconds=round(time.time() - begun, 1),
                    result=result_line(row["key"], texts))
         save()
-        tell(f"{row['status']:<7}{row['seconds']:>7} s  {row['check']}\n        {row['result']}")
+        tell(f"{row['status']:<7}{row['seconds']:>7} s  {row['check']}\n        " + row["result"].replace("\n", "\n        "))
     return out, rows
 
 
@@ -134,7 +139,7 @@ def main(argv=None):
     parser.add_argument("--checks", nargs="+", choices=tuple(CHECKS), default=list(QUICK))
     parser.add_argument("--out", type=Path, help="New folder for the results; default inside the first export")
     args = parser.parse_args(argv)
-    keys = args.checks if args.exports else [k for k in args.checks if k not in ("RUN_HEALTH", "CODE_TABLE")]
+    keys = args.checks if args.exports else [k for k in args.checks if k not in NEEDS_EXPORT]
     try:
         out, rows = run(args.exports, keys, out=args.out, tell=lambda text: print(text, flush=True))
     except (OSError, ValueError) as error:

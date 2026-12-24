@@ -1,5 +1,7 @@
 # ESM review — NBC 105:2025 Aw, periods and applicability
 
+The 24 December 2026 [direct OpenSeesPy check](20261224_RAYLEIGH_LUMPED_MASS_AND_MESH_DIRECT_CHECK.md) confirms the Rayleigh periods and lumped floor masses of M0–M6 on 32 supports with the 12 m X walls, and records how the mesh changes member forces.
+
 The Module 22 combined workbook now reads Case Summary and Storey Forces from the same SHA-256-checked calculation JSON copies included in the ZIP. Previously a save during export could leave older workbook values beside newer archived JSON. The exporter preserves earlier reviews and creates a new revision with the source binding recorded in its manifest. [Source binding guide](../../docs/source/components/equivalent_static/organized_exports.py.md#combined-workbook-source-binding) · [Verification checkpoint](../../engineering/agent_edits/2026-12-07/02-esm-workbook-snapshot-binding.json)
 
 The 7 December 2026 review traced the combined workbook and automatic ESM ZIP to their common output stage. Both exporters verify the staged archive before publishing the folder and ZIP. A failed attempt preserves existing packages and their locators. [Output guide](../../docs/programs/12_EQUIVALENT_STATIC.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/02-esm-review-output.json)

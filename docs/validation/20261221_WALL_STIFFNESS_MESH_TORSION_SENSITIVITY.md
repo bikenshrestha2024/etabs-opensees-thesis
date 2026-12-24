@@ -74,6 +74,9 @@ more on the 1 m mesh; with the whole wall base line held it moves 6% more. The f
 this assumption (71%, 59% and 55% on the source, 1 m and 0.5 m meshes, against a steady 75% with the base line
 held). See [section 4 of the component report](20261222_COMPONENT_LOAD_TRANSFER_V156.md).
 
+*Repeated on 24 December 2026* for the 12 m X walls and common sizes, straight in OpenSeesPy, with the same trend. See
+[the direct check](../../REVIEW_MAIN/02_ESM/20261224_RAYLEIGH_LUMPED_MASS_AND_MESH_DIRECT_CHECK.md).
+
 ## 3. Gravity analysis without earthquake (1.0D + 1.0L)
 
 Cracked-wall copy of V156, PHYSICAL_32, direct OpenSees gravity, no seismic load:
