@@ -39,6 +39,44 @@ def wall_stiffness_factor(basis, limit_state):
     return float(uls if state == "ULS" else sls)
 
 
+def guided_factor():
+    """Match one transverse stiffness on the verified 2x1 patch, not EA or EI separately.
+
+    [REF L046 Table 4-3, docs/source/components/model/wall_effective_stiffness.py.md]
+    """
+    from components.sections.coupling_beam_hinge import beam_shear_stiffness, stiffness_factors
+    flex, shear = stiffness_factors(2. / 1.5, "TBI")
+    target_per_e = beam_shear_stiffness(e_kpa=1., nu=.2, ln_m=2., depth_m=1.5, tw_m=.5,
+                                       bending_factor=flex, shear_factor=shear)
+    # Measured K/E in m, reproduced in tests/test_core_trial.py::guided with both local axes.
+    return target_per_e / .1173143262987013
+
+
+def check_guided_geometry(data, indices, splits):
+    """Only two adjacent 1 by 1.5 m X-Z panels may use the measured compliance.
+
+    [REF docs/source/components/model/wall_effective_stiffness.py.md]
+    """
+    shells = [data["shells"][i] for i in indices]
+    if len(shells) != 2 or len({e["object"] for e in shells}) != 1:
+        raise ValueError("Expected one two-panel coupling beam per opening")
+    nodes = {n: tuple(round(c, 7) for c in data["nodes"][str(n)])
+             for e in shells for n in e["nodes"]}
+    x, y, z = map(min, zip(*nodes.values()))
+    def point(dx, dz):
+        return round(x+dx, 7), y, round(z+dz, 7)
+    expected = set()
+    for a, b in ((0,1), (1,2)):
+        expected.add((point(a,0), point(b,0), point(b,1.5), point(a,1.5)))
+        expected.add((point(b,0), point(a,0), point(a,1.5), point(b,1.5)))
+    for e in shells:
+        p = e["properties"]
+        if (len(nodes) != 6 or len(set(nodes.values())) != 6 or frozenset(e["nodes"]) in splits or
+                tuple(nodes[n] for n in e["nodes"]) not in expected or
+                (p["material"], p["thickness"], p["nu"]) != ("M45", .5, .2)):
+            raise ValueError("Guided sensitivity requires the tested unsplit M45 2x1 header mesh")
+
+
 def header_trial(cfg, data, state, model_sha256):
     """Validate fixed opening IDs and return the scalar shell sensitivity.
 
@@ -55,4 +93,9 @@ def header_trial(cfg, data, state, model_sha256):
     if (not trial.get("fixed_footprint") or len(layout["openings"]) != 100 or len(expected) != 100
             or ids != sorted(expected) or piers & expected or state not in ("ULS", "SLS")):
         raise ValueError("Beam shell sensitivity requires all 100 fixed headers and no pier objects.")
+    if trial.get("guided_header"):
+        splits = {frozenset(s["parent_nodes"]) for s in cfg["elastic_wall_edge_plan"]["splits"]}
+        for opening in layout["openings"]:
+            check_guided_geometry(data, opening["header_shell_indices"], splits)
+        return dict.fromkeys(ids, guided_factor())
     return dict.fromkeys(ids, NBC105_TABLE_3_1_FLEXURAL["beam"][int(state == "SLS")])

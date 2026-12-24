@@ -280,6 +280,19 @@ def _modal_floor_shear_forces(prepared, ops, mode, dof, gamma, Sa):
     return force_by_level
 
 
+def _share_modal_files(out):
+    """Keep axis-specific readers working with one live solve. [REF docs/source/components/response_spectrum/model_analysis.py.md]"""
+    source, target = out / "Modal_X", out / "Modal_Y"
+    target.mkdir(exist_ok=True)
+    for name in ("Modal_Story_Mode_Shapes.csv", "NBC105_Modal_V111.csv", "NBC105_Modal_V111.txt"):
+        (target / name).write_bytes((source / name).read_bytes())
+    name = "NBC105_Modal_V111.json"
+    report = json.loads((source / name).read_bytes())
+    report.update(shared_modal_basis_from="X",
+                  story_mode_shapes_csv=str((target / "Modal_Story_Mode_Shapes.csv").resolve()))
+    (target / name).write_text(json.dumps(report, indent=2), encoding="utf8")
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
     """Execute the existing elastic modal response-spectrum cases and reports.
@@ -339,6 +352,7 @@ def run_model_spectrum(folder,config,output_dir):
     from components.modal.analysis import modal_model_basis_report
     modal_basis=modal_model_basis_report(data,model_config,state)
     results={}
+    shared = None
     for axis,dof in [('X',1),('Y',2)]:
         if axis not in config.get('axes',['X','Y']):continue
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
@@ -351,17 +365,24 @@ def run_model_spectrum(folder,config,output_dir):
             raise ValueError('Unknown selected MRSM mass policy')
         os.environ['OPENSEES_SEISMIC_MASS_POLICY']=selected_mass
         print('[MRSM START]',state,axis,'support_case='+selected_support,'mass='+selected_mass,flush=True)
-        with operation_timing(out, f"MRSM {axis} model assembly and gravity preload"):
-            built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
-            require_seismic_build_report(built)
-            support_evidence=require_runtime_support_case(selected_support,built)
-        print('[MRSM SELECTED SUPPORT CASE VERIFIED]',support_evidence,flush=True)
-        print('[MRSM STAGE]',state,axis,'gravity converged; solving eigenmodes, then CQC response and NBC force scaling. This is one state of the selected batch.',flush=True)
-        from components.modal.analysis import modal_response_nodes
-        modal=run_nbc105_modal_audit(
-            ops, nmodes=requested_modes,
-            output_dir=out/('Modal_'+axis),
-            story_nodes=modal_response_nodes(data))
+        if shared is None:
+            with operation_timing(out, f"MRSM {axis} model assembly and gravity preload"):
+                built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
+                require_seismic_build_report(built)
+                support_evidence=require_runtime_support_case(selected_support,built)
+            print('[MRSM SELECTED SUPPORT CASE VERIFIED]',support_evidence,flush=True)
+            print('[MRSM STAGE]',state,axis,'gravity converged; solving eigenmodes, then CQC response and NBC force scaling. This is one state of the selected batch.',flush=True)
+            from components.modal.analysis import modal_response_nodes
+            modal=run_nbc105_modal_audit(
+                ops, nmodes=requested_modes,
+                output_dir=out/('Modal_'+axis),
+                story_nodes=modal_response_nodes(data))
+        else:
+            if (sha256_file(model_config_path) != model_config_signature or
+                    sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json') != model_signature):
+                raise ValueError("Model changed between spectrum directions")
+            print('[MRSM SHARED BASIS]',state,axis,'same gravity state and live X eigenvectors',flush=True)
+            _share_modal_files(out)
         modal.update(limit_state=state, model_sha256=model_signature,
                      model_config_sha256=model_config_signature,
                      implementation_sha256=source_signature, modal_numeric_sha256=numeric_signature,
@@ -419,7 +440,13 @@ def run_model_spectrum(folder,config,output_dir):
             baseline_local=member_actions_module.capture_local_end_forces(ops,frame_set)
             baseline_shell=shell_actions_module.capture_resultants(ops,shell_set)
             component_state=component_module.capture_state(ops)
-            baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
+            if shared is None:
+                baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
+                if axis == "X" and config.get("share_modal_basis") is True:
+                    # nodeReaction holds the last recovered reactions until the next reactions() call.
+                    shared = baseline_reactions.copy()
+            else:
+                baseline_reactions = shared
             component_nodes=component_state['node_tags'].tolist()
             component_mass=np.asarray([ops.nodeMass(n) for n in component_nodes])
             try:component_plan=component_module.build_plan(data,component_state,roles=model_config.get('display_member_roles'))

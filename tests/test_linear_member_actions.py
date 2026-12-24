@@ -11,6 +11,24 @@ from components.shared.member_actions import (
 )
 
 
+def test_combination_eigen_sets_sparse_storage_after_reset(monkeypatch):
+    from unittest.mock import Mock, call
+    from components.nbc105 import linear_foundation_combinations as combinations
+
+    ops = Mock()
+    monkeypatch.setattr(combinations, "_clean_state", lambda obj: obj.wipeAnalysis())
+
+    def stop_at_eigen(obj, modes):
+        assert obj.mock_calls == [call.wipeAnalysis(), call.constraints("Transformation"),
+                                  call.numberer("RCM"), call.system("UmfPack")]
+        assert modes == 48
+        raise RuntimeError("checked sparse setup")
+
+    monkeypatch.setattr(combinations, "solve_eigen", stop_at_eigen)
+    with pytest.raises(RuntimeError, match="checked sparse setup"):
+        combinations._mrsm_basis(ops, [], {}, [], {}, {}, {}, "SLS", 48)
+
+
 def source_frame():
     return dict(
         category="BEAM", object="B1", properties={"section": "B"}, start=2.0, end=6.0, nodes=[1, 2]

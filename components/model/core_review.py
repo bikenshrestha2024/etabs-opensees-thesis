@@ -152,6 +152,40 @@ def compare_members(previous, current):
     return rows
 
 
+def shear_summary(pairs):
+    """Count new and cleared flags separately. [REF docs/source/components/model/core_review.py.md]"""
+    groups = defaultdict(list)
+    for row in pairs:
+        groups[row["layout"], row["kind"]].append(row)
+    for (layout, kind), group in sorted(groups.items()):
+        worst = max(group, key=lambda r: r["new_use"])
+        yield dict(layout=layout, kind=kind, members=len(group),
+                   old_over=sum(r["old_use"] > 1 for r in group),
+                   new_over=sum(r["new_use"] > 1 for r in group),
+                   new_excess=sum(r["change"] == "NEW EXCESS" for r in group),
+                   below_after=sum(r["change"] == "BELOW AFTER" for r in group),
+                   governing_member=worst["member"], max_use=worst["new_use"],
+                   drop_needed_pct=worst["drop_needed_pct"], case=worst["new_case"])
+
+
+def location_summary(pairs):
+    """Keep repeated failures at one location together. [REF docs/source/components/model/core_review.py.md]"""
+    groups = defaultdict(list)
+    for row in pairs:
+        groups[row["kind"], row["member"]].append(row)
+    for (kind, member), group in sorted(groups.items()):
+        by_layout = {r["layout"]: r for r in group}
+        matrix.check(len(group) == len(PRESETS) and set(by_layout) == set(PRESETS),
+                     "Missing or repeated layout at " + member)
+        worst = max(group, key=lambda r: r["new_use"])
+        over = sorted(r["layout"] for r in group if r["new_use"] > 1)
+        yield dict(kind=kind, member=member, old_over=sum(r["old_use"] > 1 for r in group),
+                   new_over=len(over), over_layouts=" ".join(over), governing_layout=worst["layout"],
+                   peak_use=worst["new_use"], drop_needed_pct=worst["drop_needed_pct"],
+                   governing_case=worst["new_case"],
+                   **{name: by_layout[name]["new_use"] for name in sorted(PRESETS)})
+
+
 def compare_shell_trial(root, baseline, tables):
     """Require the same physical model and source settings on each side. [REF docs/source/components/model/core_review.py.md]"""
     baseline = Path(baseline).resolve()
@@ -167,7 +201,11 @@ def compare_shell_trial(root, baseline, tables):
             for field in ("source_export", "source_sha256"):
                 cfg["outrigger_layout"].pop(field)
             configs.append(cfg)
-        ids = configs[1]["core_trial"].pop("beam_shell_objects", [])
+        current = configs[1]["core_trial"]
+        if current.pop("guided_header", False):
+            ids = current.get("beam_shell_objects", [])
+        else:
+            ids = current.pop("beam_shell_objects", [])
         matrix.check(len(set(ids)) == 100 and configs[0] == configs[1] and models[0] == models[1],
                      f"{name} requires matched wall and header trials, including loads, nodes and members")
         sides = []
@@ -176,6 +214,9 @@ def compare_shell_trial(root, baseline, tables):
             matrix.check(len(members) == 325, f"Incomplete wall actions for {path}")
             sides.append(members)
         pairs.extend(compare_members(*sides))
+    tables["ShearSummary"] = list(shear_summary(pairs))
+    tables["Locations"] = sorted(location_summary(pairs),
+                                 key=lambda r: (-r["new_over"], -r["peak_use"]))
     tables["ShearChanges"] = pairs
 
 
@@ -197,6 +238,10 @@ def collect(root):
                      f"Unexpected variant or level in {folder}")
         trial = cfg.get("core_trial", {})
         row["header_basis"] = ("Beam shell E sensitivity" if "beam_shell_objects" in trial else "Wall model")
+        if trial.get("guided_header"):
+            from components.model.wall_effective_stiffness import guided_factor
+            row["header_basis"] = "PEER guided shell sensitivity"
+            row["guided_E_multiplier"] = guided_factor()
         row["sections_m"] = str(trial.get("widths_m", "Source"))
         row["transfer_Y_m"] = trial.get("transfer_y_m")
         row["beam_weight_policy"] = cfg.get("etabs_beam_weight_policy")

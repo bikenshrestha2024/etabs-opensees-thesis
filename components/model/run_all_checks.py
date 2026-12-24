@@ -62,7 +62,7 @@ def study_site_values(folder):
 
 
 def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
-              events=("Kobe",), orientations=("XY", "YX"), duration=0.0):
+              events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False):
     """List the jobs in run order, each with its command and the jobs it must wait for.
 
     The design uses the ULS combinations of this run, or the newest saved ones when that stage is not chosen. The
@@ -116,7 +116,7 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
         if "MRSM" in stages:
             key, static = drift(state)
             add(f"MRSM_{state}", "MRSM", state, ["components.model.headless_stage_runs", "MRSM", folder, "--state", state,
-                                                 "--static", static], [key])
+                                                 "--static", static, *(["--independent-axes"] if independent_axes else [])], [key])
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
             [key for key in ("COMBINATIONS_ULS",) if key in jobs])
@@ -380,12 +380,13 @@ def main(argv=None):
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--duration", type=float, default=0.0, help="History seconds; 0 runs the full record")
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--independent-axes", action="store_true", help="Rebuild the modal basis for each MRSM direction")
     parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")
     parser.add_argument("--dry-run", action="store_true", help="List the jobs and stop")
     args = parser.parse_args(argv)
     entered = json.loads(args.site.read_text(encoding="utf-8")) if args.site else None
     choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
-                   events=args.event or ["Kobe"], duration=args.duration,
+                   events=args.event or ["Kobe"], duration=args.duration, independent_axes=args.independent_axes,
                    orientations=("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
     runs, good = {}, True
     for export in args.export:

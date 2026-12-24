@@ -1,5 +1,7 @@
 # Linear comparison for M0 through M6
 
+For guided shells select the matching beam-shell baseline. ShearSummary reports how many members cross in either direction. The dashboard identifies the single guided stiffness match and its limitations.
+
 For the optional [header trial](core_trial.py.md), pass `--baseline WALL` to add the ShearChanges table. The reader checks model and configuration hashes, identical physical data, retained load inputs, and complete matched wall cuts in all seven layouts. Rebuild with no baseline for partial progress.
 
 [Source](../../../../components/model/linear_layout_matrix.py) · [Run all checks](../ui/opensees_studio_run_all.py.md) · [Placement method](outrigger_storey_sweep.py.md)

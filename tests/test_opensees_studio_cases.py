@@ -87,6 +87,10 @@ def test_recorder_companion_rejects_cross_case_or_stale_results(tmp_path):
     assert "#ShearChanges" not in _recorder_links(case)
     (path / "ShearChanges.csv").touch()
     assert "#ShearChanges" in _recorder_links(case)
+    (path / "ShearSummary.csv").touch()
+    assert "#ShearSummary" in _recorder_links(case)
+    (path / "Locations.csv").touch()
+    assert "#Locations" in _recorder_links(case)
     case.config_sha256 = "stale"
     assert not _recorder_links(case)
     case.config_sha256 = "c"

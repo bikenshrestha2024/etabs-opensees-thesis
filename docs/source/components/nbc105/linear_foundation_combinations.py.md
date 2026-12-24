@@ -1,5 +1,7 @@
 # NBC 105:2025 linear support reaction combinations
 
+After each [wipeAnalysis](https://openseespydoc.readthedocs.io/en/latest/src/wipeAnalysis.html) the MRSM basis explicitly selects [UmfPack sparse storage](https://openseespydoc.readthedocs.io/en/latest/src/UmfPack.html) before calling PythonSparse. The previous implicit profile system requested 753,806,517 doubles for a 39,090-equation SLS case, approximately 5.62 GiB just for the coefficient array. This storage choice leaves the eigen solver, requested modes, participation checks, CQC, missing mass, acceleration inputs and design limits unchanged.
+
 [Source](../../../../components/nbc105/linear_foundation_combinations.py)
 
 ## Native RC frame actions
