@@ -1,0 +1,25 @@
+{
+  "task": "Follow NBC 105:2025 as the main standard for walls and coupling beams instead of the IS 16700 shear limit.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-24T06:39:27Z",
+  "branch": "main",
+  "base_sha": "dac2b7d7",
+  "edited_paths": [
+    "AGENTS.md",
+    "components/nbc105/case_check.py",
+    "components/nbc105/reinforcement_design.py",
+    "docs/source/components/nbc105/case_check.py.md",
+    "docs/source/components/nbc105/reinforcement_design.py.md",
+    "engineering/agent_edits/2026-12-24/nbc105-decides-walls-and-coupling-beams.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_core_trial.py",
+    "tests/test_reinforcement_design.py"
+  ],
+  "finding": "The design summary and the NBC result check marked a pier or coupling beam as failed when it passed NBC 105 Annex A but exceeded the IS 16700:2023 §8.5.8 limit. NBC 105 has no such limit. For walls, Annex A §5.2(3) sets 0.62 sqrt(fck). For coupling beams, §5.5.2 asks for diagonal steel and sets no maximum shear stress.",
+  "change": "Annex A alone sets the reason, the use and PASS or FAIL. The IS limit, and a coupling beam stress above the wall limit, move to reference_flags and are shown as REVIEW. Designs saved earlier are read by the same rule.",
+  "result": "Saved linear designs read again. Walls of 500, 750 and 700 mm (1000 mm at storey 13) with 500 mm coupling beams have no Annex A failure in M0 to M6. Uniform 600 mm walls fail §5.1(3) in all 100 piers of 2 m (3.33 against 4), and one M3 wall exceeds §5.2(3).",
+  "test_result": "Full suite on Windows in 24 parts: 7388 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files): test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions. The new tests failed before the change.",
+  "engineering_status": "Design check rule. It does not change any model, force or reinforcement. Linear results only. Not design approval."
+}

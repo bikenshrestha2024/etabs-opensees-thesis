@@ -47,7 +47,10 @@ def test_end_pier_geometry_and_tension_are_independent():
     assert old["is_limit_MPa"] == 4
     values["width"] = 500
     revised = core_limits(**values, axial_min=-1)
-    assert revised["core_flags"] == "IS_16700_8_5_8_SHEAR"
+    # NBC 105 Annex A decides. The IS 16700 limit is a side reference.
+    assert revised["core_flags"] == ""
+    assert revised["reference_flags"] == "IS_16700_8_5_8_SHEAR"
+    assert old["reference_flags"] == ""
     assert revised["is_limit_MPa"] == 2
     assert revised["is_shear_MPa"] == 2.75
     assert revised["is_min_width_at_fixed_V_mm"] == 687.5
@@ -260,7 +263,7 @@ def test_project_exclusions_preserve_all_numerical_rows(tmp_path):
         build_schedule(source, cfg, **options)
 
 
-def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
+def test_is_shear_is_a_side_reference_and_nbc_decides(tmp_path, monkeypatch):
     from components.nbc105 import case_check
 
     path = tmp_path / "design.json"
@@ -271,14 +274,25 @@ def test_is_shear_is_not_counted_twice(tmp_path, monkeypatch):
         summary=dict(walls=dict(designed=1), coupling_beams=dict(designed=1)))))
     monkeypatch.setattr(case_check, "latest_design", lambda *_: path)
     rows = case_check.design_rows(tmp_path, "digest")
-    assert [r["item"] for r in rows if r["result"] == "FAIL"] == ["walls nominal shear"]
-    assert [r["item"] for r in rows if r["result"] == "REVIEW"] == ["coupling beams nominal shear"]
+    assert not [r["item"] for r in rows if r["result"] == "FAIL"]
+    assert [(r["item"], r["result"], r["clause"]) for r in rows if r["item"] in ("walls", "coupling beams")] == [
+        ("walls", "PASS", "A 5.1-5.7"), ("coupling beams", "PASS", "A 5.5")]
+    side = {r["item"]: r for r in rows if r["clause"] == "IS 16700 8.5.8"}
+    assert {k: r["result"] for k, r in side.items()} == {
+        "walls side reference": "REVIEW", "coupling beams side reference": "REVIEW"}
+    assert side["walls side reference"]["value"] == "1 of 1 over limit"
     data = json.loads(path.read_bytes())
-    data["coupling_beams"][0]["reason"] = "SHEAR_STRESS_ABOVE_WALL_LIMIT;NO_DIAGONAL_BAR_CHOICE"
+    data["coupling_beams"][0].update(reason="NO_DIAGONAL_BAR_CHOICE", reference_flags="SHEAR_STRESS_ABOVE_WALL_LIMIT")
     path.write_text(json.dumps(data))
     rows = case_check.design_rows(tmp_path, "digest")
     assert any(r["item"] == "coupling beams above wall screen" and r["result"] == "REVIEW" for r in rows)
-    assert any(r["item"] == "coupling beams other section checks" and r["result"] == "FAIL" for r in rows)
+    assert [r["item"] for r in rows if r["result"] == "FAIL"] == ["coupling beams"]
+    # A design saved before this rule keeps both flags in its reason.
+    data["coupling_beams"][0].update(reason="SHEAR_STRESS_ABOVE_WALL_LIMIT;IS_16700_8_5_8_SHEAR", reference_flags="")
+    path.write_text(json.dumps(data))
+    rows = case_check.design_rows(tmp_path, "digest")
+    assert not [r["item"] for r in rows if r["result"] == "FAIL"]
+    assert any(r["item"] == "coupling beams above wall screen" and r["result"] == "REVIEW" for r in rows)
 
 
 def test_headlines_include_both_methods(tmp_path):

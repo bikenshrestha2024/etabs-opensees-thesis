@@ -438,9 +438,11 @@ def design_braces(payload, actions, place):
 # --- walls -------------------------------------------------------------------------------------------------------
 
 def core_limits(*, fck, width, depth, force, axial_min=None):
-    """Screen in mm, kN and MPa. Compression positive, None for a beam.
+    """NBC detailing flags and the IS side reference, in mm, kN and MPa. Compression positive, None for a beam.
 
-    [REF IS 16700:2023 §8.5.8 p.13, IS 456 Table 20, NBC105-2025 Annex A §§5.1-5.2]
+    NBC 105 decides: ``core_flags`` holds only Annex A violations. ``reference_flags`` names an exceeded IS limit and
+    never fails a member.
+    [REF NBC105-2025 Annex A §§5.1-5.2; side reference IS 16700:2023 §8.5.8 p.13, IS 456 Table 20]
     """
     from components.nbc105.annex_a_rc_detailing import rc_wall_detailing_screen
 
@@ -460,15 +462,13 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
     stress = 1000 * force / (width * d)
     reasons = [] if beam else rc_wall_detailing_screen(
         thickness_mm=width, wall_length_mm=depth, coupled=True)["violations"]
-    if stress > limit:
-        reasons.append("IS_16700_8_5_8_SHEAR")
     return dict(is_shear_MPa=stress, is_limit_MPa=limit, is_shear_use=stress / limit,
                 is_basis="COUPLING_GROSS_DEPTH_LOWER_BOUND" if beam else
                 ("PIER_TENSION" if half else "NO_TENSION_IN_CHECKED_CASES"),
                 is_min_width_at_fixed_V_mm=1000 * force / (d * limit),
                 is_min_effective_depth_mm=1000 * force / (width * limit),
                 core_review="VERIFY_EFFECTIVE_DEPTH_ANCHORAGE_AND_SUPPORT" if beam else "VERIFY_COMPLETE_AXIAL_ENVELOPE",
-                core_flags=";".join(reasons))
+                core_flags=";".join(reasons), reference_flags="IS_16700_8_5_8_SHEAR" if stress > limit else "")
 
 
 def end_zone_hoops(zone, thickness, bar, fck):
@@ -584,7 +584,7 @@ def design_walls(actions):
                 end_zone_push_kN=push, end_zone_strength_kN=strength, vertical_steel_mm2=steel, joint_steel_needed_mm2=c["joint"], bending_use=float(ratio.max()), out_of_plane_use=sideways,
                 shear_use=shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"],
                 **core, shear_case=c["shear_case"], shear_face=c["shear_face"],
-                use=float(max(ratio.max(), sideways, core["is_shear_use"], shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"], push / strength if c["edge"] else 0.)),
+                use=float(max(ratio.max(), sideways, shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"], push / strength if c["edge"] else 0.)),
                 length_over_thickness=c["length"] / c["t"], more_end_steel_than_4_percent=edge > .04,
                 reason=";".join(v for v in reasons if v)))
     return out
@@ -611,6 +611,8 @@ def design_coupling_beams(actions):
         forces = total[..., 1]
         case, face = np.unravel_index(forces.argmax(), forces.shape)
         core = core_limits(fck=fck, width=t * 1000, depth=depth * 1000, force=float(forces.max()))
+        # §5.5 asks for diagonal steel and sets no maximum stress. The wall limit of §5.2(3) is a comparison only.
+        core["reference_flags"] = ";".join(v for v in (core["reference_flags"], "SHEAR_STRESS_ABOVE_WALL_LIMIT" if stress > limit else "") if v)
         out.append(dict(
             **core, shear_case=actions.names[case], shear_face=("LEFT", "RIGHT")[face],
             beam=row["member"], z_m=float(row["z_low_m"]), span_m=span, depth_m=depth, thickness_m=t, fck_MPa=fck,
@@ -618,8 +620,8 @@ def design_coupling_beams(actions):
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
             diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(DIAGONAL_DEG)) / 1e3,
             hoop_spacing_limit_mm=100., anchorage_mm=1.5 * 36 * db if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
-            use=max(core["is_shear_use"], stress / limit, area / provided if provided else math.inf),
-            reason=";".join(v for v in (core["core_flags"], "" if count else "NO_DIAGONAL_BAR_CHOICE", "SHEAR_STRESS_ABOVE_WALL_LIMIT" if stress > limit else "") if v)))
+            use=area / provided if provided else math.inf,
+            reason=";".join(v for v in (core["core_flags"], "" if count else "NO_DIAGONAL_BAR_CHOICE") if v)))
     return out
 
 
@@ -674,7 +676,7 @@ def design(payload, model_sha256, folders):
     beams = design_beams(payload, actions, place)
     columns, joints = design_columns(payload, actions, place, beams)
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
-                  basis="NBC 105:2025 Annex A, IS 456:2000 section strength and IS 16700:2023 §8.5.8 screen", approved=False,
+                  basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
                   beams=beams, columns=columns, joints=joints, walls=design_walls(actions),
                   coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
     result["summary"] = summarize(result)

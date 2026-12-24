@@ -24,8 +24,8 @@ Give several exports and `--compare Layouts.csv` to set them side by side.
 The command reports the checks available for a single export. For a cross-layout comparison with per-case file checks use [Linear comparison](../model/linear_layout_matrix.py.md).
 
 
-Core trial results list the IS 16700 §8.5.8 shear screen separately. Even a stress below the limit carries a review item for the complete axial envelope or actual coupled-beam geometry.
+NBC 105:2025 Annex A decides `PASS` or `FAIL` for walls (§§5.1–5.7) and coupling beams (§5.5). The IS 16700 §8.5.8 shear limit is a side reference. It is always `REVIEW`, never `FAIL`, because NBC 105 does not contain that limit. A design saved before 24 December 2026 keeps the IS flag in its reason. The table ignores it there too.
 
 ## Coupling beam comparison
 
-The Annex A §5.2 wall ceiling on a beam is a project sensitivity reported as REVIEW. Anchorage and axial interaction require separate checks. A missing bar selection still fails the §5.5 section screen. Keep IS §8.5.8 nominal shear failures visible.
+The Annex A §5.2 wall ceiling on a beam is a project sensitivity reported as REVIEW. Anchorage and axial interaction require separate checks. A missing bar selection still fails the §5.5 section check. §5.5 sets no maximum shear stress for a coupling beam. The count above the IS §8.5.8 limit stays visible as a side reference.
