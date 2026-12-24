@@ -69,3 +69,5 @@ A matching Sections.csv adds a **Wall and coupling beam dimensions** link to eac
 The M5 section alternatives link appears when the matched review includes Sizing.csv.
 
 Open **NBC wall and coupling beam checks** in either companion to inspect the matched NBCDesign table. If a layout is missing, rerun Design and regenerate the matrix.
+
+Both editions share **Code clauses and papers** and **Model hashes and solver files** in Linked analysis and results. A missing References.csv hides the citation link. A missing model or a different configuration requires rebuilding the matched review. Refresh the companion after publishing new results.

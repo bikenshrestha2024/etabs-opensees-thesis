@@ -91,10 +91,11 @@ def test_recorder_companion_rejects_cross_case_or_stale_results(tmp_path):
     assert "#ShearSummary" in _recorder_links(case)
     (path / "Locations.csv").touch()
     assert "#Locations" in _recorder_links(case)
-    for name in ("ShearByMethod.csv", "Recorders.xlsx", "Recorders.docx"):
+    assert "#References" not in _recorder_links(case)
+    for name in ("ShearByMethod.csv", "Recorders.xlsx", "Recorders.docx", "References.csv"):
         (path / name).touch()
     links = _recorder_links(case)
-    assert all(s in links for s in ("#ShearByMethod", "Recorders.xlsx", "Recorders.docx"))
+    assert all(s in links for s in ("#ShearByMethod", "Recorders.xlsx", "Recorders.docx", "#References", "#Sources"))
     case.config_sha256 = "stale"
     assert not _recorder_links(case)
     case.config_sha256 = "c"

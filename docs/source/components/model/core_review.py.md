@@ -50,3 +50,5 @@ The section comparison uses Fixed G as its reference. It verifies topology, mate
 The M5 sizing review reads complete gravity and ULS MRSM envelopes. It checks each additional pilot against the Fixed G parent and keeps layout and location keys separate.
 
 NBCDesign lists only matching design tables that separate reference flags from NBC decisions. Rerun Design for a missing layout. IS 16700 §8.5.8 ratios are side references throughout the section comparison.
+
+In References, follow **NBCDesign · wall** to Annex A §§5.1–5.2 and **NBCDesign · openings** to §§5.3–5.6. Check the bar arrangement against Figure 5-1 in Annex A. Keep that figure distinct from the building height figure in the main text.

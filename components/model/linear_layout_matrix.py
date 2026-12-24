@@ -166,7 +166,10 @@ def direct(folder, state, model, config, tags):
         cases = {k: v for k, v in spectrum.items() if k.startswith(axis)}
         esm = static["esm_axes"][axis]
         es = static["summary"][axis]
+        # NBC 105:2025 §§5.5.1, 5.5.3, pp. 36–37. Compare ratios before displaying percent.
         limit = sweep.DRIFT_LIMITS[state]
+        # Table 3-1, p. 19 and §§7.3–7.5, pp. 40–41. Scale force, preserve drift.
+        # CQC background L206, Wilson, Der Kiureghian and Bayo (1981), doi:10.1002/eqe.4290090207.
         for k, value in cases.items():
             check(value["axis"] == axis and value["model_sha256"] == model and value["limit_state"] == state
                   and value["modal_numeric_sha256"] == modal["modal_numeric_sha256"]
@@ -308,6 +311,7 @@ def recorder_tables(tables):
 
 def gravity_check(folder, model, config, tables):
     """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    # Project 1D + 1L benchmark. NBC 105:2025 §5.2, Table 5-1, p. 30 governs seismic mass separately.
     name = folder.name
     grav = latest(folder / "02_GRAVITY/RUNS", "**/GRAVITY_1.0D_1.0L/*/Direct_OpenSees_Gravity_Summary.json")
     g, result = read(grav), read(grav.with_name("Gravity_Result_V110.json"))
@@ -327,6 +331,7 @@ def gravity_check(folder, model, config, tables):
 
 def initial_check(folder, model, config, tables):
     """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    # IS 16700:2023 §7.2(d), p. 7. The initial P–Δ combination has a separate purpose from NBC §3.6.
     name = folder.name
     candidates = list((folder / FOLDER).glob("*/IS_INITIAL/Initial.json"))
     if candidates:
@@ -382,11 +387,98 @@ def collect(root):
     return tables
 
 
+def reference_rows():
+    """Map outputs to the clauses or publications used to interpret them.
+
+    [REF docs/source/components/model/linear_layout_matrix.py.md]
+    Printed pages are stable across the two NBC copies. The supplied PDF has
+    one extra page at the front. After the soil maps the printed offset changes.
+    """
+    nbc = "NBC 105:2025 · Seismic Design of Buildings in Nepal (Second Revision)"
+    is_tall = "IS 16700:2023 · Criteria for Structural Safety of Tall Concrete Buildings (First Revision)"
+    bis = "Bureau of Indian Standards"
+    web = "https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf"
+    rows = []
+
+    def add(topic, use, title, authors, locator, pages, pdf="", table="", figure="", doi="", url=""):
+        rows.append(dict(topic=topic, application=use, title=title, authors=authors, clause_or_method=locator,
+                         printed_pages=pages, supplied_PDF=pdf, table=table, figure=figure,
+                         DOI=doi, link=url or ("https://doi.org/" + doi if doi else "")))
+
+    def code(topic, use, clause, pages, pdf, table="", figure=""):
+        add(topic, use, nbc, "Government of Nepal, Ministry of Urban Development, DUDBC",
+            clause, pages, pdf, table, figure, url=f"{web}#page={int(pdf.split('–')[0]) - 1}")
+
+    code("Direct · applicability", "Check ESM eligibility before using the static comparison for design.",
+         "§3.2.1–3.2.2", "17", "38")
+    code("Sections · stiffness", "Cracked wall and beam flexure. The shell E proxy and selected 10% J assignments are trials.",
+         "§3.4", "18–19", "39–40", "3-1")
+    code("Combinations", "Check direction, load factors and applicable actions against the project declarations.",
+         "§§3.3, 3.6.1–3.6.3", "18–20", "39–41")
+    code("Direct · spectrum", "Select the ESM or MRSM shape and site parameters. Confirm the site independently.",
+         "§4.1.1–4.1.3", "21–26", "42–47", "4-1 to 4-3", "4-1, 4-2")
+    code("Direct · hazard", "Confirm zoning, importance and applicability of vertical acceleration.",
+         "§§4.1.4–4.1.5, 4.3", "25–27", "47–50", "4-4", "4-3")
+    code("Gravity · seismic weight", "Use category-specific live load participation for mass. Full 1D + 1L is a separate project benchmark.",
+         "§5.2", "30", "53", "5-1")
+    code("Direct · system", "Verify the structural system before selecting ductility and overstrength factors.",
+         "§5.3", "30–32", "53–55", "5-2")
+    code("Storeys · drift", "Linear interstorey limits are 2.50% ULS and 0.60% SLS. Check both edges and eccentricities.",
+         "§§5.5.1, 5.5.3, 5.6", "36–37", "59–60")
+    code("Direct · ESM", "Trace design coefficient, base shear, vertical distribution and deflection scaling.",
+         "§§6.1–6.5", "38–39", "61–62")
+    code("Direct · MRSM", "Check modal participation, missing mass, CQC and force scaling. Peaks need not occur together.",
+         "§§7.1–7.5", "40–41", "63–64")
+    code("LTHA", "Elastic histories need separate motion and response evidence. Linear spectra cannot verify them.",
+         "§8", "42–43", "65–66")
+    code("NLTHA", "Check paired motions, XY and YX and response criteria separately. One orientation is a partial project check.",
+         "§§9.3.1–9.3.3, especially §9.3.2.3(c)", "45–48", "68–71")
+    code("NBCDesign · wall", "Check length/thickness and pier shear separately. Applying the ratio to an individual pier is a study assumption.",
+         "Annex A §§5.1(3), 5.2", "76–77", "99–100")
+    code("NBCDesign · openings", "Review boundary elements, diagonal bars, anchorage and opening reinforcement.",
+         "Annex A §§5.3–5.6", "78–80", "101–103", figure="Annex A 5-1")
+    add("Initial · P–Δ", "Project initial cases use 1.2D + 0.5L ± 1.5E. Keep the NBC combinations separate.",
+        is_tall, bis, "§7.2(d)", "7", "9")
+    add("Sections · slab", "Project conventional slab flexure uses 0.25 Ig at strength and 0.35 Ig at service.",
+        is_tall, bis, "Slab row (i)", "7", "9", "5")
+    add("ShearByMethod", "Supplementary comparison only. The tension and coupling reference is half the tabulated ceiling.",
+        is_tall, bis, "§8.5.8", "13", "15")
+    add("Core · shear reference", "M45 falls in the M40 and above category. The comparison uses 4 MPa before halving.",
+        "IS 456:2000 · Plain and Reinforced Concrete — Code of Practice (Fourth Revision)", bis,
+        "§40.2.3", "72–73", "73–74", "20")
+    add("Opening stiffness trial", "Alternative RC coupling stiffness study only. Wall600 uses NBC beam factors.",
+        "Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03 (2017)",
+        "PEER Tall Buildings Initiative Working Group, co-chairs R. Hamburger and J. Moehle",
+        "PEER Report 2017/06", "4-24", table="4-3",
+        url="https://peer.berkeley.edu/sites/default/files/publications/"
+            "tbi-working-group-led-by-co-chairs-ron-hamburger-and-jack-moehle_10.9.2017.pdf#page=73")
+    # Use the thesis index for bibliographic data. No publisher link is inferred for a missing record.
+    index = Path(__file__).resolve().parents[2] / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv"
+    papers = {}
+    if index.is_file():
+        with index.open(encoding="utf-8-sig", newline="") as stream:
+            papers = {r["ID"]: r for r in csv.DictReader(stream) if r["ID"] in {"L206", "L001", "L233"}}
+    for tag, topic, scope, pages in (
+        ("L206", "Direct · CQC", "Modal correlation method supporting NBC §7.4.", "187–192"),
+        ("L001", "FVD context", "Damped outrigger concept only. Device sizing needs the project force and stroke histories.", "501–517"),
+        ("L233", "OpenSeesPy", "Software provenance. Project inputs and results require independent checks.", "6–11"),
+    ):
+        paper = papers.get(tag)
+        if paper is None:
+            add(topic, scope, "Missing literature record " + tag, "", tag, pages)
+            continue
+        add(topic, scope, paper["Title"], paper["Authors"].replace("; ", ", "),
+            tag + " · " + paper["Publication_date_or_status"][:4], pages, doi=paper["DOI"])
+    return rows
+
+
 def render(out, tables):
     """Write a self-contained local review with relative CSV links and paths back to native results.
 
     [REF docs/source/components/model/linear_layout_matrix.py.md]
     """
+    if "References" not in tables:
+        tables = {**tables, "References": reference_rows()}
     pieces = ["""<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>M0–M6 · Linear checks</title>
@@ -397,6 +489,9 @@ def render(out, tables):
     div{overflow:auto;max-height:62vh}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
     th,td{text-align:right;padding:.45rem .6rem;white-space:nowrap;border-bottom:1px solid #dae3e7}
     th{position:sticky;top:0;color:white;background:#19354b}tr:nth-child(even){background:#f2f7f7}
+    #References td{text-align:left;white-space:normal;min-width:7em;vertical-align:top}
+    #References td:nth-child(2),#References td:nth-child(3){min-width:17em}
+    #References td:nth-child(4){min-width:12em}
     strong{color:#903514}input{padding:.5rem;margin-bottom:.6rem}small{color:#456}
     </style><header><small>OPENSEESPY &nbsp; / &nbsp; NBC 105:2025 &nbsp; / &nbsp; RESEARCH</small>
     <h1>Gravity, static and spectrum checks</h1>
@@ -409,6 +504,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "References": "Use printed pages when editions differ. Supplied PDF numbers refer to the local copies. Links target the publication or the Kathmandu NBC copy. Blank fields mean inapplicable or unverified. Sources contains the actual run hashes.",
         "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
         "Sizing": "M5 only. ULS gravity and MRSM screens, independent of the seven-layout comparison. Wall widths run from end pier to centre pier, transverse wall and coupling beam. Beam dimensions give width and depth in mm.",
         "PeakActions": "Six actions by member family, retained with their saved sign at maximum magnitude. Frame stations use source distance. Wall and opening cuts use lower elevation. Open the linked CSV for all cuts. The extrema are independent.",
@@ -474,6 +570,8 @@ def render(out, tables):
                     cell = escape(f"{val:.6g}" if isinstance(val, float) else str(val))
                     if val and k in {"file", "modal", "MRSM", "ESM"}:
                         cell = f'<a href="{escape(Path(val).as_uri())}">Open</a>'
+                    elif title == "References" and k == "link" and str(val).startswith("https://"):
+                        cell = f'<a href="{escape(val)}">Open source</a>'
                     pieces.append(f"<td>{cell}</td>")
                 pieces.append("</tr>")
             pieces.append("</tbody></table></div>")
@@ -521,6 +619,7 @@ def main(argv=None):
     out.mkdir(parents=True)
     if args.reports:
         from components.model.recorder_report import publish
+        tables["References"] = reference_rows()
         publish(out, tables, args.history or [])
     path = render(out, tables)
     print(path, flush=True)

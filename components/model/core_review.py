@@ -51,6 +51,9 @@ def envelopes(name, entries):
         height = (float(key[3]) - float(key[2]) if beam else float(key[5])) * 1000
         _, low_n, axial_case, axial_key = min(records, key=lambda r: r[1])
         minimum = None if beam else low_n
+        # NBC 105:2025 Annex A §§5.1–5.2, pp. 76–77 for piers and §§5.5–5.6,
+        # pp. 78–80, Fig. 5-1 for coupling details. The ceiling below is a side
+        # reference only (IS 16700:2023 §8.5.8, p. 13 and IS 456 Table 20, p. 73).
         limit = core_limits(fck=grade, width=width, depth=height, force=force, axial_min=minimum)
         ceiling = limit["is_limit_MPa"] * width * height * (1. if beam else .8) / 1000
         gravity_v = max((v for v, _, label, _ in records if label == "ULS_GRAVITY"), default=None)
