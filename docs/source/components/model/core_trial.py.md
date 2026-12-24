@@ -84,3 +84,7 @@ Use `--compatibility-torsion` together with `--fixed` to make a new seven-layout
 Use `--source-600 --widths .60 .60 .60 .60 --transfer-y .60 --trial-slab .15 --fixed --compatibility-torsion` with the original clear-beam export, declarations, motion directory and sizing archive for the source wall reference. The builder keeps every original wall assignment including transfer storey and coupling widths. The review retains flags on 2 m piers under the project interpretation of [NBC Annex A §5.1(3)](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=98). The older 500 mm end pier trial used 2000 mm divided by 4. This was a sensitivity assumption. The original wall remains 600 mm.
 
 For separate pilots choose `--layouts M5`. Optional `--deep-beams` keeps 0.48 m² gross beam area with a 480 × 1000 mm rectangle. The research slab range of 125–150 mm and the selected sections have no design approval. Recheck clearance, joint geometry, axial load, anchorage, punching and deflection before selection.
+
+## Wall area for the empirical period
+
+`build_template` measures Aw from the first-storey piers with [`pier_wall_areas`](../inputs/grouped_wall_aw.py.md): two connected 12 m X walls and three 6 m Y walls. Trials built from 23 to 24 December 2026 used `Lwi` = 6 m for the X walls. Their Aw X is 5.5 % too low, so their ULS ESM base shear in X is too low. Rebuild those trials before using their ESM or MRSM results.

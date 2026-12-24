@@ -19,6 +19,7 @@ import sys
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.inputs.grouped_wall_aw import selected_two_12m_wall_reference
 from components.model.outrigger_layout import MODEL, PRESETS, STOREYS, TEMPLATE_STOREY
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS, adopted_period_s, empirical_period_s
 from components.nbc105.constants import GRAVITY_M_S2
@@ -26,22 +27,10 @@ from components.shared.file_hashing import sha256_file
 
 SCOPE = "ELASTIC_SCREENING_NOT_DESIGN_ACCEPTANCE"
 SYSTEM = dict(soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
-
-
-def reference_wall_areas(outer, centre, transverse):
-    """First-storey net area and gross physical line length, in metres.
-
-    [REF NBC 105:2025 clause 5.1.2, printed pp. 29-30. Model-aligned V10_7,
-    NBC Calculator K24:N28 and K32:N35. Fixed two 2 m openings per X line.]
-    """
-    from components.nbc105.clause_05_dynamic_characteristics import effective_wall_area_m2
-    # Each 12 m X line has 2 + 4 + 2 m of solid pier. The transfer floor
-    # and lintels above the first-storey openings contribute no base area.
-    return dict(X=effective_wall_area_m2([(4 * outer + 4 * centre, 12.)] * 2, 95.),
-                Y=effective_wall_area_m2([(6 * transverse, 6.)] * 3, 95.))
-
-
-WALL_AREA_M2 = reference_wall_areas(.6, .6, .6)
+# Aw in m2 for two connected 12 m X walls and three 6 m Y walls, 600 mm thick with 2 m doors.
+# [REF docs/nbc105/WALL_GROUPING_AW_METHOD.md] The earlier X value treated each 6 m bay as its own wall.
+WALL_AREA_M2 = {axis: selected_two_12m_wall_reference()[axis] for axis in "XY"}
+EARLIER_AW_X_M2 = 1.958293628808864
 MODES = 40
 # Damper-to-spring ratio band used by the sized legs. The screen flags a leg outside it.
 BETA_BAND = tuple(-2.5 + 0.1 * i for i in range(41))

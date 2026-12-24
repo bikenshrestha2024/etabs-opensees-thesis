@@ -15,3 +15,4 @@ Check geometry and shear separately on a 600 mm wall, compare changed widths onl
 The citation test checks both NBC page conventions, table and figure numbers, DOI matching, HTML links and the CSV round trip.
 
 - Explicit coupling beams must replace every opening shell that has a stiffness factor.
+- Aw follows the door width and the whole 12 m wall. A pier with two thicknesses, or a trial with an earlier wall area, is refused.

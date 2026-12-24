@@ -62,3 +62,13 @@ LITERATURE folder: it holds no UBC or SEAOC PDF and no `MASTER_LITERATURE_INDEX.
 ## 5. User's validation
 
 USER_DECLARED 2026-11-21: the wall grouping was validated by the user against UBC and SEAOC references. The repository's records above are the closest it holds to those references. `REFERENCE DETAILS PENDING FROM USER`: the edition, section or example the user validated against, and the validation itself, are not in the repository. The repository's own files describe the UBC and SEAOC material as historical interpretive precedent, not a Nepalese adoption, and say the SEAOC Example 19 is masonry. The agent did not verify the validation.
+
+## 6. Correction of 24 December 2026
+
+The storey sweep (22 December) and the section trials (23 December) used `Lwi` = 6 m for the X walls, against the author's decision of 12 November 2026. They now use the connected 12 m walls:
+
+- the sweep and the M0 to M6 layouts use `selected_two_12m_wall_reference()`;
+- section trials measure Aw from the wall mesh with `pier_wall_areas`, so the door width and pier sizes are followed;
+- `run_all_checks` stops when a section trial holds other areas.
+
+ESM and MRSM results made between those dates used an X base shear that is too low. They need a rerun before use. Y results are not changed, because the Y walls are 6 m long.
