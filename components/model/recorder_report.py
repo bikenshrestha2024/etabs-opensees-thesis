@@ -49,11 +49,15 @@ def _workbook(path, book):
     from openpyxl.chart import BarChart, Reference, ScatterChart, Series
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter as letter
+    from openpyxl.writer.theme import theme_xml
     wb = Workbook()
+    wb.loaded_theme = theme_xml.replace('typeface="Cambria"', 'typeface="Helvetica Neue"').replace(
+        'typeface="Calibri"', 'typeface="Helvetica Neue"').encode()
     wb.remove(wb.active)
     calc = wb.calculation
     calc.calcMode, calc.iterate, calc.iterateCount, calc.iterateDelta = "autoNoTable", True, 100, .001
     plain = Font(name="Helvetica Neue", size=10, color=NAVY)
+    wb._named_styles["Normal"].font = plain
     bold = Font(name="Helvetica Neue", size=10, bold=True, color=NAVY)
     link = Font(name="Helvetica Neue", size=10, color=TEAL, underline="single")
     title = Font(name="Helvetica Neue", size=14, bold=True, color=NAVY)
@@ -86,7 +90,7 @@ def _workbook(path, book):
             for j, v in enumerate(row, 2):
                 cell = ws.cell(i, j)
                 cell.font, cell.alignment = plain, mid
-                if columns[j-2] == "file" and v:
+                if columns[j-2] in {"file", "modal", "ESM", "MRSM"} and v:
                     cell.value, cell.hyperlink, cell.font = "Open source", Path(v).resolve().as_uri(), link
                 elif isinstance(v, str) and v.startswith("https://"):
                     cell.value, cell.hyperlink, cell.font = v, v, link
@@ -294,6 +298,9 @@ def publish(out, tables, histories):
     """Write paired files only for complete linear inventories. [REF docs/source/components/model/recorder_report.py.md]"""
     check(len(tables.get("ShearByMethod", [])) == 70 and len(tables["Storeys"]) == 700 and
           len(tables["Gravity"]) == 7 and len(tables["Direct"]) == 28 and
+          len(tables["Initial"]) == 14 and len(tables["Core"]) == 2275 and
+          all(r["ULS_basis_checked"] for r in tables["Initial"]) and
+          all(r["status"] in ("SOLVER_OUTPUT", "NOT_APPLICABLE") for r in tables["Combinations"]) and
           all(r["status"] == "Saved" for r in tables["Recorders"]), "Complete the M0–M6 recorder review first")
     stations = list(station_peaks(tables["Recorders"]))
     peaks, line = linear(tables)

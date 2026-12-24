@@ -41,6 +41,11 @@ def _inventory(keys, layout, wall):
     if wall:
         check(len(keys) == 950 and len({k[0] for k in keys if k[1] == "PIER"}) == 225 and
               len({k[0] for k in keys if k[1] == "COUPLING_BEAM"}) == 100, "Incomplete opening cuts")
+        faces = defaultdict(set)
+        for k in keys:
+            faces[k[:-1]].add(k[-1])
+        check(all(cuts == ({"BOTTOM", "TOP"} if k[1] == "PIER" else {"LEFT", "RIGHT"})
+                  for k, cuts in faces.items()), "Missing wall or coupling face")
     else:
         tags = {(k[1], k[-1]) for k in keys}
         check(len(tags) == len(keys) and all((tag, end) in tags for tag, _ in tags for end in ("I+", "J-")),
@@ -132,6 +137,9 @@ def station_peaks(files):
                 groups["COUPLING_BEAM"].append(i)
         sizes = {"BEAM": 16500, "COLUMN": 2250, "BRACE": 5 * BRACES[layout], "PIER": 150,
                  "PIER_WALL_LINE": 400, "COUPLING_BEAM": 100}
+        required = {"Member_Actions": {"BEAM", "COLUMN"} | ({"BRACE"} if BRACES[layout] else set()),
+                    "Wall_Pier_Actions": {"PIER", "PIER_WALL_LINE"}, "Coupling_Beam_Actions": {"COUPLING_BEAM"}}
+        check(groups.keys() == required[kind], f"Missing component in {path}")
         for group, ids in groups.items():
             check(len(ids) == sizes[group], f"Check {group} inventory in {path}")
             indices = np.asarray(ids)[np.abs(values[ids]).argmax(axis=0)]
@@ -235,6 +243,9 @@ def snapshot(folder, label, states=None, checks=None):
         result = partial_checks(parent, save=False)
         check(result["model_sha256"] == model, "Mismatched history materials")
         info["event"] = plan.get("event", "")
+        sections = folder / "Wall_Pier_Section_Forces.json"
+        if sections.is_file():
+            info["pier_checkpoint_s"] = _read(sections)["through_s"]
         info["state"] = plan["limit_state"]
         info["pier_over"] = result["summary"]["pier_screens"].get("STRESS_ABOVE_LIMIT", 0)
         info["hinges_at_yield"] = sum(r["screen"] != "NOT_YIELDED" for r in result["coupling_beams"])

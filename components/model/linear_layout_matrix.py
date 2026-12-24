@@ -491,6 +491,8 @@ def main(argv=None):
     parser.add_argument("--core", action="store_true", help="Review partial reruns without placement estimates")
     parser.add_argument("--baseline", type=Path, help="Compare the header sensitivity with the matching wall-shell layouts")
     args = parser.parse_args(argv)
+    if args.history and not args.reports:
+        parser.error("--history requires --reports")
     root = args.layouts.resolve()
     if args.core or args.baseline or "core_trial" in read(root / "M0" / CONFIG):
         from components.model.core_review import collect as core_tables

@@ -14,7 +14,7 @@ Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/use
 | Bars (designed sections) | Stress and strain of the corner bars at both ends of every column and beam. A `.first_time` file beside it gives the end of the part in which each bar first yielded, so the time is known to within 100 steps, 0.5 s at the usual step |
 | Steel braces | Axial force and deformation. The elastic tower gives local end forces |
 | Unconfined cover and confined core (designed sections) | Stress and strain of the outer fibres at both ends of every column and beam |
-| Walls (nonlinear model) | Shear deformation, curvature, the strain and stress of the first and last panel, and the strain and stress of their vertical bars and concrete struts |
+| Walls (nonlinear model) | Shear deformation, curvature and every available panel's strain and stress, both bar directions and both concrete struts |
 | Floor slabs | Membrane forces, moments and shear forces per metre at the four integration points of every shell |
 
 The recorder asks each element for a response first and records only what the element returns.
