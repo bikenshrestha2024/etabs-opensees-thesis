@@ -40,6 +40,45 @@ def test_enlarged_frame_keeps_releases_axis_and_material():
     assert not _same_frame(original, dict(new, properties=dict(new["properties"], weight=26)), True)
 
 
+def test_600_control_reports_geometry_independently_from_shear():
+    from components.model.core_trial import resize_plan
+    plan = resize_plan([.6] * 4, .6, .15, False)
+    assert plan["beam_m"] == [.6, .8] and "600 mm" in plan["review"]
+    ratio = core_limits(fck=45, width=600, depth=2000, force=1000, axial_min=-5)
+    assert ratio["is_shear_use"] < 1 and ratio["core_flags"] == "WALL_LENGTH_TO_THICKNESS_LT_4"
+    for sizes in ([.5, .75, .7, .6], [.6, .75, .6, .6], [.5, .4, .6, .5]):
+        with pytest.raises(ValueError):
+            resize_plan(sizes, .6, .15, False)
+    with pytest.raises(ValueError):
+        resize_plan([.6] * 4, .6, .10, False)
+
+
+def test_section_delta_rejects_wrong_distribution_even_if_total_matches():
+    from components.model.core_review import check_nodal_change
+    def model(a, b):
+        ledger = {"Self Weight": {"1": [0, 0, -a*9.81], "2": [0, 0, -b*9.81]}}
+        return dict(nodal_mass={"1": a, "2": b}, gravity=ledger, unfactored_patterns=ledger)
+    change = {"1": 9.81, "2": -9.81}
+    assert check_nodal_change(model(2, 2), model(3, 1), change) == 0
+    with pytest.raises(ValueError, match="Nodal mass"):
+        check_nodal_change(model(2, 2), model(1, 3), change)
+    bad = model(3, 1)
+    bad["gravity"] = model(1, 3)["gravity"]
+    with pytest.raises(ValueError, match="Nodal load"):
+        check_nodal_change(model(2, 2), bad, change)
+
+
+def test_equal_area_beam_keeps_mass_and_releases():
+    from components.model.core_trial import _same_frame
+    a = dict(nodes=[3, 8], release_i=False, physical_width_m=.6, physical_depth_m=.8,
+             properties=dict(section="Beam 600*800", A=.48, Iy=.0256, Iz=.0144, J=.03, E=32, G=13, weight=25))
+    b = dict(a, physical_width_m=.48, physical_depth_m=1.,
+             properties=dict(a["properties"], section="Beam 480*1000", Iy=.04, Iz=.48**3 / 12, J=.02))
+    assert _same_frame(a, b, False, True)
+    assert not _same_frame(a, dict(b, release_i=True), False, True)
+    assert not _same_frame(a, dict(b, properties=dict(b["properties"], A=.5)), False, True)
+
+
 def test_end_pier_geometry_and_tension_are_independent():
     values = dict(fck=45, width=600, depth=2000, force=2200)
     old = core_limits(**values, axial_min=100)
@@ -134,6 +173,10 @@ def test_matched_changes_include_new_excess_and_governing_case():
              is_shear_use=.8, V_kN=2560., is_limit_MPa=4., case="X", required_drop_pct=0.)
     b = dict(a, is_shear_use=1.25, V_kN=2000., is_limit_MPa=2., case="Y", required_drop_pct=20.)
     row, = compare_members([a], [b])
+    resized, = compare_members([a], [dict(b, width_mm=600.)], resized=True)
+    assert (resized["old_width_mm"], resized["new_width_mm"]) == (500., 600.)
+    with pytest.raises(ValueError):
+        compare_members([a], [dict(b, D_or_length_mm=3000.)], resized=True)
     assert (row["change"], row["delta_kN"], row["new_case"]) == ("NEW EXCESS", -560., "Y")
     assert compare_members([b], [a])[0]["change"] == "BELOW AFTER"
     stats, = shear_summary([row, dict(compare_members([b], [a])[0], member="other")])

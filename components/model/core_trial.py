@@ -19,20 +19,22 @@ from components.nbc105.clause_05_dynamic_characteristics import effective_wall_a
 from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
 
-def sections(model, digest, widths):
+def sections(model, digest, widths, *, source_600=False):
     """Map whole ETABS objects from node-derived cuts. [REF docs/source/components/model/core_trial.py.md]"""
     layout = node_derived_pier_layout(model, digest)
     shells = model["shells"]
     mapped, counts = {}, Counter()
     if len(widths) != 4 or any(not math.isfinite(w) or w < .3 for w in widths):
         raise ValueError("Enter four positive trial thicknesses of at least 300 mm.")
+    if source_600 and list(widths) != [.6] * 4:
+        raise ValueError("The source control requires all four widths to be 600 mm.")
     for row in layout["piers"] + layout["openings"]:
         if "header_shell_indices" in row:
             key, indices = 3, row["header_shell_indices"]
         else:
             length = round(math.dist(row["start_xy_m"], row["end_xy_m"]), 5)
             key, indices = (2, 4, 6).index(length), row["source_shell_indices"]
-            if (key == 2) != row["id"].startswith("Y") or length < 4 * widths[key]:
+            if (key == 2) != row["id"].startswith("Y") or (not source_600 and length < 4 * widths[key]):
                 raise ValueError("Wrong reference orientation or short pier in " + row["id"])
         counts[key] += 1
         for i in indices:
@@ -55,8 +57,27 @@ FRAME_TRIAL = {
 }
 
 
-def _same_frame(before, after, enlarged):
+def resize_plan(widths, transfer_y, slab, deep_beams):
+    """Keep header seats centred and fully supported. [REF NBC 105:2025 Annex A §5.1(3)]"""
+    end, centre, y, header = widths
+    source = list(widths) == [.6] * 4 and transfer_y == .6
+    if not ((source or .30 <= end <= .50) and end <= centre <= 1. and .30 <= y <= transfer_y <= 1.5
+            and header == end and .125 <= slab <= .15):
+        raise ValueError("Check wall proportions, flush end seat, transfer walls and trial slab.")
+    return dict(slab_m=slab, beam_m=[.48, 1.] if deep_beams else [.60, .80],
+                review=("Original 600 mm wall and coupling width. Review the 2 m pier ratio of 3.33 independently."
+                        if source else "Verify slab deflection, punching, vibration, joint anchorage and clearances"))
+
+
+def _same_frame(before, after, enlarged, deep=False):
     key = before["properties"]["section"]
+    if deep and key == "Beam 600*800":
+        props = after["properties"]
+        return (after == dict(before, physical_width_m=.48, physical_depth_m=1., properties=props)
+                and props["section"] == "Beam 480*1000"
+                and all(math.isclose(props[k], before["properties"][k]) for k in ("A", "E", "G", "weight"))
+                and math.isclose(props["Iy"], .48 / 12) and math.isclose(props["Iz"], .48**3 / 12)
+                and 0 < props["J"] < before["properties"]["J"])
     if not enlarged or key not in FRAME_TRIAL:
         return before == after
     section, width, depth = FRAME_TRIAL[key]
@@ -68,7 +89,8 @@ def _same_frame(before, after, enlarged):
 
 
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
-                   beam_shell_trial=False, guided_header=False, compatibility_torsion=False):
+                   beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
+                   trial_slab=None, deep_beams=False, source_600=False):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -84,8 +106,16 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             or model["config_sha256"] != digests[CONFIG]
             or cfg["elastic_wall_edge_plan"]["geometry_sha256"] != geometry_sha256(model)):
         raise ValueError("Choose the original wall-edge export with matching configuration.")
-    mapping = sections(model, digests[MODEL], widths)
-    if fixed and (list(widths) != [.5, .75, .7, .5] or transfer_y != 1.):
+    if source_600 and (trial_slab is None or transfer_y != .6):
+        raise ValueError("Use the original 600 mm transfer walls and specify the slab for this control.")
+    mapping = sections(model, digests[MODEL], widths, source_600=source_600)
+    if trial_slab is not None:
+        if not fixed or not compatibility_torsion or transfer_y is None or frame_trial or cfg.get("section_overrides"):
+            raise ValueError("Resizing requires the fixed compatibility trial and a transfer wall thickness.")
+        plan = resize_plan(widths, transfer_y, trial_slab, deep_beams)
+    elif deep_beams:
+        raise ValueError("Set a trial slab for the equal-area beam comparison.")
+    elif fixed and (list(widths) != [.5, .75, .7, .5] or transfer_y != 1.):
         raise ValueError("Preserve trial C piers and use a flush 500 mm header.")
     sizes = {obj: widths[k] for obj, k in mapping.items()}
     if transfer_y is not None:
@@ -102,10 +132,14 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         sizes.update(dict.fromkeys(transfer, transfer_y))
     for area in assignments["area_assignments"]:
         name = str(area["etabs_area_object"])
-        if name in mapping:
+        if name in mapping and not source_600:
             t = sizes[name]
             area["source_property_api"] = area.pop("raw_property_api", {})
             area.update(assigned_property=f"Trial wall {t:g} m", thickness_m=t,
+                        extraction_status="RESEARCH SECTION OVERRIDE")
+        elif trial_slab not in (None, .15) and area.get("assigned_property") == "Slab 150":
+            area["source_property_api"] = area.pop("raw_property_api", {})
+            area.update(assigned_property=f"Slab trial {trial_slab:g} m", thickness_m=trial_slab,
                         extraction_status="RESEARCH SECTION OVERRIDE")
     if declarations:
         cfg.setdefault("nbc105_linear_combinations", {}).update(declarations)
@@ -119,6 +153,11 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
     if fixed:
         cfg["core_trial"]["fixed_footprint"] = True
+    if trial_slab is not None:
+        cfg["core_trial"]["resize"] = plan
+        if deep_beams:
+            cfg["section_overrides"] = {"Beam 600*800": dict(
+                assigned_section="Beam 480*1000", width_m=.48, depth_m=1.)}
     if compatibility_torsion:
         from components.model.wall_effective_stiffness import compatibility_candidates
         ids = compatibility_candidates(model)
@@ -156,11 +195,13 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         raise ValueError("Template assembly failed. Inspect the assembly report.")
     actual = json.loads((dest / MODEL).read_bytes())
     if (geometry_sha256(actual) != geometry_sha256(model) or actual["supports"] != model["supports"]
-            or any(not _same_frame(a, b, frame_trial == "larger")
+            or any(not _same_frame(a, b, frame_trial == "larger", deep_beams)
                    for a, b in zip(model["frames"], actual["frames"], strict=True))
             or actual["diaphragms"] != model["diaphragms"]):
         raise ValueError("The trial changed reference geometry, supports, frames or diaphragms.")
     for s in actual["shells"]:
+        if trial_slab is not None and s["category"] == "FLOOR" and s["properties"]["thickness"] != trial_slab:
+            raise ValueError("Trial slab thickness did not reach the solver model.")
         if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != sizes[str(s["object"])]:
             raise ValueError("Trial thickness did not reach the solver model.")
     return sha256((dest / MODEL).read_bytes()).hexdigest()
@@ -180,6 +221,10 @@ def main():
     headers.add_argument("--beam-shell-trial", action="store_true", help="Table 3-1 beam E sensitivity on opening shells")
     headers.add_argument("--guided-header", action="store_true", help="2x1 shell matched to guided PEER beam stiffness")
     parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
+    parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
+    parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
+    parser.add_argument("--source-600", action="store_true", help="Retain native 600 mm walls and report short pier flags")
+    parser.add_argument("--layouts", nargs="+", choices=tuple(PRESETS), help="Limit pilot builds to selected layouts")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
     parser.add_argument("--sizing-archive", type=Path, help="Common inverted-V study root")
@@ -190,8 +235,9 @@ def main():
     settings = json.loads(args.declarations.read_bytes()) if args.declarations else None
     digest = build_template(args.source, template, args.widths, settings, transfer_y=args.transfer_y,
                             fixed=args.fixed, frame_trial=args.frame_trial, beam_shell_trial=args.beam_shell_trial,
-                            guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion)
-    for name in ("M3", "M5", "M0", "M1", "M2", "M4", "M6"):
+                            guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
+                            trial_slab=args.trial_slab, deep_beams=args.deep_beams, source_600=args.source_600)
+    for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],
                      belt=belt, cap=cap, damped=damped, source_model_sha=digest)

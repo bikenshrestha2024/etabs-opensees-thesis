@@ -46,3 +46,9 @@ In two additional, empty output folders repeat with `--frame-trial control` and 
 ## Recorder audit and stiffness review
 
 Use `--compatibility-torsion` together with `--fixed` to make a new seven-layout comparison with the same beam-shell reference. The selected 42 objects are a project-specific test. This option excludes the guided shell and enlarged frame alternatives.
+
+## Section sizing and source wall
+
+Use `--source-600 --widths .60 .60 .60 .60 --transfer-y .60 --trial-slab .15 --fixed --compatibility-torsion` with the original clear-beam export, declarations, motion directory and sizing archive for the source wall reference. The builder keeps every original wall assignment including transfer storey and coupling widths. The review retains flags on 2 m piers under the project interpretation of [NBC Annex A §5.1(3)](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=98). The older 500 mm end pier trial used 2000 mm divided by 4. This was a sensitivity assumption. The original wall remains 600 mm.
+
+For separate pilots choose `--layouts M5`. Optional `--deep-beams` keeps 0.48 m² gross beam area with a 480 × 1000 mm rectangle. The research slab range of 125–150 mm and the selected sections have no design approval. Recheck clearance, joint geometry, axial load, anchorage, punching and deflection before selection.

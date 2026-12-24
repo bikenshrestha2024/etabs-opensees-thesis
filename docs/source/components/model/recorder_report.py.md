@@ -11,3 +11,7 @@ python -m components.model.linear_layout_matrix STUDY --core --reports --baselin
 The baseline and history switches are optional. Use the configured conda environment with numpy, openpyxl, matplotlib and python-docx. Each export has a new directory under Linear_review. Keep the local source files with the study for the workbook links. Inspect the Dashboard, Direct, ShearByMethod, Peaks, Diagram, DirectPeaks and Recorders tabs. Optional history tabs report the actual saved channels and separate the material events, pier checks and coupling hinge checks from the linear results. The document gives the governing cuts and figures. For all nonlinear histories and the hysteresis loops use the separate [run report](../nonlinear_time_history/run_report.py.md).
 
 The current fixed-layout suite uses NBC 105:2025 §3.4 and Annex A with a separate supplementary IS 16700:2023 §8.5.8 screen. Check the basis in [core review](core_review.py.md). Never treat successful workbook generation as structural acceptance.
+
+## Section sizing and source wall
+
+For section studies, the Sections worksheet and Word geometry page report as-modelled widths, depths and short-pier screens. Two layouts can have the same count and different governing locations. Use ShearChanges for the member pairs.

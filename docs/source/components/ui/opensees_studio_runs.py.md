@@ -61,3 +61,7 @@ The linked results page in each Studio reads the latest local comparison only if
 ## Recorder audit and stiffness review
 
 Both Studio companions link to ShearByMethod and the Excel and Word pair when available for a matching latest review. Generate reports from Run all checks and refresh linked results. Each companion checks layout, model hash and configuration hash.
+
+## Section sizing and source wall
+
+A matching Sections.csv adds a **Wall and coupling beam dimensions** link to each saved Studio companion. Refresh after exporting the report.

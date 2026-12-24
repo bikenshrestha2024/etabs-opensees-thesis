@@ -123,6 +123,10 @@ def _workbook(path, book):
             values.append(f'=SUMIFS(Direct!$E$6:$E$33,Direct!$B$6:$B$33,B{i},Direct!$C$6:$C$33,"{state}",Direct!$D$6:$D$33,"Y")')
         dashboard.append(values)
     dash = sheet("Dashboard", "M0–M6   /   Gravity balance, ULS MRSM shear and MRSM Y drift", LABELS, dashboard)
+    if book.get("Sections"):
+        widths = sorted({int(r["width_mm"]) for r in book["Sections"]})
+        dash.cell(13, 2, "Wall and coupling widths (mm)   " + ", ".join(map(str, widths)) +
+                  "   ·   See Sections for geometry checks.").font = bold
     for name, rows in book.items():
         if rows:
             fields = list(dict.fromkeys(k for r in rows for k in r))
@@ -221,6 +225,29 @@ def _document(path, tables, book):
     image(fig)
     doc.add_paragraph("Figure 1. ULS MRSM shear counts by layout. The comparison gives no linear damping credit to the FVDs. "
                       "Use time histories to compare energy dissipation.")
+    if book.get("Sections"):
+        doc.add_page_break()
+        heading("Wall sections and opening geometry", 18)
+        data = tables["Progress"][0]
+        doc.add_paragraph(f'{data["section_review"]} Frame beams are {data["beam_mm"]} mm. '
+                          f'Slab thickness is {data["slab_mm"]} mm. The following dimensions come from the M0 cuts. '
+                          'See Sections in Excel for every layout.')
+        table([["Member", "Count", "L or D mm", "Width mm", "Pier L/t"]] + [
+            ["Pier" if r["kind"] == "PIER" else "Coupling", r["members"], f'{r["length_or_depth_mm"]:.0f}',
+             f'{r["width_mm"]:.0f}', f'{r["pier_L_over_t"]:.2f}' if r["pier_L_over_t"] else "—"]
+            for r in book["Sections"] if r["layout"] == "M0"])
+        doc.add_paragraph("NBC Annex A §5.1(3) sets a minimum wall length to thickness ratio of 4. "
+                          "The project screens each pier independently. The earlier Fixed G trial limited the 2 m end piers "
+                          "to 500 mm on this basis. Verify classification and reinforcement at each opening. "
+                          "Geometry and shear flags can refer to the same member.")
+        if book["ShearSummary"]:
+            heading("ULS shear comparison against Fixed G")
+            lookup = {(r["layout"], r["kind"]): r for r in book["ShearSummary"]}
+            table([["Layout", "Prior piers", "Piers", "Prior beams", "Beams"]] + [
+                [name] + [lookup[name, kind][field] for kind in ("PIER", "COUPLING_BEAM")
+                          for field in ("old_over", "new_over")] for name in PRESETS])
+            doc.add_paragraph("Each pair counts checks above the supplementary shear limit. Section changes also "
+                              "change self-weight and modal demand. See ShearChanges for individual cuts.")
     doc.add_page_break()
     heading("Shear by method and limit state", 18)
     doc.add_paragraph("Table 2 uses one reference for each member. The axial envelope includes factored gravity and 16 ULS MRSM combinations. "
@@ -342,7 +369,7 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("Storeys", "Initial", "Core", "ShearSummary", "Combinations", "Recorders", "DesignFiles", "Sources"):
+    for name in ("Sections", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)

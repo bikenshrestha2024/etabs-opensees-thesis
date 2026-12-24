@@ -210,7 +210,8 @@ def open_run_all(parent, case, *, linear=False):
             return
         baseline = None
         if compare:
-            basis = "NBC beam-shell" if trial.get("guided_header") or trial.get("compatibility_candidates") else "original wall-shell"
+            basis = ("Fixed G" if trial.get("resize") else "NBC beam-shell"
+                     if trial.get("guided_header") or trial.get("compatibility_candidates") else "original wall-shell")
             baseline = filedialog.askdirectory(parent=win, title=f"Choose the {basis} M0–M6 parent folder")
             if not baseline:
                 return
@@ -306,11 +307,14 @@ def open_run_all(parent, case, *, linear=False):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)
         if "beam_shell_objects" in trial:
-            label = ("Compare 10% J with NBC beam trial…" if trial.get("compatibility_candidates")
+            if trial.get("resize"):
+                ttk.Label(win, text=trial["resize"]["review"], wraplength=950).pack(anchor="w", padx=10)
+            label = ("Compare sections with Fixed G · Excel + Word…" if trial.get("resize")
+                     else "Compare 10% J with NBC beam trial…" if trial.get("compatibility_candidates")
                      else "Compare guided shells with NBC beam trial…" if trial.get("guided_header")
                      else "Compare header shear with original M0–M6…")
             ttk.Button(win, text=label,
-                       command=lambda: report(True, True)).pack(anchor="w", padx=10)
+                       command=lambda: report(True, True, reports=bool(trial.get("resize")))).pack(anchor="w", padx=10)
         def history_case():
             from components.ui.opensees_studio_case import load_case
             path = filedialog.askdirectory(parent=win, title="Choose a separately prepared history export")

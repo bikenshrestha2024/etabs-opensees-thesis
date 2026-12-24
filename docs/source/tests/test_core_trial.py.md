@@ -3,3 +3,7 @@
 ## Recorder audit and stiffness review
 
 The compatibility test checks the 0.10 J candidate and rejects stale IDs after releases or contact with a wall.
+
+## Section sizing and source wall
+
+Check geometry and shear separately on a 600 mm wall, compare changed widths only in sizing studies, reject altered releases or area in equal-area trials and detect incorrect node weights even with matching totals.

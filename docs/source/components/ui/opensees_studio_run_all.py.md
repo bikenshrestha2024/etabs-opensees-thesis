@@ -36,3 +36,7 @@ Use **Piers, loads & recorders** and open the Storeys or Recorders table. Filter
 ## Recorder audit and stiffness review
 
 For the full suite select **M0–M6 recorder dashboard · Excel + Word**. **Include a separate history** also reads a selected checkpoint folder. Both launch independent workers. For a torsion trial choose **Compare 10% J with NBC beam trial** and select the matching reference folder.
+
+## Section sizing and source wall
+
+In a section study choose **Compare sections with Fixed G · Excel + Word**. Select the parent folder of the seven original Fixed G layouts. The controls identify the 600 mm source width and separate 2 m pier classification issue.
