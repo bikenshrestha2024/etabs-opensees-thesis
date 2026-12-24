@@ -365,3 +365,49 @@ def test_direct_single_case_blocks_changed_load_after_plan(tmp_path, monkeypatch
     monkeypatch.setattr(runner, "prepare", lambda folder, **kw: (folder, [], dict(model_sha256="abc")))
     with pytest.raises(ValueError, match="changed after planning"):
         runner.main([str(tmp_path), "--linear-layouts", "--only", "M6"])
+
+
+def test_layout_heading_distinguishes_displayed_results_from_batch(tmp_path):
+    case = SimpleNamespace(root=tmp_path / "M0")
+    statuses = {"M1": {"status": "RUNNING"}, "M0": {"status": "FINISHED"}}
+    assert window._layout_results(case, statuses, False) == "M0 · Saved results"
+    assert "M1 Running" in window._layout_results(case, statuses, True)
+    assert "No saved run" in window._layout_results(case, {}, False)
+
+
+def test_saved_case_opens_individual_results_and_distinct_batch(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    from components.model.outrigger_layout import MODEL
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Window display unavailable: {exc}")
+    root.withdraw()
+    for i in range(7):
+        folder = tmp_path / f"M{i}"
+        folder.mkdir()
+        (folder / MODEL).touch()
+    config = tmp_path / "config.json"
+    config.write_text('{"core_trial":{"v_steel":true}}')
+    case = SimpleNamespace(root=tmp_path / "M0", config_path=config, model_sha256="abc",
+                           config_sha256="cfg", payload=dict(nodes=[], frames=[], shells=[]))
+    monkeypatch.setattr(runner, "study_site_values", lambda folder: SITE)
+    monkeypatch.setattr(window, "read_status", lambda folder: (None, None))
+    monkeypatch.setattr(window.subprocess, "Popen", lambda *a, **kw: pytest.fail("unexpected process"))
+
+    def buttons(widget):
+        for child in widget.winfo_children():
+            if isinstance(child, ttk.Button):
+                yield child.cget("text")
+            yield from buttons(child)
+
+    try:
+        only = window.open_run_all(root, case, single=True)
+        assert "Start M0 only" in list(buttons(only))
+        assert only == window.open_run_all(root, case, single=True)
+        assert "Studio · Py" in list(buttons(only)) and "Studio · Tcl" in list(buttons(only))
+        batch = window.open_run_all(root, case, linear=True)
+        assert batch != only and "Start M0–M6" in list(buttons(batch))
+    finally:
+        root.destroy()
