@@ -16,6 +16,7 @@ import time
 from components.inputs.output_contract import atomic_json
 from components.model import beam_axial_release
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
+from components.validation import report_folder
 
 TITLE = "4   Run damped NLTHA"
 # A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
@@ -596,8 +597,9 @@ def build_tab(tab, case, linked_cases, guarded):
         runs = {json.loads((Path(p) / "Inputs.json").read_bytes())["layout"] or Path(p).parents[2].name: p for p in picked}
         if len(picked) < 2 or len(runs) != len(picked):
             raise ValueError("Tick All linked M0–M6, then select one finished run of each layout with Ctrl.")
-        target = result_book._next(Path(picked[0]).parent, "LAYOUT_COMPARISON")
-        open_folder(result_book.compare(dict(sorted(runs.items())), target), parent=win, title=TITLE)
+        made = result_book.compare(dict(sorted(runs.items())), report_folder.comparison(case.root))
+        report_folder.write_index(report_folder.reports_root(case.root))
+        open_folder(made, parent=win, title=TITLE)
 
     def steel():
         from components.nbc105.reinforcement_design import latest_design

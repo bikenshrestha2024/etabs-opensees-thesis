@@ -14,6 +14,9 @@ project_sources.private.json
 !excel/**/*.xlsm
 !excel/**/*.xls
 !excel/**/*.xlsb
+# Public copies of the reports, written by tools/publish_reports.py.
+!/REPORTS/**/*.xlsx
+!/REPORTS/**/*.pdf
 
 # Local tokens / credentials (tracked files must be revoked and untracked separately)
 .env

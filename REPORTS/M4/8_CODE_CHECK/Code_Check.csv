@@ -1,0 +1,40 @@
+group,item,clause,value,limit,result,note
+ESM ULS,Storey drift X,5.5.3,0.775%,2.500%,PASS,"storey 15, P-Delta included, stability ratio 0.020"
+ESM ULS,Storey drift Y,5.5.3,1.538%,2.500%,PASS,"storey 11, P-Delta included, stability ratio 0.040"
+ESM ULS,Static method permitted,3.2.1,no,yes,REVIEW,The design uses the response spectrum; the static case is a comparison and the base-shear reference
+MRSM ULS,Storey drift X,5.5.3,0.581%,2.500%,PASS,"storey 15, with 5% accidental eccentricity"
+MRSM ULS,Modal mass X,7.3,94.5%,90%,PASS,
+MRSM ULS,Base shear X against ESM,7.5,"24,394 kN","24,394 kN",PASS,scaled by 1.278
+MRSM ULS,Storey drift Y,5.5.3,0.800%,2.500%,PASS,"storey 10, with 5% accidental eccentricity"
+MRSM ULS,Modal mass Y,7.3,93.6%,90%,PASS,
+MRSM ULS,Base shear Y against ESM,7.5,"25,587 kN","25,587 kN",PASS,scaled by 1.725
+ESM SLS,Storey drift X,5.5.3,0.143%,0.600%,PASS,"storey 15, P-Delta included, stability ratio 0.013"
+ESM SLS,Storey drift Y,5.5.3,0.246%,0.600%,PASS,"storey 15, P-Delta included, stability ratio 0.027"
+MRSM SLS,Storey drift X,5.5.3,0.110%,0.600%,PASS,"storey 15, with 5% accidental eccentricity"
+MRSM SLS,Modal mass X,7.3,94.6%,90%,PASS,
+MRSM SLS,Base shear X against ESM,7.5,"24,333 kN","24,333 kN",PASS,scaled by 1.316
+MRSM SLS,Storey drift Y,5.5.3,0.153%,0.600%,PASS,"storey 15, with 5% accidental eccentricity"
+MRSM SLS,Modal mass Y,7.3,93.7%,90%,PASS,
+MRSM SLS,Base shear Y against ESM,7.5,"20,896 kN","20,896 kN",PASS,scaled by 1.485
+Design,beams,A 4.1,0 of 2250 not satisfied,0,PASS,"highest use 1.00 at 373, z 41.8 m"
+Design,braces,IS 800 7.1,0 of 36 not satisfied,0,PASS,"highest use 0.86 at 1242, z 45.6 m"
+Design,columns,A 4.2-4.3,0 of 450 not satisfied,0,PASS,"highest use 0.95 at 80, z 0.0 m"
+Design,coupling beams nominal shear,IS 16700 8.5.8,48 of 100 over limit,0,FAIL,"Gross depth lower bound. Verify bearing width, effective depth and joint detailing."
+Design,coupling beams other section checks,A 5.5,0 of 100 not satisfied,0,PASS,See the section table for individual reasons. Joint detailing remains open.
+Design,joints,A 4.4,0 of 900 not satisfied,0,PASS,
+Design,walls nominal shear,IS 16700 8.5.8,64 of 225 over limit,0,FAIL,Confirm full axial envelope.
+Design,walls other section checks,A 5.1-5.7,100 of 225 not satisfied,0,FAIL,See the section table for individual reasons. Joint detailing remains open.
+Design,Wall length over thickness,A 5.1(3),3.33,4,FAIL,2000 x 600 mm piers
+LTHA,Linear time history,8,,,NOT RUN,
+NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,0.817%,2.500%,PASS,full record
+NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,0.860%,2.500%,PASS,full record
+NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,
+NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,0.735%,2.500%,PASS,full record
+NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,0.861%,2.500%,PASS,full record
+NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,
+NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,0.009%,2.500%,REVIEW,only a part of the record
+NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,0.004%,2.500%,REVIEW,only a part of the record
+NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,
+NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,0 of 225 piers above,0,REVIEW,highest stress ratio 0.06
+NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,0 of 100 past strength loss,0,REVIEW,
+NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,0,3,FAIL,

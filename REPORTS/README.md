@@ -1,0 +1,50 @@
+# Reports
+
+Every Excel, Word, PDF, web and table report in one place. Research output, not a design approval.
+
+This is the public copy. Short trials, single figures, model checks, tables with nodes of the model, raw histories and files that name private folders stay on the computer that ran them.
+
+| Folder | Content |
+|---|---|
+| `<layout>/1_GRAVITY` | Gravity 1.0D + 1.0L |
+| `<layout>/2_STATIC` | Equivalent static method |
+| `<layout>/3_MODAL` | Modal analysis |
+| `<layout>/4_SPECTRUM` | Response spectrum method |
+| `<layout>/5_LINEAR_HISTORY` | Linear time history |
+| `<layout>/6_NONLINEAR` | Nonlinear time history, one folder for each full record: Excel, Word, result book and check tables |
+| `<layout>/6_ELASTIC_BUILDING` | Time history with an elastic building, where only the dampers are nonlinear. No yielding of beams, columns or walls |
+| `<layout>/7_STEEL_DESIGN` | Designed steel, NBC 105:2025 |
+| `<layout>/8_CODE_CHECK` | Code check table, NBC 105:2025 |
+| `ALL_LAYOUTS/LAYOUT_COMPARISON` | Finished runs of several layouts side by side |
+| `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
+| `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
+
+[INDEX.csv](INDEX.csv) lists every file with its layout, model basis, origin and SHA-256.
+
+## Full nonlinear records
+
+| Layout | Report | Model basis |
+|---|---|---|
+| M0 | [PDF report · Result Book · Kobe XY ULS](<M0/6_NONLINEAR/M0_Kobe_XY_ULS_1798062441919811700_35976/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M0 | [Word report · Kobe XY ULS](<M0/6_NONLINEAR/M0_Kobe_XY_ULS_1798062441919811700_35976/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M0 | [Excel report · Kobe XY ULS](<M0/6_NONLINEAR/M0_Kobe_XY_ULS_1798062441919811700_35976/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M1 | [PDF report · Result Book · Kobe XY ULS](<M1/6_NONLINEAR/M1_Kobe_XY_ULS_1798062447820959700_27240/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M1 | [Word report · Kobe XY ULS](<M1/6_NONLINEAR/M1_Kobe_XY_ULS_1798062447820959700_27240/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M1 | [Excel report · Kobe XY ULS](<M1/6_NONLINEAR/M1_Kobe_XY_ULS_1798062447820959700_27240/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M2 | [PDF report · Result Book · Kobe XY ULS](<M2/6_NONLINEAR/M2_Kobe_XY_ULS_1798062436238680600_11240/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M2 | [Word report · Kobe XY ULS](<M2/6_NONLINEAR/M2_Kobe_XY_ULS_1798062436238680600_11240/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M2 | [Excel report · Kobe XY ULS](<M2/6_NONLINEAR/M2_Kobe_XY_ULS_1798062436238680600_11240/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M3 | [PDF report · Result Book · Kobe XY ULS](<M3/6_NONLINEAR/M3_Kobe_XY_ULS_1798062453632005200_28592/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M3 | [Word report · Kobe XY ULS](<M3/6_NONLINEAR/M3_Kobe_XY_ULS_1798062453632005200_28592/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M3 | [Excel report · Kobe XY ULS](<M3/6_NONLINEAR/M3_Kobe_XY_ULS_1798062453632005200_28592/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M4 | [PDF report · Result Book · Kobe XY ULS](<M4/6_NONLINEAR/M4_Kobe_XY_ULS_1798062951423896200_19388/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M4 | [Word report · Kobe XY ULS](<M4/6_NONLINEAR/M4_Kobe_XY_ULS_1798062951423896200_19388/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M4 | [Excel report · Kobe XY ULS](<M4/6_NONLINEAR/M4_Kobe_XY_ULS_1798062951423896200_19388/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M5 | [PDF report · Result Book · Kobe XY ULS](<M5/6_NONLINEAR/M5_Kobe_XY_ULS_1798066848136191900_16236/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M5 | [Word report · Kobe XY ULS](<M5/6_NONLINEAR/M5_Kobe_XY_ULS_1798066848136191900_16236/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M5 | [Excel report · Kobe XY ULS](<M5/6_NONLINEAR/M5_Kobe_XY_ULS_1798066848136191900_16236/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+| M6 | [PDF report · Result Book · Kobe XY ULS](<M6/6_NONLINEAR/M6_Kobe_XY_ULS_1798062430514350900_8460/RESULT_BOOK/Result_Book.pdf>) | Beams held by the rigid floor |
+| M6 | [Word report · Kobe XY ULS](<M6/6_NONLINEAR/M6_Kobe_XY_ULS_1798062430514350900_8460/RUN_REPORT/Run_Report.docx>) | Beams held by the rigid floor |
+| M6 | [Excel report · Kobe XY ULS](<M6/6_NONLINEAR/M6_Kobe_XY_ULS_1798062430514350900_8460/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
+
+"Beams held by the rigid floor" means that the floor stopped the beams from changing length, which adds axial force and strength to them. Those runs are for comparison only.

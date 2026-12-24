@@ -19,3 +19,6 @@ Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json -text
 # Historical test scratch files exceed Explorer's ZIP extraction limit.
 /archive/test_run_leftovers export-ignore
 /archive/test_run_leftovers/** export-ignore
+
+# REPORTS/INDEX.csv holds the SHA-256 of every report.
+/REPORTS/** -text

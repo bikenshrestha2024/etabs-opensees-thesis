@@ -635,7 +635,7 @@ class StudioModule:
         quick = ttk.Frame(view)
         quick.pack(fill="x", pady=3)
         for title, stage in (("Run all checks", run_all_ui.ACTION), ("My own checks", devices_ui.OWN_ACTION),
-                             ("Results & sources", devices_ui.RESULTS_ACTION),
+                             ("Reports & sources", devices_ui.RESULTS_ACTION),
                              ("Analysis & readiness", sequence_ui.ACTION),
                              ("FVD sizing & motions", devices_ui.ACTION),
                              ("Run damped NLTHA", devices_ui.RUN_ACTION),

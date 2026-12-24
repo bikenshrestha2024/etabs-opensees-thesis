@@ -2,6 +2,8 @@
 
 For a private inventory of the evidence currently on your machine, use the [thesis delivery workbook](../docs/source/tools/build_thesis_delivery_workbook.py.md). It links saved run statuses, record and literature registers, and local files.
 
+The Excel and Word reports of the thesis runs are in [REPORTS](../REPORTS/README.md).
+
 All 69 distributed Excel workbooks are organized here. [Browse every workbook](INDEX.md). No source workbook was
 recalculated, redacted, recompressed or edited during publication.
 

@@ -33,7 +33,7 @@ STUDY_LABEL = "Outrigger storey sweep & FVD review"
 OWN_ACTION = "MY_OWN_CHECKS"
 OWN_LABEL = "My own checks (runs, walls, solver, braces, tests)"
 RESULTS_ACTION = "RESULTS_AND_SOURCES"
-RESULTS_LABEL = "Results, curves, code clauses and literature"
+RESULTS_LABEL = "Reports folder, curves, code clauses and literature"
 ACTIONS = {ACTION: 0, RUN_ACTION: 3, STUDY_ACTION: 5, OWN_ACTION: 6, RESULTS_ACTION: 7}
 
 

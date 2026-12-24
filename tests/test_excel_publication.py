@@ -20,7 +20,8 @@ def test_all_distributed_workbooks_are_catalogued_under_excel():
     entries=json.loads((ROOT/'excel/WORKBOOK_CATALOG.json').read_text())['workbooks']
     assert len(entries)==69
     actual=set(subprocess.check_output(['git','ls-files','*.xlsx','*.xlsm','*.xls','*.xlsb'],cwd=ROOT,text=True).splitlines())
-    assert actual=={e['path'] for e in entries}
+    reports={p for p in actual if p.startswith('REPORTS/')}        # listed in REPORTS/INDEX.csv, see test_report_folder.py
+    assert actual-reports=={e['path'] for e in entries}
     report = audit_catalog(ROOT)
     assert report['issues'] == []
     assert report['summary']['verified_payloads'] + report['summary']['lfs_pointer_only'] == len(entries)

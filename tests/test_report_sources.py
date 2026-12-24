@@ -174,6 +174,42 @@ def test_saved_results_are_listed_with_their_newest_report(case_folder):
     assert all(r["path"].is_file() and r["saved"] for r in rows)
 
 
+def test_the_table_shows_every_stage_and_prefers_the_file_in_the_reports_folder(case_folder):
+    from components.ui import studio_results as tab
+    from components.validation import report_folder
+
+    excel = case_folder / "04_MODAL/RUNS/ULS/20261223T1/03_EXCEL/NBC105_Modal_V111.xlsx"
+    excel.parent.mkdir(parents=True)
+    excel.write_bytes(b"x")
+    paths = lambda: {r["title"]: r["path"] for r in tab.saved_results({"M1": case_folder})}
+    title = "Excel report · Modal analysis · ULS · NBC105 Modal V111"
+    assert paths()[title] == excel and "REPORTS" not in {p.name for p in case_folder.parent.iterdir()}, "looking at the table copies nothing"
+    root = report_folder.collect(case_folder)["folder"]
+    now = paths()
+    assert now[title] == root / "M1/3_MODAL/ULS/NBC105_Modal_V111.xlsx"
+    assert now["Excel report · Kobe XY ULS"] == root / "M1/6_NONLINEAR/M1_Kobe_XY_ULS_1_1/RUN_REPORT_2/Run_Report.xlsx"
+    assert now["Layout comparison · Layout_Comparison_XY"] == root / "ALL_LAYOUTS/LAYOUT_COMPARISON/Layout_Comparison_XY/Result_Book.pdf"
+    assert len(now) == len(tab.saved_results({"M1": case_folder})), "no report is listed twice"
+
+
+def test_short_trials_stand_below_every_result(case_folder):
+    from components.ui import studio_results as tab
+
+    trial = case_folder / "07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/M1_Kobe_XY_ULS_9_9"
+    (trial / "RUN_REPORT").mkdir(parents=True)
+    (trial / "RUN_REPORT/Run_Report.docx").write_bytes(b"x")
+    (trial / "Inputs.json").write_text(json.dumps({"plan": {"duration_s": 1.}}))
+    (trial / "Completed.json").write_text("{}")
+    rows = [r for r in tab.saved_results({"M1": case_folder}) if r["layout"] == "M1"]
+    assert rows[-1]["basis"].endswith("1 s trial") and rows[-2]["title"].startswith("Code check table") and rows[0]["basis"] == "Beams held by the rigid floor"
+
+
+def test_the_reports_folder_command_collects_the_study_of_the_case(case_folder):
+    from components.ui import studio_results as tab
+
+    assert tab.collect_command(case_folder)[-3:] == ["-m", "components.validation.report_folder", str(case_folder)]
+
+
 def test_a_run_with_released_beams_and_an_unfinished_record_is_named(case_folder):
     from components.ui import studio_results as tab
 

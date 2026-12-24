@@ -2,7 +2,7 @@
 
 Research output, not design approval. Site: soil C, Z 0.35, I 1.0, Rμ 3.5, Ωu 1.4, Ωs 1.2. 32 physical supports. Solved with OpenSeesPy 3.8.0 on 23 December 2026.
 
-M0 has no outrigger. M1, M3 and M5 have steel outriggers. M2, M4 and M6 have fluid viscous dampers in their place. This page covers gravity, static, spectrum and design results. Time histories follow in their own section when the full records finish.
+M0 has no outrigger. M1, M3 and M5 have steel outriggers. M2, M4 and M6 have fluid viscous dampers in their place. This page covers gravity, static, spectrum and design results. The nonlinear time histories are on [their own page](../20261224_NLTHA_XY_RESULTS/README.md).
 
 ## Drift and period
 

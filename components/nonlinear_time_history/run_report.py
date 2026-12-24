@@ -22,7 +22,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 from components.nonlinear_time_history import material_states, member_states, report_figures, report_tables, result_book
 from components.nonlinear_time_history.result_book import AXES, COLOURS, INK, MUTED, SCOPE
-from components.validation import report_sources
+from components.validation import report_folder, report_sources
 
 FOLDER = "RUN_REPORT"
 WORKBOOK, REPORT, CARD = "Run_Report.xlsx", "Run_Report.docx", "Run_Report.json"
@@ -686,7 +686,8 @@ def build(folder, target=None, *, workbook=True, word=True):
     """
     run = result_book.load_run(folder)
     run["tables"] = {t.name: t for t in report_tables.build(run)}
-    target = result_book._fresh(target or result_book._next(run["folder"], FOLDER))
+    own = target is None
+    target = result_book._fresh(target or result_book._next(report_folder.home(run["folder"]), FOLDER))
     (target / "figures").mkdir()
     figures = []
     for name, title, draw in (*result_book.FIGURES, *report_figures.FIGURES):
@@ -709,6 +710,8 @@ def build(folder, target=None, *, workbook=True, word=True):
     atomic_json(target / CARD, dict(run=result_book._title(run), layout=run["layout"], status=run["result"]["status"], files=written, figures=[n for n, *_ in figures],
                                     tables={n: len(t.rows) for n, t in run["tables"].items()}, missing=report_tables.missing(run["tables"], run), findings=findings(run), limits=_limits(run),
                                     scope=SCOPE, design_acceptance="NOT_VERIFIED"))
+    if own:
+        report_folder.refresh(run["folder"])
     return target
 
 
@@ -734,8 +737,8 @@ def member_table(folder, category, name):
     columns = {"time_s": run["members"].time}
     for k in found:
         columns |= {(f"E{tags[k]}_{c}" if len(found) > 1 else c): np.array(data[:, k, n]) for n, c in enumerate(channels)}
-    target = run["folder"] / "MEMBER_HISTORIES"
-    target.mkdir(exist_ok=True)
+    target = report_folder.home(run["folder"]) / "MEMBER_HISTORIES"
+    target.mkdir(parents=True, exist_ok=True)
     path = target / (re.sub(r"[^\w.@-]+", "_", f"{kind.capitalize()}_{name}") + ".csv")
     with path.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)

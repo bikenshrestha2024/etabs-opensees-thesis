@@ -9,7 +9,7 @@ python -m components.nonlinear_time_history.result_book "<run folder>"
 python -m components.nonlinear_time_history.result_book --compare "<new folder>" --layout M0="<run>" --layout M2="<run>"
 ```
 
-`RESULT_BOOK` holds one PNG per figure, `Result_Book.pdf`, `Storey_Results.csv`, `Energy_By_Part.csv` and `Result_Book.json`. A later book gets a new number and never replaces an earlier one.
+The book goes to the [reports folder](../validation/report_folder.py.md) of the case. `RESULT_BOOK` holds one PNG per figure, `Result_Book.pdf`, `Storey_Results.csv`, `Energy_By_Part.csv` and `Result_Book.json`. A later book gets a new number and never replaces an earlier one.
 
 | Figure | Level |
 |---|---|

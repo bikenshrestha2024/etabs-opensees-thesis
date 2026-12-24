@@ -9,6 +9,8 @@ python -m components.nonlinear_time_history.run_report "<run folder>" --member b
 
 Every run writes its report when it ends. The form has the buttons **Excel and Word report** and **Member history**. A run that still goes or was stopped can be reported too. Its missing parts are named, never filled in. A new report gets a new folder and never replaces an earlier one.
 
+The report goes to `REPORTS/<layout>/6_NONLINEAR/<run>` beside the cases, see [reports folder](../validation/report_folder.py.md). A run outside a case keeps it in the run folder.
+
 | File in `RUN_REPORT` | Content |
 |---|---|
 | `Run_Report.xlsx` | Dashboard, settings, one sheet for each kind of member, material states, histories, energy, checks, figures, literature |

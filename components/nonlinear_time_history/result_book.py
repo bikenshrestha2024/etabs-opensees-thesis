@@ -23,6 +23,7 @@ from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history import full_recorders as recorders, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS, outcome
 from components.nonlinear_time_history.designed_reinforcement import REPORT as DESIGNED
+from components.validation import report_folder
 
 COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 INK, MUTED, GRID = "#191919", "#666666", "#dddddd"
@@ -749,7 +750,8 @@ def build(folder, target=None):
     [REF docs/source/components/nonlinear_time_history/result_book.py.md]
     """
     run = load_run(folder)
-    target = _fresh(target or _next(run["folder"], FOLDER))
+    own = target is None
+    target = _fresh(target or _next(report_folder.home(run["folder"]), FOLDER))
     drawn, missing = [], []
     for name, title, draw in FIGURES:
         fig = draw(run)
@@ -779,12 +781,15 @@ def build(folder, target=None):
         peak_drift={a: float(run["drift"][a].max()) for a in AXES},
         peak_base_shear_kN={a: float(abs(run["shear"][a]).max()) for a in AXES}, scope=SCOPE,
         design_acceptance="NOT_VERIFIED"))
+    if own:
+        report_folder.refresh(run["folder"])
     return target
 
 
 def latest_book(folder):
     """The newest result book of a run, or None. [REF docs/source/components/nonlinear_time_history/result_book.py.md]"""
-    books = sorted(Path(folder).glob(f"{FOLDER}*/Result_Book.pdf"), key=lambda p: p.stat().st_mtime_ns)
+    places = {Path(folder), report_folder.home(folder)} if (Path(folder) / "Inputs.json").is_file() else {Path(folder)}
+    books = sorted((p for place in places for p in place.glob(f"{FOLDER}*/Result_Book.pdf")), key=lambda p: p.stat().st_mtime_ns)
     return books[-1].parent if books else None
 
 

@@ -1,69 +1,64 @@
-"""Results and sources tab, shared by the main GUI and both Studios.
+"""Reports and sources tab, shared by the main GUI and both Studios.
 
 [REF docs/source/components/ui/studio_results.py.md]
 
-The upper table lists the saved reports, curves, comparisons and code checks of the linked layouts. The lower table lists the clause or
-the paper behind every check. Nothing is calculated here.
+The upper table lists the saved reports, curves, comparisons and code checks of the linked layouts, and one button opens the REPORTS folder that
+holds them all. The lower table lists the clause or the paper behind every check. Nothing is calculated here.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
+import sys
 import time
 
-from components.nbc105 import case_check
-from components.nonlinear_time_history import result_book, run_report
-from components.validation import report_sources as sources
+from components.nonlinear_time_history import result_book
+from components.validation import report_folder, report_sources as sources
 
-TITLE = "8   Results and sources"
-RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
+TITLE = "8   Reports and sources"
 FIGURES = ("07_Base_Shear_Roof", "19_Yield_Sequence", "25_Softening")     # curves shown without opening the folder
 EVERY = "M0–M6"
 
 
-def _row(layout, title, basis, path):
-    return dict(layout=layout, title=title, basis=basis, saved=time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime)), path=path)
-
-
-def _newest(paths):
-    return max(paths, default=None, key=lambda p: (p.stat().st_mtime, len(str(p)), str(p)))
-
-
-def _run_rows(layout, folder):
-    """Reports and main curves of one nonlinear run, from its newest report."""
-    report = _newest(p.parent for name in (run_report.REPORT, run_report.WORKBOOK) for p in folder.glob(f"*/{name}"))
-    if report is None:
-        return []
-    plan = json.loads((folder / "Inputs.json").read_text(encoding="utf-8")).get("plan", {})
-    basis = "Released beams" if plan.get("beam_axial", 1.) < 1 else "Beams held by the rigid floor"
-    if not (folder / "Completed.json").is_file():
-        basis += ", record not finished"
-    elif plan.get("duration_s"):
-        basis += f", {plan['duration_s']:g} s trial"
-    words = folder.name.split("_")
-    run = " ".join(words[1:-2] if len(words) > 3 else words)
-    titles = {name: text for name, text, _ in result_book.FIGURES}
-    files = [("Word report", report / run_report.REPORT), ("Excel report", report / run_report.WORKBOOK),
-             *((titles[name], report / "figures" / f"{name}.png") for name in FIGURES)]
-    return [_row(layout, f"{title} · {run}", basis, path) for title, path in files if path.is_file()]
+def _title(report, file):
+    """Name in the table, or None for a file that is only listed in INDEX.csv."""
+    if file.name in ("Layout_Comparison.csv", "Result_Book.pdf") and file.as_posix().startswith(report_folder.COMPARISONS):
+        return f"{'Comparison table' if file.suffix == '.csv' else 'Layout comparison'} · {file.parent.name}"
+    if file.name == "Code_Check.csv":
+        return "Code check table, NBC 105:2025"
+    if file.suffix == ".png" and file.stem in FIGURES and "/RUN_REPORT" in file.as_posix():
+        return f"{next(text for name, text, _ in result_book.FIGURES if name == file.stem)} · {report_folder.run_title(file.parts[2])}"
+    return report if file.suffix in (".xlsx", ".docx", ".pdf", ".html") else None
 
 
 def saved_results(cases):
-    """Rows of every saved result of ``{layout: folder}``. [REF docs/source/components/ui/studio_results.py.md]"""
-    rows, books = [], set()
-    for layout, root in cases.items():
-        root = Path(root)
-        for folder in sorted((root / RUNS).glob("*/Inputs.json"), reverse=True):
-            rows += _run_rows(layout, folder.parent)
-        check = _newest((root / case_check.FOLDER).glob("*/Code_Check.csv"))
-        if check:
-            rows.append(_row(layout, "Code check table, NBC 105:2025", "Newest runs of this layout", check))
-        books |= {p.parent for place in (root.parent, root / RUNS) for p in place.glob("*/Layout_Comparison.csv")}
-    for book in sorted(books):
-        for title, name in (("Layout comparison", "Result_Book.pdf"), ("Comparison table", "Layout_Comparison.csv")):
-            if (book / name).is_file():
-                rows.append(_row(EVERY, f"{title} · {book.name}", "Layouts side by side", book / name))
-    return rows
+    """Rows of every saved report of ``{layout: folder}``, newest nonlinear run first and short trials last. The file in REPORTS is used when it is up to date.
+
+    [REF docs/source/components/ui/studio_results.py.md]
+    """
+    rows = {}
+    for case in {report_folder.study(root): root for root in cases.values()}.values():
+        root, found = report_folder.reports_root(case), []
+        for item in report_folder.items(case):
+            copy = root / item.file
+            found.append((item.layout, item.report, item.basis, item.file, copy if copy.is_file() and copy.stat().st_mtime >= item.source.stat().st_mtime - 2 else item.source))
+        found += [(r["layout"], r["report"], r["basis"], r["file"], root / r["file"]) for r in report_folder.index_rows(root).values() if r["state"] == "written here"]
+        for layout, report, basis, file, path in found:
+            file = Path(file)
+            title = _title(report, file)
+            if title is None or layout not in (*cases, EVERY) or not path.is_file():
+                continue
+            nonlinear = file.parts[1] in report_folder.RUN_FOLDERS
+            row = dict(layout=layout, title=title, basis=basis, path=path, saved=time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime)),
+                       order=(layout == EVERY, layout, {report_folder.RUNS: 0, report_folder.ELASTIC: 1, report_folder.TRIALS: 3}.get(file.parts[1], 2)), kind=".xlsx .docx .pdf".find(file.suffix) % 99, run=file.parts[2] if nonlinear else "")
+            key = (layout, title, row["run"])
+            if key not in rows or path.stat().st_mtime > rows[key]["path"].stat().st_mtime:
+                rows[key] = row
+    return sorted(sorted(sorted(rows.values(), key=lambda r: r["kind"]), key=lambda r: r["run"], reverse=True), key=lambda r: r["order"])
+
+
+def collect_command(case):
+    """Command that brings the REPORTS folder of a study up to date. [REF docs/source/components/ui/studio_results.py.md]"""
+    return [sys.executable, "-u", "-m", "components.validation.report_folder", str(case)]
 
 
 def source_rows(query=""):
@@ -77,6 +72,7 @@ def source_rows(query=""):
 def build_tab(tab, case, linked_cases, guarded):
     """Open a saved result, or the clause or paper behind a check. [REF docs/source/components/ui/studio_results.py.md]"""
     import os
+    import subprocess
     import tkinter as tk
     from tkinter import ttk
     import webbrowser
@@ -98,9 +94,9 @@ def build_tab(tab, case, linked_cases, guarded):
         return box, view
 
     ttk.Label(tab, wraplength=960, justify="left", text=(
-        "Saved results of the linked layouts. Double-click to open. The button Excel and Word report in tab 4 writes a new one. "
-        "Research output, not a design approval.")).pack(anchor="w")
-    box, files = table((("layout", "Layout", 60), ("title", "Result", 450), ("basis", "Model", 250), ("saved", "Saved", 120)), 9)
+        "Saved reports of the linked layouts. Double-click to open. The folder REPORTS beside the cases holds every Excel, Word, PDF and table report "
+        "with an index. The button Excel and Word report in tab 4 writes a new one there. Research output, not a design approval.")).pack(anchor="w")
+    box, files = table((("layout", "Layout", 60), ("title", "Result", 400), ("basis", "Model", 300), ("saved", "Saved", 120)), 9)
     buttons = ttk.Frame(tab)
     buttons.pack(fill="x", pady=4)
     box.pack(fill="both", expand=True)
@@ -144,10 +140,29 @@ def build_tab(tab, case, linked_cases, guarded):
     def folder():
         open_folder(picked(files, live["files"], "Select a result first."), parent=win, title=TITLE)
 
+    def reports():
+        process = subprocess.Popen(collect_command(case.root), cwd=Path(__file__).resolve().parents[2], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        detail.set("Copying the newest reports into the folder.")
+
+        def finished():
+            if process.poll() is None:
+                win.after(300, finished)
+                return
+            said = process.stdout.read().strip().splitlines() or ["No message."]
+            made = next((line.removeprefix("[OUTPUT] ") for line in said if line.startswith("[OUTPUT] ")), None)
+            detail.set(" ".join(line.removeprefix("[REPORTS] ") for line in said if line.startswith("[REPORTS] ")) if made else said[-1])
+            if made:
+                refresh()
+                open_folder(made, parent=win, title=TITLE)
+
+        finished()
+
     def source():
         webbrowser.open(picked(papers, live["links"], "Select a clause or a paper first.")["link"])
 
-    for text, action in (("Open", result), ("Open its folder", folder), ("Refresh", refresh)):
+    for text, action in (("Open", result), ("Open its folder", folder), ("Open the reports folder", reports), ("Refresh", refresh)):
         ttk.Button(buttons, text=text, command=guarded(action)).pack(side="left", padx=(0, 6))
     files.bind("<Double-1>", lambda _e: files.selection() and guarded(result)())
     papers.bind("<Double-1>", lambda _e: papers.selection() and guarded(source)())
@@ -155,4 +170,4 @@ def build_tab(tab, case, linked_cases, guarded):
     query.trace_add("write", search)
     search()
     guarded(refresh)()
-    return dict(files=files, papers=papers, query=query, refresh=refresh, live=live)
+    return dict(files=files, papers=papers, query=query, refresh=refresh, reports=reports, detail=detail, live=live)

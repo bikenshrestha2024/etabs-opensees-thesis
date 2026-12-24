@@ -169,7 +169,7 @@ def _analysis_dock(window, case):
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
                        (devices_ui.RUN_ACTION, "Run damped NLTHA"), (devices_ui.OWN_ACTION, "My own checks"),
-                       (devices_ui.RESULTS_ACTION, "Results & sources"),
+                       (devices_ui.RESULTS_ACTION, "Reports & sources"),
                        *STAGES.items(), (wall_sets_ui.ACTION, "Wall assignments"),
                        (outrigger.ACTION, "Outrigger layouts"), (_LIVE_NLTHA, "Live NLTHA"),
                        (CONTINUE_ACTION, "Module 37 · all tools")):

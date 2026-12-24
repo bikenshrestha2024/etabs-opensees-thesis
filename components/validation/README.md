@@ -57,6 +57,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [parameter_studies.py](parameter_studies.py)
 - [reaction_common_cut.py](reaction_common_cut.py)
 - [reference_library.py](reference_library.py)
+- [report_folder.py](report_folder.py)
 - [report_sources.py](report_sources.py)
 - [research_results_gui.py](research_results_gui.py)
 - [response_checks.py](response_checks.py)

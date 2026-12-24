@@ -113,9 +113,9 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `report_figures` | 329 | 17 | yes | - | 17 |
 | `report_tables` | 725 | 7 | yes | - | 7 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 919 | 15 | yes | NBC105-2025 | 14 |
+| `result_book` | 924 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 190 | 8 | yes | - | 8 |
-| `run_report` | 764 | 5 | yes | - | 5 |
+| `run_report` | 767 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2114 | 27 | yes | Charney 2008, L045, L046, L301, L302, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |

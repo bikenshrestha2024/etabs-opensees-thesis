@@ -1,0 +1,271 @@
+﻿layout,group,item,clause,result,value,limit,note,file
+M0,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M1,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M2,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M3,Design,walls,A 5.1-5.7,FAIL,1 of 225 not satisfied,0,"highest use 1.03 at Y12_Z45.6-49.4_X6-12, z 45.6 m; SECTION_TOO_SMALL_FOR_SHEAR 1",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M4,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M5,Design,coupling beams,A 5.5,FAIL,4 of 100 not satisfied,0,"highest use 1.01 at X12_Z6.1_gap14-16, z 6.1 m; SHEAR_STRESS_ABOVE_WALL_LIMIT 4",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M6,Design,Wall length over thickness,A 5.1(3),FAIL,3.33,4,2000 x 600 mm piers,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC,Earthquake pairs with a full nonlinear run,9.3.2.1,FAIL,0,3,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M0,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.010%,2.500%,only a part of the record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.06,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M1,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.07,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe YX, storey drift X",5.5.3,REVIEW,0.000%,2.500%,only a part of the record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe YX, storey drift Y",5.5.3,REVIEW,0.000%,2.500%,only a part of the record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe YX, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.04,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe YX, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M2,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,LTHA,"Kobe XY, elastic drift X",8,REVIEW,0.052%,,first seconds only,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,LTHA,"Kobe XY, elastic drift Y",8,REVIEW,0.048%,,first seconds only,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,LTHA,"Kobe YX, elastic drift X",8,REVIEW,0.003%,,first seconds only,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,LTHA,"Kobe YX, elastic drift Y",8,REVIEW,0.010%,,first seconds only,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.06,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe YX, storey drift X",5.5.3,REVIEW,0.003%,2.500%,only a part of the record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe YX, storey drift Y",5.5.3,REVIEW,0.011%,2.500%,only a part of the record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe YX, energy balance",numerical,REVIEW,NOT_RECORDED,PASS,not recorded in this run,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe YX, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.04,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe YX, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M3,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.07,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M4,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.06,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M5,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.07,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M6,ESM ULS,Static method permitted,3.2.1,REVIEW,no,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.001%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.000%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe XY, energy balance",numerical,REVIEW,,PASS,not recorded in this run,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,REVIEW,0.002%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,REVIEW,0.006%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA tower ULS,"Kobe YX, energy balance",numerical,REVIEW,,PASS,not recorded in this run,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC ULS,"Kobe XY, storey drift X",5.5.3,REVIEW,0.009%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC ULS,"Kobe XY, storey drift Y",5.5.3,REVIEW,0.004%,2.500%,only a part of the record,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC ULS,"Kobe XY, wall shear",A 5.2,REVIEW,0 of 225 piers above,0,highest stress ratio 0.07,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC ULS,"Kobe XY, coupling beams",PEER TBI,REVIEW,0 of 100 past strength loss,0,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M0,LTHA,Linear time history,8,NOT RUN,,,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M1,LTHA,Linear time history,8,NOT RUN,,,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M3,LTHA,Linear time history,8,NOT RUN,,,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M4,LTHA,Linear time history,8,NOT RUN,,,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M5,LTHA,Linear time history,8,NOT RUN,,,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M6,LTHA,Linear time history,8,NOT RUN,,,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M0,ESM ULS,Storey drift X,5.5.3,PASS,0.888%,2.500%,"storey 14, P-Delta included, stability ratio 0.022",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,ESM ULS,Storey drift Y,5.5.3,PASS,1.772%,2.500%,"storey 13, P-Delta included, stability ratio 0.043",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Storey drift X,5.5.3,PASS,0.627%,2.500%,"storey 14, with 5% accidental eccentricity",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Modal mass X,7.3,PASS,94.5%,90%,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Base shear X against ESM,7.5,PASS,"24,068 kN","24,068 kN",scaled by 1.336,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Storey drift Y,5.5.3,PASS,0.864%,2.500%,"storey 13, with 5% accidental eccentricity",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Modal mass Y,7.3,PASS,93.5%,90%,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,528 kN","25,528 kN",scaled by 1.788,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,ESM SLS,Storey drift X,5.5.3,PASS,0.151%,0.600%,"storey 13, P-Delta included, stability ratio 0.014",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,ESM SLS,Storey drift Y,5.5.3,PASS,0.267%,0.600%,"storey 13, P-Delta included, stability ratio 0.028",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Storey drift X,5.5.3,PASS,0.116%,0.600%,"storey 13, with 5% accidental eccentricity",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Modal mass X,7.3,PASS,94.5%,90%,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Base shear X against ESM,7.5,PASS,"23,345 kN","23,345 kN",scaled by 1.314,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Storey drift Y,5.5.3,PASS,0.161%,0.600%,"storey 13, with 5% accidental eccentricity",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Modal mass Y,7.3,PASS,93.6%,90%,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,848 kN","20,848 kN",scaled by 1.519,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 648, z 34.2 m",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.97 at 80, z 0.0 m",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 1.00 at X12_Z17.5_gap8-10, z 17.5 m",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 1.00 at X12_Z22.8-25.1_X6-8, z 22.8 m",M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,1.093%,2.500%,full record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,1.248%,2.500%,full record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,1.038%,2.500%,full record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.968%,2.500%,full record,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M0,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M0\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203938\Code_Check.csv
+M1,ESM ULS,Storey drift X,5.5.3,PASS,0.735%,2.500%,"storey 17, P-Delta included, stability ratio 0.019",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,ESM ULS,Storey drift Y,5.5.3,PASS,1.365%,2.500%,"storey 9, P-Delta included, stability ratio 0.037",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Storey drift X,5.5.3,PASS,0.555%,2.500%,"storey 17, with 5% accidental eccentricity",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Modal mass X,7.3,PASS,94.5%,90%,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Base shear X against ESM,7.5,PASS,"25,174 kN","25,174 kN",scaled by 1.285,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Storey drift Y,5.5.3,PASS,0.759%,2.500%,"storey 9, with 5% accidental eccentricity",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Modal mass Y,7.3,PASS,93.7%,90%,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,549 kN","25,549 kN",scaled by 1.652,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,ESM SLS,Storey drift X,5.5.3,PASS,0.138%,0.600%,"storey 15, P-Delta included, stability ratio 0.013",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,ESM SLS,Storey drift Y,5.5.3,PASS,0.227%,0.600%,"storey 17, P-Delta included, stability ratio 0.025",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Storey drift X,5.5.3,PASS,0.106%,0.600%,"storey 11, with 5% accidental eccentricity",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Modal mass X,7.3,PASS,94.6%,90%,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Base shear X against ESM,7.5,PASS,"24,729 kN","24,729 kN",scaled by 1.318,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Storey drift Y,5.5.3,PASS,0.147%,0.600%,"storey 17, with 5% accidental eccentricity",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Modal mass Y,7.3,PASS,93.8%,90%,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,865 kN","20,865 kN",scaled by 1.443,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 378, z 53.2 m",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,braces,IS 800 7.1,PASS,0 of 20 not satisfied,0,"highest use 0.98 at 1236, z 45.6 m",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.94 at 120, z 0.0 m",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 0.99 at X12_Z78.3_gap8-10, z 78.3 m",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 0.98 at Y6_Z49.4-53.2_X6-12, z 49.4 m",M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,0.771%,2.500%,full record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.891%,2.500%,full record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,0.848%,2.500%,full record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,1.038%,2.500%,full record,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M1,NLTHA RC ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M1\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203939\Code_Check.csv
+M2,ESM ULS,Storey drift X,5.5.3,PASS,0.888%,2.500%,"storey 14, P-Delta included, stability ratio 0.022",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,ESM ULS,Storey drift Y,5.5.3,PASS,1.773%,2.500%,"storey 13, P-Delta included, stability ratio 0.043",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Storey drift X,5.5.3,PASS,0.627%,2.500%,"storey 14, with 5% accidental eccentricity",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Modal mass X,7.3,PASS,94.5%,90%,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Base shear X against ESM,7.5,PASS,"24,088 kN","24,088 kN",scaled by 1.336,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Storey drift Y,5.5.3,PASS,0.864%,2.500%,"storey 13, with 5% accidental eccentricity",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Modal mass Y,7.3,PASS,93.5%,90%,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,549 kN","25,549 kN",scaled by 1.788,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,ESM SLS,Storey drift X,5.5.3,PASS,0.152%,0.600%,"storey 13, P-Delta included, stability ratio 0.014",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,ESM SLS,Storey drift Y,5.5.3,PASS,0.267%,0.600%,"storey 13, P-Delta included, stability ratio 0.028",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Storey drift X,5.5.3,PASS,0.116%,0.600%,"storey 13, with 5% accidental eccentricity",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Modal mass X,7.3,PASS,94.5%,90%,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Base shear X against ESM,7.5,PASS,"23,358 kN","23,358 kN",scaled by 1.314,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Storey drift Y,5.5.3,PASS,0.161%,0.600%,"storey 13, with 5% accidental eccentricity",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Modal mass Y,7.3,PASS,93.6%,90%,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,865 kN","20,865 kN",scaled by 1.520,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 273, z 72.2 m",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.97 at 80, z 0.0 m",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 1.00 at X12_Z17.5_gap8-10, z 17.5 m",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 1.00 at X12_Z22.8-25.1_X6-8, z 22.8 m",M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,0.872%,2.500%,full record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,1.016%,2.500%,full record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,0.780%,2.500%,full record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.895%,2.500%,full record,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M2,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M2\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203941\Code_Check.csv
+M3,ESM ULS,Storey drift X,5.5.3,PASS,0.712%,2.500%,"storey 17, P-Delta included, stability ratio 0.018",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,ESM ULS,Storey drift Y,5.5.3,PASS,1.322%,2.500%,"storey 9, P-Delta included, stability ratio 0.036",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Storey drift X,5.5.3,PASS,0.542%,2.500%,"storey 9, with 5% accidental eccentricity",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Modal mass X,7.3,PASS,94.5%,90%,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Base shear X against ESM,7.5,PASS,"26,059 kN","26,059 kN",scaled by 1.288,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Storey drift Y,5.5.3,PASS,0.751%,2.500%,"storey 9, with 5% accidental eccentricity",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Modal mass Y,7.3,PASS,93.8%,90%,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,587 kN","25,587 kN",scaled by 1.627,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,ESM SLS,Storey drift X,5.5.3,PASS,0.135%,0.600%,"storey 17, P-Delta included, stability ratio 0.013",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,ESM SLS,Storey drift Y,5.5.3,PASS,0.222%,0.600%,"storey 17, P-Delta included, stability ratio 0.025",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Storey drift X,5.5.3,PASS,0.105%,0.600%,"storey 10, with 5% accidental eccentricity",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Modal mass X,7.3,PASS,94.6%,90%,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Base shear X against ESM,7.5,PASS,"25,362 kN","25,362 kN",scaled by 1.318,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Storey drift Y,5.5.3,PASS,0.146%,0.600%,"storey 17, with 5% accidental eccentricity",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Modal mass Y,7.3,PASS,93.8%,90%,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,896 kN","20,896 kN",scaled by 1.427,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 292, z 60.8 m",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,braces,IS 800 7.1,PASS,0 of 56 not satisfied,0,"highest use 0.86 at 1364, z 45.6 m",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.96 at 80, z 0.0 m",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 1.00 at X12_Z28.9_gap8-10, z 28.9 m",M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,0.828%,2.500%,full record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,1.081%,2.500%,full record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,0.814%,2.500%,full record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.854%,2.500%,full record,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M3,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M3\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203942\Code_Check.csv
+M4,ESM ULS,Storey drift X,5.5.3,PASS,0.775%,2.500%,"storey 15, P-Delta included, stability ratio 0.020",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,ESM ULS,Storey drift Y,5.5.3,PASS,1.538%,2.500%,"storey 11, P-Delta included, stability ratio 0.040",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Storey drift X,5.5.3,PASS,0.581%,2.500%,"storey 15, with 5% accidental eccentricity",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Modal mass X,7.3,PASS,94.5%,90%,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Base shear X against ESM,7.5,PASS,"24,394 kN","24,394 kN",scaled by 1.278,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Storey drift Y,5.5.3,PASS,0.800%,2.500%,"storey 10, with 5% accidental eccentricity",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Modal mass Y,7.3,PASS,93.6%,90%,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,587 kN","25,587 kN",scaled by 1.725,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,ESM SLS,Storey drift X,5.5.3,PASS,0.143%,0.600%,"storey 15, P-Delta included, stability ratio 0.013",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,ESM SLS,Storey drift Y,5.5.3,PASS,0.246%,0.600%,"storey 15, P-Delta included, stability ratio 0.027",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Storey drift X,5.5.3,PASS,0.110%,0.600%,"storey 15, with 5% accidental eccentricity",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Modal mass X,7.3,PASS,94.6%,90%,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Base shear X against ESM,7.5,PASS,"24,333 kN","24,333 kN",scaled by 1.316,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Storey drift Y,5.5.3,PASS,0.153%,0.600%,"storey 15, with 5% accidental eccentricity",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Modal mass Y,7.3,PASS,93.7%,90%,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,896 kN","20,896 kN",scaled by 1.485,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 373, z 41.8 m",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,braces,IS 800 7.1,PASS,0 of 36 not satisfied,0,"highest use 0.86 at 1242, z 45.6 m",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.95 at 80, z 0.0 m",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 0.99 at X12_Z36.5_gap8-10, z 36.5 m",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 1.00 at X12_Z7.6-9.9_X6-8, z 7.6 m",M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,0.817%,2.500%,full record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,0.860%,2.500%,full record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,0.735%,2.500%,full record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.861%,2.500%,full record,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M4,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M4\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203943\Code_Check.csv
+M5,ESM ULS,Storey drift X,5.5.3,PASS,0.698%,2.500%,"storey 9, P-Delta included, stability ratio 0.018",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,ESM ULS,Storey drift Y,5.5.3,PASS,1.311%,2.500%,"storey 9, P-Delta included, stability ratio 0.036",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Storey drift X,5.5.3,PASS,0.552%,2.500%,"storey 9, with 5% accidental eccentricity",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Modal mass X,7.3,PASS,94.7%,90%,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Base shear X against ESM,7.5,PASS,"26,894 kN","26,894 kN",scaled by 1.281,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Storey drift Y,5.5.3,PASS,0.765%,2.500%,"storey 8, with 5% accidental eccentricity",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Modal mass Y,7.3,PASS,94.2%,90%,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,647 kN","25,647 kN",scaled by 1.598,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,ESM SLS,Storey drift X,5.5.3,PASS,0.134%,0.600%,"storey 10, P-Delta included, stability ratio 0.012",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,ESM SLS,Storey drift Y,5.5.3,PASS,0.219%,0.600%,"storey 10, P-Delta included, stability ratio 0.025",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Storey drift X,5.5.3,PASS,0.106%,0.600%,"storey 9, with 5% accidental eccentricity",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Modal mass X,7.3,PASS,94.7%,90%,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Base shear X against ESM,7.5,PASS,"25,823 kN","25,823 kN",scaled by 1.311,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Storey drift Y,5.5.3,PASS,0.146%,0.600%,"storey 9, with 5% accidental eccentricity",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Modal mass Y,7.3,PASS,94.1%,90%,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,945 kN","20,945 kN",scaled by 1.412,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 299, z 72.2 m",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,braces,IS 800 7.1,PASS,0 of 112 not satisfied,0,"highest use 0.81 at 1364, z 45.6 m",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.98 at 80, z 0.0 m",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 0.99 at Y12_Z0-3.8_X6-12, z 0.0 m",M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe XY, storey drift X",5.5.3,PASS,0.772%,2.500%,full record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe XY, storey drift Y",5.5.3,PASS,1.209%,2.500%,full record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe YX, storey drift X",5.5.3,PASS,0.905%,2.500%,full record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe YX, storey drift Y",5.5.3,PASS,0.871%,2.500%,full record,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA tower ULS,"Kobe YX, energy balance",numerical,PASS,PASS,PASS,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M5,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M5\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203945\Code_Check.csv
+M6,ESM ULS,Storey drift X,5.5.3,PASS,0.756%,2.500%,"storey 11, P-Delta included, stability ratio 0.020",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,ESM ULS,Storey drift Y,5.5.3,PASS,1.529%,2.500%,"storey 10, P-Delta included, stability ratio 0.040",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Storey drift X,5.5.3,PASS,0.578%,2.500%,"storey 11, with 5% accidental eccentricity",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Modal mass X,7.3,PASS,94.6%,90%,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Base shear X against ESM,7.5,PASS,"24,857 kN","24,857 kN",scaled by 1.278,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Storey drift Y,5.5.3,PASS,0.805%,2.500%,"storey 10, with 5% accidental eccentricity",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Modal mass Y,7.3,PASS,93.7%,90%,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM ULS,Base shear Y against ESM,7.5,PASS,"25,647 kN","25,647 kN",scaled by 1.714,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,ESM SLS,Storey drift X,5.5.3,PASS,0.142%,0.600%,"storey 11, P-Delta included, stability ratio 0.013",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,ESM SLS,Storey drift Y,5.5.3,PASS,0.244%,0.600%,"storey 11, P-Delta included, stability ratio 0.027",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Storey drift X,5.5.3,PASS,0.110%,0.600%,"storey 11, with 5% accidental eccentricity",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Modal mass X,7.3,PASS,94.6%,90%,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Base shear X against ESM,7.5,PASS,"24,561 kN","24,561 kN",scaled by 1.313,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Storey drift Y,5.5.3,PASS,0.153%,0.600%,"storey 11, with 5% accidental eccentricity",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Modal mass Y,7.3,PASS,93.8%,90%,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,MRSM SLS,Base shear Y against ESM,7.5,PASS,"20,945 kN","20,945 kN",scaled by 1.481,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,beams,A 4.1,PASS,0 of 2250 not satisfied,0,"highest use 1.00 at 614, z 26.6 m",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,braces,IS 800 7.1,PASS,0 of 72 not satisfied,0,"highest use 0.81 at 1242, z 45.6 m",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,columns,A 4.2-4.3,PASS,0 of 450 not satisfied,0,"highest use 0.96 at 80, z 0.0 m",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,coupling beams,A 5.5,PASS,0 of 100 not satisfied,0,"highest use 1.00 at X12_Z93.5_gap8-10, z 93.5 m",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,joints,A 4.4,PASS,0 of 900 not satisfied,0,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,Design,walls,A 5.1-5.7,PASS,0 of 225 not satisfied,0,"highest use 1.00 at Y6_Z0-3.8_X6-12, z 0.0 m",M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv
+M6,NLTHA RC ULS,"Kobe XY, energy balance",numerical,PASS,PASS,PASS,,M6\09_SOFTWARE_DIAGNOSTICS\CODE_CHECK\20261223_203947\Code_Check.csv

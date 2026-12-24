@@ -1571,7 +1571,7 @@ class NonlinearTimeHistoryGUI:
         ttk.Button(inputs,text="Run damped-outrigger NLTHA with FVDs (research, runs now)",command=self._open_damped_nltha).pack(anchor="w")
         ttk.Button(inputs,text="Outrigger storey sweep and FVD review",command=lambda:self._open_damped_nltha("OUTRIGGER_STOREY_STUDY")).pack(anchor="w")
         ttk.Button(inputs,text="My own checks (runs, walls, solver, braces, tests)",command=lambda:self._open_damped_nltha("MY_OWN_CHECKS")).pack(anchor="w")
-        ttk.Button(inputs,text="Results, curves, code clauses and literature",command=lambda:self._open_damped_nltha("RESULTS_AND_SOURCES")).pack(anchor="w")
+        ttk.Button(inputs,text="Reports folder, curves, code clauses and literature",command=lambda:self._open_damped_nltha("RESULTS_AND_SOURCES")).pack(anchor="w")
         ttk.Button(inputs,text="Current building: exploratory nonlinear frames / elastic walls",command=lambda:__import__("OpenSees_Building_Exploratory_GUI_V138").launch(self.win,Path(self.model.get()).parent,self.output.get())).pack(anchor="w")
         self._entry(inputs, "Auto stage output / custom override", self.output, lambda: self._browse(self.output, "dir", "Select output folder"))
         ttk.Button(inputs, text="Write CSV templates", command=self._templates).pack(anchor="e", pady=(5, 0))

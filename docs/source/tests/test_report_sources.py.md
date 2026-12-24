@@ -7,7 +7,7 @@
 - Every `[REF NBC105-2025 §…]` tag in the root programs, `components` and `tools` names its printed page.
 - Tags that name a paper by author and year carry its index number.
 - The code check table names the page or the DOI of each limit.
-- The results tab lists the newest report of each run, and all three applications open it.
+- The reports tab lists the newest report of each run and stage, prefers the file in `REPORTS`, and all three applications open it.
 
 ```powershell
 python -m pytest -q tests/test_report_sources.py

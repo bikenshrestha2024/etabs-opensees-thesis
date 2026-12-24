@@ -24,6 +24,10 @@ Before editing or resuming work, follow the [shared handoff protocol](engineerin
 
 Always use the selected ETABS export case as the owning root; preserve `01_ETABS_EXPORT`, `02_GRAVITY`, `03_ESM`, `04_MODAL`, `05_MRSM`, `06_LINEAR_TIME_HISTORY` and `07_NONLINEAR_TIME_HISTORY`. Follow [the canonical folder/migration review](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261114_CANONICAL_STAGE_FOLDER_AND_MIGRATION_AUDIT.md). Do not move source EDB/XLSX or live legacy files to make the directory look tidy: maintain a SHA-verified categorized mirror, audit consumer paths and migrate writer plus every reader atomically only after tests. Never commit real local case folder audits (contain absolute paths/project names) or confidential model evidence. Keep `.processing.json` sidecars out of categorized source mirrors. A folder index is a navigation artifact, not an engineering acceptance gate.
 
+## One folder for reports (user decision, 2026-12-24)
+
+Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M0 to M6 on the computer, and in [REPORTS](REPORTS/README.md) of this repository. Use `components/validation/report_folder.py` for the place of a new report and `tools/publish_reports.py` for the public copy. Do not leave reports only inside a run folder. See the [guide](docs/source/components/validation/report_folder.py.md).
+
 ## Environment
 Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
 

@@ -168,7 +168,9 @@ crack_friction_check,components/validation/crack_friction_check.py,NEW_WITH_JUST
 own_checks,components/validation/own_checks.py,NEW_WITH_JUSTIFICATION,Runs the user checks as separate programs with logs,NATIVE_TESTED
 studio_own_checks,components/ui/studio_own_checks.py,NEW_WITH_JUSTIFICATION,Own checks tab shared by the main GUI and both Studios,WINDOW_TESTED
 report_sources,components/validation/report_sources.py,NEW_WITH_JUSTIFICATION,One list of clauses with pages and papers with DOI for the reports and the code check,NATIVE_TESTED
-studio_results,components/ui/studio_results.py,NEW_WITH_JUSTIFICATION,Results and sources tab shared by the main GUI and both Studios,WINDOW_TESTED
+report_folder,components/validation/report_folder.py,NEW_WITH_JUSTIFICATION,One REPORTS folder with an index for every Excel Word PDF and table report,FOCUSED_TESTS_PASSED
+publish_reports,tools/publish_reports.py,NEW_WITH_JUSTIFICATION,Public copy of the REPORTS folder without private paths and node tables,FOCUSED_TESTS_PASSED
+studio_results,components/ui/studio_results.py,NEW_WITH_JUSTIFICATION,Reports and sources tab shared by the main GUI and both Studios,WINDOW_TESTED
 opensees_studio_cases,components/ui/opensees_studio_cases.py,NEW_WITH_JUSTIFICATION,Earthquake cases combinations and sized dampers in both Studio project files,NATIVE_TESTED
 core_trial,components/model/core_trial.py,NEW_WITH_JUSTIFICATION,Build isolated pier and header alternatives with new mass and trial identity,NATIVE_TESTED
 core_review,components/model/core_review.py,NEW_WITH_JUSTIFICATION,Compare direct results signed pier actions and pending combinations across layouts,NATIVE_TESTED

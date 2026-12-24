@@ -32,7 +32,7 @@ All three use the research choice Cd = 5,200, K = 362,478.46 kN/m and α = 0.40 
 
 Tab 7 holds [My own checks](studio_own_checks.py.md), which a user can run without an assistant.
 
-Tab 8 holds [Results and sources](studio_results.py.md): saved reports, curves and comparisons, and the clause or paper behind every check.
+Tab 8 holds [Reports and sources](studio_results.py.md): saved reports, curves and comparisons, and the clause or paper behind every check.
 
 ## Checked interface results
 

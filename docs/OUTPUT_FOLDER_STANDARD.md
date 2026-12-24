@@ -28,6 +28,7 @@ Both layouts can coexist. Export audits inspect each run once at its contract de
 |---|---|
 | Run identity, source hashes and solver status | `00_INPUT_SOURCE/CASE_MANIFEST.json` in the selected run |
 | Machine-readable summaries and time histories | `02_RESULTS` in the selected run |
+| Every Excel, Word, PDF and table report in one place | `REPORTS` beside the cases, see [reports folder](source/components/validation/report_folder.py.md) |
 | Workbooks and plots | `03_EXCEL` and `04_FIGURES` in the selected run |
 | A locally published review ZIP | `07_EXPORT_ZIP` under its source owner. Compact Modal runs share `04_MODAL/07_EXPORT_ZIP` |
 
