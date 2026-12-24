@@ -1,0 +1,31 @@
+{
+  "task": "Restore the 600 mm source wall and coupling widths, test alternate sections and compare M0 through M6 with Fixed G.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T05:31:00Z",
+  "branch": "feat/section-resizing-study",
+  "base_sha": "51384316a89d242e90d09fca176cd3a6f04eb2de",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/820",
+  "finding": "The earlier 500 mm end piers came from a 4:1 geometry screen applied independently to 2 m piers. Source walls measure 600 mm. Resized runs retain geometry and design flags.",
+  "change": "Preserve original shell assignments, add equal-area frame and slab trials, check node loads and assembly mass, publish section schedules through both Studio companions and the matrix.",
+  "test_result": "196 local tests passed, 3 Windows filesystem tests skipped. Seven assembly deltas checked. Full run in progress.",
+  "engineering_status": "Research sensitivity only. No native equivalence, component qualification or design approval.",
+  "edited_paths": [
+    "components/model/core_review.py",
+    "components/model/core_trial.py",
+    "components/model/linear_layout_matrix.py",
+    "components/model/recorder_report.py",
+    "components/model/wall_effective_stiffness.py",
+    "components/ui/opensees_studio_run_all.py",
+    "components/ui/opensees_studio_runs.py",
+    "docs/source/components/model/core_review.py.md",
+    "docs/source/components/model/core_trial.py.md",
+    "docs/source/components/model/linear_layout_matrix.py.md",
+    "docs/source/components/model/recorder_report.py.md",
+    "docs/source/components/model/wall_effective_stiffness.py.md",
+    "docs/source/components/ui/opensees_studio_run_all.py.md",
+    "docs/source/components/ui/opensees_studio_runs.py.md",
+    "docs/source/tests/test_core_trial.py.md",
+    "tests/test_core_trial.py"
+  ]
+}

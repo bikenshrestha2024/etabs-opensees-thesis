@@ -433,6 +433,9 @@ def collect(root):
                         members=len(group), pier_L_over_t=size / width if pier else None,
                         short_piers=len(group) if pier and size / width < 4 else 0,
                         shear_flags=sum(m["is_shear_use"] > 1 for m in group),
+                        tension_shear_flags=sum(m["tension_IS_over"] for m in group) if pier else None,
+                        non_tension_shear_flags=sum(m["is_shear_use"] > 1 and not m["tension_IS_over"]
+                                                    for m in group) if pier else None,
                         peak_use=max(m["is_shear_use"] for m in group),
                         beam_mm=row["beam_mm"], slab_mm=row["slab_mm"]))
             row["NBC_pier_over"] = sum(bool(m["NBC_pier_over"]) for m in members)

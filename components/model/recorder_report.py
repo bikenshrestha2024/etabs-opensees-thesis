@@ -240,6 +240,10 @@ def _document(path, tables, book):
                           "The project screens each pier independently. The earlier Fixed G trial limited the 2 m end piers "
                           "to 500 mm on this basis. Verify classification and reinforcement at each opening. "
                           "Geometry and shear flags can refer to the same member.")
+        tension = sum(r["tension_shear_flags"] or 0 for r in book["Sections"])
+        other = sum(r["non_tension_shear_flags"] or 0 for r in book["Sections"])
+        doc.add_paragraph(f"Of {tension + other} pier shear flags, {tension} involve tension in the checked combinations "
+                          f"and {other} occur without tension. See Sections for the breakdown by layout.")
         if book["ShearSummary"]:
             heading("ULS shear comparison against Fixed G")
             lookup = {(r["layout"], r["kind"]): r for r in book["ShearSummary"]}
