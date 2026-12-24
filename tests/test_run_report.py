@@ -164,6 +164,8 @@ def test_energy_error_of_an_unfinished_run_is_a_share_of_the_peak_input(run_fold
     found = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
     check = next(r for r in found["Checks"].rows if r["check"] == "Largest energy balance error")
     assert check["value"] == pytest.approx(.01 / 1.) and check["result"] == "OK"
+    steps = found["Energy"].rows
+    assert max(r["error"] for r in steps) == pytest.approx(check["value"]), "the time steps must use the same measure as the check"
 
 
 def test_a_shortened_history_keeps_the_peak_steps(run_folder, monkeypatch):

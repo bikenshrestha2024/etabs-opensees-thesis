@@ -17,7 +17,7 @@ Signs: the axial force of a table is given as separate tension and compression, 
 
 Long histories are shortened for Excel. Every peak step is kept. The note above the table says how many steps are left out.
 
-The energy error is the largest error divided by the peak input energy, as in [energy balance](energy_balance.py.md). Storey shear and support reactions differ by the inherent damping forces, see [recorders](full_recorders.py.md), so their check uses a limit of 10 %.
+The energy error is the largest error divided by the peak input energy, as in [energy balance](energy_balance.py.md). The Energy sheet divides the error of every step by the same peak. The recorder file divides by the input so far, so its first steps can read up to 50 % for an error of 0.0001 kJ. Storey shear and support reactions differ by the inherent damping forces, see [recorders](full_recorders.py.md), so their check uses a limit of 10 %.
 
 A table without data is left out, and `missing` names it. A layout without braces or dampers does not count as missing them.
 

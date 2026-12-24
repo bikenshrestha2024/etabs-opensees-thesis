@@ -1,0 +1,21 @@
+{
+  "task": "Show the energy error of every time step as a share of the peak energy input, as the report check does.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-24T05:34:36Z",
+  "branch": "main",
+  "base_sha": "51384316",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nonlinear_time_history/report_tables.py",
+    "docs/source/components/nonlinear_time_history/report_tables.py.md",
+    "engineering/agent_edits/2026-12-24/energy-error-per-step.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_run_report.py"
+  ],
+  "finding": "The Energy sheet divided the error of each step by the input energy so far. The input is almost zero in the first steps, so an error of 0.0001 kJ read as 49.9 %, although the check of the whole run was below 0.1 % of the peak input.",
+  "change": "Divide the error of every step by the peak input energy and name the column accordingly. The check, the recorder and the solution do not change.",
+  "test_result": "Full suite on Windows in 24 parts: 7384 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files): test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions. The new assertion failed before the fix (0.5 instead of 0.01).",
+  "engineering_status": "Reporting change. It does not change the model response. Not design approval."
+}
