@@ -7,7 +7,7 @@
   "base_sha": "daede222e55ed479cdd97583702ee83a70fb5b1a",
   "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/823",
   "finding": "The Wall600 M3 transfer pier ratio was 1.0387 under ULS MRSM. Deep equal-area beams alone reduced it to 0.8047. The combined uniform trial reached 0.9561. Short strip and conditional steel checks remain. Windows could report skipped files as compressed.",
-  "change": "Check the active OpenSees domain and signed action order. Show storey schedules, adjacent brace demands and per-method recorder evidence in both Studio companions. Merge the common sizing workflow at 682c01f8, distinguish force coverage from design and verify compression after linear runs.",
+  "change": "Check the active OpenSees domain and signed action order. Show storey schedules, adjacent brace demands and per-method recorder evidence in both Studio companions. Merge the common sizing workflow at 682c01f8, distinguish force coverage from design and verify compression after linear runs. Install XlsxWriter in CI for headless schedule generation.",
   "test_result": "312 local tests and 29 subtests passed, three Windows fixture skips. Checked 63 independent domains. Gcheck reproduced seven gravity records, 28 axis responses and 990 signed peaks. Common600 passed 163 of 175 grouped force checks including all SLS and MRSM force pairs. All seven layouts completed both states. Each study covered 343 numerical cases.",
   "engineering_status": "Research only. Common600 retains 12 ULS ESM pier flags across M3 and M5, short piers and conditional X-brace flags. Verify steel classification, device rating, connections, slab and reinforcement details. No NLTHA or native Studio equivalence claim.",
   "edited_paths": [
@@ -91,6 +91,7 @@
     "docs/source/components/ui/opensees_studio_run_all.py.md",
     "docs/source/components/ui/opensees_studio_runs.py.md",
     "docs/validation/20261224_OPENSEES_LINEAR/README.md",
+    "requirements-ci.txt",
     "tests/test_core_trial.py",
     "tests/test_linear_layout_matrix.py",
     "tests/test_recorder_audit.py",
