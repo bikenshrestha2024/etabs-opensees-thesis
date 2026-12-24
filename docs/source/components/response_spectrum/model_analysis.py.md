@@ -1,5 +1,11 @@
 # model_analysis.py — source documentation
 
+## Reusing the elastic modal basis
+
+On explicit `share_modal_basis: true`, one call to run_model_spectrum retains the X elastic domain, verified supports, gravity preload, full eigensolution and initial reaction reference for Y. It checks the model and configuration hashes again before Y. The Y modal folder identifies X as the source. The second direction still starts with a zero spectrum and computes its own participation, accidental torque, modal response, CQC, drift, base shear scaling and recorders. The initial reaction vector must be preserved because OpenSees keeps the previously computed reactions until the next reactions call.
+
+This relies on an unchanged elastic system in one worker. No cross-worker reuse, file-based mode restoration, history reuse or reduction in the requested mode count is involved. Confirm against independent X and Y solves by comparing all six sets of CSVs in both limit states. See [stage selection](../model/headless_stage_runs.py.md).
+
 **Python source:** [components/response_spectrum/model_analysis.py](../../../../components/response_spectrum/model_analysis.py)
 **Git baseline content SHA:** 03da0dd6173126200f166bfaf2d7023a25bd556f
 **Subsystem:** Modal response spectrum and NBC scaling

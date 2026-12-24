@@ -30,6 +30,24 @@ def make_cases(digest="a"*64, state="ULS"):
 
 
 class MRSMOutputTests(unittest.TestCase):
+    def test_shared_basis_preserves_y_modal_files_without_copying_old_outputs(self):
+        from components.response_spectrum.model_analysis import _share_modal_files
+        with tempfile.TemporaryDirectory() as home:
+            path = Path(home)
+            x = path / "Modal_X"
+            x.mkdir()
+            for file in ("Modal_Story_Mode_Shapes.csv", "NBC105_Modal_V111.csv",
+                         "NBC105_Modal_V111.txt", "unrelated.csv"):
+                (x / file).write_bytes(b"test")
+            (x / "NBC105_Modal_V111.json").write_text(json.dumps(dict(story_mode_shapes_csv="prior")))
+            _share_modal_files(path)
+            y = path / "Modal_Y"
+            report = json.loads((y / "NBC105_Modal_V111.json").read_bytes())
+            self.assertEqual(Path(report["story_mode_shapes_csv"]), y / "Modal_Story_Mode_Shapes.csv")
+            self.assertEqual((y / "NBC105_Modal_V111.csv").read_bytes(), b"test")
+            self.assertFalse((y / "unrelated.csv").exists())
+            self.assertEqual(report["shared_modal_basis_from"], "X")
+
     def test_prepared_floor_membership_preserves_original_boundaries_and_order(self):
         from components.response_spectrum.model_analysis import _floor_member_tags
 

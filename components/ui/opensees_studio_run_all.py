@@ -25,7 +25,7 @@ STALE_S = 60
 
 
 def command(folder, site_file, *, stages, states, history_state, events, orientation, duration, workers, update_code,
-            others=()):
+            others=(), independent_axes=False):
     """Build the command line of one run from the window choices.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -46,6 +46,8 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
         args += ["--event", event]
     if site_file:
         args += ["--site", str(site_file)]
+    if independent_axes:
+        args.append("--independent-axes")
     return args + (["--update-case-code"] if update_code else [])
 
 
@@ -104,6 +106,7 @@ def open_run_all(parent, case, *, linear=False):
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
     trial = json.loads(case.config_path.read_bytes()).get("core_trial")
+    independent = tk.BooleanVar(win, value=False)
     ttk.Label(win, wraplength=1060, justify="left", text=(
         f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
         "Run IS initial and ULS drift together to save eight signed P-Delta cases in both Studio projects. "
@@ -285,6 +288,9 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
+        if trial.get("guided_header"):
+            ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
+                            variable=independent).pack(anchor="w", padx=10)
         if "beam_shell_objects" in trial:
             label = ("Compare guided shells with NBC beam trial…" if trial.get("guided_header")
                      else "Compare header shear with original M0–M6…")
@@ -386,7 +392,8 @@ def open_run_all(parent, case, *, linear=False):
             line = command(current.root, site_file, stages=[k for k, v in ticks.items() if v.get()],
                            states=[k for k, v in states.items() if v.get()], history_state=chosen["state"].get(),
                            events=[events[i] for i in pairs.curselection()], orientation=chosen["direction"].get(),
-                           duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old), others=also)
+                           duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old),
+                           others=also, independent_axes=independent.get())
             live["before"], live["log"] = runner.latest_run(case.root), work / "Run_All.log"
             with live["log"].open("xb") as stream:
                 live["process"] = subprocess.Popen(

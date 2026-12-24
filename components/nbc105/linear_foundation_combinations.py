@@ -214,6 +214,9 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
     _clean_state(ops)
     ops.constraints("Transformation")
     ops.numberer("RCM")
+    # wipeAnalysis also removed the static system. Avoid an implicit ProfileSPD
+    # allocation during domainChanged before the PythonSparse eigen callback.
+    ops.system("UmfPack")
     omega = np.sqrt(solve_eigen(ops, modes))
     props = ops.modalProperties("-return")
     frequencies = omega / (2 * np.pi)

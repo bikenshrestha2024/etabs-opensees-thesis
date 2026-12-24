@@ -33,6 +33,16 @@ def test_every_stage_and_limit_state_is_listed_with_its_inputs(tmp_path):
     assert rc[rc.index("--level") + 1] == "NONLINEAR_RC" and rc[rc.index("--duration") + 1] == "2"
 
 
+def test_independent_modal_control_only_affects_spectrum_jobs(tmp_path):
+    jobs = _jobs(tmp_path, stages=("MRSM", "COMBINATIONS"), independent_axes=True)
+    assert sorted(k for k, j in jobs.items() if "--independent-axes" in j["command"]) == [
+        "MRSM_SLS", "MRSM_ULS"]
+    args = window.command(tmp_path, None, stages=["MRSM"], states=["ULS"], history_state="ULS",
+                          events=[], orientation="BOTH", duration=0, workers=1, update_code=False,
+                          independent_axes=True)
+    assert "--independent-axes" in args
+
+
 def test_needed_stages_are_added_once(tmp_path):
     jobs = _jobs(tmp_path, stages=("LTHA",), states=("SLS",), events=("Kobe", "Loma Prieta"))
     assert sorted(jobs) == ["DRIFT_ULS", "LTHA_Kobe_XY_ULS", "LTHA_Kobe_YX_ULS", "LTHA_Loma_Prieta_XY_ULS",

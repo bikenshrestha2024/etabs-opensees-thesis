@@ -1,5 +1,7 @@
 # Run all checks window
 
+Guided-header cases use one modal solve per limit state for the six direct spectrum cases. Select **MRSM verification run** to restore separate X and Y model builds. This option leaves the 48-mode combination run and time histories unchanged.
+
 For a guided shell case choose **Compare guided shells with NBC beam trial** and select the seven-layout parent of the earlier beam trial. The comparison rejects changes in the physical model and load settings. **Shear by layout** in either Studio companion opens the paired counts. Review **Before and after shear** for changes in individual governing cases.
 
 With a fixed header trial loaded, choose **Compare header shear with original M0–M6** and select the original seven-layout parent. Open **ShearChanges** and filter for **NEW EXCESS**, **STILL OVER** or a member name. The [trial procedure](../model/core_trial.py.md) keeps the two sets separate. Use the companion controls in either Studio to run OpenSeesPy. Native Studio files are review models and do not reproduce the shell sensitivity with their own Run command.
