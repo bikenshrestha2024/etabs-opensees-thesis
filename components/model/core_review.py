@@ -12,7 +12,7 @@ from components.model.outrigger_layout import CONFIG, MODEL, PRESETS
 from components.model.run_all_checks import FOLDER, STATUS
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
-from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design
+from components.nbc105.reinforcement_design import DIAGONAL_DEG, core_limits, latest_design, nbc_failure
 from components.shared.file_hashing import sha256_file
 
 
@@ -524,9 +524,7 @@ def collect(root):
                             governing_shear_pier=max(walls, key=lambda w: w["shear_use"])["pier"],
                             peak_pier_shear_ratio=max(w["shear_use"] for w in walls),
                             peak_diagonal_ratio=max((b["use"] for b in beams if b["use"] is not None), default=None)))
-                    row["header_other_flags"] = sum(
-                        bool(set(b["reason"].split(";")) - {"", "IS_16700_8_5_8_SHEAR",
-                                                            "SHEAR_STRESS_ABOVE_WALL_LIMIT"}) for b in beams)
+                    row["header_other_flags"] = sum(nbc_failure(b) for b in beams)
                     if trial:
                         hosts = matrix.trial_hosts(folder, model, config, cfg)
                         row["omitted_hosts"] = len(hosts)

@@ -13,7 +13,7 @@ python -m components.nonlinear_time_history.result_book --compare "<new folder>"
 
 | Figure | Level |
 |---|---|
-| Storey drift with the NBC 105:2025 §5.5.3 limit, floor displacement, floor acceleration, drift at the last step | Both |
+| Storey drift at the floor edges with the NBC 105:2025 §5.5.3 limit, floor displacement, floor acceleration, drift at the last step | Both |
 | Storey shear and overturning moment, total and by member group | Both |
 | Roof displacement history, base shear against roof displacement | Both |
 | Damper loops, peak force and displacement of every damper | Both, damped layouts |
@@ -35,3 +35,7 @@ Colours come from a palette checked for colour-blind readers.
 ## Recorder audit and stiffness review
 
 Previewing an unfinished history requests an in-memory wall and coupling check. It leaves the worker's saved checks untouched.
+
+## Drift at the floor edges
+
+`floor_edges()` gives the drift of both floor edges at every saved step: the movement of the reference point plus the floor twist times the distance to the edge. A finished run writes the same peaks itself in `Floor_Edge_Drift_*.csv`. On a finished M0 trial all 100 values agree exactly. A run that is still going has no such file, so its drift was taken at the floor centre until 24 December 2026. In the eight runs of that day the edge drift was 1 to 13 % larger. Without saved twist or floor geometry the drift stays at the floor centre and the table says so.

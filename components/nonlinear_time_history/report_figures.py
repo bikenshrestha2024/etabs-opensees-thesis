@@ -247,6 +247,13 @@ def _by_storey(run, name, wanted, columns=4):
     return fig
 
 
+def storey_peaks(run):
+    """[REF docs/source/components/nonlinear_time_history/report_figures.py.md]"""
+    return _by_storey(run, "Storeys", (("drift_X", "Drift X (%)", 100), ("centre_X", "Drift X, floor centre (%)", 100), ("accel_X", "Acceleration X (m/s²)", 1),
+                                       ("twist_mrad", "Floor twist (mrad)", 1), ("drift_Y", "Drift Y (%)", 100), ("centre_Y", "Drift Y, floor centre (%)", 100),
+                                       ("accel_Y", "Acceleration Y (m/s²)", 1)))
+
+
 def beam_peaks(run):
     """[REF docs/source/components/nonlinear_time_history/report_figures.py.md]"""
     return _by_storey(run, "Beams", (("compression_kN", "Axial compression (kN)", 1), ("tension_kN", "Axial tension (kN)", 1), ("VZ_kN", "Vertical shear (kN)", 1),
@@ -303,6 +310,7 @@ def beam_fix(run=None):
 
 
 FIGURES = (
+    ("29_Storey_Peaks", "Largest drift, floor acceleration and floor twist by storey", storey_peaks),
     ("30_Member_States", "Furthest material state of every beam, column and wall panel", elevation),
     ("31_State_Timeline", "When the members pass each material state", state_timeline),
     ("32_Beam_Materials", "Cover, core and steel at the critical beam end", beam_material),

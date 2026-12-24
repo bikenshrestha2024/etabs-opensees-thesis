@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nbc105.reinforcement_design import nbc_failure
 
 ENV_DESIGN = "OPENSEES_REINFORCEMENT_DESIGN"
 ENV_CONFINE_ALL_ENDS = "OPENSEES_CONFINE_ALL_WALL_ENDS"     # "1" confines every pier end, also where the design needs no end zone
@@ -41,9 +42,11 @@ def load_design(path, model_sha256):
     design = json.loads(Path(path).read_bytes())
     if design.get("model_sha256") != model_sha256:
         raise ValueError("The reinforcement design belongs to another model. Run the design on this export again.")
-    failed = {k: v["not_satisfied"] for k, v in design["summary"].items() if v["not_satisfied"]}
+    failed = {k: sum(map(nbc_failure, design[k])) if k in ("walls", "coupling_beams") and k in design else v["not_satisfied"]
+              for k, v in design["summary"].items()}
+    failed = {k: n for k, n in failed.items() if n}
     if failed:
-        print("[REINFORCEMENT DESIGN] members that do not satisfy every rule:", json.dumps(failed), flush=True)
+        print("[REINFORCEMENT DESIGN] members that do not satisfy every NBC 105 rule:", json.dumps(failed), flush=True)
     return design
 
 

@@ -8,6 +8,7 @@ Adds these figures to those of the [result book](result_book.py.md):
 - the share of members in each state over time
 - stress-strain loops of the cover, the confined core and the bars of the critical beam and column
 - histories of axial force, shear, moment and torsion of the critical beam, column, pier and coupling beam
+- the largest drift at the floor edge and centre, floor acceleration and floor twist at each storey
 - the largest actions of beams, columns, piers and coupling beams at each storey
 - the brace with the largest force
 - a sketch of the [beam axial release](../model/beam_axial_release.py.md)

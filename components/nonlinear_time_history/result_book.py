@@ -118,6 +118,32 @@ def _checks_so_far(folder):
 NO_STEP = "This run has not saved any earthquake step yet."
 
 
+def floor_edges(history, model):
+    """Signed storey drift at the two edges of every floor in time, {axis: (storeys, 2, steps)}.
+
+    A rigid floor moves and turns, so an edge moves by the reference point and by the twist times its distance.
+    It uses the edges and signs of ``response_checks.export_history_checks``, which runs only when an analysis ends.
+    Without saved twist or floor geometry the result is empty.
+    [REF NBC105-2025 §5.5.3, docs/source/components/nonlinear_time_history/result_book.py.md]
+    """
+    floors = sorted((model or {}).get("diaphragms") or (), key=lambda f: f["master_xyz"][2])
+    if not floors or any(f"Storey_{k}_RZ_rad" not in history for k in range(1, len(floors) + 1)):
+        return {}
+    found = {}
+    for a, across, sign in (("X", 1, -1), ("Y", 0, 1)):
+        def moved(k, at):
+            return history[f"Storey_{k}_U{a}_m"] + sign * history[f"Storey_{k}_RZ_rad"] * (at - floors[k - 1]["master_xyz"][across])
+
+        drift, base = [], model["base_z_m"]
+        for k, floor in enumerate(floors, 1):
+            points = [model["nodes"][str(n)][across] for n in floor["slave_node_tags"] if str(n) in model["nodes"]]
+            top = floor["master_xyz"][2]
+            drift.append([(moved(k, at) - (moved(k - 1, at) if k > 1 else 0.)) / (top - base) for at in (min(points), max(points))])
+            base = top
+        found[a] = np.array(drift)
+    return found
+
+
 def load_run(folder):
     """Read one run of either level into the same shape. A stopped or running run gives the part it has saved.
 
@@ -149,12 +175,17 @@ def load_run(folder):
         if h is None:
             raise ValueError(NO_STEP)
         names = dict(disp="Storey_{k}_U{a}_m", accel="Storey_{k}_U{a}_absolute_accel_m_s2")
+        from components.nonlinear_time_history.report_tables import payload
+
         edges = _rows(next(iter(data.glob("Floor_Edge_Drift_*.csv")), data / "none"))
+        run["edges"] = floor_edges(h, payload(run)) if "Storey_1_RZ_rad" in h else {}
+        run["edge_drift"], run["centre"], run["twist"] = bool(edges or run["edges"]), {}, _stack(h, "Storey_{k}_RZ_rad", "")
         for a in AXES:
-            master = _stack(h, "Storey_{k}_drift_{a}", a)
-            run["end_drift"][a] = abs(master[:, -1])
-            run["residual"][a] = _mean_of_end(h["time_s"], master)
-            run["drift"][a] = abs(master).max(axis=1)
+            run["centre"][a] = master = _stack(h, "Storey_{k}_drift_{a}", a)
+            lines = [master, *(run["edges"][a].swapaxes(0, 1) if run["edges"] else ())]
+            run["end_drift"][a] = np.max([abs(e[:, -1]) for e in lines], axis=0)
+            run["residual"][a] = np.max([_mean_of_end(h["time_s"], e) for e in lines], axis=0)
+            run["drift"][a] = np.max([abs(e).max(axis=1) for e in lines], axis=0)
             for row in edges:
                 if row["axis"] == a:
                     k = int(row["story_number"]) - 1

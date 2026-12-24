@@ -10,7 +10,7 @@
 | Beams, Columns, Walls | Element |
 | Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
 | Material states, Material state count, State timeline | Element, storey, time |
-| Building history, Histories, Energy | Time step |
+| Building history, Storey histories, Histories, Energy | Time step |
 | Checks | Check with its value, limit and basis |
 
 Signs: the axial force of a table is given as separate tension and compression, both positive. Shear, moment and torsion are the largest absolute values of both ends. A pier has its out-of-plane shear and moment and its torsion as well. The end moment of a coupling beam is its mid-span moment plus or minus shear times half its length at the same time step.
@@ -22,3 +22,5 @@ The energy error is the largest error divided by the peak input energy, as in [e
 A table without data is left out, and `missing` names it. A layout without braces or dampers does not count as missing them.
 
 The elastic tower saves forces but no rotations. Its critical beam and column are then the ones with the widest moment range, and its braces are listed without a strength or an extension.
+
+**Storeys** gives the peak drift at the floor edges, the drift at the floor centre and the peak floor twist. **Storey histories** follows the drift and the twist of every storey in time. The difference between edge and centre shows how much the asymmetric building turns.
