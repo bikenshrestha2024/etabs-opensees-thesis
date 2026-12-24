@@ -7,3 +7,7 @@ Section strengths are compared with hand calculation. OpenSees bends the fibre s
 ## Column hoop selection and results
 
 A 1250 mm column example checks that the 16 bar arrangement lacks hoop positions and the 36 bar trial meets the calculated outer dimension and minimum area.
+
+## Directions of the nonlinear runs
+
+One full direction counts an earthquake pair. The row for both directions must stay `REVIEW` until XY and YX are finished, and a short record must not count.

@@ -15,11 +15,16 @@ python -m components.nbc105.case_check "<export>"
 | Modal mass, spectrum base shear | 7.3, 7.5 |
 | Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
 | Wall shear and coupling-beam rotation of nonlinear runs | Annex A 5.2, PEER TBI |
-| Number of earthquake pairs with a full nonlinear run | 9.3.2.1 |
+| Number of earthquake pairs with a full nonlinear run, one direction is enough | 9.3.2.1 |
+| Pairs run in both directions | 9.3.2.3(c) |
 
 Give several exports and `--compare Layouts.csv` to set them side by side.
 
 `REVIEW` marks a partial record, a value that an older run did not record, or a point that needs judgement. `NOT RUN` marks a missing result. The table is a screen. The engineer decides on acceptance.
+
+NBC 105:2025 §9.3.2.3(c) asks for two analyses of each pair, with the two components interchanged. A full nonlinear run takes many hours, so this project accepts one direction as a check. The pair is then counted, and the row for both directions shows `REVIEW`. It becomes `PASS` when XY and YX are both finished. One direction is a project choice and does not meet the clause.
+
+The wall shear row separates piers above the stress limit from piers that need more horizontal steel.
 
 The command reports the checks available for a single export. For a cross-layout comparison with per-case file checks use [Linear comparison](../model/linear_layout_matrix.py.md).
 

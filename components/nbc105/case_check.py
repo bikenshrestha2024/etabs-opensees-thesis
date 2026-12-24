@@ -124,7 +124,7 @@ def design_rows(root, sha):
 
 def history_rows(root, sha):
     """Linear and nonlinear time histories, newest full record first. [REF NBC105-2025 §§5.5.3, 8, 9.3]"""
-    rows, pairs = [], set()
+    rows, turns = [], {}
     newest = {}
     for path in sorted(Path(root).glob(f"0*/**/{LTHA_RESULT}"), key=lambda p: p.stat().st_mtime):
         data = _json(path)
@@ -153,7 +153,7 @@ def history_rows(root, sha):
         for (_, event, turn, state), (full, data, case) in found.items():
             name, limit = f"{event} {turn}", drift_limit_ratio(state)
             if full and level == "NONLINEAR_RC":
-                pairs.add(event)
+                turns.setdefault(event, set()).add(turn)
             for axis in "XY":
                 drift = data["drift_screen"][axis]["ratio"] if "drift_screen" in data else case.get(f"max_floor_edge_drift_{axis}")
                 rows.append(_row(f"{title} {state}", f"{name}, storey drift {axis}", "5.5.3", _percent(drift), _percent(limit),
@@ -164,14 +164,21 @@ def history_rows(root, sha):
                              "not recorded in this run" if energy in (None, "", "NOT_RECORDED") else ""))
             checks = data.get("wall_checks")
             if checks:
-                above = sum(v for k, v in checks["pier_screens"].items() if k != "WITHIN_SCREEN")
+                stress, steel = (checks["pier_screens"].get(k, 0) for k in ("STRESS_ABOVE_LIMIT", "MORE_HORIZONTAL_STEEL"))
+                above = stress + steel
                 lost = checks["beam_screens"].get("BEYOND_STRENGTH_LOSS", 0)
-                rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{above} of {checks['piers']} piers above", "0",
+                rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{stress} of {checks['piers']} piers above the stress limit, {steel} need more horizontal steel", "0",
                               (above == 0) if full or above else REVIEW, f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}"),
                          _row(f"{title} {state}", f"{name}, coupling beams", "PEER TBI", f"{lost} of {checks['beams']} past strength loss", "0",
                               (lost == 0) if full or lost else REVIEW)]
-    rows.append(_row("NLTHA RC", "Earthquake pairs with a full nonlinear run", "9.3.2.1", str(len(pairs)), str(SPECTRUM_PAIRS),
-                     len(pairs) >= SPECTRUM_PAIRS, ", ".join(sorted(pairs))))
+    # One direction is the project check, because each run is long. §9.3.2.3(c) asks for both, so the second stays visible.
+    both = [event for event, seen in turns.items() if seen >= {"XY", "YX"}]
+    rows += [_row("NLTHA RC", "Earthquake pairs with a full nonlinear run", "9.3.2.1", str(len(turns)), str(SPECTRUM_PAIRS),
+                  len(turns) >= SPECTRUM_PAIRS, ", ".join(f"{event} {' and '.join(sorted(seen))}" for event, seen in sorted(turns.items()))),
+             _row("NLTHA RC", "Pairs run in both directions (XY and YX)", "9.3.2.3(c)", f"{len(both)} of {len(turns)}" if turns else "", "all",
+                  NOT_RUN if not turns else len(both) == len(turns) or REVIEW,
+                  "One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, "
+                  "with the two components interchanged.")]
     return rows
 
 

@@ -9,3 +9,7 @@ The preset must release the beams, and the report buttons must call the report c
 ## Recorder audit and stiffness review
 
 The preview test checks that the matched design can be screened with file output disabled.
+
+## Finished nonlinear runs
+
+A finished fully nonlinear run must show as a full record with its drift and base shear, and the queue must not start it again. A short trial must stay a trial.

@@ -28,7 +28,9 @@ Per-stage clause map and receipt screens for the analysis sequence form
   lies in 0.33-3 and that each matching period window is ordered, and prints the windows. The independent X and Y
   factors are not in that receipt, and the target spectrum fit is never reproduced.
 - **Record-count screen** (§9.3.2.1, §9.3.2.3): counts distinct `motion.pair_id` values with a `COMPLETE_FULL_RECORD`
-  run in both XY and YX, per variant. At least three are required; the declared set of eight is reported separately.
+  run in at least one direction, per variant. At least three are required; the declared set of eight is reported separately.
+  One direction is a project check, because each run is long. A second row (§9.3.2.3(c)) counts the pairs with both XY and YX
+  and shows `NOT_CHECKED` while one direction is missing.
   Magnitude, distance and mechanism selection is not screened.
 - **Selection screen** (§9.3.2.1): reads each `Soil_C_Matched_Source_Gate.json`. A record passes the screen when the
   target is Soil C, no second spectral factor was applied, a Gorkha record has reviewed provenance and a Loma Prieta

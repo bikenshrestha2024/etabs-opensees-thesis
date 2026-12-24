@@ -393,6 +393,9 @@ def _limits(run):
     else:
         out.append("The tower is elastic with cracked stiffness. Only the dampers are nonlinear.")
     out.append("One ground motion does not give the design response. NBC 105:2025 asks for a set of records.")
+    turn = run["plan"]["orientation"]
+    out.append(f"This is the {turn} direction only. It is accepted here as a project check, because each run is long. "
+               f"NBC 105:2025 §9.3.2.3(c) asks for two analyses of each pair. The second is {turn[::-1]}, with the two components interchanged.")
     gone = report_tables.missing(run["tables"], run)
     if gone:
         out.append("Not saved by this run: " + ", ".join(n.lower() for n in gone) + ".")
@@ -426,8 +429,9 @@ def findings(run):
     if "Wall piers" in tables and any(r["ratio"] for r in tables["Wall piers"].rows):
         some = tables["Wall piers"].rows
         worst = _best(tables["Wall piers"], "ratio")
-        above = sum((r["ratio"] or 0) > 1 for r in some)
-        out.append(f"{above} of {len(some)} wall piers are above the shear stress limit. The highest ratio is {worst['ratio']:.2f} in pier {worst['pier']}.")
+        above, few = sum((r["ratio"] or 0) > 1 for r in some), sum(r["screen"] == "More horizontal steel" for r in some)
+        out.append(f"{above} of {len(some)} wall piers are above the shear stress limit. The highest ratio is {worst['ratio']:.2f} in pier {worst['pier']}."
+                   + (f" The horizontal bars are too few in {few} more." if few else ""))
     if "Coupling beams" in tables:
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")

@@ -19,7 +19,7 @@ python -m components.nonlinear_time_history.result_book --compare "<new folder>"
 | Damper loops, peak force and displacement of every damper | Both, damped layouts |
 | Energy balance, column axial force range | Both |
 | Coupling-beam rotation and shear loop, pier shear ratio, beam and column plastic rotation | Nonlinear RC |
-| Residual drift, the mean of the last 5 s | Both, full records only |
+| Residual drift, the mean of the last 5 s | Both, full records only. A nonlinear run is full when its saved completion gate says so |
 | Floor response spectra at 5 % damping | Both |
 | Share of yielded members by storey, order of yielding | Nonlinear RC with designed steel |
 | Moment and rotation of the beam and column with the widest rotation range, wall edge strain, axial force and moment of the critical pier | Nonlinear RC |

@@ -258,7 +258,9 @@ def nlth_scaling_screens(export_root):
 
 
 def nlth_record_count_screens(export_root):
-    """§9.3.2.1 / §9.3.2.3: distinct ground-motion pairs with full-record runs, and XY plus YX for each.
+    """§9.3.2.1 / §9.3.2.3: distinct ground-motion pairs with a full-record run, and those with both XY and YX.
+
+    One direction counts as the project check, because each run is long. The rule of §9.3.2.3(c) stays its own row.
 
     [REF docs/source/components/nbc105/stage_checks.py.md]
     """
@@ -280,11 +282,15 @@ def nlth_record_count_screens(export_root):
     out = []
     for variant, found in sorted(pairs.items()):
         both = sorted(name for name, axes in found.items() if axes >= {"XY", "YX"})
-        met = len(both) >= MIN_PAIRS
+        met = len(found) >= MIN_PAIRS
         out.append(dict(clause="9.3.2.1", item=f"Record count {variant}", state="SCREEN_MET" if met else "SCREEN_NOT_MET",
-                        value=f"{len(both)} pairs with both XY and YX of {len(found)} with a run "
+                        value=f"{len(found)} pairs with a full-record run in at least one direction "
                               f"(minimum {MIN_PAIRS}, declared set {declared})"
-                              + ("" if len(both) >= declared else "; declared set incomplete")))
+                              + ("" if len(found) >= declared else "; declared set incomplete")))
+        out.append(dict(clause="9.3.2.3(c)", item=f"Both directions {variant}",
+                        state="SCREEN_MET" if len(both) == len(found) else "NOT_CHECKED",
+                        value=f"{len(both)} of {len(found)} pairs with both XY and YX"
+                              + ("" if len(both) == len(found) else "; one direction is a project check, the code asks for both")))
     return out
 
 

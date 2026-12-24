@@ -667,6 +667,24 @@ def run(export, plan, *, expected_model_sha256=None):
     return out, result
 
 
+def outcome(saved):
+    """The saved result of a run in one shape for the tables, the report and the queue.
+
+    A fully nonlinear run keeps its completion gate and its peaks one level down, under ``summary`` and ``cases``.
+    A full record only means that the analysis reached the end of the motion. It is not an acceptance.
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    case = next(iter((saved.get("summary") or {}).get("cases") or ()), {})
+    gate = case.get("completion_gate")
+    if saved.get("status") != "NONLINEAR_RC_PROCESS_FINISHED" or not gate:
+        return saved
+    found = dict(saved, completion_gate=gate, accepted_s=gate["achieved_time_s"], record_s=gate["full_record_duration_s"],
+                 status="COMPLETED_FULL_RECORD" if gate["full_record_completed"] else "COMPLETED_TRUNCATED_TRIAL")
+    for key, name in (("peak_drift", "max_floor_edge_drift_{}"), ("base_shear_peak_kN", "peak_base_shear_{}_kN")):
+        found[key] = {a: case[name.format(a)] for a in "XY" if case.get(name.format(a)) is not None}
+    return found
+
+
 def saved_runs(root, model_sha256):
     """Read finished, failed and active runs of this exact model for the results table.
 
@@ -680,7 +698,7 @@ def saved_runs(root, model_sha256):
             if card["model_sha256"] != model_sha256:
                 continue
             source = next((folder / n for n in ("Completed.json", "Failed.json", "Progress.json") if (folder / n).is_file()), None)
-            rows.append(dict(folder=folder, card=card, result=json.loads(source.read_bytes()) if source else {}))
+            rows.append(dict(folder=folder, card=card, result=outcome(json.loads(source.read_bytes())) if source else {}))
         except (OSError, ValueError, KeyError):
             continue
     return rows

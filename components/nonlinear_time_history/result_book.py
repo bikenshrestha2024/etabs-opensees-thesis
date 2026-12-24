@@ -21,7 +21,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history import full_recorders as recorders, member_histories, member_states
-from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
+from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS, outcome
 from components.nonlinear_time_history.designed_reinforcement import REPORT as DESIGNED
 
 COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
@@ -152,7 +152,7 @@ def load_run(folder):
     folder = Path(folder).resolve()
     plan = json.loads((folder / "Inputs.json").read_text(encoding="utf-8"))["plan"]
     ended = next((folder / n for n in ("Completed.json", "Failed.json") if (folder / n).is_file()), None)
-    result = {"status": "NOT_FINISHED", **(json.loads(ended.read_text(encoding="utf-8")) if ended else {})}
+    result = {"status": "NOT_FINISHED", **(outcome(json.loads(ended.read_text(encoding="utf-8"))) if ended else {})}
     run = dict(folder=folder, plan=plan, result=result, drift={}, disp={}, accel={}, shear={}, end_drift={}, residual={}, dampers=[])
     if plan["level"] == "ELASTIC_TOWER":
         data, h = folder, _table(folder / "Story_and_Base_History.csv")

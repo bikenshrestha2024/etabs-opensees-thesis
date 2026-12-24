@@ -56,6 +56,8 @@ python -m components.nonlinear_time_history.damped_outrigger "<case folder>" --e
 
 Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The CSV files hold every accepted step. All [member and storey recorders](full_recorders.py.md) and the energy balance are always on, and the [result book](result_book.py.md) and the [Excel and Word report](run_report.py.md) are written when the run ends.
 
+A fully nonlinear run keeps its completion gate and its peaks under `summary` and `cases`. `outcome` brings them to the same names as the elastic tower, so the run table, the queue and the report see a full record as finished. It is not an acceptance.
+
 A run that stops on an error also gets its book. `partial_checks` then calculates the [wall and coupling-beam tables](wall_coupling_checks.py.md) from the peaks saved so far and marks them `PARTIAL_RECORD`. It refuses a model that changed after the run was started.
 
 ## Limits

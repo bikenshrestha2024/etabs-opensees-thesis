@@ -314,3 +314,30 @@ def test_drift_of_a_running_analysis_is_taken_at_the_floor_edges(run_folder):
 def test_drift_without_floor_twist_is_named_as_the_floor_centre(tables):
     assert "floor centre" in tables["Storeys"].note and "edges" not in tables["Storeys"].note
     assert "Storey histories" in tables and "twist_mrad" not in tables["Storeys"].rows[0]
+
+
+@pytest.mark.parametrize("reached, full", [(.1, True), (.06, False)])
+def test_a_finished_nonlinear_run_is_complete_only_after_the_full_record(run_folder, reached, full):
+    """A fully nonlinear run saves its completion gate one level down, under summary and cases."""
+    gate = dict(full_record_completed=full, achieved_time_s=reached, requested_duration_s=reached, full_record_duration_s=.1)
+    (run_folder / "Completed.json").write_text(json.dumps(dict(status="NONLINEAR_RC_PROCESS_FINISHED", summary=dict(cases=[dict(completion_gate=gate)]))))
+    run = result_book.load_run(run_folder)
+    found = {t.name: t for t in report_tables.build(run)}
+    check = next(r for r in found["Checks"].rows if r["check"] == "Full record reached")
+    assert run["complete"] is full and (check["result"] == "OK") is full
+    assert ("residual_X" in found["Storeys"].rows[0]) is full
+    assert any("Later shaking" in t for t in run_report._limits(dict(run, tables=found))) is not full
+
+
+def test_report_names_the_direction_and_the_piers_that_need_more_bars(run_folder):
+    path = run_folder / "NONLINEAR_RC" / "XY" / "Wall_Pier_Checks.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    rows.append(dict(rows[0], pier="X0_Z3-6_X0-2", z_min_m="3", stress_MPa="2", stress_ratio="0.5", steel_needed_mm2="800", screen="MORE_HORIZONTAL_STEEL"))
+    _csv(path, {k: [r[k] for r in rows] for k in rows[0]})
+    run = result_book.load_run(run_folder)
+    run["tables"] = {t.name: t for t in report_tables.build(run)}
+    assert any("1 of 2 wall piers are above the shear stress limit" in t and "too few in 1 more" in t for t in run_report.findings(run))
+    check = next(r for r in run["tables"]["Checks"].rows if r["check"] == "Wall piers that need more horizontal steel")
+    assert (check["value"], check["result"]) == (1, "ABOVE LIMIT")
+    direction = next(t for t in run_report._limits(run) if "9.3.2.3(c)" in t)
+    assert "XY" in direction and "YX" in direction and "project check" in direction

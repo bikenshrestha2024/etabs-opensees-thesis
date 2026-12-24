@@ -355,3 +355,31 @@ def test_the_design_message_counts_nbc_failures_only(tmp_path, capsys):
     path.write_text(json.dumps(saved))
     model.load_design(path, "a")
     assert json.loads(capsys.readouterr().out.split("rule:")[1]) == {"walls": 1, "beams": 3}
+
+
+def test_one_direction_is_accepted_and_the_nbc_rule_for_both_is_named(tmp_path):
+    """NBC 105:2025 9.3.2.3(c) asks for two analyses of each pair. The project checks one, because each run is long."""
+    def finished(event, turn, full=True, **screens):
+        folder = tmp_path / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER" / f"{event}_{turn}"
+        folder.mkdir(parents=True, exist_ok=True)
+        case = dict(completion_gate=dict(full_record_completed=full), max_floor_edge_drift_X=.006, max_floor_edge_drift_Y=.007, energy_balance_status="PASS")
+        (folder / "Completed.json").write_text(json.dumps(dict(
+            status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", event=event, orientation=turn, limit_state="ULS", model_sha256="a",
+            summary=dict(cases=[case]), wall_checks=dict(piers=225, beams=100, highest_pier_stress_ratio=2.13, beam_screens={}, pier_screens=screens))))
+        return {r["item"]: r for r in case_check.history_rows(tmp_path, "a")}
+
+    number, both = "Earthquake pairs with a full nonlinear run", "Pairs run in both directions (XY and YX)"
+    rows = finished("Kobe", "XY", full=False)
+    assert (rows[number]["value"], rows[number]["result"], rows[both]["result"]) == ("0", "FAIL", "NOT RUN")
+    rows = finished("Kobe", "XY", STRESS_ABOVE_LIMIT=82, MORE_HORIZONTAL_STEEL=121, WITHIN_SCREEN=22)
+    assert (rows[number]["value"], rows[number]["result"]) == ("1", "FAIL")
+    assert (rows[both]["value"], rows[both]["result"], rows[both]["clause"]) == ("0 of 1", "REVIEW", "9.3.2.3(c)")
+    assert "project check" in rows[both]["note"] and "Kobe XY" in rows[number]["note"]
+    wall = rows["Kobe XY, wall shear"]
+    assert wall["result"] == "FAIL" and wall["value"] == "82 of 225 piers above the stress limit, 121 need more horizontal steel"
+    finished("Northridge", "XY")
+    rows = finished("Loma Prieta", "XY")
+    assert (rows[number]["value"], rows[number]["result"], rows[both]["result"]) == ("3", "PASS", "REVIEW")
+    for event in ("Kobe", "Northridge", "Loma Prieta"):
+        rows = finished(event, "YX")
+    assert (rows[both]["value"], rows[both]["result"]) == ("3 of 3", "PASS")

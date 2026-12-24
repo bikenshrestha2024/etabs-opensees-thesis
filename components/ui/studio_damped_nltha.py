@@ -476,7 +476,8 @@ def build_tab(tab, case, linked_cases, guarded):
             values[label].set(value)
         every.set(True)
         refresh(False)
-        line.set("Set for M0 to M6 with every member nonlinear, both directions, full record. Press Start.")
+        line.set("Set for M0 to M6 with every member nonlinear, both directions, full record. Press Start. "
+                 "For the shorter project check set Direction to XY. NBC 105:2025 asks for both.")
 
     def start():
         seconds = float(values["Seconds (0 = full)"].get())

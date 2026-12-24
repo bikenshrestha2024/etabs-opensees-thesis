@@ -214,7 +214,8 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
     assert len(left) == 12 and ("M1", "XY") not in left and ("M6", "XY") not in left and {("M2", "XY"), ("M5", "XY"), ("M6", "YX")} <= set(left)
     assert len(ui.still_needed(jobs, alive=lambda _: False)) == 13
     text = ui.coverage_line(names, list(runs.items()), alive=lambda _: True)
-    assert text.startswith("Fully nonlinear full records: 1 of 14.") and "M1 XY" not in text
+    assert text.startswith("Fully nonlinear full records: 1 of 14. Layouts with one direction finished: 1 of 7.") and "M1 XY" not in text
+    assert "9.3.2.3(c)" in text
     for part in ("M2 XY 2.50 s,", "M5 XY no run", "M6 XY 2.50 s running", "M6 YX no run"):
         assert part in text
 
@@ -410,3 +411,27 @@ def test_partial_checks_use_the_saved_design_of_the_same_model(tmp_path, monkeyp
     (out / "Nonlinear_RC_Config.json").write_text(json.dumps(dict(config, expected_model_sha256="e" * 64)))
     with pytest.raises(ValueError, match="model changed"):
         d.partial_checks(out)
+
+
+def test_a_finished_nonlinear_run_is_shown_as_a_full_record_and_not_repeated(tmp_path):
+    """The queue form reads the gate and the peaks that a fully nonlinear run saves under summary and cases."""
+    plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC")
+    job = dict(root=tmp_path, name="M6", model_sha256="a", plan=plan)
+    folder = d.runs_folder(tmp_path) / "run_1"
+    folder.mkdir(parents=True)
+    (folder / "Inputs.json").write_text(json.dumps(dict(plan=plan, layout="M6", model_sha256="a")))
+
+    def saved(full, reached):
+        case = dict(completion_gate=dict(full_record_completed=full, achieved_time_s=reached, requested_duration_s=reached, full_record_duration_s=40.94),
+                    max_floor_edge_drift_X=.0065, max_floor_edge_drift_Y=.0073, peak_base_shear_X_kN=56400., peak_base_shear_Y_kN=42700.)
+        (folder / "Completed.json").write_text(json.dumps(dict(status="NONLINEAR_RC_PROCESS_FINISHED", summary=dict(cases=[case]))))
+        return d.saved_runs(tmp_path, "a")[0]
+
+    row = dict(zip(ui.COLUMNS, ui.result_row("M6", saved(True, 40.94)), strict=True))
+    assert (row["Status"], row["Time s"], row["Drift Y %"], row["Vx kN"]) == ("Full record", "40.94 / 40.94", "0.7300", "56,400")
+    assert ui.still_needed([job], alive=lambda _: False) == []
+    health = ui.run_health.describe(folder)
+    assert (health["state"], health["peak_drift_x_percent"], health["peak_drift_y_percent"]) == ("FULL RECORD", .65, .73)
+    row = dict(zip(ui.COLUMNS, ui.result_row("M6", saved(False, 5.)), strict=True))
+    assert (row["Status"], row["Time s"]) == ("Trial (partial)", "5.00 / 40.94")
+    assert ui.still_needed([job], alive=lambda _: False) == [job]

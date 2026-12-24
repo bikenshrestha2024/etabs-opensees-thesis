@@ -14,6 +14,7 @@ from pathlib import Path
 import time
 
 from components.nonlinear_time_history import rejected_steps
+from components.nonlinear_time_history.damped_outrigger import outcome
 
 RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
 FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update",
@@ -86,7 +87,7 @@ def describe(folder, now=None, alive=process_alive):
     pace_file = next(iter(sorted(folder.glob("NONLINEAR_RC/*/Transient_Performance.json"))), None)
     pace = _load(pace_file) if pace_file else {}
     rows = rejected_steps.read(pace_file.with_name(rejected_steps.NAME)) if pace_file else []
-    result = done or failed or progress
+    result = outcome(done) if done else failed or progress
     reached = next((v for v in (result.get("accepted_s"), _find(done, "achieved_time_s"), pace.get("physical_time_s")) if v is not None), None)
     full = plan.get("duration_s") == 0
     target = result.get("target_s") or pace.get("target_time_s") or (None if full else plan.get("duration_s"))
@@ -154,7 +155,11 @@ def coverage_text(table):
     done = sum(r["state"] == "FULL RECORD" for r in table)
     rest = [f"{r['layout']} {r['direction']} " + ("no run" if r["state"] == "NO RUN" else f"{r['reached_s']:.2f} s"
             + (" running" if r["state"] == "ADVANCING" else "")) for r in table if r["state"] != "FULL RECORD"]
-    return f"Fully nonlinear full records: {done} of {len(table)}" + (". Open: " + ", ".join(rest) if rest else "")
+    layouts = {r["layout"] for r in table}
+    one = {r["layout"] for r in table if r["state"] == "FULL RECORD"}
+    text = f"Fully nonlinear full records: {done} of {len(table)}. Layouts with one direction finished: {len(one)} of {len(layouts)}."
+    # One direction is the project check, because each run is long.
+    return text + (" NBC 105:2025 §9.3.2.3(c) asks for XY and YX. Open: " + ", ".join(rest) if rest else "")
 
 
 def main(argv=None):

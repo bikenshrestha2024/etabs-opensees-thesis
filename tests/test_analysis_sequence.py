@@ -154,13 +154,16 @@ def test_scaling_and_record_count_screens(tmp_path):
     assert sc.nlth_scaling_screens(tmp_path)[0]["state"] == "NOT_CHECKED"
     for pair in ("A", "B", "C"):
         _full_run(tmp_path, f"{pair}xy", pair, 0.01, orientation="XY")
+        row = sc.nlth_record_count_screens(tmp_path)[0]
+        assert row["state"] == ("SCREEN_MET" if pair == "C" else "SCREEN_NOT_MET")
+    assert "3 pairs" in row["value"] and "declared set incomplete" in row["value"]
     _full_run(tmp_path, "Ayx", "A", 0.01, orientation="YX")
     _full_run(tmp_path, "Byx", "B", 0.01, orientation="YX")
-    row = sc.nlth_record_count_screens(tmp_path)[0]
-    assert row["state"] == "SCREEN_NOT_MET" and "2 pairs" in row["value"]
+    both = sc.nlth_record_count_screens(tmp_path)[1]
+    assert (both["clause"], both["state"]) == ("9.3.2.3(c)", "NOT_CHECKED")
+    assert "2 of 3 pairs" in both["value"] and "project check" in both["value"]
     _full_run(tmp_path, "Cyx", "C", 0.01, orientation="YX")
-    row = sc.nlth_record_count_screens(tmp_path)[0]
-    assert row["state"] == "SCREEN_MET" and "declared set incomplete" in row["value"]
+    assert sc.nlth_record_count_screens(tmp_path)[1]["state"] == "SCREEN_MET"
 
 
 def test_selection_screens_read_source_gates(tmp_path):

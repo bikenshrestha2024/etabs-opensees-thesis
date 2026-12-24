@@ -640,6 +640,8 @@ def _checks(run, tables):
             reference="A rigid floor turns beam lengthening into false compression unless the beams are released")
     if piers and any(r["ratio"] for r in piers.rows):
         add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"NBC 105:2025, of {len(piers.rows)} piers")
+        add("Wall piers that need more horizontal steel", sum(r["screen"] == "More horizontal steel" for r in piers.rows), 0, "0", bad="ABOVE LIMIT",
+            reference="NBC 105:2025, piers below the stress limit")
     if coupling:
         add("Coupling beams past the start of strength loss", sum(r["rotation_mrad"] > r["plateau_mrad"] for r in coupling.rows), 0, "0",
             reference=f"ASCE 41-23 backbone, of {len(coupling.rows)} beams")

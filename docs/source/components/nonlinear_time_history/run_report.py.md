@@ -20,4 +20,6 @@ The dashboard numbers are formulas that read the other sheets, and its charts ar
 
 The Excel file needs the package `xlsxwriter` and the Word file `python-docx`. A missing package is named and the other file is still written.
 
+The report names the direction of the run. One direction is a project check, because each run is long. NBC 105:2025 §9.3.2.3(c) asks for two analyses of each pair, with the two components interchanged.
+
 The report is a research output. It is not a design approval.

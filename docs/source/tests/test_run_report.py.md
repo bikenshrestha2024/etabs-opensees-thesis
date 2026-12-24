@@ -7,3 +7,5 @@ A small saved run with two storeys and one member of each kind has known numbers
 A run of the elastic tower has no rotations and no brace extension. It must still give the forces of its critical members and braces. A layout without dampers and braces must not list them as missing.
 
 Two floors that move and turn by known amounts check the drift at the floor edges of a run that is still going, the floor twist and the storey histories. Without saved twist the table must name the floor centre.
+
+A finished nonlinear run with a full and with a short record must be told apart. The report must name the direction, the NBC rule for both directions and the piers with too few horizontal bars.

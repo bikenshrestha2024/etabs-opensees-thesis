@@ -11,7 +11,7 @@
 | Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
 | Material states, Material state count, State timeline | Element, storey, time |
 | Building history, Storey histories, Histories, Energy | Time step |
-| Checks | Check with its value, limit and basis |
+| Checks | Check with its value, limit and basis. Piers above the stress limit and piers with too few horizontal bars are two rows |
 
 Signs: the axial force of a table is given as separate tension and compression, both positive. Shear, moment and torsion are the largest absolute values of both ends. A pier has its out-of-plane shear and moment and its torsion as well. The end moment of a coupling beam is its mid-span moment plus or minus shear times half its length at the same time step.
 
