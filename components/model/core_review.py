@@ -564,6 +564,171 @@ def brace_neighbours(layout, method, data, actions):
     return list(peaks.values())
 
 
+def _physical_members(design, family):
+    """[REF docs/source/components/model/core_review.py.md] Group beam zones and joint directions by object."""
+    key = dict(beams="beam", columns="column", braces="brace", walls="pier", coupling_beams="beam", joints="node")[family]
+    members = {}
+    for row in design[family]:
+        member = str(row[key])
+        # Only normalize the horizontal extent. Elevations can contain the same numbers.
+        if family in ("walls", "coupling_beams"):
+            left, suffix = member.rsplit("_", 1)
+            member = left + "_" + {"X9.5-14.5": "X10-14", "gap8-9.5": "gap8-10",
+                                   "gap14.5-16": "gap14-16"}.get(suffix, suffix)
+        flag = (row["strong_column"] == "FAIL" or row["joint_shear"] == "FAIL"
+                if family == "joints" else bool(row.get("reason")))
+        members[member] = members.get(member, False) or flag
+    return members
+
+
+def _matched_openings(base, trial, name):
+    """[REF docs/source/components/model/core_review.py.md] Reject unlike studies before comparing member counts."""
+    from components.model.core_trial import inner_jamb_x
+    from components.nbc105 import combination_checks
+
+    folders = (base / name, trial / name)
+    cards = [matrix.read(f / CONFIG) for f in folders]
+    results = []
+    for path, cfg, width in zip(folders, cards, (2., 1.5)):
+        spec = cfg["core_trial"]
+        matrix.check(spec.pop("inner_jamb_opening_m", 2.) == width, f"Wrong opening width in {path}")
+        spec.pop("aw_m2")
+        for field in ("source_export", "source_sha256"):
+            cfg["outrigger_layout"].pop(field)
+        cfg["elastic_wall_edge_plan"].pop("geometry_sha256")
+        digest = sha256_file(path / MODEL)
+        check = combination_checks.latest(path, digest)
+        design = latest_design(path, digest)
+        matrix.check(check and not check["missing"] and design and design.parent.name == check["design"],
+                     f"Run design and combination checks together on {name}")
+        results.append((check, matrix.read(design)))
+    matrix.check(cards[0] == cards[1], f"Unmatched settings in {name}")
+    left, right = [matrix.read(f / MODEL) for f in folders]
+    matrix.check(left["supports"] == right["supports"] and left["diaphragms"] == right["diaphragms"]
+                 and left["nodes"].keys() == right["nodes"].keys()
+                 and all(right["nodes"][i] == [inner_jamb_x(x), y, z] for i, (x, y, z) in left["nodes"].items()),
+                 f"Different node mapping in {name}")
+    for kind in ("shells", "frames"):
+        matrix.check(all(all(a[k] == b[k] for k in ("object", "category", "nodes", "properties"))
+                         for a, b in zip(left[kind], right[kind], strict=True)), f"Unmatched {kind} in {name}")
+    return results
+
+
+def _opening_flags(rows, name, family):
+    """[REF docs/source/components/model/core_review.py.md] Count one physical member once across methods."""
+    methods = {"ESM": {}, "MRSM": {}}
+    for row in rows:
+        if row["layout"] == name and row["family"] == family:
+            values = methods[row["method"]]
+            key = str(row["member"])
+            matrix.check(key not in values and row["result"] in ("FLAG", "WITHIN"), "Invalid member interaction")
+            values[key] = row["result"] == "FLAG"
+    first, second = methods.values()
+    matrix.check(first.keys() == second.keys(), "Unmatched ESM and MRSM members")
+    return {key for key in first if first[key] or second[key]}, set(first)
+
+
+def opening_study(base, root, tables):
+    """[REF docs/source/components/model/core_review.py.md] Reconcile direct models and saved reports."""
+    def saved(name):
+        with (report / (name + ".csv")).open(encoding="utf-8-sig", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    report = matrix.latest(base / "Linear_review", "*/Review.html").parent
+    old = {key: saved(key) for key in ("Sources", "Direct", "Devices", "AdjacentCapacity", "TrialBars", "PinActions")}
+    for path, records in ((base, old), (root, tables)):
+        ids = {(name, sha256_file(path / name / MODEL), sha256_file(path / name / CONFIG)) for name in PRESETS}
+        matrix.check({(r["layout"], r["model"], r["config"]) for r in records["Sources"]} == ids,
+                     "Rebuild the recorder dashboard for this model")
+    def pins(rows):
+        return sorted(tuple(str(r[k]) for k in ("layout", "i", "j", "Cd_kN_per_m_s_alpha", "alpha", "K_kN_m"))
+                      for r in rows)
+    matrix.check(pins(old["Devices"]) == pins(tables["Devices"]), "Different FVD schedule")
+    members, transfer, response, forces, groups, demands, details = [], [], [], [], [], [], []
+    for name in PRESETS:
+        pair = _matched_openings(base, root, name)
+        (a, original), (b, revised) = pair
+        before, after = original["summary"], revised["summary"]
+        for width, design in ((2., original), (1.5, revised)):
+            links = design["coupling_beams"]
+            matrix.check(len(links) == 100 and all(abs(r["span_m"] - width) < 1e-6 for r in links),
+                         "Check the opening dimensions")
+            def shear_flags(family):
+                return sum("IS_16700_8_5_8_SHEAR" in r["reference_flags"].split(";") for r in design[family])
+            details.append(dict(layout=name, opening_m=width, IS_piers=shear_flags("walls"),
+                                IS_coupling=shear_flags("coupling_beams"),
+                                NBC_diagonals=sum(r["diagonals_required"] for r in links),
+                                trial_angle_deg=DIAGONAL_DEG,
+                                max_coupling_V_kN=max(r["V_kN"] for r in links),
+                                max_diagonal_mm2=max(r["diagonal_needed_mm2"] for r in links),
+                                max_trial_anchor_mm=max((r["anchorage_mm"] or 0) for r in links)))
+        matrix.check(original["combinations"] == revised["combinations"] and len(original["combinations"]) == 49,
+                     "Different numerical load cases")
+        matrix.check(before.keys() == after.keys(), "Member families do not match")
+        for family, item in before.items():
+            other = after[family]
+            first, last = [_physical_members(design, family) for design in (original, revised)]
+            matrix.check(first.keys() == last.keys(), f"Changed {family} members in {name}")
+            if item["designed"]:
+                members.append(dict(layout=name, family=family, checked=len(first),
+                                    flags_2m=sum(first.values()), flags_1p5m=sum(last.values()),
+                                    zones_2m=item["designed"], zones_1p5m=other["designed"],
+                                    peak_use_2m=item.get("highest_use", ""), peak_use_1p5m=other.get("highest_use", ""),
+                                    scope="Reinforcement selected per geometry"))
+                for channel in ("V_kN", "V_analysis_kN", "T_kNm", "M_kNm", "My_kNm", "Mz_kNm",
+                                "N_kN", "tension_kN", "compression_kN", "joint_shear_kN"):
+                    if channel in original[family][0]:
+                        x, y = [max(abs(r[channel]) for r in design[family]) for design in (original, revised)]
+                        demands.append(dict(layout=name, family=family, channel=channel, peak_2m=x, peak_1p5m=y,
+                                            change_pct=100*(y/x-1) if x else ""))
+        count = sum(r["layout"] == name for r in tables["Devices"])
+        if count:
+            members.append(dict(layout=name, family="FVD", checked=count, flags_2m="", flags_1p5m="", zones_2m="", zones_1p5m="",
+                                peak_use_2m="", peak_use_1p5m="", scope="Pins only. Device acceptance untested."))
+        def grouped(rows):
+            result = {(r["state"], r["case"], r["group"]): r for r in rows}
+            matrix.check(len(result) == len(rows) and len(rows) in (100, 125), "Incomplete load comparison")
+            return result
+        lhs, rhs = grouped(a["rows"]), grouped(b["rows"])
+        matrix.check(lhs.keys() == rhs.keys(), "Load combinations do not match")
+        for (state, case, group), r in lhs.items():
+            s = rhs[state, case, group]
+            groups.append(dict(layout=name, state=state, case=case, family=group,
+                               zones_2m=r["checked"], zones_1p5m=s["checked"],
+                               passed_2m=r["passed"], passed_1p5m=s["passed"], peak_2m=r["highest_use"],
+                               peak_1p5m=s["highest_use"], member_2m=r["member"], member_1p5m=s["member"]))
+        for source in ("AdjacentCapacity", "TrialBars"):
+            for family in ("BEAM", "COLUMN"):
+                (x, ids), (y, new_ids) = [_opening_flags(d[source], name, family) for d in (old, tables)]
+                matrix.check(ids == new_ids, f"Different adjoining {family} set in {name}")
+                if ids:
+                    transfer.append(dict(layout=name, bars=source, family=family, checked=len(ids),
+                                         flags_2m=len(x), flags_1p5m=len(y), cleared=len(x-y), new=len(y-x),
+                                         cleared_ids=" ".join(sorted(x-y)), new_ids=" ".join(sorted(y-x))))
+        for row in (r for r in tables["Direct"] if r["layout"] == name):
+            state, axis = row["state"], row["axis"]
+            ref, = [r for r in old["Direct"] if (r["layout"], r["state"], r["axis"]) == (name, state, axis)]
+            for key in ("T1_s", "W_kN", "ESM_kN", "MRSM_kN", "ESM_pct", "MRSM_pct"):
+                x, y = float(ref[key]), float(row[key])
+                response.append(dict(layout=name, state=state, axis=axis, metric=key, value_2m=x, value_1p5m=y,
+                                     relative_change_pct=100*(y/x-1) if x else ""))
+        if count:
+            for records, width in ((old, 2.), (tables, 1.5)):
+                peaks = defaultdict(float)
+                for row in records["PinActions"]:
+                    if row["layout"] != name:
+                        continue
+                    for channel in ("P_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm"):
+                        key = row["state"], row["method"], channel
+                        peaks[key] = max(peaks[key], *(abs(float(row[channel+"_"+end])) for end in ("min", "max")))
+                matrix.check(bool(peaks), "No pin actions")
+                for (state, method, channel), peak in peaks.items():
+                    forces.append(dict(layout=name, opening_m=width, state=state, method=method,
+                                       host_channel=channel, absolute_peak=peak, scope="Frame end at proposed FVD pin"))
+    tables.update(OpeningMembers=members, OpeningDetail=details, OpeningTransfer=transfer, OpeningResponse=response,
+                  OpeningGroups=groups, OpeningPins=forces, OpeningDemands=demands)
+
+
 def screen_members(root, out, tables):
     """Report separate envelopes. Never transfer ESM reinforcement into the MRSM design.
 

@@ -1,0 +1,21 @@
+﻿layout,bars,family,checked,flags_2m,flags_1p5m,cleared,new,cleared_ids,new_ids
+M1,AdjacentCapacity,BEAM,38,38,38,0,0,,
+M1,AdjacentCapacity,COLUMN,20,20,20,0,0,,
+M1,TrialBars,BEAM,38,0,0,0,0,,
+M1,TrialBars,COLUMN,20,6,6,0,0,,
+M3,AdjacentCapacity,BEAM,58,58,58,0,0,,
+M3,AdjacentCapacity,COLUMN,36,36,36,0,0,,
+M3,TrialBars,BEAM,58,0,0,0,0,,
+M3,TrialBars,COLUMN,36,10,10,0,0,,
+M4,AdjacentCapacity,BEAM,48,48,48,0,0,,
+M4,AdjacentCapacity,COLUMN,36,32,32,0,0,,
+M4,TrialBars,BEAM,48,6,10,0,4,,379 387 395 403
+M4,TrialBars,COLUMN,36,14,14,0,0,,
+M5,AdjacentCapacity,BEAM,116,74,78,0,4,,1122 1123 1217 1218
+M5,AdjacentCapacity,COLUMN,54,42,46,0,4,,1011 936 961 986
+M5,TrialBars,BEAM,116,0,0,0,0,,
+M5,TrialBars,COLUMN,54,10,10,0,0,,
+M6,AdjacentCapacity,BEAM,96,72,80,0,8,,1122 1123 1217 1218 506 507 513 514
+M6,AdjacentCapacity,COLUMN,54,40,40,0,0,,
+M6,TrialBars,BEAM,96,6,10,0,4,,379 387 395 403
+M6,TrialBars,COLUMN,54,10,10,0,0,,

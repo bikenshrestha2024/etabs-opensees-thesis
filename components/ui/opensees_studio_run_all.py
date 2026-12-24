@@ -268,7 +268,7 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False):
+    def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False, openings=False):
         folder = layouts()
         if not folder:
             return
@@ -280,6 +280,11 @@ def open_run_all(parent, case, *, linear=False):
             if not baseline:
                 return
         options = ["--reports"] if reports else []
+        if openings:
+            path = filedialog.askdirectory(parent=win, title="Select the matching 2 m M0–M6 study with recorder reports")
+            if not path:
+                return
+            options.extend(["--opening-reference", path])
         if transfer:
             while True:
                 path = filedialog.askdirectory(parent=win, title="Select a separate M3 sizing study parent")
@@ -427,6 +432,14 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(mesh_tools, text="M3 transfer study", command=lambda: report(True, reports=True, transfer=True)).pack(side="left", padx=4)
     if trial:
         steel_tools = ttk.Frame(win)
+        if trial.get("inner_jamb_opening_m") == 1.5:
+            doors = ttk.Frame(win)
+            doors.pack(anchor="w", padx=10)
+            ttk.Button(doors, text="Compare 1.5 m with 2 m · Excel + Word",
+                       command=lambda: report(True, reports=True, openings=True)).pack(side="left")
+            for title, key in (("Members", "OpeningMembers"), ("Shear", "OpeningDetail"), ("Demands", "OpeningDemands"), ("Brace joints", "OpeningTransfer"),
+                               ("Drift", "OpeningResponse"), ("Combinations", "OpeningGroups"), ("FVD hosts", "OpeningPins")):
+                ttk.Button(doors, text=title, command=lambda k=key: saved(k)).pack(side="left", padx=3)
         steel_tools.pack(anchor="w", padx=10)
         for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
                                ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):

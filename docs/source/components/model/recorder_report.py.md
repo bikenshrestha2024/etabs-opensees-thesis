@@ -1,5 +1,7 @@
 # Recorder dashboard and report
 
+The optional [opening comparison](core_review.py.md) adds seven Excel tables and a Word summary covering combined-design and adjacent-member flags. Blank FVD capacity cells denote an untested device. Use the pin table for supporting frame actions. OpeningDemands gives independent peak magnitudes from design records. Members are counted once across zones or joint directions, even when their number of zones changes. OpeningDetail lists the supplied IS 16700:2023 §8.5.8 shear comparison and NBC Annex A §5.5 diagonal triggers separately.
+
 The steel slenderness table treats both V orientations under NBC 105:2025 Annex B Eq. 6.1.2. The beam-apex pin tables concern the separately assigned FVDs.
 
 The Excel dashboard and Word report separate geometry, ordinary strength and the [amplified brace-neighbour check](core_review.py.md). Each method can flag the same physical member. Read TrialBars only as a sensitivity.

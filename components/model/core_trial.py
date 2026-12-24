@@ -19,6 +19,40 @@ from components.model.input_identity import geometry_sha256
 from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
 
+def inner_jamb_x(x):
+    """[REF docs/source/components/model/core_trial.py.md] Preserve both slab voids and the central return."""
+    if any(abs(x - anchor) < 1.e-7 for anchor in (9., 12., 15.)):
+        return x
+    if 9 < x < 10:
+        return 9 + .5 * (x - 9)
+    if 10 <= x <= 14:
+        return 12 + 1.25 * (x - 12)
+    if 14 < x < 15:
+        return 15 - .5 * (15 - x)
+    return x
+
+
+def narrow_mesh(nodes, shells, width):
+    """[REF docs/source/components/model/core_trial.py.md] Before load, mass and frame integration."""
+    if width != 1.5:
+        raise ValueError("Only the 1.5 m opening trial is supported.")
+    for tag, (x, y, z) in nodes.items():
+        nodes[tag] = [inner_jamb_x(x), y, z]
+    floor = Counter()
+    for panel in shells:
+        a, b, c, d = (nodes[tag if tag in nodes else str(tag)] for tag in panel["nodes"])
+        # The reference panels are rectangles in coordinate planes.
+        ab, ad = math.dist(a, b), math.dist(a, d)
+        if (min(ab, ad) < 1e-6 or not math.isclose(ab**2 + ad**2, math.dist(b, d)**2, abs_tol=1e-6)
+                or any(abs(i + k - j - l) > 1e-6 for i, j, k, l in zip(a, b, c, d))):
+            raise ValueError("Unexpected cell in the inner jamb mesh.")
+        panel["area"] = ab * ad
+        if panel["category"] == "FLOOR":
+            floor[round(a[2], 5)] += panel["area"]
+    if len(floor) != 25 or any(abs(area - 480) > 1e-5 for area in floor.values()):
+        raise ValueError("Opening trial changed the floor area.")
+
+
 def sections(model, digest, widths, *, source_600=False):
     """Map whole ETABS objects from node-derived cuts. [REF docs/source/components/model/core_trial.py.md]"""
     layout = node_derived_pier_layout(model, digest)
@@ -104,7 +138,7 @@ def _same_frame(before, after, enlarged, deep=False):
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
-                   inverted_v_steel=False, v_steel=False, steel_width_mm=400):
+                   inverted_v_steel=False, v_steel=False, steel_width_mm=400, narrow=False):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -123,6 +157,19 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     if source_600 and (trial_slab is None or transfer_y != .6):
         raise ValueError("Use the original 600 mm transfer walls and specify the slab for this control.")
     mapping = sections(model, digests[MODEL], widths, source_600=source_600)
+    if narrow:
+        if not (fixed and compatibility_torsion and deep_beams and trial_slab == .15
+                and list(widths) == [.5, 1., .8, .5] and transfer_y == 1.2 and not isolate):
+            raise ValueError("The 1.5 m comparison requires the common section schedule.")
+        plan_edges = cfg["elastic_wall_edge_plan"]
+        if any(inner_jamb_x(pt[0]) != pt[0] for pt in plan_edges["new_nodes"].values()):
+            raise ValueError("The return wall must stay fixed.")
+        narrow_mesh(model["nodes"], model["shells"], 1.5)
+        plan_edges["geometry_sha256"] = geometry_sha256(model)
+        for seg in model["frames"]:
+            length = math.dist(*(model["nodes"][str(i)] for i in seg["nodes"]))
+            if seg["category"] != "BEAM" and abs(length - seg["length"]) > 1.e-6:
+                raise ValueError("Unexpected change to a column or diagonal.")
     if trial_slab is not None:
         if not fixed or not compatibility_torsion or transfer_y is None or frame_trial or cfg.get("section_overrides"):
             raise ValueError("Resizing requires the fixed compatibility trial and a transfer wall thickness.")
@@ -163,11 +210,17 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     h = max(x[2] for x in model["nodes"].values())
     if not math.isclose(h, 95.):
         raise ValueError("Reference height mismatch.")
-    areas = pier_wall_areas(node_derived_pier_layout(model, digests[MODEL]), sizes, h)
+    layout = node_derived_pier_layout(model, geometry_sha256(model))
+    if narrow and (len(layout["openings"]) != 100 or any(
+            abs(o["width_m"] - 1.5) > 1.e-6 for o in layout["openings"])):
+        raise ValueError("Expected 100 clear openings of 1.5 m.")
+    areas = pier_wall_areas(layout, sizes, h)
     cfg.update(core_trial=dict(source=str(source), hashes=digests, widths_m=widths, aw_m2=areas, transfer_y_m=transfer_y,
                                wall_line_lengths_m=dict(X=[12., 12.], Y=[6., 6., 6.]),
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
+    if narrow:
+        cfg["core_trial"]["inner_jamb_opening_m"] = 1.5
     if fixed:
         cfg["core_trial"]["fixed_footprint"] = True
     if sum(map(bool, (common_shs, inverted_v_steel, v_steel))) > 1:
@@ -235,6 +288,12 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     if not report.get("elastic_assembled"):
         raise ValueError("Template assembly failed. Inspect the assembly report.")
     actual = json.loads((dest / MODEL).read_bytes())
+    if narrow:
+        for old, new in zip(model["frames"], actual["frames"], strict=True):
+            length = math.dist(*(model["nodes"][str(i)] for i in old["nodes"]))
+            if abs(length - new["length"]) > 1e-6 or abs(new["end"] - new["start"] - length) > 1e-6:
+                raise ValueError("Frame cuts disagree with opening geometry.")
+            old.update(length=new["length"], start=new["start"], end=new["end"])
     if (geometry_sha256(actual) != geometry_sha256(model) or actual["supports"] != model["supports"]
             or any(not _same_frame(a, b, frame_trial == "larger" or
                                    (isolate == "columns" and a["category"] == "COLUMN"), deep_beams)
@@ -265,6 +324,7 @@ def main():
     parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
+    parser.add_argument("--narrow", action="store_true", help="Move inner jambs for 1.5 m doors without changing slab voids")
     parser.add_argument("--source-600", action="store_true", help="Retain native 600 mm walls and report short pier flags")
     parser.add_argument("--m3-factor", choices=M3_FACTORS, help="Single sizing sensitivity based on Wall600")
     parser.add_argument("--common-shs", action="store_true", help="Use the M1 trial tube on all conventional diagonals")
@@ -287,7 +347,7 @@ def main():
                             guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
                             trial_slab=args.trial_slab, deep_beams=args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
-                            steel_width_mm=args.steel_width_mm, v_steel=args.v_steel)
+                            steel_width_mm=args.steel_width_mm, v_steel=args.v_steel, narrow=args.narrow)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

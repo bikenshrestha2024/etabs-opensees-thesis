@@ -801,6 +801,13 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         wall_max_cell_size_m=validate_wall_max_cell_size(cfg.get('wall_max_cell_size_m'))
         nodes,shells,area_children=_mesh_areas(source_nodes,topology['elements'],area_rows,materials,cfg.get('floor_subdivisions',4),
                                                wall_max_cell_size_m=wall_max_cell_size_m,regular_grid_m=cfg.get('regular_grid_m'))
+        opening = cfg.get("core_trial", {}).get("inner_jamb_opening_m")
+        if opening is not None:
+            # [REF docs/source/components/model/core_trial.py.md] Keep the original mesh incidence.
+            from components.model.core_trial import narrow_mesh
+            narrow_mesh(nodes, shells, opening)
+            source_nodes = {tag: nodes[tag] for tag in source_nodes}
+            report["warnings"].append("1.5 m jamb sensitivity. Source ETABS geometry differs. Linear review only.")
         if cfg.get('regular_grid_m') is not None:
             report['regular_grid_m']=cfg['regular_grid_m']
         emit(f"[ASSEMBLY PHASE OK] Conforming ShellMITC4 mesh | "

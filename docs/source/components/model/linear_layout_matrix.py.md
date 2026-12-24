@@ -1,5 +1,7 @@
 # Linear comparison for M0 through M6
 
+Use `--core --reports --opening-reference <2m-study>` on the matched [1.5 m trial](core_trial.py.md). The report requires both complete studies. Read OpeningTransfer separately from the ordinary checks.
+
 The complete `--core --reports` dashboard links SteelBraces, BraceNeighbours, AdjacentCapacity and TrialBars. Open the [method notes](core_review.py.md) before comparing outside-range flags or summing across methods.
 
 Use `--core --reports` for [per-storey dimensions and separate member screens](core_review.py.md). For a transfer comparison, start at Wall600 and repeat `--m3-trial PILOT_ROOT` for each [isolated M3 trial](core_trial.py.md). Opening height and the wall footprint remain fixed. Enlarged columns require the gross-weight control.

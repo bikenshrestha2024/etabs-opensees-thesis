@@ -1,5 +1,7 @@
 # assembly.py — source-model assembly and E-SFI node orientation
 
+Only the [inner jamb research build](core_trial.py.md) maps coordinates after subdivision and before frame intersection, self-weight, mass and load integration. The parent slab audit uses the same mapped coordinates. All other assemblies retain their original mesh.
+
 The V trial uses actual lower beam nodes before mass and weight assembly. The existing inverted V uses the upper beam. See [geometry verification](outrigger_layout.py.md).
 
 The opt-in [chevron trial](outrigger_layout.py.md) runs immediately after meshing. Final leg connectivity, local axes, section properties and length enter offsets, equivalent loads, self-weight, seismic mass and the solver. The source topology remains the X reference. The conversion report records every relocated head in `inverted_v_steel`.

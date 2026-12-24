@@ -1,5 +1,9 @@
 # Pier and coupling force review
 
+## Paired openings
+
+The [1.5 m sensitivity](core_trial.py.md) requires both seven-layout studies, matching configuration, active steel, proposed FVD pairs, concrete sizes, node mapping and mesh incidence. The 2 m report must match its model and configuration hashes. OpeningMembers uses the combined design for each geometry. A lower utilization after automatic bar selection does not isolate demand. OpeningGroups gives counts by state and case. OpeningTransfer pairs physical IDs and counts a flag in either seismic method once. OpeningResponse gives signed relative changes in global response. OpeningPins contains independent maximum magnitudes of the six local frame end actions at the device attachment points. These are host demands. The FVD is inactive in linear analysis and its own capacities remain untested.
+
 Both V orientations use Eq. 6.1.2. Changing the apex changes the set of adjacent members. Select them again by connectivity for every run.
 
 ## Brace checks in the combined dashboard
