@@ -11,6 +11,27 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_linear_references_link_the_verified_edition_and_literature(tmp_path):
+    import csv
+    from components.model.linear_layout_matrix import render, reference_rows
+
+    entries = reference_rows()
+    rows = {r["topic"]: r for r in entries}
+    assert len(rows) == len(entries)
+    assert rows["Sections · stiffness"]["table"] == "3-1"
+    assert rows["Sections · stiffness"]["printed_pages"] == "18–19"
+    assert rows["NBCDesign · openings"]["figure"] == "Annex A 5-1"
+    assert rows["NBCDesign · wall"]["supplied_PDF"] == "99–100"
+    assert rows["NBCDesign · wall"]["link"].endswith("#page=98")
+    assert rows["Initial · P–Δ"]["clause_or_method"] == "§7.2(d)"
+    assert rows["Direct · CQC"]["DOI"] == "10.1002/eqe.4290090207"
+    assert all(r["authors"] and r["title"] for r in entries)
+    page = render(tmp_path, {"Initial": [], "Combinations": []}).read_text(encoding="utf-8")
+    assert 'id="References"' in page and "https://doi.org/10.1002/tal.413" in page
+    with (tmp_path / "References.csv").open(encoding="utf-8-sig", newline="") as stream:
+        assert list(csv.DictReader(stream)) == entries
+
+
 def test_nbc_design_totals_require_all_seven_unique_layouts():
     from components.model.recorder_report import _nbc_summary
     rows = [dict(layout=f"M{i}", pier_geometry=100, pier_shear=int(i == 3), coupling_flagged=0)

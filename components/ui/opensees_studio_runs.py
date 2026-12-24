@@ -329,23 +329,33 @@ def _live_progress_html(case):
             f"<tbody>{rows}</tbody></table></section>")
 
 
-def _recorder_links(case):
+def matched_linear_review(case):
+    """Find the current model's review. [REF docs/source/components/ui/opensees_studio_runs.py.md]"""
     if case.root.name not in {f"M{i}" for i in range(7)}:
-        return ""
+        return None
     folder = case.root.parent / "Linear_review"
     try:
         source = max(folder.glob("*/Sources.csv"), default=None)
         if source is None:
-            return ""
+            return None
         with require_unlinked_export_path(source).open(encoding="utf-8-sig", newline="") as stream:
             own = [r for r in csv.DictReader(stream) if r["layout"] == case.root.name]
         if not own or any(r["model"] != case.model_sha256 or r["config"] != case.config_sha256
                           or case.root not in Path(r["ESM"]).resolve().parents for r in own):
-            return ""
+            return None
         page = require_unlinked_export_path(source.with_name("Review.html"))
-        if not page.is_file() or not source.with_name("Recorders.csv").is_file():
+        return page if page.is_file() else None
+    except (OSError, ValueError, KeyError, TypeError, csv.Error):
+        return None
+
+
+def _recorder_links(case):
+    try:
+        page = matched_linear_review(case)
+        if page is None or not page.with_name("Recorders.csv").is_file():
             return ""
         links = " · ".join(f'<a href="{escape(page.as_uri())}#{key}">{text}</a>' for key, text in (
+            ("References", "Code clauses and papers"), ("Sources", "Model hashes and solver files"),
             ("Storeys", "Roof and storeys"), ("Recorders", "Recorder files"), ("Core", "Piers and headers"),
             ("ShearSummary", "Shear by layout"), ("Locations", "Shared pier and opening checks"),
             ("ShearChanges", "Before and after shear"),
@@ -355,10 +365,10 @@ def _recorder_links(case):
             ("ShearByMethod", "Gravity, ESM and MRSM shear"),
             ("PeakActions", "Six component actions"), ("HistoryScope", "History scope"),
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
-            if source.with_name(key + ".csv").is_file())
+            if page.with_name(key + ".csv").is_file())
         for filename, label in (("Recorders.xlsx", "Excel dashboard"), ("Recorders.docx", "Word report")):
-            if source.with_name(filename).is_file():
-                target = require_unlinked_export_path(source.with_name(filename))
+            if page.with_name(filename).is_file():
+                target = require_unlinked_export_path(page.with_name(filename))
                 links += f' · <a href="{escape(target.as_uri())}">{label}</a>'
         return f"<section><h2>M0–M6 linear comparison</h2><p>{links}</p>Saved {escape(page.parent.name)}</section>"
     except (OSError, ValueError, KeyError, csv.Error):

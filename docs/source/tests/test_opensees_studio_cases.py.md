@@ -20,3 +20,5 @@ The tests check that:
 ## Recorder audit and stiffness review
 
 The linked comparison test covers both Office files and method-specific shear with stale configuration and cross-layout rejection.
+
+It also checks that published references and solver files are accessible in both companions, while a missing citation file has no link.
