@@ -25,9 +25,9 @@ from components.validation import report_folder as folder     # noqa: E402
 LIMIT = 20_000_000
 NOTE = ("This is the public copy. Short trials, single figures, model checks, tables with nodes of the model, raw histories and files that name private "
         "folders stay on the computer that ran them.\n\n"
-        "**Wall area correction, 24 December 2026.** Equivalent static, response spectrum, steel design and sizing results saved from 22 to 24 December "
-        "2026 used an Aw for the X walls that is 5.5 % too low (6 m bays in place of two connected 12 m walls). Their X base shear at ULS is too low. "
-        "Wait for the rerun before using them. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md).")
+        "**Wall area correction, 24 December 2026.** The [brace comparison](../docs/validation/20261224_Braces12m.md) uses two 12 m X wall lines. "
+        "Earlier 6 m X area results, including the original Common_sizes force checks, are archived for traceability. "
+        "Keep their sizing assumptions separate from the corrected demand calculations. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md).")
 NODES = {"node", "node_i", "node_j", "solver_tag"}
 TEXT = (".csv", ".html", ".md")
 PACKED = (".xlsx", ".docx")

@@ -1,5 +1,7 @@
 # Public copy of the reports
 
+The public index distinguishes [the 12 m wall comparison](../../validation/20261224_Braces12m.md) from the archived 6 m X area studies. Preserve the archived files and their hashes. For a new comparison keep the member interactions alongside the combination totals.
+
 [Source](../../../tools/publish_reports.py) · [Test](../tests/test_report_folder.py.md) · [Reports folder](../components/validation/report_folder.py.md)
 
 Copies `REPORTS` of a study into [REPORTS](../../../REPORTS/README.md) of this repository.
