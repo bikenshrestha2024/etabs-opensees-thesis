@@ -42,3 +42,5 @@ For the full suite select **M0–M6 recorder dashboard · Excel + Word**. **Incl
 In a section study choose **Compare sections with Fixed G · Excel + Word**. Select the parent folder of the seven original Fixed G layouts. The controls identify the 600 mm source width and separate 2 m pier classification issue.
 
 Select the M5 pilot option after choosing Fixed G and add each pilot parent once.
+
+Choose **Code clauses and papers** to open the [citation index](../model/linear_layout_matrix.py.md#finding-a-source) for the current review. For a selected M0–M6 export, both this button and **Last saved review** check the current model, configuration and ESM folder. If the index is missing, regenerate the review with **Compare M0–M6** or use the Excel and Word comparison control to include Office reports.

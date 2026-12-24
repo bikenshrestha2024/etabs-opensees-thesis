@@ -289,14 +289,26 @@ def open_run_all(parent, case, *, linear=False):
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=3)
 
-    def saved():
+    def saved(references=False):
+        import webbrowser
+        from components.ui.opensees_studio_runs import matched_linear_review
         folder = layouts()
         if folder:
-            pages = list((folder / "Linear_review").glob("*/Review.html"))
-            if pages:
-                os.startfile(max(pages, key=lambda p: p.stat().st_mtime_ns))
+            if case.root.name in PRESETS and folder.resolve() == case.root.parent.resolve():
+                try:
+                    _same_case(case)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    messagebox.showerror(LABEL, str(exc), parent=win)
+                    return
+                page = matched_linear_review(case)
             else:
-                messagebox.showinfo(LABEL, "Press Compare M0–M6 to create the first review.", parent=win)
+                page = max((folder / "Linear_review").glob("*/Review.html"), default=None)
+            if page is None or (references and not page.with_name("References.csv").is_file()):
+                messagebox.showinfo(LABEL, "No matching review with the requested content. Press Compare M0–M6 to rebuild it.", parent=win)
+            elif references:
+                webbrowser.open(page.as_uri() + "#References")
+            else:
+                os.startfile(page)
 
     actions = ttk.Frame(win)
     actions.pack(fill="x", padx=10, pady=4)
@@ -308,6 +320,7 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     exports = ttk.Frame(win)
     exports.pack(anchor="w", padx=10)
+    ttk.Button(exports, text="Code clauses and papers", command=lambda: saved(True)).pack(side="left", padx=4)
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
     ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
     if trial:

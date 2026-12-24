@@ -104,7 +104,7 @@ def _workbook(path, book):
                 if columns[j-2] in {"file", "modal", "ESM", "MRSM"} and v:
                     cell.value, cell.hyperlink, cell.font = "Open source", Path(v).resolve().as_uri(), link
                 elif isinstance(v, str) and v.startswith("https://"):
-                    cell.value, cell.hyperlink, cell.font = v, v, link
+                    cell.value, cell.hyperlink, cell.font = "Open source" if name == "References" else v, v, link
                 else:
                     cell.value = v
                     if cell.data_type == "f" and name != "Dashboard":
@@ -116,7 +116,7 @@ def _workbook(path, book):
                                               (isinstance(v, float) and 0 < abs(v) < .0001) else "#,##0.0000")
                     elif isinstance(v, str) and len(v) > 48:
                         cell.alignment = Alignment(vertical="center", wrap_text=True)
-                        ws.row_dimensions[i].height = 44
+                        ws.row_dimensions[i].height = 66 if name == "References" else 44
         if name != "Dashboard":
             ws.auto_filter.ref = f"B5:{letter(len(columns)+1)}{5+len(rows)}"
         return ws
@@ -377,6 +377,45 @@ def _document(path, tables, book):
                                      "Beam strains use one saved curvature. Check biaxial response separately."))
         doc.add_paragraph("Native envelopes retain extreme values without their exact time. Binary history peaks depend on sampling interval. "
                           "The device acts axially. Its horizontal and vertical components load the adjoining frame. Verify force sign, stroke, connection details and rating separately.")
+    if book.get("References"):
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+        def citation(p, label, link):
+            if not link.startswith("https://"):
+                p.add_run(label)
+                return
+            anchor = OxmlElement("w:hyperlink")
+            anchor.set(qn("r:id"), p.part.relate_to(link, RT.HYPERLINK, is_external=True))
+            run = p.add_run(label)
+            run.font.color.rgb, run.underline = RGBColor.from_string(TEAL), True
+            anchor.append(run._r)
+            p._p.append(anchor)
+
+        for national in (True, False):
+            doc.add_page_break()
+            heading("NBC 105:2025   /   Clause index" if national else "Supplementary standards and papers", 18)
+            if national:
+                doc.add_paragraph("Use printed pages across editions. Links open the Kathmandu copy. The References sheet also lists pages in the supplied PDFs.")
+            else:
+                doc.add_paragraph("IS §7.2(d) and the conventional slab factors are project choices. The IS shear comparison and PEER trial do not determine NBC acceptance.")
+            previous = None
+            for r in book["References"]:
+                if r["title"].startswith("NBC 105:") != national:
+                    continue
+                if previous != r["title"]:
+                    previous = r["title"]
+                    p = doc.add_paragraph()
+                    p.paragraph_format.keep_with_next = True
+                    p.add_run(previous).bold = True
+                    p.add_run(" · " + r["authors"])
+                p = doc.add_paragraph()
+                p.paragraph_format.keep_together = True
+                p.add_run(r["topic"] + " · ")
+                citation(p, r["clause_or_method"], r["link"])
+                p.add_run(" · pp. " + r["printed_pages"])
+                for k in ("table", "figure", "DOI"):
+                    if r[k]:
+                        p.add_run(" · " + (k.title() if k != "DOI" else k) + " " + r[k])
     doc.save(path)
 
 
@@ -401,7 +440,7 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("Sections", "Sizing", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
+    for name in ("References", "Sections", "Sizing", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)

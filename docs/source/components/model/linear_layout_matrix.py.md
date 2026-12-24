@@ -62,3 +62,11 @@ Select `--core --baseline FIXED_G_FOLDER --reports` for a section study using th
 Repeat `--m5-trial PILOT_PARENT` for the direct M5 sensitivity studies with `--baseline FIXED_G_FOLDER`. Each pilot needs its own M5 folder. No pilot fills missing M0 to M6 cases.
 
 Open NBCDesign for Annex A results, then Core to trace the forces. IS comparisons alone do not justify section changes.
+
+## Finding a source
+
+Choose **Code clauses and papers** in the linear checks window, or open References in the dashboard. Search by topic, clause, author or DOI. **Sources** contains the model and configuration hashes and links to the saved calculation files. For example, trace an SLS edge drift from Storeys to Direct and its MRSM file, then filter References for drift and MRSM.
+
+The [saved register](../../../validation/20261224_WALL_600/References.csv) records printed pages separately from the supplied PDF page numbers. NBC page links use the [Kathmandu copy](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf), which has one fewer preliminary page. Use the clause as the primary locator. The Indian references use the supplied BIS editions. Check later amendments before design reliance. Blank fields mean inapplicable or unverified.
+
+The report reads L001, L206 and L233 from the [master literature index](../../../../LITERATURE/MASTER_LITERATURE_INDEX.csv). Keep that file with the checkout. Paper page spans are bibliographic ranges. The paper records explain the method or software and do not establish the project's input values. The PEER effective stiffness table applies to a separate trial. See [the study](../../../validation/20261224_WALL_600/README.md) for the model assumptions.

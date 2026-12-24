@@ -19,3 +19,5 @@ For section studies, the Sections worksheet and Word geometry page report as-mod
 The optional Sizing worksheet and M5 page compare geometry flags, ULS shear counts and peak ratios. Gross coupling depth is an optimistic bound.
 
 Dashboard columns I to L show NBC screen counts from NBCDesign. The IS columns and shear chart are comparisons only. A missing or outdated design is marked for review and cannot contribute a zero to the Word summary.
+
+References in Excel and the two Word reference sections use the [same publication register](linear_layout_matrix.py.md#finding-a-source). Select **Open source** in Excel or the linked clause or paper ID in Word. Use the supplied BIS files for the Indian standards. The CSV preserves the URLs and DOI strings.

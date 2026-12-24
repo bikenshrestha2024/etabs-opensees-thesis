@@ -484,23 +484,6 @@
   {
    "Access_note": "not checked",
    "Action": "READ FULL TEXT (implementation candidate)",
-   "Authors": "Minjie Zhu; Frank McKenna; Michael H. Scott",
-   "Code_files": "",
-   "Code_status": "UNIMPLEMENTED",
-   "DOI": "10.1016/j.softx.2017.10.009",
-   "Date": "2018-01",
-   "ID": "L233",
-   "Journal": "SoftwareX 7, 6-11",
-   "Needed_for": "REFERENCE_ONLY | DOI metadata checked on Crossref 2026-12-21 against the citing text (title or first author; year). Cited at docs/validation/20261118_RAYLEIGH_…",
-   "Priority": "HIGH",
-   "Reading_note": "Full reading pending.",
-   "ScienceDirect_link": "https://doi.org/10.1016/j.softx.2017.10.009",
-   "Title": "OpenSeesPy: Python library for the OpenSees finite element framework",
-   "Topic": "OpenSees_Methods"
-  },
-  {
-   "Access_note": "not checked",
-   "Action": "READ FULL TEXT (implementation candidate)",
    "Authors": "Yexiang Yan; Yazhou Xie",
    "Code_files": "",
    "Code_status": "UNIMPLEMENTED",
@@ -836,6 +819,23 @@
    "Reading_note": "Full reading pending.",
    "ScienceDirect_link": "https://doi.org/10.1016/j.engstruct.2004.07.005",
    "Title": "Seismic vulnerability, behavior and design of tunnel form building structures",
+   "Topic": "OpenSees_Methods"
+  },
+  {
+   "Access_note": "not checked",
+   "Action": "READ FULL TEXT",
+   "Authors": "Minjie Zhu; Frank McKenna; Michael H. Scott",
+   "Code_files": "components/model/linear_layout_matrix.py",
+   "Code_status": "CITED_IN_CODE",
+   "DOI": "10.1016/j.softx.2017.10.009",
+   "Date": "2018-01",
+   "ID": "L233",
+   "Journal": "SoftwareX 7, 6-11",
+   "Needed_for": "REFERENCE_ONLY | DOI metadata checked on Crossref 2026-12-21 against the citing text (title or first author; year). Cited at docs/validation/20261118_RAYLEIGH_…",
+   "Priority": "MEDIUM",
+   "Reading_note": "Full reading pending.",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.softx.2017.10.009",
+   "Title": "OpenSeesPy: Python library for the OpenSees finite element framework",
    "Topic": "OpenSees_Methods"
   },
   {
