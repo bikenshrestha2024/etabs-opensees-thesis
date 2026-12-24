@@ -96,7 +96,7 @@ def run_modal(folder, state, *, nmodes=40, solver="PythonSparse"):
     return run, result
 
 
-def run_mrsm(folder, state, site, periods, *, nmodes=40):
+def run_mrsm(folder, state, site, periods, *, nmodes=40, independent_axes=False):
     """Run X and Y response spectrum cases, centred and with ±5 % eccentricity, as the MRSM window does.
 
     ``periods`` holds the adopted X and Y periods of NBC §5.1.3 from the static stage.
@@ -110,6 +110,9 @@ def run_mrsm(folder, state, site, periods, *, nmodes=40):
     config = {key: site[key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")}
     config.update(limit_state=state, T1_X=periods["X"], T1_Y=periods["Y"], nmodes=nmodes, damping=.05,
                   support_case=SUPPORT, seismic_mass_policy=MASS, gravity_profile=GRAVITY)
+    trial = json.loads((folder / CONFIG).read_bytes()).get("core_trial") or {}
+    if trial.get("guided_header"):
+        config["share_modal_basis"] = not independent_axes
     run = create_case_run(folder, "MRSM", "MRSM_" + GRAVITY, state=state, model_sha256=digest, run_layout="STATE_RUN")
 
     def work():
@@ -211,6 +214,7 @@ def main(argv=None):
     parser.add_argument("export", type=Path)
     parser.add_argument("--state", choices=("ULS", "SLS"), default="ULS")
     parser.add_argument("--modes", type=int, default=40)
+    parser.add_argument("--independent-axes", action="store_true", help="Solve separate X and Y modal bases for MRSM")
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau and omegas (MRSM)")
     parser.add_argument("--static", type=Path, help="ESM_Drift_and_PDelta.json of the same export and state (MRSM, LTHA)")
     parser.add_argument("--modal", type=Path, help="Modal result of the same export and state (LTHA)")
@@ -240,7 +244,7 @@ def main(argv=None):
             site = entered_site(json.loads(args.site.read_text(encoding="utf-8")))[0]
             if any(site[key] != static["site"][key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")):
                 raise ValueError("The static stage used other site values. Run it again with these values.")
-        run_mrsm(args.export, args.state, site, periods, nmodes=args.modes)
+        run_mrsm(args.export, args.state, site, periods, nmodes=args.modes, independent_axes=args.independent_axes)
     else:
         run_ltha(args.export, args.state, args.event, args.orientation, args.duration,
                  matching(args.modal, "modal"), periods)

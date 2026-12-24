@@ -1,5 +1,7 @@
 # shell_actions.py — wall and slab shell resultants for gravity, ESM and MRSM
 
+The recorder refreshes reactions before each capture. It averages four-point responses in blocks of up to 512 shells using float64. Each shell keeps its original point order and eight local components. Other valid point counts use individual means. Missing or malformed results remain unavailable. The block size only limits temporary storage.
+
 **Python source:** [components/shared/shell_actions.py](../../../../components/shared/shell_actions.py)
 **Callers:** the generated gravity runner (`components/gravity/runner_source.py`), the generated ESM case runner
 (`components/equivalent_static/calculation_and_gui.py`) and `components/response_spectrum/model_analysis.py`.

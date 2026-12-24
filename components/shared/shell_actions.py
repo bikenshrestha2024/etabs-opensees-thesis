@@ -80,13 +80,25 @@ def capture_resultants(ops, shells):
     # A Linear algorithm does not re-form the element resisting force after solving, so the stored
     # section state can be stale. reactions() recomputes every element's resisting force first.
     ops.reactions()
-    for i, s in enumerate(shells):
-        try:
-            v = [float(x) for x in ops.eleResponse(s["tag"], "stresses")]
-        except Exception:  # noqa: BLE001 - reported as a missing row
-            continue
-        if v and len(v) % 8 == 0:
-            out[i] = np.mean(np.asarray(v).reshape(-1, 8), axis=0)
+    # Group the usual four-point responses in bounded blocks. Each reduction
+    # still visits the same Gauss points in the same order, never across shells.
+    width = len(RESULTANTS)
+    for start in range(0, len(shells), 512):
+        indices, values = [], []
+        for i in range(start, min(start + 512, len(shells))):
+            try:
+                v = np.asarray(ops.eleResponse(shells[i]["tag"], "stresses"), dtype=float)
+            except Exception:  # noqa: BLE001 - reported as a missing row
+                continue
+            if v.ndim != 1 or not v.size or v.size % width:
+                continue
+            if v.size == 4 * width:
+                indices.append(i)
+                values.append(v)
+            else:
+                out[i] = v.reshape(-1, width).mean(axis=0)
+        if indices:
+            out[indices] = np.asarray(values).reshape(-1, 4, width).mean(axis=1)
     return out
 
 

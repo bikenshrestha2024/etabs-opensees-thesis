@@ -27,6 +27,16 @@ export (`prepare_complete_export`), which also adds the cracked default when the
 
 ## Evidence
 
+### Guided displacement test for one fixed opening mesh
+
+The optional `--guided-header` comparison retains the same two 1.0 × 1.5 m ShellMITC4 panels per 2 m opening. It checks all 100 panel pairs, M45, 500 mm thickness, Poisson ratio 0.2 and unsplit topology. For this specific research trial the external reference is [PEER Tall Buildings Initiative, Guidelines for Performance-Based Seismic Design of Tall Buildings, v2.03 (2017), Table 4-3, PDF p. 73](https://peer.berkeley.edu/sites/default/files/publications/tbi-working-group-led-by-co-chairs-ron-hamburger-and-jack-moehle_10.9.2017.pdf#page=73). This is a supplementary sensitivity. Neither NBC nor IS specifies the resulting multiplier.
+
+The [coupling-beam routine](../sections/coupling_beam_hinge.py.md) gives an effective flexural ratio of 0.093333 for L/h = 2/1.5 and shear rigidity 0.4 EA. Use the sum of flexure and shear compliance, L³/(12 EIeff) + L/(0.4 EA). At E = 33,541,020 kN/m² the reciprocal is 583,724.93 kN/m. The reference axial stiffness is EA. A scalar shell cannot independently reproduce all three.
+
+The [regression test](../../../../tests/test_core_trial.py) fixes one end face and translates the opposite face vertically by 1 mm without rotation. The intermediate nodes are free. Divide the sum of the vertical reactions on the translated face by 0.001 m and check the opposite resultant. The gross 2 × 1 patch yields 3,934,842.16 kN/m or K/E = 0.1173143262987013 m. Dividing the target stiffness by the patch stiffness gives 0.1483477377930417. Use this one factor for both trial limit states. Repeat with reversed panel orientation. This factor cannot transfer to a refined mesh.
+
+The same patch at the earlier 0.35 multiplier gives 1,377,194.76 kN/m. An 8 × 4 patch gives 1,032,040.03 kN/m. A 32 × 16 patch gives 976,126.39 kN/m. These patch results are mesh dependent. The tower includes slab and jamb restraint, so its end conditions differ. This trial changes axial, transverse and rotational behaviour. It does not establish physical calibration, strength or approval for nonlinear use. Preserve the earlier NBC factor run in the comparison.
+
 An explicit fixed-opening sensitivity uses the [NBC 105:2025 §3.4 Table 3-1 beam factors, printed p. 19](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=39) for 100 geometrically identified header objects only. The ULS shell E multiplier becomes 0.35 instead of 0.50. Both SLS factors are 0.70. The change affects axial and shear stiffness along with flexure. This scalar approximation needs independent physical calibration before design use. The code table gives flexural factors. No shear-capacity change follows from a stiffness assumption.
 
 The solver validates the object set against both header and pier membership at build time. The original wall tags, mass, thickness, clear opening and wall-edge links remain. Reject combined shell overrides or competing hinge models. See [matched builds](core_trial.py.md).

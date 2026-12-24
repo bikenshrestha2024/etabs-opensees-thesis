@@ -409,6 +409,8 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "Locations": "One row per physical location. Old and new over count the layouts above the limit, from 0 to 7. M0 to M6 show current demand / limit. Locations common to all layouts come first. Beam screening uses gross depth.",
+        "ShearSummary": "Member checks across alternative layouts. New excess and below after count individual changes, even when the net count stays constant. Use above 1 exceeds the IS screen. Check the separate NBC and detailing flags.",
         "ShearChanges": "Matched section and load comparison. Positive delta means more shear in the beam shell sensitivity. The required drop is a lower bound at gross beam depth. Within screen does not establish capacity. Check Core for independent axial and shear cases.",
         "DesignFiles": "Latest matching strength tables by layout. The batch column retains original worker failures even when a separate design rerun has saved all tables. Section checks are for review.",
         "Storeys": "Filter by layout, limit state, axis or storey. Storey 25 is the roof. ESM signed elastic master motion excludes gravity. MRSM design motion is a peak. Shear, rotation, displacement and edge drift are independent envelopes. Never sum peak drifts to obtain roof displacement.",
@@ -430,6 +432,10 @@ def render(out, tables):
     pieces.append(f'<p>Saved review {out.name} · {count} signed or gravity cases with reactions · '
                   f'{excluded} excluded by declaration · {len(tables["Combinations"]) - count - excluded} conditional or unresolved entries. '
                   'This review uses separate reruns where available. Earlier failed logs stay in the batch record.</p>')
+    if any("guided_E_multiplier" in r for r in tables.get("Progress", [])):
+        pieces.append('<p><strong>Research sensitivity.</strong> The 2 × 1 opening mesh matches one fixed-end transverse stiffness from PEER TBI Table 4-3. '
+                      'The multiplier affects all shell actions. Axial and rotational stiffness require independent checks. '
+                      'The baseline for paired results is the NBC beam-factor trial.</p>')
     pieces.extend(f'<a href="#{k}">{k}</a>' for k in tables)
     pieces.append("</nav></header>")
     for title, items in tables.items():

@@ -10,6 +10,32 @@ from components.shared import shell_actions as sa
 ops = pytest.importorskip("openseespy.opensees")
 
 
+def test_batched_shell_means_match_scalar_recovery_across_block_boundary():
+    rng = np.random.default_rng(22)
+    responses = rng.normal(size=(1027, 32)).tolist()
+    responses[0], responses[511], responses[512] = [], [1.0] * 16, [1.0] * 7
+    responses[513], responses[-1] = ["bad"] * 32, None
+
+    class Domain:
+        refreshed = False
+
+        def reactions(self):
+            self.refreshed = True
+
+        def eleResponse(self, tag, response):
+            assert self.refreshed and response == "stresses"
+            if responses[tag] is None:
+                raise ValueError("missing")
+            return responses[tag]
+
+    actual = sa.capture_resultants(Domain(), [{"tag": i} for i in range(len(responses))])
+    expected = np.full_like(actual, np.nan)
+    for i, row in enumerate(responses):
+        if i not in (0, 512, 513, len(responses)-1):
+            expected[i] = np.mean(np.asarray(row).reshape(-1, 8), axis=0)
+    np.testing.assert_array_equal(actual, expected)
+
+
 def _panel(vertical=True):
     ops.wipe(); ops.model("basic", "-ndm", 3, "-ndf", 6)
     for i, (a, b) in enumerate([(0, 0), (2, 0), (2, 3), (0, 3)], 1):
