@@ -409,6 +409,9 @@ def reference_rows():
         add(topic, use, nbc, "Government of Nepal, Ministry of Urban Development, DUDBC",
             clause, pages, pdf, table, figure, url=f"{web}#page={int(pdf.split('–')[0]) - 1}")
 
+    add("OpenSeesMesh", "Verify solver tags, connectivity, fixities and diaphragm assignments.",
+        "OpenSeesPy Documentation", "OpenSeesPy project", "§6 Output Commands", "",
+        url="https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html")
     code("Direct · applicability", "Check ESM eligibility before using the static comparison for design.",
          "§3.2.1–3.2.2", "17", "38")
     code("Sections · stiffness", "Cracked wall and beam flexure. The shell E proxy and selected 10% J assignments are trials.",
@@ -506,6 +509,9 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 ratios are comparisons only and do not decide member acceptance. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "OpenSeesMesh": "Direct OpenSeesPy readback of three unloaded builds per layout. Open the mesh page for node coordinates, supports and element connectivity. The check does not establish stiffness or capacity.",
+        "SectionRanges": "Open the frame or wall CSV for signed minima and maxima at every cut. Each component has its own governing combination. Do not combine extrema into a load vector.",
+        "PinActions": "Local frame actions at proposed inverted-V connections. Hosts are source brace IDs. Use the parent case files for static equilibrium. Modal bounds are independent. Device force, stroke and capacity require separate evidence.",
         "References": "Use printed pages when editions differ. Supplied PDF numbers refer to the local copies. Links target the publication or the Kathmandu NBC copy. Blank fields mean inapplicable or unverified. Sources contains the actual run hashes.",
         "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
         "Sizing": "M5 only. ULS gravity and MRSM screens, independent of the seven-layout comparison. Wall widths run from end pier to centre pier, transverse wall and coupling beam. Beam dimensions give width and depth in mm.",
@@ -592,6 +598,22 @@ def render(out, tables):
     return path
 
 
+def mesh_table(root, sources):
+    """Only link a complete snapshot for these model hashes. [REF docs/source/components/model/linear_layout_matrix.py.md]"""
+    page = max((root / "OpenSees_mesh").glob("*/Mesh.html"), default=None)
+    if page is None or not page.with_name("Domains.csv").is_file():
+        return []
+    with page.with_name("Domains.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    expected = {(s["layout"], s["model"], s["config"]) for s in sources}
+    if (len(expected) != len(PRESETS) or sorted(r["layout"] for r in rows) != sorted(PRESETS)
+            or {(r["layout"], r["model"], r["config"]) for r in rows} != expected):
+        return []
+    if not all(page.with_name(f"{name}_{label}.csv").is_file() for name in PRESETS for label in ("Nodes", "Elements")):
+        return []
+    return [dict(r, file=str(page.resolve())) for r in rows]
+
+
 def main(argv=None):
     """[REF docs/source/components/model/linear_layout_matrix.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -617,6 +639,9 @@ def main(argv=None):
     else:
         tables = collect(root)
     recorder_tables(tables)
+    mesh = mesh_table(root, tables["Sources"])
+    if mesh:
+        tables["OpenSeesMesh"] = mesh
     out = root / "Linear_review" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
     if args.reports:

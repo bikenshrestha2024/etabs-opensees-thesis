@@ -17,6 +17,29 @@ REACTION_COMPONENTS = (
 FRAME_SOLVER_TAG_BASE = 100001
 
 
+def action_block(path, case, channels, previous):
+    """Validate scope and cut order. [REF docs/source/components/shared/response_recorders.py.md]"""
+    import numpy as np
+
+    def check(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    scope = "CQC_COMPONENT_ENVELOPE_NOT_CONCURRENT" if case.startswith("MRSM_") else "CONCURRENT_SIGNED_STATIC_ACTIONS"
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream)
+        header = next(reader, [])
+        check(header and header[0] == "combination" and tuple(header[-7:]) == ("scope", *channels), f"Wrong axes in {path}")
+        rows = list(reader)
+    check(rows and all(len(r) == len(header) and r[0] == case and r[-7] == scope for r in rows),
+          f"Unexpected case or scope in {path}")
+    keys = [tuple(r[1:-7]) for r in rows]
+    check(keys == previous if previous is not None else len(set(keys)) == len(rows), f"Check cut IDs in {path}")
+    values = np.array([r[-6:] for r in rows], dtype=float)
+    check(np.isfinite(values).all(), f"Nonfinite section actions in {path}")
+    return keys, values
+
+
 def frame_solver_tag_catalog(frames):
     """Map stable assembled frame solver tags to original ETABS objects.
 

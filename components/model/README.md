@@ -1,6 +1,6 @@
 # Structural model and physical load assembly
 
-**Active owner** `components/model/` · 51 Python modules · Engineering acceptance requires independent evidence.
+**Active owner** `components/model/` · Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
+- [linear_domain.py](linear_domain.py) · [Live OpenSeesPy node, element and mesh checks](../../docs/source/components/model/linear_domain.py.md)
 - [linear_layout_matrix.py](linear_layout_matrix.py) · [Seven-layout solver and placement review](../../docs/source/components/model/linear_layout_matrix.py.md)
 - [core_trial.py](core_trial.py) · [Rebuild the isolated wall sections](../../docs/source/components/model/core_trial.py.md)
 - [core_review.py](core_review.py) · [Inspect pier and header demand](../../docs/source/components/model/core_review.py.md)

@@ -1,5 +1,9 @@
 # Recorder checks
 
+**SectionRanges** links one CSV each for frames and walls per layout. Each row retains both signs as minimum and maximum with their original case names. Both can have the same sign. Use ULS gravity, ESM ULS/SLS and MRSM ULS/SLS separately. Ties retain the first encountered case. For a static interaction check use the full row at the governing location in the original case. Modal components are independent bounds.
+
+**PinActions** identifies local frame cuts incident at each proposed lower attachment and common upper node. It checks for two distinct lower nodes and both ends of the split apex beam. Shared pins appear once per frame cut and load family. These linear bounds cannot supply dynamic FVD forces, pin resultants or anchor capacities. Check the brace replacement and actual load path before use.
+
 [Source](../../../../components/model/recorder_audit.py) · [Report](recorder_report.py.md)
 
 ## Linear results

@@ -5,6 +5,31 @@ from components.model import run_all_checks as runner
 from components.nbc105 import esm_drift_pdelta as static
 
 
+def test_live_mesh_rejects_reversed_connectivity_wrong_fixity_and_missing_shell():
+    from types import SimpleNamespace
+    from components.model.linear_domain import read_domain
+    coordinates = {1: [0., 0., 0.], 2: [1., 0., 0.], 3: [1., 0., 1.], 4: [0., 0., 1.]}
+    model = dict(nodes=coordinates, diaphragms=[], frames=[], shells=[
+        dict(nodes=[1, 2, 3, 4], category="SHEAR WALL", object="44")])
+    ops = SimpleNamespace(getNodeTags=lambda: list(coordinates), getEleTags=lambda: [100001],
+                          nodeCoord=coordinates.get, eleType=lambda t: "ShellMITC4", eleNodes=lambda t: [1, 2, 3, 4],
+                          getFixedNodes=lambda: [1], getFixedDOFs=lambda t: [1, 2, 3, 4, 5, 6],
+                          getConstrainedNodes=lambda: [], getRetainedNodes=lambda: [])
+    nodes, elements = read_domain(ops, model, {}, [], [1])
+    assert len(nodes) == 4 and elements[0]["source"] == "44"
+    for method, bad in (("eleNodes", lambda t: [1, 4, 3, 2]), ("getFixedDOFs", lambda t: [1]),
+                        ("getEleTags", lambda: []), ("nodeCoord", lambda t: [0., 0., 0.])):
+        with pytest.raises(ValueError):
+            read_domain(SimpleNamespace(**{**vars(ops), method: bad}), model, {}, [], [1])
+    model["diaphragms"] = [dict(master_tag=5, master_xyz=[.5, 0., 1.], slave_node_tags=[3, 4])]
+    ops.getNodeTags = lambda: [1, 2, 3, 4, 5]
+    ops.getFixedNodes = lambda: [1, 5]
+    ops.getConstrainedNodes = lambda: [3, 4]
+    ops.getRetainedNodes = lambda tag=None: [5] if tag is None else [6]
+    with pytest.raises(ValueError, match="Wrong diaphragm master at 3"):
+        read_domain(ops, model, {}, [], [1])
+
+
 def test_linear_preset_avoids_histories_and_adds_separate_initial_check(tmp_path):
     jobs = runner.make_jobs(tmp_path, tmp_path, stages=runner.LINEAR_STAGES)
     assert not any("THA" in job["stage"] for job in jobs)

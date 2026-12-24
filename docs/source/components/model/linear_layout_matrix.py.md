@@ -1,5 +1,7 @@
 # Linear comparison for M0 through M6
 
+Run the [live mesh check](linear_domain.py.md) before generating the dashboard. The OpenSeesMesh table appears only when all seven layouts match the current model and configuration hashes and have node and element files. The frame and wall tables in SectionRanges retain separate minima and maxima by case family. See [recorder checks](recorder_audit.py.md).
+
 For guided shells select the matching beam-shell baseline. ShearSummary reports how many members cross in either direction. The dashboard identifies the single guided stiffness match and its limitations.
 
 For the optional [header trial](core_trial.py.md), pass `--baseline WALL` to add the ShearChanges table. The reader checks model and configuration hashes, identical physical data, retained load inputs, and complete matched wall cuts in all seven layouts. Rebuild with no baseline for partial progress.

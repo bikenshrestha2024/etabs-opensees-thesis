@@ -14,6 +14,8 @@ NAVY, TEAL = "173450", "096C69"
 LABELS = ["Layout", "Gravity kN", "Reaction kN", "IS piers", "IS beams", "ULS Y drift %", "SLS Y drift %",
           "NBC pier geometry", "NBC pier shear", "NBC walls flagged", "NBC coupling flagged"]
 GUIDE = [
+    ("SectionRanges", "Open one file per layout and section family. Each minimum and maximum retains its own case. Reopen that case for concurrent static forces. ULS gravity is factored."),
+    ("PinActions", "Filter by layout, pin node, member, tag and cut. Frame actions at proposed FVD pins exclude damper force. Verify both ends, the apex beam, pin, anchorage and joint under dynamic loading separately."),
     ("Scope", "Research only. All 49 solved combinations per layout use elastic section actions. Review the separate P-Delta and drift tables."),
     ("Gravity", "Full gravity is 1D + 1L. Gravity in ShearByMethod and Peaks is factored ULS gravity. Check raw files for distributed loads."),
     ("Peaks", "Largest absolute value with saved sign for each component. Use the linked CSV for every station. Peaks need not coincide."),
@@ -84,7 +86,7 @@ def _workbook(path, book):
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.orientation, ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = "landscape", 1, 0
         ws.column_dimensions["A"].width = 2
-        ws.freeze_panes = "C6"
+        ws.freeze_panes = "E6" if name == "PinActions" else "C6"
         ws.row_dimensions[2].height = 26
         ws.row_dimensions[5].height = 36
         ws["B2"], ws["B3"] = heading, name
@@ -211,7 +213,11 @@ def _document(path, tables, book):
                 p.paragraph_format.space_after = Pt(3)
                 p.alignment = 1
                 r = p.add_run(str(v))
-                r.font.size, r.bold = Pt(11), i == 0
+                r.font.size, r.bold = Pt(9 if len(row) > 7 else 11), i == 0
+                if i and isinstance(v, str) and v.replace(",", "").replace(".", "").replace("-", "").isdigit():
+                    p.alignment = 2
+            if not i:
+                t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
     def image(fig):
         stream = BytesIO()
@@ -311,6 +317,26 @@ def _document(path, tables, book):
                       "The largest signed magnitudes in different columns can occur at different locations. MRSM envelopes cannot reconstruct a simultaneous bending diagram.")
     doc.add_paragraph("For shear walls and openings, compare both pier cuts and the left, middle and right coupling stations in Recorders. "
                       "Check shell resultants, floor transfer and joint equilibrium separately. Openings have no material inside the void.")
+    if book.get("PinActions"):
+        doc.add_page_break()
+        heading("Frame demands at inverted-V connections", 18)
+        doc.add_paragraph("Each row shows the largest absolute local actions on the frame sides of proposed beam apex pins. "
+                          "The columns can govern at different members, ends and cases. Forces are in kN and moments in kN m.")
+        data = [["Layout", "State", "Method", "P", "Vy", "Vz", "T", "My", "Mz"]]
+        for layout in ("M2", "M4", "M6"):
+            rows = [r for r in book["PinActions"] if r["layout"] == layout and r["connection"] == "Apex"]
+            for state, method in sorted({(r["state"], r["method"]) for r in rows}):
+                selected = [r for r in rows if (r["state"], r["method"]) == (state, method)]
+                data.append([layout, state, method] + [
+                    f'{max(abs(r[k + end]) for r in selected for end in ("_min", "_max")):,.1f}' for k in FRAME])
+        table(data)
+        doc.add_paragraph("PinActions identifies both the lower nodes and the shared beam midpoint. Use SectionRanges to "
+                          "trace all forces back to the relevant cuts and combinations. Gravity here is factored ULS gravity. "
+                          "The linear model omits the replaced braces and adds no damper force. Size devices from axial force, "
+                          "velocity, stroke and energy histories. Check support forces at matching time steps.")
+        doc.add_paragraph("Use the matched reinforcement design for confined sections. Verify confinement, diagonal bar fit, "
+                          "axial interaction, anchorage and steel around each opening before accepting a nonlinear model. "
+                          "See NBC 105:2025 Annex A §§5.3–5.6, pp. 78–80, Fig. 5-1.")
     elastic = [r for r in book["Snapshots"] if r["scope"] == "Full elastic tower"]
     if elastic:
         doc.add_page_break()
@@ -428,7 +454,7 @@ def publish(out, tables, histories):
           all(r["status"] in ("SOLVER_OUTPUT", "NOT_APPLICABLE") for r in tables["Combinations"]) and
           all(r["status"] == "Saved" for r in tables["Recorders"]), "Complete the M0–M6 recorder review first")
     stations = list(station_peaks(tables["Recorders"]))
-    peaks, line = linear(tables)
+    peaks, line = linear(tables, out)
     direct = [dict(layout=r["layout"], state=r["state"], axis=r["axis"], MRSM_pct=r["MRSM_pct"], **{
         k: v for k, v in r.items() if k not in ("layout", "state", "axis", "MRSM_pct")}) for r in tables["Direct"]]
     book = dict(NBCDesign=tables.get("NBCDesign", []), ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
@@ -440,7 +466,8 @@ def publish(out, tables, histories):
         book["HistoryPeaks"].extend(rows)
     book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
                 ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
-    for name in ("References", "Sections", "Sizing", "Storeys", "Initial", "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
+    for name in ("OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
+                 "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)

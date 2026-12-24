@@ -6,6 +6,36 @@ import pytest
 from components.model import core_review, recorder_audit as audit
 
 
+def test_action_ranges_preserve_signs_and_separate_modal_cases():
+    import numpy as np
+    book = audit.ActionRanges()
+    keys = [("9", "100001", "BEAM", "B", "1", "I+")]
+    book.add("ULS", "MRSM", "MRSM_POS", audit.FRAME, np.array([[4, 5, 2, -8, -1, 6.]]))
+    book.add("ULS", "MRSM", "MRSM_NEG", audit.FRAME, np.array([[-7, 1, -3, 2, -5, 6.]]))
+    book.add("SLS", "ESM", "ESM_SLS", audit.FRAME, np.full((1, 6), 20.))
+    rows = list(book.rows(audit.FRAME, keys))
+    assert len(rows) == 2
+    assert rows[0]["P_kN_min"] == -7 and rows[0]["P_kN_max_case"] == "MRSM_POS"
+    assert rows[0]["T_kNm_min"] == -8 and rows[0]["T_kNm_max_case"] == "MRSM_NEG"
+    assert rows[0]["Mz_kNm_max_case"] == "MRSM_POS"
+    assert rows[1]["state"] == "SLS" and rows[1]["Vy_kN_min"] == 20
+
+
+def test_host_map_checks_two_legs_and_both_sides_of_apex():
+    legs = [dict(source_frame=str(i), node_i=i, node_j=3, bay="A", storey=13, axis="X") for i in (1, 2)]
+    frame = lambda name, a, b: dict(object=name, nodes=[a, b], category="BEAM")
+    frames = [frame("9", 1, 3), frame("9", 3, 2)]
+    cuts = [("9", str(tag), "BEAM", "B", "1", cut) for tag in (100001, 100002) for cut in ("I+", "J-")]
+    pins = audit.pin_cuts(frames, legs, cuts)
+    assert len(pins) == 4
+    assert pins[1]["node"] == pins[2]["node"] == 3
+    assert pins[1]["hosts"] == "1 / 2"
+    with pytest.raises(ValueError, match="apex"):
+        audit.pin_cuts(frames, legs[:1], cuts)
+    with pytest.raises(ValueError, match="apex"):
+        audit.pin_cuts(frames, legs, cuts[:2])
+
+
 def test_six_actions_fail_closed_on_wrong_scope_and_nan(tmp_path):
     file = tmp_path / "frame.csv"
     header = "combination,object,tag,category,section,station_m,cut,scope," + ",".join(audit.FRAME) + "\n"

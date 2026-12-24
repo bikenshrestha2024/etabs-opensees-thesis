@@ -60,6 +60,61 @@ def studio_command(folder, digest, stamp):
             "--project-name", name]
 
 
+def check_linear_snapshot(page):
+    """[REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    import csv
+    from components.model.outrigger_layout import PRESETS
+    for filename in ("Review.html", "Recorders.xlsx", "Recorders.docx", "SectionRanges.csv", "PinActions.csv"):
+        if not page.with_name(filename).is_file():
+            raise ValueError(f"Missing {filename}. Build the M0–M6 recorder dashboard first.")
+    with page.with_name("Sources.csv").open(encoding="utf-8-sig", newline="") as stream:
+        keys = [(r["layout"], r["state"], r["axis"]) for r in csv.DictReader(stream)]
+    if sorted(keys) != sorted((n, s, a) for n in PRESETS for s in ("ULS", "SLS") for a in ("X", "Y")):
+        raise ValueError("Expected all 28 direct layout, limit state and axis checks.")
+
+
+def save_linear_projects(root):
+    """Use the existing safe two-project writer for each layout. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.model.outrigger_layout import PRESETS
+    from components.ui.opensees_studio_case import load_case
+    from components.ui.opensees_studio_runs import matched_linear_review
+    from components.ui.opensees_studio import main as studio_main
+    page = max((root / "Linear_review").glob("*/Review.html"), default=None)
+    if page is None:
+        raise ValueError("Build the M0–M6 recorder dashboard first.")
+    check_linear_snapshot(page)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    saved = []
+    for name in PRESETS:
+        case = load_case(root / name)
+        if matched_linear_review(case) != page:
+            raise ValueError(f"Check the model and configuration for {name} before saving.")
+        command = studio_command(case.root, case.model_sha256, stamp)
+        if studio_main(command[3:]):
+            raise RuntimeError(f"Studio project generation failed for {name}")
+        directory = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
+        for edition, suffix in (("Tcl", ".ospj"), ("OpenSeesPy", ".osmodel")):
+            project = directory / (command[-1] + "_" + edition + suffix)
+            launch = project.with_suffix(".cmd") if os.name == "nt" else project
+            if not project.is_file() or not launch.is_file():
+                raise FileNotFoundError(launch)
+            saved.append((name, edition, launch))
+    index = page.with_name(f"Studios_{stamp}.html")
+    with index.open("x", encoding="utf-8") as stream:
+        stream.write('<!doctype html><meta charset="utf-8"><title>M0–M6 projects</title>'
+                     '<style>body{font:17px/1.65 system-ui;max-width:960px;margin:4% auto;color:#19354b}'
+                     'a{color:#076859}td{padding:6px 18px;border-bottom:1px solid #dae3e7}</style>'
+                     '<h1>OpenSees Studio projects</h1><p>Open the folder and double-click the listed launcher. '
+                     'Use Direct OpenSeesPy → Run all checks for the solver model. The Studio tree is a review copy.</p>'
+                     '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
+                     '<a href="Recorders.docx">Word</a></p><table>')
+        for layout, edition, path in saved:
+            stream.write(f'<tr><td>{layout}</td><td>{edition}</td><td><a href="{path.parent.as_uri()}/">'
+                         f'Open folder</a></td><td>{path.name}</td></tr>')
+        stream.write("</table>")
+    return index
+
+
 def site_values(texts):
     """Checked site values, or None when every field is empty and the matched workbook is to be used.
 
@@ -204,7 +259,7 @@ def open_run_all(parent, case, *, linear=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False, compare=False, reports=False, history=False):
+    def report(core=False, compare=False, reports=False, history=False, tool=None):
         folder = layouts()
         if not folder:
             return
@@ -234,9 +289,10 @@ def open_run_all(parent, case, *, linear=False):
                 if not messagebox.askyesno(LABEL, "Include another history in this report?", parent=win):
                     break
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
+        module = tool or "components.model.linear_layout_matrix"
         with log.open("wb") as stream:
             process = subprocess.Popen(
-                [sys.executable, "-m", "components.model.linear_layout_matrix", str(folder), "--open",
+                [sys.executable, "-m", module, str(folder), "--open",
                  *(["--core"] if core else []), *(["--baseline", baseline] if baseline else []), *options],
                 cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                 stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -289,7 +345,7 @@ def open_run_all(parent, case, *, linear=False):
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=3)
 
-    def saved(references=False):
+    def saved(section=None):
         import webbrowser
         from components.ui.opensees_studio_runs import matched_linear_review
         folder = layouts()
@@ -303,10 +359,10 @@ def open_run_all(parent, case, *, linear=False):
                 page = matched_linear_review(case)
             else:
                 page = max((folder / "Linear_review").glob("*/Review.html"), default=None)
-            if page is None or (references and not page.with_name("References.csv").is_file()):
-                messagebox.showinfo(LABEL, "No matching review with the requested content. Press Compare M0–M6 to rebuild it.", parent=win)
-            elif references:
-                webbrowser.open(page.as_uri() + "#References")
+            if page is None or (section and not page.with_name(section + ".csv").is_file()):
+                messagebox.showinfo(LABEL, "Build the M0–M6 recorder dashboard after completing both linear states.", parent=win)
+            elif section:
+                webbrowser.open(page.as_uri() + "#" + section)
             else:
                 os.startfile(page)
 
@@ -320,9 +376,17 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     exports = ttk.Frame(win)
     exports.pack(anchor="w", padx=10)
-    ttk.Button(exports, text="Code clauses and papers", command=lambda: saved(True)).pack(side="left", padx=4)
+    ttk.Button(exports, text="Code clauses and papers", command=lambda: saved("References")).pack(side="left", padx=4)
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
     ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
+    mesh_tools = ttk.Frame(win)
+    mesh_tools.pack(anchor="w", padx=10)
+    ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
+    ttk.Button(mesh_tools, text="FVD pins", command=lambda: saved("PinActions")).pack(side="left", padx=4)
+    ttk.Button(mesh_tools, text="Check OpenSees mesh · M0–M6",
+               command=lambda: report(tool="components.model.linear_domain")).pack(side="left", padx=4)
+    ttk.Button(mesh_tools, text="Save all 14 Studio projects",
+               command=lambda: report(tool="components.ui.opensees_studio_run_all")).pack(side="left", padx=4)
     if trial:
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(win, text="MRSM verification run · solve modes separately for X and Y (slower)",
@@ -478,3 +542,16 @@ def open_run_all(parent, case, *, linear=False):
     if linear:
         preset()
     return win
+
+
+if __name__ == "__main__":
+    import argparse
+    import webbrowser
+    parser = argparse.ArgumentParser(description="Save both Studio projects for each reviewed layout.")
+    parser.add_argument("layouts", type=Path)
+    parser.add_argument("--open", action="store_true")
+    args = parser.parse_args()
+    index = save_linear_projects(args.layouts.resolve())
+    print(index, flush=True)
+    if args.open:
+        webbrowser.open(index.as_uri())
