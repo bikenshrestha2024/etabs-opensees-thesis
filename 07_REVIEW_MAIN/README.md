@@ -1,3 +1,5 @@
+> **X wall length 12 m** [Completed geometry review](../REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md) and [correction of 24 December 2026](../docs/nbc105/WALL_GROUPING_AW_METHOD.md). Each X wall is one connected 12 m wall with two doors. Do not return to four 6 m walls.
+
 > **Gravity P0** [Dated 32/76/97 source and support redistribution review](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). The reviewed cases balance global reactions. Foundation reaction and element load-transfer equivalence remain unresolved.
 
 > **NBC 105 load purposes** [Full gravity, seismic weight and linear history preload](NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md). Compare matching purposes and live-load factors when assessing ETABS/OpenSees differences.

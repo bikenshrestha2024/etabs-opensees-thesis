@@ -900,5 +900,6 @@ Date,Editor,Model,Title,Path
 2026-12-24,Codex,GPT-6,"Compare M0 to M6 sizing, reconcile gravity and both linear seismic methods, and compress verified completed outputs",engineering/agent_edits/2026-12-24/wall-action-evidence.json
 2026-12-24,Claude Code,claude-opus-5-6,Find why the wall pier stress stays high in the Kobe runs and check walls with openings the way NBC 105:2025 asks,engineering/agent_edits/2026-12-24/wall-check-through-openings.json
 2026-12-24,Claude Code,claude-opus-5-6,"Judge every wall edge by the strain limits of its own concrete, and do not call walls uncracked when a run did not save what is needed to kn",engineering/agent_edits/2026-12-24/wall-edge-material-states.json
+2026-12-24,Claude Code,claude-opus-5-6,Link the author's reviews of the 12 m X walls to the corrected wall area,engineering/agent_edits/2026-12-24/x-wall-12m-review-links.json
 2026-12-24,Claude Code,claude-opus-5-6,Check the member design of the 1.5 m door trial against the author's V10.7 workbook and correct the wall area,engineering/agent_edits/2026-12-24/x-wall-length-12m-aw.json
 2026-12-24,Claude Code,claude-opus-5-6,"Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts",engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json
